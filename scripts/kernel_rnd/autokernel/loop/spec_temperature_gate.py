@@ -8,25 +8,26 @@ must carry
   1. a measured arm at the production-weighted served temperature (`production_temperature`), and
   2. for every sampled (T > 0) arm, a SPEC-PIT.1 distribution result against no-draft.
 
-Greedy identity (T = 0) stays what it was: a reproducibility check that is neither required nor
-sufficient here. SPEC-PIT.1 (handoffs/active/speculative-decoding.md, INF-50) is NOT implemented
-in code yet, so the gate is a HOOK: the producer supplies results in `PIT_FIELDS` shape and an
-absent or malformed result is a refusal, never a pass.
+Greedy identity (T = 0) remains a separate reproducibility check. For each sampled
+arm, spec_pit contains a SPEC-PIT.1 entry with temperature, top_p, top_k, exact_path, against="no-draft",
+arm and ref as lists of requests (each request a list of PIT/rank records), and selection
+"all" (both capture every position) or "match_keys" (paired requests with co-captured keys).
+The sampler fields must match the sampling arm. Summaries alone are not distribution evidence.
 """
 from __future__ import annotations
 
 import math
 from typing import Any, Iterable, Mapping
 
+if __package__.startswith("scripts."):
+    from scripts.kernel_rnd.dist_gate import spec_dist_gate
+else:
+    from dist_gate import spec_dist_gate
+
 from . import sampling_axis
 
 GATE_ID = "spec.served_temperature"
 PIT_GATE_ID = "SPEC-PIT.1"
-#: SPEC-PIT.1 recipe (speculative-decoding.md): fail an arm on KS p <= 1e-5.
-PIT_P_MIN = 1e-5
-PIT_FIELDS = ("gate", "temperature", "against", "test", "statistic", "p_value", "null_bound")
-#: True once SPEC-PIT.1 exists as an instrument; until then results arrive from the hook only.
-PIT_IMPLEMENTED = False
 
 
 def production_temperature(served: Iterable[float], weights: Mapping[float, float] | None = None) -> float:
@@ -49,24 +50,50 @@ def _pit_check(arm: Mapping[str, Any], results: Iterable[Mapping[str, Any]]) -> 
     t = arm["temperature"]
     base = {"gate": PIT_GATE_ID, "temperature": t}
     mine = [r for r in results if isinstance(r, Mapping) and r.get("gate") == PIT_GATE_ID
-            and isinstance(r.get("temperature"), (int, float)) and math.isclose(r["temperature"], t)]
+            and isinstance(r.get("temperature"), (int, float)) and not isinstance(r["temperature"], bool)
+            and math.isclose(r["temperature"], t)
+            and all(r.get(k) == arm.get(k) for k in ("top_p", "top_k", "exact_path"))]
     if not mine:
-        return {**base, "passed": False, "why": f"no {PIT_GATE_ID} distribution result at T={t:g}"}
+        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": f"no {PIT_GATE_ID} records at T={t:g}"}
     r = mine[-1]
-    if r.get("against") != "no-draft":
-        return {**base, "passed": False, "why": f"{PIT_GATE_ID} result at T={t:g} is not against no-draft"}
-    test, stat = r.get("test"), r.get("statistic")
-    if test == "KS":
-        p = r.get("p_value")
-        if not isinstance(p, (int, float)) or not math.isfinite(p):
-            return {**base, "passed": False, "why": "KS result carries no finite p_value"}
-        return {**base, "passed": p > PIT_P_MIN, "why": f"KS p={p:g} vs floor {PIT_P_MIN:g}"}
-    if test in ("TV", "KL"):
-        bound = r.get("null_bound")
-        if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (stat, bound)):
-            return {**base, "passed": False, "why": f"{test} result needs finite statistic and A/A null_bound"}
-        return {**base, "passed": stat <= bound, "why": f"{test}={stat:g} vs A/A null bound {bound:g}"}
-    return {**base, "passed": False, "why": f"unknown distribution test {test!r}"}
+    if r.get("against") != "no-draft" or r.get("selection") not in ("all", "match_keys"):
+        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": "no no-draft reference or selection matching"}
+    try:
+        candidate, ref = r["arm"], r["ref"]
+        if not all(isinstance(qs, list) and qs and all(isinstance(q, list) for q in qs)
+                   for qs in (candidate, ref)):
+            raise ValueError("arm and reference must be lists of requests")
+        for qs in (candidate, ref):
+            for q in qs:
+                for rec in q:
+                    if not isinstance(rec, Mapping):
+                        raise ValueError("invalid PIT record")
+                    if "pit_less" in rec:
+                        less, tie, rank = rec["pit_less"], rec["pit_tie"], rec["rank"]
+                        if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+                                   for x in (less, tie)) or not isinstance(rank, int) or isinstance(rank, bool) or (rank < 0 and less >= 0):
+                            raise ValueError("invalid PIT masses or rank")
+                        if less >= 0 and (tie <= 0 or less + tie > 1.000001):
+                            raise ValueError("invalid PIT masses")
+                    else:
+                        probs, token = rec["probs"], rec["token"]
+                        if not isinstance(probs, Mapping) or not probs or not all(
+                            isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0
+                            for x in probs.values()) or not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-6):
+                            raise ValueError("invalid target probabilities")
+                        hash(token)
+                    if r["selection"] == "match_keys":
+                        hash(rec["key"])
+        # A short or out-of-support reference cannot calibrate the instrument.
+        ref_values, ref_oos = spec_dist_gate.pit_values(ref)
+        if ref_oos or len(ref_values) < spec_dist_gate.THRESHOLDS["min_tokens"]:
+            raise ValueError("reference PIT records insufficient or out of support")
+        result = spec_dist_gate.gate(candidate, ref, match_keys=r["selection"] == "match_keys")
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": f"invalid or missing PIT/rank records: {exc}"}
+    verdict = result["verdict"]
+    return {**base, "passed": verdict == "PASS", "verdict": verdict, "distribution": result,
+            "why": f"{PIT_GATE_ID} {verdict}: " + ("; ".join(result["reasons"]) or "distribution passed")}
 
 
 def decide(sampling: Any, pit_results: Iterable[Mapping[str, Any]] | None, served: Iterable[float], *,

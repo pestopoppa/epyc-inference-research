@@ -8,7 +8,17 @@ from unittest import mock
 from autokernel.loop import gate_eval, gates, sampling_axis as S, spec_temperature_gate as G
 
 SERVED = (0.0, 0.1, 0.3, 1.0)
-KS_OK = {"gate": "SPEC-PIT.1", "temperature": 1.0, "against": "no-draft", "test": "KS", "p_value": 0.2}
+def records(n=250):
+    return [[{"pit_less": 0.0, "pit_tie": 1.0, "rank": 0, "key": i} for i in range(n)]
+            for _ in range(8)]
+
+
+def evidence(temperature=1.0, n=250):
+    return {"gate": "SPEC-PIT.1", "temperature": temperature, "against": "no-draft",
+            "selection": "match_keys", "arm": records(n), "ref": records(n)}
+
+
+KS_OK = evidence()
 
 
 def arms(*temps):
@@ -37,24 +47,36 @@ class Decide(unittest.TestCase):
         self.assertIn("no SPEC-PIT.1", d["reason"])
 
     def test_distribution_results(self):
-        self.assertTrue(G.decide(arms(0, 1.0), [KS_OK], SERVED)["ok"])
-        bad = dict(KS_OK, p_value=1e-6)
-        self.assertFalse(G.decide(arms(1.0), [bad], SERVED)["ok"])
-        self.assertFalse(G.decide(arms(1.0), [dict(KS_OK, against="stock")], SERVED)["ok"])
-        self.assertFalse(G.decide(arms(1.0), [dict(KS_OK, p_value=None)], SERVED)["ok"])
-        tv = {"gate": "SPEC-PIT.1", "temperature": 1.0, "against": "no-draft", "test": "TV",
-              "statistic": 0.01, "null_bound": 0.02}
-        self.assertTrue(G.decide(arms(1.0), [tv], SERVED)["ok"])
-        self.assertFalse(G.decide(arms(1.0), [dict(tv, statistic=0.05)], SERVED)["ok"])
-        self.assertFalse(G.decide(arms(1.0), [dict(tv, null_bound=None)], SERVED)["ok"])
+        d = G.decide(arms(0, 1.0), [evidence()], SERVED)
+        self.assertTrue(d["ok"])
+        self.assertEqual(d["checks"][-1]["verdict"], "PASS")
+        bad = evidence()
+        bad["arm"][0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20, "key": 0}
+        d = G.decide(arms(1.0), [bad], SERVED)
+        self.assertFalse(d["ok"])
+        self.assertEqual(d["checks"][-1]["verdict"], "FAIL")
+        short = evidence()
+        short["arm"] = records(10)
+        d = G.decide(arms(1.0), [short], SERVED)
+        self.assertFalse(d["ok"])
+        self.assertEqual(d["checks"][-1]["verdict"], "INCONCLUSIVE")
+        for item in ({"gate": "SPEC-PIT.1", "temperature": 1.0},
+                     dict(evidence(), against="stock"), dict(evidence(), selection=None),
+                     dict(evidence(), arm=[[{"pit_less": 0.0}]])):
+            d = G.decide(arms(1.0), [item], SERVED)
+            self.assertFalse(d["ok"])
+            self.assertEqual(d["checks"][-1]["verdict"], "INCONCLUSIVE")
 
     def test_every_sampled_arm_needs_its_own_result(self):
-        self.assertFalse(G.decide(arms(0.2, 1.0), [KS_OK], SERVED)["ok"])
-        self.assertTrue(G.decide(arms(0.2, 1.0), [KS_OK, dict(KS_OK, temperature=0.2)], SERVED)["ok"])
+        self.assertFalse(G.decide(arms(0.2, 1.0), [evidence()], SERVED)["ok"])
+        self.assertTrue(G.decide(arms(0.2, 1.0), [evidence(), evidence(0.2)], SERVED)["ok"])
 
-    def test_spec_pit_is_a_hook_not_an_instrument(self):
-        self.assertFalse(G.PIT_IMPLEMENTED)
-        self.assertEqual(G.PIT_P_MIN, 1e-5)
+    def test_same_temperature_different_sampler_needs_own_records(self):
+        self.assertFalse(G.decide([{"temperature": 1.0, "top_p": 0.95}], [evidence()], SERVED)["ok"])
+
+    def test_greedy_path_does_not_call_distribution_gate(self):
+        with mock.patch.object(G.spec_dist_gate, "gate", side_effect=AssertionError("called")):
+            self.assertTrue(G.decide(arms(0), [], (0,), weights={0: 1})["ok"])
 
     def test_applies_only_to_spec_decode_results(self):
         self.assertTrue(G.applies({"spec_decode": True}))
@@ -91,6 +113,14 @@ class GateEval(RegistryEnv):
         v = gate_eval.evaluate(self.result(sampling=arms(0, 1.0), spec_pit=[KS_OK]), row="r-20261123")
         self.assertNotEqual(v["gate_id"], G.GATE_ID)
         self.assertEqual(v["verdict"], "PASS")
+
+    def test_failed_and_missing_records_refuse_decisions(self):
+        bad = evidence()
+        bad["arm"][0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20, "key": 0}
+        for pit in ([bad], [evidence(n=10)], []):
+            for fail in (False, True):
+                v = gate_eval.evaluate(self.result(sampling=arms(1.0), spec_pit=pit, fail=fail), row="r-20261123")
+                self.assertEqual(v["verdict"], "FUTILITY")
 
     def test_non_spec_results_are_untouched(self):
         v = gate_eval.evaluate({"complete": True, "verdict": "PASS"}, row="r-20261123")
