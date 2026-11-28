@@ -558,6 +558,10 @@ def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp, *,
         status = "ERRORS" if len(ok) != launch["np"] else "MEASURED"
         if status == "MEASURED" and min(p["predicted_ms"] for p in ok) < min_decode_s * 1000:
             status = "SHORT_DECODE"
+        if status != "MEASURED" and before_step:
+            # The grant may have cut short a slot's HTTP deadline. Leave this
+            # cell open for retry rather than recording a permanent refusal.
+            before_step()
         row = dict(stamp, np=launch["np"], depth=dn, depth_tokens=d, step_wall_s=round(wall, 3), streams=per,
                    request_ok_fraction=len(ok) / launch["np"],
                    prefill_incremental_tok_s_med=_med(pp), decode_tok_s_per_request_med=_med(dec),
@@ -749,16 +753,18 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
                  n_ctx_seq=launch.get("n_ctx_seq"), n_ctx_train=launch.get("n_ctx_train"),
                  kv_evidence=launch.get("kv_evidence"), rope=launch.get("rope"), linkage=linked.stdout)
     depths = launch["depths"]
+    step_cap_s = server.get("step_cap_s", 1800)
     prefix = None
     for depth in depths:
         key = cell_key(dict(stamp, np=launch["np"], depth=depth))
         if key not in done:
             break
-        if done[key]["status"] != "MEASURED":
+        row = done[key]
+        exceeded_cap = row["status"] == "MEASURED" and row["step_wall_s"] > step_cap_s
+        if row["status"] != "MEASURED" or exceeded_cap:
             # An unscored dependency remains unscored across a resumed grant.
             # Fill explicit downstream outcomes if the prior append was interrupted.
-            row = done[key]
-            reason = "STOPPED_STEP_CAP" if row["status"] == "STOPPED_STEP_CAP" else "STOPPED_AFTER_UNSCORED"
+            reason = "STOPPED_STEP_CAP" if exceeded_cap or row["status"] == "STOPPED_STEP_CAP" else "STOPPED_AFTER_UNSCORED"
             for later in depths[depths.index(depth) + 1:]:
                 if cell_key(dict(stamp, np=launch["np"], depth=later)) not in done:
                     record(seal(dict(stamp, np=launch["np"], depth=later, depth_tokens=DEPTH_NAMES[later],
@@ -824,7 +830,7 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
             if row["status"] == "MEASURED":
                 print(f"{arm} {kind} np{row['np']} {row['depth']}: MEASURED", flush=True)
 
-        run_steps(request, tokens, dict(launch, depths=remaining), length, server.get("step_cap_s", 1800),
+        run_steps(request, tokens, dict(launch, depths=remaining), length, step_cap_s,
                   stamp, min_decode_s=0 if kind == "smoke" else server.get("decode_s_target", 75),
                   record=save, sample=sample, start_after=prefix, before_step=lambda: ensure_window(grant))
         return 0

@@ -186,6 +186,25 @@ def test_resume_requires_incremental_prefix_and_writes_incrementally():
     assert [r["status"] for r in written] == ["MEASURED"]
 
 
+def test_slot_timeout_after_grant_ends_leaves_the_cell_open_for_resume():
+    granted = True
+    recorded = []
+
+    def grant():
+        if not granted:
+            raise ndm.WindowClosed()
+
+    def request(_stream, _prompt, _count):
+        nonlocal granted
+        granted = False
+        raise TimeoutError("grant-limited slot request expired")
+
+    with pytest.raises(ndm.WindowClosed):
+        ndm.run_steps(request, [list(range(1024))], {"np": 1, "depths": ["1k"]}, 64, 1000, {},
+                      record=recorded.append, before_step=grant)
+    assert recorded == []
+
+
 def test_capture_refuses_tampering_rebinding_and_duplicate_cells(tmp_path):
     path = tmp_path / "capture.jsonl"
     row = ndm.seal({"run_sha256": "study", "arm": "C22", "np": 4, "depth": "32k", "status": "MEASURED"})
