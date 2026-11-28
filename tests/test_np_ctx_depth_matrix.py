@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,6 +13,7 @@ SPEC = importlib.util.spec_from_file_location("ndm", HERE.parent / "scripts/benc
 ndm = importlib.util.module_from_spec(SPEC)
 sys.modules["ndm"] = ndm
 SPEC.loader.exec_module(ndm)
+ROW_SOURCE = HERE.parent / "scripts/benchmark/np_ctx_depth_matrix_row.py"
 
 SERVER = {"id": "t", "device": "gpu", "argv_file": "", "n_ctx_train": 262144, "kv_bytes_per_token": 1024 * 1024,
           "non_kv_gib": 10.0, "capacity_gib": 110.0, "arms": {"INCUMBENT": {"store": "/s/a"}},
@@ -59,6 +61,19 @@ def test_documents_distinct_and_deterministic(tmp_path):
     assert len({d[:4096] for d in a}) == 4 and all(len(d) >= 20000 for d in a)
     m = ndm.doc_manifest(a)
     assert len({x["sha256"] for x in m}) == 4
+
+
+def test_corpus_is_reusable_after_source_files_change(tmp_path):
+    for index in range(2):
+        (tmp_path / f"doc{index}.md").write_text(f"document {index}\n" * 200)
+    config = {"documents": {"sources": [f"{tmp_path}/*.md"], "min_chars": 3000}, "grid": {"nps": [1, 2]}}
+    receipt = ndm.prepare_corpus(config)
+    (tmp_path / "doc0.md").write_text("new text\n" * 500)
+    assert ndm.verify_corpus(receipt, 2, 3000) == receipt["documents"]
+    assert ndm.prepare_corpus(config)["manifest"] != receipt["manifest"]
+    receipt["documents"][1] += " altered"
+    with pytest.raises(ValueError, match="changed documents"):
+        ndm.verify_corpus(receipt, 2, 3000)
 
 
 def _fake(delays=None):
@@ -144,7 +159,7 @@ def test_short_decode_and_partial_concurrency_are_not_measured():
     launch = {"np": 2, "depths": ["1k", "8k"]}
     req, _ = _fake()
     rows = ndm.run_steps(req, tokenized, launch, 800, 1000, {}, min_decode_s=75)
-    assert [r["status"] for r in rows] == ["SHORT_DECODE"]
+    assert [r["status"] for r in rows] == ["SHORT_DECODE", "STOPPED_AFTER_UNSCORED"]
 
     def request(stream, prompt, n):
         if stream:
@@ -153,7 +168,7 @@ def test_short_decode_and_partial_concurrency_are_not_measured():
                             "predicted_ms": 80000.0}}
 
     rows = ndm.run_steps(request, tokenized, launch, 800, 1000, {}, min_decode_s=75)
-    assert [r["status"] for r in rows] == ["ERRORS"]
+    assert [r["status"] for r in rows] == ["ERRORS", "STOPPED_AFTER_UNSCORED"]
     assert rows[0]["request_ok_fraction"] == 0.5
 
 
@@ -270,6 +285,70 @@ def test_matrix_separates_terminal_futility_from_complete_grid():
     row = {"kind": "grid", "arm": "C22", "np": 1, "depth": "1k", "status": "MEASURED"}
     complete = ndm.capture_result("study", expect, [row], SERVER, smoke=False, stopped_aa=False)
     assert complete["complete"] and complete["verdict"] == "MATRIX_CAPTURED"
+    refused = ndm.capture_result("study", expect, [dict(row, status="SHORT_DECODE")], SERVER, smoke=False, stopped_aa=False)
+    assert not refused["complete"] and not refused["missing"] and refused["measured"] == 0
+    assert refused["refused"] == [{"cell": ["grid", "C22", 1, "1k", None], "status": "SHORT_DECODE"}]
+
+
+def test_split_resolution_and_grids_cover_each_signed_cell_once():
+    config = ndm.load_config(HERE.parent / "configs/np_ctx_depth_matrix/c22_matrix.json")
+    grid = config["grid"]
+    counts = {}
+    resolution_count = 0
+    for server in config["servers"]:
+        n_predict = ndm.server_n_predict(server, grid["n_predict"])
+        plan = ndm.plan_server(server, grid["depths"], grid["nps"], n_predict, grid["margin"])
+        recipes = list(ndm.launch_recipes(server, plan, n_predict, grid["margin"], grid_only=True))
+        assert {launch["np"] for arm, launch, _, _, _ in recipes if arm == "C22"} == {1, 2, 4, 8}
+        for arm, launch, _, kind, _ in recipes:
+            assert kind == "grid"
+            counts[arm] = counts.get(arm, 0) + len(launch["depths"])
+        repeats = list(ndm.launch_recipes(server, plan, n_predict, grid["margin"], repeats_only=True))
+        if repeats:
+            assert server["id"] == "a3b_gpu"
+            assert {length for _, _, length, _, _ in repeats} == {4096}
+            resolution_count += len(repeats)
+    assert counts == {"INCUMBENT": 99, "C21": 99, "C22": 99, "INCUMBENT2": 25}
+    assert resolution_count == 40 and sum(counts.values()) + resolution_count == 362
+
+
+def test_rowflow_stage_seals_recipe_and_distinguishes_completion_from_smoke(tmp_path):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"fixture model")
+    inputs = tmp_path / "input-pins.json"
+    health = tmp_path / "host-health.json"
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    health.write_text(json.dumps({"boot_id": boot, "preflight": "PASS"}))
+    docs = tmp_path / "content.md"
+    docs.write_text("Example prompt\n" * 10)
+    argv = tmp_path / "argv.json"
+    argv.write_text(json.dumps(["@@BIN@@", "-m", str(model), "-t", "96"]))
+    server = dict(SERVER, id="example", device="cpu", argv_file="argv.json", placement={"cpus": "0-95", "source": "fixture"})
+    recipe = tmp_path / "config.json"
+    recipe.write_text(json.dumps({"grid": {"depths": ["1k"], "nps": [1], "n_predict": 64, "margin": 256},
+                                  "documents": {"sources": [str(docs)], "min_chars": 100}, "servers": [server]}))
+    config = ndm.load_config(recipe)
+    inputs.write_text(json.dumps(ndm.prepare_model_pins(recipe, config["servers"][0])))
+    corpus = tmp_path / "corpus.json"
+    corpus.write_text(json.dumps(ndm.prepare_corpus(config)))
+    engine = tmp_path / "engine.sh"
+    engine.touch()
+    (tmp_path / "ak_row_harness.py").write_text("def alloc_ports(row, count):\n    return [27500]\n")
+    row = tmp_path / "matrix-row"
+    subprocess.run([sys.executable, "-I", "-B", str(ROW_SOURCE), "--config", str(recipe), "--server", "example",
+                    "--scope", "grid-only", "--input-pins", str(inputs), "--host-health", str(health), "--corpus", str(corpus),
+                    "--engine", str(engine), "--owner", "fixture", "--handoff-task", "fixture", "--out", str(row),
+                    "--estimate-s", "2400", "--min-window-s", "1800", "--max-window-s", "3600", "--smoke-s", "600"], check=True)
+    subprocess.run(["/bin/bash", "-n", str(row / "launch.sh")], check=True)
+    subprocess.run(["/usr/bin/sha256sum", "--check", "--status", "SOURCE.sha256"], cwd=row, check=True)
+    assert json.loads((row / "spec.json").read_text())["regions"] == "0-95"
+    job = [sys.executable, "-I", "-B", str(row / "job.py"), "--complete"]
+    (row / "out-smoke").mkdir()
+    (row / "out-smoke/RESULT.json").write_text('{"terminal": true}')
+    assert subprocess.run(job).returncode == 1
+    (row / "out").mkdir()
+    (row / "out/RESULT.json").write_text('{"terminal": true, "complete": false}')
+    assert subprocess.run(job).returncode == 0
 
 
 def test_production_t96_is_an_exact_serving_mask_not_a_cpu_count():

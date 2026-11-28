@@ -52,6 +52,8 @@ PLAN_SCHEMA = "epyc.np_ctx_depth_matrix_plan.v1"
 DEPTH_NAMES = {"1k": 1024, "8k": 8192, "32k": 32768, "64k": 65536, "100k": 102400}
 GIB = 1024 ** 3
 RESEARCH_ROOT = Path(__file__).resolve().parents[2]
+COMPARISON_ARMS = frozenset(("INCUMBENT", "C21", "C22"))
+AA_ARM = "INCUMBENT2"
 
 
 # ------------------------------------------------------------------------------------------------ hashing / rows
@@ -99,6 +101,22 @@ def build_documents(sources: list[str], n_streams: int, min_chars: int) -> list[
 
 def doc_manifest(docs: list[str]) -> list[dict]:
     return [{"stream": s, "chars": len(d), "sha256": hashlib.sha256(d.encode()).hexdigest()} for s, d in enumerate(docs)]
+
+
+def prepare_corpus(config):
+    spec = config["documents"]
+    paths = [str(p) for pattern in spec["sources"] for p in sorted(Path("/").glob(pattern.lstrip("/")))]
+    docs = build_documents(paths, max(config["grid"]["nps"]), int(spec["min_chars"]))
+    return {"schema": "epyc.np_ctx_corpus.v1", "manifest": doc_manifest(docs), "documents": docs}
+
+
+def verify_corpus(receipt, count, min_chars):
+    docs = receipt.get("documents", [])
+    if (receipt.get("schema") != "epyc.np_ctx_corpus.v1" or not isinstance(docs, list)
+            or len(docs) != count or any(not isinstance(doc, str) or len(doc) < min_chars for doc in docs)
+            or len({doc[:4096] for doc in docs}) != count or doc_manifest(docs) != receipt.get("manifest")):
+        raise ValueError("matrix corpus has incomplete, non-distinct, or changed documents")
+    return docs
 
 
 # ------------------------------------------------------------------------------------------------ plan
@@ -155,7 +173,7 @@ def estimate_hours(server: dict, splan: dict, arms: list[str], n_predict: int) -
     pp, dec, load = float(server["prefill_tok_s_prior"]), float(server["decode_tok_s_prior"]), float(server.get("load_s_prior", 90))
     tot = 0.0
     for L in splan["launches"]:
-        n_arms = sum(1 for a in arms if not (a.endswith("2") and L["np"] != 1))
+        n_arms = sum(grid_arm(a, L["np"]) for a in arms)
         prev, t = 0, load
         for dn in L["depths"]:
             d = DEPTH_NAMES[dn]
@@ -350,14 +368,14 @@ def prepare_model_pins(config, server):
             "arm_paths": arm_paths, "files": {path: file_identity(path, bind_content=True) for path in paths}}
 
 
-def verify_model_pins(receipt, config, server):
+def verify_model_pins(receipt, config, server, *, bind_content=True):
     arm_paths = declared_input_paths(server)
     if (receipt.get("schema") != "epyc.np_ctx_input_pins.v1" or receipt.get("server") != server["id"]
             or receipt.get("config_sha256") != sha256(config) or receipt.get("argv_sha256") != sha256(server["argv_file"])
             or receipt.get("arm_paths") != arm_paths):
         raise ValueError("input content pin receipt belongs to a different model or recipe")
     for path in {path for paths in arm_paths.values() for path in paths}:
-        check_cached_input(path, receipt["files"][path], bind_content=True)
+        check_cached_input(path, receipt["files"][path], bind_content=bind_content)
     return {arm: [receipt["files"][path] for path in paths] for arm, paths in arm_paths.items()}
 
 
@@ -550,17 +568,16 @@ def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp, *,
         rows.append(seal(row))
         if record:
             record(rows[-1])
-        if status != "MEASURED":
-            break
-        if wall > step_cap_s:
-            stopped = dn
+        if status != "MEASURED" or wall > step_cap_s:
+            stopped = (dn, "STOPPED_STEP_CAP" if status == "MEASURED" else "STOPPED_AFTER_UNSCORED")
             break
         previous_depth = d
     if stopped:
-        later = launch["depths"][launch["depths"].index(stopped) + 1:]
+        depth, reason = stopped
+        later = launch["depths"][launch["depths"].index(depth) + 1:]
         for dn in later:
-            rows.append(seal(dict(stamp, np=launch["np"], depth=dn, depth_tokens=DEPTH_NAMES[dn], status="STOPPED_STEP_CAP",
-                                  step_cap_s=step_cap_s, stopped_after=stopped)))
+            rows.append(seal(dict(stamp, np=launch["np"], depth=dn, depth_tokens=DEPTH_NAMES[dn], status=reason,
+                                  step_cap_s=step_cap_s, stopped_after=depth)))
             if record:
                 record(rows[-1])
     return rows
@@ -663,24 +680,32 @@ def load_config(p):
         for k in ("id", "device", "argv_file", "n_ctx_train", "kv_bytes_per_token", "capacity_gib", "arms"):
             if k not in s:
                 raise SystemExit(f"config server {s.get('id')}: missing {k}")
+        if set(s["arms"]) - (COMPARISON_ARMS | {AA_ARM}):
+            raise SystemExit(f"config server {s['id']}: unexpected signed matrix arm")
         s["argv_file"] = str(path.parent / s["argv_file"])
     return cfg
 
 
 def runtime_env(server, arm):
     cpu_mask = {"HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"} if server["device"] == "cpu" else {}
+    if cpu_mask and os.environ.get("FILLER_GPU_FENCE") == "1" and os.environ.get("LD_PRELOAD"):
+        cpu_mask["LD_PRELOAD"] = os.environ["LD_PRELOAD"]
     return {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
             **(server.get("env") or {}), **(arm.get("env") or {}), **cpu_mask,
             "LD_LIBRARY_PATH": str(Path(arm["store"]) / "bin")}
 
 
-def launch_recipes(server, plan, n_predict, margin, *, repeats_only=False, smoke=False):
+def grid_arm(arm, np_):
+    return arm in COMPARISON_ARMS or (arm == AA_ARM and np_ == 1)
+
+
+def launch_recipes(server, plan, n_predict, margin, *, repeats_only=False, grid_only=False, smoke=False):
     if not repeats_only:
         for launch in plan["launches"]:
             if smoke and launch["np"] != 1:
                 continue
             for arm in server["arms"]:
-                if arm.endswith("2") and launch["np"] != 1:
+                if not grid_arm(arm, launch["np"]):
                     continue
                 if smoke:
                     if arm not in ("INCUMBENT", "C22"):
@@ -688,7 +713,7 @@ def launch_recipes(server, plan, n_predict, margin, *, repeats_only=False, smoke
                     yield arm, dict(launch, c=2048, n_ctx_seq=2048, depths=["1k"]), 32, "smoke", None
                 else:
                     yield arm, launch, n_predict, "grid", None
-    if not smoke:
+    if not smoke and not grid_only:
         for repeat in server.get("repeat_cells", ()):
             np_, depth, length = repeat["np"], repeat["depth"], repeat["n_predict"]
             per_slot = (DEPTH_NAMES[depth] + length + margin + 255) // 256 * 256
@@ -730,9 +755,15 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
         if key not in done:
             break
         if done[key]["status"] != "MEASURED":
-            if done[key]["status"] == "STOPPED_STEP_CAP":
-                return 0
-            raise ValueError(f"previous attempt recorded {done[key]['status']}: {key}")
+            # An unscored dependency remains unscored across a resumed grant.
+            # Fill explicit downstream outcomes if the prior append was interrupted.
+            row = done[key]
+            reason = "STOPPED_STEP_CAP" if row["status"] == "STOPPED_STEP_CAP" else "STOPPED_AFTER_UNSCORED"
+            for later in depths[depths.index(depth) + 1:]:
+                if cell_key(dict(stamp, np=launch["np"], depth=later)) not in done:
+                    record(seal(dict(stamp, np=launch["np"], depth=later, depth_tokens=DEPTH_NAMES[later],
+                                     status=reason, stopped_after=row.get("stopped_after", depth))))
+            return 0
         prefix = depth
     remaining = depths[depths.index(prefix) + 1:] if prefix else depths
     if not remaining:
@@ -742,16 +773,18 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
         check_cached_input(entry["path"], entry)
     suffix = f"np{launch['np']}" if block is None else f"np{launch['np']}-b{block}"
     log = outd / f"server-{kind}-{arm}-{suffix}-{time.time_ns()}.log"
+    starting = time.monotonic()
     srv = Server(argv, env, log)
     try:
         ready = min(float(server.get("ready_timeout_s", 1800)), max(0, grant["hard_end"] - time.time() - 30))
         if not wait_healthy(grant["port"], srv.p, ready):
             ensure_window(grant)
             raise ValueError(f"server launch failed; see {log}")
+        load_seconds = time.monotonic() - starting
         image = live_image(srv.p.pid, executable, pins, grant)
         for entry in inputs:
             check_cached_input(entry["path"], entry)
-        stamp = dict(stamp, live_image=image, server_log=str(log), resume_prefix=prefix)
+        stamp = dict(stamp, live_image=image, server_log=str(log), load_seconds=load_seconds, resume_prefix=prefix)
         tokens = [http(grant["port"], "/tokenize", {"content": text})["tokens"] for text in docs[:launch["np"]]]
         if any(len(toks) < DEPTH_NAMES[depths[-1]] for toks in tokens):
             raise ValueError("document shortened below the declared context on this tokenizer")
@@ -791,10 +824,10 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
             if row["status"] == "MEASURED":
                 print(f"{arm} {kind} np{row['np']} {row['depth']}: MEASURED", flush=True)
 
-        rows = run_steps(request, tokens, dict(launch, depths=remaining), length, server.get("step_cap_s", 1800),
-                         stamp, min_decode_s=0 if kind == "smoke" else server.get("decode_s_target", 75),
-                         record=save, sample=sample, start_after=prefix, before_step=lambda: ensure_window(grant))
-        return 2 if any(r["status"] in ("ERRORS", "SHORT_DECODE") for r in rows) else 0
+        run_steps(request, tokens, dict(launch, depths=remaining), length, server.get("step_cap_s", 1800),
+                  stamp, min_decode_s=0 if kind == "smoke" else server.get("decode_s_target", 75),
+                  record=save, sample=sample, start_after=prefix, before_step=lambda: ensure_window(grant))
+        return 0
     finally:
         if not srv.stop():
             raise SystemExit(f"server pid {srv.p.pid} did not exit")
@@ -821,18 +854,25 @@ def main(argv=None):
     pin.add_argument("--config", required=True)
     pin.add_argument("--server", required=True)
     pin.add_argument("--out", required=True)
+    corpus = sub.add_parser("prepare-corpus", help="freeze the same input documents for every matrix scope")
+    corpus.add_argument("--config", required=True)
+    corpus.add_argument("--out", required=True)
     ru = sub.add_parser("run")
     ru.add_argument("--config", required=True)
     ru.add_argument("--server", required=True)
     ru.add_argument("--out", required=True)
     ru.add_argument("--port", type=int, required=True)
     ru.add_argument("--dry-run", action="store_true")
-    ru.add_argument("--smoke", action="store_true", help="bounded np1 launcher plumbing in a separate capture")
-    ru.add_argument("--resolution-only", action="store_true", help="run the signed A3B GPU dispute cell first")
+    scope = ru.add_mutually_exclusive_group()
+    scope.add_argument("--smoke", action="store_true", help="bounded np1 launcher plumbing in a separate capture")
+    scope.add_argument("--resolution-only", action="store_true", help="run the signed A3B GPU dispute cell first")
+    scope.add_argument("--grid-only", action="store_true", help="run the grid separately from the A3B GPU resolution")
     ru.add_argument("--input-pins", help="prepared model input receipt")
     ru.add_argument("--input-pins-sha256", help="launch-pinned hash of the input receipt")
     ru.add_argument("--host-health", help="host preflight receipt carrying the boot ID")
     ru.add_argument("--host-health-sha256", help="launch-pinned hash of the host preflight receipt")
+    ru.add_argument("--corpus", help="frozen matrix documents")
+    ru.add_argument("--corpus-sha256", help="launch-pinned hash of the corpus receipt")
     ex = sub.add_parser("export-catalog")
     ex.add_argument("--capture", required=True)
     ex.add_argument("--record-id", required=True)
@@ -861,6 +901,12 @@ def main(argv=None):
         print(json.dumps(export_catalog(rows, a.record_id, a.title, a.hardware, a.source, a.arms.split(",")), indent=1))
         return 0
     cfg = load_config(a.config)
+    if a.cmd == "prepare-corpus":
+        receipt = prepare_corpus(cfg)
+        with Path(a.out).open("x") as stream:
+            stream.write(json.dumps(receipt, indent=2) + "\n")
+        print(sha256(a.out), a.out)
+        return 0
     if a.cmd == "prepare-inputs":
         server = next(s for s in cfg["servers"] if s["id"] == a.server)
         receipt = prepare_model_pins(a.config, server)
@@ -898,12 +944,10 @@ def main(argv=None):
         if a.out:
             Path(a.out).write_text(json.dumps(out, indent=1))
         return 0
-    if a.smoke and a.resolution_only:
-        ap.error("--smoke and --resolution-only cannot be combined")
     s = next(x for x in cfg["servers"] if x["id"] == a.server)
     npred = server_n_predict(s, npred)
     sp = plan_server(s, depths, nps, npred, margin)
-    recipes = list(launch_recipes(s, sp, npred, margin, repeats_only=a.resolution_only, smoke=a.smoke))
+    recipes = list(launch_recipes(s, sp, npred, margin, repeats_only=a.resolution_only, grid_only=a.grid_only, smoke=a.smoke))
     if not recipes:
         ap.error("no declared launches for the selected scope")
     if a.dry_run:
@@ -913,20 +957,20 @@ def main(argv=None):
                        launch_argv(s, launch, env["LD_LIBRARY_PATH"], a.port),
                        "depths": launch["depths"], "n_predict": length, "placement": s.get("placement")}))
         return 0
-    if not all((a.input_pins, a.input_pins_sha256, a.host_health, a.host_health_sha256)):
-        ap.error("live capture requires the launch-pinned model input and host health receipts")
+    if not all((a.input_pins, a.input_pins_sha256, a.host_health, a.host_health_sha256, a.corpus, a.corpus_sha256)):
+        ap.error("live capture requires launch-pinned model input, host health and corpus receipts")
     try:
         grant = grant_contract(s["device"], a.port)
         validate_placement(s, grant, a.smoke)
         health = host_identity(a.host_health, a.host_health_sha256)
         input_receipt = pinned_json(a.input_pins, a.input_pins_sha256)
-        inputs = verify_model_pins(input_receipt, a.config, s)
-        srcs = cfg["documents"]["sources"]
-        docs = build_documents([str(p) for pat in srcs for p in sorted(Path("/").glob(pat.lstrip("/")))],
-                               max(nps), int(cfg["documents"]["min_chars"]))
+        inputs = verify_model_pins(input_receipt, a.config, s, bind_content=not a.smoke)
+        corpus_receipt = pinned_json(a.corpus, a.corpus_sha256)
+        docs = verify_corpus(corpus_receipt, max(nps), int(cfg["documents"]["min_chars"]))
         study = {"driver_sha256": sha256(Path(__file__)), "config_sha256": sha256(a.config),
                  "argv_file_sha256": sha256(s["argv_file"]), "documents": doc_manifest(docs),
-                 "server": s["id"], "smoke": a.smoke, "resolution_only": a.resolution_only,
+                 "corpus_sha256": a.corpus_sha256, "server": s["id"], "smoke": a.smoke,
+                 "resolution_only": a.resolution_only, "grid_only": a.grid_only,
                  "inputs": inputs, "input_receipt_sha256": a.input_pins_sha256, "host": health}
         study_sha = hashlib.sha256(canon(study).encode()).hexdigest()
         outd = Path(a.out)
@@ -952,17 +996,14 @@ def run_capture(args, server, plan, recipes, docs, study, study_sha, outd, grant
 
     def record(row):
         if row["status"] in ("ERRORS", "SHORT_DECODE"):
-            failed = outd / f"invalid-cell-{time.time_ns()}.json"
-            failed.write_text(canon(row) + "\n")
-            print(f"{row['status']}: {failed}", file=sys.stderr)
-            return
+            print(f"{row['status']}: {cell_key(row)}", file=sys.stderr)
         append_cell(path, rows, row)
         done[cell_key(row)] = row
 
     if not args.smoke and not args.resolution_only:
         for arm in server["arms"]:
             for cell in plan["cells"]:
-                if cell["status"] == "PLANNED" or (arm.endswith("2") and cell["np"] != 1):
+                if cell["status"] == "PLANNED" or not grid_arm(arm, cell["np"]):
                     continue
                 row = seal(dict(stamp, **{k: v for k, v in cell.items() if k != "server"}, arm=arm, kind="plan"))
                 if cell_key(row) not in done:
@@ -984,16 +1025,18 @@ def run_capture(args, server, plan, recipes, docs, study, study_sha, outd, grant
 
 def capture_result(study_sha, expected, rows, server, *, smoke, stopped_aa):
     observed = {cell_key(row) for row in rows if row["status"] == "MEASURED"}
-    missing = expected - observed
-    out = {"study_sha256": study_sha, "terminal": True, "complete": not missing, "measured": len(expected & observed),
+    refused = {cell_key(row): row["status"] for row in rows if row["status"] != "MEASURED" and cell_key(row) in expected}
+    missing = expected - observed - refused.keys()
+    out = {"study_sha256": study_sha, "terminal": True, "complete": not missing and not refused, "measured": len(expected & observed),
            "expected": len(expected), "missing": [list(key) for key in sorted(missing)],
+           "refused": [{"cell": list(key), "status": refused[key]} for key in sorted(refused)],
            "verdict": "SMOKE_PASS" if smoke else "MATRIX_CAPTURED"}
-    if not smoke:
+    if not smoke and any(key[0] == "repeat" for key in expected):
         out["resolutions"] = [resolve(rows, rep["np"], rep["depth"], "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2",
                                       rep["look"], rep.get("aa_max", 0.02)) for rep in server.get("repeat_cells", ())]
-    if stopped_aa or (not missing and any(not r["aa_ok"] for r in out.get("resolutions", ()))):
+    if stopped_aa or (out["complete"] and any(not r["aa_ok"] for r in out.get("resolutions", ()))):
         out["verdict"] = "FUTILITY_HARNESS_AA"
-    elif missing:
+    elif missing or refused:
         out["verdict"] = "INCOMPLETE_MATRIX"
     return out
 
