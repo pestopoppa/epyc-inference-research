@@ -233,6 +233,19 @@ def test_runtime_grant_requires_matching_port_affinity_and_gpu_token():
         ndm.grant_contract("gpu", 1234, dict(env, FILLER_NEEDGPU="0"), set(range(88, 96)))
 
 
+def test_runtime_retains_smt_booking_and_requires_exact_serving_subset():
+    env = {"FILLER_ID": "matrix", "FILLER_DEADLINE": str(int(ndm.time.time()) + 300),
+           "FILLER_PORTS": "1234", "FILLER_CPUS": "0-191", "FILLER_THREADS": "96",
+           "FILLER_STOPFILE": "/tmp/row-owned-stop"}
+    grant = ndm.grant_contract("cpu", 1234, env, set(range(96)), serving_cpus="0-95")
+    assert grant["booked_cpus"] == list(range(192))
+    assert grant["cpus"] == list(range(96))
+    with pytest.raises(ValueError, match="within grant"):
+        ndm.grant_contract("cpu", 1234, dict(env, FILLER_CPUS="24-191"), set(range(96)), serving_cpus="0-95")
+    with pytest.raises(ValueError, match="differs|serving CPUs"):
+        ndm.grant_contract("cpu", 1234, env, set(range(192)), serving_cpus="0-95")
+
+
 def test_resolution_only_stops_on_registered_aa_futility(tmp_path):
     protocol = {"arms": dict.fromkeys(("INCUMBENT", "INCUMBENT2", "C21", "C22")),
                 "repeat_cells": [{"np": 4, "depth": "1k", "look": 5, "aa_max": 0.02}]}
@@ -360,7 +373,9 @@ def test_rowflow_stage_seals_recipe_and_distinguishes_completion_from_smoke(tmp_
                     "--estimate-s", "2400", "--min-window-s", "1800", "--max-window-s", "3600", "--smoke-s", "600"], check=True)
     subprocess.run(["/bin/bash", "-n", str(row / "launch.sh")], check=True)
     subprocess.run(["/usr/bin/sha256sum", "--check", "--status", "SOURCE.sha256"], cwd=row, check=True)
-    assert json.loads((row / "spec.json").read_text())["regions"] == "0-95"
+    spec = json.loads((row / "spec.json").read_text())
+    assert spec["regions"] == "0-95" and spec["shape_override"]
+    assert json.loads((row / "binding.json").read_text())["serving_cpus"] == "0-95"
     job = [sys.executable, "-I", "-B", str(row / "job.py"), "--complete"]
     (row / "out-smoke").mkdir()
     (row / "out-smoke/RESULT.json").write_text('{"terminal": true}')

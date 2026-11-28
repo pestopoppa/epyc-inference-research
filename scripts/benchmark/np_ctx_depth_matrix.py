@@ -268,21 +268,22 @@ def parse_cpus(value):
     return cpus
 
 
-def grant_contract(device, port, environ=None, affinity=None):
+def grant_contract(device, port, environ=None, affinity=None, *, serving_cpus=None):
     env = os.environ if environ is None else environ
     if not env.get("FILLER_ID") or int(env.get("FILLER_DEADLINE", "0")) <= time.time():
         raise ValueError("an active rowflow grant with a finite deadline is required")
     if str(port) not in env.get("FILLER_PORTS", "").split(","):
         raise ValueError("the port is outside the grant")
-    cpus = parse_cpus(env.get("FILLER_CPUS") or env.get("WS58_CPUS", ""))
+    booked = parse_cpus(env.get("FILLER_CPUS") or env.get("WS58_CPUS", ""))
+    cpus = parse_cpus(serving_cpus) if serving_cpus else booked
     allowed = os.sched_getaffinity(0) if affinity is None else affinity
-    if cpus != set(allowed):
-        raise ValueError(f"driver affinity {sorted(allowed)} differs from grant {sorted(cpus)}")
+    if not cpus <= booked or cpus != set(allowed):
+        raise ValueError(f"driver affinity {sorted(allowed)} != serving CPUs {sorted(cpus)} within grant {sorted(booked)}")
     # CPU certifies its device mask below; GPU must also have the engine's GPU token.
     has_gpu = env.get("FILLER_GPU_FENCE") != "1" and env.get("FILLER_NEEDGPU") == "1"
     if device == "gpu" and not has_gpu:
         raise ValueError("the GPU matrix requires the rowflow GPU token")
-    return {"id": env["FILLER_ID"], "cpus": sorted(cpus), "threads": int(env["FILLER_THREADS"]),
+    return {"id": env["FILLER_ID"], "cpus": sorted(cpus), "booked_cpus": sorted(booked), "threads": int(env["FILLER_THREADS"]),
             "start_deadline": int(env["FILLER_DEADLINE"]), "hard_end": int(env.get("FILLER_END", env["FILLER_DEADLINE"])),
             "stop_file": env["FILLER_STOPFILE"], "device": device, "port": port,
             "direct": env.get("FILLER_DIRECT") == "1"}
@@ -966,7 +967,8 @@ def main(argv=None):
     if not all((a.input_pins, a.input_pins_sha256, a.host_health, a.host_health_sha256, a.corpus, a.corpus_sha256)):
         ap.error("live capture requires launch-pinned model input, host health and corpus receipts")
     try:
-        grant = grant_contract(s["device"], a.port)
+        serving = None if a.smoke else (s.get("placement") or {}).get("cpus")
+        grant = grant_contract(s["device"], a.port, serving_cpus=serving)
         validate_placement(s, grant, a.smoke)
         health = host_identity(a.host_health, a.host_health_sha256)
         input_receipt = pinned_json(a.input_pins, a.input_pins_sha256)

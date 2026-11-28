@@ -46,7 +46,11 @@ def row_job(directory):
     smoke_dir = directory / "out-smoke"
     capture = smoke_dir / str(time.time_ns()) if smoke else directory / "out"
     driver = load(binding["driver"], "matrix_driver")
-    os.sched_setaffinity(0, driver.parse_cpus(os.environ["FILLER_CPUS"]))
+    booked = driver.parse_cpus(os.environ["FILLER_CPUS"])
+    serving = booked if smoke else driver.parse_cpus(binding["serving_cpus"])
+    if not serving <= booked:
+        raise ValueError("the Rowflow grant does not cover the sealed serving placement")
+    os.sched_setaffinity(0, serving)
     scope = "smoke" if smoke else binding["scope"]
     argv = [sys.executable, "-I", "-B", binding["driver"], "run", f"--{scope}",
             "--config", binding["config"], "--out", str(capture), "--server", binding["server"],
@@ -97,7 +101,7 @@ def stage(args):
     engine = Path(args.engine).resolve(strict=True)
     harness = load(engine.with_name("ak_row_harness.py"), "row_harness")
     port, = harness.alloc_ports(row_id, 1)
-    binding = {"engine": str(engine), "server": args.server, "scope": args.scope, "port": port}
+    binding = {"engine": str(engine), "server": args.server, "scope": args.scope, "port": port, "serving_cpus": mask}
     for label, value in (("driver", driver_path), ("config", args.config), ("input_pins", args.input_pins),
                          ("host_health", args.host_health), ("corpus", args.corpus)):
         bound = Path(value).resolve(strict=True)
@@ -141,7 +145,8 @@ def stage(args):
             "handoff_task": args.handoff_task, "model": args.server, "decision_rule": decision, "estimate_s": args.estimate_s,
             "min_window_s": args.min_window_s, "max_window_s": args.max_window_s, "first_progress_s": args.smoke_s,
             "declared_threads": threads,
-            "width_justification": server["placement"]["source"], "requires_quiet_host": True, "estimate_basis": estimate,
+            "width_justification": server["placement"]["source"], "shape_override": "Exact CPU mask from the signed serving recipe",
+            "requires_quiet_host": True, "estimate_basis": estimate,
             "smoke_predicate": f"/usr/bin/grep -q '\"ok\": true' {smoke} && [ \"$(/usr/bin/stat -c %Y {smoke})\" -ge \"${{FILLER_SMOKE_T0:?}}\" ]",
             "expects_created": [str(directory / "out/TERMINAL-smoke.json")],
             "keep": ["binding.json", "job.py", "launch.sh", "SOURCE.sha256", "spec.json", "out", "out-smoke"]}
