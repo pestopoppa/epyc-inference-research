@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from shlex import split
 
 import pytest
 
@@ -87,6 +88,9 @@ def test_the_recipe_hash_is_stable_across_ports():
 
 
 def test_shell_line_pins_the_loader_env():
-    line = m12.shell_line(_spec("qwen3.6-35b-a3b-q8-gpu-mtp-longctx196k-np4.json"))
-    assert line.startswith("env -uHSA_OVERRIDE_GFX_VERSION LD_LIBRARY_PATH=")
-    assert "--ctx-checkpoints 8" in line
+    spec = _spec("qwen3.6-35b-a3b-q8-gpu-mtp-longctx196k-np4.json")
+    argv = split(m12.shell_line(spec))
+    assert argv[:2] == ["env", "-uHSA_OVERRIDE_GFX_VERSION"]
+    assert f"LD_LIBRARY_PATH={spec['env']['LD_LIBRARY_PATH']}" in argv
+    assert 'LLAMA_ARG_CHAT_TEMPLATE_KWARGS={"preserve_thinking":true}' in argv
+    assert _flag(argv, "--ctx-checkpoints") == "8"
