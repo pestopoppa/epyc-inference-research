@@ -33,6 +33,7 @@ Output: <out>/capture.jsonl, one self-hashed row per (arm, np, depth) cell (sche
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import math
@@ -50,6 +51,7 @@ SCHEMA = "epyc.np_ctx_depth_matrix.v1"
 PLAN_SCHEMA = "epyc.np_ctx_depth_matrix_plan.v1"
 DEPTH_NAMES = {"1k": 1024, "8k": 8192, "32k": 32768, "64k": 65536, "100k": 102400}
 GIB = 1024 ** 3
+RESEARCH_ROOT = Path(__file__).resolve().parents[2]
 
 
 # ------------------------------------------------------------------------------------------------ hashing / rows
@@ -235,28 +237,227 @@ def wait_healthy(port, proc, timeout):
     return False
 
 
-def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp):
+def sha256(path):
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def parse_cpus(value):
+    cpus = set()
+    for part in value.split(","):
+        first, _, last = part.partition("-")
+        cpus.update(range(int(first), int(last or first) + 1))
+    return cpus
+
+
+def grant_contract(device, port, environ=None, affinity=None):
+    env = os.environ if environ is None else environ
+    if not env.get("FILLER_ID") or int(env.get("FILLER_DEADLINE", "0")) <= time.time():
+        raise ValueError("an active rowflow grant with a finite deadline is required")
+    if str(port) not in env.get("FILLER_PORTS", "").split(","):
+        raise ValueError("the port is outside the grant")
+    cpus = parse_cpus(env.get("FILLER_CPUS") or env.get("WS58_CPUS", ""))
+    allowed = os.sched_getaffinity(0) if affinity is None else affinity
+    if cpus != set(allowed):
+        raise ValueError(f"driver affinity {sorted(allowed)} differs from grant {sorted(cpus)}")
+    # CPU certifies its device mask below; GPU must also have the engine's GPU token.
+    has_gpu = env.get("FILLER_GPU_FENCE") != "1" and env.get("FILLER_NEEDGPU") == "1"
+    if device == "gpu" and not has_gpu:
+        raise ValueError("the GPU matrix requires the rowflow GPU token")
+    return {"id": env["FILLER_ID"], "cpus": sorted(cpus), "threads": int(env["FILLER_THREADS"]),
+            "start_deadline": int(env["FILLER_DEADLINE"]), "hard_end": int(env.get("FILLER_END", env["FILLER_DEADLINE"])),
+            "stop_file": env["FILLER_STOPFILE"], "device": device, "port": port,
+            "direct": env.get("FILLER_DIRECT") == "1"}
+
+
+def stored_artifacts(arm):
+    store = Path(arm["store"]).resolve(strict=True)
+    sums = store / "SHA256SUMS"
+    if sha256(sums) != arm.get("manifest_sha256"):
+        raise ValueError(f"store manifest digest mismatch: {sums}")
+    pins = {}
+    for line in sums.read_text().splitlines():
+        digest, name = line.split(maxsplit=1)
+        name = name.lstrip("*")
+        path = (store / name).resolve(strict=True)
+        if not path.is_relative_to(store):
+            raise ValueError(f"store manifest points outside its store: {name}")
+        if path in pins and pins[path] != digest:
+            raise ValueError(f"conflicting store checksums for {path}")
+        pins[path] = digest
+    executable = (store / "bin/llama-server").resolve(strict=True)
+    if sha256(executable) != pins.get(executable):
+        raise ValueError(f"store executable is not digest-verified: {executable}")
+    return executable, pins
+
+
+def file_identity(path):
+    resolved = Path(path).resolve(strict=True)
+    st = resolved.stat()
+    if not resolved.is_file() or st.st_size == 0:
+        raise ValueError(f"required launch input is not a nonempty file: {resolved}")
+    return {"path": str(resolved), "device": st.st_dev, "inode": st.st_ino,
+            "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+
+
+def model_inputs(argv, env):
+    inputs = []
+    for flag in ("-m", "-md", "--chat-template-file", "--mmproj"):
+        if flag not in argv:
+            continue
+        path = Path(argv[argv.index(flag) + 1])
+        name, marker, total = path.name.rpartition("-00001-of-")
+        if marker:
+            count = int(total.removesuffix(".gguf"))
+            inputs.extend(path.with_name(f"{name}-{index:05d}-of-{count:05d}.gguf") for index in range(1, count + 1))
+        else:
+            inputs.append(path)
+    if env.get("LLAMA_MTP_DRAFT_VOCAB"):
+        inputs.append(Path(env["LLAMA_MTP_DRAFT_VOCAB"]))
+    return [file_identity(path) for path in inputs]
+
+
+def live_image(pid, executable, pins, grant, proc_root=Path("/proc")):
+    proc = proc_root / str(pid)
+    if (proc / "exe").resolve(strict=True) != executable:
+        raise ValueError(f"server PID {pid} is running a different executable")
+    affinity = os.sched_getaffinity(pid)
+    allowed = set(grant["cpus"])
+    threads = {}
+    for task in (proc / "task").iterdir():
+        try:
+            threads[task.name] = sorted(os.sched_getaffinity(int(task.name)))
+        except ProcessLookupError:
+            continue
+    if not affinity or not affinity <= allowed or not threads or any(not set(cpus) <= allowed for cpus in threads.values()):
+        raise ValueError(f"server PID {pid} has threads outside the grant")
+    libraries = {}
+    for line in (proc / "maps").read_text().splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) != 6:
+            continue
+        path = Path(fields[5])
+        if not path.name.startswith(("libggml", "libllama")):
+            continue
+        resolved = path.resolve(strict=True)
+        st = resolved.stat()
+        dev = tuple(int(x, 16) for x in fields[3].split(":"))
+        if (st.st_ino != int(fields[4]) or (os.major(st.st_dev), os.minor(st.st_dev)) != dev
+                or resolved not in pins):
+            raise ValueError(f"mapped library has no matching store file: {path}")
+        libraries[resolved] = pins[resolved]
+    for path, expected in libraries.items():
+        if sha256(path) != expected:
+            raise ValueError(f"mapped-library digest mismatch: {path}")
+    names = {path.name.split(".so", 1)[0] for path in libraries}
+    if not {"libllama", "libggml", "libggml-base", "libggml-cpu"} <= names:
+        raise ValueError(f"incomplete live runtime mappings: {sorted(names)}")
+    if ("libggml-hip" in names) != (grant["device"] == "gpu"):
+        raise ValueError(f"HIP library presence conflicts with {grant['device']} grant")
+    return {"pid": pid, "cpus": sorted(affinity), "executable": str(executable),
+            "thread_affinity": threads, "executable_sha256": pins[executable],
+            "libraries": {str(k): v for k, v in libraries.items()}}
+
+
+def gpu_sample(pid):
+    # Import the existing per-PID KFD/VRAM probe only on the GPU path.
+    path = str(RESEARCH_ROOT / "scripts/kernel_rnd")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    from autokernel.loop import residency
+    own_vram = residency.kfd_pid_vram(pid)
+    n_kfd = residency.kfd_processes()
+    if not own_vram or own_vram < residency.RESIDENT_FLOOR_BYTES or n_kfd < 1:
+        raise ValueError(f"PID {pid} lacks live GPU residency: VRAM={own_vram}, KFD count={n_kfd}")
+    return {"pid": pid, "utc": time.time(), "own_vram_bytes": own_vram, "kfd_count": n_kfd}
+
+
+def cell_key(row):
+    return (row.get("kind", "grid"), row["arm"], row["np"], row.get("depth"), row.get("block"))
+
+
+def capture_rows(path, run_sha):
+    if not path.exists():
+        return []
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    if any(not verify_row(row) or row.get("run_sha256") != run_sha for row in rows):
+        raise ValueError("capture has a tampered row or different study inputs")
+    if len({cell_key(row) for row in rows}) != len(rows):
+        raise ValueError("capture contains duplicate cells")
+    return rows
+
+
+def append_cell(path, rows, row):
+    if any(cell_key(prior) == cell_key(row) for prior in rows):
+        raise ValueError(f"duplicate measurement cell {cell_key(row)}")
+    tmp = path.with_suffix(".tmp")
+    with tmp.open("w") as stream:
+        for entry in (*rows, row):
+            stream.write(canon(entry) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(tmp, path)
+    rows.append(row)
+
+
+class WindowClosed(Exception):
+    """The rowflow deadline or stop marker ended the current attempt."""
+
+
+def ensure_window(grant):
+    if time.time() >= grant["start_deadline"] or Path(grant["stop_file"]).exists():
+        raise WindowClosed()
+
+
+def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp, *,
+              min_decode_s=0, record=None, sample=None, start_after=None, before_step=None):
     """Incremental sweep for one launch.  req_fn(stream, prompt_tokens, n_predict) -> server response dict.
     Pure w.r.t. the server (injected), so it is unit-tested with a fake."""
     rows, stopped = [], None
+    previous_depth = DEPTH_NAMES[start_after] if start_after else 0
     for dn in launch["depths"]:
+        if before_step:
+            before_step()
         d = DEPTH_NAMES[dn]
-        res, errs = [None] * launch["np"], [None] * launch["np"]
+        res, errs, request_wall_ms = ([None] * launch["np"] for _ in range(3))
 
         def one(s):
+            start = time.monotonic()
             try:
                 res[s] = req_fn(s, tokens_by_stream[s][:d], n_predict)
             except Exception as e:  # noqa: BLE001 - recorded, never swallowed silently
                 errs[s] = repr(e)[:300]
+            finally:
+                request_wall_ms[s] = round((time.monotonic() - start) * 1000, 3)
         t0 = time.time()
+        witness = {"before": sample(), "during": []} if sample else None
         th = [threading.Thread(target=one, args=(s,)) for s in range(launch["np"])]
         [t.start() for t in th]
-        [t.join() for t in th]
+        if sample:
+            while any(t.is_alive() for t in th):
+                witness["during"].append(sample())
+                for t in th:
+                    t.join(timeout=1.0 / len(th))
+        else:
+            for t in th:
+                t.join()
         wall = time.time() - t0
+        if sample:
+            witness["after"] = sample()
         per = []
         for s in range(launch["np"]):
             t = (res[s] or {}).get("timings") or {}
-            per.append({"stream": s, "ok": errs[s] is None and bool(t), "error": errs[s],
+            n_prompt, n_cached = t.get("prompt_n"), t.get("cache_n")
+            if errs[s] is None and not (
+                type(n_prompt) is int and n_prompt > 0
+                and (not previous_depth or (type(n_cached) is int and n_cached >= previous_depth - 1
+                                            and n_prompt <= d - previous_depth + 1))
+                and t.get("predicted_n") == n_predict
+                and all(type(t.get(k)) in (int, float) and math.isfinite(t[k]) and t[k] > 0
+                        for k in ("prompt_ms", "predicted_ms"))
+            ):
+                errs[s] = "missing/invalid timing, incomplete decode, or unproven incremental prefix reuse"
+            per.append({"stream": s, "ok": errs[s] is None, "error": errs[s], "request_wall_ms": request_wall_ms[s],
                         "prompt_n": t.get("prompt_n"), "prompt_ms": t.get("prompt_ms"),
                         "predicted_n": t.get("predicted_n"), "predicted_ms": t.get("predicted_ms"),
                         "draft_n": t.get("draft_n"), "draft_n_accepted": t.get("draft_n_accepted"),
@@ -269,22 +470,32 @@ def run_steps(req_fn, tokens_by_stream, launch, n_predict, step_cap_s, stamp):
         dec = [ratio(p["predicted_n"], p["predicted_ms"]) for p in ok if p["predicted_ms"]]
         dn_ = sum((p["draft_n"] or 0) for p in ok)
         agg_ms = max((p["predicted_ms"] or 0) for p in ok) if ok else 0
+        status = "ERRORS" if len(ok) != launch["np"] else "MEASURED"
+        if status == "MEASURED" and min(p["predicted_ms"] for p in ok) < min_decode_s * 1000:
+            status = "SHORT_DECODE"
         row = dict(stamp, np=launch["np"], depth=dn, depth_tokens=d, step_wall_s=round(wall, 3), streams=per,
                    request_ok_fraction=len(ok) / launch["np"],
                    prefill_incremental_tok_s_med=_med(pp), decode_tok_s_per_request_med=_med(dec),
                    decode_tok_s_aggregate=(sum(p["predicted_n"] or 0 for p in ok) / agg_ms * 1000.0) if agg_ms else None,
                    draft_acceptance=(sum((p["draft_n_accepted"] or 0) for p in ok) / dn_) if dn_ else None,
                    decode_tokens_policy="discarded: next step re-sends the document prefix only",
-                   status="MEASURED" if ok else "ERRORS")
+                   min_decode_s=min_decode_s, utc_start=t0, utc_end=time.time(), runtime=witness, status=status)
         rows.append(seal(row))
+        if record:
+            record(rows[-1])
+        if status != "MEASURED":
+            break
         if wall > step_cap_s:
             stopped = dn
             break
+        previous_depth = d
     if stopped:
         later = launch["depths"][launch["depths"].index(stopped) + 1:]
         for dn in later:
             rows.append(seal(dict(stamp, np=launch["np"], depth=dn, depth_tokens=DEPTH_NAMES[dn], status="STOPPED_STEP_CAP",
                                   step_cap_s=step_cap_s, stopped_after=stopped)))
+            if record:
+                record(rows[-1])
     return rows
 
 
@@ -340,6 +551,7 @@ def export_catalog(rows: list[dict], record_id: str, title: str, hardware: str, 
     for r in rows:
         if not verify_row(r):
             raise SystemExit(f"capture row hash mismatch: {r.get('arm')} np{r.get('np')} {r.get('depth')}")
+    rows = [r for r in rows if r.get("kind", "grid") in ("grid", "plan")]
     meas = [r for r in rows if r.get("status") == "MEASURED"]
     cols = ["context depth", "np"]
     for a in arms:
@@ -378,12 +590,148 @@ def server_n_predict(server: dict, grid_n_predict: int) -> int:
 
 
 def load_config(p):
-    cfg = json.load(open(p))
+    path = Path(p).resolve()
+    cfg = json.loads(path.read_text())
     for s in cfg["servers"]:
         for k in ("id", "device", "argv_file", "n_ctx_train", "kv_bytes_per_token", "capacity_gib", "arms"):
             if k not in s:
                 raise SystemExit(f"config server {s.get('id')}: missing {k}")
+        s["argv_file"] = str(path.parent / s["argv_file"])
     return cfg
+
+
+def runtime_env(server, arm):
+    cpu_mask = {"HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"} if server["device"] == "cpu" else {}
+    return {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"),
+            **(server.get("env") or {}), **(arm.get("env") or {}), **cpu_mask,
+            "LD_LIBRARY_PATH": str(Path(arm["store"]) / "bin")}
+
+
+def launch_recipes(server, plan, n_predict, margin, *, repeats_only=False, smoke=False):
+    if not repeats_only:
+        for launch in plan["launches"]:
+            if smoke and launch["np"] != 1:
+                continue
+            for arm in server["arms"]:
+                if arm.endswith("2") and launch["np"] != 1:
+                    continue
+                if smoke:
+                    if arm not in ("INCUMBENT", "C22"):
+                        continue
+                    yield arm, dict(launch, c=2048, n_ctx_seq=2048, depths=["1k"]), 32, "smoke", None
+                else:
+                    yield arm, launch, n_predict, "grid", None
+    if not smoke:
+        for repeat in server.get("repeat_cells", ()):
+            np_, depth, length = repeat["np"], repeat["depth"], repeat["n_predict"]
+            per_slot = (DEPTH_NAMES[depth] + length + margin + 255) // 256 * 256
+            launch = {"np": np_, "depths": [depth], "c": per_slot * np_,
+                      "kv_mode": kv_mode_for(server, np_)["mode"]}
+            for block in range(repeat["blocks"]):
+                for arm in block_order(list(server["arms"]), block):
+                    yield arm, launch, length, "repeat", block
+
+
+def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record):
+    ad = server["arms"][arm]
+    env = runtime_env(server, ad)
+    argv = launch_argv(server, launch, env["LD_LIBRARY_PATH"], grant["port"])
+    argv += ["-lv", "4"] if "-lv" not in argv else []
+    thread_flags = {"-t", "-tb", "--threads", "--threads-batch", "--load-threads"}
+    for idx, flag in enumerate(argv[:-1]):
+        if flag in thread_flags and int(argv[idx + 1]) > grant["threads"]:
+            if kind != "smoke":
+                raise ValueError(f"{flag} {argv[idx + 1]} exceeds grant's {grant['threads']} threads")
+            argv[idx + 1] = str(grant["threads"])
+    executable, pins = stored_artifacts(ad)
+    linkage_check = RESEARCH_ROOT / "scripts/utils/verify_ggml_linkage.sh"
+    linked = subprocess.run(["/bin/bash", str(linkage_check), argv[0], ad["store"]], env=env,
+                            capture_output=True, text=True, check=True, timeout=30)
+    stamp = dict(stamp, kind=kind, block=block, arm=arm, argv=argv, env=env, n_predict=length,
+                 store=ad["store"], store_manifest_sha256=ad["manifest_sha256"], inputs=model_inputs(argv, env),
+                 c=launch["c"], kv_mode=launch["kv_mode"], grant=grant,
+                 n_ctx_seq=launch.get("n_ctx_seq"), n_ctx_train=launch.get("n_ctx_train"),
+                 kv_evidence=launch.get("kv_evidence"), rope=launch.get("rope"), linkage=linked.stdout)
+    depths = launch["depths"]
+    prefix = None
+    for depth in depths:
+        key = cell_key(dict(stamp, np=launch["np"], depth=depth))
+        if key not in done:
+            break
+        if done[key]["status"] != "MEASURED":
+            if done[key]["status"] == "STOPPED_STEP_CAP":
+                return 0
+            raise ValueError(f"previous attempt recorded {done[key]['status']}: {key}")
+        prefix = depth
+    remaining = depths[depths.index(prefix) + 1:] if prefix else depths
+    if not remaining:
+        return 0
+    ensure_window(grant)
+    suffix = f"np{launch['np']}" if block is None else f"np{launch['np']}-b{block}"
+    log = outd / f"server-{kind}-{arm}-{suffix}-{time.time_ns()}.log"
+    srv = Server(argv, env, log)
+    try:
+        ready = min(float(server.get("ready_timeout_s", 1800)), max(0, grant["hard_end"] - time.time() - 30))
+        if not wait_healthy(grant["port"], srv.p, ready):
+            ensure_window(grant)
+            raise ValueError(f"server launch failed; see {log}")
+        image = live_image(srv.p.pid, executable, pins, grant)
+        stamp = dict(stamp, live_image=image, server_log=str(log), resume_prefix=prefix)
+        tokens = [http(grant["port"], "/tokenize", {"content": text})["tokens"] for text in docs[:launch["np"]]]
+        if any(len(toks) < DEPTH_NAMES[depths[-1]] for toks in tokens):
+            raise ValueError("document shortened below the declared context on this tokenizer")
+        stamp["tokenized_documents_sha256"] = hashlib.sha256(canon(tokens).encode()).hexdigest()
+        for row in done.values():
+            if (row.get("arm") == arm and row.get("np") == launch["np"] and row.get("kind") == kind
+                    and row.get("block") == block and row.get("status") == "MEASURED"
+                    and row.get("tokenized_documents_sha256") != stamp["tokenized_documents_sha256"]):
+                raise ValueError("tokenized inputs changed since the preceding cell")
+
+        def request(stream, prompt, count):
+            return http(grant["port"], "/completion", {"prompt": prompt, "n_predict": count, "cache_prompt": True,
+                                                        "id_slot": stream, "temperature": 0.0, "top_k": 1,
+                                                        "ignore_eos": True, "seed": 42},
+                        timeout=max(1, min(server.get("step_cap_s", 1800), grant["hard_end"] - time.time() - 15)))
+
+        if prefix:
+            # Fresh process after pause: rebuild only the already scored terminal
+            # prefix, outside measurement. The next scored request proves reuse.
+            for stream, toks in enumerate(tokens):
+                ensure_window(grant)
+                restored = request(stream, toks[:DEPTH_NAMES[prefix]], 1)
+                if (restored.get("timings") or {}).get("predicted_n") != 1:
+                    raise ValueError(f"failed to restore prefix for slot {stream}")
+
+        def sample():
+            if time.time() >= grant["hard_end"] - 5 or Path(grant["stop_file"]).exists():
+                raise WindowClosed()
+            return gpu_sample(srv.p.pid) if grant["device"] == "gpu" else {"pid": srv.p.pid, "utc": time.time()}
+
+        def save(row):
+            if grant["device"] == "gpu" and row["status"] == "MEASURED" and not row["runtime"]["during"]:
+                raise ValueError("no own-PID GPU sample overlapped the cell")
+            record(row)
+            if row["status"] == "MEASURED":
+                print(f"{arm} {kind} np{row['np']} {row['depth']}: MEASURED", flush=True)
+
+        rows = run_steps(request, tokens, dict(launch, depths=remaining), length, server.get("step_cap_s", 1800),
+                         stamp, min_decode_s=0 if kind == "smoke" else server.get("decode_s_target", 75),
+                         record=save, sample=sample, start_after=prefix, before_step=lambda: ensure_window(grant))
+        return 2 if any(r["status"] in ("ERRORS", "SHORT_DECODE") for r in rows) else 0
+    finally:
+        if not srv.stop():
+            raise SystemExit(f"server pid {srv.p.pid} did not exit")
+
+
+def early_aa_futility(server, rows, np_, depth, block):
+    repeat = next(r for r in server["repeat_cells"] if (r["np"], r["depth"]) == (np_, depth))
+    look = repeat["look"]
+    if block < look:
+        return False
+    scored = [r for r in rows if r.get("kind") == "repeat" and r.get("block", look) < look]
+    result = resolve(scored, np_, depth, "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2", look,
+                     repeat.get("aa_max", 0.02))
+    return all(result["arms"].get(a, {}).get("n") == look for a in server["arms"] if a != "INCUMBENT") and not result["aa_ok"]
 
 
 def main(argv=None):
@@ -398,6 +746,8 @@ def main(argv=None):
     ru.add_argument("--out", required=True)
     ru.add_argument("--port", type=int, required=True)
     ru.add_argument("--dry-run", action="store_true")
+    ru.add_argument("--smoke", action="store_true", help="bounded np1 launcher plumbing in a separate capture")
+    ru.add_argument("--resolution-only", action="store_true", help="run the signed A3B GPU dispute cell first")
     ex = sub.add_parser("export-catalog")
     ex.add_argument("--capture", required=True)
     ex.add_argument("--record-id", required=True)
@@ -417,6 +767,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "resolve":
         rows = [json.loads(x) for x in open(a.capture) if x.strip()]
+        if any(not verify_row(row) for row in rows) or len({cell_key(row) for row in rows}) != len(rows):
+            raise SystemExit("repeat capture contains a tampered or duplicate row")
         print(json.dumps(resolve(rows, a.np, a.depth, a.metric, a.base, a.aa, a.look, a.aa_max), indent=1))
         return 0
     if a.cmd == "export-catalog":
@@ -454,90 +806,93 @@ def main(argv=None):
         if a.out:
             Path(a.out).write_text(json.dumps(out, indent=1))
         return 0
-    # run
+    if a.smoke and a.resolution_only:
+        ap.error("--smoke and --resolution-only cannot be combined")
     s = next(x for x in cfg["servers"] if x["id"] == a.server)
     npred = server_n_predict(s, npred)
     sp = plan_server(s, depths, nps, npred, margin)
-    outd = Path(a.out)
-    outd.mkdir(parents=True, exist_ok=True)
-    srcs = cfg["documents"]["sources"]
-    docs = build_documents([str(p) for pat in srcs for p in sorted(Path("/").glob(pat.lstrip("/")))],
-                           max(nps), int(cfg["documents"]["min_chars"]))
-    (outd / "documents.json").write_text(json.dumps(doc_manifest(docs), indent=1))
-    plan_rows = [seal(dict(c, arm=arm, kind="plan")) for arm in s["arms"] for c in sp["cells"] if c["status"] != "PLANNED"]
-    cap = open(outd / "capture.jsonl", "a")
-    for r in plan_rows:
-        cap.write(canon(r) + "\n")
-    for L in sp["launches"]:
-        for arm, ad in s["arms"].items():
-            if arm.endswith("2") and L["np"] != 1:
-                continue                                    # A/A only at np1
-            store_bin = ad["store"].rstrip("/") + "/bin"
-            argv_ = launch_argv(s, L, store_bin, a.port)
-            env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "LD_LIBRARY_PATH": store_bin,
-                   **(s.get("env") or {}), **(ad.get("env") or {})}
-            stamp = {"server": s["id"], "arm": arm, "store": ad["store"], "c": L["c"], "kv_mode": L["kv_mode"],
-                     "kv_evidence": L["kv_evidence"], "n_ctx_seq": L["n_ctx_seq"], "n_ctx_train": L["n_ctx_train"],
-                     "rope": L["rope"], "argv": argv_, "env": env, "n_predict": npred}
-            if a.dry_run:
-                print(canon({"launch": stamp, "depths": L["depths"]})[:600])
-                continue
-            srv = Server(argv_, env, outd / f"server-{arm}-np{L['np']}.log")
-            try:
-                if not wait_healthy(a.port, srv.p, float(s.get("ready_timeout_s", 1800))):
-                    cap.write(canon(seal(dict(stamp, np=L["np"], status="LAUNCH_FAILED"))) + "\n")
-                    continue
-                toks = [http(a.port, "/tokenize", {"content": d})["tokens"] for d in docs[:L["np"]]]
-                need = max(DEPTH_NAMES[dn] for dn in L["depths"])
-                if any(len(t) < need for t in toks):
-                    raise SystemExit(f"document shorter than {need} tokens on this tokenizer")
+    recipes = list(launch_recipes(s, sp, npred, margin, repeats_only=a.resolution_only, smoke=a.smoke))
+    if not recipes:
+        ap.error("no declared launches for the selected scope")
+    if a.dry_run:
+        for arm, launch, length, kind, block in recipes:
+            env = runtime_env(s, s["arms"][arm])
+            print(canon({"arm": arm, "kind": kind, "block": block, "argv":
+                       launch_argv(s, launch, env["LD_LIBRARY_PATH"], a.port),
+                       "depths": launch["depths"], "n_predict": length}))
+        return 0
+    try:
+        grant = grant_contract(s["device"], a.port)
+        srcs = cfg["documents"]["sources"]
+        docs = build_documents([str(p) for pat in srcs for p in sorted(Path("/").glob(pat.lstrip("/")))],
+                               max(nps), int(cfg["documents"]["min_chars"]))
+        study = {"driver_sha256": sha256(Path(__file__)), "config_sha256": sha256(a.config),
+                 "argv_file_sha256": sha256(s["argv_file"]), "documents": doc_manifest(docs),
+                 "server": s["id"], "smoke": a.smoke, "resolution_only": a.resolution_only,
+                 "inputs": {name: model_inputs(
+                     json.loads(Path(s["argv_file"]).read_text()), runtime_env(s, arm))
+                     for name, arm in s["arms"].items()}}
+        study_sha = hashlib.sha256(canon(study).encode()).hexdigest()
+        outd = Path(a.out)
+        outd.mkdir(parents=True, exist_ok=True)
+        with (outd / ".capture.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return run_capture(a, s, sp, recipes, docs, study, study_sha, outd, grant)
+    except WindowClosed:
+        return 75
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        print(f"matrix {a.server}: {exc}", file=sys.stderr)
+        return 2
 
-                def req(stream, prompt, n):
-                    return http(a.port, "/completion", {"prompt": prompt, "n_predict": n, "cache_prompt": True,
-                                                        "id_slot": stream, "temperature": 0.0, "top_k": 1,
-                                                        "ignore_eos": True, "seed": 42})
-                for r in run_steps(req, toks, L, npred, float(s.get("step_cap_s", 1800)), stamp):
-                    cap.write(canon(r) + "\n")
-                    cap.flush()
-            finally:
-                if not srv.stop():
-                    raise SystemExit(f"server pid {srv.p.pid} did not exit")
-    # resolution blocks (e.g. A3B GPU np4 short context, S5-r2 FUTILITY_HARNESS_AA): one launch per (block, arm), ABBA
-    for rep in s.get("repeat_cells") or []:
-        Lr = {"np": int(rep["np"]), "depths": [rep["depth"]], "c": (DEPTH_NAMES[rep["depth"]] + npred + margin + 255) // 256 * 256 * int(rep["np"]),
-              "kv_mode": kv_mode_for(s, int(rep["np"]))["mode"]}
-        arms_r = list(s["arms"])
-        for b in range(int(rep["blocks"])):
-            for arm in block_order(arms_r, b):
-                ad = s["arms"][arm]
-                store_bin = ad["store"].rstrip("/") + "/bin"
-                argv_ = launch_argv(s, Lr, store_bin, a.port)
-                env = {"PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/tmp"), "LD_LIBRARY_PATH": store_bin,
-                       **(s.get("env") or {}), **(ad.get("env") or {})}
-                stamp = {"server": s["id"], "arm": arm, "kind": "repeat", "block": b, "store": ad["store"], "c": Lr["c"],
-                         "kv_mode": Lr["kv_mode"], "argv": argv_, "env": env, "n_predict": int(rep.get("n_predict", 256))}
-                if a.dry_run:
-                    print(canon({"repeat": stamp, "depth": rep["depth"]})[:300])
-                    continue
-                srv = Server(argv_, env, outd / f"server-rep-b{b}-{arm}.log")
-                try:
-                    if not wait_healthy(a.port, srv.p, float(s.get("ready_timeout_s", 1800))):
-                        cap.write(canon(seal(dict(stamp, np=Lr["np"], depth=rep["depth"], status="LAUNCH_FAILED"))) + "\n")
-                        continue
-                    toks = [http(a.port, "/tokenize", {"content": d})["tokens"] for d in docs[:Lr["np"]]]
 
-                    def req(stream, prompt, n):
-                        return http(a.port, "/completion", {"prompt": prompt, "n_predict": n, "cache_prompt": True,
-                                                            "id_slot": stream, "temperature": 0.0, "top_k": 1,
-                                                            "ignore_eos": True, "seed": 42})
-                    for r in run_steps(req, toks, Lr, int(rep.get("n_predict", 256)), float(s.get("step_cap_s", 1800)), stamp):
-                        cap.write(canon(r) + "\n")
-                        cap.flush()
-                finally:
-                    if not srv.stop():
-                        raise SystemExit(f"server pid {srv.p.pid} did not exit")
-    cap.close()
-    return 0
+def run_capture(args, server, plan, recipes, docs, study, study_sha, outd, grant):
+    path = outd / "capture.jsonl"
+    rows = capture_rows(path, study_sha)
+    (outd / "study.json").write_text(json.dumps(study, indent=2) + "\n")
+    (outd / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
+    done = {cell_key(row): row for row in rows}
+    stamp = {"server": server["id"], "run_sha256": study_sha}
+    stopped_aa = False
+
+    def record(row):
+        if row["status"] in ("ERRORS", "SHORT_DECODE"):
+            failed = outd / f"invalid-cell-{time.time_ns()}.json"
+            failed.write_text(canon(row) + "\n")
+            print(f"{row['status']}: {failed}", file=sys.stderr)
+            return
+        append_cell(path, rows, row)
+        done[cell_key(row)] = row
+
+    if not args.smoke and not args.resolution_only:
+        for arm in server["arms"]:
+            for cell in plan["cells"]:
+                if cell["status"] == "PLANNED" or (arm.endswith("2") and cell["np"] != 1):
+                    continue
+                row = seal(dict(stamp, **{k: v for k, v in cell.items() if k != "server"}, arm=arm, kind="plan"))
+                if cell_key(row) not in done:
+                    record(row)
+    for arm, launch, length, kind, block in recipes:
+        if kind == "repeat" and early_aa_futility(server, rows, launch["np"], launch["depths"][0], block):
+            stopped_aa = True
+            break
+        rc = run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record)
+        if rc:
+            return rc
+    expected = {(kind, arm, launch["np"], depth, block)
+                for arm, launch, _length, kind, block in recipes for depth in launch["depths"]}
+    observed = {key for key, row in done.items() if row["status"] == "MEASURED"}
+    out = {"study_sha256": study_sha, "complete": True, "measured": len(expected & observed),
+           "expected": len(expected), "missing": [list(key) for key in sorted(expected - observed)],
+           "verdict": "SMOKE_PASS" if args.smoke else "MATRIX_CAPTURED"}
+    if not args.smoke:
+        out["resolutions"] = [resolve(rows, rep["np"], rep["depth"], "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2",
+                                      rep["look"], rep.get("aa_max", 0.02)) for rep in server.get("repeat_cells", ())]
+    if stopped_aa or (not (expected - observed) and any(not r["aa_ok"] for r in out.get("resolutions", ()))):
+        out["verdict"] = "FUTILITY_HARNESS_AA"
+    elif expected - observed:
+        out["verdict"] = "INCOMPLETE_MATRIX"
+    (outd / "RESULT.json").write_text(json.dumps(out, indent=2) + "\n")
+    return 0 if out["verdict"] in ("SMOKE_PASS", "MATRIX_CAPTURED", "FUTILITY_HARNESS_AA") else 2
 
 
 if __name__ == "__main__":

@@ -136,3 +136,74 @@ def test_resolve_paired_ci_and_aa_guard():
     r = ndm.resolve(rows, 4, "1k", "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2", 5, 0.02)
     assert r["blocks"] == 6 and r["aa_ok"]
     assert r["arms"]["C22"]["ci95"][1] < 1.0 and r["futility_look"]["C22"] == "decided"
+
+
+def test_short_decode_and_partial_concurrency_are_not_measured():
+    tokenized = [list(range(11000)) for _ in range(2)]
+    launch = {"np": 2, "depths": ["1k", "8k"]}
+    req, _ = _fake()
+    rows = ndm.run_steps(req, tokenized, launch, 800, 1000, {}, min_decode_s=75)
+    assert [r["status"] for r in rows] == ["SHORT_DECODE"]
+
+    def request(stream, prompt, n):
+        if stream:
+            raise ValueError("failed slot")
+        return {"timings": {"prompt_n": len(prompt), "prompt_ms": 100.0, "predicted_n": n,
+                            "predicted_ms": 80000.0}}
+
+    rows = ndm.run_steps(request, tokenized, launch, 800, 1000, {}, min_decode_s=75)
+    assert [r["status"] for r in rows] == ["ERRORS"]
+    assert rows[0]["request_ok_fraction"] == 0.5
+
+
+def test_resume_requires_incremental_prefix_and_writes_incrementally():
+    tokenized = [list(range(11000))]
+    launch = {"np": 1, "depths": ["8k"]}
+    req, _ = _fake()
+    written = []
+    ndm.run_steps(req, tokenized, launch, 8000, 1000, {}, record=written.append, start_after="1k")
+    assert [r["status"] for r in written] == ["ERRORS"]
+    req, _ = _fake()
+    req(0, tokenized[0][:1024], 1)
+    written.clear()
+    ndm.run_steps(req, tokenized, launch, 8000, 1000, {}, record=written.append, start_after="1k", min_decode_s=75)
+    assert [r["status"] for r in written] == ["MEASURED"]
+
+
+def test_capture_refuses_tampering_rebinding_and_duplicate_cells(tmp_path):
+    path = tmp_path / "capture.jsonl"
+    row = ndm.seal({"run_sha256": "study", "arm": "C22", "np": 4, "depth": "32k", "status": "MEASURED"})
+    rows = []
+    ndm.append_cell(path, rows, row)
+    assert ndm.capture_rows(path, "study") == [row]
+    with pytest.raises(ValueError, match="different study"):
+        ndm.capture_rows(path, "new study")
+    with pytest.raises(ValueError, match="duplicate"):
+        ndm.append_cell(path, rows, row)
+    path.write_text(path.read_text().replace("MEASURED", "CHANGED"))
+    with pytest.raises(ValueError, match="tampered"):
+        ndm.capture_rows(path, "study")
+
+
+def test_runtime_grant_requires_matching_port_affinity_and_gpu_token():
+    env = {"FILLER_ID": "matrix", "FILLER_DEADLINE": str(int(ndm.time.time()) + 300),
+           "FILLER_PORTS": "1234", "FILLER_CPUS": "88-95", "FILLER_THREADS": "8",
+           "FILLER_STOPFILE": "/tmp/row-owned-stop", "FILLER_NEEDGPU": "1"}
+    assert ndm.grant_contract("gpu", 1234, env, set(range(88, 96)))["threads"] == 8
+    with pytest.raises(ValueError, match="port"):
+        ndm.grant_contract("gpu", 2234, env, set(range(88, 96)))
+    with pytest.raises(ValueError, match="affinity"):
+        ndm.grant_contract("gpu", 1234, env, {88})
+    with pytest.raises(ValueError, match="GPU token"):
+        ndm.grant_contract("gpu", 1234, dict(env, FILLER_NEEDGPU="0"), set(range(88, 96)))
+
+
+def test_resolution_only_stops_on_registered_aa_futility(tmp_path):
+    protocol = {"arms": dict.fromkeys(("INCUMBENT", "INCUMBENT2", "C21", "C22")),
+                "repeat_cells": [{"np": 4, "depth": "1k", "look": 5, "aa_max": 0.02}]}
+    rows = [{"kind": "repeat", "np": 4, "depth": "1k", "status": "MEASURED", "block": b,
+             "arm": arm, "decode_tok_s_aggregate": 103.0 if arm == "INCUMBENT2" else 100.0}
+            for b in range(5) for arm in protocol["arms"]]
+    assert not ndm.early_aa_futility(protocol, rows, 4, "1k", 4)
+    assert not ndm.early_aa_futility(protocol, rows[:-1], 4, "1k", 5)
+    assert ndm.early_aa_futility(protocol, rows, 4, "1k", 5)
