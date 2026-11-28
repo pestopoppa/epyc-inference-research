@@ -1,6 +1,7 @@
 """Unit tests for scripts/benchmark/np_ctx_depth_matrix.py (no server, no compute)."""
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -207,3 +208,74 @@ def test_resolution_only_stops_on_registered_aa_futility(tmp_path):
     assert not ndm.early_aa_futility(protocol, rows, 4, "1k", 4)
     assert not ndm.early_aa_futility(protocol, rows[:-1], 4, "1k", 5)
     assert ndm.early_aa_futility(protocol, rows, 4, "1k", 5)
+
+
+def test_model_content_pins_reject_size_and_mtime_preserving_replacement(tmp_path):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"abc")
+    draft = tmp_path / "draft.gguf"
+    draft.write_bytes(b"draft")
+    template = tmp_path / "chat.jinja"
+    template.write_bytes(b"template")
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_bytes(b"vocab")
+    argv = tmp_path / "argv.json"
+    argv.write_text(json.dumps(["@@BIN@@", "-m", str(model), "-md", str(draft), "--chat-template-file", str(template)]))
+    server = dict(SERVER, argv_file=str(argv), arms={"C22": {"store": "/s/a", "env": {"LLAMA_MTP_DRAFT_VOCAB": str(vocab)}}})
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps(server))
+    pins = ndm.prepare_model_pins(config, server)
+    inputs = ndm.verify_model_pins(pins, config, server)["C22"]
+    assert {Path(item["path"]).name: item["sha256"] for item in inputs} == {
+        path.name: ndm.sha256(path) for path in (model, draft, template, vocab)}
+    prior = model.stat()
+    model.write_bytes(b"def")
+    os.utime(model, ns=(prior.st_atime_ns, prior.st_mtime_ns))
+    assert model.stat().st_mtime_ns == prior.st_mtime_ns and model.stat().st_size == prior.st_size
+    with pytest.raises(ValueError, match="cached model-input custody changed"):
+        ndm.verify_model_pins(pins, config, server)
+
+
+def test_host_preflight_is_pinned_to_the_current_boot_and_changes_study_identity(tmp_path):
+    receipt = tmp_path / "health.json"
+    boot = tmp_path / "boot-id"
+    boot.write_text("before-reset\n")
+    receipt.write_text(json.dumps({"boot_id": "before-reset", "preflight": "PASS"}))
+    old_sha = ndm.sha256(receipt)
+    first = ndm.host_identity(receipt, old_sha, boot)
+    boot.write_text("after-reset\n")
+    with pytest.raises(ValueError, match="different boot"):
+        ndm.host_identity(receipt, old_sha, boot)
+    receipt.write_text(json.dumps({"boot_id": "after-reset", "preflight": "PASS"}))
+    with pytest.raises(ValueError, match="digest"):
+        ndm.host_identity(receipt, old_sha, boot)
+    second = ndm.host_identity(receipt, ndm.sha256(receipt), boot)
+    assert first != second
+    old_study = ndm.hashlib.sha256(ndm.canon({"host": first}).encode()).hexdigest()
+    new_study = ndm.hashlib.sha256(ndm.canon({"host": second}).encode()).hexdigest()
+    row = ndm.seal({"run_sha256": old_study, "arm": "C22", "np": 1, "depth": "1k", "status": "MEASURED"})
+    capture = tmp_path / "old-capture.jsonl"
+    ndm.append_cell(capture, [], row)
+    with pytest.raises(ValueError, match="different study"):
+        ndm.capture_rows(capture, new_study)
+    assert ndm.capture_rows(tmp_path / "new-capture.jsonl", new_study) == []
+
+
+def test_matrix_separates_terminal_futility_from_complete_grid():
+    expect = {("grid", "C22", 1, "1k", None)}
+    absent = ndm.capture_result("study", expect, [], SERVER, smoke=False, stopped_aa=False)
+    assert (absent["terminal"], absent["complete"], absent["verdict"]) == (True, False, "INCOMPLETE_MATRIX")
+    futility = ndm.capture_result("study", expect, [], SERVER, smoke=False, stopped_aa=True)
+    assert (futility["terminal"], futility["complete"], futility["verdict"]) == (True, False, "FUTILITY_HARNESS_AA")
+    row = {"kind": "grid", "arm": "C22", "np": 1, "depth": "1k", "status": "MEASURED"}
+    complete = ndm.capture_result("study", expect, [row], SERVER, smoke=False, stopped_aa=False)
+    assert complete["complete"] and complete["verdict"] == "MATRIX_CAPTURED"
+
+
+def test_production_t96_is_an_exact_serving_mask_not_a_cpu_count():
+    config = HERE.parent / "configs/np_ctx_depth_matrix/c22_matrix.json"
+    server = next(s for s in ndm.load_config(config)["servers"] if s["id"] == "q38fn_cpu")
+    ndm.validate_placement(server, {"cpus": list(range(96))}, False)
+    with pytest.raises(ValueError, match="serving placement"):
+        ndm.validate_placement(server, {"cpus": list(range(96, 192))}, False)
+    ndm.validate_placement(server, {"cpus": list(range(4))}, True)

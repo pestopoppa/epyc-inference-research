@@ -29,6 +29,11 @@
    "id": "27b_gpu",
    "device": "gpu",
    "argv_file": "argv_27b_gpu.json",
+   "placement": {
+    "cpus": "184-191",
+    "numactl_policy": "membind=3",
+    "source": "orchestrator 59a1d4695 stack_topology architect_critic, GPU_HOST_LANE"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 34816.0,
    "non_kv_gib": 38.03,
@@ -92,6 +97,10 @@
    "id": "a3b_gpu",
    "device": "gpu",
    "argv_file": "argv_a3b_gpu.json",
+   "placement": {
+    "cpus": "88-95,184-191",
+    "source": "experimental S5-r2 ak-c22-prodcfg-a3b-gpu-20261126-r2 claim_cpus"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 20480.0,
    "non_kv_gib": 37.0,
@@ -149,6 +158,11 @@
    "id": "a3b_cpu",
    "device": "cpu",
    "argv_file": "argv_a3b_cpu.json",
+   "placement": {
+    "cpus": "0-95",
+    "numactl_policy": "interleave=all",
+    "source": "orchestrator 59a1d4695 stack_topology frontdoor full :8070, NUMA_FULL"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 10880.0,
    "non_kv_gib": 38.0,
@@ -195,6 +209,11 @@
    "id": "q38fn_cpu",
    "device": "cpu",
    "argv_file": "argv_q38fn_cpu.json",
+   "placement": {
+    "cpus": "0-95",
+    "numactl_policy": "interleave=all",
+    "source": "orchestrator 59a1d4695 stack_topology architect_general :8074, NUMA_FULL"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 24576.0,
    "non_kv_gib": 94.0,
@@ -252,6 +271,11 @@
    "id": "vl30b_cpu",
    "device": "cpu",
    "argv_file": "argv_vl30b_cpu.json",
+   "placement": {
+    "cpus": "0-47,96-143",
+    "numactl_policy": "interleave=0,1",
+    "source": "orchestrator 59a1d4695 stack_topology worker_vision :8086, NUMA_HALF_A"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 52224.0,
    "non_kv_gib": 18.0,

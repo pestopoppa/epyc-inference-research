@@ -270,6 +270,13 @@ def grant_contract(device, port, environ=None, affinity=None):
             "direct": env.get("FILLER_DIRECT") == "1"}
 
 
+def validate_placement(server, grant, smoke):
+    placement = server.get("placement") or {}
+    mask = placement.get("cpus")
+    if not smoke and (not mask or set(grant["cpus"]) != parse_cpus(mask)):
+        raise ValueError(f"matrix grant affinity does not match the declared serving placement: {placement}")
+
+
 def stored_artifacts(arm):
     store = Path(arm["store"]).resolve(strict=True)
     sums = store / "SHA256SUMS"
@@ -291,16 +298,29 @@ def stored_artifacts(arm):
     return executable, pins
 
 
-def file_identity(path):
+def file_stat(path, st):
+    return {"path": str(path), "device": st.st_dev, "inode": st.st_ino, "size": st.st_size,
+            "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
+
+
+def file_identity(path, *, bind_content=False):
     resolved = Path(path).resolve(strict=True)
     st = resolved.stat()
     if not resolved.is_file() or st.st_size == 0:
         raise ValueError(f"required launch input is not a nonempty file: {resolved}")
-    return {"path": str(resolved), "device": st.st_dev, "inode": st.st_ino,
-            "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+    identity = file_stat(resolved, st)
+    if bind_content:
+        with resolved.open("rb") as stream:
+            if file_stat(resolved, os.fstat(stream.fileno())) != identity:
+                raise ValueError(f"input replaced before hashing: {resolved}")
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+            if file_stat(resolved, os.fstat(stream.fileno())) != identity or file_stat(resolved, resolved.stat()) != identity:
+                raise ValueError(f"input changed while hashing: {resolved}")
+        identity["sha256"] = checksum
+    return identity
 
 
-def model_inputs(argv, env):
+def model_input_paths(argv, env):
     inputs = []
     for flag in ("-m", "-md", "--chat-template-file", "--mmproj"):
         if flag not in argv:
@@ -314,7 +334,54 @@ def model_inputs(argv, env):
             inputs.append(path)
     if env.get("LLAMA_MTP_DRAFT_VOCAB"):
         inputs.append(Path(env["LLAMA_MTP_DRAFT_VOCAB"]))
-    return [file_identity(path) for path in inputs]
+    return [str(path.resolve(strict=True)) for path in inputs]
+
+
+def declared_input_paths(server):
+    argv = json.loads(Path(server["argv_file"]).read_text())
+    return {name: model_input_paths(argv, runtime_env(server, arm)) for name, arm in server["arms"].items()}
+
+
+def prepare_model_pins(config, server):
+    arm_paths = declared_input_paths(server)
+    paths = sorted({path for paths in arm_paths.values() for path in paths})
+    return {"schema": "epyc.np_ctx_input_pins.v1", "server": server["id"],
+            "config_sha256": sha256(config), "argv_sha256": sha256(server["argv_file"]),
+            "arm_paths": arm_paths, "files": {path: file_identity(path, bind_content=True) for path in paths}}
+
+
+def verify_model_pins(receipt, config, server):
+    arm_paths = declared_input_paths(server)
+    if (receipt.get("schema") != "epyc.np_ctx_input_pins.v1" or receipt.get("server") != server["id"]
+            or receipt.get("config_sha256") != sha256(config) or receipt.get("argv_sha256") != sha256(server["argv_file"])
+            or receipt.get("arm_paths") != arm_paths):
+        raise ValueError("input content pin receipt belongs to a different model or recipe")
+    for path in {path for paths in arm_paths.values() for path in paths}:
+        check_cached_input(path, receipt["files"][path], bind_content=True)
+    return {arm: [receipt["files"][path] for path in paths] for arm, paths in arm_paths.items()}
+
+
+def check_cached_input(path, identity, *, bind_content=False):
+    checksum = identity.get("sha256", "")
+    expected = identity if bind_content else {k: v for k, v in identity.items() if k != "sha256"}
+    if (len(checksum) != 64 or any(c not in "0123456789abcdef" for c in checksum)
+            or expected != file_identity(path, bind_content=bind_content)):
+        raise ValueError(f"cached model-input custody changed; reverify all content against the pinned SHA: {path}")
+
+
+def pinned_json(path, expected):
+    blob = Path(path).read_bytes()
+    if hashlib.sha256(blob).hexdigest() != expected:
+        raise ValueError(f"receipt digest did not match the launch pin: {path}")
+    return json.loads(blob)
+
+
+def host_identity(path, expected, boot_id_path=Path("/proc/sys/kernel/random/boot_id")):
+    receipt = pinned_json(path, expected)
+    boot = boot_id_path.read_text().strip()
+    if receipt.get("boot_id") != boot or not boot:
+        raise ValueError("host health receipt belongs to a different boot")
+    return {"boot_id": boot, "health_receipt_sha256": expected}
 
 
 def live_image(pid, executable, pins, grant, proc_root=Path("/proc")):
@@ -632,7 +699,7 @@ def launch_recipes(server, plan, n_predict, margin, *, repeats_only=False, smoke
                     yield arm, launch, length, "repeat", block
 
 
-def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record):
+def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record, inputs):
     ad = server["arms"][arm]
     env = runtime_env(server, ad)
     argv = launch_argv(server, launch, env["LD_LIBRARY_PATH"], grant["port"])
@@ -647,9 +714,13 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
     linkage_check = RESEARCH_ROOT / "scripts/utils/verify_ggml_linkage.sh"
     linked = subprocess.run(["/bin/bash", str(linkage_check), argv[0], ad["store"]], env=env,
                             capture_output=True, text=True, check=True, timeout=30)
+    placement = server.get("placement") or {}
+    policy = placement.get("numactl_policy") if kind != "smoke" else None
+    if policy:
+        argv = ["/usr/bin/numactl", f"--{policy}", "--", *argv]
     stamp = dict(stamp, kind=kind, block=block, arm=arm, argv=argv, env=env, n_predict=length,
-                 store=ad["store"], store_manifest_sha256=ad["manifest_sha256"], inputs=model_inputs(argv, env),
-                 c=launch["c"], kv_mode=launch["kv_mode"], grant=grant,
+                 store=ad["store"], store_manifest_sha256=ad["manifest_sha256"], inputs=inputs,
+                 c=launch["c"], kv_mode=launch["kv_mode"], grant=grant, placement=placement,
                  n_ctx_seq=launch.get("n_ctx_seq"), n_ctx_train=launch.get("n_ctx_train"),
                  kv_evidence=launch.get("kv_evidence"), rope=launch.get("rope"), linkage=linked.stdout)
     depths = launch["depths"]
@@ -667,6 +738,8 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
     if not remaining:
         return 0
     ensure_window(grant)
+    for entry in inputs:
+        check_cached_input(entry["path"], entry)
     suffix = f"np{launch['np']}" if block is None else f"np{launch['np']}-b{block}"
     log = outd / f"server-{kind}-{arm}-{suffix}-{time.time_ns()}.log"
     srv = Server(argv, env, log)
@@ -676,6 +749,8 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
             ensure_window(grant)
             raise ValueError(f"server launch failed; see {log}")
         image = live_image(srv.p.pid, executable, pins, grant)
+        for entry in inputs:
+            check_cached_input(entry["path"], entry)
         stamp = dict(stamp, live_image=image, server_log=str(log), resume_prefix=prefix)
         tokens = [http(grant["port"], "/tokenize", {"content": text})["tokens"] for text in docs[:launch["np"]]]
         if any(len(toks) < DEPTH_NAMES[depths[-1]] for toks in tokens):
@@ -710,6 +785,8 @@ def run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stam
         def save(row):
             if grant["device"] == "gpu" and row["status"] == "MEASURED" and not row["runtime"]["during"]:
                 raise ValueError("no own-PID GPU sample overlapped the cell")
+            for entry in inputs:
+                check_cached_input(entry["path"], entry)
             record(row)
             if row["status"] == "MEASURED":
                 print(f"{arm} {kind} np{row['np']} {row['depth']}: MEASURED", flush=True)
@@ -740,6 +817,10 @@ def main(argv=None):
     pl = sub.add_parser("plan")
     pl.add_argument("--config", required=True)
     pl.add_argument("--out")
+    pin = sub.add_parser("prepare-inputs", help="hash and seal complete model/drafter inputs before a timing window")
+    pin.add_argument("--config", required=True)
+    pin.add_argument("--server", required=True)
+    pin.add_argument("--out", required=True)
     ru = sub.add_parser("run")
     ru.add_argument("--config", required=True)
     ru.add_argument("--server", required=True)
@@ -748,6 +829,10 @@ def main(argv=None):
     ru.add_argument("--dry-run", action="store_true")
     ru.add_argument("--smoke", action="store_true", help="bounded np1 launcher plumbing in a separate capture")
     ru.add_argument("--resolution-only", action="store_true", help="run the signed A3B GPU dispute cell first")
+    ru.add_argument("--input-pins", help="prepared model input receipt")
+    ru.add_argument("--input-pins-sha256", help="launch-pinned hash of the input receipt")
+    ru.add_argument("--host-health", help="host preflight receipt carrying the boot ID")
+    ru.add_argument("--host-health-sha256", help="launch-pinned hash of the host preflight receipt")
     ex = sub.add_parser("export-catalog")
     ex.add_argument("--capture", required=True)
     ex.add_argument("--record-id", required=True)
@@ -776,6 +861,13 @@ def main(argv=None):
         print(json.dumps(export_catalog(rows, a.record_id, a.title, a.hardware, a.source, a.arms.split(",")), indent=1))
         return 0
     cfg = load_config(a.config)
+    if a.cmd == "prepare-inputs":
+        server = next(s for s in cfg["servers"] if s["id"] == a.server)
+        receipt = prepare_model_pins(a.config, server)
+        with Path(a.out).open("x") as stream:
+            stream.write(json.dumps(receipt, indent=2) + "\n")
+        print(sha256(a.out), a.out)
+        return 0
     g = cfg["grid"]
     depths, nps, npred, margin = g["depths"], [int(x) for x in g["nps"]], int(g["n_predict"]), int(g.get("margin", 256))
     if a.cmd == "plan":
@@ -819,19 +911,23 @@ def main(argv=None):
             env = runtime_env(s, s["arms"][arm])
             print(canon({"arm": arm, "kind": kind, "block": block, "argv":
                        launch_argv(s, launch, env["LD_LIBRARY_PATH"], a.port),
-                       "depths": launch["depths"], "n_predict": length}))
+                       "depths": launch["depths"], "n_predict": length, "placement": s.get("placement")}))
         return 0
+    if not all((a.input_pins, a.input_pins_sha256, a.host_health, a.host_health_sha256)):
+        ap.error("live capture requires the launch-pinned model input and host health receipts")
     try:
         grant = grant_contract(s["device"], a.port)
+        validate_placement(s, grant, a.smoke)
+        health = host_identity(a.host_health, a.host_health_sha256)
+        input_receipt = pinned_json(a.input_pins, a.input_pins_sha256)
+        inputs = verify_model_pins(input_receipt, a.config, s)
         srcs = cfg["documents"]["sources"]
         docs = build_documents([str(p) for pat in srcs for p in sorted(Path("/").glob(pat.lstrip("/")))],
                                max(nps), int(cfg["documents"]["min_chars"]))
         study = {"driver_sha256": sha256(Path(__file__)), "config_sha256": sha256(a.config),
                  "argv_file_sha256": sha256(s["argv_file"]), "documents": doc_manifest(docs),
                  "server": s["id"], "smoke": a.smoke, "resolution_only": a.resolution_only,
-                 "inputs": {name: model_inputs(
-                     json.loads(Path(s["argv_file"]).read_text()), runtime_env(s, arm))
-                     for name, arm in s["arms"].items()}}
+                 "inputs": inputs, "input_receipt_sha256": a.input_pins_sha256, "host": health}
         study_sha = hashlib.sha256(canon(study).encode()).hexdigest()
         outd = Path(a.out)
         outd.mkdir(parents=True, exist_ok=True)
@@ -875,24 +971,31 @@ def run_capture(args, server, plan, recipes, docs, study, study_sha, outd, grant
         if kind == "repeat" and early_aa_futility(server, rows, launch["np"], launch["depths"][0], block):
             stopped_aa = True
             break
-        rc = run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record)
+        rc = run_launch(server, arm, launch, length, kind, block, docs, outd, grant, stamp, done, record,
+                        study["inputs"][arm])
         if rc:
             return rc
     expected = {(kind, arm, launch["np"], depth, block)
                 for arm, launch, _length, kind, block in recipes for depth in launch["depths"]}
-    observed = {key for key, row in done.items() if row["status"] == "MEASURED"}
-    out = {"study_sha256": study_sha, "complete": True, "measured": len(expected & observed),
-           "expected": len(expected), "missing": [list(key) for key in sorted(expected - observed)],
-           "verdict": "SMOKE_PASS" if args.smoke else "MATRIX_CAPTURED"}
-    if not args.smoke:
-        out["resolutions"] = [resolve(rows, rep["np"], rep["depth"], "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2",
-                                      rep["look"], rep.get("aa_max", 0.02)) for rep in server.get("repeat_cells", ())]
-    if stopped_aa or (not (expected - observed) and any(not r["aa_ok"] for r in out.get("resolutions", ()))):
-        out["verdict"] = "FUTILITY_HARNESS_AA"
-    elif expected - observed:
-        out["verdict"] = "INCOMPLETE_MATRIX"
+    out = capture_result(study_sha, expected, rows, server, smoke=args.smoke, stopped_aa=stopped_aa)
     (outd / "RESULT.json").write_text(json.dumps(out, indent=2) + "\n")
     return 0 if out["verdict"] in ("SMOKE_PASS", "MATRIX_CAPTURED", "FUTILITY_HARNESS_AA") else 2
+
+
+def capture_result(study_sha, expected, rows, server, *, smoke, stopped_aa):
+    observed = {cell_key(row) for row in rows if row["status"] == "MEASURED"}
+    missing = expected - observed
+    out = {"study_sha256": study_sha, "terminal": True, "complete": not missing, "measured": len(expected & observed),
+           "expected": len(expected), "missing": [list(key) for key in sorted(missing)],
+           "verdict": "SMOKE_PASS" if smoke else "MATRIX_CAPTURED"}
+    if not smoke:
+        out["resolutions"] = [resolve(rows, rep["np"], rep["depth"], "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2",
+                                      rep["look"], rep.get("aa_max", 0.02)) for rep in server.get("repeat_cells", ())]
+    if stopped_aa or (not missing and any(not r["aa_ok"] for r in out.get("resolutions", ()))):
+        out["verdict"] = "FUTILITY_HARNESS_AA"
+    elif missing:
+        out["verdict"] = "INCOMPLETE_MATRIX"
+    return out
 
 
 if __name__ == "__main__":
