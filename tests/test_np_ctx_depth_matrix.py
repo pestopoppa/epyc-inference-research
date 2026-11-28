@@ -1,6 +1,7 @@
 """Unit tests for scripts/benchmark/np_ctx_depth_matrix.py (no server, no compute)."""
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -136,3 +137,145 @@ def test_resolve_paired_ci_and_aa_guard():
     r = ndm.resolve(rows, 4, "1k", "decode_tok_s_aggregate", "INCUMBENT", "INCUMBENT2", 5, 0.02)
     assert r["blocks"] == 6 and r["aa_ok"]
     assert r["arms"]["C22"]["ci95"][1] < 1.0 and r["futility_look"]["C22"] == "decided"
+
+
+def test_short_decode_and_partial_concurrency_are_not_measured():
+    tokenized = [list(range(11000)) for _ in range(2)]
+    launch = {"np": 2, "depths": ["1k", "8k"]}
+    req, _ = _fake()
+    rows = ndm.run_steps(req, tokenized, launch, 800, 1000, {}, min_decode_s=75)
+    assert [r["status"] for r in rows] == ["SHORT_DECODE"]
+
+    def request(stream, prompt, n):
+        if stream:
+            raise ValueError("failed slot")
+        return {"timings": {"prompt_n": len(prompt), "prompt_ms": 100.0, "predicted_n": n,
+                            "predicted_ms": 80000.0}}
+
+    rows = ndm.run_steps(request, tokenized, launch, 800, 1000, {}, min_decode_s=75)
+    assert [r["status"] for r in rows] == ["ERRORS"]
+    assert rows[0]["request_ok_fraction"] == 0.5
+
+
+def test_resume_requires_incremental_prefix_and_writes_incrementally():
+    tokenized = [list(range(11000))]
+    launch = {"np": 1, "depths": ["8k"]}
+    req, _ = _fake()
+    written = []
+    ndm.run_steps(req, tokenized, launch, 8000, 1000, {}, record=written.append, start_after="1k")
+    assert [r["status"] for r in written] == ["ERRORS"]
+    req, _ = _fake()
+    req(0, tokenized[0][:1024], 1)
+    written.clear()
+    ndm.run_steps(req, tokenized, launch, 8000, 1000, {}, record=written.append, start_after="1k", min_decode_s=75)
+    assert [r["status"] for r in written] == ["MEASURED"]
+
+
+def test_capture_refuses_tampering_rebinding_and_duplicate_cells(tmp_path):
+    path = tmp_path / "capture.jsonl"
+    row = ndm.seal({"run_sha256": "study", "arm": "C22", "np": 4, "depth": "32k", "status": "MEASURED"})
+    rows = []
+    ndm.append_cell(path, rows, row)
+    assert ndm.capture_rows(path, "study") == [row]
+    with pytest.raises(ValueError, match="different study"):
+        ndm.capture_rows(path, "new study")
+    with pytest.raises(ValueError, match="duplicate"):
+        ndm.append_cell(path, rows, row)
+    path.write_text(path.read_text().replace("MEASURED", "CHANGED"))
+    with pytest.raises(ValueError, match="tampered"):
+        ndm.capture_rows(path, "study")
+
+
+def test_runtime_grant_requires_matching_port_affinity_and_gpu_token():
+    env = {"FILLER_ID": "matrix", "FILLER_DEADLINE": str(int(ndm.time.time()) + 300),
+           "FILLER_PORTS": "1234", "FILLER_CPUS": "88-95", "FILLER_THREADS": "8",
+           "FILLER_STOPFILE": "/tmp/row-owned-stop", "FILLER_NEEDGPU": "1"}
+    assert ndm.grant_contract("gpu", 1234, env, set(range(88, 96)))["threads"] == 8
+    with pytest.raises(ValueError, match="port"):
+        ndm.grant_contract("gpu", 2234, env, set(range(88, 96)))
+    with pytest.raises(ValueError, match="affinity"):
+        ndm.grant_contract("gpu", 1234, env, {88})
+    with pytest.raises(ValueError, match="GPU token"):
+        ndm.grant_contract("gpu", 1234, dict(env, FILLER_NEEDGPU="0"), set(range(88, 96)))
+
+
+def test_resolution_only_stops_on_registered_aa_futility(tmp_path):
+    protocol = {"arms": dict.fromkeys(("INCUMBENT", "INCUMBENT2", "C21", "C22")),
+                "repeat_cells": [{"np": 4, "depth": "1k", "look": 5, "aa_max": 0.02}]}
+    rows = [{"kind": "repeat", "np": 4, "depth": "1k", "status": "MEASURED", "block": b,
+             "arm": arm, "decode_tok_s_aggregate": 103.0 if arm == "INCUMBENT2" else 100.0}
+            for b in range(5) for arm in protocol["arms"]]
+    assert not ndm.early_aa_futility(protocol, rows, 4, "1k", 4)
+    assert not ndm.early_aa_futility(protocol, rows[:-1], 4, "1k", 5)
+    assert ndm.early_aa_futility(protocol, rows, 4, "1k", 5)
+
+
+def test_model_content_pins_reject_size_and_mtime_preserving_replacement(tmp_path):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"abc")
+    draft = tmp_path / "draft.gguf"
+    draft.write_bytes(b"draft")
+    template = tmp_path / "chat.jinja"
+    template.write_bytes(b"template")
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_bytes(b"vocab")
+    argv = tmp_path / "argv.json"
+    argv.write_text(json.dumps(["@@BIN@@", "-m", str(model), "-md", str(draft), "--chat-template-file", str(template)]))
+    server = dict(SERVER, argv_file=str(argv), arms={"C22": {"store": "/s/a", "env": {"LLAMA_MTP_DRAFT_VOCAB": str(vocab)}}})
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps(server))
+    pins = ndm.prepare_model_pins(config, server)
+    inputs = ndm.verify_model_pins(pins, config, server)["C22"]
+    assert {Path(item["path"]).name: item["sha256"] for item in inputs} == {
+        path.name: ndm.sha256(path) for path in (model, draft, template, vocab)}
+    prior = model.stat()
+    model.write_bytes(b"def")
+    os.utime(model, ns=(prior.st_atime_ns, prior.st_mtime_ns))
+    assert model.stat().st_mtime_ns == prior.st_mtime_ns and model.stat().st_size == prior.st_size
+    with pytest.raises(ValueError, match="cached model-input custody changed"):
+        ndm.verify_model_pins(pins, config, server)
+
+
+def test_host_preflight_is_pinned_to_the_current_boot_and_changes_study_identity(tmp_path):
+    receipt = tmp_path / "health.json"
+    boot = tmp_path / "boot-id"
+    boot.write_text("before-reset\n")
+    receipt.write_text(json.dumps({"boot_id": "before-reset", "preflight": "PASS"}))
+    old_sha = ndm.sha256(receipt)
+    first = ndm.host_identity(receipt, old_sha, boot)
+    boot.write_text("after-reset\n")
+    with pytest.raises(ValueError, match="different boot"):
+        ndm.host_identity(receipt, old_sha, boot)
+    receipt.write_text(json.dumps({"boot_id": "after-reset", "preflight": "PASS"}))
+    with pytest.raises(ValueError, match="digest"):
+        ndm.host_identity(receipt, old_sha, boot)
+    second = ndm.host_identity(receipt, ndm.sha256(receipt), boot)
+    assert first != second
+    old_study = ndm.hashlib.sha256(ndm.canon({"host": first}).encode()).hexdigest()
+    new_study = ndm.hashlib.sha256(ndm.canon({"host": second}).encode()).hexdigest()
+    row = ndm.seal({"run_sha256": old_study, "arm": "C22", "np": 1, "depth": "1k", "status": "MEASURED"})
+    capture = tmp_path / "old-capture.jsonl"
+    ndm.append_cell(capture, [], row)
+    with pytest.raises(ValueError, match="different study"):
+        ndm.capture_rows(capture, new_study)
+    assert ndm.capture_rows(tmp_path / "new-capture.jsonl", new_study) == []
+
+
+def test_matrix_separates_terminal_futility_from_complete_grid():
+    expect = {("grid", "C22", 1, "1k", None)}
+    absent = ndm.capture_result("study", expect, [], SERVER, smoke=False, stopped_aa=False)
+    assert (absent["terminal"], absent["complete"], absent["verdict"]) == (True, False, "INCOMPLETE_MATRIX")
+    futility = ndm.capture_result("study", expect, [], SERVER, smoke=False, stopped_aa=True)
+    assert (futility["terminal"], futility["complete"], futility["verdict"]) == (True, False, "FUTILITY_HARNESS_AA")
+    row = {"kind": "grid", "arm": "C22", "np": 1, "depth": "1k", "status": "MEASURED"}
+    complete = ndm.capture_result("study", expect, [row], SERVER, smoke=False, stopped_aa=False)
+    assert complete["complete"] and complete["verdict"] == "MATRIX_CAPTURED"
+
+
+def test_production_t96_is_an_exact_serving_mask_not_a_cpu_count():
+    config = HERE.parent / "configs/np_ctx_depth_matrix/c22_matrix.json"
+    server = next(s for s in ndm.load_config(config)["servers"] if s["id"] == "q38fn_cpu")
+    ndm.validate_placement(server, {"cpus": list(range(96))}, False)
+    with pytest.raises(ValueError, match="serving placement"):
+        ndm.validate_placement(server, {"cpus": list(range(96, 192))}, False)
+    ndm.validate_placement(server, {"cpus": list(range(4))}, True)

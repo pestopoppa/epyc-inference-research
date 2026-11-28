@@ -28,7 +28,12 @@
   {
    "id": "27b_gpu",
    "device": "gpu",
-   "argv_file": "/mnt/raid0/llm/worktrees/research-c22-matrix-20261126/configs/np_ctx_depth_matrix/argv_27b_gpu.json",
+   "argv_file": "argv_27b_gpu.json",
+   "placement": {
+    "cpus": "184-191",
+    "numactl_policy": "membind=3",
+    "source": "orchestrator 59a1d4695 stack_topology architect_critic, GPU_HOST_LANE"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 34816.0,
    "non_kv_gib": 38.03,
@@ -45,16 +50,19 @@
    },
    "arms": {
     "INCUMBENT": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+     "manifest_sha256": "c882cd42598c3bdd6490a422ab74e5b4fb5c74bca60b5d31338077c6ebe632ff"
     },
     "INCUMBENT2": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+     "manifest_sha256": "c882cd42598c3bdd6490a422ab74e5b4fb5c74bca60b5d31338077c6ebe632ff"
     },
     "C21": {
      "store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-98ff8a42a-c21",
      "env": {
       "GGML_HIP_Q8IP_NOPACK_GETROWS": "1"
-     }
+     },
+     "manifest_sha256": "f1d5ccd51ca7cc621e85ae0d39bc4ad10e397c4013bf5e968cca59a304429e55"
     },
     "C22": {
      "store": "/mnt/raid0/llm/kernels/builds/gpu-20261126-ce6fcbbde-c22-composite",
@@ -66,7 +74,8 @@
       "LLAMA_DFLASH_DEV_INJECT": "1",
       "LLAMA_DFLASH_DEV_SELECT": "1",
       "GGML_HIP_Q8IP_NOPACK_GETROWS": "1"
-     }
+     },
+     "manifest_sha256": "a04da4395f920e844cd78dffb3050b5033048283291ffc472864b58f3ed21e26"
     }
    },
    "env": {
@@ -87,7 +96,11 @@
   {
    "id": "a3b_gpu",
    "device": "gpu",
-   "argv_file": "/mnt/raid0/llm/worktrees/research-c22-matrix-20261126/configs/np_ctx_depth_matrix/argv_a3b_gpu.json",
+   "argv_file": "argv_a3b_gpu.json",
+   "placement": {
+    "cpus": "88-95,184-191",
+    "source": "experimental S5-r2 ak-c22-prodcfg-a3b-gpu-20261126-r2 claim_cpus"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 20480.0,
    "non_kv_gib": 37.0,
@@ -104,16 +117,20 @@
    },
    "arms": {
     "INCUMBENT": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+     "manifest_sha256": "c882cd42598c3bdd6490a422ab74e5b4fb5c74bca60b5d31338077c6ebe632ff"
     },
     "INCUMBENT2": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+     "manifest_sha256": "c882cd42598c3bdd6490a422ab74e5b4fb5c74bca60b5d31338077c6ebe632ff"
     },
     "C21": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-98ff8a42a-c21"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-98ff8a42a-c21",
+     "manifest_sha256": "f1d5ccd51ca7cc621e85ae0d39bc4ad10e397c4013bf5e968cca59a304429e55"
     },
     "C22": {
-     "store": "/mnt/raid0/llm/kernels/builds/gpu-20261126-ce6fcbbde-c22-composite"
+     "store": "/mnt/raid0/llm/kernels/builds/gpu-20261126-ce6fcbbde-c22-composite",
+     "manifest_sha256": "a04da4395f920e844cd78dffb3050b5033048283291ffc472864b58f3ed21e26"
     }
    },
    "env": {
@@ -132,14 +149,20 @@
      "blocks": 10,
      "look": 5,
      "n_predict": 4096,
-     "why": "S5-r2 FUTILITY_HARNESS_AA (A/A 1.028; C21 x0.958, C22 x0.966 vs v10): ~90 s decode per visit (4096 tok/stream at ~47 tok/s/request) averages MTP acceptance noise; 10 ABBA blocks for a <2% A/A"
+     "why": "S5-r2 FUTILITY_HARNESS_AA (A/A 1.028; C21 x0.958, C22 x0.966 vs v10): ~90 s decode per visit (4096 tok/stream at ~47 tok/s/request) averages MTP acceptance noise; 10 ABBA blocks for a <2% A/A",
+     "aa_max": 0.02
     }
    ]
   },
   {
    "id": "a3b_cpu",
    "device": "cpu",
-   "argv_file": "/mnt/raid0/llm/worktrees/research-c22-matrix-20261126/configs/np_ctx_depth_matrix/argv_a3b_cpu.json",
+   "argv_file": "argv_a3b_cpu.json",
+   "placement": {
+    "cpus": "0-95",
+    "numactl_policy": "interleave=all",
+    "source": "orchestrator 59a1d4695 stack_topology frontdoor full :8070, NUMA_FULL"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 10880.0,
    "non_kv_gib": 38.0,
@@ -152,16 +175,20 @@
    },
    "arms": {
     "INCUMBENT": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "INCUMBENT2": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "C21": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21",
+     "manifest_sha256": "a4f41e1854801718bd59c91760b03b891d96dd32fa6e32062f72f83408db340f"
     },
     "C22": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite",
+     "manifest_sha256": "1d2b7df60e9936554802539f166804d9faaa36fe27254cd3098b81ebb0beb74f"
     }
    },
    "env": {
@@ -181,7 +208,12 @@
   {
    "id": "q38fn_cpu",
    "device": "cpu",
-   "argv_file": "/mnt/raid0/llm/worktrees/research-c22-matrix-20261126/configs/np_ctx_depth_matrix/argv_q38fn_cpu.json",
+   "argv_file": "argv_q38fn_cpu.json",
+   "placement": {
+    "cpus": "0-95",
+    "numactl_policy": "interleave=all",
+    "source": "orchestrator 59a1d4695 stack_topology architect_general :8074, NUMA_FULL"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 24576.0,
    "non_kv_gib": 94.0,
@@ -194,13 +226,16 @@
    },
    "arms": {
     "INCUMBENT": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "INCUMBENT2": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "C21": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21",
+     "manifest_sha256": "a4f41e1854801718bd59c91760b03b891d96dd32fa6e32062f72f83408db340f"
     },
     "C22": {
      "store": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite",
@@ -214,7 +249,8 @@
       "LLAMA_MTP_DRAFT_SINK": "64",
       "LLAMA_MTP_DRAFT_WINDOW_MIN_POS": "40000",
       "LLAMA_MTP_DRAFT_VOCAB": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite/draft_vocab_32k.txt"
-     }
+     },
+     "manifest_sha256": "1d2b7df60e9936554802539f166804d9faaa36fe27254cd3098b81ebb0beb74f"
     }
    },
    "env": {
@@ -234,7 +270,12 @@
   {
    "id": "vl30b_cpu",
    "device": "cpu",
-   "argv_file": "/mnt/raid0/llm/worktrees/research-c22-matrix-20261126/configs/np_ctx_depth_matrix/argv_vl30b_cpu.json",
+   "argv_file": "argv_vl30b_cpu.json",
+   "placement": {
+    "cpus": "0-47,96-143",
+    "numactl_policy": "interleave=0,1",
+    "source": "orchestrator 59a1d4695 stack_topology worker_vision :8086, NUMA_HALF_A"
+   },
    "n_ctx_train": 262144,
    "kv_bytes_per_token": 52224.0,
    "non_kv_gib": 18.0,
@@ -247,16 +288,20 @@
    },
    "arms": {
     "INCUMBENT": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "INCUMBENT2": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82",
+     "manifest_sha256": "ccfe57b18bc720e569c2e97e55454a27865d15dd928857d4ba3674874a1608a2"
     },
     "C21": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261124-98ff8a42a-c21",
+     "manifest_sha256": "a4f41e1854801718bd59c91760b03b891d96dd32fa6e32062f72f83408db340f"
     },
     "C22": {
-     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite"
+     "store": "/mnt/raid0/llm/kernels/builds/cpu-20261126-ce6fcbbde-c22-composite",
+     "manifest_sha256": "1d2b7df60e9936554802539f166804d9faaa36fe27254cd3098b81ebb0beb74f"
     }
    },
    "env": {
