@@ -71,10 +71,19 @@ def test_resolution_does_not_change_legacy_hash_or_shipped_gpu_commands():
         recipe = serving.Recipe.load(path)
         before_hash = recipe.recipe_hash
         before_argv = recipe.server_argv(BUILD, 18311)
-        resolved = _resolve(recipe)
+        key = "LLAMA_ARG_CHAT_TEMPLATE_KWARGS"
+        resolved = _resolve(recipe, policy=_policy(key, witness="process_environ"))
         assert resolved.template_hash == before_hash == recipe.recipe_hash
         assert list(resolved.argv) == before_argv
-        assert resolved.capability.supported
+        assert dict(resolved.launch_env)[key] == '{"preserve_thinking":true}'
+        if path.stem.endswith("-served"):
+            # This variant already carries cache-policy flags that the strict resolver
+            # refuses. The direct recipe launcher still emits the full argument list.
+            assert {reason.code for reason in resolved.capability.reasons} == {
+                "extra_flags_unsupported",
+            }
+        else:
+            assert resolved.capability.supported
 
 
 def test_canonical_topology_accepts_retained_taskset_then_numactl_order():

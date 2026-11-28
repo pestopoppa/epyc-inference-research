@@ -215,10 +215,17 @@ class RecipeIdentity(unittest.TestCase):
                 self.assertNotEqual(BASE.recipe_hash,
                                     dataclasses.replace(BASE, **change).recipe_hash)
 
-    def test_the_shipped_recipe_round_trips_and_still_carries_no_env(self):
+    def test_the_shipped_recipe_round_trips_with_preservation_env(self):
         r = serving.Recipe.load(Path(__file__).resolve().parents[4]
                                 / "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4.json")
-        self.assertEqual(r.env, None)          # UNCHANGED: the arm is expressible, not adopted
+        self.assertEqual(r.env, {
+            "LLAMA_ARG_CHAT_TEMPLATE_KWARGS": '{"preserve_thinking":true}',
+        })
+        control = r.with_env(LLAMA_ARG_CHAT_TEMPLATE_KWARGS='{"preserve_thinking":false}')
+        key = "LLAMA_ARG_CHAT_TEMPLATE_KWARGS"
+        self.assertEqual(control.server_env(Path("/build"), base={})[key],
+                         '{"preserve_thinking":false}')
+        self.assertNotEqual(control.recipe_hash, r.recipe_hash)
         self.assertEqual(r.env_readback, ())
         self.assertEqual(r.recipe_hash,
                          serving.Recipe.from_dict(r.to_dict()).recipe_hash)

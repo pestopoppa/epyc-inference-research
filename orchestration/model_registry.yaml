@@ -994,6 +994,7 @@ server_mode:
       kv_kib_per_token_f16: 20.0            # qwen35moe: 41 blocks / full_attention_interval 4
                                             # = 10 KV layers x 2 kv-heads x (256+256) x 2 / 1024
     chat_template_kwargs:
+      preserve_thinking: true
       enable_thinking: false  # Qwen3.6 thinking OFF for task suites (lean parity; +33pp empirically)
     # Terseness-template PILOT per operator directive 2026-08-21/22: serve the epyc-built
     # terse template (sha256 first-12: 1443ea9ab4bb) instead of the GGUF-embedded one.
@@ -1801,6 +1802,7 @@ server_mode:
     # frontdoor task suites, not on Qwen3.8-27B in the architect role, so it neither justifies
     # nor refutes this setting. A quality gate is REQUIRED before cutover — .md C1.
     chat_template_kwargs:
+      preserve_thinking: true
       enable_thinking: true      # 2026-09-22: was false. REQUIRED for reasoning_effort to be
                                  # reachable at all (template gate at :58).
       reasoning_effort: medium   # 2026-09-22 operator ruling C1
@@ -2035,6 +2037,7 @@ server_mode:
       kv_kib_per_token_f16_measured: 24.0
       kv_kib_per_token_f16_mtp_head_observed: 9.0
     chat_template_kwargs:
+      preserve_thinking: true
       enable_thinking: false
     model_role: qwen38_flash_next_ud_iq4xs_local
     chat_template:

@@ -65,7 +65,8 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 RECIPE_ID = "qwen38-flash-next-cpu-mtp"
-RECIPE_REVISION = "2026-10-20"   # trunk retargeted to UD-IQ4_XS; IQ4_XS-uniform retired (MEASURED_TRUNK)
+RECIPE_REVISION = "2026-11-28"   # Preserve historical reasoning in the serving template.
+# 2026-10-20: trunk retargeted to UD-IQ4_XS; IQ4_XS-uniform retired (MEASURED_TRUNK).
 # 2026-09-14: WRAP-10 landed in git; champion branch reconciled.
 # 2026-09-08: CHAMP-2 THP shim ADOPTED into the recipe (previous revision).
 
@@ -749,6 +750,7 @@ CHAMPION_KNOBS = {
 THREADS = 48                     # NOT 96: the served decode optimum on this model
 CONTEXT = 8192
 PARALLEL_SLOTS = 1
+SERVING_TEMPLATE_ENV = {"LLAMA_ARG_CHAT_TEMPLATE_KWARGS": '{"preserve_thinking":true}'}
 
 # Base flags for every serve of this model.
 BASE_SERVER_FLAGS = [
@@ -1026,6 +1028,7 @@ def build_serve_env(
     env = dict(base_env if base_env is not None else os.environ)
     env.update(CANONICAL_OMP_ENV)
     env.update(CHAMPION_GGML_ENV)
+    env.update(SERVING_TEMPLATE_ENV)
     prev = env.get("LD_LIBRARY_PATH", "")
     env["LD_LIBRARY_PATH"] = f"{bindir}:{prev}" if prev else bindir
     if extra:
@@ -1304,7 +1307,7 @@ def _main(argv: list[str]) -> int:
             "recipe_sha256": recipe_sha256(),
             "mtp": not a.plain,
             "cmd": cmd,
-            "env": {**CANONICAL_OMP_ENV, **CHAMPION_GGML_ENV},
+            "env": {**CANONICAL_OMP_ENV, **CHAMPION_GGML_ENV, **SERVING_TEMPLATE_ENV},
             "ld_library_path_prefix": a.bindir,
             "shell": " ".join(shlex.quote(c) for c in cmd),
         }, indent=2))

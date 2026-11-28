@@ -23,6 +23,7 @@
     "--reasoning",
     "off"
   ],
+  "env": {"LLAMA_ARG_CHAT_TEMPLATE_KWARGS": "{\"preserve_thinking\":true}"},
   "cpu_list": "184-191",
   "n_predict": 512,
   "temperature": 1.0,

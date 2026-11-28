@@ -15,6 +15,7 @@
   "fa": "on",
   "kv_unified": false,
   "extra_flags": [],
+  "env": {"LLAMA_ARG_CHAT_TEMPLATE_KWARGS": "{\"preserve_thinking\":true}"},
   "cpu_list": "184-191",
   "n_predict": 384,
   "temperature": 0.7,
