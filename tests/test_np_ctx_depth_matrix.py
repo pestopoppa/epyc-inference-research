@@ -374,8 +374,9 @@ def test_rowflow_stage_seals_recipe_and_distinguishes_completion_from_smoke(tmp_
     subprocess.run(["/bin/bash", "-n", str(row / "launch.sh")], check=True)
     subprocess.run(["/usr/bin/sha256sum", "--check", "--status", "SOURCE.sha256"], cwd=row, check=True)
     spec = json.loads((row / "spec.json").read_text())
-    assert spec["regions"] == "0-95" and spec["shape_override"]
+    assert spec["regions"] == "0-95" and "shape_override" not in spec
     assert json.loads((row / "binding.json").read_text())["serving_cpus"] == "0-95"
+    subprocess.run([sys.executable, "-I", "-B", str(row / "job.py"), "--selftest"], check=True)
     job = [sys.executable, "-I", "-B", str(row / "job.py"), "--complete"]
     (row / "out-smoke").mkdir()
     (row / "out-smoke/RESULT.json").write_text('{"terminal": true}')

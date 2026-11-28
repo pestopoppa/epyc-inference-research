@@ -36,12 +36,17 @@ def load(path, name):
     return module
 
 
-def row_job(directory):
+def load_binding(directory):
     subprocess.run(["/usr/bin/sha256sum", "--check", "--status", "SOURCE.sha256"], cwd=directory, check=True)
     binding = read_json(directory / "binding.json")
     for label in ("driver", "config", "input_pins", "host_health", "corpus"):
         if digest(binding[label]) != binding[label + "_sha256"]:
             raise ValueError(f"matrix row's sealed {label} changed")
+    return binding
+
+
+def row_job(directory):
+    binding = load_binding(directory)
     smoke = os.environ.get("FILLER_SMOKE") == "1" or os.environ.get("FILLER_DRYRUN") == "1"
     smoke_dir = directory / "out-smoke"
     capture = smoke_dir / str(time.time_ns()) if smoke else directory / "out"
@@ -144,12 +149,15 @@ def stage(args):
             "result_path": str(directory / "out/RESULT.json"), "result_format": "json", "verdict_by": "agent",
             "handoff_task": args.handoff_task, "model": args.server, "decision_rule": decision, "estimate_s": args.estimate_s,
             "min_window_s": args.min_window_s, "max_window_s": args.max_window_s, "first_progress_s": args.smoke_s,
-            "declared_threads": threads,
-            "width_justification": server["placement"]["source"], "shape_override": "Exact CPU mask from the signed serving recipe",
+            "declared_threads": threads, "width_justification": server["placement"]["source"], "scratch_gb": 4.0,
             "requires_quiet_host": True, "estimate_basis": estimate,
+            "selftest": f"/usr/bin/python3 -I -B {shlex.quote(str(job))} --selftest",
+            "generator": {"tool": Path(__file__).name, "version": "1", "driver_sha256": binding["driver_sha256"]},
             "smoke_predicate": f"/usr/bin/grep -q '\"ok\": true' {smoke} && [ \"$(/usr/bin/stat -c %Y {smoke})\" -ge \"${{FILLER_SMOKE_T0:?}}\" ]",
             "expects_created": [str(directory / "out/TERMINAL-smoke.json")],
             "keep": ["binding.json", "job.py", "launch.sh", "SOURCE.sha256", "spec.json", "out", "out-smoke"]}
+    if args.shape_override:
+        spec["shape_override"] = args.shape_override
     write_json(directory / "spec.json", spec)
     print(directory / "spec.json")
     return 0
@@ -159,6 +167,9 @@ def main():
     directory = Path(__file__).resolve().parent
     if sys.argv[1:] == ["--job"]:
         return row_job(directory)
+    if sys.argv[1:] == ["--selftest"]:
+        load_binding(directory)
+        return 0
     if sys.argv[1:] == ["--complete"]:
         result = directory / "out/RESULT.json"
         return 0 if result.is_file() and read_json(result).get("terminal") else 1
@@ -167,6 +178,7 @@ def main():
         parser.add_argument(f"--{name}", required=True, **({"choices": ("grid-only", "resolution-only")} if name == "scope" else {}))
     for name in ("estimate-s", "min-window-s", "max-window-s", "smoke-s"):
         parser.add_argument(f"--{name}", required=True, type=int)
+    parser.add_argument("--shape-override", help="Rowflow operator-authorized placement, recorded verbatim")
     return stage(parser.parse_args())
 
 
