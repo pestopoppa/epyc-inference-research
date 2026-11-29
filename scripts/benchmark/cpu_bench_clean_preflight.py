@@ -323,6 +323,49 @@ def host_warnings(host: dict[str, Any]) -> list[str]:
     return warnings
 
 
+DEFAULT_MEMBW_SCRIPT = Path("/mnt/raid0/llm/epyc-root/scripts/session/preflight_membw.sh")
+DEFAULT_MEMBW_RECEIPT = Path("/mnt/raid0/llm/tmp/preflight-membw-latest.json")
+
+
+def run_membw_preflight(
+    *,
+    script: Path = DEFAULT_MEMBW_SCRIPT,
+    receipt_path: Path = DEFAULT_MEMBW_RECEIPT,
+    runner: Runner = subprocess.run,
+    timeout: float = 60.0,
+) -> dict[str, Any]:
+    """Fail-closed DDR5-5600 / DF-interleave memory bandwidth & thermal check."""
+    argv = ["bash", str(script), "--out", str(receipt_path)]
+    try:
+        proc = runner(argv, capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {
+            "attempted": True,
+            "ok": False,
+            "argv": argv,
+            "returncode": None,
+            "stdout": "",
+            "stderr": str(exc),
+            "receipt": None,
+        }
+    receipt: dict[str, Any] | None = None
+    if receipt_path.exists():
+        try:
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            receipt = None
+    ok = proc.returncode == 0 and (receipt is None or bool(receipt.get("passed", True)))
+    return {
+        "attempted": True,
+        "ok": ok,
+        "argv": argv,
+        "returncode": proc.returncode,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+        "receipt": receipt,
+    }
+
+
 def decide_status(report: dict[str, Any], *, min_frontdoor_tps: float) -> tuple[str, str]:
     if report["processes"].get("blockers"):
         return (
@@ -331,6 +374,12 @@ def decide_status(report: dict[str, Any], *, min_frontdoor_tps: float) -> tuple[
         )
     if not report["build"]["binary_exists"]:
         return "blocked", "Build or point --binary at the intended llama-bench before running CPU A/Bs."
+    membw = report.get("membw") or {}
+    if membw.get("attempted") and not membw.get("ok"):
+        return (
+            "blocked",
+            "DRAM bandwidth/thermal preflight FAILED (scripts/session/preflight_membw.sh: 24T>=105, 96T>=420 GB/s, DIMM<80C); refuse CPU A/B on degraded DRAM.",
+        )
     if report["sentinel"]["attempted"]:
         if not report["sentinel"].get("ok") or report["sentinel"].get("avg_ts") is None:
             return "blocked", "Frontdoor sentinel failed or did not emit parseable llama-bench JSON."
@@ -362,14 +411,23 @@ def build_report(args: argparse.Namespace, *, runner: Runner = subprocess.run) -
             library_path=library_path,
             runner=runner,
         ),
+        "membw": {"attempted": False},
         "sentinel": {"attempted": False},
         "policy": {
             "frontdoor_recovered_reference_tps": 20.57,
             "frontdoor_retry_threshold_tps": args.min_frontdoor_tps,
             "retry_before_source_blame": True,
+            "membw_floors_gb_s": {"node0_24t": 105.0, "socket_96t": 420.0},
+            "dimm_max_c": 80.0,
         },
     }
-    if args.run_sentinel:
+    should_run_membw = (
+        getattr(args, "check_membw", False)
+        or (args.run_sentinel and not getattr(args, "skip_membw", False))
+    )
+    if should_run_membw:
+        report["membw"] = run_membw_preflight(runner=runner)
+    if args.run_sentinel and (not report["membw"].get("attempted") or report["membw"].get("ok")):
         report["sentinel"] = run_sentinel(
             binary=binary,
             model=model,
@@ -394,6 +452,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--library-path", default=None)
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--run-sentinel", action="store_true")
+    parser.add_argument("--check-membw", action="store_true", help="Run fail-closed scripts/session/preflight_membw.sh (also enabled automatically with --run-sentinel)")
+    parser.add_argument("--skip-membw", action="store_true", help="Skip membw preflight when --run-sentinel is set (debug only)")
     parser.add_argument("--min-frontdoor-tps", type=float, default=DEFAULT_SENTINEL_MIN_TPS)
     parser.add_argument("--threads", type=int, default=DEFAULT_THREADS)
     parser.add_argument("--tokens", type=int, default=DEFAULT_TOKENS)

@@ -479,7 +479,65 @@ def write_record(gates: list[GateResult], record_dir: Path) -> Path:
 # ---------------------------------------------------------------------------
 
 
-DEFAULT_BINARY = "/mnt/raid0/llm/llama.cpp/build/bin/llama-bench"
+def gate_membw_stream() -> GateResult:
+    """Fail-closed DDR5-5600 / DF-interleave memory bandwidth & thermal gate (2026-11-29).
+
+    Runs epyc-root/scripts/session/preflight_membw.sh (floors: 24T >= 105 GB/s,
+    96T >= 420 GB/s, DIMM < 80C). Prevents silent 1/3-bandwidth BIOS degradation
+    from corrupting CPU benchmark attribution.
+    """
+    script = Path("/mnt/raid0/llm/epyc-root/scripts/session/preflight_membw.sh")
+    out_json = Path("/mnt/raid0/llm/tmp/preflight-membw-canonical.json")
+    if not script.exists():
+        return GateResult(
+            "membw_stream",
+            False,
+            f"preflight_membw.sh missing at {script}",
+            fix="restore /mnt/raid0/llm/epyc-root/scripts/session/preflight_membw.sh and scripts/membw/stream",
+        )
+    try:
+        proc = subprocess.run(
+            ["bash", str(script), "--out", str(out_json)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return GateResult(
+            "membw_stream",
+            False,
+            f"preflight_membw.sh execution failed: {e}",
+            fix=f"run bash {script} manually on a quiet host",
+        )
+    receipt: dict = {}
+    if out_json.exists():
+        try:
+            receipt = json.loads(out_json.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            receipt = {}
+    passed = proc.returncode == 0 and bool(receipt.get("passed", proc.returncode == 0))
+    bw = receipt.get("bandwidth_gb_s", {})
+    q0 = bw.get("node0_24t_read")
+    sock = bw.get("socket_96t_interleave_read")
+    detail = (
+        f"24T q0={q0} GB/s (>=105), 96T={sock} GB/s (>=420)"
+        if q0 is not None and sock is not None
+        else (proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else f"exit={proc.returncode}")
+    )
+    return GateResult(
+        "membw_stream",
+        passed,
+        detail,
+        fix=(
+            None
+            if passed
+            else "DRAM bandwidth or DIMM thermal preflight FAILED — check BIOS DDR5-5600 / DF channel interleave and DIMMA~F thermals before running CPU benchmarks."
+        ),
+        metric=receipt,
+    )
+
+
+DEFAULT_BINARY = "/mnt/raid0/llm/kernels/production/cpu/llama-bench"
 DEFAULT_RECORD_DIR = (
     Path(__file__).resolve().parent.parent / "data" / "preflight"
 )
@@ -505,7 +563,7 @@ def main() -> int:
     parser.add_argument(
         "--skip-bench",
         action="store_true",
-        help="skip the tripwire bench (and consequently the freq-under-load gate). Use ONLY for dry-run debugging.",
+        help="skip the membw stream, tripwire bench, and freq-under-load gates. Use ONLY for dry-run debugging.",
     )
     args = parser.parse_args()
 
@@ -516,9 +574,11 @@ def main() -> int:
     gates.append(gate_canonical_cmd(args.model))
 
     if args.skip_bench:
+        gates.append(GateResult("membw_stream", True, "SKIPPED (--skip-bench)"))
         gates.append(GateResult("tripwire_bench", True, "SKIPPED (--skip-bench)"))
         gates.append(GateResult("freq_under_load", True, "SKIPPED (--skip-bench)"))
     else:
+        gates.append(gate_membw_stream())
         tripwire, freq = gates_tripwire_and_freq(args.binary, args.model)
         gates.extend([tripwire, freq])
 

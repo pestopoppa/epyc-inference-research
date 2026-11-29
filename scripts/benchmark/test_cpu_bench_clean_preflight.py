@@ -95,6 +95,32 @@ class TestCpuBenchCleanPreflight(unittest.TestCase):
         self.assertEqual(seen["env"]["LD_LIBRARY_PATH"], "/x:/opt/rocm/lib")
         self.assertEqual(seen["env"]["GGML_IQK"], "1")
 
+    def test_blocked_status_when_membw_preflight_fails(self) -> None:
+        report = {
+            "processes": {"blockers": []},
+            "build": {"binary_exists": True},
+            "membw": {"attempted": True, "ok": False},
+            "sentinel": {"attempted": False},
+            "host_warnings": [],
+        }
+
+        status, recommendation = preflight.decide_status(report, min_frontdoor_tps=18.0)
+
+        self.assertEqual(status, "blocked")
+        self.assertIn("preflight_membw.sh", recommendation)
+
+    def test_run_membw_preflight_passes_on_rc_zero(self) -> None:
+        def fake_runner(argv, **kwargs):  # noqa: ANN001
+            return subprocess.CompletedProcess(argv, 0, stdout="PASS\n", stderr="")
+
+        result = preflight.run_membw_preflight(
+            script=Path("/fake/preflight_membw.sh"),
+            receipt_path=Path("/nonexistent/receipt.json"),
+            runner=fake_runner,
+        )
+        self.assertTrue(result["attempted"])
+        self.assertTrue(result["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

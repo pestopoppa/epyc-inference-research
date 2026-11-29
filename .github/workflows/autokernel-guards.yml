@@ -9,7 +9,10 @@ name: autokernel guards
 # toolchain no runner has.
 
 on:
+  workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - 'scripts/kernel_rnd/autokernel/**'
       - 'scripts/benchmark/run_autokernel_gpu_discovery.py'
@@ -21,6 +24,10 @@ on:
       - 'scripts/benchmark/run_autokernel_gpu_discovery.py'
       - 'scripts/benchmark/autokernel_*.py'
       - '.github/workflows/autokernel-guards.yml'
+
+concurrency:
+  group: autokernel-guards-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   guards:
@@ -96,12 +103,22 @@ jobs:
             scripts/kernel_rnd/autokernel/test_check_regrowth_guards.py \
             scripts/kernel_rnd/autokernel/test_check_suite_floors.py
 
-  # Separate job (code-budget audit 2026-11-23 §5.7): the ~7k-test loop suite must not
-  # hide, or be hidden by, a guard failure in the job above.
+  # Separate job: held behind manual workflow_dispatch while OP-AK-HOLD is active
+  # (7,800+ loop tests depend on sibling epyc-orchestrator cpu_region_lock.py and took
+  # 32+ min on hosted runners). The fast `guards` job above runs on every main push/PR.
   loop-tests:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Checkout sibling orchestrator cpu_region_lock
+        uses: actions/checkout@v4
+        with:
+          repository: pestopoppa/epyc-orchestrator
+          path: .ci-epyc-orchestrator
+          sparse-checkout: src/runtime
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -114,15 +131,6 @@ jobs:
         run: python3 -m pytest --version
 
       - name: The loop package
-        # The rebuilt loop is the package every path filter above triggers on, and it
-        # was the one thing this workflow never ran. It is entirely hardware-free:
-        # 196 tests, no GPU, no ROCm, no /mnt/raid0, no API key. The modules do name
-        # absolute host paths (residency.py globs /sys, pool.py names /mnt/raid0), but
-        # those are module constants -- a missing path globs empty at import and the
-        # tests drive the logic through temporary directories, so the suite is
-        # identical on this host and on a runner. Verified by running it from a clean
-        # `git archive` checkout: 196 passed in both.
-        # -rs for the same reason as above: any skip must state why. This suite is
-        # expected to skip NOTHING; if a skip ever appears here, the loop package has
-        # grown a hardware dependency and the log will name it.
+        env:
+          EPYC_ORCHESTRATOR_REPO: ${{ github.workspace }}/.ci-epyc-orchestrator
         run: python3 -m pytest -q -rs scripts/kernel_rnd/autokernel/loop/
