@@ -65,20 +65,30 @@ def test_parse_and_argv():
 
 
 def test_run_uses_each_builds_binary_and_saves_base_once(tmp_path):
-    from pathlib import Path
+    import struct
     log = tmp_path / "calls.txt"
-    for name, text in (("anchor", ""), ("cand", BAD)):
+    base = tmp_path / "base.bin"
+    hdr = tmp_path / "hdr.bin"
+    hdr.write_bytes(struct.pack("<8sIii", b"_logits_", 4096, 32000, 3))
+    cand_out = "kl_divergence: computing over 3 chunks, n_ctx=4096, batch_size=4096, n_seq=1\n" + BAD
+    for name, text, extra_cmd in (
+        ("anchor", "", f"cp '{hdr}' '{base}'"),
+        ("cand", cand_out, ":"),
+    ):
         b = tmp_path / name / "bin"; b.mkdir(parents=True)
         exe = b / "llama-perplexity"
-        exe.write_text(f"#!/bin/sh\necho {name} \"$@\" >> {log}\ncat <<'EOT'\n{text}\nEOT\n")
+        exe.write_text(f"#!/bin/sh\necho {name} \"$@\" >> {log}\n{extra_cmd}\ncat <<'EOT'\n{text}\nEOT\n")
         exe.chmod(0o755)
-    base = tmp_path / "base.bin"
     out = gates.graph_kld_run(tmp_path / "anchor", tmp_path / "cand", model="m", corpus="c",
                               base_logits=str(base), chunks=3)
     calls = log.read_text().splitlines()
     assert calls[0].startswith("anchor") and "--kl-divergence " not in calls[0] + " "
     assert calls[1].startswith("cand") and calls[1].endswith("--kl-divergence")
     assert gates.parse_graph_kld(out)["kld_mean"] == 0.1865
+    # Second run reuses validated base without re-invoking anchor.
+    gates.graph_kld_run(tmp_path / "anchor", tmp_path / "cand", model="m", corpus="c",
+                        base_logits=str(base), chunks=3)
+    assert len(log.read_text().splitlines()) == 3
 
 
 def test_run_missing_binary_raises(tmp_path):

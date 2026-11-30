@@ -790,9 +790,7 @@ class Backends(unittest.TestCase):
         self.assertEqual(argv[argv.index("--model") + 1], "claude-opus-5")
         self.assertEqual(argv[argv.index("--effort") + 1], "high")
         self.assertEqual(argv[argv.index("--output-format") + 1], "text")
-        note = argv[argv.index("--append-system-prompt") + 1]
-        self.assertIn("DETACHED git worktree", note)
-        self.assertIn("Never build", note)
+        self.assertNotIn("--append-system-prompt", argv)
         self.assertEqual(argv[-1], "PROMPT")
 
     def test_critic_backends_are_constructed_read_only(self):
@@ -800,9 +798,7 @@ class Backends(unittest.TestCase):
             "PROMPT", Path("/ws"), read_only=True)
         self.assertNotIn("--dangerously-skip-permissions", claude)
         self.assertEqual(claude[claude.index("--permission-mode") + 1], "plan")
-        critic_note = claude[claude.index("--append-system-prompt") + 1]
-        self.assertIn("read-only AutoKernel critic", critic_note)
-        self.assertIn("Do not edit", critic_note)
+        self.assertNotIn("--append-system-prompt", claude)
         codex = actors.backend_for("gpt-5.6-sol", "high").argv(
             "PROMPT", Path("/ws"), read_only=True)
         self.assertEqual(codex[codex.index("-s") + 1], "read-only")
@@ -829,7 +825,7 @@ class Backends(unittest.TestCase):
         claude = actors.backend_for("claude-opus-5-5", "xhigh")
         argv = claude.argv(big, Path("/ws"), read_only=True)
         self.assertNotIn(big, argv)
-        self.assertEqual(argv[argv.index("--append-system-prompt") + 2:], [])
+        self.assertEqual(argv[argv.index("--effort") + 2:], [])
         self.assertEqual(claude.stdin_payload(big), big)
         self.assertEqual(claude.argv("PROMPT", Path("/ws"))[-1], "PROMPT")
         self.assertIsNone(claude.stdin_payload("PROMPT"))

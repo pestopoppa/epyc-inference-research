@@ -19,9 +19,11 @@ from dataclasses import dataclass
 from pathlib import Path
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
+import struct
 from typing import Callable
 import subprocess
 
@@ -3785,7 +3787,63 @@ _FUSION_PATH_RES = (
     re.compile(r"(^|/)ggml-[^/]*graph[^/]*\.[A-Za-z]+$"),
     re.compile(r"(^|/)ggml-cuda/[^/]*(match|plan)[^/]*$"),  # graph matchers / fuse plans
 )
-_KLD_NUM = r"([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"
+_KLD_NUM = r"([-+]?(?:\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|nan|inf(?:inity)?))"
+_LOGITS_MAGIC = b"_logits_"
+_LOGITS_HEADER_STRUCT = struct.Struct("<8sIii")
+_KLD_BENIGN_LINE_RES = (
+    re.compile(r"^computing over\s+\d+\s+chunks\b", re.IGNORECASE),
+    re.compile(r"^\d+(?:\.\d+)?\s+seconds per pass\b", re.IGNORECASE),
+    re.compile(r"^calculated n_seq=\d+\b", re.IGNORECASE),
+)
+_KLD_METRIC_NONFINITE_RE = re.compile(
+    r"^\s*(?:Mean|Maximum|Minimum|Median|\d+\.\d+%|RMS|Same top p|\d+\s+)"
+    r".*?(?<![A-Za-z0-9_])[-+]?(?:nan|inf(?:inity)?)(?![A-Za-z0-9_])",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def validate_logits_base_header(path: Path, expected_chunks: int | None = None) -> dict:
+    """Validate llama-perplexity's 20-byte `_logits_` base header (`magic`, `uint32 n_ctx`,
+    `int32 n_vocab`, `int32 n_chunk`) and return header metadata plus full-file SHA-256."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"logits base file missing: {p}")
+    if expected_chunks is not None and expected_chunks <= 0:
+        raise ValueError(f"expected_chunks must be > 0, got {expected_chunks}")
+    digest = hashlib.sha256()
+    with p.open("rb") as fh:
+        head = fh.read(_LOGITS_HEADER_STRUCT.size)
+        if len(head) < _LOGITS_HEADER_STRUCT.size:
+            raise ValueError(
+                f"logits base header truncated ({len(head)} < {_LOGITS_HEADER_STRUCT.size} bytes): {p}")
+        magic, n_ctx, n_vocab, n_chunk = _LOGITS_HEADER_STRUCT.unpack(head)
+        if magic != _LOGITS_MAGIC:
+            raise ValueError(f"invalid logits base magic {magic!r} in {p}")
+        if n_ctx <= 0 or n_vocab <= 0 or n_chunk <= 0:
+            raise ValueError(
+                f"invalid logits base header (n_ctx={n_ctx}, n_vocab={n_vocab}, "
+                f"n_chunk={n_chunk}) in {p}")
+        if expected_chunks is not None and expected_chunks > n_chunk:
+            raise ValueError(
+                f"logits base chunk overflow: requested {expected_chunks} > "
+                f"header n_chunk={n_chunk} in {p}")
+        digest.update(head)
+        size_bytes = len(head)
+        while True:
+            buf = fh.read(1024 * 1024)
+            if not buf:
+                break
+            digest.update(buf)
+            size_bytes += len(buf)
+    return {
+        "path": str(p),
+        "magic": _LOGITS_MAGIC.decode("ascii"),
+        "n_ctx": n_ctx,
+        "n_vocab": n_vocab,
+        "n_chunk": n_chunk,
+        "size_bytes": size_bytes,
+        "sha256": digest.hexdigest(),
+    }
 
 
 def touches_graph_fusion(changed_paths) -> bool:
@@ -3813,17 +3871,42 @@ def graph_kld_argv(perplexity: str, *, model: str, corpus: str, base_logits: str
 
 
 def parse_graph_kld(text: str) -> dict:
-    """Mean KLD (+se), same-top % and the ln PPL ratio from llama-perplexity output."""
+    """Mean KLD (+se), same-top %, ln PPL ratio, observed_chunks, and fail-closed error flags."""
     r: dict = {}
-    m = re.search(r"Mean\s+KLD:\s*" + _KLD_NUM + r"\s*±\s*" + _KLD_NUM, text)
+    errors: list[str] = []
+    m = re.search(r"Mean\s+KLD:\s*" + _KLD_NUM + r"\s*±\s*" + _KLD_NUM, text, re.IGNORECASE)
     if m:
         r["kld_mean"], r["kld_se"] = float(m.group(1)), float(m.group(2))
-    m = re.search(r"Same top p:\s*" + _KLD_NUM, text)
+    m = re.search(r"Same top p:\s*" + _KLD_NUM + r"(?:\s*±\s*" + _KLD_NUM + r")?", text, re.IGNORECASE)
     if m:
         r["same_top_p_pct"] = float(m.group(1))
-    m = re.search(r"Mean ln\(PPL\(Q\)/PPL\(base\)\)\s*:\s*" + _KLD_NUM, text)
+        if m.group(2) is not None and not math.isfinite(float(m.group(2))):
+            errors.append(f"non-finite same_top_p_se={m.group(2)}")
+    m = re.search(r"Mean ln\(PPL\(Q\)/PPL\(base\)\)\s*:\s*" + _KLD_NUM
+                  + r"(?:\s*±\s*" + _KLD_NUM + r")?", text, re.IGNORECASE)
     if m:
         r["ln_ratio"] = float(m.group(1))
+        if m.group(2) is not None and not math.isfinite(float(m.group(2))):
+            errors.append(f"non-finite ln_ratio_se={m.group(2)}")
+    m = re.search(r"computing over\s+(\d+)\s+chunks", text)
+    if m:
+        r["observed_chunks"] = int(m.group(1))
+    for key in ("kld_mean", "kld_se", "same_top_p_pct", "ln_ratio"):
+        if key in r and not math.isfinite(r[key]):
+            errors.append(f"non-finite {key}={r[key]}")
+    if "kld_mean" in r and math.isfinite(r["kld_mean"]) and r["kld_mean"] < 0:
+        errors.append(f"negative kld_mean={r['kld_mean']}")
+    if _KLD_METRIC_NONFINITE_RE.search(text):
+        errors.append("non-finite metric value in llama-perplexity output")
+    for line in text.splitlines():
+        km = re.search(r"\bkl_divergence\s*:\s*(.+)", line, re.IGNORECASE)
+        if km:
+            body = km.group(1).strip()
+            if not any(rx.search(body) for rx in _KLD_BENIGN_LINE_RES):
+                errors.append(f"kl_divergence: {body}")
+    r["has_error"] = bool(errors)
+    if errors:
+        r["errors"] = errors
     return r
 
 
@@ -3835,8 +3918,8 @@ def graph_kld_run(anchor_build: Path, candidate_build: Path, *, model: str, corp
                   extra: "tuple[str, ...]" = ()) -> str:
     """Execute the two llama-perplexity runs (champion saves base logits once, candidate
     compares) and return the candidate's output. Each binary gets its OWN build's libs on
-    LD_LIBRARY_PATH (three-ggml-generations hazard). Needs a granted GPU window and the
-    store to ship llama-perplexity; raises FileNotFoundError when it does not."""
+    LD_LIBRARY_PATH (three-ggml-generations hazard). Fails closed on non-zero returncode,
+    corrupt/under-chunked base logits header, or observed_chunks mismatch."""
     def one(build: Path, mode: str) -> str:
         exe = Path(build) / "bin" / "llama-perplexity"
         if not exe.is_file():
@@ -3846,20 +3929,36 @@ def graph_kld_run(anchor_build: Path, candidate_build: Path, *, model: str, corp
                                           base_logits=base_logits, mode=mode, chunks=chunks,
                                           extra=extra),
                            capture_output=True, text=True, timeout=timeout, env=env)
-        return p.stdout + p.stderr
-    if not Path(base_logits).is_file():
+        out = p.stdout + p.stderr
+        if p.returncode != 0:
+            raise RuntimeError(
+                f"llama-perplexity ({mode}) failed with rc={p.returncode}: {out[-500:]}")
+        return out
+    base_path = Path(base_logits)
+    if not base_path.is_file():
         one(Path(anchor_build), "base")
-    return one(Path(candidate_build), "kld")
+    validate_logits_base_header(base_path, expected_chunks=chunks)
+    out = one(Path(candidate_build), "kld")
+    observed = parse_graph_kld(out).get("observed_chunks")
+    if observed != chunks:
+        raise RuntimeError(
+            f"llama-perplexity (kld) observed_chunks={observed} != requested chunks={chunks}")
+    return out
 
 
 def abs_dppl_pct(ln_ratio: float) -> float:
-    import math
-    return abs(math.expm1(ln_ratio)) * 100.0
+    if not math.isfinite(ln_ratio):
+        return float("nan")
+    try:
+        return abs(math.expm1(ln_ratio)) * 100.0
+    except OverflowError:
+        return float("inf")
 
 
 def graph_kld_policy_verdict(per_model: dict, policy: "GraphKldPolicy | None") -> Verdict:
-    """Decisive clauses decide; report-only clauses are printed, never judged. A decisive
-    clause whose metric did not parse refuses (kld_unparsed), never passes."""
+    """Decisive clauses decide; report-only clauses are printed, never judged. Invalid
+    measurements (errors, NaN/Inf, negative KLD, chunk mismatch) refuse (`kld_invalid`);
+    a decisive clause whose metric did not parse refuses (`kld_unparsed`), never passes."""
     if policy is None:
         return Verdict(GRAPH_KLD_GATE, False, GRAPH_KLD_THRESHOLD_UNSET,
                        "no ratified graph_kld_policy.json for this backend; measured "
@@ -3867,13 +3966,26 @@ def graph_kld_policy_verdict(per_model: dict, policy: "GraphKldPolicy | None") -
     bad, notes = [], []
     for c in policy.clauses:
         m = per_model.get(c.model, {})
-        dppl = abs_dppl_pct(m["ln_ratio"]) if "ln_ratio" in m else None
+        ln_r = m.get("ln_ratio")
+        dppl = abs_dppl_pct(ln_r) if ln_r is not None else None
+        dppl_s = round(dppl, 4) if dppl is not None and math.isfinite(dppl) else dppl
         notes.append(f"{c.model}{'' if c.decisive else ' (report-only)'}: KLD {m.get('kld_mean')}, "
-                     f"|dPPL| {None if dppl is None else round(dppl, 4)}%, "
+                     f"|dPPL| {dppl_s}%, "
                      f"same-top {m.get('same_top_p_pct')}%")
         if not c.decisive:
             continue
-        need = {"max_mean_kld": m.get("kld_mean"), "max_abs_dppl_pct": dppl,
+        kld_m = m.get("kld_mean")
+        obs_chunks = m.get("observed_chunks")
+        if (m.get("has_error")
+                or (kld_m is not None and (not math.isfinite(kld_m) or kld_m < 0))
+                or any(v is not None and not math.isfinite(v)
+                       for v in (m.get("kld_se"), ln_r, dppl, m.get("same_top_p_pct")))
+                or (obs_chunks is not None and obs_chunks != policy.chunks)):
+            return Verdict(GRAPH_KLD_GATE, False, "kld_invalid",
+                           f"{c.model}: invalid KLD output "
+                           f"(has_error={bool(m.get('has_error'))}, kld_mean={kld_m}, "
+                           f"observed_chunks={obs_chunks}); " + "; ".join(notes))
+        need = {"max_mean_kld": kld_m, "max_abs_dppl_pct": dppl,
                 "min_same_top_pct": m.get("same_top_p_pct")}
         for key in _GRAPH_KLD_LIMITS:
             limit = getattr(c, key)
@@ -3898,8 +4010,8 @@ def graph_kld_keep_check(changed_paths, *, backend: str, anchor_build: Path,
                          run: "Callable[..., str] | None" = None) -> "Verdict | None":
     """The keep-path gate (P-AK-SEARCH-1-A5). None when no graph-fusion file changed.
     Otherwise run every clause's model (champion base logits saved once per `base_dir`,
-    which the caller keys by champion commit) and judge. Missing binary/model or a timeout
-    is oracle_unavailable (the instrument's fault, never a pass)."""
+    which the caller keys by champion commit) and judge. Missing binary/model, timeout,
+    or wrapper runtime/header fault is oracle_unavailable (never a pass)."""
     if not touches_graph_fusion(changed_paths):
         return None
     policy = load_graph_kld_policy(backend, policy_path)
@@ -3916,7 +4028,7 @@ def graph_kld_keep_check(changed_paths, *, backend: str, anchor_build: Path,
             text = run(Path(anchor_build), Path(candidate_build), model=policy.models[key],
                        corpus=policy.corpus, base_logits=str(Path(base_dir) / f"{key}.kld-base"),
                        chunks=policy.chunks, extra=extra)
-        except (OSError, subprocess.TimeoutExpired) as exc:
+        except (OSError, subprocess.TimeoutExpired, RuntimeError, ValueError) as exc:
             return Verdict("oracle_unavailable", False,
                            f"graph_kld_run failed for {key}: {exc}; NOT evidence about the patch")
         per_model[key] = {**parse_graph_kld(text), "kv_type": GRAPH_KLD_KV_TYPE}
