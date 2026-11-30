@@ -41,6 +41,7 @@ if __package__ in (None, ""):
     __package__ = "scripts.benchmark.thesis_ufh13"
 
 from .arms import ARMS, ENABLE_THINKING, GENERATION  # noqa: E402
+from .coordination import prop6_confound_note  # noqa: E402
 from .records import (  # noqa: E402
     MANIFEST_NAME,
     RECORD_SCHEMA,
@@ -94,6 +95,13 @@ def build_manifest(args: argparse.Namespace, *, pilot: bool, arms: list[str],
                    items: list[Item], transport: Transport,
                    pilot_pool_sha256: str | None = None) -> dict[str, Any]:
     prereg = Path(args.preregistration) if args.preregistration else None
+    q_store_retrained = bool(getattr(args, "q_store_post_archswap", False))
+    q_store_date = getattr(args, "q_store_newest_date", None)
+    confound = (
+        prop6_confound_note(q_store_retrained=q_store_retrained, q_store_newest_date=q_store_date)
+        if q_store_date
+        else prop6_confound_note(q_store_retrained=q_store_retrained)
+    )
     return {
         "pilot_pool_sha256": pilot_pool_sha256,
         "pilot_items_composition": composition(items) if pilot else None,
@@ -115,6 +123,7 @@ def build_manifest(args: argparse.Namespace, *, pilot: bool, arms: list[str],
         "orchestrator_commit": args.orchestrator_commit,
         "research_commit": _git_head(Path(__file__).resolve().parent),
         "transport": transport.describe(),
+        "confounds": [confound],
     }
 
 
@@ -250,6 +259,10 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--orchestrator-commit", required=True,
                    help="the commit the live API serves (verify the uvicorn start time)")
     p.add_argument("--preregistration", default=str(DEFAULT_PREREG))
+    p.add_argument("--q-store-post-archswap", action="store_true",
+                   help="mark A2 escalation Q-values as retrained post-ARCHSWAP (clears Prop. 6 confound)")
+    p.add_argument("--q-store-newest-date", default=None,
+                   help="newest episodic Q-store date recorded in the Prop. 6 confound entry")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -268,6 +281,8 @@ def main(argv: list[str] | None = None) -> int:
     p_score.add_argument("--y", type=float, default=0.50)
     p_score.add_argument("--resamples", type=int, default=10_000)
     p_score.add_argument("--allow-incomplete", action="store_true")
+    p_score.add_argument("--allow-truncation", action="store_true")
+    p_score.add_argument("--consultant-cost-weight", type=float, default=1.0)
     p_report = sub.add_parser("pilot-report")
     p_report.add_argument("--out", required=True)
     args = parser.parse_args(argv)
@@ -282,10 +297,31 @@ def main(argv: list[str] | None = None) -> int:
               "after the TE-1 commits; role swap applied and serving proved (TE-2); tap on.")
         return 0
     if args.cmd == "score":
-        result = score_run(Path(args.out), load_suite(), x=args.x, y=args.y,
-                           resamples=args.resamples, allow_incomplete=args.allow_incomplete)
-        print(json.dumps({k: result[k] for k in ("verdict", "reasons", "accuracy", "G", "d",
-                                                 "G_ci95", "gap_ci95")}, indent=2))
+        result = score_run(
+            Path(args.out),
+            load_suite(),
+            x=args.x,
+            y=args.y,
+            resamples=args.resamples,
+            allow_incomplete=args.allow_incomplete,
+            allow_truncation=args.allow_truncation,
+            consultant_cost_weight=args.consultant_cost_weight,
+        )
+        coord = result["coordination_metrics"]
+        summary = {
+            **{k: result[k] for k in ("verdict", "reasons", "accuracy", "G", "d",
+                                      "G_ci95", "gap_ci95")},
+            "contamination_guard_status": result["contamination_guard"]["status"],
+            "coordination_metrics_summary": {
+                "Delta_L_mosaic": coord["Delta_L_mosaic"]["Delta_L_mosaic"],
+                "eta_coord": coord["eta_coord"]["eta_coord"],
+                "a_lambda_A2": coord["a_lambda"]["by_arm"]["A2"]["a"],
+                "a_lambda_curvature": coord["a_lambda"]["curvature"],
+                "Delta_y_star": coord["Delta_y_star"]["Delta_y_star"],
+                "gamma_hat": coord["gamma_hat"]["gamma_hat"],
+            },
+        }
+        print(json.dumps(summary, indent=2))
         return 0
     if args.cmd == "pilot-report":
         report = pilot_report(read_records(Path(args.out) / RECORDS_NAME),

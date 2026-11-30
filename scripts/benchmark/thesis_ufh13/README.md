@@ -129,3 +129,16 @@ X = 0.75 and Y = 0.50 are the proposed values; the operator confirms them at TE-
 `score` writes `score.json` and `belief_measurements.jsonl`, whose rows use the field names of
 `scripts/vidya/claim_tuple.py::ClaimTuple`. Their `protocol_id` is empty until a protocol is codified.
 No adapter is registered yet (see the epyc-root `scripts/vidya/adapters/README.md` source table).
+
+### Non-Gating Coordination Metrics (`coordination.py`), Guards (`guards.py`), and Prop. 6 Confound
+
+Alongside the frozen OP-66 decision rule (unchanged), `score.json` emits three non-gating sections:
+
+- **`coordination_metrics`** (*Organizing Intelligence*, `arXiv:2611.05417v1`):
+  1. `Delta_L_mosaic`: `Acc(Oracle(A0, A1)) - max(Acc(A0), Acc(A1))` (pooled and by suite).
+  2. `eta_coord`: `(Acc(A2) - Acc(A1)) / (Acc(Oracle(A0, A1)) - Acc(A1))` (with `A1` = frontdoor baseline).
+  3. `a_lambda`: `Correct / (DevSec_frontdoor + c * DevSec_consultant)` per arm plus Propositions 4–5 chord curvature (`concave` vs `convex`).
+  4. `Delta_y_star`: Proposition 7 net coordination yield `TP_catch_rate * V_defect - FP_reject_rate * C_rework - C_review_dev_sec` (pooled and by suite).
+  5. `gamma_hat`: Proposition 3 / §8 log-log scaling exponent `log Q(m) = log A + gamma_hat * log m` over explicit `fanout_arms` when declared or effective team size `A1 -> A2`, compared against Ord (2026) `[0.48, 0.68]`.
+- **`contamination_guard`** (`emit_results.py` / `emit_robustness.py` discipline): fails closed with `ContaminationError` (subclass of `IncompleteRun`) on missing arms, unexpected arms or item IDs, duplicate / `avg@k` sample-census contamination, mismatched task counts across arms, placeholder rows, torn/corrupted JSONL lines, mixed `run_id`s, or generation length truncation (`finish_reason == "length"` / `truncated == True`), unless explicitly waived (`--allow-incomplete`, `--allow-truncation`).
+- **`confounds`**: `build_manifest` and `score.json` explicitly record the Proposition 6 pre-ARCHSWAP confound note (A2 escalation Q-values newest `2026-09-24` vs ARCHSWAP `2026-09-28`) unless `--q-store-post-archswap` clears it.

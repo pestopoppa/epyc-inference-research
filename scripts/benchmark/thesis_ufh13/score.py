@@ -33,9 +33,20 @@ import random
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
-from .records import MANIFEST_NAME, RECORDS_NAME, read_records
+from .coordination import (
+    PROP6_PRE_ARCHSWAP_CONFOUND,
+    compute_coordination_metrics,
+    extract_effective_agents,
+    extract_frontdoor_device_seconds,
+)
+from .guards import (
+    ContaminationError as ContaminationError,
+    IncompleteRun as IncompleteRun,
+    audit_contamination,
+)
+from .records import MANIFEST_NAME, RECORDS_NAME, read_records_with_audit
 from .suite import SUITES, Item
 
 SCORE_SCHEMA = "ufh13-thesis-score/v1"
@@ -68,13 +79,85 @@ def _percentile(sorted_values: list[float], q: float) -> float:
     return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (k - lo)
 
 
-class IncompleteRun(RuntimeError):
-    pass
+def _resolve_confounds(manifest: dict[str, Any] | None) -> dict[str, Any]:
+    """Return declared confounds, always noting Prop. 6 pre-ARCHSWAP unless explicitly cleared."""
+    manifest_confounds = list((manifest or {}).get("confounds") or [])
+    has_prop6 = any(
+        isinstance(c, dict) and c.get("id") == PROP6_PRE_ARCHSWAP_CONFOUND["id"]
+        for c in manifest_confounds
+    )
+    entries = list(manifest_confounds)
+    if not has_prop6:
+        entries.append(dict(PROP6_PRE_ARCHSWAP_CONFOUND))
+    return {
+        "manifest_declared_prop6_confound": has_prop6,
+        "entries": entries,
+    }
+
+
+def _arm_vectors(
+    items: Sequence[Item],
+    by_key: dict[tuple[str, str], dict[str, Any]],
+    arm: str,
+) -> dict[str, Any]:
+    correct, cost, frontdoor_cost, escalation_fired, effective_agents = [], [], [], [], []
+    statuses: dict[str, int] = {}
+    problems: list[str] = []
+    for item in items:
+        row = by_key.get((arm, item.item_id))
+        if row is None:
+            correct.append(0)
+            cost.append(None)
+            frontdoor_cost.append(None)
+            escalation_fired.append(False)
+            effective_agents.append(1.0)
+            statuses["missing"] = statuses.get("missing", 0) + 1
+            continue
+        status = row.get("status", "?")
+        statuses[status] = statuses.get(status, 0) + 1
+        ok = status == "ok" and is_correct(row.get("answer_text") or "", item.expected)
+        correct.append(1 if ok else 0)
+        cost.append(row.get("consultant_device_seconds"))
+        frontdoor_cost.append(extract_frontdoor_device_seconds(row))
+        escalation_fired.append(bool(row.get("escalation_fired")))
+        effective_agents.append(extract_effective_agents(row))
+        problems.extend(row.get("cost_problems") or [])
+    return {
+        "correct": correct,
+        "cost": cost,
+        "frontdoor_cost": frontdoor_cost,
+        "escalation_fired": escalation_fired,
+        "effective_agents": effective_agents,
+        "statuses": statuses,
+        "cost_problems": sorted(set(problems)),
+    }
 
 
 def build_table(items: list[Item], records: list[dict[str, Any]], *,
-                allow_incomplete: bool = False) -> dict[str, Any]:
-    """Per arm: correctness and consultant cost per item, in suite order."""
+                allow_incomplete: bool = False,
+                allow_truncation: bool = False,
+                max_truncation_rate: float = 0.0,
+                fanout_arms: Sequence[str] = (),
+                file_audit: dict[str, Any] | None = None,
+                manifest_items: Sequence[str] | None = None,
+                manifest_run_id: str | None = None) -> dict[str, Any]:
+    """Per arm: correctness and consultant cost per item, in suite order.
+
+    Runs the fail-closed sample-census & truncation contamination guard first.
+    """
+    guard_report = audit_contamination(
+        items,
+        records,
+        expected_arms=ARM_NAMES,
+        fanout_arms=fanout_arms,
+        file_audit=file_audit,
+        max_truncation_rate=max_truncation_rate,
+        allow_incomplete=allow_incomplete,
+        allow_truncation=allow_truncation,
+        manifest_items=manifest_items,
+        manifest_run_id=manifest_run_id,
+        fail_closed=True,
+    )
     by_key = {}
     for row in records:
         if row.get("pilot"):
@@ -84,24 +167,17 @@ def build_table(items: list[Item], records: list[dict[str, Any]], *,
                if (arm, item.item_id) not in by_key]
     if missing and not allow_incomplete:
         raise IncompleteRun(f"{len(missing)} (arm, item) records missing, e.g. {missing[:3]}")
-    table: dict[str, Any] = {"missing": missing, "arms": {}}
+    table: dict[str, Any] = {
+        "missing": missing,
+        "arms": {},
+        "fanout_arms": {},
+        "contamination_guard": guard_report,
+    }
     for arm in ARM_NAMES:
-        correct, cost, statuses, problems = [], [], {}, []
-        for item in items:
-            row = by_key.get((arm, item.item_id))
-            if row is None:
-                correct.append(0)
-                cost.append(None)
-                statuses["missing"] = statuses.get("missing", 0) + 1
-                continue
-            status = row.get("status", "?")
-            statuses[status] = statuses.get(status, 0) + 1
-            ok = status == "ok" and is_correct(row.get("answer_text") or "", item.expected)
-            correct.append(1 if ok else 0)
-            cost.append(row.get("consultant_device_seconds"))
-            problems.extend(row.get("cost_problems") or [])
-        table["arms"][arm] = {"correct": correct, "cost": cost, "statuses": statuses,
-                              "cost_problems": sorted(set(problems))}
+        table["arms"][arm] = _arm_vectors(items, by_key, arm)
+    for farm in fanout_arms:
+        if farm not in ARM_NAMES:
+            table["fanout_arms"][farm] = _arm_vectors(items, by_key, farm)
     return table
 
 
@@ -111,8 +187,27 @@ def _accuracy(correct: list[int], idx: list[int]) -> float:
 
 def score(items: list[Item], records: list[dict[str, Any]], *, x: float = DEFAULT_X,
           y: float = DEFAULT_Y, resamples: int = DEFAULT_RESAMPLES,
-          boot_seed: int = DEFAULT_BOOT_SEED, allow_incomplete: bool = False) -> dict[str, Any]:
-    table = build_table(items, records, allow_incomplete=allow_incomplete)
+          boot_seed: int = DEFAULT_BOOT_SEED, allow_incomplete: bool = False,
+          allow_truncation: bool = False, max_truncation_rate: float = 0.0,
+          consultant_cost_weight: float = 1.0, v_defect: float = 1.0,
+          c_rework: float = 1.0, dev_sec_cost_weight: float | None = None,
+          fanout_arms: Sequence[str] = (),
+          fanout_points: Sequence[tuple[float, float]] | None = None,
+          file_audit: dict[str, Any] | None = None,
+          manifest: dict[str, Any] | None = None) -> dict[str, Any]:
+    manifest_items = manifest.get("items") if isinstance(manifest, dict) else None
+    manifest_run_id = manifest.get("run_id") if isinstance(manifest, dict) else None
+    table = build_table(
+        items,
+        records,
+        allow_incomplete=allow_incomplete,
+        allow_truncation=allow_truncation,
+        max_truncation_rate=max_truncation_rate,
+        fanout_arms=fanout_arms,
+        file_audit=file_audit,
+        manifest_items=manifest_items,
+        manifest_run_id=manifest_run_id,
+    )
     arms = table["arms"]
     n = len(items)
     all_idx = list(range(n))
@@ -189,6 +284,18 @@ def score(items: list[Item], records: list[dict[str, Any]], *, x: float = DEFAUL
     if table["missing"]:
         reasons.append(f"{len(table['missing'])} missing records scored wrong (allow_incomplete)")
 
+    coordination_metrics = compute_coordination_metrics(
+        items,
+        table,
+        consultant_cost_weight=consultant_cost_weight,
+        v_defect=v_defect,
+        c_rework=c_rework,
+        dev_sec_cost_weight=dev_sec_cost_weight,
+        fanout_arms=fanout_arms,
+        fanout_points=fanout_points,
+    )
+    confounds = _resolve_confounds(manifest)
+
     return {
         "schema": SCORE_SCHEMA,
         "n_items": n,
@@ -212,6 +319,9 @@ def score(items: list[Item], records: list[dict[str, Any]], *, x: float = DEFAUL
         "statuses": {arm: arms[arm]["statuses"] for arm in ARM_NAMES},
         "cost_problems": {arm: arms[arm]["cost_problems"] for arm in ARM_NAMES},
         "missing_records": len(table["missing"]),
+        "coordination_metrics": coordination_metrics,
+        "contamination_guard": table["contamination_guard"],
+        "confounds": confounds,
     }
 
 
@@ -285,7 +395,12 @@ def score_run(run_dir: Path, items: list[Item], **kwargs: Any) -> dict[str, Any]
     manifest = json.loads((run_dir / MANIFEST_NAME).read_text())
     if manifest.get("pilot"):
         raise ValueError(f"{run_dir} is a pilot run; pilots are never scored against the rule")
-    result = score(items, read_records(records_path), **kwargs)
+    parsed_records, file_audit = read_records_with_audit(records_path)
+    kwargs.setdefault("file_audit", file_audit)
+    kwargs.setdefault("manifest", manifest)
+    if "fanout_arms" not in kwargs and manifest.get("fanout_arms"):
+        kwargs["fanout_arms"] = tuple(manifest["fanout_arms"])
+    result = score(items, parsed_records, **kwargs)
     scored_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     result.update({"run_id": manifest["run_id"], "scored_at": scored_at,
                    "records_sha256": _sha256(records_path),

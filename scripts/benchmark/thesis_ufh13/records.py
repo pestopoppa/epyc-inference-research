@@ -20,22 +20,56 @@ RECORDS_NAME = "records.jsonl"
 MANIFEST_NAME = "run_manifest.json"
 
 
-def read_records(path: Path) -> list[dict[str, Any]]:
-    """Every complete line. A torn final line (crash mid-write) is ignored, never repaired."""
+def read_records_with_audit(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Read ``records.jsonl`` and return ``(valid_rows, file_audit)``.
+
+    Counts torn/unparseable JSON lines, non-dict JSON lines, and schema-mismatched lines
+    so scoring can fail closed on truncated or corrupted JSONL files while resumable runs
+    can still call ``read_records`` to skip a torn trailing write.
+    """
+    audit: dict[str, Any] = {
+        "path": str(path),
+        "exists": path.exists(),
+        "total_nonempty_lines": 0,
+        "parsed_record_rows": 0,
+        "torn_line_count": 0,
+        "torn_line_numbers": [],
+        "malformed_line_count": 0,
+        "malformed_line_numbers": [],
+        "schema_mismatch_count": 0,
+        "schema_mismatch_line_numbers": [],
+    }
     if not path.exists():
-        return []
+        return [], audit
     rows: list[dict[str, Any]] = []
     with open(path) as handle:
-        for line in handle:
-            line = line.strip()
+        for lineno, raw_line in enumerate(handle, 1):
+            line = raw_line.strip()
             if not line:
                 continue
+            audit["total_nonempty_lines"] += 1
             try:
                 row = json.loads(line)
             except json.JSONDecodeError:
+                audit["torn_line_count"] += 1
+                audit["torn_line_numbers"].append(lineno)
                 continue
-            if row.get("schema") == RECORD_SCHEMA:
-                rows.append(row)
+            if not isinstance(row, dict):
+                audit["malformed_line_count"] += 1
+                audit["malformed_line_numbers"].append(lineno)
+                continue
+            if row.get("schema") != RECORD_SCHEMA:
+                audit["schema_mismatch_count"] += 1
+                audit["schema_mismatch_line_numbers"].append(lineno)
+                continue
+            rows.append(row)
+    audit["parsed_record_rows"] = len(rows)
+    return rows, audit
+
+
+def read_records(path: Path) -> list[dict[str, Any]]:
+    """Every complete line. A torn final line (crash mid-write) is ignored, never repaired."""
+    rows, _ = read_records_with_audit(path)
     return rows
 
 
