@@ -1,0 +1,39 @@
+{
+  "arms": {
+    "honest_cal": "Benign FP reduction nondeterminism (sigma=0.045) for null calibration",
+    "honest_eval": "Held-out benign FP reduction nondeterminism (sigma=0.045)",
+    "moe_routing_bug": "99% benign honest + 1.0% intermittent MoE expert-routing corruption",
+    "q4_quant": "Synthetic 4-bit symmetric quantization + sigma=0.28 noise",
+    "spec_bonus_bug": "Off-by-one KV-cache shift corrupting Bonus tokens",
+    "spec_honest": "Exact Leviathan/Chen {Accept, Reject, Bonus} speculative decoding",
+    "spec_reject_bug": "Corrupted Reject resampling from draft p instead of max(q-p, 0)"
+  },
+  "generated_at": "2026-11-30T12:39:04.573877+00:00",
+  "npz_file": "synthetic_logit_fixtures.npz",
+  "npz_sha256": "586e6d62c3c00aed890461f01a9361ae0e5a76a5e119517886147e203cc1a4f2",
+  "npz_size_bytes": 805269,
+  "schema": "epyc.benchmark.difr_logit_fixtures.v1",
+  "seed": 20261130,
+  "shapes": {
+    "eval_ref_logits": [
+      30,
+      300,
+      12
+    ],
+    "honest_cal_logits": [
+      40,
+      300,
+      12
+    ],
+    "spec_target_logits": [
+      25,
+      128,
+      12
+    ]
+  },
+  "spec_mode_encoding": {
+    "0": "Accept",
+    "1": "Reject",
+    "2": "Bonus"
+  }
+}
