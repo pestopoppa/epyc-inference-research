@@ -129,11 +129,37 @@ __global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,cons
     unsigned ncol=blockIdx.x*16u+lane_mod,row_base=blockIdx.y*WIN;
     Float4 acc[M_TILES];
     unsigned route_m[M_TILES];
+    float scale_a[M_TILES];
+    float inv_scale_a[M_TILES];
 #pragma unroll
     for(unsigned mt=0;mt<M_TILES;++mt){
         acc[mt]={0.f,0.f,0.f,0.f};
         unsigned mrow=row_base+mt*16u+lane_mod;
         route_m[mt]=mrow<count?(order?order[first+mrow]:first+mrow):0u;
+        // Exact power-of-2 per-row activation scaling prevents gfx90a v_mfma_f32_16x16x16f16
+        // FP16 subnormal FTZ (|a| < 2^-14 on small-suh real EXL3 layers) and FP16 overflow
+        // (>65504 on outlier activations) with zero mantissa rounding loss.
+        float rmax=0.f;
+        if(mrow<count){
+            const float* arow=a+size_t(route_m[mt])*inputs;
+            for(unsigned k0=0;k0<inputs;k0+=16u){
+#pragma unroll
+                for(unsigned j=0;j<4u;++j){
+                    rmax=fmaxf(rmax,fabsf(arow[k0+group*4u+j]));
+                }
+            }
+        }
+        rmax=fmaxf(rmax,__shfl_xor(rmax,16));
+        rmax=fmaxf(rmax,__shfl_xor(rmax,32));
+        int shift=0;
+        if(rmax>0.f){
+            int e=0;
+            frexpf(rmax,&e);
+            if(e<0)shift=(-e<14)?-e:14;
+            else if(e>8)shift=(8-e>-14)?(8-e):-14;
+        }
+        scale_a[mt]=ldexpf(1.f,shift);
+        inv_scale_a[mt]=ldexpf(1.f,-shift);
     }
     const auto& mat=matrices[expert];
     for(unsigned k0=0;k0<inputs;k0+=16u){
@@ -152,7 +178,7 @@ __global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,cons
 #pragma unroll
             for(unsigned j=0;j<4u;++j){
                 unsigned ki=k0+group*4u+j;
-                av[j]=mrow<count?_Float16(a[size_t(route_m[mt])*inputs+ki]):_Float16(0);
+                av[j]=mrow<count?_Float16(a[size_t(route_m[mt])*inputs+ki]*scale_a[mt]):_Float16(0);
             }
             acc[mt]=__builtin_amdgcn_mfma_f32_16x16x16f16(av,bv,acc[mt],0,0,0);
         }
@@ -162,9 +188,10 @@ __global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,cons
 #pragma unroll
         for(unsigned j=0;j<4u;++j){
             unsigned row=row_base+mt*16u+group*4u+j;
+            float inv_s=__shfl(inv_scale_a[mt],int(group*4u+j));
             if(row<count && ncol<outputs){
                 unsigned route=order?order[first+row]:first+row;
-                out[size_t(route)*outputs+ncol]=acc[mt][j];
+                out[size_t(route)*outputs+ncol]=acc[mt][j]*inv_s;
             }
         }
     }

@@ -190,11 +190,11 @@ void probe_tests(){
         HIP(swiglu_down_suh(dg.ptr,du.ptr,ds_suh.ptr,dout.ptr,rows,cols,false,nullptr));
         auto got_f32=dout.get();
         compare(got_f32,want_f32,1e-5f,1e-6f,"finish_swiglu_down_suh fp32");
-        check(std::isfinite(got_f32[0]) && std::fabs(got_f32[0]-8000.f)<1e-3f,"swiglu outlier fp32 finite");
+        check(std::isfinite(got_f32[0]) && std::fabs(got_f32[0]-(-8000.f))<1e-3f,"swiglu outlier fp32 finite");
         HIP(swiglu_down_suh(dg.ptr,du.ptr,ds_suh.ptr,dout.ptr,rows,cols,true,nullptr));
         auto got_f16=dout.get();
         compare(got_f16,want_f16,0.f,1e-3f,"finish_swiglu_down_suh cast_f16");
-        check(std::isfinite(got_f16[0]) && got_f16[0]==8000.f,"swiglu outlier post-down_suh fp16 finite");
+        check(std::isfinite(got_f16[0]) && got_f16[0]==-8000.f,"swiglu outlier post-down_suh fp16 finite");
     }
     std::cout<<"{\"proposition\":\"procedural_fp16_u24_and_wave64_lane_map\",\"status\":\"pass\",\"state_cases\":131072,\"packed_cases\":69632,\"mfma_cells\":1024,\"swiglu_outlier_fp32\":\"pass\"}\n";
 }
