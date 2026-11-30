@@ -94,6 +94,8 @@ from speczip_codec import SpecZipCodec, SpecZipConfig  # noqa: E402
 
 SCHEMA_VERSION = "epyc.unified_qwen_tune.v1"
 SUPPLY_CHAIN_PREFLIGHT_SCHEMA = "epyc.supply_chain_preflight.v1"
+GGUF_MERGE_SCHEMA = "epyc.unified_qwen_tune.gguf_q8_merge.v1"
+GGUF_COMPAT_SCHEMA = "epyc.unified_qwen_tune.gguf_compat_check.v1"
 WSP_MANIFEST_SCHEMA = "epyc.wsp_edit_manifest.v1"
 ARDITI_BANK_SCHEMA = "epyc.maya_ik2_arditi_bank.v1"
 LOOPED_HOOK_SCHEMA = "epyc.looped_qwen_hook.v1"
@@ -225,7 +227,7 @@ DECODER_PREFERRED_SEGMENTS: tuple[str, ...] = (
     "decoder",
     "thinker",
 )
-LAYER_CONTAINER_NAMES: tuple[str, ...] = ("layers", "h", "blocks", "block")
+LAYER_CONTAINER_NAMES: tuple[str, ...] = ("layers", "h", "blocks", "block", "blk")
 DELTANET_TENSOR_HINTS: tuple[str, ...] = (
     "linear_attn",
     "deltanet",
@@ -236,6 +238,13 @@ DELTANET_TENSOR_HINTS: tuple[str, ...] = (
     "in_proj_ba",
     "a_log",
     "dt_bias",
+    "ssm_conv1d",
+    "ssm_out",
+    "ssm_alpha",
+    "ssm_beta",
+    "ssm_a",
+    "ssm_dt",
+    "ssm_norm",
 )
 FULL_ATTN_TENSOR_HINTS: tuple[str, ...] = (
     "self_attn",
@@ -246,6 +255,10 @@ FULL_ATTN_TENSOR_HINTS: tuple[str, ...] = (
     "mla",
     "kv_a_proj",
     "q_lora",
+    "attn_q.",
+    "attn_k.",
+    "attn_v.",
+    "attn_output",
 )
 
 # OP-D1 2026-10-27 operator exclusion patterns (hard-gated OFF by default).
@@ -272,6 +285,109 @@ _ST_DTYPE_INFO: dict[str, tuple[int, np.dtype | None]] = {
     "I64": (8, np.dtype("<i8")),
     "U64": (8, np.dtype("<u8")),
 }
+
+# Direct Q8_0 GGUF v2/v3 streaming codec constants (zero external `gguf` dependency).
+GGUF_MAGIC = b"GGUF"
+GGUF_DEFAULT_ALIGNMENT = 32
+GGUF_MAX_SAFE_ALIGNMENT = 65536
+QK8_0 = 32
+Q8_0_BLOCK_BYTES = 34  # 2-byte little-endian fp16 scale `d` + 32 int8 quants `qs`
+
+_GGUF_VTYPE_UINT8 = 0
+_GGUF_VTYPE_INT8 = 1
+_GGUF_VTYPE_UINT16 = 2
+_GGUF_VTYPE_INT16 = 3
+_GGUF_VTYPE_UINT32 = 4
+_GGUF_VTYPE_INT32 = 5
+_GGUF_VTYPE_FLOAT32 = 6
+_GGUF_VTYPE_BOOL = 7
+_GGUF_VTYPE_STRING = 8
+_GGUF_VTYPE_ARRAY = 9
+_GGUF_VTYPE_UINT64 = 10
+_GGUF_VTYPE_INT64 = 11
+_GGUF_VTYPE_FLOAT64 = 12
+
+_GGUF_SCALAR_FORMATS: dict[int, tuple[str, int]] = {
+    _GGUF_VTYPE_UINT8: ("<B", 1),
+    _GGUF_VTYPE_INT8: ("<b", 1),
+    _GGUF_VTYPE_UINT16: ("<H", 2),
+    _GGUF_VTYPE_INT16: ("<h", 2),
+    _GGUF_VTYPE_UINT32: ("<I", 4),
+    _GGUF_VTYPE_INT32: ("<i", 4),
+    _GGUF_VTYPE_FLOAT32: ("<f", 4),
+    _GGUF_VTYPE_BOOL: ("<B", 1),
+    _GGUF_VTYPE_UINT64: ("<Q", 8),
+    _GGUF_VTYPE_INT64: ("<q", 8),
+    _GGUF_VTYPE_FLOAT64: ("<d", 8),
+}
+
+GGML_TYPE_F32 = 0
+GGML_TYPE_F16 = 1
+GGML_TYPE_Q8_0 = 8
+GGML_TYPE_BF16 = 30
+
+# ggml_type_id -> (name, block_elements, block_bytes) matching ggml-common.h.
+GGML_TYPE_INFO: dict[int, tuple[str, int, int]] = {
+    0: ("F32", 1, 4),
+    1: ("F16", 1, 2),
+    2: ("Q4_0", 32, 18),
+    3: ("Q4_1", 32, 20),
+    6: ("Q5_0", 32, 22),
+    7: ("Q5_1", 32, 24),
+    8: ("Q8_0", 32, 34),
+    9: ("Q8_1", 32, 36),
+    10: ("Q2_K", 256, 84),
+    11: ("Q3_K", 256, 110),
+    12: ("Q4_K", 256, 144),
+    13: ("Q5_K", 256, 176),
+    14: ("Q6_K", 256, 210),
+    15: ("Q8_K", 256, 292),
+    16: ("IQ2_XXS", 256, 66),
+    17: ("IQ2_XS", 256, 74),
+    18: ("IQ3_XXS", 256, 98),
+    19: ("IQ1_S", 256, 50),
+    20: ("IQ4_NL", 32, 18),
+    21: ("IQ3_S", 256, 110),
+    22: ("IQ2_S", 256, 82),
+    23: ("IQ4_XS", 256, 136),
+    24: ("I8", 1, 1),
+    25: ("I16", 1, 2),
+    26: ("I32", 1, 4),
+    27: ("I64", 1, 8),
+    28: ("F64", 1, 8),
+    29: ("IQ1_M", 256, 56),
+    30: ("BF16", 1, 2),
+    34: ("TQ1_0", 256, 54),
+    35: ("TQ2_0", 256, 66),
+    39: ("MXFP4", 32, 17),
+    40: ("NVFP4", 64, 36),
+    41: ("Q1_0", 128, 18),
+    42: ("Q2_0", 64, 18),
+    43: ("F8_E4M3", 1, 1),
+}
+GGML_NAME_TO_TYPE: dict[str, int] = {info[0]: tid for tid, info in GGML_TYPE_INFO.items()}
+GGUF_MERGEABLE_DTYPES: frozenset[str] = frozenset({"F32", "F16", "BF16", "Q8_0"})
+GGUF_NATIVE_FLOAT_DTYPES: frozenset[str] = frozenset({"F32", "F16", "BF16"})
+
+DEFAULT_GGUF_FREEZE_PATTERNS: tuple[str, ...] = (
+    "embed_tokens",
+    "token_embd",
+    "norm",
+    ".bias",
+    "mtp.",
+    "nextn.",
+    "visual.",
+)
+DEFAULT_MAYA_IK2_PROJECTION_SUFFIXES: tuple[str, ...] = (
+    "ffn_down.weight",
+    "attn_output.weight",
+    "ssm_out.weight",
+    "down_proj.weight",
+    "o_proj.weight",
+    "out_proj.weight",
+)
+
+_Q8_0_BLOCK_DTYPE = np.dtype([("d", "<f2"), ("qs", "<i1", (QK8_0,))])
 
 
 class PolicyViolationError(RuntimeError):
@@ -1332,6 +1448,767 @@ def copy_stock_tagalong_files(
 
 
 # ---------------------------------------------------------------------------
+# Direct Q8_0 GGUF -> FP32 -> Q8_0 Streaming I/O (zero external `gguf` dep)
+# ---------------------------------------------------------------------------
+
+
+def _align_up(offset: int, alignment: int) -> int:
+    if alignment <= 1:
+        return offset
+    rem = offset % alignment
+    return offset if rem == 0 else offset + (alignment - rem)
+
+
+def _gguf_tensor_nbytes(gguf_dims: tuple[int, ...], ggml_type: int) -> int:
+    if ggml_type not in GGML_TYPE_INFO:
+        raise ValueError(f"unsupported/unknown GGML tensor type id={ggml_type}")
+    _, blk_elems, blk_bytes = GGML_TYPE_INFO[ggml_type]
+    numel = math.prod(gguf_dims) if gguf_dims else 1
+    if blk_elems > 1:
+        if numel % blk_elems != 0:
+            raise ValueError(
+                f"tensor numel={numel} (gguf_dims={gguf_dims}) not divisible by block size {blk_elems}"
+            )
+        if gguf_dims and (gguf_dims[0] % blk_elems != 0):
+            raise ValueError(
+                f"tensor innermost gguf_dims[0]={gguf_dims[0]} not divisible by block size {blk_elems}"
+            )
+    return (numel // blk_elems) * blk_bytes
+
+
+def dequantize_q8_0_to_f32(
+    raw: bytes | memoryview | bytearray | np.ndarray,
+    shape: tuple[int, ...],
+) -> np.ndarray:
+    """Dequantize GGML `Q8_0` 32-element blocks (`fp16_scale * int8_qs`) to contiguous FP32.
+
+    `shape` is in NumPy C-order (`tuple(reversed(gguf_dims))`), so `shape[-1]` is the
+    fastest-varying GGML `ne[0]` dimension along which 32-element blocks are packed.
+    """
+    numel = math.prod(shape) if shape else 1
+    if numel <= 0:
+        return np.empty(shape, dtype=np.float32)
+    if numel % QK8_0 != 0:
+        raise ValueError(f"Q8_0 tensor numel={numel} (shape={shape}) must be divisible by {QK8_0}")
+    if shape and (shape[-1] % QK8_0 != 0):
+        raise ValueError(
+            f"Q8_0 innermost dimension shape[-1]={shape[-1]} (shape={shape}) must be divisible by {QK8_0}"
+        )
+    n_blocks = numel // QK8_0
+    expected_bytes = n_blocks * Q8_0_BLOCK_BYTES
+    buf = memoryview(raw).cast("B")
+    try:
+        if len(buf) != expected_bytes:
+            raise ValueError(
+                f"Q8_0 raw byte length {len(buf)} != expected {expected_bytes} "
+                f"for shape={shape} ({n_blocks} blocks)"
+            )
+        blocks = np.frombuffer(buf, dtype=_Q8_0_BLOCK_DTYPE)
+        scales = blocks["d"].astype(np.float32)[:, None]
+        if not np.all(np.isfinite(scales)):
+            n_bad = int((~np.isfinite(scales)).sum())
+            raise VerificationError(f"Q8_0 dequant encountered {n_bad} non-finite FP16 scale(s)")
+        qs = blocks["qs"].astype(np.float32)
+        out = np.where(scales == np.float32(0.0), np.float32(0.0), scales * qs).astype(
+            np.float32, copy=False
+        )
+        if not np.all(np.isfinite(out)):
+            raise VerificationError("Q8_0 dequant produced non-finite FP32 values")
+        return np.ascontiguousarray(out.reshape(shape), dtype=np.float32)
+    finally:
+        buf.release()
+
+
+def quantize_f32_to_q8_0(arr: np.ndarray) -> bytes:
+    """Quantize contiguous FP32 tensor into GGML `Q8_0` blocks (`d = amax / 127`, `qs = round(w/d)`).
+
+    Matches `ggml-quants.c:quantize_row_q8_0_ref` (symmetric `[-127, 127]` clamp, C99 `roundf`)
+    while guarding zero and FP16-underflow subnormal blocks cleanly: any block whose FP16 scale
+    underflows to `0.0` emits canonical positive-zero scale `0x0000` and all-zero `qs` so round-trip
+    produces exact `0.0` with zero NaN/Inf and passes `gguf_security_gate.py` Rule 3 dead-block checks.
+    """
+    f32 = np.ascontiguousarray(arr, dtype=np.float32)
+    if not np.all(np.isfinite(f32)):
+        n_nan = int(np.isnan(f32).sum())
+        n_inf = int(np.isinf(f32).sum())
+        raise VerificationError(f"Q8_0 quantize refused non-finite input: nan={n_nan}, inf={n_inf}")
+    if f32.size == 0:
+        return b""
+    if f32.ndim < 1 or (f32.shape[-1] % QK8_0 != 0) or (f32.size % QK8_0 != 0):
+        raise ValueError(
+            f"Q8_0 quantize requires innermost dim divisible by {QK8_0}, got shape={f32.shape}"
+        )
+
+    blocks = f32.reshape(-1, QK8_0)
+    amax = np.max(np.abs(blocks), axis=1)
+    fp16_max = np.float32(np.finfo(np.float16).max)
+    d_f32 = np.clip(amax / np.float32(127.0), np.float32(0.0), fp16_max)
+    d_f16 = d_f32.astype(np.dtype("<f2"))
+    d_eff = d_f16.astype(np.float32)
+
+    nonzero = d_eff > np.float32(0.0)
+    # Canonical positive-zero FP16 scale (never -0.0) on zero / subnormal-underflow blocks.
+    d_f16 = np.where(nonzero, d_f16, np.float16(0.0)).astype(np.dtype("<f2"))
+    safe_d = np.where(nonzero, d_eff, np.float32(1.0))
+    inv_d = np.where(nonzero, np.float32(1.0) / safe_d, np.float32(0.0))
+
+    scaled = blocks * inv_d[:, None]
+    # Exact C99 roundf (round-half-away-from-zero), clamped strictly to [-127, 127].
+    rounded = np.trunc(scaled + np.copysign(np.float32(0.5), scaled))
+    qs = np.clip(rounded, np.float32(-127.0), np.float32(127.0)).astype(np.int8)
+    if not np.all(nonzero):
+        qs[~nonzero, :] = 0
+
+    out = np.empty(blocks.shape[0], dtype=_Q8_0_BLOCK_DTYPE)
+    out["d"] = d_f16
+    out["qs"] = qs
+    return out.tobytes()
+
+
+def _decode_gguf_raw_to_f32(
+    raw: bytes | memoryview,
+    dtype: str,
+    shape: tuple[int, ...],
+) -> np.ndarray:
+    if dtype == "Q8_0":
+        return dequantize_q8_0_to_f32(raw, shape)
+    if dtype == "F32":
+        out = np.frombuffer(raw, dtype=np.dtype("<f4")).reshape(shape).copy()
+        if not np.all(np.isfinite(out)):
+            raise VerificationError(f"GGUF F32 tensor shape={shape} contains NaN/Inf")
+        return out
+    if dtype == "F16":
+        out = np.frombuffer(raw, dtype=np.dtype("<f2")).reshape(shape).astype(np.float32, copy=True)
+        if not np.all(np.isfinite(out)):
+            raise VerificationError(f"GGUF F16 tensor shape={shape} contains NaN/Inf")
+        return out
+    if dtype == "BF16":
+        u16 = np.frombuffer(raw, dtype=np.dtype("<u2")).reshape(shape)
+        out = bf16_to_f32(u16)
+        if not np.all(np.isfinite(out)):
+            raise VerificationError(f"GGUF BF16 tensor shape={shape} contains NaN/Inf")
+        return out
+    raise ValueError(
+        f"unsupported GGUF tensor dtype {dtype!r} for FP32 streaming merge "
+        f"(supported: {sorted(GGUF_MERGEABLE_DTYPES)})"
+    )
+
+
+def _encode_f32_to_gguf_raw(arr: np.ndarray, dtype: str) -> bytes:
+    f32 = np.ascontiguousarray(arr, dtype=np.float32)
+    if not np.all(np.isfinite(f32)):
+        n_nan = int(np.isnan(f32).sum())
+        n_inf = int(np.isinf(f32).sum())
+        raise VerificationError(f"refusing to write non-finite GGUF tensor: nan={n_nan}, inf={n_inf}")
+    if dtype == "Q8_0":
+        return quantize_f32_to_q8_0(f32)
+    if dtype == "F32":
+        return f32.astype(np.dtype("<f4"), copy=False).tobytes()
+    if dtype == "F16":
+        f16 = f32.astype(np.dtype("<f2"))
+        if not np.all(np.isfinite(f16)):
+            raise VerificationError("FP32 -> F16 overflow produced non-finite GGUF tensor values")
+        return np.ascontiguousarray(f16, dtype=np.dtype("<f2")).tobytes()
+    if dtype == "BF16":
+        return np.ascontiguousarray(f32_to_bf16(f32), dtype=np.dtype("<u2")).tobytes()
+    raise ValueError(
+        f"unsupported GGUF output tensor dtype {dtype!r} "
+        f"(supported: {sorted(GGUF_MERGEABLE_DTYPES)})"
+    )
+
+
+def _encode_gguf_str(text: str) -> bytes:
+    raw = text.encode("utf-8")
+    return struct.pack("<Q", len(raw)) + raw
+
+
+def _encode_gguf_kv(key: str, value: Any) -> bytes:
+    """Encode a single GGUF v3 metadata KV entry using pure stdlib `struct`."""
+    out = bytearray(_encode_gguf_str(key))
+    if isinstance(value, bool):
+        out += struct.pack("<IB", _GGUF_VTYPE_BOOL, 1 if value else 0)
+    elif isinstance(value, str):
+        out += struct.pack("<I", _GGUF_VTYPE_STRING) + _encode_gguf_str(value)
+    elif isinstance(value, int):
+        if 0 <= value <= 0xFFFFFFFF:
+            out += struct.pack("<II", _GGUF_VTYPE_UINT32, value)
+        elif 0 <= value <= 0xFFFFFFFFFFFFFFFF:
+            out += struct.pack("<IQ", _GGUF_VTYPE_UINT64, value)
+        elif -0x80000000 <= value <= 0x7FFFFFFF:
+            out += struct.pack("<Ii", _GGUF_VTYPE_INT32, value)
+        else:
+            out += struct.pack("<Iq", _GGUF_VTYPE_INT64, value)
+    elif isinstance(value, float):
+        out += struct.pack("<If", _GGUF_VTYPE_FLOAT32, value)
+    elif isinstance(value, (list, tuple)):
+        if not value:
+            out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_STRING, 0)
+        elif all(isinstance(x, str) for x in value):
+            out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_STRING, len(value))
+            for item in value:
+                out += _encode_gguf_str(item)
+        elif all(isinstance(x, bool) for x in value):
+            out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_BOOL, len(value))
+            for item in value:
+                out += struct.pack("<B", 1 if item else 0)
+        elif all(isinstance(x, int) and not isinstance(x, bool) for x in value):
+            if all(-0x80000000 <= x <= 0x7FFFFFFF for x in value):
+                out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_INT32, len(value))
+                out += struct.pack(f"<{len(value)}i", *value)
+            else:
+                out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_INT64, len(value))
+                out += struct.pack(f"<{len(value)}q", *value)
+        elif all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in value):
+            out += struct.pack("<IIQ", _GGUF_VTYPE_ARRAY, _GGUF_VTYPE_FLOAT32, len(value))
+            out += struct.pack(f"<{len(value)}f", *(float(x) for x in value))
+        else:
+            raise TypeError(f"unsupported GGUF KV array element types for key={key!r}")
+    else:
+        raise TypeError(f"unsupported GGUF KV value type {type(value).__name__} for key={key!r}")
+    return bytes(out)
+
+
+@dataclass(frozen=True)
+class GGUFKVEntry:
+    key: str
+    value_type: int
+    start_offset: int
+    end_offset: int
+    value: Any = None
+
+
+@dataclass(frozen=True)
+class GGUFTensorEntry:
+    name: str
+    gguf_dims: tuple[int, ...]  # GGML order (ne[0] fastest-varying)
+    shape: tuple[int, ...]  # NumPy C-order = tuple(reversed(gguf_dims))
+    ggml_type: int
+    dtype: str
+    rel_offset: int
+    data_start: int
+    data_end: int
+
+    @property
+    def nbytes(self) -> int:
+        return self.data_end - self.data_start
+
+    @property
+    def numel(self) -> int:
+        return math.prod(self.shape) if self.shape else 1
+
+
+@dataclass
+class GGUFHeader:
+    path: Path
+    version: int
+    tensor_count: int
+    kv_count: int
+    alignment: int
+    kv_section_start: int
+    kv_section_end: int
+    tensor_dir_end: int
+    data_section_offset: int
+    expected_eof_offset: int
+    file_size: int
+    kv_entries: list[GGUFKVEntry]
+    metadata: dict[str, Any]
+    tensors: dict[str, GGUFTensorEntry]
+    tensor_order: list[str]
+
+    @property
+    def architecture(self) -> str:
+        return str(self.metadata.get("general.architecture", ""))
+
+
+def parse_gguf_header(path: Path | str) -> GGUFHeader:
+    """Fast header-only GGUF v2/v3 parser (zero weight reads, skips large vocab arrays via seek)."""
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"GGUF file not found: {p}")
+    file_size = p.stat().st_size
+    if file_size < 24:
+        raise ValueError(f"{p}: truncated GGUF header (size={file_size} B)")
+
+    with p.open("rb") as fh:
+        magic = fh.read(4)
+        if magic != GGUF_MAGIC:
+            raise ValueError(f"{p}: invalid GGUF magic {magic!r} (expected {GGUF_MAGIC!r})")
+        version, tensor_count, kv_count = struct.unpack("<IQQ", fh.read(20))
+        if version not in (2, 3):
+            raise ValueError(f"{p}: unsupported GGUF version {version} (expected 2 or 3)")
+
+        def _read_exact(n: int) -> bytes:
+            data = fh.read(n)
+            if len(data) != n:
+                raise ValueError(f"{p}: unexpected EOF reading {n} bytes at offset {fh.tell()}")
+            return data
+
+        def _read_str(*, max_decode: int = 262_144) -> str | None:
+            n = struct.unpack("<Q", _read_exact(8))[0]
+            if n > file_size - fh.tell():
+                raise ValueError(f"{p}: implausible GGUF string length {n}")
+            if n <= max_decode:
+                return _read_exact(n).decode("utf-8", errors="replace")
+            fh.seek(n, os.SEEK_CUR)
+            return None
+
+        def _read_or_skip_val(vtype: int, *, decode_strings: bool = True) -> Any:
+            if vtype in _GGUF_SCALAR_FORMATS:
+                fmt, sz = _GGUF_SCALAR_FORMATS[vtype]
+                val = struct.unpack(fmt, _read_exact(sz))[0]
+                return bool(val) if vtype == _GGUF_VTYPE_BOOL else val
+            if vtype == _GGUF_VTYPE_STRING:
+                if decode_strings:
+                    return _read_str(max_decode=262_144)
+                n = struct.unpack("<Q", _read_exact(8))[0]
+                fh.seek(n, os.SEEK_CUR)
+                return None
+            if vtype == _GGUF_VTYPE_ARRAY:
+                elem_type, count = struct.unpack("<IQ", _read_exact(12))
+                if elem_type in _GGUF_SCALAR_FORMATS:
+                    _, esz = _GGUF_SCALAR_FORMATS[elem_type]
+                    fh.seek(count * esz, os.SEEK_CUR)
+                elif elem_type == _GGUF_VTYPE_STRING:
+                    for _ in range(count):
+                        slen = struct.unpack("<Q", _read_exact(8))[0]
+                        fh.seek(slen, os.SEEK_CUR)
+                else:
+                    for _ in range(count):
+                        _read_or_skip_val(elem_type, decode_strings=False)
+                return None
+            raise ValueError(f"{p}: unknown GGUF metadata value_type={vtype}")
+
+        kv_section_start = fh.tell()
+        kv_entries: list[GGUFKVEntry] = []
+        metadata: dict[str, Any] = {}
+        for _ in range(kv_count):
+            entry_start = fh.tell()
+            key = _read_str(max_decode=65_536)
+            if key is None:
+                raise ValueError(f"{p}: oversized GGUF metadata key at offset {entry_start}")
+            vtype = struct.unpack("<I", _read_exact(4))[0]
+            val = _read_or_skip_val(vtype, decode_strings=True)
+            entry_end = fh.tell()
+            kv_entries.append(
+                GGUFKVEntry(
+                    key=key,
+                    value_type=vtype,
+                    start_offset=entry_start,
+                    end_offset=entry_end,
+                    value=val,
+                )
+            )
+            if val is not None:
+                metadata[key] = val
+        kv_section_end = fh.tell()
+
+        raw_align = metadata.get("general.alignment", GGUF_DEFAULT_ALIGNMENT)
+        alignment = int(raw_align) if isinstance(raw_align, int) else GGUF_DEFAULT_ALIGNMENT
+        if alignment < 1 or (alignment & (alignment - 1)) != 0:
+            raise ValueError(f"{p}: invalid GGUF general.alignment={alignment}")
+
+        raw_tensors: list[tuple[str, tuple[int, ...], int, int]] = []
+        for _ in range(tensor_count):
+            tname = _read_str(max_decode=65_536)
+            if tname is None:
+                raise ValueError(f"{p}: oversized GGUF tensor name")
+            n_dims = struct.unpack("<I", _read_exact(4))[0]
+            if n_dims > 8:
+                raise ValueError(f"{p}: implausible n_dims={n_dims} for tensor {tname!r}")
+            dims = struct.unpack(f"<{n_dims}Q", _read_exact(8 * n_dims))
+            ggml_type, rel_offset = struct.unpack("<IQ", _read_exact(12))
+            raw_tensors.append((tname, dims, ggml_type, rel_offset))
+        tensor_dir_end = fh.tell()
+
+    data_section_offset = _align_up(tensor_dir_end, alignment)
+    tensors: dict[str, GGUFTensorEntry] = {}
+    tensor_order: list[str] = []
+    expected_eof = data_section_offset
+
+    for tname, gguf_dims, ggml_type, rel_offset in raw_tensors:
+        if tname in tensors:
+            raise ValueError(f"{p}: duplicate GGUF tensor name {tname!r}")
+        if ggml_type in GGML_TYPE_INFO:
+            dtype_name = GGML_TYPE_INFO[ggml_type][0]
+            nbytes = _gguf_tensor_nbytes(gguf_dims, ggml_type)
+        else:
+            dtype_name = f"UNKNOWN_{ggml_type}"
+            nbytes = 0
+        data_start = data_section_offset + rel_offset
+        data_end = data_start + nbytes
+        if nbytes > 0 and data_end > file_size:
+            raise ValueError(
+                f"{p}: tensor {tname!r} range [{data_start}, {data_end}) exceeds file_size={file_size}"
+            )
+        if data_end > expected_eof:
+            expected_eof = data_end
+        np_shape = tuple(reversed(gguf_dims))
+        tensors[tname] = GGUFTensorEntry(
+            name=tname,
+            gguf_dims=gguf_dims,
+            shape=np_shape,
+            ggml_type=ggml_type,
+            dtype=dtype_name,
+            rel_offset=rel_offset,
+            data_start=data_start,
+            data_end=data_end,
+        )
+        tensor_order.append(tname)
+
+    return GGUFHeader(
+        path=p,
+        version=version,
+        tensor_count=tensor_count,
+        kv_count=kv_count,
+        alignment=alignment,
+        kv_section_start=kv_section_start,
+        kv_section_end=kv_section_end,
+        tensor_dir_end=tensor_dir_end,
+        data_section_offset=data_section_offset,
+        expected_eof_offset=expected_eof,
+        file_size=file_size,
+        kv_entries=kv_entries,
+        metadata=metadata,
+        tensors=tensors,
+        tensor_order=tensor_order,
+    )
+
+
+class GGUFCheckpoint:
+    """Streaming read-only mmap reader for single-file GGUF (`Q8_0`/`F32`/`F16`/`BF16`).
+
+    Provides duck-type parity with `ShardedSafetensorsCheckpoint` (`keys`, `entry`,
+    `read_raw`, `read_f32`, `tensor_sha256`) while keeping only one tensor resident at a time.
+    """
+
+    def __init__(self, path: Path | str) -> None:
+        self.root = Path(path)
+        self.header = parse_gguf_header(self.root)
+        self.tensors = self.header.tensors
+        self._file: Any = None
+        self._mmap: mmap.mmap | None = None
+
+    def _ensure_mmap(self) -> mmap.mmap:
+        if self._mmap is None:
+            fh = self.root.open("rb")
+            mm = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+            self._file = fh
+            self._mmap = mm
+        return self._mmap
+
+    def close(self) -> None:
+        if self._mmap is not None:
+            self._mmap.close()
+            self._mmap = None
+        if self._file is not None:
+            self._file.close()
+            self._file = None
+
+    def __enter__(self) -> "GGUFCheckpoint":
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        self.close()
+
+    def keys(self) -> list[str]:
+        return sorted(self.tensors.keys())
+
+    def tensor_names_in_order(self) -> list[str]:
+        return list(self.header.tensor_order)
+
+    def __contains__(self, name: str) -> bool:
+        return name in self.tensors
+
+    def entry(self, name: str) -> GGUFTensorEntry:
+        return self.tensors[name]
+
+    def read_raw(self, name: str) -> tuple[bytes, str, tuple[int, ...]]:
+        e = self.tensors[name]
+        mm = self._ensure_mmap()
+        return bytes(mm[e.data_start : e.data_end]), e.dtype, e.shape
+
+    def read_f32(self, name: str) -> np.ndarray:
+        e = self.tensors[name]
+        mm = self._ensure_mmap()
+        view = memoryview(mm)[e.data_start : e.data_end]
+        try:
+            return _decode_gguf_raw_to_f32(view, e.dtype, e.shape)
+        finally:
+            view.release()
+
+    def tensor_sha256(self, name: str) -> str:
+        e = self.tensors[name]
+        mm = self._ensure_mmap()
+        view = memoryview(mm)[e.data_start : e.data_end]
+        try:
+            return sha256_bytes(view)
+        finally:
+            view.release()
+
+
+class GGUFWriter:
+    """O(1)-RAM streaming GGUF v3 writer producing `gguf_security_gate.py`-CLEAN outputs.
+
+    Writes the header, KV section, and aligned tensor directory up front, then streams
+    each tensor payload sequentially with zero-filled inter-tensor alignment gaps and
+    zero trailing EOF overlay bytes (`file_size == expected_eof_offset`).
+    """
+
+    def __init__(
+        self,
+        out_path: Path | str,
+        *,
+        tensor_specs: Sequence[tuple[str, tuple[int, ...], str]],
+        kv_metadata: dict[str, Any] | None = None,
+        raw_kv_bytes: bytes | None = None,
+        raw_kv_count: int | None = None,
+        alignment: int = GGUF_DEFAULT_ALIGNMENT,
+    ) -> None:
+        self.out_path = Path(out_path)
+        self.out_path.parent.mkdir(parents=True, exist_ok=True)
+        if alignment < 1 or (alignment & (alignment - 1)) != 0 or alignment > GGUF_MAX_SAFE_ALIGNMENT:
+            raise ValueError(f"invalid GGUF alignment={alignment} (power-of-2 in [1, {GGUF_MAX_SAFE_ALIGNMENT}])")
+        if not tensor_specs:
+            raise ValueError("GGUFWriter requires at least one tensor spec")
+
+        self.alignment = int(alignment)
+        self._tmp_path = self.out_path.with_name(f".{self.out_path.name}.tmp.{os.getpid()}")
+        self._fh: Any = None
+        self._finalized = False
+        self.tensor_sha256s: dict[str, str] = {}
+        self.total_tensor_bytes = 0
+
+        # Build KV section bytes (verbatim raw KV blob or freshly encoded KV dict).
+        if raw_kv_bytes is not None:
+            if raw_kv_count is None:
+                raise ValueError("raw_kv_count must accompany raw_kv_bytes")
+            kv_blob = raw_kv_bytes
+            kv_count = int(raw_kv_count)
+        else:
+            meta = dict(kv_metadata or {})
+            if self.alignment != GGUF_DEFAULT_ALIGNMENT and "general.alignment" not in meta:
+                meta["general.alignment"] = self.alignment
+            parts = [_encode_gguf_kv(k, v) for k, v in meta.items()]
+            kv_blob = b"".join(parts)
+            kv_count = len(parts)
+
+        # Plan exact tensor offsets and validate dtypes/shapes before writing header.
+        self._planned: list[tuple[str, tuple[int, ...], str, int, int]] = []
+        seen_names: set[str] = set()
+        rel_cursor = 0
+        tensor_dir_parts: list[bytes] = []
+
+        for tname, np_shape, dtype in tensor_specs:
+            if tname in seen_names:
+                raise ValueError(f"duplicate tensor spec in GGUFWriter: {tname!r}")
+            seen_names.add(tname)
+            if dtype not in GGML_NAME_TO_TYPE:
+                raise ValueError(f"unsupported GGUF dtype {dtype!r} for tensor {tname!r}")
+            ggml_type = GGML_NAME_TO_TYPE[dtype]
+            shape_t = tuple(int(x) for x in np_shape)
+            gguf_dims = tuple(reversed(shape_t))
+            nbytes = _gguf_tensor_nbytes(gguf_dims, ggml_type)
+            rel_offset = _align_up(rel_cursor, self.alignment)
+            rel_cursor = rel_offset + nbytes
+
+            t_entry = bytearray(_encode_gguf_str(tname))
+            t_entry += struct.pack("<I", len(gguf_dims))
+            t_entry += struct.pack(f"<{len(gguf_dims)}Q", *gguf_dims)
+            t_entry += struct.pack("<IQ", ggml_type, rel_offset)
+            tensor_dir_parts.append(bytes(t_entry))
+            self._planned.append((tname, shape_t, dtype, rel_offset, nbytes))
+
+        self._write_idx = 0
+        header_prefix = struct.pack("<4sIQQ", GGUF_MAGIC, 3, len(self._planned), kv_count)
+        tensor_dir_blob = b"".join(tensor_dir_parts)
+        pre_data_len = len(header_prefix) + len(kv_blob) + len(tensor_dir_blob)
+        self.data_section_offset = _align_up(pre_data_len, self.alignment)
+        header_pad = self.data_section_offset - pre_data_len
+
+        self._fh = self._tmp_path.open("wb")
+        try:
+            self._fh.write(header_prefix)
+            self._fh.write(kv_blob)
+            self._fh.write(tensor_dir_blob)
+            if header_pad > 0:
+                self._fh.write(b"\x00" * header_pad)
+        except Exception:
+            self.abort()
+            raise
+
+    @classmethod
+    def from_base_gguf(
+        cls,
+        out_path: Path | str,
+        base_gguf_path: Path | str,
+        *,
+        tensor_specs: Sequence[tuple[str, tuple[int, ...], str]] | None = None,
+        extra_kv: dict[str, Any] | None = None,
+    ) -> "GGUFWriter":
+        """Create a streaming writer inheriting exact raw KV metadata from `base_gguf_path`.
+
+        Preserves all base tokenizer/vocab/merges/chat_template bytes verbatim in <5 ms while
+        cleanly replacing any keys present in `extra_kv` (zero duplicate KV keys).
+        """
+        hdr = parse_gguf_header(base_gguf_path)
+        overrides = dict(extra_kv or {})
+        override_keys = set(overrides.keys())
+
+        with Path(base_gguf_path).open("rb") as fh:
+            fh.seek(hdr.kv_section_start)
+            base_kv_raw = fh.read(hdr.kv_section_end - hdr.kv_section_start)
+
+        if override_keys:
+            kept_chunks: list[bytes] = []
+            cursor = hdr.kv_section_start
+            n_replaced = 0
+            for entry in hdr.kv_entries:
+                if entry.key in override_keys:
+                    if entry.start_offset > cursor:
+                        kept_chunks.append(
+                            base_kv_raw[cursor - hdr.kv_section_start : entry.start_offset - hdr.kv_section_start]
+                        )
+                    cursor = entry.end_offset
+                    n_replaced += 1
+            if cursor < hdr.kv_section_end:
+                kept_chunks.append(base_kv_raw[cursor - hdr.kv_section_start :])
+            for k, v in overrides.items():
+                kept_chunks.append(_encode_gguf_kv(k, v))
+            raw_kv_bytes = b"".join(kept_chunks)
+            raw_kv_count = hdr.kv_count - n_replaced + len(overrides)
+        else:
+            raw_kv_bytes = base_kv_raw
+            raw_kv_count = hdr.kv_count
+
+        specs = (
+            list(tensor_specs)
+            if tensor_specs is not None
+            else [(n, hdr.tensors[n].shape, hdr.tensors[n].dtype) for n in hdr.tensor_order]
+        )
+        return cls(
+            out_path,
+            tensor_specs=specs,
+            raw_kv_bytes=raw_kv_bytes,
+            raw_kv_count=raw_kv_count,
+            alignment=hdr.alignment,
+        )
+
+    def abort(self) -> None:
+        if self._fh is not None:
+            try:
+                self._fh.close()
+            finally:
+                self._fh = None
+        if not self._finalized and self._tmp_path.exists():
+            try:
+                self._tmp_path.unlink()
+            except OSError:
+                pass
+
+    def write_tensor_raw(self, name: str, raw: bytes) -> str:
+        if self._fh is None or self._finalized:
+            raise RuntimeError("GGUFWriter is already closed or finalized")
+        if self._write_idx >= len(self._planned):
+            raise ValueError(f"unexpected extra tensor {name!r} past planned count {len(self._planned)}")
+        exp_name, _, exp_dtype, rel_offset, exp_nbytes = self._planned[self._write_idx]
+        if name != exp_name:
+            raise ValueError(f"GGUFWriter expected tensor {exp_name!r}, got {name!r}")
+        if len(raw) != exp_nbytes:
+            raise ValueError(
+                f"tensor {name!r} ({exp_dtype}): raw byte length {len(raw)} != expected {exp_nbytes}"
+            )
+        target_pos = self.data_section_offset + rel_offset
+        cur_pos = self._fh.tell()
+        if cur_pos > target_pos:
+            raise RuntimeError(f"GGUFWriter cursor {cur_pos} overran target offset {target_pos}")
+        if target_pos > cur_pos:
+            self._fh.write(b"\x00" * (target_pos - cur_pos))
+        self._fh.write(raw)
+        digest = sha256_bytes(raw)
+        self.tensor_sha256s[name] = digest
+        self.total_tensor_bytes += len(raw)
+        self._write_idx += 1
+        return digest
+
+    def write_tensor_f32(self, name: str, arr: np.ndarray, *, dtype: str | None = None) -> str:
+        if self._write_idx >= len(self._planned):
+            raise ValueError(f"unexpected extra tensor {name!r}")
+        exp_name, exp_shape, exp_dtype, _, _ = self._planned[self._write_idx]
+        if name != exp_name:
+            raise ValueError(f"GGUFWriter expected tensor {exp_name!r}, got {name!r}")
+        target_dtype = dtype or exp_dtype
+        if target_dtype != exp_dtype:
+            raise ValueError(
+                f"tensor {name!r}: write dtype {target_dtype!r} != planned dtype {exp_dtype!r}"
+            )
+        if tuple(int(x) for x in arr.shape) != exp_shape:
+            raise ValueError(
+                f"tensor {name!r}: array shape {arr.shape} != planned shape {exp_shape}"
+            )
+        raw = _encode_f32_to_gguf_raw(arr, target_dtype)
+        return self.write_tensor_raw(name, raw)
+
+    def finalize(self) -> dict[str, Any]:
+        if self._finalized:
+            raise RuntimeError("GGUFWriter already finalized")
+        if self._write_idx != len(self._planned):
+            self.abort()
+            raise RuntimeError(
+                f"GGUFWriter incomplete: wrote {self._write_idx}/{len(self._planned)} tensors"
+            )
+        try:
+            self._fh.flush()
+            final_size = self._fh.tell()
+            self._fh.close()
+            self._fh = None
+            self._tmp_path.replace(self.out_path)
+            self._finalized = True
+        except Exception:
+            self.abort()
+            raise
+        return {
+            "out_path": str(self.out_path),
+            "format": "gguf-q8",
+            "gguf_version": 3,
+            "alignment": self.alignment,
+            "n_tensors": len(self._planned),
+            "total_tensor_bytes": self.total_tensor_bytes,
+            "file_size_bytes": final_size,
+        }
+
+
+def detect_checkpoint_format(path: Path | str, input_format: str = "auto") -> str:
+    """Resolve checkpoint format ('safetensors' or 'gguf-q8') from flag or `.gguf` suffix."""
+    fmt = str(input_format or "auto").strip().lower()
+    if fmt == "gguf":
+        fmt = "gguf-q8"
+    if fmt not in ("auto", "safetensors", "gguf-q8"):
+        raise ValueError(
+            f"unsupported --input-format {input_format!r}; expected 'auto', 'safetensors', or 'gguf-q8'"
+        )
+    p = Path(path)
+    if fmt == "auto":
+        if p.is_file() and p.suffix.lower() == ".gguf":
+            return "gguf-q8"
+        if p.suffix.lower() == ".gguf":
+            return "gguf-q8"
+        return "safetensors"
+    return fmt
+
+
+def open_checkpoint(
+    path: Path | str,
+    *,
+    input_format: str = "auto",
+) -> ShardedSafetensorsCheckpoint | GGUFCheckpoint:
+    """Open either a sharded safetensors directory/file or a GGUF file with unified streaming API."""
+    resolved = detect_checkpoint_format(path, input_format=input_format)
+    if resolved == "gguf-q8":
+        return GGUFCheckpoint(path)
+    return ShardedSafetensorsCheckpoint(path)
+
+
+# ---------------------------------------------------------------------------
 # Stage 0.0: Supply-Chain Preflight Hook (`gguf_security_gate.py` delegation)
 # ---------------------------------------------------------------------------
 
@@ -1609,6 +2486,8 @@ def stage_0_0_supply_chain_preflight(
     base_label = ""
     if base_template_path is not None:
         base_templates, base_label = gate.load_templates_from_source(str(base_template_path))
+    elif base_path.is_file() and base_path.suffix.lower() == ".gguf":
+        base_templates, base_label = gate.load_templates_from_source(str(base_path))
     elif base_path.is_dir():
         for tpl_name in gate.TEMPLATE_FILES:
             cand = base_path / tpl_name
@@ -1819,21 +2698,21 @@ def _extract_module_names_fixed_point(model_obj: Any) -> list[str]:
 
 
 def resolve_decoder_and_deltanet_layers(
-    source: Path | str | ShardedSafetensorsCheckpoint | Iterable[str] | Any,
+    source: Path | str | ShardedSafetensorsCheckpoint | GGUFCheckpoint | Iterable[str] | Any,
     *,
     full_attention_interval: int | None = None,
 ) -> dict[str, Any]:
     """Clean-room modality-safe decoder layer & hybrid DeltaNet/full-attention resolver.
 
     Separates decoder layer indices cleanly from non-decoder submodules (`visual`, `vision`,
-    `audio`, `speech`, `tower`, `encoder`, `projector`, `talker`, `codec`, `mtp`) and splits
-    hybrid linear-attention (`GatedDeltaNet` / `linear_attn`) blocks from softmax full-attention
-    blocks with exact global <-> local index maps. Zero AGPL code dependency.
+    `audio`, `speech`, `tower`, `encoder`, `projector`, `talker`, `codec`, `mtp`, GGUF `nextn`)
+    and splits hybrid linear-attention (`GatedDeltaNet` / `linear_attn` / GGUF `ssm_*`) blocks
+    from softmax full-attention blocks with exact global <-> local index maps. Zero AGPL code dependency.
     """
-    if isinstance(source, ShardedSafetensorsCheckpoint):
+    if isinstance(source, (ShardedSafetensorsCheckpoint, GGUFCheckpoint)):
         names = source.keys()
     elif isinstance(source, (str, Path)):
-        with ShardedSafetensorsCheckpoint(source) as ckpt:
+        with open_checkpoint(source) as ckpt:
             names = ckpt.keys()
     elif hasattr(source, "named_modules") or hasattr(source, "get_decoder"):
         names = _extract_module_names_fixed_point(source)
@@ -1876,7 +2755,13 @@ def resolve_decoder_and_deltanet_layers(
 
     winning_prefix = sorted(candidates.keys(), key=_rank_prefix)[0]
     layer_subkeys = candidates[winning_prefix]
-    layer_indices = sorted(layer_subkeys.keys())
+    # Exclude GGUF MTP (`nextn`) blocks (e.g. Qwen3.8-27B `blk.64.nextn.*`) from decoder layers.
+    layer_indices: list[int] = []
+    for lid in sorted(layer_subkeys.keys()):
+        if any("nextn" in s.lower() for s in layer_subkeys[lid]):
+            excluded.add(f"{winning_prefix}.{lid}.nextn")
+            continue
+        layer_indices.append(lid)
 
     deltanet_layers: list[int] = []
     full_attention_layers: list[int] = []
@@ -1960,13 +2845,17 @@ def layer_bucket(tensor_name: str) -> str:
     return f"layer.{lid}" if lid is not None else "non_layer"
 
 
+def _is_lm_head_tensor(tensor_name: str) -> bool:
+    return ("lm_head" in tensor_name) or (tensor_name == "output.weight")
+
+
 def is_frozen_tensor(
     tensor_name: str,
     freeze_patterns: Sequence[str],
     *,
     allow_lm_head: bool = False,
 ) -> bool:
-    if allow_lm_head and "lm_head" in tensor_name:
+    if allow_lm_head and _is_lm_head_tensor(tensor_name):
         return False
     for pat in freeze_patterns:
         if pat in tensor_name or re.search(pat, tensor_name):
@@ -1979,9 +2868,19 @@ def audit_chat_template(
     *,
     expected_wire_format: str = "xml_function",
 ) -> dict[str, Any]:
-    """Audit `chat_template.jinja` for XML `<function=` vs JSON confound vs stripped template."""
-    tpl_path = checkpoint_dir / "chat_template.jinja"
-    if not tpl_path.is_file():
+    """Audit `chat_template.jinja` or GGUF `tokenizer.chat_template` for XML vs JSON confound."""
+    raw: bytes | None = None
+    if checkpoint_dir.is_file() and checkpoint_dir.suffix.lower() == ".gguf":
+        hdr = parse_gguf_header(checkpoint_dir)
+        tpl_str = hdr.metadata.get("tokenizer.chat_template")
+        if isinstance(tpl_str, str) and tpl_str:
+            raw = tpl_str.encode("utf-8")
+    else:
+        tpl_path = checkpoint_dir / "chat_template.jinja"
+        if tpl_path.is_file():
+            raw = tpl_path.read_bytes()
+
+    if raw is None:
         return {
             "present": False,
             "size_bytes": 0,
@@ -1990,7 +2889,6 @@ def audit_chat_template(
             "matches_expected": True,  # optional in minimal synthetic fixtures
             "warning": None,
         }
-    raw = tpl_path.read_bytes()
     text = raw.decode("utf-8", errors="replace")
     has_xml_fn = "<function=" in text and "<parameter=" in text
     has_tool_call = "<tool_call>" in text
@@ -2033,6 +2931,7 @@ def stage_0_delta_geometry(
     parents: Sequence[ParentSpec],
     profile: TuneProfile,
     requested_method: str = "auto",
+    input_format: str = "auto",
     enable_qwopus: bool = False,
     qwopus_override_receipt: Path | str | None = None,
     qwopus_receipt_sha256: str | None = None,
@@ -2045,8 +2944,9 @@ def stage_0_delta_geometry(
     require_scan_receipt: bool = False,
     installer_scripts: Sequence[Path | str] = (),
 ) -> dict[str, Any]:
-    """Stream delta geometry over sharded safetensors and enforce Stage 0.0 + DARE <= 0.002 gate."""
+    """Stream delta geometry over safetensors or Q8_0 GGUF and enforce Stage 0.0 + DARE <= 0.002 gate."""
     base_path = Path(base_dir)
+    resolved_format = detect_checkpoint_format(base_path, input_format=input_format)
     assert_not_forbidden_source(name="base", path=base_path)
     policy_audit = enforce_parent_policy(
         parents,
@@ -2089,14 +2989,14 @@ def stage_0_delta_geometry(
                 lambda: [0.0, 0.0, 0.0]
             )
 
-    with ShardedSafetensorsCheckpoint(base_path) as base_ckpt:
+    with open_checkpoint(base_path, input_format=resolved_format) as base_ckpt:
         base_keys = set(base_ckpt.keys())
-        parent_ckpts: dict[str, ShardedSafetensorsCheckpoint] = {}
+        parent_ckpts: dict[str, ShardedSafetensorsCheckpoint | GGUFCheckpoint] = {}
         try:
             for p in active_parents:
                 if p.path is None:
                     raise ValueError(f"active parent {p.name!r} has path=None")
-                parent_ckpts[p.name] = ShardedSafetensorsCheckpoint(p.path)
+                parent_ckpts[p.name] = open_checkpoint(p.path, input_format=input_format)
 
             # Initialize per-parent accumulators
             per_parent_layers: dict[str, dict[str, list[float]]] = {
@@ -2243,7 +3143,7 @@ def stage_0_delta_geometry(
         # Enforce Signal lm_head-only scope invariant.
         scope_violations: list[str] = []
         if p.scope == "lm_head_only":
-            scope_violations = [t for t in modified if "lm_head" not in t]
+            scope_violations = [t for t in modified if not _is_lm_head_tensor(t)]
             if scope_violations:
                 raise VerificationError(
                     f"Parent {p.name!r} declared scope='lm_head_only' but modified "
@@ -2323,8 +3223,9 @@ def stage_0_delta_geometry(
                 "Stage 0 DARE/DELLA <= 0.002 gate FAILED (fail-closed): "
                 + " | ".join(trunk_gate_failures)
             )
-        # In non-strict `auto` mode, disable DARE/DELLA and fall back to deterministic TIES.
-        resolved_method = "ties"
+        # In non-strict `auto` mode, disable DARE/DELLA and fall back to deterministic TIES;
+        # preserve explicit deterministic requests (`ties`, `task_arithmetic`, `linear`).
+        resolved_method = "ties" if requested_method == "auto" else requested_method
 
     try:
         decoder_layout = resolve_decoder_and_deltanet_layers(
@@ -2337,6 +3238,7 @@ def stage_0_delta_geometry(
     return {
         "stage": 0,
         "name": "delta_geometry_and_dare_gate",
+        "input_format": resolved_format,
         "policy": policy_audit,
         "supply_chain_preflight": preflight_report,
         "decoder_deltanet_layout": decoder_layout,
@@ -2537,6 +3439,740 @@ def _depth_alpha_weight(
     return base_weight * ramp
 
 
+def _detect_gguf_mtp_layers(tensor_names: Sequence[str]) -> set[int]:
+    """Identify GGUF MTP (`nextn`) block indices (e.g. `blk.64.*` in Qwen3.8-27B GGUF)."""
+    mtp_layers: set[int] = set()
+    for name in tensor_names:
+        if "nextn" in name.lower():
+            lid = parse_layer_index(name)
+            if lid is not None:
+                mtp_layers.add(lid)
+    return mtp_layers
+
+
+def check_gguf_merge_compatibility(
+    base_gguf: Path | str,
+    parent_ggufs: Sequence[Path | str | ParentSpec],
+    *,
+    strict_tensor_match: bool = True,
+    allow_dtype_mismatch: bool = True,
+    expected_architecture: str | None = None,
+) -> dict[str, Any]:
+    """Header-only dry-run compatibility check across a base GGUF and parent GGUFs.
+
+    Reads ONLY GGUF headers (zero weight bytes loaded) and verifies architecture,
+    tensor names, shapes, and mergeable dtypes (`Q8_0`/`F32`/`F16`/`BF16`), catching
+    mismatched drafters (e.g., 5-layer `dflash` DSpine vs 64-layer `qwen35` 27B) fail-closed.
+    """
+    base_path = Path(base_gguf)
+    base_hdr = parse_gguf_header(base_path)
+    base_keys = set(base_hdr.tensors.keys())
+    base_dtype_counts: dict[str, int] = defaultdict(int)
+    base_unsupported: set[str] = set()
+    for e in base_hdr.tensors.values():
+        base_dtype_counts[e.dtype] += 1
+        if e.dtype not in GGUF_MERGEABLE_DTYPES:
+            base_unsupported.add(e.dtype)
+
+    base_reasons: list[str] = []
+    if base_unsupported:
+        base_reasons.append(f"base contains non-mergeable dtypes: {sorted(base_unsupported)}")
+    if expected_architecture is not None and base_hdr.architecture != expected_architecture:
+        base_reasons.append(
+            f"base architecture {base_hdr.architecture!r} != expected {expected_architecture!r}"
+        )
+
+    try:
+        decoder_layout = resolve_decoder_and_deltanet_layers(base_hdr.tensor_order)
+    except ValueError:
+        decoder_layout = None
+    base_tpl = audit_chat_template(base_path)
+    base_mtp_layers = sorted(_detect_gguf_mtp_layers(base_hdr.tensor_order))
+
+    parent_results: list[dict[str, Any]] = []
+    all_compatible = len(base_reasons) == 0
+
+    for item in parent_ggufs:
+        if isinstance(item, ParentSpec):
+            if not item.enabled:
+                continue
+            if item.path is None:
+                raise ValueError(f"active parent {item.name!r} has path=None")
+            pname, ppath, pscope = item.name, Path(item.path), item.scope
+        else:
+            ppath = Path(item)
+            pname, pscope = ppath.stem, "trunk_only"
+
+        p_hdr = parse_gguf_header(ppath)
+        p_keys = set(p_hdr.tensors.keys())
+        p_dtype_counts: dict[str, int] = defaultdict(int)
+        p_unsupported: set[str] = set()
+        for e in p_hdr.tensors.values():
+            p_dtype_counts[e.dtype] += 1
+            if e.dtype not in GGUF_MERGEABLE_DTYPES:
+                p_unsupported.add(e.dtype)
+
+        shared = sorted(base_keys & p_keys)
+        missing = sorted(base_keys - p_keys)
+        extra = sorted(p_keys - base_keys)
+
+        shape_mismatches: list[dict[str, Any]] = []
+        dtype_diffs: list[dict[str, Any]] = []
+        for k in shared:
+            be = base_hdr.tensors[k]
+            pe = p_hdr.tensors[k]
+            if be.shape != pe.shape:
+                shape_mismatches.append(
+                    {
+                        "tensor": k,
+                        "base_shape": list(be.shape),
+                        "parent_shape": list(pe.shape),
+                    }
+                )
+            if be.dtype != pe.dtype:
+                dtype_diffs.append(
+                    {
+                        "tensor": k,
+                        "base_dtype": be.dtype,
+                        "parent_dtype": pe.dtype,
+                        "mergeable_in_fp32": (
+                            be.dtype in GGUF_MERGEABLE_DTYPES and pe.dtype in GGUF_MERGEABLE_DTYPES
+                        ),
+                    }
+                )
+
+        arch_match = (
+            (p_hdr.architecture == base_hdr.architecture)
+            if (p_hdr.architecture and base_hdr.architecture)
+            else True
+        )
+        reasons: list[str] = []
+        if p_unsupported:
+            reasons.append(f"unsupported quant dtypes: {sorted(p_unsupported)}")
+
+        if pscope == "lm_head_only":
+            lm_shared = [k for k in shared if _is_lm_head_tensor(k)]
+            if not lm_shared:
+                reasons.append("lm_head_only parent missing matching output.weight / lm_head.weight")
+            lm_shape_bad = [m for m in shape_mismatches if _is_lm_head_tensor(m["tensor"])]
+            if lm_shape_bad:
+                reasons.append(f"lm_head shape mismatch: {lm_shape_bad}")
+        else:
+            if not arch_match:
+                reasons.append(
+                    f"architecture mismatch: parent={p_hdr.architecture!r} != base={base_hdr.architecture!r}"
+                )
+            if shape_mismatches:
+                reasons.append(f"{len(shape_mismatches)} shape mismatch(es)")
+            if strict_tensor_match and missing:
+                reasons.append(f"{len(missing)} base tensor(s) missing in parent")
+            if strict_tensor_match and extra:
+                reasons.append(f"{len(extra)} extra tensor(s) only in parent")
+            if not allow_dtype_mismatch and dtype_diffs:
+                reasons.append(f"{len(dtype_diffs)} dtype difference(s) (allow_dtype_mismatch=False)")
+
+        p_compatible = len(reasons) == 0
+        if not p_compatible:
+            all_compatible = False
+
+        parent_results.append(
+            {
+                "name": pname,
+                "path": str(ppath),
+                "scope": pscope,
+                "gguf_version": p_hdr.version,
+                "architecture": p_hdr.architecture,
+                "general_name": str(p_hdr.metadata.get("general.name", "")),
+                "file_size_bytes": p_hdr.file_size,
+                "alignment": p_hdr.alignment,
+                "tensor_count": p_hdr.tensor_count,
+                "dtype_counts": dict(sorted(p_dtype_counts.items())),
+                "unsupported_dtypes": sorted(p_unsupported),
+                "architecture_match": arch_match,
+                "shared_tensor_count": len(shared),
+                "missing_in_parent_count": len(missing),
+                "extra_in_parent_count": len(extra),
+                "missing_in_parent_sample": missing[:10],
+                "extra_in_parent_sample": extra[:10],
+                "shape_mismatch_count": len(shape_mismatches),
+                "shape_mismatches": shape_mismatches[:20],
+                "dtype_diff_count": len(dtype_diffs),
+                "dtype_diffs_sample": dtype_diffs[:10],
+                "all_dtype_diffs_mergeable": all(d["mergeable_in_fp32"] for d in dtype_diffs),
+                "template_audit": audit_chat_template(ppath),
+                "compatible": p_compatible,
+                "incompatibility_reasons": reasons,
+            }
+        )
+
+    return {
+        "schema_version": GGUF_COMPAT_SCHEMA,
+        "header_only": True,
+        "compatible": all_compatible,
+        "strict_tensor_match": bool(strict_tensor_match),
+        "allow_dtype_mismatch": bool(allow_dtype_mismatch),
+        "base": {
+            "path": str(base_path),
+            "gguf_version": base_hdr.version,
+            "architecture": base_hdr.architecture,
+            "general_name": str(base_hdr.metadata.get("general.name", "")),
+            "file_size_bytes": base_hdr.file_size,
+            "alignment": base_hdr.alignment,
+            "tensor_count": base_hdr.tensor_count,
+            "dtype_counts": dict(sorted(base_dtype_counts.items())),
+            "unsupported_dtypes": sorted(base_unsupported),
+            "mtp_layers_detected": base_mtp_layers,
+            "template_audit": base_tpl,
+            "reasons": base_reasons,
+        },
+        "decoder_deltanet_layout": decoder_layout,
+        "parents": parent_results,
+    }
+
+
+def apply_maya_ik2_orthogonal_projection(
+    weight_f32: np.ndarray,
+    directions: np.ndarray,
+    *,
+    scale: float = 1.0,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Exact FP32 `maya-ik2` Arditi orthogonal refusal projection: `W' = W - scale * Q (Q^T W)`.
+
+    Accepts a 1D direction `(d,)` or 2D dual-orthonormal bank slice `(d, k)` (e.g. `[q0, q1]`
+    from `stage_3_arditi_bank`), orthonormalizes non-zero columns via 2-pass modified Gram-Schmidt
+    in FP64, and removes the refusal subspace component along axis 0 (residual-stream output dim).
+    """
+    if not math.isfinite(scale) or scale < 0.0:
+        raise ValueError(f"maya-ik2 orthogonal projection scale must be finite >= 0, got {scale!r}")
+
+    w = np.asarray(weight_f32, dtype=np.float32)
+    if w.ndim not in (1, 2):
+        raise ValueError(f"orthogonal projection expects 1D or 2D tensor, got shape {w.shape}")
+    if not np.all(np.isfinite(w)):
+        raise VerificationError("apply_maya_ik2_orthogonal_projection received non-finite weights")
+
+    raw_dirs = np.asarray(directions, dtype=np.float64)
+    if raw_dirs.ndim == 1:
+        raw_dirs = raw_dirs[:, None]
+    elif raw_dirs.ndim != 2:
+        raise ValueError(f"directions must be 1D or 2D, got shape {raw_dirs.shape}")
+    if raw_dirs.shape[0] != w.shape[0]:
+        raise ValueError(
+            f"direction dim {raw_dirs.shape[0]} != weight output dim {w.shape[0]} (W shape={w.shape})"
+        )
+    if not np.all(np.isfinite(raw_dirs)):
+        raise VerificationError("apply_maya_ik2_orthogonal_projection received non-finite directions")
+
+    # 2-pass modified Gram-Schmidt in FP64 so Q^T Q == I_r even with rank-1 or near-collinear cols.
+    q_cols: list[np.ndarray] = []
+    for j in range(raw_dirs.shape[1]):
+        col = raw_dirs[:, j].copy()
+        for _ in range(2):
+            for q in q_cols:
+                col = col - float(np.dot(col, q)) * q
+        norm = float(np.linalg.norm(col))
+        if norm > 1e-10:
+            q_cols.append(col / norm)
+
+    w64 = w.astype(np.float64)
+    w_fro = float(np.linalg.norm(w64))
+    if not q_cols or scale == 0.0:
+        return w.copy(), {
+            "rank": len(q_cols),
+            "scale": float(scale),
+            "pre_proj_fro": 0.0,
+            "post_proj_fro": 0.0,
+            "orthogonality_residual": 0.0,
+            "rel_fro_change": 0.0,
+        }
+
+    Q = np.stack(q_cols, axis=1)  # (d, r)
+    proj_coeffs = Q.T @ w64  # (r,) or (r, d_in)
+    pre_proj_fro = float(np.linalg.norm(proj_coeffs))
+    delta = -float(scale) * (Q @ proj_coeffs)
+    w_out64 = w64 + delta
+    post_proj_fro = float(np.linalg.norm(Q.T @ w_out64))
+    w_out = w_out64.astype(np.float32)
+    if not np.all(np.isfinite(w_out)):
+        raise VerificationError("apply_maya_ik2_orthogonal_projection produced non-finite weights")
+
+    return w_out, {
+        "rank": len(q_cols),
+        "scale": float(scale),
+        "pre_proj_fro": pre_proj_fro,
+        "post_proj_fro": post_proj_fro,
+        "orthogonality_residual": post_proj_fro / max(w_fro, 1e-30),
+        "rel_fro_change": float(np.linalg.norm(delta)) / max(w_fro, 1e-30),
+    }
+
+
+def _load_maya_ik2_refusal_bank(
+    refusal_bank: Path | str | dict[int, Any],
+    *,
+    quant_id: str = "Q8_0",
+    visit_to_phys_layer: dict[int, int] | None = None,
+) -> tuple[dict[int, tuple[np.ndarray, float]], dict[str, Any]]:
+    """Load and policy-validate a `maya-ik2` Arditi bank (manifest JSON, `.npz`, or layer dict)."""
+    layer_map: dict[int, tuple[np.ndarray, float]] = {}
+
+    if isinstance(refusal_bank, dict):
+        for raw_lid, val in refusal_bank.items():
+            lid = int(raw_lid)
+            if isinstance(val, dict):
+                dirs = np.asarray(val["directions"], dtype=np.float32)
+                sc = float(val.get("scale", 1.0))
+            else:
+                dirs = np.asarray(val, dtype=np.float32)
+                sc = 1.0
+            layer_map[lid] = (dirs, sc)
+        return layer_map, {
+            "source_kind": "in_memory_dict",
+            "quant_id": quant_id,
+            "steered_layers": sorted(layer_map.keys()),
+        }
+
+    bank_p = Path(refusal_bank)
+    assert_not_forbidden_source(name=bank_p.name, path=bank_p)
+    if not bank_p.is_file():
+        raise FileNotFoundError(f"maya-ik2 refusal bank not found: {bank_p}")
+
+    per_visit_scales: dict[int, float] = {}
+    lock_audit: dict[str, Any] | None = None
+
+    if bank_p.suffix.lower() == ".json":
+        manifest = json.loads(bank_p.read_text(encoding="utf-8"))
+        lock_audit = validate_stage4_ablation_lock(
+            ablation_engine=str(manifest.get("method", "maya_ik2_dual_orthonormal")),
+            quant_id=quant_id,
+            per_visit=True,
+            bank_manifest=manifest,
+            source_name=str(manifest.get("source_name", bank_p.name)),
+        )
+        raw_scales = manifest.get("per_visit_scales", {})
+        if isinstance(raw_scales, dict):
+            per_visit_scales = {int(k): float(v) for k, v in raw_scales.items()}
+        npz_path = Path(manifest["bank_path"])
+        if not npz_path.is_file():
+            npz_path = bank_p.parent / npz_path.name
+    elif bank_p.suffix.lower() == ".npz":
+        npz_path = bank_p
+    else:
+        raise ValueError(
+            f"unsupported maya-ik2 refusal bank file {bank_p}: expected .json manifest or .npz archive"
+        )
+
+    if not npz_path.is_file():
+        raise FileNotFoundError(f"maya-ik2 Arditi bank .npz not found: {npz_path}")
+
+    with np.load(npz_path) as npz:
+        dirs_arr = np.asarray(npz["directions"], dtype=np.float32)  # (dim, 2, n_visits)
+        steered = (
+            [int(v) for v in npz["steered_visits"].tolist()]
+            if "steered_visits" in npz
+            else list(range(dirs_arr.shape[-1]))
+        )
+        npz_scales = npz["per_visit_scales"].tolist() if "per_visit_scales" in npz else None
+
+    if dirs_arr.ndim != 3:
+        raise ValueError(f"expected Arditi directions tensor (dim, k, n_visits), got {dirs_arr.shape}")
+
+    for idx_v, visit in enumerate(steered):
+        if visit < 0 or visit >= dirs_arr.shape[2]:
+            continue
+        phys_l = visit_to_phys_layer.get(visit, visit) if visit_to_phys_layer else visit
+        sc = per_visit_scales.get(
+            visit,
+            float(npz_scales[idx_v]) if (npz_scales is not None and idx_v < len(npz_scales)) else 1.0,
+        )
+        q_slice = dirs_arr[:, :, visit]
+        if float(np.linalg.norm(q_slice)) <= 1e-12:
+            continue
+        if phys_l in layer_map:
+            prev_q, prev_sc = layer_map[phys_l]
+            layer_map[phys_l] = (np.concatenate([prev_q, q_slice], axis=1), max(prev_sc, sc))
+        else:
+            layer_map[phys_l] = (q_slice.copy(), sc)
+
+    return layer_map, {
+        "source_kind": bank_p.suffix.lower().lstrip("."),
+        "bank_path": str(npz_path),
+        "quant_id": quant_id,
+        "ablation_lock": lock_audit,
+        "steered_layers": sorted(layer_map.keys()),
+    }
+
+
+def merge_q8_gguf(
+    *,
+    base_gguf: Path | str,
+    parents: Sequence[ParentSpec],
+    out_gguf: Path | str,
+    profile: TuneProfile | None = None,
+    method: str = "task_arithmetic",
+    stage0_report: dict[str, Any] | None = None,
+    enable_qwopus: bool = False,
+    qwopus_override_receipt: Path | str | None = None,
+    qwopus_receipt_sha256: str | None = None,
+    ties_density: float | None = None,
+    dare_density: float | None = None,
+    della_density: float | None = None,
+    della_epsilon: float | None = None,
+    depth_alpha: tuple[float, float] | None = None,
+    freeze_patterns: Sequence[str] | None = None,
+    preserve_non_q8_verbatim: bool = False,
+    refusal_bank: Path | str | dict[int, Any] | None = None,
+    refusal_projection_mode: str = "weight",
+    refusal_projection_scale: float = 1.0,
+    refusal_target_suffixes: Sequence[str] = DEFAULT_MAYA_IK2_PROJECTION_SUFFIXES,
+    require_compatible_parents: bool = True,
+    run_supply_chain_preflight: bool = False,
+    allow_template_drift: bool = False,
+    seed: int = 20261130,
+) -> dict[str, Any]:
+    """Tensor-by-tensor streaming `Q8_0` GGUF -> FP32 -> `Q8_0` merge with optional `maya-ik2` projection.
+
+    Supports:
+      - Weighted linear / task-vector merge (`linear` / `task_arithmetic`:
+        `W_base + sum_i lambda_i * (W_i - W_base)`),
+      - Deterministic TIES (`ties`), stochastic DARE (`dare_ties`, `dare_linear`), and
+        paper-exact NaN-free FP32 DELLA (`della`, `della_ties`),
+      - Explicit Signal `output.weight` / `lm_head.weight` blend (`scope='lm_head_only'`),
+      - Exact FP32 `maya-ik2` orthogonal refusal projection (`W' = W - scale * Q (Q^T W)`),
+      - Bit-for-bit verbatim preservation of frozen tensors (`token_embd`, `*norm*`, `*.bias`,
+        `nextn`/`mtp`, `visual`), unchanged tensors, and native `F32`/`F16`/`BF16` dtypes,
+      - Seamless mixed-dtype parent decoding (e.g. Base `Q8_0` + Parent `F32` on `ssm_alpha`/`ssm_beta`),
+      - O(1)-RAM streaming: only one tensor per model resident at a time, preserving stock base
+        GGUF tokenizer/vocab/chat_template metadata verbatim with zero EOF overlay.
+    """
+    base_path = Path(base_gguf)
+    out_path = Path(out_gguf)
+    assert_not_forbidden_source(name="base", path=base_path)
+    policy_audit = enforce_parent_policy(
+        parents,
+        enable_qwopus=enable_qwopus,
+        qwopus_override_receipt=qwopus_override_receipt,
+        qwopus_receipt_sha256=qwopus_receipt_sha256,
+    )
+
+    valid_methods = {
+        "linear",
+        "task_arithmetic",
+        "ties",
+        "dare_ties",
+        "dare_linear",
+        "della",
+        "della_ties",
+        "della_linear",
+        "orthogonal_lm_head_only",
+    }
+    if method not in valid_methods:
+        raise ValueError(f"unsupported GGUF merge method {method!r}; expected one of {sorted(valid_methods)}")
+
+    if stage0_report is not None and method in ("dare_ties", "dare_linear", "della", "della_ties"):
+        if not stage0_report.get("dare_gate_passed", False):
+            raise DareGateError(
+                f"merge_q8_gguf refused stochastic merge method {method!r}: Stage 0 DARE <= 0.002 gate failed"
+            )
+
+    if refusal_projection_mode not in ("weight", "delta"):
+        raise ValueError(
+            f"refusal_projection_mode must be 'weight' or 'delta', got {refusal_projection_mode!r}"
+        )
+
+    active_parents = [p for p in parents if p.enabled]
+    signal_parents = [p for p in active_parents if p.scope == "lm_head_only"]
+    trunk_parents = [p for p in active_parents if p.scope != "lm_head_only"]
+    if method == "della_linear" and len(trunk_parents) >= 2:
+        raise PolicyViolationError("della_linear forbidden for >= 2 trunk parents (S2D-05)")
+
+    preflight_report: dict[str, Any] | None = None
+    if run_supply_chain_preflight:
+        preflight_report = stage_0_0_supply_chain_preflight(
+            base_dir=base_path,
+            parents=active_parents,
+            allow_template_drift=allow_template_drift,
+            inspect_dead_blocks=False,
+        )
+
+    compat_report = check_gguf_merge_compatibility(
+        base_path,
+        active_parents,
+        strict_tensor_match=require_compatible_parents,
+        allow_dtype_mismatch=True,
+    )
+    if require_compatible_parents and not compat_report["compatible"]:
+        bad = [
+            f"{pr['name']}: {'; '.join(pr['incompatibility_reasons'])}"
+            for pr in compat_report["parents"]
+            if not pr["compatible"]
+        ]
+        if compat_report["base"]["reasons"]:
+            bad.insert(0, "base: " + "; ".join(compat_report["base"]["reasons"]))
+        raise VerificationError(
+            "GGUF merge compatibility check FAILED (fail-closed): " + " | ".join(bad)
+        )
+
+    refusal_layer_map: dict[int, tuple[np.ndarray, float]] = {}
+    refusal_audit: dict[str, Any] | None = None
+    if refusal_bank is not None:
+        refusal_layer_map, refusal_audit = _load_maya_ik2_refusal_bank(
+            refusal_bank, quant_id="Q8_0"
+        )
+
+    if freeze_patterns is not None:
+        active_freeze = tuple(freeze_patterns)
+    elif profile is not None:
+        merged_pats = list(DEFAULT_GGUF_FREEZE_PATTERNS)
+        for pat in profile.tune.get("freeze_patterns", ()):
+            if pat not in merged_pats:
+                merged_pats.append(pat)
+        active_freeze = tuple(merged_pats)
+    else:
+        active_freeze = DEFAULT_GGUF_FREEZE_PATTERNS
+
+    eff_ties_density = float(
+        ties_density
+        if ties_density is not None
+        else (profile.tune.get("ties_density", 0.20) if profile is not None else 0.20)
+    )
+    eff_dare_density = float(
+        dare_density
+        if dare_density is not None
+        else (profile.tune.get("dare_density", 0.50) if profile is not None else 0.50)
+    )
+    eff_della_density = float(
+        della_density
+        if della_density is not None
+        else (profile.tune.get("della_density", 0.50) if profile is not None else 0.50)
+    )
+    eff_della_epsilon = float(
+        della_epsilon
+        if della_epsilon is not None
+        else (profile.tune.get("della_epsilon", 0.20) if profile is not None else 0.20)
+    )
+    num_layers_for_ramp = (
+        profile.num_layers
+        if profile is not None
+        else max(1, (compat_report["decoder_deltanet_layout"] or {}).get("discovered_layer_count", 64))
+    )
+    freeze_mtp_blocks = any(p in active_freeze for p in ("mtp.", "nextn."))
+
+    rng = np.random.default_rng(seed)
+    conv1d_della_checks: list[dict[str, Any]] = []
+    lm_head_blends: list[dict[str, Any]] = []
+    refusal_projections: list[dict[str, Any]] = []
+    frozen_count = 0
+    verbatim_non_q8_count = 0
+    merged_trunk_count = 0
+    passthrough_count = 0
+    mixed_dtype_merges = 0
+    suffix_tuple = tuple(refusal_target_suffixes)
+
+    extra_kv: dict[str, Any] = {
+        "epyc.merge.schema": GGUF_MERGE_SCHEMA,
+        "epyc.merge.method": method,
+        "epyc.merge.parents": [p.name for p in active_parents],
+    }
+    if profile is not None:
+        extra_kv["epyc.merge.profile_id"] = profile.profile_id
+
+    writer = GGUFWriter.from_base_gguf(out_path, base_path, extra_kv=extra_kv)
+    try:
+        with GGUFCheckpoint(base_path) as base_ckpt:
+            ordered_names = base_ckpt.tensor_names_in_order()
+            mtp_layer_ids = _detect_gguf_mtp_layers(ordered_names) if freeze_mtp_blocks else set()
+            parent_ckpts: dict[str, GGUFCheckpoint] = {}
+            try:
+                for p in active_parents:
+                    assert p.path is not None
+                    parent_ckpts[p.name] = GGUFCheckpoint(p.path)
+
+                for tname in ordered_names:
+                    entry = base_ckpt.entry(tname)
+                    lid = parse_layer_index(tname)
+
+                    # 1. Explicit Signal output.weight / lm_head.weight blend (NEVER frozen when Signal active!)
+                    if _is_lm_head_tensor(tname) and signal_parents:
+                        base_f32 = base_ckpt.read_f32(tname)
+                        merged_f32 = base_f32.copy()
+                        for sp in signal_parents:
+                            pckpt = parent_ckpts[sp.name]
+                            if tname not in pckpt:
+                                continue
+                            sig_f32 = pckpt.read_f32(tname)
+                            delta_sig = sig_f32 - base_f32
+                            merged_f32 = merged_f32 + np.float32(sp.beta) * delta_sig
+                            lm_head_blends.append(
+                                {
+                                    "tensor": tname,
+                                    "parent": sp.name,
+                                    "beta": float(sp.beta),
+                                    "delta_fro": float(np.linalg.norm(delta_sig.astype(np.float64))),
+                                    "base_fro": float(np.linalg.norm(base_f32.astype(np.float64))),
+                                }
+                            )
+                        writer.write_tensor_f32(tname, merged_f32, dtype=entry.dtype)
+                        continue
+
+                    # 2. Frozen groups (token_embd, *norm*, *.bias, nextn/mtp, visual) copied bit-for-bit.
+                    is_mtp_blk = (lid is not None) and (lid in mtp_layer_ids)
+                    if is_mtp_blk or is_frozen_tensor(
+                        tname, active_freeze, allow_lm_head=bool(signal_parents)
+                    ):
+                        raw, _, _ = base_ckpt.read_raw(tname)
+                        writer.write_tensor_raw(tname, raw)
+                        frozen_count += 1
+                        continue
+
+                    # 3. Optional strict verbatim preservation of all non-Q8 native float tensors.
+                    if preserve_non_q8_verbatim and entry.dtype in GGUF_NATIVE_FLOAT_DTYPES:
+                        raw, _, _ = base_ckpt.read_raw(tname)
+                        writer.write_tensor_raw(tname, raw)
+                        verbatim_non_q8_count += 1
+                        continue
+
+                    wants_refusal_proj = (
+                        bool(refusal_layer_map)
+                        and (lid is not None)
+                        and (lid in refusal_layer_map)
+                        and tname.endswith(suffix_tuple)
+                    )
+
+                    # 4. Passthrough when no trunk merge and no refusal projection apply.
+                    if (not trunk_parents or _is_lm_head_tensor(tname)) and not wants_refusal_proj:
+                        raw, _, _ = base_ckpt.read_raw(tname)
+                        writer.write_tensor_raw(tname, raw)
+                        passthrough_count += 1
+                        continue
+
+                    base_f32 = base_ckpt.read_f32(tname)
+                    weighted_deltas: list[np.ndarray] = []
+                    if trunk_parents and not _is_lm_head_tensor(tname):
+                        for tp in trunk_parents:
+                            pckpt = parent_ckpts[tp.name]
+                            if tname not in pckpt:
+                                continue
+                            if is_frozen_tensor(tname, tp.freeze_patterns, allow_lm_head=False):
+                                continue
+                            p_entry = pckpt.entry(tname)
+                            if p_entry.shape != entry.shape:
+                                continue
+                            if p_entry.dtype != entry.dtype:
+                                mixed_dtype_merges += 1
+                            p_f32 = pckpt.read_f32(tname)
+                            delta = p_f32 - base_f32
+                            if not np.any(delta != 0.0):
+                                continue
+                            eff_w = _depth_alpha_weight(
+                                tname,
+                                tp.depth_alpha if tp.depth_alpha is not None else depth_alpha,
+                                num_layers_for_ramp,
+                                tp.weight,
+                            )
+                            if method in ("della", "della_ties", "della_linear"):
+                                pruned, dstats = della_magprune_exact(
+                                    delta,
+                                    density=eff_della_density,
+                                    epsilon=eff_della_epsilon,
+                                    rng=rng,
+                                )
+                                if dstats["was_3d_conv1d"] or "conv1d" in tname:
+                                    conv1d_della_checks.append(
+                                        {"tensor": tname, "parent": tp.name, **dstats}
+                                    )
+                            elif method in ("dare_ties", "dare_linear"):
+                                pruned = dare_sparsify_exact(
+                                    delta, density=eff_dare_density, rng=rng
+                                )
+                            elif method == "ties":
+                                pruned = ties_trim_top_k(delta, density=eff_ties_density)
+                            elif method in ("linear", "task_arithmetic"):
+                                pruned = delta
+                            else:
+                                raise ValueError(f"unsupported GGUF merge method: {method!r}")
+                            weighted_deltas.append(np.float32(eff_w) * pruned)
+
+                    if not weighted_deltas and not wants_refusal_proj:
+                        raw, _, _ = base_ckpt.read_raw(tname)
+                        writer.write_tensor_raw(tname, raw)
+                        passthrough_count += 1
+                        continue
+
+                    if weighted_deltas:
+                        if method in ("della", "della_ties", "dare_ties", "ties"):
+                            merged_delta = ties_elect_disjoint_mean(weighted_deltas)
+                        else:
+                            merged_delta = np.sum(
+                                np.stack(weighted_deltas, axis=0), axis=0, dtype=np.float32
+                            )
+                    else:
+                        merged_delta = np.zeros_like(base_f32, dtype=np.float32)
+
+                    if wants_refusal_proj:
+                        assert lid is not None
+                        q_dirs, layer_sc = refusal_layer_map[lid]
+                        eff_sc = float(refusal_projection_scale) * float(layer_sc)
+                        if refusal_projection_mode == "delta":
+                            merged_delta, pmeta = apply_maya_ik2_orthogonal_projection(
+                                merged_delta, q_dirs, scale=eff_sc
+                            )
+                            merged_f32 = base_f32 + merged_delta
+                        else:
+                            merged_f32, pmeta = apply_maya_ik2_orthogonal_projection(
+                                base_f32 + merged_delta, q_dirs, scale=eff_sc
+                            )
+                        refusal_projections.append(
+                            {
+                                "tensor": tname,
+                                "layer_idx": lid,
+                                "mode": refusal_projection_mode,
+                                **pmeta,
+                            }
+                        )
+                    else:
+                        merged_f32 = base_f32 + merged_delta
+
+                    writer.write_tensor_f32(tname, merged_f32, dtype=entry.dtype)
+                    merged_trunk_count += 1
+            finally:
+                for ckpt in parent_ckpts.values():
+                    ckpt.close()
+        write_info = writer.finalize()
+    except Exception:
+        writer.abort()
+        raise
+
+    return {
+        "schema_version": GGUF_MERGE_SCHEMA,
+        "input_format": "gguf-q8",
+        "merge_method": method,
+        "policy": policy_audit,
+        "supply_chain_preflight": preflight_report,
+        "compatibility": compat_report,
+        "output": write_info,
+        "lm_head_blends": lm_head_blends,
+        "conv1d_della_checks": conv1d_della_checks,
+        "refusal_projection": {
+            "enabled": bool(refusal_layer_map),
+            "mode": refusal_projection_mode if refusal_layer_map else None,
+            "scale": float(refusal_projection_scale),
+            "bank_audit": refusal_audit,
+            "applied_tensors": refusal_projections,
+        },
+        "counts": {
+            "frozen_tensors": frozen_count,
+            "verbatim_non_q8_tensors": verbatim_non_q8_count,
+            "lm_head_blended_tensors": len(lm_head_blends),
+            "merged_trunk_tensors": merged_trunk_count,
+            "passthrough_tensors": passthrough_count,
+            "mixed_dtype_merges": mixed_dtype_merges,
+            "refusal_projected_tensors": len(refusal_projections),
+        },
+        "nan_inf_verified": True,
+        "tensor_sha256s": writer.tensor_sha256s,
+    }
+
+
 def stage_1_stream_merge(
     *,
     base_dir: Path | str,
@@ -2545,15 +4181,59 @@ def stage_1_stream_merge(
     profile: TuneProfile,
     stage0_report: dict[str, Any],
     merge_method: str | None = None,
+    input_format: str = "auto",
     enable_qwopus: bool = False,
     qwopus_override_receipt: Path | str | None = None,
     qwopus_receipt_sha256: str | None = None,
+    preserve_non_q8_verbatim: bool = False,
+    refusal_bank: Path | str | dict[int, Any] | None = None,
+    refusal_projection_mode: str = "weight",
+    refusal_projection_scale: float = 1.0,
     max_shard_bytes: int = DEFAULT_MAX_SHARD_BYTES,
     seed: int = 20261130,
 ) -> dict[str, Any]:
-    """CPU-streaming safetensors merge: Signal `lm_head` blend + NaN-free FP32 3D conv1d DELLA."""
+    """CPU-streaming safetensors or Q8_0 GGUF merge: Signal `lm_head` blend + NaN-free FP32 DELLA."""
     base_path = Path(base_dir)
     out_path = Path(out_dir)
+    resolved_format = detect_checkpoint_format(base_path, input_format=input_format)
+    method = merge_method or str(stage0_report["resolved_method"])
+
+    if resolved_format == "gguf-q8":
+        default_depth_alpha = profile.tune.get("depth_alpha")
+        default_da_pair = (
+            (float(default_depth_alpha[0]), float(default_depth_alpha[1]))
+            if isinstance(default_depth_alpha, (list, tuple)) and len(default_depth_alpha) == 2
+            else None
+        )
+        if out_path.suffix.lower() == ".gguf":
+            gguf_out = out_path
+        else:
+            out_path.mkdir(parents=True, exist_ok=True)
+            gguf_out = out_path / f"{profile.profile_id}-merged-Q8_0.gguf"
+        res = merge_q8_gguf(
+            base_gguf=base_path,
+            parents=parents,
+            out_gguf=gguf_out,
+            profile=profile,
+            method=method,
+            stage0_report=stage0_report,
+            enable_qwopus=enable_qwopus,
+            qwopus_override_receipt=qwopus_override_receipt,
+            qwopus_receipt_sha256=qwopus_receipt_sha256,
+            depth_alpha=default_da_pair,
+            preserve_non_q8_verbatim=preserve_non_q8_verbatim,
+            refusal_bank=refusal_bank,
+            refusal_projection_mode=refusal_projection_mode,
+            refusal_projection_scale=refusal_projection_scale,
+            seed=seed,
+        )
+        return {
+            "stage": 1,
+            "name": "cpu_stream_merge",
+            "tagalong_files_copied": [],
+            **res,
+        }
+
     assert_not_forbidden_source(name="base", path=base_path)
     enforce_parent_policy(
         parents,
@@ -2562,7 +4242,6 @@ def stage_1_stream_merge(
         qwopus_receipt_sha256=qwopus_receipt_sha256,
     )
 
-    method = merge_method or str(stage0_report["resolved_method"])
     if method in ("dare_ties", "dare_linear", "della", "della_ties"):
         if not stage0_report.get("dare_gate_passed", False):
             raise DareGateError(
@@ -2684,7 +4363,7 @@ def stage_1_stream_merge(
                         pruned = dare_sparsify_exact(delta, density=dare_density, rng=rng)
                     elif method == "ties":
                         pruned = ties_trim_top_k(delta, density=ties_density)
-                    elif method == "task_arithmetic":
+                    elif method in ("linear", "task_arithmetic"):
                         pruned = delta
                     else:
                         raise ValueError(f"unsupported merge method: {method!r}")
@@ -2719,6 +4398,7 @@ def stage_1_stream_merge(
     return {
         "stage": 1,
         "name": "cpu_stream_merge",
+        "input_format": "safetensors",
         "merge_method": method,
         "output": write_info,
         "tagalong_files_copied": tagalongs,
@@ -4761,9 +6441,19 @@ def run_synthetic_end_to_end_dry_run(
 
 def _parse_trunk_parent(raw: str) -> ParentSpec:
     if "=" not in raw:
-        raise argparse.ArgumentTypeError(f"--trunk-parent must be NAME=PATH, got {raw!r}")
-    name, p = raw.split("=", 1)
-    return ParentSpec(name=name.strip(), path=Path(p.strip()), scope="trunk_only")
+        raise argparse.ArgumentTypeError(f"--trunk-parent must be NAME=PATH[:WEIGHT], got {raw!r}")
+    name, rest = raw.split("=", 1)
+    rest = rest.strip()
+    weight = 1.0
+    path_str = rest
+    if ":" in rest and not Path(rest).exists():
+        cand_path, cand_w = rest.rsplit(":", 1)
+        try:
+            weight = float(cand_w)
+            path_str = cand_path.strip()
+        except ValueError:
+            path_str = rest
+    return ParentSpec(name=name.strip(), path=Path(path_str), scope="trunk_only", weight=weight)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -4787,19 +6477,65 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Dotted YAML override key.subkey=value (repeatable)",
     )
     ap.add_argument("--out-dir", type=Path, required=True, help="Output directory for manifests & shards")
-    ap.add_argument("--base-dir", type=Path, default=None, help="Base BF16 safetensors checkpoint directory")
-    ap.add_argument("--signal-dir", type=Path, default=None, help="Optional Signal lm_head-only checkpoint dir")
+    ap.add_argument(
+        "--base-dir",
+        type=Path,
+        default=None,
+        help="Base BF16 safetensors checkpoint directory or Q8_0 .gguf file",
+    )
+    ap.add_argument(
+        "--input-format",
+        choices=("auto", "safetensors", "gguf-q8"),
+        default="auto",
+        help="Checkpoint input format (default: auto-detect .gguf vs safetensors directory)",
+    )
+    ap.add_argument(
+        "--signal-dir",
+        type=Path,
+        default=None,
+        help="Optional Signal lm_head-only checkpoint dir or .gguf file",
+    )
     ap.add_argument("--signal-beta", type=float, default=1.0, help="Blend factor beta for Signal lm_head.weight")
     ap.add_argument(
         "--trunk-parent",
         action="append",
         default=[],
-        help="Optional trunk parent NAME=PATH (repeatable)",
+        help="Optional trunk parent NAME=PATH[:WEIGHT] (repeatable)",
     )
     ap.add_argument(
         "--merge-method",
-        choices=("auto", "della_ties", "dare_ties", "ties", "task_arithmetic"),
+        choices=("auto", "linear", "della_ties", "dare_ties", "ties", "task_arithmetic"),
         default="auto",
+    )
+    ap.add_argument(
+        "--preserve-non-q8-verbatim",
+        action="store_true",
+        default=False,
+        help="In gguf-q8 mode, copy all native F32/F16/BF16 tensors bit-for-bit verbatim from base",
+    )
+    ap.add_argument(
+        "--maya-ik2-bank",
+        type=Path,
+        default=None,
+        help="Optional Stage 3 maya-ik2 Arditi bank (.json manifest or .npz) for FP32 orthogonal refusal projection",
+    )
+    ap.add_argument(
+        "--maya-ik2-mode",
+        choices=("weight", "delta"),
+        default="weight",
+        help="Apply maya-ik2 FP32 orthogonal refusal projection to merged weights or merge deltas",
+    )
+    ap.add_argument(
+        "--maya-ik2-scale",
+        type=float,
+        default=1.0,
+        help="Global scale multiplier for maya-ik2 FP32 orthogonal refusal projection",
+    )
+    ap.add_argument(
+        "--check-gguf-compat",
+        action="store_true",
+        default=False,
+        help="Header-only GGUF compatibility dry-run across --base-dir and parents (zero weight reads)",
     )
     ap.add_argument(
         "--strict-dare-gate",
@@ -4846,6 +6582,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--allow-auto-map",
         action="store_true",
         help="Permit validated auto_map entries in config.json during Stage 0.0 preflight",
+    )
+    ap.add_argument(
+        "--allow-template-drift",
+        action="store_true",
+        help="Permit non-malicious parent chat_template diffs in Stage 0.0 (Stage 1 still enforces stock base template)",
     )
     ap.add_argument(
         "--loopcd-mode",
@@ -4918,16 +6659,51 @@ def main(argv: Sequence[str] | None = None) -> int:
     for raw_tp in args.trunk_parent:
         parents.append(_parse_trunk_parent(raw_tp))
 
+    if args.check_gguf_compat:
+        compat = check_gguf_merge_compatibility(args.base_dir, parents)
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        out_p = args.out_dir / "gguf_compat_check.json"
+        out_p.write_text(json.dumps(compat, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(
+            json.dumps(
+                {
+                    "schema_version": compat["schema_version"],
+                    "compatible": compat["compatible"],
+                    "base_architecture": compat["base"]["architecture"],
+                    "base_tensor_count": compat["base"]["tensor_count"],
+                    "parents": [
+                        {
+                            "name": p["name"],
+                            "architecture": p["architecture"],
+                            "tensor_count": p["tensor_count"],
+                            "compatible": p["compatible"],
+                            "dtype_diff_count": p["dtype_diff_count"],
+                            "shape_mismatch_count": p["shape_mismatch_count"],
+                            "incompatibility_reasons": p["incompatibility_reasons"],
+                        }
+                        for p in compat["parents"]
+                    ],
+                    "report_path": str(out_p),
+                },
+                indent=2,
+            )
+        )
+        return 0 if compat["compatible"] else 1
+
+    resolved_format = detect_checkpoint_format(args.base_dir, input_format=args.input_format)
+
     s0 = stage_0_delta_geometry(
         base_dir=args.base_dir,
         parents=parents,
         profile=profile,
         requested_method=args.merge_method,
+        input_format=resolved_format,
         enable_qwopus=args.enable_qwopus,
         qwopus_override_receipt=args.qwopus_override_receipt,
         qwopus_receipt_sha256=args.qwopus_receipt_sha256,
         strict_dare_gate=args.strict_dare_gate,
         allow_auto_map=args.allow_auto_map,
+        allow_template_drift=args.allow_template_drift,
         scan_receipt_path=args.scan_receipt,
         scan_receipt_sha256=args.scan_receipt_sha256,
         require_scan_receipt=args.require_scan_receipt,
@@ -4938,9 +6714,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         out_dir=args.out_dir / "stage1_merged",
         profile=profile,
         stage0_report=s0,
+        input_format=resolved_format,
         enable_qwopus=args.enable_qwopus,
         qwopus_override_receipt=args.qwopus_override_receipt,
         qwopus_receipt_sha256=args.qwopus_receipt_sha256,
+        preserve_non_q8_verbatim=args.preserve_non_q8_verbatim,
+        refusal_bank=args.maya_ik2_bank,
+        refusal_projection_mode=args.maya_ik2_mode,
+        refusal_projection_scale=args.maya_ik2_scale,
         max_shard_bytes=args.max_shard_bytes,
         seed=args.seed,
     )
@@ -4962,12 +6743,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     summary = {
         "schema_version": SCHEMA_VERSION,
+        "input_format": resolved_format,
         "profile": profile.to_summary_dict(),
         "stage_0": s0,
         "stage_1": s1,
         "stage_5": s5,
         "stage_6": s6,
     }
+    args.out_dir.mkdir(parents=True, exist_ok=True)
     out_manifest = args.out_dir / "pipeline_manifest.json"
     out_manifest.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({"manifest_path": str(out_manifest), "sha256": sha256_file(out_manifest)}, indent=2))
