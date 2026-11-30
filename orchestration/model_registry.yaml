@@ -14533,14 +14533,14 @@ champion_kernel_profiles:
           alias_of: worker_vision
     c26_20261130:
       branch: llama.cpp-experimental-c24-tier1-20261129
-      source_sha: 858ab4376
-      full_sha: 858ab4376314773fe3644efc5a1968b60d373481
-      llama_version: 10813
+      source_sha: a1791d95b
+      full_sha: a1791d95be749820ef52fbb6dc6d03af7218c323
+      llama_version: 10815
       parent_candidate: C25-overnight-20261130 (e2248eb2119f69f5536262d8559fba473d33dc90)
       stores:
-        cpu: /mnt/raid0/llm/kernels/builds/cpu-20261130-858ab4376-c26/bin
-        gpu: /mnt/raid0/llm/kernels/builds/gpu-20261130-858ab4376-c26/bin
-        gpu_resources_json: /mnt/raid0/llm/kernels/builds/gpu-20261130-858ab4376-c26/resources.json
+        cpu: /mnt/raid0/llm/kernels/builds/cpu-20261130-a1791d95b-c26/bin
+        gpu: /mnt/raid0/llm/kernels/builds/gpu-20261130-a1791d95b-c26/bin
+        gpu_resources_json: /mnt/raid0/llm/kernels/builds/gpu-20261130-a1791d95b-c26/resources.json
       cmake_flags:
         cpu:
           - -DGGML_NATIVE=ON
@@ -14683,15 +14683,16 @@ champion_kernel_profiles:
               - --spec-draft-n-max
               - '7'
             evidence_20261130:
-              d1k_tps: 59.23
-              d1k_pp_tps: 513.2
-              d24k_tps: 55.93
-              d24k_pp_tps: 611.5
+              d1k_tps: 62.68
+              d1k_pp_tps: 530.6
+              d24k_tps: 59.16
+              d24k_pp_tps: 607.8
+              d24k_acc_pct: 78.7
               d24k_sha: d35818cb
-              gain_vs_pre35ef_48t_pct: 96.7
-              speedup_vs_pure_cpu_ak_dtree2_x: 3.01
+              gain_vs_858ab4376_pct: 5.8
+              speedup_vs_pure_cpu_ak_dtree2_x: 3.19
               vram_pct: 90
-              junction_temp_c: 72
+              junction_temp_c: 63
           evidence_20261130:
             cpu_iq4_nl_n4_recovery_us: '6993 -> 117.03 (59.8x)'
             mi210_iq3s_n1_us: 32.05
@@ -14725,27 +14726,107 @@ champion_kernel_profiles:
             - 'on'
             - --no-mmap
             - --spec-type
-            - draft-dflash
+            - draft-dspark
             - --spec-draft-n-max
             - '4'
+          multi_slot_np4_option:
+            n_parallel: 4
+            ncmoe: 36
+            cli_flags:
+              - -np
+              - '4'
+              - -c
+              - '65536'
+              - -ncmoe
+              - '36'
+              - --kv-unified
+              - -td
+              - '4'
+              - --spec-type
+              - draft-dspark
+              - --spec-draft-n-max
+              - '4'
+              - --spec-draft-p-min
+              - '0.0'
+            extra_env:
+              LLAMA_DSPARK_ALLOW_MULTI_SLOT: '1'
+              LLAMA_DFLASH_DEV_INJECT: '1'
+              LLAMA_SPEC_EXACT: batched-greedy-inexact
+            evidence_20261130:
+              d1k_sum_slot_tps: 49.49
+              d1k_steady_window_tps: 47.02
+              d1k_wall_agg_tps: 46.68
+              d1k_batched_nc35_sum_slot_tps: 47.36
+              d8k_n3_steady_window_tps: 44.67
+              vram_pct: 82
+              note: '4/4 coherent zero-crosstalk; omit LLAMA_ZOS2=all on 96T hybrid (-9 t/s contention).'
           evidence_20261130:
-            solo_d1k_tps: 17.92
+            solo_d1k_tps: 18.79
             solo_d8k_tps: 17.51
             solo_d24k_tps: 17.59
             solo_d64k_tps: 15.02
-            dspark_n4_d1k_tps: 24.96
+            dspark_n4_d1k_tps: 25.62
+            dspark_n4_d1k_acc_pct: 82.4
+            dspark_n4_d1k_sha: '53654225'
             dspark_n4_d8k_tps: 25.43
             dspark_n4_d8k_sha: 8d7ad3fe
             dspark_n4_d24k_tps: 25.13
             dspark_n4_d24k_pp_tps: 85.5
             dspark_n4_d24k_acc_pct: 84.0
             dspark_n4_d24k_sha: 37c32199
-            dspark_n4_d64k_tps: 22.84
-            dspark_n4_d64k_pp_tps: 67.9
+            dspark_n4_d64k_tps: 23.31
+            dspark_n4_d64k_acc_pct: 69.0
+            dspark_n4_d64k_vram_pct: 70
             dspark_n4_d64k_sha: 50d5f682
-            dspark_n4_d64k_gain_vs_pre35e_pct: 65.5
+            dspark_n4_d64k_gain_vs_pre35e_pct: 68.9
             cpu_48t_mxfp4_mul_mat_id_n1_us: 21.95
             mi210_mxfp4_n8_us: 89.50
+        routing_decider_domain:
+          model: elephant-1.Q8_0.gguf
+          device: CPU
+          recommended_topology: half_cpu
+          env:
+            LLAMA_QWEN35_EULER_LOOP: '14:18:2:block:0.0:overwrite'
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+          evidence_20261130:
+            known_acc_pct: 81.85
+            known_gain_pp: 1.62
+            fresh_known_acc_pct: 81.95
+            ece: 0.0368
+            cpu_48t_p50_ms: 1205
+            cpu_24t_p50_ms: 1584
+            gpu_cpu_parity: '150/150 (100.0%)'
+            vram_mib: 0
+        routing_decider_priority:
+          model: KnowLine-4B-Gen5.5.Q8_0.gguf
+          device: CPU
+          recommended_topology: half_cpu
+          env:
+            LLAMA_QWEN35_EULER_LOOP: '12:16:2:block:0.0:overwrite'
+          cli_flags:
+            - -ngl
+            - '0'
+            - -dev
+            - none
+            - -t
+            - '48'
+          evidence_20261130:
+            pfc_acc_pct: 55.15
+            pfc_gain_pp: 0.63
+            pwu_acc_pct: 56.20
+            pwu_gain_pp: 2.46
+            tier_ablated_acc_pct: 79.30
+            known_acc_pct: 76.24
+            cpu_48t_p50_ms: 806
+            cpu_24t_p50_ms: 1130
+            gpu_cpu_parity: '150/150 (100.0%)'
+            vram_mib: 0
         frontdoor:
           model: Qwen3.6-35B-A3B-MTP-Q8_0
           device: CPU
@@ -14809,6 +14890,6 @@ champion_kernel_profiles:
             GGML_IQK: '1'
             GGML_NOHUGEPAGE_PROCESS: '1'
           evidence_20261130:
-            note: 'Inherits C26 unified store 858ab4376; no separate vision re-bench in C26 wave.'
+            note: 'Inherits C26 unified store a1791d95b; no separate vision re-bench in C26 wave.'
         vision_escalation:
           alias_of: worker_vision
