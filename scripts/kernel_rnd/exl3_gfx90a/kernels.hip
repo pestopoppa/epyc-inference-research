@@ -10,30 +10,54 @@ using Half4 = _Float16 __attribute__((ext_vector_type(4)));
 using Float4 = float __attribute__((ext_vector_type(4)));
 __device__ inline float half_round(float x) { return __half2float(__float2half_rn(x)); }
 __device__ inline float half_bits(uint16_t u) { return __half2float(__ushort_as_half(u)); }
-__device__ inline uint16_t state_at(const uint32_t* tile,unsigned k,unsigned r,unsigned c) {
-    unsigned element=((c%8)*4+(r%8)/2)*8+r%2+(r/8)*2+(c/8)*4;
-    unsigned pos=((element+1)*k+256*k-16)%(256*k);
-    uint64_t pair=(uint64_t(tile[pos/32])<<32)|tile[(pos/32+1)%(8*k)];
-    return uint16_t(pair>>(48-pos%32));
+// Exact 16x32->32 multiply using 2x full-rate CDNA2 v_mul_u32_u24 instead of
+// quarter-rate v_mul_lo_u32 on gfx90a. Exact for all uint16_t a and uint32_t b.
+// Inline AMDGCN asm prevents LLVM InstCombine from re-folding (hi<<8)+lo back
+// into quarter-rate v_mul_lo_u32.
+__device__ inline uint32_t mul_u16_u32_u24(uint16_t a, uint32_t b) {
+    uint32_t x = uint32_t(a);
+    uint32_t hi, lo;
+    asm("v_mul_u32_u24 %0, %1, %2" : "=v"(hi) : "s"(b >> 8), "v"(x));
+    asm("v_mul_u32_u24 %0, %1, %2" : "=v"(lo) : "s"(b & 0xFFu), "v"(x));
+    return (hi << 8) + lo;
 }
-__device__ inline float decode(uint16_t state,Codebook cb) {
-    if(cb==Codebook::mcg){uint32_t u=(uint32_t(state)*0xcbac1fedu&0x8fff8fffu)^0x3b603b60u;
-        return half_round(half_bits(uint16_t(u))+half_bits(uint16_t(u>>16)));}
-    uint32_t u=uint32_t(state)*0x83dcd12du;
-    uint16_t sum=0x6400u+(u&255)+((u>>8)&255)+((u>>16)&255)+(u>>24);
-    return half_round(fmaf(half_bits(sum),half_bits(0x1eee),half_bits(0xc931)));
+__device__ inline uint16_t state_at_n(const uint32_t* tile, unsigned n_hw, unsigned r, unsigned c, unsigned window = 16u) {
+    unsigned element = ((c % 8u) * 4u + (r % 8u) / 2u) * 8u + (r % 2u) + (r / 8u) * 2u + (c / 8u) * 4u;
+    unsigned total_bits = 16u * n_hw;
+    unsigned word_count = n_hw >> 1;
+    unsigned bit_end = ((element + 1u) * n_hw) >> 4;
+    unsigned pos = (bit_end + total_bits - 16u) % total_bits;
+    unsigned w0 = pos >> 5;
+    uint64_t pair = (uint64_t(tile[w0]) << 32) | uint64_t(tile[(w0 + 1u) % word_count]);
+    uint32_t win_mask = (1u << window) - 1u;
+    return uint16_t((pair >> (48u - (pos & 31u))) & win_mask);
 }
-__device__ inline float packed_value(const Matrix& m,unsigned r,unsigned c,unsigned k=0) {
-    k=k?k:m.rate_x2/2;
-    const auto* tile=m.packed+((size_t(r/16)*(m.padded_outputs/16)+c/16)*8*k);
-    return decode(state_at(tile,k,r%16,c%16),m.codebook);
+__device__ inline float decode(uint16_t state, Codebook cb) {
+    if (cb == Codebook::mcg) {
+        uint32_t u = (mul_u16_u32_u24(state, 0xcbac1fedu) & 0x8fff8fffu) ^ 0x3b603b60u;
+        return half_round(half_bits(uint16_t(u)) + half_bits(uint16_t(u >> 16)));
+    }
+    uint32_t u = mul_u16_u32_u24(state, 0x83dcd12du);
+    uint16_t sum = 0x6400u + (u & 255u) + ((u >> 8) & 255u) + ((u >> 16) & 255u) + (u >> 24);
+    return half_round(fmaf(half_bits(sum), half_bits(0x1eee), half_bits(0xc931)));
 }
-__global__ void codebook_probe(const uint16_t* states,Codebook cb,unsigned count,float* values) {
-    unsigned i=blockIdx.x*64+threadIdx.x;if(i<count)values[i]=decode(states[i],cb);
+__device__ inline float packed_value(const Matrix& m, unsigned r, unsigned c, unsigned n_hw = 0u) {
+    n_hw = n_hw ? n_hw : (m.n_halfwords ? unsigned(m.n_halfwords) : unsigned(8u * m.rate_x2));
+    const auto* tile = m.packed + ((size_t(r / 16u) * (m.padded_outputs / 16u) + c / 16u) * (n_hw >> 1));
+    return decode(state_at_n(tile, n_hw, r % 16u, c % 16u, m.window), m.codebook);
 }
-__global__ void state_probe(const uint32_t* tiles,unsigned k,Codebook cb,unsigned count,uint16_t* states,float* values) {
-    unsigned i=blockIdx.x*64+threadIdx.x;
-    if(i<count){unsigned r=(i%256)/16,c=i%16;auto s=state_at(tiles+(i/256)*8*k,k,r,c);states[i]=s;values[i]=decode(s,cb);}
+__global__ void codebook_probe(const uint16_t* states, Codebook cb, unsigned count, float* values) {
+    unsigned i = blockIdx.x * 64u + threadIdx.x; if (i < count) values[i] = decode(states[i], cb);
+}
+__global__ void state_probe(const uint32_t* tiles, unsigned n_hw, Codebook cb, unsigned window,
+                            unsigned count, uint16_t* states, float* values) {
+    unsigned i = blockIdx.x * 64u + threadIdx.x;
+    if (i < count) {
+        unsigned r = (i % 256u) / 16u, c = i % 16u;
+        auto s = state_at_n(tiles + (i / 256u) * (n_hw >> 1), n_hw, r, c, window);
+        states[i] = s;
+        values[i] = decode(s, cb);
+    }
 }
 __global__ void decode_weights(const Matrix* matrices,float* raw,unsigned inputs,unsigned outputs) {
     auto& m=matrices[blockIdx.y];size_t i=size_t(blockIdx.x)*64+threadIdx.x;
@@ -75,8 +99,8 @@ __global__ void prepare_activations(const Matrix* matrices,const DeviceRoute* ro
 }
 // Native packed wave64: lanes own disjoint output columns, keep ascending input
 // FP32 FMA order, and therefore require no nondeterministic cross-lane reduction.
-// K=0 is runtime-K; K1..K8 instantiate the grouped specialization.
-template<unsigned K>
+// NHW=0 is runtime n_halfwords; compile-time NHW specializes grouped buckets.
+template<unsigned NHW>
 __global__ void gemv(const Matrix* matrices,const DeviceRoute* routes,const uint32_t* order,
                       unsigned first,unsigned count,int expert,const float* a,const float* weights,
                       float* out,unsigned inputs,unsigned outputs,OperatorMode mode) {
@@ -86,32 +110,64 @@ __global__ void gemv(const Matrix* matrices,const DeviceRoute* routes,const uint
     if(rr.local_expert>=0&&(expert<0||rr.local_expert==expert)){
         const auto& m=matrices[rr.local_expert];const float* act=a+size_t(route)*inputs;
         for(unsigned i=0;i<inputs;++i){float w=mode==OperatorMode::fused_activation_transform?
-            packed_value(m,i,c,K):weights[(size_t(rr.local_expert)*inputs+i)*outputs+c];
+            packed_value(m,i,c,NHW):weights[(size_t(rr.local_expert)*inputs+i)*outputs+c];
             sum=fmaf(w,act[i],sum);}
     }out[size_t(route)*outputs+c]=sum;
 }
-// CDNA2 16x16x16: lane l supplies row/column l%16 and reduction
+// CDNA2 16x16x16 tiled MFMA: lane l supplies row/column l%16 and reduction
 // elements 4*(l/16)+j. Accumulator j maps to row 4*(l/16)+j, column l%16.
-// One wave computes 16 route rows x 16 output columns. Packed B fragments are
-// decoded directly to registers; no global unpack is used in fused mode.
-__global__ void mfma(const Matrix* matrices,const DeviceRoute* routes,const uint32_t* order,
-                      unsigned first,unsigned count,unsigned expert,const float* a,const float* weights,
-                      float* out,unsigned inputs,unsigned outputs,OperatorMode mode) {
-    unsigned lane=threadIdx.x,mrow=blockIdx.y*16+lane%16,ncol=blockIdx.x*16+lane%16;
-    unsigned group=lane/16;Float4 acc={0,0,0,0};auto& mat=matrices[expert];
-    for(unsigned k0=0;k0<inputs;k0+=16){Half4 av,bv;
-        for(unsigned j=0;j<4;++j){unsigned ki=k0+group*4+j;
-            unsigned route=mrow<count?(order?order[first+mrow]:first+mrow):0;
-            av[j]=mrow<count?_Float16(a[size_t(route)*inputs+ki]):_Float16(0);
+// Compile-time row window WIN (M_TILES = (WIN + 15) / 16 with #pragma unroll)
+// reuses decoded packed B fragments across M_TILES row tiles and keeps all
+// accumulators strictly in registers (private_segment_fixed_size == 0).
+template<unsigned WIN>
+__global__ void mfma_tiled(const Matrix* matrices,const DeviceRoute* routes,const uint32_t* order,
+                           unsigned first,unsigned count,unsigned expert,const float* a,const float* weights,
+                           float* out,unsigned inputs,unsigned outputs,OperatorMode mode) {
+    static_assert(WIN >= 16u && (WIN % 16u) == 0u, "WIN must be a positive multiple of 16");
+    constexpr unsigned M_TILES = (WIN + 15u) / 16u;
+    unsigned lane=threadIdx.x,lane_mod=lane&15u,group=lane>>4;
+    unsigned ncol=blockIdx.x*16u+lane_mod,row_base=blockIdx.y*WIN;
+    Float4 acc[M_TILES];
+    unsigned route_m[M_TILES];
+#pragma unroll
+    for(unsigned mt=0;mt<M_TILES;++mt){
+        acc[mt]={0.f,0.f,0.f,0.f};
+        unsigned mrow=row_base+mt*16u+lane_mod;
+        route_m[mt]=mrow<count?(order?order[first+mrow]:first+mrow):0u;
+    }
+    const auto& mat=matrices[expert];
+    for(unsigned k0=0;k0<inputs;k0+=16u){
+        Half4 bv;
+#pragma unroll
+        for(unsigned j=0;j<4u;++j){
+            unsigned ki=k0+group*4u+j;
             float v=ncol<outputs?(mode==OperatorMode::fused_activation_transform?
                 packed_value(mat,ki,ncol):weights[(size_t(expert)*inputs+ki)*outputs+ncol]):0.f;
             bv[j]=_Float16(v);
         }
-        acc=__builtin_amdgcn_mfma_f32_16x16x16f16(av,bv,acc,0,0,0);
+#pragma unroll
+        for(unsigned mt=0;mt<M_TILES;++mt){
+            unsigned mrow=row_base+mt*16u+lane_mod;
+            Half4 av;
+#pragma unroll
+            for(unsigned j=0;j<4u;++j){
+                unsigned ki=k0+group*4u+j;
+                av[j]=mrow<count?_Float16(a[size_t(route_m[mt])*inputs+ki]):_Float16(0);
+            }
+            acc[mt]=__builtin_amdgcn_mfma_f32_16x16x16f16(av,bv,acc[mt],0,0,0);
+        }
     }
-    for(unsigned j=0;j<4;++j){unsigned row=blockIdx.y*16+group*4+j;
-        if(row<count && ncol<outputs){unsigned route=order?order[first+row]:first+row;
-            out[size_t(route)*outputs+ncol]=acc[j];}}
+#pragma unroll
+    for(unsigned mt=0;mt<M_TILES;++mt){
+#pragma unroll
+        for(unsigned j=0;j<4u;++j){
+            unsigned row=row_base+mt*16u+group*4u+j;
+            if(row<count && ncol<outputs){
+                unsigned route=order?order[first+row]:first+row;
+                out[size_t(route)*outputs+ncol]=acc[mt][j];
+            }
+        }
+    }
 }
 __global__ void finish_routes(const Matrix* matrices,const DeviceRoute* routes,const float* raw,float* partial,
                                unsigned logical_outputs,unsigned padded_outputs,unsigned count,OperatorMode mode) {
@@ -122,9 +178,33 @@ __global__ void finish_routes(const Matrix* matrices,const DeviceRoute* routes,c
             for(unsigned j=0;j<128;++j)value=fmaf(raw[size_t(route)*padded_outputs+c/128*128+j],
                 hsign(j,c%128)*0.08838834764831845f,value);
             value*=m.svh[c];
-        }else value=raw[size_t(route)*padded_outputs+c];
+        }else{
+            value=raw[size_t(route)*padded_outputs+c];
+            if(mode==OperatorMode::fused_activation_transform&&m.out_scales==out_scales_svh&&m.svh)
+                value*=m.svh[c];
+        }
         if(m.bias)value+=m.bias[c];value*=rr.weight;
     }partial[size_t(route)*logical_outputs+c]=value;
+}
+// FP32 SwiGLU + down.suh fused epilogue: keeps gate, up, sigmoidf(gate),
+// silu*up product, and *down_suh strictly in FP32 before any FP16 cast
+// (prevents FP16 >65504 saturation when outlier gate/up channels exceed ~256).
+__device__ inline float sigmoidf_f32(float g) {
+    float e=expf(-fabsf(g));
+    return g>=0.f?(1.f/(1.f+e)):(e/(1.f+e));
+}
+__global__ void finish_swiglu_down_suh(const float* gate,const float* up,const float* down_suh,
+                                       float* out,unsigned rows,unsigned cols,bool cast_f16) {
+    unsigned r=blockIdx.y,c=blockIdx.x*64u+threadIdx.x;
+    if(r>=rows||c>=cols)return;
+    size_t idx=size_t(r)*cols+c;
+    float g=gate[idx];
+    float u=up[idx];
+    float sig=sigmoidf_f32(g);
+    float silu=g*sig;
+    float prod=silu*u;
+    float scaled=down_suh?(prod*down_suh[c]):prod;
+    out[idx]=cast_f16?half_round(scaled):scaled;
 }
 __global__ void gather_fixed(const float* partial,float* output,unsigned topk,unsigned outputs,unsigned tokens) {
     unsigned c=blockIdx.x*64+threadIdx.x,t=blockIdx.y;if(c>=outputs||t>=tokens)return;
@@ -209,7 +289,7 @@ hipError_t bind(const Plan& p,void* arena,size_t bytes,hipStream_t stream,Bound&
 hipError_t run(Bound& b,const Schedule& s,const float* input,float* output,OperatorMode mode,Compute compute) {
     const auto& c=b.plan.config;
     int device=-1;auto err=hipGetDevice(&device);if(err!=hipSuccess)return err;
-    if(device!=b.device || b.identity!=bound_identity(b) || s.tokens>c.tokens || s.size!=s.tokens*c.topk ||
+    if(device!=b.device || b.identity!=bound_identity(b) || c.topk>max_topk || s.tokens>c.tokens || s.size!=s.tokens*c.topk ||
        s.size>c.routes || !input || !output || (mode!=OperatorMode::fused_activation_transform&&mode!=OperatorMode::materialized_weight_fp32_fma_v1)||
        (compute!=Compute::wave64_gemv&&compute!=Compute::mfma_prefill)|| (compute==Compute::mfma_prefill&&s.tokens>c.prefill_rows))return hipErrorInvalidValue;
     if(mode==OperatorMode::materialized_weight_fp32_fma_v1&&!c.materialized_reference)return hipErrorInvalidValue;
@@ -245,8 +325,9 @@ hipError_t run(Bound& b,const Schedule& s,const float* input,float* output,Opera
     if(total!=s.size)return hipErrorInvalidValue;
     unsigned active=0;
     for(unsigned e=0;e<c.experts;++e){unsigned bucket=0;
-        for(unsigned j=0;j<c.experts;++j)if(s.counts[j]&&b.plan.matrices[j].rate_x2==b.plan.matrices[e].rate_x2&&b.plan.matrices[j].codebook==b.plan.matrices[e].codebook)++bucket;
-        const auto& m=b.plan.matrices[e];auto path=capability(m.rate_x2,m.codebook,m.layout,c.policy,c.features,s.tokens,s.counts[e],bucket);
+        uint16_t e_nhw=effective_n_halfwords(b.plan.matrices[e]);
+        for(unsigned j=0;j<c.experts;++j)if(s.counts[j]&&effective_n_halfwords(b.plan.matrices[j])==e_nhw&&b.plan.matrices[j].codebook==b.plan.matrices[e].codebook&&b.plan.matrices[j].window==b.plan.matrices[e].window)++bucket;
+        const auto& m=b.plan.matrices[e];auto path=capability(m.rate_x2,m.codebook,m.layout,c.policy,c.features,s.tokens,s.counts[e],bucket,m.n_halfwords,m.window);
         if(path!=s.paths[e]||!executable(path))return hipErrorInvalidValue;if(s.counts[e])++active;}
     if((c.policy==Policy::grouped?active:1)>c.scheduler_slices)return hipErrorInvalidValue;
     if((err=hipMemcpyAsync(b.routes,s.routes.data(),s.size*sizeof(DeviceRoute),hipMemcpyHostToDevice,b.stream))!=hipSuccess)return err;
@@ -254,12 +335,27 @@ hipError_t run(Bound& b,const Schedule& s,const float* input,float* output,Opera
     if((err=hipMemcpyAsync(b.counts,s.counts.data(),(c.experts+1)*sizeof(uint32_t),hipMemcpyHostToDevice,b.stream))!=hipSuccess)return err;
     hipLaunchKernelGGL(prepare_activations,dim3((c.padded_inputs+63)/64,s.size),dim3(64),0,b.stream,b.matrices,b.routes,input,b.activations,c.inputs,c.padded_inputs,s.size,mode);
     if((err=hipGetLastError())!=hipSuccess)return err;
-    auto launch=[&](unsigned k,unsigned first,unsigned count,int expert,const uint32_t* order)->hipError_t{
+    auto launch=[&](unsigned n_hw,unsigned first,unsigned count,int expert,const uint32_t* order)->hipError_t{
         dim3 grid((c.padded_outputs+63)/64,count);
-#define LAUNCH(K) hipLaunchKernelGGL(gemv<K>,grid,dim3(64),0,b.stream,b.matrices,b.routes,order,first,count,expert,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode)
-        switch(k){case 1:LAUNCH(1);break;case 2:LAUNCH(2);break;case 3:LAUNCH(3);break;case 4:LAUNCH(4);break;
-            case 5:LAUNCH(5);break;case 6:LAUNCH(6);break;case 7:LAUNCH(7);break;case 8:LAUNCH(8);break;default:LAUNCH(0);}
+#define LAUNCH(N) hipLaunchKernelGGL(gemv<N>,grid,dim3(64),0,b.stream,b.matrices,b.routes,order,first,count,expert,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode)
+        switch(n_hw){
+            case 16:LAUNCH(16);break; case 32:LAUNCH(32);break; case 36:LAUNCH(36);break;
+            case 40:LAUNCH(40);break; case 42:LAUNCH(42);break; case 44:LAUNCH(44);break;
+            case 48:LAUNCH(48);break; case 64:LAUNCH(64);break; case 80:LAUNCH(80);break;
+            case 96:LAUNCH(96);break; case 112:LAUNCH(112);break; case 128:LAUNCH(128);break;
+            default:LAUNCH(0);
+        }
 #undef LAUNCH
+        return hipGetLastError();
+    };
+    auto launch_mfma=[&](unsigned first,unsigned count,unsigned expert)->hipError_t{
+        if(count<=16u){
+            hipLaunchKernelGGL(mfma_tiled<16>,dim3((c.padded_outputs+15)/16,(count+15)/16),dim3(64),0,b.stream,b.matrices,b.routes,b.order,first,count,expert,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode);
+        }else if(count<=32u){
+            hipLaunchKernelGGL(mfma_tiled<32>,dim3((c.padded_outputs+15)/16,(count+31)/32),dim3(64),0,b.stream,b.matrices,b.routes,b.order,first,count,expert,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode);
+        }else{
+            hipLaunchKernelGGL(mfma_tiled<64>,dim3((c.padded_outputs+15)/16,(count+63)/64),dim3(64),0,b.stream,b.matrices,b.routes,b.order,first,count,expert,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode);
+        }
         return hipGetLastError();
     };
     bool batch_fallback=c.policy==Policy::grouped&&(!c.features.bc||!c.features.extension);
@@ -269,9 +365,8 @@ hipError_t run(Bound& b,const Schedule& s,const float* input,float* output,Opera
     else {unsigned first=0;
         for(unsigned e=0;e<c.experts;++e){unsigned count=s.counts[e];
             if(count){if(compute==Compute::mfma_prefill){
-                hipLaunchKernelGGL(mfma,dim3((c.padded_outputs+15)/16,(count+15)/16),dim3(64),0,b.stream,b.matrices,b.routes,b.order,first,count,e,b.activations,b.raw,b.output_transform,c.padded_inputs,c.padded_outputs,mode);
-                if((err=hipGetLastError())!=hipSuccess)return err;}
-                else if((err=launch(s.paths[e]==Path::grouped?b.plan.matrices[e].rate_x2/2:0,first,count,e,b.order))!=hipSuccess)return err;
+                if((err=launch_mfma(first,count,e))!=hipSuccess)return err;}
+                else if((err=launch(s.paths[e]==Path::grouped?effective_n_halfwords(b.plan.matrices[e]):0u,first,count,e,b.order))!=hipSuccess)return err;
                 ++b.path_launches[unsigned(s.paths[e])];}
             first+=count;}
         // Explicit nonlocal rows are zeroed without dereferencing matrices[E].
@@ -288,10 +383,14 @@ hipError_t run(Bound& b,const Schedule& s,const float* input,float* output,Opera
     if((err=hipGetLastError())!=hipSuccess)return err;
     }return hipGetLastError();
 }
-hipError_t probe_states(const uint32_t* t,unsigned k,Codebook cb,unsigned n,uint16_t* s,float* v,hipStream_t stream){
-    if(!k||k>8||!t||!s||!v||(cb!=Codebook::mcg&&cb!=Codebook::mul1))return hipErrorInvalidValue;
+hipError_t probe_states_n(const uint32_t* t,unsigned n_hw,Codebook cb,unsigned window,unsigned n,uint16_t* s,float* v,hipStream_t stream){
+    if(!valid_n_halfwords(uint16_t(n_hw))||!valid_window(uint8_t(window))||!t||!s||!v||(cb!=Codebook::mcg&&cb!=Codebook::mul1))return hipErrorInvalidValue;
     if(!n)return hipSuccess;
-    hipLaunchKernelGGL(state_probe,dim3((n+63)/64),dim3(64),0,stream,t,k,cb,n,s,v);return hipGetLastError();
+    hipLaunchKernelGGL(state_probe,dim3((n+63)/64),dim3(64),0,stream,t,n_hw,cb,window,n,s,v);return hipGetLastError();
+}
+hipError_t probe_states(const uint32_t* t,unsigned k,Codebook cb,unsigned n,uint16_t* s,float* v,hipStream_t stream){
+    if(!k||k>8)return hipErrorInvalidValue;
+    return probe_states_n(t,16u*k,cb,16u,n,s,v,stream);
 }
 hipError_t probe_codebook(const uint16_t* states,Codebook cb,unsigned count,float* values,hipStream_t stream) {
     if(!states||!values||(cb!=Codebook::mcg&&cb!=Codebook::mul1))return hipErrorInvalidValue;
@@ -301,5 +400,12 @@ hipError_t probe_codebook(const uint16_t* states,Codebook cb,unsigned count,floa
 hipError_t probe_mfma(const float* a,const float* b,float* c,hipStream_t stream){
     if(!a||!b||!c)return hipErrorInvalidValue;
     hipLaunchKernelGGL(mfma_probe,dim3(1),dim3(64),0,stream,a,b,c);return hipGetLastError();
+}
+hipError_t swiglu_down_suh(const float* gate,const float* up,const float* down_suh,
+                           float* out,unsigned rows,unsigned cols,bool cast_f16,hipStream_t stream){
+    if(!gate||!up||!out)return hipErrorInvalidValue;
+    if(!rows||!cols)return hipSuccess;
+    hipLaunchKernelGGL(finish_swiglu_down_suh,dim3((cols+63u)/64u,rows),dim3(64),0,stream,gate,up,down_suh,out,rows,cols,cast_f16);
+    return hipGetLastError();
 }
 } // namespace exl3

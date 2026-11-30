@@ -143,8 +143,10 @@ def main():
     p.add_argument('--preflight-only',action='store_true',help='Check authority only; acquire no claim and launch no GPU work')
     p.add_argument('--microbench',action='store_true')
     p.add_argument('--fixture',type=Path,help='Canonical manifest.json; transport derived and verified before GPU allocation')
+    p.add_argument('--safetensors-fixture',nargs=4,metavar=('PATH','N_HW','CB','WIN'),help='Standalone 128x128 MIT safetensors fixture')
     a=p.parse_args()
-    if a.fixture and a.microbench:raise Refusal('fixture correctness and microbench modes are separate')
+    if sum(bool(x) for x in (a.fixture,a.microbench,a.safetensors_fixture))>1:
+        raise Refusal('fixture correctness, safetensors fixture, and microbench modes are separate')
     authority=preflight(a.root,a.lease_id,a.holder,owner_run=a.owner_run,task_id=a.task_id)
     if a.preflight_only:print(json.dumps(authority));return
     sys.path.insert(0,str(a.contract_root.resolve()))
@@ -173,6 +175,13 @@ def main():
             if sha(entry['path'])!=entry['sha256']:raise Refusal('fixture bytes drifted before launch')
             read_paths.append(Path(entry['path']))
         command+=['--fixture',str(transport),fixture,str(out/'operator-output')]
+    elif a.safetensors_fixture:
+        sf_path,n_hw,cb,win=a.safetensors_fixture
+        sf_resolved=Path(sf_path).resolve()
+        if not sf_resolved.is_file():raise Refusal(f'missing safetensors fixture: {sf_resolved}')
+        fixture=sf_resolved.name
+        read_paths.append(sf_resolved)
+        command+=['--safetensors-fixture',str(sf_resolved),n_hw,cb,win]
     elif a.microbench:command+=['--microbench']
     # Read dependencies under the same deliberately isolated runtime search path.
     env=dict(os.environ,LD_LIBRARY_PATH='/opt/rocm/lib:/opt/rocm/lib64',HIP_VISIBLE_DEVICES='0',ROCR_VISIBLE_DEVICES='0')

@@ -29,7 +29,11 @@ hipError_t run(Bound&,const Schedule&,const float* input,float* output,
 hipError_t reconstruct(Bound&);
 hipError_t probe_states(const uint32_t* tiles,unsigned k,Codebook,unsigned count,
                         uint16_t* states,float* values,hipStream_t);
+hipError_t probe_states_n(const uint32_t* tiles,unsigned n_hw,Codebook,unsigned window,unsigned count,
+                          uint16_t* states,float* values,hipStream_t);
 hipError_t probe_codebook(const uint16_t* states,Codebook,unsigned count,float* values,hipStream_t);
 hipError_t probe_mfma(const float* a,const float* b,float* c,hipStream_t);
+hipError_t swiglu_down_suh(const float* gate,const float* up,const float* down_suh,
+                           float* out,unsigned rows,unsigned cols,bool cast_f16,hipStream_t);
 hipError_t device_contract(int device);
 } // namespace exl3
