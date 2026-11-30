@@ -37,6 +37,10 @@ train:
   loss_gamma: 7.0           # weight exp(-(j-1)/gamma) on slot j; 7 for block 16 [inferred from the DFlash v1 paper's decay; re-check]
   gamma_scales_with_block: true   # B=8 steps use gamma 3.5
   objective: ce             # ce = arm H (hard labels, sampled tokens); kl = arm K (needs dump --final)
+  loss_weighting: fixed     # fixed | dpace | dpace_cum | dpace_cont (switch to 'dpace' for DF2-BLOCK16 Arm H/K)
+  dpace_alpha: 0.5          # D-PACE smoothing weight alpha in [0, 1] (arXiv:2605.18810v1)
+  dpace_norm: valid_tokens  # valid_tokens (O(1) scale matched to sel_loss, batch-invariant) | anchors | sum_w
+  selector_weighting: fixed # fixed (decoupled from D-PACE weights) | match
   selector_weight: 0.1      # selector CE over the top-16 candidates, teacher-forced predecessor [unverified vs upstream]
   lr: 3.0e-5                # warm-start fine-tune, not from-scratch
   warmup_steps: 200
@@ -51,6 +55,15 @@ train:
   total_steps: 15600        # global cosine/curriculum length when training shard-by-shard (rolling <=60 GB shards)
   resume_from: null         # previous shard's output dir (weights via model.init_dir + optimizer.pt + state.json)
   log_every: 50
+
+# Optional model profile override for zero-rewrite Qwen4-27B portability:
+#   train_df2.py --config train_block16.yaml --profile model_profile.yaml --profile-name qwen4_27b
+profile: null
+profile_name: null
+
+speczip:
+  direct_on_code: false     # set true (or --speczip-direct) on df2-speczip-v1 shards to skip [N, D] decode
+  fold_fc_on_export: false  # set true (or --fold-speczip-on-save) to fold W <- (W B) B^T before HF/GGUF export
 
 output:
   dir: /mnt/raid0/llm/tmp/df2-block16-train-20261118/work/train-out

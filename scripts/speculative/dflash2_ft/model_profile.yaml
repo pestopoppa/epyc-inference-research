@@ -1,0 +1,173 @@
+# Declarative model profile registry for DFlash2 fine-tuning, SpecZip 16x PCA-RWF caching, and D-PACE training.
+# Zero-rewrite Qwen4-27B portability: switch target/drafter geometry by selecting --profile-name qwen4_27b
+# (or pointing --profile at a standalone profile YAML) without modifying Python trainer or codec code.
+schema_version: 1
+default_profile: qwen38_27b
+
+profiles:
+  qwen38_27b:
+    profile_id: qwen38-27b-dflash2-v1
+    base_model: Qwen/Qwen3.8-27B
+    arch_family: qwen3_5
+    target:
+      num_layers: 64
+      hidden_size: 5120
+      vocab_size: 248320
+      target_layer_ids: [5, 19, 33, 47, 61]   # HF 0-based completed layers (GGUF layer-input taps are +1)
+      hc_streams: 1                            # 1 = standard residual stream; >1 = average across streams
+      mask_token_id: 248070
+      pad_token_id: 248044                     # <|endoftext|>
+      eos_token_id: 248044
+      target_gguf: /mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf
+      target_tokenizer_dir: /mnt/raid0/llm/models/turboderp/Qwen3.8-27B-exl3-4.00bpw
+    drafter:
+      hidden_size: 5120
+      intermediate_size: 17408
+      num_hidden_layers: 5
+      num_attention_heads: 32
+      num_key_value_heads: 8
+      head_dim: 128
+      rms_norm_eps: 1.0e-6
+      rope_theta: 1.0e7
+      sliding_window: 2048
+      block_size: 16
+      conv_kernel_size: 2
+      conv_group_size: 16
+      selector_rank: 256
+      selector_top_k: 16
+      fc_bias: false                           # llama.cpp dflash.cpp:155,315 has no fc.bias tensor
+      warm_start_from: z-lab/Qwen3.8-27B-DFlash2
+      reference_gguf: /mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf
+    speczip:
+      enabled: true
+      target_ratio: 16.0
+      basis_mode: mean_in_subspace             # guarantees (I - P_S) mu == 0 for fc.bias=False exact fold
+      min_bits: 0
+      max_bits: 8
+      clip_sigma: 3.0
+      escape_frac: 0.0012                      # ~0.12% attention-sink outlier tokens stored verbatim BF16
+      n_sink_coords: 8
+      fold_fc_on_export: true
+      cache_backend: speczip_epyc_ram
+    dpace:
+      loss_weighting: dpace
+      dpace_alpha: 0.5
+      dpace_norm: valid_tokens                 # prevents 128x-3,456x /bsz trap that drowns sel_loss
+      selector_weighting: fixed
+      objective: ce
+    gates:
+      target_speedup_floor: 2.2
+      max_kld: 0.015
+      min_zero_shot_accept: 0.55
+
+  qwen38_flash_next:
+    profile_id: qwen38-flash-next-dflash2-v1
+    base_model: Qwen/Qwen3.8-Flash-Next
+    arch_family: qwen4_exp
+    target:
+      num_layers: 48
+      hidden_size: 2560
+      vocab_size: 248320
+      target_layer_ids: [5, 15, 25, 35, 45]   # GGUF dflash.target_layers = [6, 16, 26, 36, 46]
+      hc_streams: 4                            # 4-stream Hyper-Connections averaged before tap capture
+      mask_token_id: 248077
+      pad_token_id: 248044
+      eos_token_id: 248044
+      target_gguf: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf
+      target_tokenizer_dir: null
+    drafter:
+      hidden_size: 2560
+      intermediate_size: 7680
+      num_hidden_layers: 5
+      num_attention_heads: 32
+      num_key_value_heads: 8
+      head_dim: 128
+      rms_norm_eps: 1.0e-6
+      rope_theta: 10000.0
+      sliding_window: 2048
+      block_size: 8
+      conv_kernel_size: 2
+      conv_group_size: 16
+      selector_rank: 256
+      selector_top_k: 16
+      fc_bias: false
+      warm_start_from: incoai/Qwen3.8-Flash-Next-DFlash2
+      reference_gguf: /mnt/raid0/llm/models/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf
+    speczip:
+      enabled: true
+      target_ratio: 16.0
+      basis_mode: mean_in_subspace
+      min_bits: 0
+      max_bits: 8
+      clip_sigma: 3.0
+      escape_frac: 0.0012
+      n_sink_coords: 8
+      fold_fc_on_export: true
+      cache_backend: speczip_epyc_ram
+    dpace:
+      loss_weighting: dpace
+      dpace_alpha: 0.5
+      dpace_norm: valid_tokens
+      selector_weighting: fixed
+      objective: ce
+    gates:
+      target_speedup_floor: 1.5
+      max_kld: 0.015
+      min_zero_shot_accept: 0.55
+
+  qwen4_27b:
+    # Zero-rewrite forward-portable template for Qwen4-27B.
+    # Update target_layer_ids / mask_token_id / paths here (or via --override) when Qwen4-27B drops.
+    profile_id: qwen4-27b-dflash2-template-v1
+    base_model: Qwen/Qwen4-27B
+    arch_family: qwen4
+    target:
+      num_layers: 64
+      hidden_size: 5120
+      vocab_size: 248320
+      target_layer_ids: [5, 19, 33, 47, 61]
+      hc_streams: 1
+      mask_token_id: 248070
+      pad_token_id: 248044
+      eos_token_id: 248044
+      target_gguf: null
+      target_tokenizer_dir: null
+    drafter:
+      hidden_size: 5120
+      intermediate_size: 17408
+      num_hidden_layers: 5
+      num_attention_heads: 32
+      num_key_value_heads: 8
+      head_dim: 128
+      rms_norm_eps: 1.0e-6
+      rope_theta: 1.0e7
+      sliding_window: 2048
+      block_size: 16
+      conv_kernel_size: 2
+      conv_group_size: 16
+      selector_rank: 256
+      selector_top_k: 16
+      fc_bias: false
+      warm_start_from: null
+      reference_gguf: null
+    speczip:
+      enabled: true
+      target_ratio: 16.0
+      basis_mode: mean_in_subspace
+      min_bits: 0
+      max_bits: 8
+      clip_sigma: 3.0
+      escape_frac: 0.0012
+      n_sink_coords: 8
+      fold_fc_on_export: true
+      cache_backend: speczip_epyc_ram
+    dpace:
+      loss_weighting: dpace
+      dpace_alpha: 0.5
+      dpace_norm: valid_tokens
+      selector_weighting: fixed
+      objective: ce
+    gates:
+      target_speedup_floor: 2.2
+      max_kld: 0.015
+      min_zero_shot_accept: 0.55

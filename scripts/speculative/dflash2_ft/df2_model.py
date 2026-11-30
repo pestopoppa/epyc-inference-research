@@ -1,22 +1,18 @@
 #!/usr/bin/env python3
-"""Reference PyTorch DFlash2 drafter with llama.cpp C14 semantics, plus the block-diffusion training losses.
+"""Reference PyTorch DFlash2 drafter with llama.cpp C14 semantics, plus block-diffusion training losses.
 
 Mirrors src/models/dflash.cpp @ eee3da838 (graph<true> encoder, graph<false> decoder, build_dflash2_conv,
 build_post_sampling selector) so that a checkpoint trained here converts with convert_hf_to_gguf.py
 (DFlash2DraftModel) and decodes the same way in llama-server. Parameter names are the HF names the converter
 maps (gguf-py tensor_mapping.py: model.fc, model.hidden_norm, attention_conv.base_kernel, ...).
 
-Why block 16 needs no new parameters: every weight here is position-agnostic. The block input is the anchor
-token plus (B-1) copies of the shared MASK embedding (target token_embd row mask_token_id), position enters
-only through NeoX RoPE, the in-block conv is a kernel-2 shift, and the selector codebooks are token-indexed.
-So the block-8 weights load unchanged into a block-16 model; only dflash_config.block_size changes. What IS
-new is behaviour: positions 8-15 were never trained, and positions 0-7 now attend (non-causally) to 8 extra
-MASK rows. The trainer handles that with a block-size curriculum and a position-decayed loss (see
-train_block16.yaml), not with new initialisation.
-
-Shapes (z-lab Qwen3.8-27B-DFlash2): hidden 5120, 5 layers, 32 q heads / 8 kv heads x 128, ffn 17408,
-conv kernel 2 / group 16 (320 groups -> kernel_projection 5120->1280), selector rank 256, top-k 16,
-fc 25600->5120 (5 taps x target hidden 5120), sliding window 2048, rope base 1e7.
+Supports:
+  - Fixed position-decayed CE/KL loss (baseline) and D-PACE / D-PAKL detached dynamic weights
+    (arXiv:2605.18810v1, Lucas-TY/D-PACE @ f36bad6) with exact two-stage masking and
+    `dpace_norm='valid_tokens'` (fixing the 128x-3,456x `/bsz` scale trap that drowns sel_loss).
+  - SpecZip 16x PCA-RWF direct-on-code encoder path (`forward_from_speczip`) and zero-bias serving
+    projection fold (`fold_speczip_fc`, exact with `fc.bias=False` under `mean_in_subspace`/`uncentered`).
+  - Left-padding invariance (`ctx_valid` / `pad_token_id`) across logits, loss, gradients, and greedy drafting.
 """
 from __future__ import annotations
 
@@ -43,6 +39,7 @@ class DF2Config:
     target_layer_ids: list = field(default_factory=lambda: [5, 19, 33, 47, 61])  # HF ids; GGUF taps are +1
     block_size: int = 8
     mask_token_id: int = 248070
+    pad_token_id: int | None = None
     conv_kernel_size: int = 2
     conv_group_size: int = 16
     selector_rank: int = 256
@@ -52,15 +49,28 @@ class DF2Config:
     @classmethod
     def from_hf(cls, cfg: dict) -> "DF2Config":
         d = cfg.get("dflash_config", {})
-        return cls(hidden_size=cfg["hidden_size"], intermediate_size=cfg["intermediate_size"],
-                   num_hidden_layers=cfg["num_hidden_layers"], num_attention_heads=cfg["num_attention_heads"],
-                   num_key_value_heads=cfg["num_key_value_heads"], head_dim=cfg.get("head_dim", 128),
-                   rms_norm_eps=cfg.get("rms_norm_eps", 1e-6), rope_theta=cfg.get("rope_theta", 1e7),
-                   sliding_window=cfg.get("sliding_window") or 0, target_hidden_size=cfg["target_hidden_size"],
-                   target_layer_ids=list(d["target_layer_ids"]), block_size=int(d["block_size"]),
-                   mask_token_id=int(d["mask_token_id"]), conv_kernel_size=int(d["conv_kernel_size"]),
-                   conv_group_size=int(d["conv_group_size"]), selector_rank=int(d["selector_rank"]),
-                   selector_top_k=int(d["selector_top_k"]), vocab_size=cfg["vocab_size"])
+        pad_id = d.get("pad_token_id", cfg.get("pad_token_id"))
+        return cls(
+            hidden_size=cfg["hidden_size"],
+            intermediate_size=cfg["intermediate_size"],
+            num_hidden_layers=cfg["num_hidden_layers"],
+            num_attention_heads=cfg["num_attention_heads"],
+            num_key_value_heads=cfg["num_key_value_heads"],
+            head_dim=cfg.get("head_dim", 128),
+            rms_norm_eps=cfg.get("rms_norm_eps", 1e-6),
+            rope_theta=cfg.get("rope_theta", 1e7),
+            sliding_window=cfg.get("sliding_window") or 0,
+            target_hidden_size=cfg["target_hidden_size"],
+            target_layer_ids=list(d["target_layer_ids"]),
+            block_size=int(d["block_size"]),
+            mask_token_id=int(d["mask_token_id"]),
+            pad_token_id=None if pad_id is None else int(pad_id),
+            conv_kernel_size=int(d["conv_kernel_size"]),
+            conv_group_size=int(d["conv_group_size"]),
+            selector_rank=int(d["selector_rank"]),
+            selector_top_k=int(d["selector_top_k"]),
+            vocab_size=cfg["vocab_size"],
+        )
 
 
 class RMSNorm(nn.Module):
@@ -187,69 +197,269 @@ class DF2Drafter(nn.Module):
         self.register_buffer("tok_embd", tok_embd, persistent=False)   # [V, H]  frozen, target's
         self.register_buffer("lm_head", lm_head, persistent=False)     # [V, H]  frozen, target's
 
-    # ---- attention mask for packed anchors -------------------------------------------------------------
+    # ---- attention mask & padding helpers --------------------------------------------------------------
+    def _resolve_ctx_valid(
+        self,
+        tokens: torch.Tensor,
+        ctx_valid: torch.Tensor | None,
+        pad_token_id: int | None,
+    ) -> torch.Tensor | None:
+        if ctx_valid is not None:
+            return ctx_valid.to(device=tokens.device, dtype=torch.bool)
+        pad_id = self.config.pad_token_id if pad_token_id is None else pad_token_id
+        if pad_id is not None:
+            return tokens != int(pad_id)
+        return None
+
     @staticmethod
-    def build_mask(N: int, anchors: torch.Tensor, B: int, window: int) -> torch.Tensor:
+    def build_mask(
+        N: int,
+        anchors: torch.Tensor,
+        B: int,
+        window: int,
+        ctx_valid: torch.Tensor | None = None,
+        cpos: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         A = anchors.numel()
         dev = anchors.device
-        n = torch.arange(N, device=dev)
-        p = anchors[:, None]                                              # [A, 1]
-        ctx_ok = (n[None] < p) & ((window <= 0) | (n[None] >= p - window))   # [A, N]
+        if ctx_valid is None and cpos is None:
+            n = torch.arange(N, device=dev)
+            p = anchors[:, None]                                          # [A, 1]
+            ctx_ok = (n[None] < p) & ((window <= 0) | (n[None] >= p - window))   # [A, N]
+        else:
+            valid = ctx_valid.to(device=dev, dtype=torch.bool) if ctx_valid is not None else torch.ones(N, device=dev, dtype=torch.bool)
+            pos = cpos.to(device=dev) if cpos is not None else (valid.long().cumsum(0) - 1).clamp(min=0)
+            p_pos = pos[anchors][:, None]                                 # [A, 1]
+            a_ok = valid[anchors][:, None]                                # [A, 1]
+            ctx_ok = a_ok & valid[None] & (pos[None] < p_pos) & ((window <= 0) | (pos[None] >= p_pos - window))
         ctx_ok = ctx_ok.repeat_interleave(B, 0)                           # [A*B, N]
         blk = torch.arange(A, device=dev).repeat_interleave(B)
-        blk_ok = blk[:, None] == blk[None, :]                             # non-causal inside the block
+        blk_ok = blk[:, None] == blk[None, :]                             # non-causal inside the block (always non-empty)
         return torch.cat([ctx_ok, blk_ok], 1)
 
-    def forward(self, feats: torch.Tensor, tokens: torch.Tensor, anchors: torch.Tensor, B: int):
-        """feats [N, n_taps*E_t] (one record), tokens [N], anchors [A] row indices of id_last.
-        Returns block hidden [A, B, H] (post output_norm)."""
+    def _forward_encoded(
+        self,
+        g: torch.Tensor,
+        tokens: torch.Tensor,
+        anchors: torch.Tensor,
+        B: int,
+        ctx_valid: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         c = self.config
-        N = feats.shape[0]
-        g = self.model.hidden_norm(self.model.fc(feats))                  # encoder: fc -> hidden_norm
-        cpos = torch.arange(N, device=feats.device)
-        blk_tok = torch.full((anchors.numel(), B), c.mask_token_id, dtype=torch.long, device=feats.device)
-        blk_tok[:, 0] = tokens[anchors]
+        N = g.shape[0]
+        if ctx_valid is not None:
+            g = torch.where(ctx_valid[:, None], g, torch.zeros_like(g))
+            cpos = (ctx_valid.long().cumsum(0) - 1).clamp(min=0)
+            anchor_pos = cpos[anchors]
+            mask = self.build_mask(N, anchors, B, c.sliding_window, ctx_valid=ctx_valid, cpos=cpos)
+        else:
+            cpos = torch.arange(N, device=g.device)
+            anchor_pos = anchors
+            mask = self.build_mask(N, anchors, B, c.sliding_window)
+        blk_tok = torch.full((anchors.numel(), B), c.mask_token_id, dtype=torch.long, device=g.device)
+        blk_tok[:, 0] = tokens[anchors].clamp(0, c.vocab_size - 1)
         x = self.tok_embd[blk_tok].to(g.dtype)
-        pos = anchors[:, None] + torch.arange(B, device=feats.device)[None]
-        mask = self.build_mask(N, anchors, B, c.sliding_window)
+        pos = anchor_pos[:, None] + torch.arange(B, device=g.device)[None]
         for layer in self.model.layers:
             ck, cv = layer.ctx_kv(g, cpos)
             x = layer(x, pos, ck, cv, mask)
         return self.model.norm(x)
 
+    def forward(
+        self,
+        feats: torch.Tensor,
+        tokens: torch.Tensor,
+        anchors: torch.Tensor,
+        B: int,
+        ctx_valid: torch.Tensor | None = None,
+        pad_token_id: int | None = None,
+    ):
+        """feats [N, n_taps*E_t] (one record), tokens [N], anchors [A] row indices of id_last.
+        Returns block hidden [A, B, H] (post output_norm)."""
+        cv = self._resolve_ctx_valid(tokens, ctx_valid, pad_token_id)
+        feats_in = torch.where(cv[:, None], feats, torch.zeros_like(feats)) if cv is not None else feats
+        g = self.model.hidden_norm(self.model.fc(feats_in))               # encoder: fc -> hidden_norm
+        return self._forward_encoded(g, tokens, anchors, B, ctx_valid=cv)
+
+    def forward_from_speczip(
+        self,
+        codec,
+        y_hat: torch.Tensor,
+        tokens: torch.Tensor,
+        anchors: torch.Tensor,
+        B: int,
+        esc_indices: torch.Tensor | None = None,
+        esc_feats: torch.Tensor | None = None,
+        ctx_valid: torch.Tensor | None = None,
+        pad_token_id: int | None = None,
+    ) -> torch.Tensor:
+        """Direct-on-code SpecZip forward (skips full [N, D] hidden-state reconstruction)."""
+        cv = self._resolve_ctx_valid(tokens, ctx_valid, pad_token_id)
+        fc_out = codec.direct_fc_torch(y_hat, self.model.fc.weight, esc_indices=esc_indices, esc_feats=esc_feats)
+        if cv is not None:
+            fc_out = torch.where(cv[:, None], fc_out, torch.zeros_like(fc_out))
+        g = self.model.hidden_norm(fc_out)
+        return self._forward_encoded(g, tokens, anchors, B, ctx_valid=cv)
+
+    def fold_speczip_fc(self, codec) -> torch.Tensor:
+        """Fold SpecZip subspace projector P_S = B B^T into self.model.fc.weight in-place (zero serving cost)."""
+        w_folded, res_bias = codec.fold_fc_weight(self.model.fc.weight)
+        with torch.no_grad():
+            self.model.fc.weight.copy_(w_folded)
+        return res_bias
+
     def logits(self, h: torch.Tensor) -> torch.Tensor:
         return h @ self.lm_head.to(h.dtype).T
 
+    @torch.no_grad()
+    def greedy_draft(
+        self,
+        feats: torch.Tensor,
+        tokens: torch.Tensor,
+        anchors: torch.Tensor,
+        B: int,
+        ctx_valid: torch.Tensor | None = None,
+        pad_token_id: int | None = None,
+        use_selector: bool = True,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Greedy block draft tokens [A, B-1] (unary argmax, candidate-selector chain)."""
+        c = self.config
+        h = self.forward(feats, tokens, anchors, B, ctx_valid=ctx_valid, pad_token_id=pad_token_id)
+        lg = self.logits(h[:, 1:]).float()                                # [A, B-1, V]
+        unary_draft = lg.argmax(-1)                                       # [A, B-1]
+        if not use_selector:
+            return unary_draft, unary_draft.clone()
+        cs = self.model.candidate_selector
+        hid = cs.hidden_projection(h[:, 1:]).float()                      # [A, B-1, R]
+        unary, cand = lg.topk(c.selector_top_k, -1)                       # [A, B-1, K]
+        prev = tokens[anchors].clamp(0, c.vocab_size - 1)                 # [A]
+        picks = []
+        for j in range(B - 1):
+            pred = cs.predecessor_codebook[prev].float()                  # [A, R]
+            succ = cs.successor_codebook[cand[:, j]].float()              # [A, K, R]
+            scores = unary[:, j] + torch.einsum("ar,akr->ak", pred * hid[:, j], succ)
+            pick = cand[:, j].gather(-1, scores.argmax(-1, keepdim=True)).squeeze(-1)
+            picks.append(pick)
+            prev = pick
+        return unary_draft, torch.stack(picks, dim=1)
+
     # ---- losses ---------------------------------------------------------------------------------------
-    def loss(self, feats, tokens, anchors, B, gamma: float, final: torch.Tensor | None = None,
-             objective: str = "ce", selector_weight: float = 0.1):
-        """Block-diffusion loss on positions 1..B-1 with weight exp(-(j-1)/gamma) (gamma<=0: uniform).
-        objective 'ce' = hard labels (arm H); 'kl' = forward KL to the target's own next-token distribution,
-        teacher logits = lm_head(final[p+j-1]) from the dump's final.bf16 (arm K)."""
+    @staticmethod
+    def _dpace_weights(q_proxy: torch.Tensor, valid: torch.Tensor, alpha: float, mode: str) -> torch.Tensor:
+        """Detached D-PACE weights matching Lucas-TY/D-PACE @ f36bad6 (specforge/core/dflash.py:234-264).
+        q_proxy: [A, B-1] in (0, 1]; valid: [A, B-1] bool. Two-stage masking:
+        (1) invalid slots -> 1.0 before cumprod; (2) invalid slots -> 0.0 before reverse cumsum."""
+        if not 0.0 <= alpha <= 1.0:
+            raise ValueError(f"dpace_alpha must be in [0, 1], got {alpha}")
+        v_f = valid.float()
+        smooth = (1.0 - alpha) * q_proxy + alpha
+        smooth = torch.where(valid, smooth, torch.ones_like(smooth))
+        prefix = torch.cumprod(smooth, dim=-1)
+        if mode == "dpace_cum":
+            return prefix * v_f
+        suffix = torch.flip(torch.cumsum(torch.flip(prefix * v_f, dims=[-1]), dim=-1), dims=[-1])
+        if mode == "dpace":
+            return suffix * v_f
+        if mode == "dpace_cont":
+            return (suffix / prefix.clamp_min(torch.finfo(prefix.dtype).tiny)) * v_f
+        raise ValueError(f"unknown loss_weighting mode {mode!r}")
+
+    def loss(
+        self,
+        feats: torch.Tensor | None,
+        tokens: torch.Tensor,
+        anchors: torch.Tensor,
+        B: int,
+        gamma: float,
+        final: torch.Tensor | None = None,
+        objective: str = "ce",
+        selector_weight: float = 0.1,
+        loss_weighting: str = "fixed",
+        dpace_alpha: float = 0.5,
+        dpace_norm: str = "valid_tokens",
+        selector_weighting: str = "fixed",
+        loss_mask: torch.Tensor | None = None,
+        ctx_valid: torch.Tensor | None = None,
+        pad_token_id: int | None = None,
+        speczip_inputs: dict | None = None,
+    ):
+        """Block-diffusion loss on positions 1..B-1.
+        loss_weighting: 'fixed' (exp(-(j-1)/gamma)), 'dpace' (full D-PACE / App. E D-PAKL on kl),
+        'dpace_cum' (prefix-only ablation), 'dpace_cont' (continuation-only ablation).
+        dpace_norm: 'valid_tokens' (default: exact D-PACE grad proportionality at O(1) scale matched to sel_loss,
+        invariant across batch/anchor sizes), 'anchors' (per-anchor sum; SpecForge /bsz equivalent up to constant A),
+        'sum_w' (ablation only)."""
         c = self.config
         N = tokens.shape[0]
-        h = self.forward(feats, tokens, anchors, B)                       # [A, B, H]
+        cv = self._resolve_ctx_valid(tokens, ctx_valid, pad_token_id)
+        if speczip_inputs is not None:
+            h = self.forward_from_speczip(
+                speczip_inputs["codec"],
+                speczip_inputs["y_hat"],
+                tokens,
+                anchors,
+                B,
+                esc_indices=speczip_inputs.get("esc_indices"),
+                esc_feats=speczip_inputs.get("esc_feats"),
+                ctx_valid=cv,
+            )
+        else:
+            assert feats is not None, "feats required when speczip_inputs is None"
+            h = self.forward(feats, tokens, anchors, B, ctx_valid=cv)     # [A, B, H]
+
         j = torch.arange(1, B, device=tokens.device)
         lab_idx = anchors[:, None] + j[None]                              # [A, B-1]
+        safe_lab_idx = lab_idx.clamp(max=N - 1)
         valid = lab_idx < N
-        lab = tokens[lab_idx.clamp(max=N - 1)]
+        if cv is not None:
+            valid = valid & cv[anchors][:, None] & cv[safe_lab_idx]
+        if loss_mask is not None:
+            valid = valid & (loss_mask.to(device=tokens.device)[safe_lab_idx] > 0)
+        lab = tokens[safe_lab_idx].clamp(0, c.vocab_size - 1)
+
         w = torch.exp(-(j - 1).float() / gamma) if gamma > 0 else torch.ones_like(j, dtype=torch.float32)
-        W = (w[None] * valid).float()
+        W_fixed = (w[None] * valid).float()
         lg = self.logits(h[:, 1:]).float()                                # [A, B-1, V]
         if objective == "ce":
-            tok_loss = F.cross_entropy(lg.reshape(-1, lg.shape[-1]), lab.reshape(-1), reduction="none").view_as(W)
+            tok_loss = F.cross_entropy(lg.reshape(-1, lg.shape[-1]), lab.reshape(-1), reduction="none").view_as(W_fixed)
+            t_lg = None
         elif objective == "kl":
             assert final is not None, "KL arm needs the dump's final hidden (--final)"
-            t_lg = (final[(lab_idx - 1).clamp(max=N - 1)].to(self.lm_head.dtype) @ self.lm_head.T).float()
+            t_lg = (final[(lab_idx - 1).clamp(min=0, max=N - 1)].to(self.lm_head.dtype) @ self.lm_head.T).float()
             tok_loss = F.kl_div(F.log_softmax(lg, -1), F.log_softmax(t_lg, -1), log_target=True, reduction="none").sum(-1)
         else:
             raise ValueError(objective)
-        main = (tok_loss * W).sum() / W.sum().clamp(min=1e-6)
+
+        if loss_weighting == "fixed":
+            W = W_fixed
+            main = (tok_loss * W).sum() / W.sum().clamp(min=1e-6)
+        elif loss_weighting in ("dpace", "dpace_cum", "dpace_cont"):
+            with torch.no_grad():
+                if objective == "ce":
+                    q_proxy = torch.exp(-tok_loss)                        # exact q_psi(z_j*)
+                else:                                                     # App. E D-PAKL (opt-in experimental)
+                    soft_ce = -(F.softmax(t_lg, -1) * F.log_softmax(lg, -1)).sum(-1)
+                    q_proxy = torch.exp(-soft_ce)                         # Jensen lower bound exp(-C_i)
+                W = self._dpace_weights(q_proxy, valid, dpace_alpha, loss_weighting)
+            if dpace_norm == "valid_tokens":
+                denom = valid.float().sum().clamp(min=1.0)
+            elif dpace_norm == "anchors":
+                denom = valid.any(dim=1).float().sum().clamp(min=1.0)
+            elif dpace_norm == "sum_w":
+                denom = W.sum().clamp(min=1e-6)
+            else:
+                raise ValueError(f"unknown dpace_norm {dpace_norm!r}")
+            main = (tok_loss * W).sum() / denom
+        else:
+            raise ValueError(f"unknown loss_weighting {loss_weighting!r}")
+
+        if selector_weighting not in ("fixed", "match"):
+            raise ValueError(f"unknown selector_weighting {selector_weighting!r}")
 
         # selector: teacher-forced predecessor (anchor at j=1, true token after), top-k candidates of slot j
         cs = self.model.candidate_selector
         hid = cs.hidden_projection(h[:, 1:]).float()                      # [A, B-1, R]
-        prev_tok = torch.cat([tokens[anchors][:, None], lab[:, :-1]], 1)
+        prev_tok = torch.cat([tokens[anchors].clamp(0, c.vocab_size - 1)[:, None], lab[:, :-1]], 1)
         pred = cs.predecessor_codebook[prev_tok].float()                  # [A, B-1, R]
         unary, cand = lg.topk(c.selector_top_k, -1)                       # [A, B-1, K]
         succ = cs.successor_codebook[cand].float()                        # [A, B-1, K, R]
@@ -257,14 +467,19 @@ class DF2Drafter(nn.Module):
         hit = cand == lab[..., None]
         sel_ok = hit.any(-1) & valid
         sel_lab = hit.float().argmax(-1)
-        sel = F.cross_entropy(scores.reshape(-1, scores.shape[-1]), sel_lab.reshape(-1), reduction="none").view_as(W)
-        Ws = W * sel_ok
+        sel = F.cross_entropy(scores.reshape(-1, scores.shape[-1]), sel_lab.reshape(-1), reduction="none").view_as(W_fixed)
+        W_sel_base = W if selector_weighting == "match" else W_fixed
+        Ws = W_sel_base * sel_ok
         sel_loss = (sel * Ws).sum() / Ws.sum().clamp(min=1e-6)
 
         with torch.no_grad():
             top1 = (lg.argmax(-1) == lab) & valid
             # teacher-forced expected accept length proxy: sum_k prod_{j<=k} 1[top1_j]
             acc_len = torch.cumprod(top1.float(), 1).sum(1).mean()
-        return main + selector_weight * sel_loss, {"main": main.item(), "selector": sel_loss.item(),
-                                                    "top1": (top1.sum() / valid.sum().clamp(min=1)).item(),
-                                                    "accept_len_proxy": acc_len.item()}
+        return main + selector_weight * sel_loss, {
+            "main": main.item(),
+            "selector": sel_loss.item(),
+            "w_mean": (W.sum() / valid.float().sum().clamp(min=1.0)).item(),
+            "top1": (top1.sum() / valid.sum().clamp(min=1)).item(),
+            "accept_len_proxy": acc_len.item(),
+        }

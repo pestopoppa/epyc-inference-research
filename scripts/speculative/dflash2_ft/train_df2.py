@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Offline-feature DFlash2 trainer (reference implementation and fallback for NeMo Automodel train_dflash2).
 
-Reads df2-feat-v1 shards (df2_dump_format.py), warm-starts the drafter from an HF dir (gguf_to_hf.py output or
-the z-lab bf16 repo), trains with the block-size curriculum and position-decayed loss from the YAML config, and
+Reads df2-feat-v1 or SpecZip 16x df2-speczip-v1 shards (df2_dump_format.py), warm-starts the drafter from an HF dir
+(gguf_to_hf.py output or the z-lab bf16 repo), trains with the block-size curriculum and fixed or D-PACE/D-PAKL loss
+from the YAML config (optionally parameterized by model_profile.yaml for zero-rewrite Qwen4-27B portability), and
 writes an HF dir (model.safetensors + config.json with dflash_config.block_size = train.block_size) that
 export_gguf.sh converts with convert_hf_to_gguf.py.
 
-The primary trainer named by DF2-FT-1 is NeMo Automodel train_dflash2 @1667095; its offline-feature dataset
-adapter is what this script's `iter_batches` defines. This script is the CPU smoke path and the GPU fallback if
-the Automodel recipe cannot read precomputed features on ROCm.
-
-  train_df2.py --config train_block16.yaml [--override key=value ...] [--max-steps N] [--device cpu]
+  train_df2.py --config train_block16.yaml [--profile model_profile.yaml --profile-name qwen38_27b]
+               [--loss-weighting fixed|dpace|dpace_cum|dpace_cont] [--dpace-alpha 0.5]
+               [--dpace-norm valid_tokens|anchors|sum_w] [--selector-weighting fixed|match]
+               [--speczip-direct] [--fold-speczip-on-save]
+               [--override key=value ...] [--max-steps N] [--device cpu]
 """
 from __future__ import annotations
 
@@ -29,11 +30,28 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from df2_dump_format import Shard  # noqa: E402
 from df2_model import DF2Config, DF2Drafter  # noqa: E402
+from model_profile import load_model_profile  # noqa: E402
 
 
-def load_cfg(path: str, overrides: list[str]) -> dict:
+def load_cfg(
+    path: str,
+    overrides: list[str],
+    profile_path: str | None = None,
+    profile_name: str | None = None,
+) -> dict:
     import yaml
-    cfg = yaml.safe_load(open(path))
+
+    with open(path) as f:
+        cfg = yaml.safe_load(f)
+    prof_file = profile_path or cfg.get("profile")
+    prof_sel = profile_name or cfg.get("profile_name")
+    if prof_file:
+        if not os.path.isabs(prof_file) and not os.path.exists(prof_file):
+            cand = os.path.join(os.path.dirname(os.path.abspath(path)), prof_file)
+            if os.path.exists(cand):
+                prof_file = cand
+        prof = load_model_profile(prof_file, profile_name=prof_sel)
+        cfg = prof.apply_to_train_cfg(cfg)
     for o in overrides:
         k, v = o.split("=", 1)
         d = cfg
@@ -67,6 +85,8 @@ def build_model(cfg: dict, device, dtype) -> DF2Drafter:
         c = DF2Config(**m["synthetic_config"])
     else:
         c = DF2Config.from_hf(json.load(open(os.path.join(m["init_dir"], "config.json"))))
+    if m.get("pad_token_id") is not None and c.pad_token_id is None:
+        c.pad_token_id = int(m["pad_token_id"])
     c.block_size = int(cfg["train"]["block_size"])
     emb, out = load_frozen(cfg, c, dtype)
     model = DF2Drafter(c, emb, out)
@@ -100,7 +120,7 @@ def block_size_for_step(cfg: dict, step: int, total: int) -> int:
 
 def iter_batches(shard_dirs: list[str], anchors_per_record: int, max_rows: int, seed: int):
     """Yield (feats, tokens, final|None, anchor_rows) per record; anchors sampled from the completion region.
-    max_rows crops long records to the last max_rows rows (keeps loss_start semantics)."""
+    Supports both df2-feat-v1 and df2-speczip-v1 shards transparently (decodes per record when compressed)."""
     rng = random.Random(seed)
     shards = [Shard(d) for d in shard_dirs]
     order = [(si, ri) for si, s in enumerate(shards) for ri in range(len(s.records))]
@@ -119,15 +139,85 @@ def iter_batches(shard_dirs: list[str], anchors_per_record: int, max_rows: int, 
                    torch.from_numpy(r["final"][s0:]) if "final" in r else None, torch.tensor(anchors))
 
 
+def iter_batches_speczip(shard_dirs: list[str], anchors_per_record: int, max_rows: int, seed: int):
+    """Yield (feats|None, tokens, final|None, anchor_rows, speczip_pkg|None) per record.
+    For df2-speczip-v1 shards, yields packed SpecZipEncoded + codec so DF2Drafter runs direct-on-code."""
+    rng = random.Random(seed)
+    shards = [Shard(d) for d in shard_dirs]
+    order = [(si, ri) for si, s in enumerate(shards) for ri in range(len(s.records))]
+    while True:
+        rng.shuffle(order)
+        for si, ri in order:
+            sh = shards[si]
+            if sh.is_speczip:
+                r = sh.record_speczip(ri)
+                n = len(r["tokens"])
+                s0 = max(0, n - max_rows)
+                ls = max(r["loss_start"] - s0, 0)
+                cand = list(range(max(ls, 1), n - s0 - 1))
+                if not cand:
+                    continue
+                anchors = sorted(rng.sample(cand, min(anchors_per_record, len(cand))))
+                enc = r["encoded"].slice_rows(s0, n)
+                yield (
+                    None,
+                    torch.from_numpy(r["tokens"][s0:].astype(np.int64)),
+                    torch.from_numpy(r["final"][s0:]) if "final" in r else None,
+                    torch.tensor(anchors),
+                    {"codec": sh.codec, "encoded": enc},
+                )
+            else:
+                r = sh.record(ri)
+                n = len(r["tokens"])
+                s0 = max(0, n - max_rows)
+                ls = max(r["loss_start"] - s0, 0)
+                cand = list(range(max(ls, 1), n - s0 - 1))
+                if not cand:
+                    continue
+                anchors = sorted(rng.sample(cand, min(anchors_per_record, len(cand))))
+                yield (
+                    torch.from_numpy(r["feats"][s0:]),
+                    torch.from_numpy(r["tokens"][s0:].astype(np.int64)),
+                    torch.from_numpy(r["final"][s0:]) if "final" in r else None,
+                    torch.tensor(anchors),
+                    None,
+                )
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True)
+    ap.add_argument("--profile", default=None, help="Optional model_profile.yaml path for Qwen3.8/Qwen4 portability")
+    ap.add_argument("--profile-name", default=None, help="Profile key inside model_profile.yaml (e.g. qwen4_27b)")
     ap.add_argument("--override", action="append", default=[])
     ap.add_argument("--max-steps", type=int, default=None)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--loss-weighting", choices=("fixed", "dpace", "dpace_cum", "dpace_cont"), default=None)
+    ap.add_argument("--dpace-alpha", type=float, default=None)
+    ap.add_argument("--dpace-norm", choices=("valid_tokens", "anchors", "sum_w"), default=None)
+    ap.add_argument("--selector-weighting", choices=("fixed", "match"), default=None)
+    ap.add_argument("--speczip-direct", action="store_true", help="Train directly on unpacked SpecZip PCA codes")
+    ap.add_argument("--fold-speczip-on-save", action="store_true", help="Fold W <- (W B) B^T into fc.weight on export")
     a = ap.parse_args(argv)
-    cfg = load_cfg(a.config, a.override)
+    cfg = load_cfg(a.config, a.override, profile_path=a.profile, profile_name=a.profile_name)
     tr = cfg["train"]
+    if a.loss_weighting is not None:
+        tr["loss_weighting"] = a.loss_weighting
+    if a.dpace_alpha is not None:
+        tr["dpace_alpha"] = a.dpace_alpha
+    if a.dpace_norm is not None:
+        tr["dpace_norm"] = a.dpace_norm
+    if a.selector_weighting is not None:
+        tr["selector_weighting"] = a.selector_weighting
+
+    loss_weighting = str(tr.get("loss_weighting", "fixed"))
+    dpace_alpha = float(tr.get("dpace_alpha", 0.5))
+    dpace_norm = str(tr.get("dpace_norm", "valid_tokens"))
+    selector_weighting = str(tr.get("selector_weighting", "fixed"))
+    sz_cfg = cfg.get("speczip") or {}
+    speczip_direct = bool(a.speczip_direct or sz_cfg.get("direct_on_code", False))
+    fold_on_save = bool(a.fold_speczip_on_save or sz_cfg.get("fold_fc_on_export", False))
+
     device = torch.device(a.device or tr.get("device", "cuda"))
     dtype = {"bf16": torch.bfloat16, "f32": torch.float32}[tr.get("dtype", "bf16")]
     random.seed(tr["seed"]); torch.manual_seed(tr["seed"])
@@ -151,7 +241,17 @@ def main(argv=None) -> int:
     shard_dirs = sorted(glob.glob(os.path.join(cfg["data"]["root"], cfg["data"].get("glob", "shard-*"))))
     if not shard_dirs:
         raise SystemExit(f"no shards under {cfg['data']['root']}")
-    it = iter_batches(shard_dirs, int(tr["anchors_per_record"]), int(tr["max_rows"]), int(tr["seed"]))
+    if speczip_direct:
+        it = iter_batches_speczip(shard_dirs, int(tr["anchors_per_record"]), int(tr["max_rows"]), int(tr["seed"]))
+    else:
+        it = iter_batches(shard_dirs, int(tr["anchors_per_record"]), int(tr["max_rows"]), int(tr["seed"]))
+    active_codec = None
+    for sd in shard_dirs:
+        sh = Shard(sd)
+        if sh.is_speczip:
+            active_codec = sh.codec
+            break
+
     out_dir = cfg["output"]["dir"]
     os.makedirs(out_dir, exist_ok=True)
     log = open(os.path.join(out_dir, "train_log.jsonl"), "a")
@@ -163,26 +263,62 @@ def main(argv=None) -> int:
         opt.zero_grad(set_to_none=True)
         stats_acc = {}
         for _ in range(accum):
-            feats, toks, final, anchors = next(it)
+            if speczip_direct:
+                feats, toks, final, anchors, sz_pkg = next(it)
+            else:
+                feats, toks, final, anchors = next(it)
+                sz_pkg = None
             gamma = float(tr["loss_gamma"]) * (B / int(tr["block_size"]) if tr.get("gamma_scales_with_block") else 1.0)
-            loss, st = model.loss(feats.to(device, dtype), toks.to(device), anchors.to(device), B, gamma=gamma,
-                                  final=None if final is None else final.to(device, dtype),
-                                  objective=tr["objective"], selector_weight=float(tr["selector_weight"]))
+            sz_inputs = None
+            if sz_pkg is not None:
+                codec = sz_pkg["codec"]
+                y_hat, esc_idx, esc_f32 = codec.unpack_coeffs_torch(sz_pkg["encoded"], device=device, dtype=dtype)
+                sz_inputs = {"codec": codec, "y_hat": y_hat, "esc_indices": esc_idx, "esc_feats": esc_f32}
+            loss, st = model.loss(
+                None if feats is None else feats.to(device, dtype),
+                toks.to(device),
+                anchors.to(device),
+                B,
+                gamma=gamma,
+                final=None if final is None else final.to(device, dtype),
+                objective=tr["objective"],
+                selector_weight=float(tr["selector_weight"]),
+                loss_weighting=loss_weighting,
+                dpace_alpha=dpace_alpha,
+                dpace_norm=dpace_norm,
+                selector_weighting=selector_weighting,
+                speczip_inputs=sz_inputs,
+            )
             (loss / accum).backward()
             for k, v in st.items():
                 stats_acc[k] = stats_acc.get(k, 0.0) + v / accum
         gn = torch.nn.utils.clip_grad_norm_(params, float(tr.get("grad_clip", 1.0)))
         opt.step(); sched.step()
         rec = {"step": start + step, "B": B, "loss": float(loss), "grad_norm": float(gn), "lr": sched.get_last_lr()[0],
+               "loss_weighting": loss_weighting, "dpace_norm": dpace_norm,
                "elapsed_s": round(time.time() - t0, 2), **stats_acc}
         log.write(json.dumps(rec) + "\n"); log.flush()
         if not math.isfinite(rec["loss"]) or not math.isfinite(rec["grad_norm"]):
             raise SystemExit(f"non-finite at step {step}: {rec}")
         if step % int(tr.get("log_every", 50)) == 0 or step == steps - 1:
             print(json.dumps(rec), flush=True)
+    log.close()
+
+    folded_info = {}
+    if fold_on_save and active_codec is not None:
+        res_bias = model.fold_speczip_fc(active_codec)
+        folded_info = {
+            "speczip_folded": True,
+            "speczip_basis_mode": active_codec.cfg.basis_mode,
+            "speczip_residual_bias_max_abs": float(res_bias.abs().max()),
+        }
+
     save_hf(model, cfg, out_dir)
     torch.save(opt.state_dict(), os.path.join(out_dir, "optimizer.pt"))
-    json.dump({"global_step": start + steps, "shards": shard_dirs}, open(os.path.join(out_dir, "state.json"), "w"))
+    state = {"global_step": start + steps, "shards": shard_dirs, "loss_weighting": loss_weighting,
+             "dpace_norm": dpace_norm, **folded_info}
+    with open(os.path.join(out_dir, "state.json"), "w") as fs:
+        json.dump(state, fs)
     return 0
 
 
@@ -204,7 +340,8 @@ def save_hf(model: DF2Drafter, cfg: dict, out_dir: str) -> None:
                                target_layer_ids=c.target_layer_ids, conv_kernel_size=c.conv_kernel_size,
                                conv_group_size=c.conv_group_size, selector_rank=c.selector_rank,
                                selector_top_k=c.selector_top_k)
-    json.dump(hf, open(os.path.join(out_dir, "config.json"), "w"), indent=1)
+    with open(os.path.join(out_dir, "config.json"), "w") as fc:
+        json.dump(hf, fc, indent=1)
 
 
 if __name__ == "__main__":
