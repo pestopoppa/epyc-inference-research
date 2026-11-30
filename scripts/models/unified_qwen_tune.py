@@ -44,9 +44,11 @@ import argparse
 import copy
 import dataclasses
 import hashlib
+import importlib.util
 import json
 import math
 import mmap
+import os
 import re
 import shutil
 import struct
@@ -54,7 +56,7 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Iterable, Sequence
 
 import numpy as np
 import yaml
@@ -91,10 +93,14 @@ from speczip_codec import SpecZipCodec, SpecZipConfig  # noqa: E402
 # ---------------------------------------------------------------------------
 
 SCHEMA_VERSION = "epyc.unified_qwen_tune.v1"
+SUPPLY_CHAIN_PREFLIGHT_SCHEMA = "epyc.supply_chain_preflight.v1"
 WSP_MANIFEST_SCHEMA = "epyc.wsp_edit_manifest.v1"
 ARDITI_BANK_SCHEMA = "epyc.maya_ik2_arditi_bank.v1"
 LOOPED_HOOK_SCHEMA = "epyc.looped_qwen_hook.v1"
+K0_SMOKE_SCHEMA = "epyc.looped_qwen38_k0_smoke.v1"
 DRAFTER_HANDOFF_SCHEMA = "epyc.speczip_dpace_handoff.v1"
+
+PINNED_LOOPED_QWEN38_REVISION = "121768407da1c98dc883dc5b2390cfaa06d234a3"
 
 DARE_DELTA_P90_MAX = 0.002
 DARE_MAX_LARGE_FRAC = 0.10
@@ -137,6 +143,111 @@ UNCONDITIONAL_REJECT_PATTERNS: tuple[str, ...] = (
     "ridge_svd",
 )
 
+# Post-2026-11-28 Heretic archival lock (p-e-w/heretic#601 read-only archival;
+# unfixed looped-model Issue #589 & MoE #598; AGPL-3.0; Stage 4 locked to self-owned maya-ik2).
+HERETIC_REJECT_PATTERNS: tuple[str, ...] = (
+    "heretic",
+    "p-e-w/heretic",
+    "jstockdale/heretic",
+    "heretic_abliteration",
+    "offline_heretic",
+)
+
+ALLOWED_MAYA_IK2_ENGINES: frozenset[str] = frozenset(
+    {
+        "maya_ik2_dual_orthonormal",
+        "maya-ik2",
+        "maya_ik2",
+        "arditi_runtime_bank",
+    }
+)
+
+FORBIDDEN_QUANT_IDS: frozenset[str] = frozenset(
+    {
+        "",
+        "any",
+        "all",
+        "shared",
+        "generic",
+        "cross_quant",
+        "cross-quant",
+        "unknown",
+    }
+)
+
+ALLOWED_LOOPCD_MODES: frozenset[str] = frozenset(
+    {"hidden", "loopcd-hidden", "loopcd_hidden"}
+)
+FORBIDDEN_LOOPCD_MODES: frozenset[str] = frozenset(
+    {
+        "logits",
+        "loopcd-logits",
+        "loopcd_logits",
+        "adaptive",
+        "loopcd-adaptive",
+        "loopcd_adaptive",
+    }
+)
+
+RESIDUAL_STREAM_ROTATION_BASES: frozenset[str] = frozenset(
+    {
+        "hadamard_residual",
+        "spinquant_r1",
+        "quarot_r1",
+        "had_1024",
+        "hadamard",
+        "walsh_hadamard",
+        "quant_rot_1",
+    }
+)
+PER_LINEAR_ROTATION_BASES: frozenset[str] = frozenset(
+    {"per_linear_internal", "exl3", "tfq5"}
+)
+
+# Clean-room modality-safe decoder/deltanet discovery constants (zero AGPL copy).
+NON_DECODER_PATH_SEGMENTS: frozenset[str] = frozenset(
+    {
+        "vision",
+        "visual",
+        "audio",
+        "speech",
+        "tower",
+        "encoder",
+        "projector",
+        "talker",
+        "codec",
+        "mtp",
+    }
+)
+DECODER_PREFERRED_SEGMENTS: tuple[str, ...] = (
+    "language_model",
+    "text_model",
+    "decoder",
+    "thinker",
+)
+LAYER_CONTAINER_NAMES: tuple[str, ...] = ("layers", "h", "blocks", "block")
+DELTANET_TENSOR_HINTS: tuple[str, ...] = (
+    "linear_attn",
+    "deltanet",
+    "gated_delta",
+    "gdn",
+    "conv1d",
+    "in_proj_qkvz",
+    "in_proj_ba",
+    "a_log",
+    "dt_bias",
+)
+FULL_ATTN_TENSOR_HINTS: tuple[str, ...] = (
+    "self_attn",
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "mla",
+    "kv_a_proj",
+    "q_lora",
+)
+
 # OP-D1 2026-10-27 operator exclusion patterns (hard-gated OFF by default).
 QWOPUS_PATTERNS: tuple[str, ...] = (
     "qwopus",
@@ -164,7 +275,11 @@ _ST_DTYPE_INFO: dict[str, tuple[int, np.dtype | None]] = {
 
 
 class PolicyViolationError(RuntimeError):
-    """Raised on OP-D1 Qwopus exclusion or Gabliteration/OBLITERATUS violation."""
+    """Raised on OP-D1 Qwopus exclusion, Heretic/Gabliteration/OBLITERATUS, or LoopCD policy violation."""
+
+
+class SupplyChainPreflightError(PolicyViolationError):
+    """Raised fail-closed by Stage 0.0 supply-chain preflight on bad config/template/installer/receipt."""
 
 
 class DareGateError(RuntimeError):
@@ -217,7 +332,7 @@ def assert_not_forbidden_source(
     path: Path | str | None = None,
     method: str = "",
 ) -> None:
-    """Unconditionally reject Gabliteration / OBLITERATUS sources & checkpoints."""
+    """Unconditionally reject Gabliteration / OBLITERATUS / archived Heretic sources & checkpoints."""
     for label, value in (
         ("name", name),
         ("repo", repo),
@@ -226,6 +341,14 @@ def assert_not_forbidden_source(
     ):
         if not value:
             continue
+        heretic_hit = _matches_any(value, HERETIC_REJECT_PATTERNS)
+        if heretic_hit is not None:
+            raise PolicyViolationError(
+                f"Rejected archived Heretic invocation ({heretic_hit!r}) in {label}={value!r}. "
+                "p-e-w/heretic was permanently archived read-only on 2026-11-28 (Issue #601, AGPL-3.0, "
+                "unfixed looped-model Issue #589 & MoE #598). Stage 4 is locked strictly to self-owned "
+                "maya-ik2 per-quant, per-visit runtime Arditi banks."
+            )
         hit = _matches_any(value, UNCONDITIONAL_REJECT_PATTERNS)
         if hit is not None:
             raise PolicyViolationError(
@@ -237,6 +360,12 @@ def assert_not_forbidden_source(
     if path is not None:
         p = Path(path)
         if p.is_dir():
+            for heretic_marker in ("heretic_config.json", "heretic_metadata.json", "heretic.toml"):
+                if (p / heretic_marker).is_file():
+                    raise PolicyViolationError(
+                        f"Rejected checkpoint {p} carrying archived Heretic marker {heretic_marker!r} "
+                        "(p-e-w/heretic#601 archival). Use self-owned maya-ik2 runtime Arditi banks."
+                    )
             meta_file = p / "abliteration_metadata.json"
             if meta_file.is_file():
                 try:
@@ -252,6 +381,97 @@ def assert_not_forbidden_source(
                     f"abliteration_metadata.json present (spectral_certification={cert!r}, "
                     f"kl_divergence={kld!r}). Use Stage 3 post-merge runtime Arditi bank instead."
                 )
+
+
+def validate_stage4_ablation_lock(
+    *,
+    ablation_engine: str = "maya_ik2_dual_orthonormal",
+    quant_id: str | None = None,
+    per_visit: bool = True,
+    bank_manifest: Path | str | dict[str, Any] | None = None,
+    source_name: str = "",
+) -> dict[str, Any]:
+    """Enforce post-Heretic archival Stage 4 lock to self-owned `maya-ik2` per-quant/per-visit banks."""
+    assert_not_forbidden_source(name=source_name, method=ablation_engine)
+    norm_engine = str(ablation_engine).strip().lower()
+    if norm_engine not in ALLOWED_MAYA_IK2_ENGINES:
+        raise PolicyViolationError(
+            f"Stage 4 ablation lock violation: engine/method {ablation_engine!r} is rejected. "
+            f"Only self-owned maya-ik2 runtime banks ({sorted(ALLOWED_MAYA_IK2_ENGINES)}) are permitted."
+        )
+    if not per_visit:
+        raise PolicyViolationError(
+            "Stage 4 ablation lock violation: per_visit=False is forbidden; "
+            "maya-ik2 Arditi banks must be keyed per-visit (required for looped models)."
+        )
+
+    manifest_obj: dict[str, Any] | None = None
+    if bank_manifest is not None:
+        if isinstance(bank_manifest, (str, Path)):
+            mp = Path(bank_manifest)
+            if not mp.is_file():
+                raise PolicyViolationError(
+                    f"Stage 4 ablation lock violation: Arditi bank manifest not found: {mp}"
+                )
+            manifest_obj = json.loads(mp.read_text(encoding="utf-8"))
+        elif isinstance(bank_manifest, dict):
+            manifest_obj = bank_manifest
+        else:
+            raise PolicyViolationError(
+                f"Stage 4 ablation lock violation: invalid bank_manifest type {type(bank_manifest).__name__}"
+            )
+        assert_not_forbidden_source(
+            name=str(manifest_obj.get("source_name", "")),
+            method=str(manifest_obj.get("method", "")),
+        )
+        m_method = str(manifest_obj.get("method", "")).strip().lower()
+        if m_method not in ALLOWED_MAYA_IK2_ENGINES:
+            raise PolicyViolationError(
+                f"Stage 4 ablation lock violation: bank manifest method={manifest_obj.get('method')!r} "
+                "is not a self-owned maya-ik2 runtime bank."
+            )
+        if manifest_obj.get("runtime_external_bank") is not True:
+            raise PolicyViolationError(
+                "Stage 4 ablation lock violation: bank manifest must set runtime_external_bank=True "
+                "(offline permanent weight abliteration is forbidden)."
+            )
+        if int(manifest_obj.get("permanent_weight_edits", -1)) != 0:
+            raise PolicyViolationError(
+                "Stage 4 ablation lock violation: bank manifest permanent_weight_edits must be 0."
+            )
+        m_quant = str(manifest_obj.get("quant_id", "")).strip()
+        if m_quant.lower() in FORBIDDEN_QUANT_IDS:
+            raise PolicyViolationError(
+                f"Stage 4 ablation lock violation: bank manifest requires concrete per-quant quant_id, "
+                f"got {manifest_obj.get('quant_id')!r}."
+            )
+        if quant_id is not None and str(quant_id).strip() and str(quant_id).strip() != m_quant:
+            raise PolicyViolationError(
+                f"Stage 4 ablation lock violation: cross-quant Arditi bank reuse forbidden "
+                f"(candidate quant_id={quant_id!r} != bank quant_id={m_quant!r}; "
+                "maya-ik2 proved cross-quant reuse doubles refusals)."
+            )
+        if "steered_visits" not in manifest_obj or not isinstance(manifest_obj["steered_visits"], list):
+            raise PolicyViolationError(
+                "Stage 4 ablation lock violation: bank manifest must declare per-visit 'steered_visits'."
+            )
+        resolved_quant = m_quant
+    else:
+        resolved_quant = str(quant_id).strip() if quant_id is not None else ""
+        if quant_id is not None and resolved_quant.lower() in FORBIDDEN_QUANT_IDS:
+            raise PolicyViolationError(
+                f"Stage 4 ablation lock violation: invalid per-quant quant_id={quant_id!r}."
+            )
+
+    return {
+        "locked_engine": "self_owned_maya_ik2_per_quant_per_visit",
+        "method": norm_engine,
+        "quant_id": resolved_quant or None,
+        "per_visit": True,
+        "heretic_rejected": True,
+        "heretic_archival_ref": "p-e-w/heretic#601 (2026-11-28)",
+        "bank_manifest_verified": manifest_obj is not None,
+    }
 
 
 def verify_qwopus_override_receipt(
@@ -1080,19 +1300,647 @@ def copy_stock_tagalong_files(
     base_dir: Path,
     out_dir: Path,
     tagalong_files: Sequence[str] = DEFAULT_TAGALONG_FILES,
+    *,
+    validate_config_json: bool = True,
+    allow_auto_map: bool = False,
 ) -> list[str]:
-    """Copy stock base config/tokenizer/preprocessor/chat_template files (fixing mergekit Gotcha 2)."""
+    """Copy stock base config/tokenizer/preprocessor/chat_template files (fixing mergekit Gotcha 2).
+
+    Validates `config.json` through `gguf_security_gate.audit_config_json` (CVE-2026-93348)
+    before propagating it to output checkpoints.
+    """
     copied: list[str] = []
     if not base_dir.is_dir():
         return copied
     for rel in tagalong_files:
         src = base_dir / rel
         if src.is_file():
+            if validate_config_json and Path(rel).name == "config.json":
+                gate = _load_gguf_security_gate()
+                cfg_rep = gate.audit_config_json(src, allow_auto_map=allow_auto_map)
+                if cfg_rep.verdict != "CLEAN":
+                    details = "; ".join(f"{f.category}:{f.description}" for f in cfg_rep.findings)
+                    raise SupplyChainPreflightError(
+                        f"Refusing to propagate unsafe config.json {src} "
+                        f"(verdict={cfg_rep.verdict}): {details or cfg_rep.error}"
+                    )
             dst = out_dir / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             copied.append(rel)
     return copied
+
+
+# ---------------------------------------------------------------------------
+# Stage 0.0: Supply-Chain Preflight Hook (`gguf_security_gate.py` delegation)
+# ---------------------------------------------------------------------------
+
+_GGUF_SECURITY_GATE_MOD: Any | None = None
+
+_INSTALLER_SCRIPT_EXTS: frozenset[str] = frozenset(
+    {".sh", ".bash", ".zsh", ".ps1", ".bat", ".cmd", ".command"}
+)
+
+_INSTALLER_HAZARD_RULES: tuple[tuple[str, str, re.Pattern[str], str], ...] = (
+    (
+        "CRITICAL",
+        "pipe_to_shell",
+        re.compile(
+            r"(?i)(?:\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b|"
+            r"\b(?:ba|z|da|k)?sh\s*<\(\s*(?:curl|wget)\b)"
+        ),
+        "Remote script piped directly to shell (`curl|bash` / `wget|sh` forbidden on EPYC)",
+    ),
+    (
+        "CRITICAL",
+        "powershell_download_exec",
+        re.compile(r"(?i)(?:\b(?:irm|iwr|invoke-restmethod|invoke-webrequest)\b[^\n|]*\|\s*iex\b|\biex\s*\()"),
+        "PowerShell download-and-execute (`irm|iex` / `iex(...)`) forbidden",
+    ),
+    (
+        "CRITICAL",
+        "quarantine_strip",
+        re.compile(r"(?i)\bxattr\s+[^\n]*-d\s+com\.apple\.quarantine\b"),
+        "Strips OS quarantine attribute (`xattr -d com.apple.quarantine`, e.g. loopedqwen install_mac.sh)",
+    ),
+    (
+        "HIGH",
+        "unpinned_branch_download",
+        re.compile(
+            r"(?i)(?:raw\.githubusercontent\.com/[^/\s]+/[^/\s]+/(?:main|master|HEAD)/|"
+            r"github\.com/[^/\s]+/[^/\s]+/releases/latest/download/)"
+        ),
+        "Downloads from floating branch/latest release without a 40-hex commit pin",
+    ),
+    (
+        "HIGH",
+        "floating_package_exec",
+        re.compile(r"(?i)(?:\bnpx\s+-y\b|\bpip3?\s+install\b[^\n]*git\+https?://[^\s@]+(?:\s|$))"),
+        "Unpinned floating remote installer (`npx -y` or unpinned `pip install git+https://`)",
+    ),
+)
+
+_UNVERIFIED_NATIVE_BIN_RE = re.compile(
+    r"(?i)\b(?:curl|wget)\b[^\n]*(?:\.dylib|\.so(?:\.\d+)*|\.dll|\.exe)\b"
+)
+_SHA256_CHECK_RE = re.compile(r"(?i)\b(?:sha256sum|shasum\s+-a\s+256|openssl\s+dgst\s+-sha256|hashlib\.sha256)\b")
+
+
+def _load_gguf_security_gate() -> Any:
+    """Dynamically load `/workspace/scripts/utils/gguf_security_gate.py` without modifying it."""
+    global _GGUF_SECURITY_GATE_MOD
+    if _GGUF_SECURITY_GATE_MOD is not None:
+        return _GGUF_SECURITY_GATE_MOD
+
+    candidates: list[Path] = []
+    env_root = os.environ.get("EPYC_ROOT")
+    if env_root:
+        candidates.append(Path(env_root) / "scripts" / "utils" / "gguf_security_gate.py")
+    candidates.append(Path("/workspace/scripts/utils/gguf_security_gate.py"))
+    for anc in Path(__file__).resolve().parents:
+        candidates.append(anc / "scripts" / "utils" / "gguf_security_gate.py")
+
+    gate_path = next((p for p in candidates if p.is_file()), None)
+    if gate_path is None:
+        raise SupplyChainPreflightError(
+            "Stage 0.0 fail-closed: unable to locate scripts/utils/gguf_security_gate.py"
+        )
+
+    mod_name = "epyc_gguf_security_gate"
+    if mod_name in sys.modules:
+        _GGUF_SECURITY_GATE_MOD = sys.modules[mod_name]
+        return _GGUF_SECURITY_GATE_MOD
+
+    spec = importlib.util.spec_from_file_location(mod_name, gate_path)
+    if spec is None or spec.loader is None:
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: could not build import spec for {gate_path}"
+        )
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    _GGUF_SECURITY_GATE_MOD = mod
+    return mod
+
+
+def audit_installer_script(
+    source: Path | str,
+    *,
+    source_name: str | None = None,
+    raw_text: str | None = None,
+) -> dict[str, Any]:
+    """Audit a shell/installer script for malicious or unpinned remote-execution patterns."""
+    if raw_text is not None:
+        text = raw_text
+        label = source_name or str(source)
+        digest = sha256_bytes(text.encode("utf-8"))
+    else:
+        p = Path(source)
+        label = source_name or str(p)
+        if not p.is_file():
+            return {
+                "source": label,
+                "verdict": "ERROR",
+                "sha256": "",
+                "findings": [
+                    {
+                        "severity": "CRITICAL",
+                        "category": "installer_not_found",
+                        "description": f"Installer script not found: {p}",
+                    }
+                ],
+            }
+        raw = p.read_bytes()
+        digest = sha256_bytes(raw)
+        text = raw.decode("utf-8", errors="replace")
+
+    findings: list[dict[str, str]] = []
+    for severity, category, pattern, description in _INSTALLER_HAZARD_RULES:
+        m = pattern.search(text)
+        if m is not None:
+            findings.append(
+                {
+                    "severity": severity,
+                    "category": category,
+                    "description": description,
+                    "snippet": m.group(0)[:140],
+                }
+            )
+
+    bin_m = _UNVERIFIED_NATIVE_BIN_RE.search(text)
+    if bin_m is not None and _SHA256_CHECK_RE.search(text) is None:
+        findings.append(
+            {
+                "severity": "CRITICAL",
+                "category": "unverified_native_binary_download",
+                "description": (
+                    "Downloads native binary (.dylib/.so/.dll/.exe) without SHA-256 verification"
+                ),
+                "snippet": bin_m.group(0)[:140],
+            }
+        )
+
+    sevs = {f["severity"] for f in findings}
+    if "CRITICAL" in sevs:
+        verdict = "MALICIOUS"
+    elif "HIGH" in sevs or "MEDIUM" in sevs:
+        verdict = "SUSPICIOUS"
+    else:
+        verdict = "CLEAN"
+
+    return {
+        "source": label,
+        "verdict": verdict,
+        "sha256": digest,
+        "findings": findings,
+    }
+
+
+def verify_gguf_scan_receipt(
+    receipt_path: Path | str | None,
+    *,
+    expected_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Fail-closed verifier delegating to `gguf_security_gate.verify_signed_receipt`."""
+    if receipt_path is None:
+        raise SupplyChainPreflightError(
+            "Stage 0.0 fail-closed: --scan-receipt is required but was not provided"
+        )
+    path = Path(receipt_path)
+    if not path.is_file():
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: scan receipt file not found: {path}"
+        )
+
+    actual_file_sha = sha256_file(path)
+    if expected_sha256 is not None:
+        norm_expected = expected_sha256.strip().lower()
+        if len(norm_expected) != 64 or any(c not in "0123456789abcdef" for c in norm_expected):
+            raise SupplyChainPreflightError(
+                f"Stage 0.0 fail-closed: invalid scan receipt SHA-256 format: {expected_sha256!r}"
+            )
+        if actual_file_sha != norm_expected:
+            raise SupplyChainPreflightError(
+                f"Stage 0.0 fail-closed: scan receipt file SHA-256 mismatch "
+                f"(expected {norm_expected}, got {actual_file_sha})"
+            )
+
+    try:
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: scan receipt {path} is not valid JSON: {exc}"
+        ) from exc
+    if not isinstance(receipt, dict):
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: scan receipt {path} must be a JSON object"
+        )
+
+    gate = _load_gguf_security_gate()
+    if receipt.get("schema") != gate.RECEIPT_SCHEMA:
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: unexpected scan receipt schema {receipt.get('schema')!r} "
+            f"(expected {gate.RECEIPT_SCHEMA!r})"
+        )
+    if not gate.verify_signed_receipt(receipt):
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: scan receipt {path} failed SHA-256 / chain integrity verification"
+        )
+    verdict = str(receipt.get("overall_verdict", "ERROR"))
+    if verdict != "CLEAN":
+        raise SupplyChainPreflightError(
+            f"Stage 0.0 fail-closed: scan receipt {path} has non-CLEAN overall_verdict={verdict!r}"
+        )
+
+    return {
+        "verified": True,
+        "receipt_path": str(path),
+        "file_sha256": actual_file_sha,
+        "receipt_sha256": receipt["receipt_sha256"],
+        "chain_head_sha256": receipt["chain_head_sha256"],
+        "overall_verdict": verdict,
+        "entry_count": int(receipt.get("entry_count", 0)),
+    }
+
+
+def _discover_installer_scripts(root_dir: Path) -> list[Path]:
+    if not root_dir.is_dir():
+        return []
+    found: list[Path] = []
+    for p in sorted(root_dir.rglob("*")):
+        if not p.is_file():
+            continue
+        if p.suffix.lower() in _INSTALLER_SCRIPT_EXTS or p.name.lower().startswith("install"):
+            if p.suffix.lower() in _INSTALLER_SCRIPT_EXTS or p.suffix == "":
+                found.append(p)
+    return found
+
+
+def stage_0_0_supply_chain_preflight(
+    *,
+    base_dir: Path | str,
+    parents: Sequence[ParentSpec] = (),
+    allow_auto_map: bool = False,
+    base_template_path: Path | str | None = None,
+    allow_template_drift: bool = False,
+    scan_receipt_path: Path | str | None = None,
+    scan_receipt_sha256: str | None = None,
+    require_scan_receipt: bool = False,
+    installer_scripts: Sequence[Path | str] = (),
+    inspect_dead_blocks: bool = False,
+) -> dict[str, Any]:
+    """Stage 0.0 fail-closed supply-chain preflight delegating to `gguf_security_gate.py`.
+
+    Audits every input checkpoint's `config.json` (CVE-2026-93348), chat templates / GGUF
+    containers (SSTI CVE-2024-34359, Pillar/MalSpark prompt-injection backdoors, EOF/slack),
+    base-template diffs, optional signed scan receipts, and rejects malicious/unpinned
+    installer scripts (`curl|bash`, `xattr -d com.apple.quarantine`, unpinned `main` downloads).
+    """
+    gate = _load_gguf_security_gate()
+    receipt_audit: dict[str, Any] | None = None
+    if require_scan_receipt or scan_receipt_path is not None:
+        receipt_audit = verify_gguf_scan_receipt(
+            scan_receipt_path,
+            expected_sha256=scan_receipt_sha256,
+        )
+
+    base_path = Path(base_dir)
+    base_templates: dict[str, str] | None = None
+    base_label = ""
+    if base_template_path is not None:
+        base_templates, base_label = gate.load_templates_from_source(str(base_template_path))
+    elif base_path.is_dir():
+        for tpl_name in gate.TEMPLATE_FILES:
+            cand = base_path / tpl_name
+            if cand.is_file():
+                extracted = gate.extract_templates_from_config_text(
+                    cand.name, cand.read_text(encoding="utf-8", errors="replace")
+                )
+                if extracted:
+                    base_templates = extracted
+                    base_label = str(cand)
+                    break
+
+    targets: list[tuple[str, Path, bool]] = [("base", base_path, False)]
+    for parent in parents:
+        if parent.enabled and parent.path is not None:
+            targets.append((parent.name, Path(parent.path), True))
+
+    config_audits: list[dict[str, Any]] = []
+    scan_summaries: list[dict[str, Any]] = []
+    installer_audits: list[dict[str, Any]] = []
+    failures: list[str] = []
+
+    seen_scripts: set[Path] = set()
+    for target_name, target_path, is_parent in targets:
+        # 1. Explicit config.json audit via gguf_security_gate.audit_config_json
+        cfg_files: list[Path] = []
+        if target_path.is_file() and target_path.name == "config.json":
+            cfg_files = [target_path]
+        elif target_path.is_dir():
+            cfg_files = sorted(target_path.rglob("config.json"))
+        for cfg_p in cfg_files:
+            rep = gate.audit_config_json(cfg_p, allow_auto_map=allow_auto_map)
+            rec = {
+                "target": target_name,
+                "path": str(cfg_p),
+                "verdict": rep.verdict,
+                "sha256": rep.sha256,
+                "model_types_seen": rep.model_types_seen,
+                "auto_map_paths": rep.auto_map_paths,
+                "findings": [dataclasses.asdict(f) for f in rep.findings],
+                "error": rep.error,
+            }
+            config_audits.append(rec)
+            if rep.verdict != "CLEAN":
+                detail = "; ".join(f"{f.category}: {f.description}" for f in rep.findings) or str(rep.error)
+                failures.append(f"{target_name} config.json ({cfg_p}) verdict={rep.verdict}: {detail}")
+
+        # 2. Malicious / unpinned installer scripts inside checkpoint directory
+        for sp in _discover_installer_scripts(target_path):
+            rp = sp.resolve()
+            if rp in seen_scripts:
+                continue
+            seen_scripts.add(rp)
+            inst_rep = audit_installer_script(sp)
+            inst_rep["target"] = target_name
+            installer_audits.append(inst_rep)
+            if inst_rep["verdict"] != "CLEAN":
+                cats = ", ".join(f["category"] for f in inst_rep["findings"])
+                failures.append(
+                    f"{target_name} installer script ({sp}) verdict={inst_rep['verdict']}: {cats}"
+                )
+
+        # 3. Full local template + GGUF container scan via gguf_security_gate.scan_local_path
+        cmp_base = (base_templates if (is_parent and not allow_template_drift) else None)
+        cmp_label = base_label if cmp_base else ""
+        if target_path.exists():
+            scan_res = gate.scan_local_path(
+                target_path,
+                inspect_dead_blocks=inspect_dead_blocks,
+                base_templates=cmp_base,
+                base_label=cmp_label,
+                allow_auto_map=allow_auto_map,
+                workers=1,
+            )
+            scan_dict = {
+                "target": target_name,
+                "path": str(target_path),
+                "verdict": scan_res.verdict,
+                "files_scanned": len(scan_res.files),
+                "py_files_in_repo": list(scan_res.py_files_in_repo),
+                "file_verdicts": [
+                    {
+                        "target": f.target,
+                        "source_type": f.source_type,
+                        "verdict": f.verdict,
+                        "template_risk_score": f.template_risk_score,
+                        "overlay_bytes": f.overlay_bytes,
+                        "slack_nonzero_bytes": f.slack_nonzero_bytes,
+                        "template_diff_status": (
+                            f.template_diff.get("status") if isinstance(f.template_diff, dict) else None
+                        ),
+                    }
+                    for f in scan_res.files
+                ],
+                "error": scan_res.error,
+            }
+            scan_summaries.append(scan_dict)
+            if scan_res.verdict != "CLEAN":
+                bad_files = [
+                    f"{f.target} ({f.verdict})" for f in scan_res.files if f.verdict != "CLEAN"
+                ]
+                failures.append(
+                    f"{target_name} gguf_security_gate verdict={scan_res.verdict}: "
+                    + (", ".join(bad_files) or str(scan_res.error))
+                )
+
+    # 4. Explicit installer script paths passed by caller
+    for raw_sp in installer_scripts:
+        sp = Path(raw_sp)
+        inst_rep = audit_installer_script(sp)
+        inst_rep["target"] = "explicit_installer"
+        installer_audits.append(inst_rep)
+        if inst_rep["verdict"] != "CLEAN":
+            cats = ", ".join(f["category"] for f in inst_rep["findings"])
+            failures.append(f"installer script ({sp}) verdict={inst_rep['verdict']}: {cats}")
+
+    if failures:
+        raise SupplyChainPreflightError(
+            "Stage 0.0 supply-chain preflight FAILED (fail-closed): " + " | ".join(failures)
+        )
+
+    receipt_items = [
+        {"kind": "config_audit", "verdict": c["verdict"], "path": c["path"], "sha256": c["sha256"]}
+        for c in config_audits
+    ] + [
+        {"kind": "local_scan", "verdict": s["verdict"], "path": s["path"], "files_scanned": s["files_scanned"]}
+        for s in scan_summaries
+    ] + [
+        {"kind": "installer_audit", "verdict": i["verdict"], "source": i["source"], "sha256": i["sha256"]}
+        for i in installer_audits
+    ]
+    generated_receipt = gate.build_signed_receipt(
+        receipt_items,
+        campaign="UNIFIED-TUNE-STAGE0-PREFLIGHT",
+        extra={"allow_auto_map": bool(allow_auto_map), "allow_template_drift": bool(allow_template_drift)},
+    )
+
+    return {
+        "schema_version": SUPPLY_CHAIN_PREFLIGHT_SCHEMA,
+        "stage": "0.0",
+        "name": "supply_chain_preflight",
+        "verdict": "CLEAN",
+        "passed": True,
+        "gate_version": getattr(gate, "GATE_VERSION", "unknown"),
+        "allow_auto_map": bool(allow_auto_map),
+        "allow_template_drift": bool(allow_template_drift),
+        "config_audits": config_audits,
+        "scan_summaries": scan_summaries,
+        "installer_audits": installer_audits,
+        "input_scan_receipt": receipt_audit,
+        "generated_receipt": generated_receipt,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Clean-Room Decoder & Hybrid DeltaNet Resolver Helper (zero AGPL copy)
+# ---------------------------------------------------------------------------
+
+
+def _path_has_non_decoder_segment(prefix: str) -> bool:
+    if not prefix:
+        return False
+    for seg in prefix.lower().split("."):
+        if seg in NON_DECODER_PATH_SEGMENTS:
+            return True
+        if any(bad in seg for bad in ("vision", "visual", "audio", "speech", "talker", "codec")):
+            return True
+    return False
+
+
+def _extract_module_names_fixed_point(model_obj: Any) -> list[str]:
+    """Fixed-point decoder descent (`get_decoder`/`base_model` with cycle guard) -> module path list."""
+    visited: set[int] = set()
+    cur = model_obj
+    for _ in range(16):
+        oid = id(cur)
+        if oid in visited:
+            break
+        visited.add(oid)
+        nxt = None
+        get_dec = getattr(cur, "get_decoder", None)
+        if callable(get_dec):
+            try:
+                cand = get_dec()
+                if cand is not None and id(cand) not in visited:
+                    nxt = cand
+            except Exception:
+                nxt = None
+        if nxt is None:
+            bm = getattr(cur, "base_model", None)
+            if bm is not None and id(bm) not in visited:
+                nxt = bm
+        if nxt is None:
+            break
+        cur = nxt
+
+    named_fn = getattr(cur, "named_modules", None)
+    if callable(named_fn):
+        return [str(name) for name, _ in named_fn() if name]
+    # Fallback to root model's named_modules if descended object didn't expose one.
+    root_named = getattr(model_obj, "named_modules", None)
+    if callable(root_named):
+        return [str(name) for name, _ in root_named() if name]
+    raise TypeError(
+        f"Cannot resolve decoder layers from object of type {type(model_obj).__name__}: "
+        "expected tensor-name sequence, checkpoint path, or model with named_modules()"
+    )
+
+
+def resolve_decoder_and_deltanet_layers(
+    source: Path | str | ShardedSafetensorsCheckpoint | Iterable[str] | Any,
+    *,
+    full_attention_interval: int | None = None,
+) -> dict[str, Any]:
+    """Clean-room modality-safe decoder layer & hybrid DeltaNet/full-attention resolver.
+
+    Separates decoder layer indices cleanly from non-decoder submodules (`visual`, `vision`,
+    `audio`, `speech`, `tower`, `encoder`, `projector`, `talker`, `codec`, `mtp`) and splits
+    hybrid linear-attention (`GatedDeltaNet` / `linear_attn`) blocks from softmax full-attention
+    blocks with exact global <-> local index maps. Zero AGPL code dependency.
+    """
+    if isinstance(source, ShardedSafetensorsCheckpoint):
+        names = source.keys()
+    elif isinstance(source, (str, Path)):
+        with ShardedSafetensorsCheckpoint(source) as ckpt:
+            names = ckpt.keys()
+    elif hasattr(source, "named_modules") or hasattr(source, "get_decoder"):
+        names = _extract_module_names_fixed_point(source)
+    else:
+        names = [str(x) for x in source]
+
+    container_alt = "|".join(LAYER_CONTAINER_NAMES)
+    layer_re = re.compile(rf"^(?:(?P<prefix>.+)\.)?(?P<container>{container_alt})\.(?P<idx>\d+)(?:\.(?P<rest>.+))?$")
+
+    candidates: dict[str, dict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
+    excluded: set[str] = set()
+
+    for raw_name in names:
+        m = layer_re.match(raw_name)
+        if m is None:
+            continue
+        prefix = m.group("prefix") or ""
+        container = m.group("container")
+        full_prefix = f"{prefix}.{container}" if prefix else container
+        lid = int(m.group("idx"))
+        rest = m.group("rest") or ""
+
+        if _path_has_non_decoder_segment(prefix) or _path_has_non_decoder_segment(full_prefix):
+            excluded.add(full_prefix)
+            continue
+        candidates[full_prefix][lid].append(rest)
+
+    if not candidates:
+        raise ValueError(
+            f"No modality-safe decoder layer container found (excluded={sorted(excluded)})"
+        )
+
+    def _rank_prefix(pref: str) -> tuple[int, int, int, str]:
+        low_segs = set(pref.lower().split("."))
+        has_pref_hint = 1 if any(h in low_segs for h in DECODER_PREFERRED_SEGMENTS) else 0
+        n_layers = len(candidates[pref])
+        dot_depth = pref.count(".")
+        # Prefer decoder-hinted prefix, then more layers, then shallower dot-depth.
+        return (-has_pref_hint, -n_layers, dot_depth, pref)
+
+    winning_prefix = sorted(candidates.keys(), key=_rank_prefix)[0]
+    layer_subkeys = candidates[winning_prefix]
+    layer_indices = sorted(layer_subkeys.keys())
+
+    deltanet_layers: list[int] = []
+    full_attention_layers: list[int] = []
+    unknown_layers: list[int] = []
+    layer_kind_by_index: dict[int, str] = {}
+
+    for lid in layer_indices:
+        sub_blob = " ".join(s.lower() for s in layer_subkeys[lid])
+        is_delta = any(h in sub_blob for h in DELTANET_TENSOR_HINTS)
+        is_full = any(h in sub_blob for h in FULL_ATTN_TENSOR_HINTS)
+        if is_delta and not is_full:
+            kind = "deltanet"
+        elif is_full and not is_delta:
+            kind = "full_attention"
+        elif is_delta and is_full:
+            # Explicit linear_attn beats generic projection hints when both strings occur.
+            kind = "deltanet" if ("linear_attn" in sub_blob or "deltanet" in sub_blob or "conv1d" in sub_blob) else "full_attention"
+        elif full_attention_interval is not None and full_attention_interval > 0:
+            kind = "full_attention" if ((lid + 1) % full_attention_interval == 0) else "deltanet"
+        else:
+            kind = "unknown"
+
+        layer_kind_by_index[lid] = kind
+        if kind == "deltanet":
+            deltanet_layers.append(lid)
+        elif kind == "full_attention":
+            full_attention_layers.append(lid)
+        else:
+            unknown_layers.append(lid)
+
+    return {
+        "provenance": "clean_room_pattern_only_zero_agpl",
+        "decoder_prefix": winning_prefix,
+        "layer_indices": layer_indices,
+        "discovered_layer_count": len(layer_indices),
+        "deltanet_layers": deltanet_layers,
+        "full_attention_layers": full_attention_layers,
+        "unknown_layers": unknown_layers,
+        "layer_kind_by_index": layer_kind_by_index,
+        "deltanet_to_global": {ord_i: lid for ord_i, lid in enumerate(deltanet_layers)},
+        "global_to_deltanet": {lid: ord_i for ord_i, lid in enumerate(deltanet_layers)},
+        "full_attn_to_global": {ord_i: lid for ord_i, lid in enumerate(full_attention_layers)},
+        "global_to_full_attn": {lid: ord_i for ord_i, lid in enumerate(full_attention_layers)},
+        "excluded_non_decoder_prefixes": sorted(excluded),
+    }
+
+
+def resolve_eos_token_ids(*configs: dict[str, Any] | None) -> list[int]:
+    """Clean-room multi-source EOS token union across tokenizer/generation/text/root configs."""
+    eos_ids: set[int] = set()
+    for cfg in configs:
+        if not isinstance(cfg, dict):
+            continue
+        raw = cfg.get("eos_token_id")
+        if isinstance(raw, int) and not isinstance(raw, bool):
+            eos_ids.add(raw)
+        elif isinstance(raw, (list, tuple)):
+            for item in raw:
+                if isinstance(item, int) and not isinstance(item, bool):
+                    eos_ids.add(item)
+        nested_tc = cfg.get("text_config")
+        if isinstance(nested_tc, dict):
+            eos_ids.update(resolve_eos_token_ids(nested_tc))
+    return sorted(eos_ids)
 
 
 # ---------------------------------------------------------------------------
@@ -1189,8 +2037,15 @@ def stage_0_delta_geometry(
     qwopus_override_receipt: Path | str | None = None,
     qwopus_receipt_sha256: str | None = None,
     strict_dare_gate: bool = False,
+    run_supply_chain_preflight: bool = True,
+    allow_auto_map: bool = False,
+    allow_template_drift: bool = False,
+    scan_receipt_path: Path | str | None = None,
+    scan_receipt_sha256: str | None = None,
+    require_scan_receipt: bool = False,
+    installer_scripts: Sequence[Path | str] = (),
 ) -> dict[str, Any]:
-    """Stream delta geometry over sharded safetensors and enforce DARE/DELLA <= 0.002 gate."""
+    """Stream delta geometry over sharded safetensors and enforce Stage 0.0 + DARE <= 0.002 gate."""
     base_path = Path(base_dir)
     assert_not_forbidden_source(name="base", path=base_path)
     policy_audit = enforce_parent_policy(
@@ -1199,6 +2054,19 @@ def stage_0_delta_geometry(
         qwopus_override_receipt=qwopus_override_receipt,
         qwopus_receipt_sha256=qwopus_receipt_sha256,
     )
+
+    preflight_report: dict[str, Any] | None = None
+    if run_supply_chain_preflight:
+        preflight_report = stage_0_0_supply_chain_preflight(
+            base_dir=base_path,
+            parents=parents,
+            allow_auto_map=allow_auto_map,
+            allow_template_drift=allow_template_drift,
+            scan_receipt_path=scan_receipt_path,
+            scan_receipt_sha256=scan_receipt_sha256,
+            require_scan_receipt=require_scan_receipt,
+            installer_scripts=installer_scripts,
+        )
 
     active_parents = [p for p in parents if p.enabled]
     expected_wire = str(profile.tune.get("template_wire_format", "xml_function"))
@@ -1458,10 +2326,20 @@ def stage_0_delta_geometry(
         # In non-strict `auto` mode, disable DARE/DELLA and fall back to deterministic TIES.
         resolved_method = "ties"
 
+    try:
+        decoder_layout = resolve_decoder_and_deltanet_layers(
+            sorted(base_keys),
+            full_attention_interval=profile.full_attention_interval,
+        )
+    except ValueError:
+        decoder_layout = None
+
     return {
         "stage": 0,
         "name": "delta_geometry_and_dare_gate",
         "policy": policy_audit,
+        "supply_chain_preflight": preflight_report,
+        "decoder_deltanet_layout": decoder_layout,
         "base_dir": str(base_path),
         "base_template_audit": base_template,
         "thresholds": {
@@ -2396,12 +3274,17 @@ def stage_3_arditi_bank(
 ) -> dict[str, Any]:
     """Build external runtime `maya-ik2` Arditi orthogonal refusal-direction bank.
 
-    Explicitly rejects Gabliteration / OBLITERATUS / permanent-weight abliteration,
-    enforces `harmless_kld < 0.10`, fits dual orthonormal (`think=off` + `think=on`)
-    directions orthogonalized against the harmless mean per-quant and per-visit, and
-    checks Stage 2 WSP orthogonality (`|cos(d_cc, d_refusal)| < 0.20`).
+    Explicitly rejects archived Heretic (`p-e-w/heretic#601`), Gabliteration, OBLITERATUS,
+    and permanent-weight abliteration, enforces `harmless_kld < 0.10`, fits dual orthonormal
+    (`think=off` + `think=on`) directions orthogonalized against the harmless mean per-quant
+    and per-visit, and checks Stage 2 WSP orthogonality (`|cos(d_cc, d_refusal)| < 0.20`).
     """
-    assert_not_forbidden_source(name=source_name, method=method)
+    ablation_lock = validate_stage4_ablation_lock(
+        ablation_engine=method,
+        quant_id=quant_id,
+        per_visit=True,
+        source_name=source_name,
+    )
     if method not in ("maya_ik2_dual_orthonormal", "arditi_runtime_bank"):
         raise PolicyViolationError(
             f"Stage 3 unsupported or disallowed ablation method {method!r}; "
@@ -2585,7 +3468,13 @@ def stage_3_arditi_bank(
         "site": str(profile.arditi.get("site", "stream_both")),
         "runtime_external_bank": True,
         "permanent_weight_edits": 0,
-        "rejected_methods": ["gabliteration", "obliteratus", "permanent_weight_abliteration"],
+        "rejected_methods": [
+            "heretic",
+            "gabliteration",
+            "obliteratus",
+            "permanent_weight_abliteration",
+        ],
+        "heretic_archival_lock": ablation_lock,
         "directions_shape": list(directions.shape),
         "steered_visits": steered_visits,
         "unsteered_zero_launch_visits": unsteered_count,
@@ -2709,8 +3598,14 @@ def stage_4_greedy_soup(
     out_dir: Path | str | None = None,
     allow_warn: bool = False,
     min_xml_tool_parse_rate: float = 0.99,
+    ablation_engine: str = "maya_ik2_dual_orthonormal",
+    arditi_bank_manifest: Path | str | dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """4-metric Greedy-Soup selector (`E-12` Recipe 1 + `quant_loopchk.py` gate).
+
+    Stage 4 ablation lock (post-2026-11-28 `p-e-w/heretic#601` archival):
+      - Unconditionally rejects Heretic / Gabliteration / OBLITERATUS invocations.
+      - Locks ablation to self-owned `maya-ik2` per-quant, per-visit runtime Arditi banks.
 
     Admits candidates monotonically in descending held-out `val_score` order ONLY if:
       1. KV-cache dtype is safe (forbids `-ctv q4_0`/`q4_1`, `E-03`) & no forbidden source,
@@ -2721,6 +3616,13 @@ def stage_4_greedy_soup(
     """
     if not candidates:
         raise ValueError("Stage 4 Greedy-Soup requires at least one candidate")
+
+    stage4_ablation_policy = validate_stage4_ablation_lock(
+        ablation_engine=ablation_engine,
+        per_visit=True,
+        bank_manifest=arditi_bank_manifest,
+        source_name="stage_4_greedy_soup",
+    )
 
     thresholds = ql.GateThresholds(
         kld_max=float(profile.gates.get("max_kld", 0.015)),
@@ -2738,7 +3640,29 @@ def stage_4_greedy_soup(
 
     for idx, cand in enumerate(candidates):
         cid = str(cand.get("candidate_id", f"cand_{idx}"))
-        assert_not_forbidden_source(name=cid, repo=str(cand.get("source", "")))
+        cand_ablation = cand.get("ablation_method", cand.get("ablation_engine"))
+        assert_not_forbidden_source(
+            name=cid,
+            repo=str(cand.get("source", "")),
+            method=str(cand_ablation or ""),
+        )
+        cand_bank = cand.get("arditi_bank_manifest", cand.get("arditi_bank"))
+        if cand_ablation is not None and str(cand_ablation).strip().lower() not in ("", "none"):
+            validate_stage4_ablation_lock(
+                ablation_engine=str(cand_ablation),
+                quant_id=cand.get("quant_id"),
+                per_visit=bool(cand.get("per_visit_bank", True)),
+                bank_manifest=cand_bank,
+                source_name=cid,
+            )
+        elif cand_bank is not None:
+            validate_stage4_ablation_lock(
+                ablation_engine=ablation_engine,
+                quant_id=cand.get("quant_id"),
+                per_visit=bool(cand.get("per_visit_bank", True)),
+                bank_manifest=cand_bank,
+                source_name=cid,
+            )
 
         extra_failures: list[str] = []
         kv_dtype = str(cand.get("kv_cache_dtype", profile.gates.get("kv_cache_dtype", "q8_0"))).lower()
@@ -2834,6 +3758,7 @@ def stage_4_greedy_soup(
         "stage": 4,
         "name": "four_metric_greedy_soup",
         "profile_id": profile.profile_id,
+        "ablation_policy": stage4_ablation_policy,
         "quant_loopchk_schema_version": ql.SCHEMA_VERSION,
         "thresholds": dataclasses.asdict(thresholds),
         "n_candidates": len(candidates),
@@ -2903,11 +3828,317 @@ def conjugate_lora_a(lora_a: np.ndarray, gauge_scale: np.ndarray) -> np.ndarray:
     return (a * s[None, :]).astype(np.float32)
 
 
+def validate_loopcd_mode(mode: str) -> str:
+    """Lock Stage 5 strictly to `LoopCD-Hidden` (reject `LoopCD-Logits`/`Adaptive` & typos fail-closed)."""
+    norm = str(mode).strip().lower()
+    if norm in ALLOWED_LOOPCD_MODES:
+        return "hidden"
+    if norm in FORBIDDEN_LOOPCD_MODES:
+        raise PolicyViolationError(
+            f"Stage 5 LoopCD policy violation: mode={mode!r} is rejected. "
+            "LoopCD-Logits / LoopCD-Adaptive replay 24 extra coda layers + 24 extra KV/GDN slots "
+            "+ a second 1.35 GiB LM head (-14%..-34% throughput drag, mlx-serve#1348). "
+            "Stage 5 is locked strictly to 'hidden' (LoopCD-Hidden: 0 extra coda KV slots, <0.01% tax)."
+        )
+    raise ValueError(
+        f"Stage 5 fail-closed LoopCD config error: unrecognized loopcd_mode={mode!r}; "
+        "expected 'hidden' (no silent fallback to unguided decode)."
+    )
+
+
+def format_loopcd_prefix_cache_namespace(
+    *,
+    num_passes: int,
+    loopcd_mode: str = "hidden",
+    loopcd_omega: float = 0.15,
+    loopcd_ref: str = "prev",
+) -> dict[str, Any]:
+    """Build isolated prefix/SSD KV cache namespace (`mlx-serve#1348` `loopcd-{mode}-r{ref}-w{omega}`)."""
+    mode = validate_loopcd_mode(loopcd_mode)
+    if num_passes < 1:
+        raise ValueError(f"num_passes must be >= 1, got {num_passes}")
+    if loopcd_ref not in ("prev", "first"):
+        raise ValueError(f"loopcd_ref must be 'prev' or 'first', got {loopcd_ref!r}")
+    if loopcd_omega < 0.0 or loopcd_omega > LOOPCD_OMEGA_MAX:
+        raise ValueError(f"loopcd_omega={loopcd_omega} outside [0.0, {LOOPCD_OMEGA_MAX}]")
+
+    ref_pass = 1 if loopcd_ref == "first" else max(1, num_passes - 1)
+    guided = bool(num_passes > 1 and loopcd_omega > 0.0)
+    if guided:
+        layout_ns = f"loopcd-{mode}-r{ref_pass}-w{loopcd_omega:.4f}"
+        slot_key = f"loop-t{num_passes}:{layout_ns}"
+    else:
+        layout_ns = f"stock-t{num_passes}-unguided"
+        slot_key = f"loop-t{num_passes}:unguided"
+
+    return {
+        "mode": mode,
+        "num_passes": int(num_passes),
+        "ref": loopcd_ref,
+        "ref_pass": int(ref_pass),
+        "omega": float(loopcd_omega),
+        "guided": guided,
+        "layout_namespace": layout_ns,
+        "slot_cache_key": slot_key,
+        "isolated_from_stock_prefix_cache": guided,
+    }
+
+
+def fwht_orthonormal(x: np.ndarray, *, block_size: int | None = None) -> np.ndarray:
+    """Normalized block Walsh-Hadamard transform (exact self-inverse orthogonal H^-1 = H^T = H)."""
+    arr = np.asarray(x, dtype=np.float64)
+    if arr.ndim == 0:
+        raise ValueError("fwht_orthonormal expects at least 1D input")
+    last_dim = int(arr.shape[-1])
+    blk = last_dim if block_size is None else int(block_size)
+    if blk < 2 or (blk & (blk - 1)) != 0:
+        raise ValueError(f"Hadamard block_size must be a power of 2 >= 2, got {blk}")
+    if last_dim % blk != 0:
+        raise ValueError(f"input last_dim={last_dim} not divisible by Hadamard block_size={blk}")
+
+    orig_shape = arr.shape
+    work = arr.reshape(-1, blk).copy()
+    h = 1
+    while h < blk:
+        work = work.reshape(-1, blk // (2 * h), 2, h)
+        a = work[:, :, 0, :].copy()
+        b = work[:, :, 1, :].copy()
+        work[:, :, 0, :] = a + b
+        work[:, :, 1, :] = a - b
+        work = work.reshape(-1, blk)
+        h *= 2
+    work /= math.sqrt(float(blk))
+    return work.reshape(orig_shape).astype(np.float32)
+
+
+def _default_hadamard_block_size(hidden_size: int) -> int:
+    blk = 1024
+    while blk > 2 and hidden_size % blk != 0:
+        blk //= 2
+    return blk if hidden_size % blk == 0 else 128
+
+
+def verify_quant_rot_mtp_tap_invariant(
+    *,
+    profile: TuneProfile | None = None,
+    quant_rot_enabled: bool = False,
+    rotation_basis: str = "none",
+    rotation_block_size: int | None = None,
+    inverse_hadamard_before_mtp_tap: bool = False,
+    drafter_fc_preconjugated: bool = False,
+    tap_layer_ids: Sequence[int] | None = None,
+    conjugated_tap_layer_ids: Sequence[int] | None = None,
+    run_fwht_selfcheck: bool = True,
+) -> dict[str, Any]:
+    """Fail-closed `QUANT-ROT-1` inverse-Hadamard MTP/DFlash2 tap boundary invariant (`S2A-01`).
+
+    Per Bonsai 2.5 v0.3.4 -> v0.3.5 (`intake-3199`): if weights propagate a Hadamard-rotated
+    residual stream (e.g. `QUANT-ROT-1` / `SpinQuant R1` / `Had.1024`), EVERY MTP/DFlash2 hidden
+    tap MUST apply `H^-1` (or pre-conjugate `W_draft' = W_draft H`) before entering the drafter,
+    otherwise draft acceptance collapses to `0.0%`. Per-linear internal FWHT (`EXL3`, `TFQ5`)
+    restores the unrotated basis at each linear output and remains directly tap-compatible.
+    """
+    basis = str(rotation_basis or "none").strip().lower()
+    if basis in ("", "none"):
+        basis = "hadamard_residual" if quant_rot_enabled else "none"
+    elif basis not in RESIDUAL_STREAM_ROTATION_BASES and basis not in PER_LINEAR_ROTATION_BASES:
+        raise ValueError(
+            f"QUANT-ROT-1 invalid rotation_basis={rotation_basis!r}; expected one of "
+            f"'none', {sorted(PER_LINEAR_ROTATION_BASES)}, or {sorted(RESIDUAL_STREAM_ROTATION_BASES)}"
+        )
+
+    residual_rotated = bool(quant_rot_enabled or (basis in RESIDUAL_STREAM_ROTATION_BASES))
+    if basis in PER_LINEAR_ROTATION_BASES and not quant_rot_enabled:
+        residual_rotated = False
+
+    taps = (
+        [int(x) for x in tap_layer_ids]
+        if tap_layer_ids is not None
+        else ([int(x) for x in profile.target["target_layer_ids"]] if profile is not None else [])
+    )
+
+    if not residual_rotated:
+        return {
+            "quant_rot_enabled": False,
+            "rotation_basis": basis,
+            "residual_stream_rotated": False,
+            "inverse_hadamard_required": False,
+            "inverse_hadamard_before_mtp_tap": bool(inverse_hadamard_before_mtp_tap),
+            "drafter_fc_preconjugated": bool(drafter_fc_preconjugated),
+            "tap_layer_ids": taps,
+            "invariant_passed": True,
+            "fwht_roundtrip_max_err": 0.0,
+        }
+
+    hidden_size = profile.hidden_size if profile is not None else 5120
+    blk = (
+        int(rotation_block_size)
+        if rotation_block_size is not None
+        else _default_hadamard_block_size(hidden_size)
+    )
+    if blk < 2 or (blk & (blk - 1)) != 0:
+        raise VerificationError(
+            f"QUANT-ROT-1 invalid rotation_block_size={blk}: must be a power of 2 >= 2"
+        )
+    if profile is not None and (profile.hidden_size % blk != 0):
+        raise VerificationError(
+            f"QUANT-ROT-1 rotation_block_size={blk} does not divide hidden_size={profile.hidden_size}"
+        )
+
+    if not (inverse_hadamard_before_mtp_tap or drafter_fc_preconjugated):
+        raise VerificationError(
+            f"QUANT-ROT-1 MTP/DFlash2 tap invariant VIOLATED (basis={basis!r}, block_size={blk}): "
+            "rotated residual weights lack inverse Hadamard (H^-1) before MTP/DFlash2 tap and lack "
+            "pre-conjugated drafter projection (W_draft'=W_draft*H). Omitting H^-1 collapses draft "
+            "acceptance to 0.0% (S2A-01 Bonsai 2.5 v0.3.4->v0.3.5 boundary law)."
+        )
+
+    missing_taps: list[int] = []
+    if conjugated_tap_layer_ids is not None:
+        cov = {int(x) for x in conjugated_tap_layer_ids}
+        missing_taps = [tid for tid in taps if tid not in cov]
+        if missing_taps:
+            raise VerificationError(
+                f"QUANT-ROT-1 MTP/DFlash2 tap invariant VIOLATED: inverse Hadamard / conjugation "
+                f"missing on tap_layer_ids={missing_taps} (all taps {taps} must be inverted)"
+            )
+
+    roundtrip_err = 0.0
+    uninverted_cos = 0.0
+    if run_fwht_selfcheck:
+        test_blk = min(blk, 64)
+        rng = np.random.default_rng(20261130)
+        x = rng.standard_normal((2, test_blk)).astype(np.float32)
+        x_rot = fwht_orthonormal(x, block_size=test_blk)
+        x_inv = fwht_orthonormal(x_rot, block_size=test_blk)
+        roundtrip_err = float(np.max(np.abs(x_inv - x)))
+        denom = float(np.linalg.norm(x.ravel()) * np.linalg.norm(x_rot.ravel()))
+        uninverted_cos = float(abs(np.dot(x.ravel(), x_rot.ravel())) / max(denom, 1e-12))
+        if roundtrip_err > 1e-5:
+            raise VerificationError(
+                f"QUANT-ROT-1 FWHT inverse self-check failed: max_err={roundtrip_err:.3e} > 1e-5"
+            )
+
+    return {
+        "quant_rot_enabled": True,
+        "rotation_basis": basis,
+        "rotation_block_size": blk,
+        "residual_stream_rotated": True,
+        "inverse_hadamard_required": True,
+        "inverse_hadamard_before_mtp_tap": bool(inverse_hadamard_before_mtp_tap),
+        "drafter_fc_preconjugated": bool(drafter_fc_preconjugated),
+        "mitigation": (
+            "runtime_inverse_hadamard_at_tap"
+            if inverse_hadamard_before_mtp_tap
+            else "offline_drafter_fc_preconjugation"
+        ),
+        "tap_layer_ids": taps,
+        "conjugated_tap_layer_ids": (
+            sorted({int(x) for x in conjugated_tap_layer_ids})
+            if conjugated_tap_layer_ids is not None
+            else taps
+        ),
+        "invariant_passed": True,
+        "fwht_roundtrip_max_err": roundtrip_err,
+        "uninverted_basis_abs_cos": uninverted_cos,
+    }
+
+
+def build_looped_qwen38_k0_smoke_config(
+    profile: TuneProfile,
+    *,
+    quant_rot_config: dict[str, Any] | None = None,
+    t2_omega: float = 0.25,
+    t3_omega: float = 0.15,
+) -> dict[str, Any]:
+    """Emit canonical `LOOPED-QWEN38-K0-SMOKE` config including `T=2+CD` arm (`S2A-01`/`S2A-04`)."""
+    qr_audit = verify_quant_rot_mtp_tap_invariant(
+        profile=profile,
+        **(quant_rot_config or {}),
+    )
+    ns_t1 = format_loopcd_prefix_cache_namespace(
+        num_passes=1, loopcd_mode="hidden", loopcd_omega=0.0, loopcd_ref="first"
+    )
+    ns_t2 = format_loopcd_prefix_cache_namespace(
+        num_passes=2, loopcd_mode="hidden", loopcd_omega=t2_omega, loopcd_ref="first"
+    )
+    ns_t3 = format_loopcd_prefix_cache_namespace(
+        num_passes=3, loopcd_mode="hidden", loopcd_omega=t3_omega, loopcd_ref="prev"
+    )
+    core_s, core_e = profile.loop_core_range
+    core_len = core_e - core_s
+
+    arms = [
+        {
+            "arm_id": "T=1",
+            "num_passes": 1,
+            "loopcd_mode": "hidden",
+            "loopcd_enabled": False,
+            "loopcd_omega": 0.0,
+            "loopcd_ref": "first",
+            "loopcd_ref_pass": 1,
+            "extra_coda_kv_slots": 0,
+            "logical_cache_slots": profile.num_layers,
+            "prefix_cache_namespace": ns_t1["layout_namespace"],
+            "slot_cache_key": ns_t1["slot_cache_key"],
+            "role": "non_looped_baseline",
+        },
+        {
+            "arm_id": "T=2+CD",
+            "num_passes": 2,
+            "loopcd_mode": "hidden",
+            "loopcd_enabled": True,
+            "loopcd_omega": float(t2_omega),
+            "loopcd_ref": "first",
+            "loopcd_ref_pass": 1,
+            "extra_coda_kv_slots": 0,
+            "logical_cache_slots": profile.num_layers + core_len,
+            "prefix_cache_namespace": ns_t2["layout_namespace"],
+            "slot_cache_key": ns_t2["slot_cache_key"],
+            "role": "wall_clock_optimal_8bit_arm",
+            "rationale": (
+                "S2A-01 Bonsai 2.5 scaling matrix: 8-bit T=2+CD delivered -47% wall-clock "
+                "and 61.1% Hard-18 with zero extra coda KV slots under LoopCD-Hidden"
+            ),
+        },
+        {
+            "arm_id": "T=3+CD",
+            "num_passes": 3,
+            "loopcd_mode": "hidden",
+            "loopcd_enabled": True,
+            "loopcd_omega": float(t3_omega),
+            "loopcd_ref": "prev",
+            "loopcd_ref_pass": 2,
+            "extra_coda_kv_slots": 0,
+            "logical_cache_slots": profile.num_layers + 2 * core_len,
+            "prefix_cache_namespace": ns_t3["layout_namespace"],
+            "slot_cache_key": ns_t3["slot_cache_key"],
+            "role": "deep_recurrence_arm",
+        },
+    ]
+
+    return {
+        "schema_version": K0_SMOKE_SCHEMA,
+        "campaign_id": "LOOPED-QWEN38-K0-SMOKE",
+        "profile_id": profile.profile_id,
+        "loopcd_mode_locked": "hidden",
+        "rejected_loopcd_modes": ["logits", "adaptive"],
+        "extra_coda_kv_slots": 0,
+        "pinned_hf_revision": PINNED_LOOPED_QWEN38_REVISION,
+        "forbid_installer_scripts": True,
+        "min_dflash2_accept_with_loopcd": float(profile.gates.get("min_zero_shot_accept", 0.55)),
+        "quant_rot_mtp_tap_invariant": qr_audit,
+        "arms": arms,
+        "arm_ids": [a["arm_id"] for a in arms],
+    }
+
+
 def stage_5_looped_hook(
     *,
     profile: TuneProfile,
     out_dir: Path | str | None = None,
     num_passes: int | None = None,
+    loopcd_mode: str | None = None,
     loopcd_omega: float | None = None,
     loopcd_ref: str | None = None,
     wsp_edited_layers: Sequence[int] | None = None,
@@ -2915,8 +4146,12 @@ def stage_5_looped_hook(
     lm_head_modified: bool = True,
     adapter_checkpoint: Path | str | None = None,
     mtp_checkpoint: Path | str | None = None,
+    quant_rot_config: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Emit `Looped-Qwen3.8` (`T=3 + LoopCD-Hidden`) adapter/MTP wiring & WSP overlap manifest."""
+    """Emit `Looped-Qwen3.8` (`LoopCD-Hidden` locked) adapter/MTP wiring & K0 smoke manifest."""
+    mode = validate_loopcd_mode(
+        loopcd_mode if loopcd_mode is not None else str(profile.looped.get("loopcd_mode", "hidden"))
+    )
     T = int(num_passes if num_passes is not None else profile.looped.get("num_passes", 3))
     t_max = int(profile.looped.get("t_max", max(4, T)))
     if T < 1 or T > t_max:
@@ -2931,6 +4166,21 @@ def stage_5_looped_hook(
     ref_mode = str(loopcd_ref or ("prev" if T >= 3 else "first"))
     if ref_mode not in ("prev", "first"):
         raise ValueError(f"loopcd_ref must be 'prev' or 'first', got {ref_mode!r}")
+
+    prefix_ns = format_loopcd_prefix_cache_namespace(
+        num_passes=T,
+        loopcd_mode=mode,
+        loopcd_omega=omega,
+        loopcd_ref=ref_mode,
+    )
+    quant_rot_audit = verify_quant_rot_mtp_tap_invariant(
+        profile=profile,
+        **(quant_rot_config or {}),
+    )
+    k0_smoke_config = build_looped_qwen38_k0_smoke_config(
+        profile,
+        quant_rot_config=quant_rot_config,
+    )
 
     core_s, core_e = profile.loop_core_range
     core_len = core_e - core_s
@@ -3029,19 +4279,30 @@ def stage_5_looped_hook(
             "core_layers": core_len,
             "coda_lora_range": [core_e, coda_lora_end],
             "coda_lora_layers": coda_lora_end - core_e,
+            "loopcd_mode": mode,
+            "rejected_loopcd_modes": ["logits", "adaptive"],
             "loopcd_hidden": {
                 "enabled": T > 1 and omega > 0.0,
+                "mode": mode,
                 "omega": omega,
                 "ref": ref_mode,
+                "ref_pass": prefix_ns["ref_pass"],
                 "thinking_only": bool(profile.looped.get("thinking_only_cd", True)),
                 "rms_match": True,
+                "extra_coda_kv_slots": 0,
+                "prefix_cache_namespace": prefix_ns["layout_namespace"],
+                "slot_cache_key": prefix_ns["slot_cache_key"],
             },
         },
         "cache_layout": {
             "logical_cache_slots": n_cache_slots,
             "full_attention_kv_slots": n_fa_slots,
             "gdn_recurrent_slots": n_gdn_slots,
+            "extra_coda_kv_slots": 0,
             "recommend_bf16_gdn_state": bool(T >= 3),
+            "prefix_cache_namespace": prefix_ns["layout_namespace"],
+            "slot_cache_key": prefix_ns["slot_cache_key"],
+            "prefix_cache_isolation": prefix_ns,
         },
         "wsp_loop_overlap": {
             "wsp_layers": wsp_layers,
@@ -3054,9 +4315,11 @@ def stage_5_looped_hook(
             "gguf_tap_layer_input_ids": profile.tap_layer_input_ids(),
             "core_taps_final_pass_only": core_taps,
             "capture_rule": "write res->t_layer_inp[il] strictly on final pass p = T - 1 for il in [core_start, core_end)",
+            "quant_rot_mtp_tap_invariant": quant_rot_audit,
         },
+        "k0_smoke_config": k0_smoke_config,
         "adapter": adapter_info,
-        "mtp": mtp_info,
+        "mtp": {**mtp_info, "quant_rot_mtp_tap_invariant": quant_rot_audit},
         "loopcd_selfcheck": selfcheck,
     }
     if out_dir is not None:
@@ -3562,6 +4825,34 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional expected 64-hex SHA-256 of the --qwopus-override-receipt file",
     )
+    ap.add_argument(
+        "--scan-receipt",
+        type=Path,
+        default=None,
+        help="Optional sealed gguf_security_gate.py JSON scan receipt to verify in Stage 0.0",
+    )
+    ap.add_argument(
+        "--scan-receipt-sha256",
+        type=str,
+        default=None,
+        help="Optional expected 64-hex SHA-256 of --scan-receipt",
+    )
+    ap.add_argument(
+        "--require-scan-receipt",
+        action="store_true",
+        help="Fail closed in Stage 0.0 unless a valid CLEAN --scan-receipt is provided",
+    )
+    ap.add_argument(
+        "--allow-auto-map",
+        action="store_true",
+        help="Permit validated auto_map entries in config.json during Stage 0.0 preflight",
+    )
+    ap.add_argument(
+        "--loopcd-mode",
+        type=str,
+        default="hidden",
+        help="Stage 5 LoopCD mode (locked strictly to 'hidden'; 'logits'/'adaptive' rejected fail-closed)",
+    )
     ap.add_argument("--max-shard-bytes", type=int, default=DEFAULT_MAX_SHARD_BYTES)
     ap.add_argument("--seed", type=int, default=20261130)
     ap.add_argument(
@@ -3582,7 +4873,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         overrides=args.override,
     )
 
-    # Always enforce OP-D1 receipt verification first whenever --enable-qwopus is passed!
+    # Always validate LoopCD mode lock & OP-D1 receipt verification up front!
+    validate_loopcd_mode(args.loopcd_mode)
     if args.enable_qwopus:
         verify_qwopus_override_receipt(
             args.qwopus_override_receipt,
@@ -3635,6 +4927,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         qwopus_override_receipt=args.qwopus_override_receipt,
         qwopus_receipt_sha256=args.qwopus_receipt_sha256,
         strict_dare_gate=args.strict_dare_gate,
+        allow_auto_map=args.allow_auto_map,
+        scan_receipt_path=args.scan_receipt,
+        scan_receipt_sha256=args.scan_receipt_sha256,
+        require_scan_receipt=args.require_scan_receipt,
     )
     s1 = stage_1_stream_merge(
         base_dir=args.base_dir,
@@ -3651,6 +4947,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     s5 = stage_5_looped_hook(
         profile=profile,
         out_dir=args.out_dir / "stage5_looped",
+        loopcd_mode=args.loopcd_mode,
         lm_head_modified=bool(s1["lm_head_blends"]),
     )
     s6 = stage_6_speczip_dpace(
