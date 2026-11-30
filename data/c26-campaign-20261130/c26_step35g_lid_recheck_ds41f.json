@@ -1,0 +1,76 @@
+{
+  "timestamp": "2026-11-30T18:33:05Z",
+  "q38fn": [],
+  "ds41f": [
+    {
+      "arm": "ds41f_lid_nc37_solo",
+      "threads": 96,
+      "cpuset": "0-95",
+      "ctx": 73728,
+      "load_s": 107.37,
+      "lid_enabled": false,
+      "mt_fused_upgate": true,
+      "depths": {
+        "d1k": {
+          "sha": "536542258b75241c",
+          "prompt_n": 920,
+          "pp": 73.54816913424773,
+          "tg": 18.789912048531992,
+          "pred_n": 64,
+          "draft_n": null,
+          "draft_acc": null,
+          "max_gpu_pct": 98.0,
+          "max_vram_pct": 55.0,
+          "max_junc_c": 43.0
+        },
+        "d64k": {
+          "sha": "50d5f682705257ef",
+          "prompt_n": 55187,
+          "pp": 70.11021610035054,
+          "tg": 8.75676032158655,
+          "pred_n": 64,
+          "draft_n": null,
+          "draft_acc": null,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 55.0,
+          "max_junc_c": 61.0
+        }
+      }
+    },
+    {
+      "arm": "ds41f_lid_nc37_dsp_n4_batch",
+      "threads": 96,
+      "cpuset": "0-95",
+      "ctx": 73728,
+      "load_s": 50.38,
+      "lid_enabled": false,
+      "mt_fused_upgate": true,
+      "depths": {
+        "d1k": {
+          "sha": "536542258b75241c",
+          "prompt_n": 920,
+          "pp": 74.26135379416593,
+          "tg": 25.617963315877095,
+          "pred_n": 64,
+          "draft_n": 51,
+          "draft_acc": 42,
+          "max_gpu_pct": 99.0,
+          "max_vram_pct": 70.0,
+          "max_junc_c": 44.0
+        },
+        "d64k": {
+          "sha": "50d5f682705257ef",
+          "prompt_n": 55187,
+          "pp": 70.02644223684472,
+          "tg": 23.307434161050725,
+          "pred_n": 64,
+          "draft_n": 58,
+          "draft_acc": 40,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 70.0,
+          "max_junc_c": 61.0
+        }
+      }
+    }
+  ]
+}

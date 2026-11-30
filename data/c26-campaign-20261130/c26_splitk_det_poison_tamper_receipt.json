@@ -1,0 +1,378 @@
+{
+  "timestamp": "2026-11-30T23:16:22Z",
+  "cases": {
+    "q8_skinny_det": {
+      "base": {
+        "M": 8,
+        "N": 1024,
+        "K": 5120,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "2668a5b37a1e359d",
+        "max_abs_vs_cpu": 0.004370928,
+        "rel_vs_cpu": 0.0006117902,
+        "path_log": [
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=det-ticket, stream-k lds-dma)"
+        ]
+      },
+      "atomic": {
+        "M": 8,
+        "N": 1024,
+        "K": 5120,
+        "reps": 2,
+        "bit_exact": 1,
+        "hash": "ed6ae1978d8d9490",
+        "max_abs_vs_cpu": 0.004371166,
+        "rel_vs_cpu": 0.0006118236,
+        "path_log": [
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=atomic, stream-k lds-dma)"
+        ]
+      },
+      "poison": {
+        "M": 8,
+        "N": 1024,
+        "K": 5120,
+        "reps": 3,
+        "bit_exact": 3,
+        "hash": "2668a5b37a1e359d",
+        "max_abs_vs_cpu": 0.004370928,
+        "rel_vs_cpu": 0.0006117902,
+        "path_log": [
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=det-ticket, stream-k lds-dma)"
+        ]
+      },
+      "tamper": {
+        "M": 8,
+        "N": 1024,
+        "K": 5120,
+        "reps": 2,
+        "bit_exact": 2,
+        "hash": "f35aeb34773fd548",
+        "max_abs_vs_cpu": 0.004370928,
+        "rel_vs_cpu": 0.0006117902,
+        "path_log": [
+          "ggml_cuda_q8_skinny: gfx90a skinny-M Q8_0 split-K path ran (call 1, reduce=det-ticket, stream-k lds-dma)"
+        ]
+      },
+      "det_vs_atomic": {
+        "n_elems": 8192,
+        "diff_elems": 5699,
+        "total_bits_diff": 12734,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0xfe",
+        "max_abs_diff": 9.5367431640625e-07,
+        "rel_diff": 1.334683944506057e-07,
+        "bit_identical": false
+      },
+      "base_vs_poison": {
+        "n_elems": 8192,
+        "diff_elems": 0,
+        "total_bits_diff": 0,
+        "first_diff_idx": null,
+        "first_xor_hex": "0x0",
+        "max_abs_diff": 0.0,
+        "rel_diff": 0.0,
+        "bit_identical": true
+      },
+      "base_vs_tamper": {
+        "n_elems": 8192,
+        "diff_elems": 1,
+        "total_bits_diff": 1,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0x1",
+        "max_abs_diff": 1.1920928955078125e-07,
+        "rel_diff": 1.6683549306325714e-08,
+        "bit_identical": false
+      },
+      "path_hit": true,
+      "PASS": true
+    },
+    "q8_mf3_det": {
+      "base": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "dc61c4435bc25ce6",
+        "max_abs_vs_cpu": 0.02938628,
+        "rel_vs_cpu": 0.002667184,
+        "path_log": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)"
+        ]
+      },
+      "atomic": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 2,
+        "hash": "dc61c4435bc25ce6",
+        "max_abs_vs_cpu": 0.02938628,
+        "rel_vs_cpu": 0.002667184,
+        "path_log": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)"
+        ]
+      },
+      "poison": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 3,
+        "bit_exact": 3,
+        "hash": "dc61c4435bc25ce6",
+        "max_abs_vs_cpu": 0.02938628,
+        "rel_vs_cpu": 0.002667184,
+        "path_log": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)"
+        ]
+      },
+      "tamper": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 2,
+        "hash": "f9ffb20cfd8b1b9f",
+        "max_abs_vs_cpu": 0.02938628,
+        "rel_vs_cpu": 0.002667184,
+        "path_log": [
+          "ggml_cuda_q8_mf: V3 2-WG/CU 3-stage stream-K small-M Q8_0 path ran (call 1, GGML_HIP_Q8_MF=3, int8 mfma_i32_16x16x16i8, slc=0, repack=0)"
+        ]
+      },
+      "det_vs_atomic": {
+        "n_elems": 40960,
+        "diff_elems": 0,
+        "total_bits_diff": 0,
+        "first_diff_idx": null,
+        "first_xor_hex": "0x0",
+        "max_abs_diff": 0.0,
+        "rel_diff": 0.0,
+        "bit_identical": true
+      },
+      "base_vs_poison": {
+        "n_elems": 40960,
+        "diff_elems": 0,
+        "total_bits_diff": 0,
+        "first_diff_idx": null,
+        "first_xor_hex": "0x0",
+        "max_abs_diff": 0.0,
+        "rel_diff": 0.0,
+        "bit_identical": true
+      },
+      "base_vs_tamper": {
+        "n_elems": 40960,
+        "diff_elems": 1,
+        "total_bits_diff": 1,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0x1",
+        "max_abs_diff": 5.960464477539063e-08,
+        "rel_diff": 5.4117904991120615e-09,
+        "bit_identical": false
+      },
+      "path_hit": true,
+      "PASS": true
+    },
+    "q8_mf6_det": {
+      "base": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "3f04648aa0c2f2a9",
+        "max_abs_vs_cpu": 0.02938545,
+        "rel_vs_cpu": 0.002667108,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=det-ticket, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)"
+        ]
+      },
+      "atomic": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 1,
+        "hash": "41d3daae76a1a574",
+        "max_abs_vs_cpu": 0.02938545,
+        "rel_vs_cpu": 0.002667108,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=atomic, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)"
+        ]
+      },
+      "poison": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 3,
+        "bit_exact": 3,
+        "hash": "3f04648aa0c2f2a9",
+        "max_abs_vs_cpu": 0.02938545,
+        "rel_vs_cpu": 0.002667108,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=det-ticket, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)"
+        ]
+      },
+      "tamper": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 2,
+        "hash": "eb8770f8e77bed3c",
+        "max_abs_vs_cpu": 0.02938545,
+        "rel_vs_cpu": 0.002667108,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)",
+          "ggml_cuda_q8_mf: V5 4-WG/CU half-tile packed path ran (call 1, GGML_HIP_Q8_MF=6, P=2, slc=0, reduce=det-ticket, ggml-cuda: V5 4-WG/CU half-tile packed Q8_0 small-M kernel (GGML_HIP_Q8_MF=6))",
+          "ggml_cuda_q8ip: packed 2 Q8_0 tensors in place (63.8 MiB; last  6144x5120)"
+        ]
+      },
+      "det_vs_atomic": {
+        "n_elems": 40960,
+        "diff_elems": 6397,
+        "total_bits_diff": 13530,
+        "first_diff_idx": 1,
+        "first_xor_hex": "0x60",
+        "max_abs_diff": 9.5367431640625e-07,
+        "rel_diff": 8.65886554833876e-08,
+        "bit_identical": false
+      },
+      "base_vs_poison": {
+        "n_elems": 40960,
+        "diff_elems": 0,
+        "total_bits_diff": 0,
+        "first_diff_idx": null,
+        "first_xor_hex": "0x0",
+        "max_abs_diff": 0.0,
+        "rel_diff": 0.0,
+        "bit_identical": true
+      },
+      "base_vs_tamper": {
+        "n_elems": 40960,
+        "diff_elems": 1,
+        "total_bits_diff": 1,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0x1",
+        "max_abs_diff": 5.960464477539063e-08,
+        "rel_diff": 5.411790967711725e-09,
+        "bit_identical": false
+      },
+      "path_hit": true,
+      "PASS": true
+    },
+    "q8_pc_det": {
+      "base": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 10,
+        "bit_exact": 10,
+        "hash": "a755f2bf32e9dc2c",
+        "max_abs_vs_cpu": 0.2046933,
+        "rel_vs_cpu": 0.01857856,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)"
+        ]
+      },
+      "atomic": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 1,
+        "hash": "ef26df410e766129",
+        "max_abs_vs_cpu": 0.2046932,
+        "rel_vs_cpu": 0.01857855,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)"
+        ]
+      },
+      "poison": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 3,
+        "bit_exact": 3,
+        "hash": "a755f2bf32e9dc2c",
+        "max_abs_vs_cpu": 0.2046933,
+        "rel_vs_cpu": 0.01857856,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)"
+        ]
+      },
+      "tamper": {
+        "M": 8,
+        "N": 5120,
+        "K": 6144,
+        "reps": 2,
+        "bit_exact": 2,
+        "hash": "5b332a320ddbe2ad",
+        "max_abs_vs_cpu": 0.2046933,
+        "rel_vs_cpu": 0.01857856,
+        "path_log": [
+          "ggml_cuda_q8ip: in-place Q8_0 stage-contiguous repack enabled (GGML_HIP_Q8_MF_INPLACE=2, MF=6)",
+          "ggml_cuda_q8pc: I8PC per-channel int8 requant enabled (ggml-cuda: I8PC per-output-channel int8 requant layout + q8pc_mul_mat (GGML_HIP_I8PC))",
+          "ggml_cuda_q8pc: requantized 1 Q8_0 tensors to I8PC per-channel int8 (last  6144x5120)",
+          "ggml_cuda_q8ip: packed 1 Q8_0 tensors in place (31.9 MiB; last  6144x5120)"
+        ]
+      },
+      "det_vs_atomic": {
+        "n_elems": 40960,
+        "diff_elems": 22686,
+        "total_bits_diff": 50044,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0x1",
+        "max_abs_diff": 1.430511474609375e-06,
+        "rel_diff": 1.3012519779028882e-07,
+        "bit_identical": false
+      },
+      "base_vs_poison": {
+        "n_elems": 40960,
+        "diff_elems": 0,
+        "total_bits_diff": 0,
+        "first_diff_idx": null,
+        "first_xor_hex": "0x0",
+        "max_abs_diff": 0.0,
+        "rel_diff": 0.0,
+        "bit_identical": true
+      },
+      "base_vs_tamper": {
+        "n_elems": 40960,
+        "diff_elems": 1,
+        "total_bits_diff": 1,
+        "first_diff_idx": 0,
+        "first_xor_hex": "0x1",
+        "max_abs_diff": 5.960464477539063e-08,
+        "rel_diff": 5.4218832412620334e-09,
+        "bit_identical": false
+      },
+      "path_hit": true,
+      "PASS": true,
+      "rel_cpu_note": "I8PC per-output-channel int8 requant vs per-block Q8_0 CPU ref (1.86e-2 expected); det vs atomic rel_diff=1.30e-7"
+    }
+  },
+  "all_pass": true,
+  "hip_resource_gate": "PASS: matched=6477 baseline=6477 candidate=6477 new=0 removed=0 violations=0 improvements=0",
+  "autokernel_property_self_test": "PASS: suite_seed=42 sensitivity=1.000 specificity=1.000 planted=5 clean=5",
+  "iq3s_vbmi_default_on_tbo": "PASS: 28/28 CPU MUL_MAT,MUL_MAT_ID type_a=iq3_s"
+}

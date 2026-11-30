@@ -1,0 +1,218 @@
+{
+  "timestamp": "2026-11-30T19:49:47Z",
+  "tag": "v3_kvu_p0",
+  "kv_unified": true,
+  "p_min": 0.0,
+  "arms": [
+    {
+      "arm": "nc36_dsp2_v3_kvu_p0",
+      "n_slots": 4,
+      "ctx": 65536,
+      "load_s": 95.74,
+      "numa": "Total                   112362.54       111862.46        89142.37       128640.89       442008.25",
+      "depths": {
+        "d1k": {
+          "depth": "d1k",
+          "n_slots": 4,
+          "prompt_n_per_slot": [
+            1044,
+            935,
+            954,
+            953
+          ],
+          "total_pred_n": 640,
+          "wall_decode_s": 18.392,
+          "overlap_window_s": 15.556,
+          "wall_decode_agg_tps": 34.8,
+          "steady_window_tps": 36.19,
+          "sum_slot_tg_tps": 37.29,
+          "mean_slot_tg_tps": 9.32,
+          "draft_n": 547,
+          "draft_acc": 360,
+          "draft_acc_rate": 0.6581,
+          "max_gpu_pct": 100.0,
+          "mean_gpu_pct": 32.1,
+          "max_vram_pct": 82.0,
+          "max_junc_c": 47.0,
+          "slots": [
+            {
+              "slot_idx": 0,
+              "t_submit": 85358.298701901,
+              "t_first": 85407.811355329,
+              "t_last": 85426.202873551,
+              "sha": "42f00d475507",
+              "preview": "Here is a detailed C++20 implementation of an AVX-512 MXFP4 GEMV kernel, with inline comments and benchmark harness. It ",
+              "prompt_n": 1044,
+              "pred_n": 160,
+              "pp": 21.09149155694865,
+              "tg": 8.699514947669698,
+              "prompt_ms": 49498.633,
+              "pred_ms": 18391.83,
+              "draft_n": 154,
+              "draft_acc": 82
+            },
+            {
+              "slot_idx": 1,
+              "t_submit": 85358.298974523,
+              "t_first": 85407.811228988,
+              "t_last": 85425.615464161,
+              "sha": "b10c7059222b",
+              "preview": "Here is a detailed HIP C++20 implementation of a CDNA2 MFMA flash attention kernel with LDS double buffering:\\n\\n```cpp\\n#i",
+              "prompt_n": 935,
+              "pred_n": 160,
+              "pp": 18.889114031864217,
+              "tg": 8.98653710027251,
+              "prompt_ms": 49499.41,
+              "pred_ms": 17804.411,
+              "draft_n": 139,
+              "draft_acc": 88
+            },
+            {
+              "slot_idx": 2,
+              "t_submit": 85358.299417118,
+              "t_first": 85407.811292638,
+              "t_last": 85424.97215266,
+              "sha": "a1184aea5bf5",
+              "preview": "Here is a detailed C++20 lock-free multi-producer NUMA-aware ring buffer implementation with memory ordering proofs:\\n\\n``",
+              "prompt_n": 954,
+              "pred_n": 160,
+              "pp": 19.272658358373143,
+              "tg": 9.323405693256106,
+              "prompt_ms": 49500.177,
+              "pred_ms": 17161.111,
+              "draft_n": 134,
+              "draft_acc": 92
+            },
+            {
+              "slot_idx": 3,
+              "t_submit": 85358.299613059,
+              "t_first": 85407.811158717,
+              "t_last": 85423.367019643,
+              "sha": "425ad3d3fcc7",
+              "preview": "Here is a detailed C++20 implementation of a sparse MoE (Mixture of Experts) routing scheduler with cache-line padding a",
+              "prompt_n": 953,
+              "pred_n": 160,
+              "pp": 19.25216082273352,
+              "tg": 10.285417771813378,
+              "prompt_ms": 49500.937,
+              "pred_ms": 15556.004,
+              "draft_n": 120,
+              "draft_acc": 98
+            }
+          ]
+        }
+      },
+      "lid_enabled": false,
+      "iqk_slab_lines": [
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=2)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=1)"
+      ]
+    },
+    {
+      "arm": "nc36_dsp4_v3_kvu_p0",
+      "n_slots": 4,
+      "ctx": 65536,
+      "load_s": 30.29,
+      "numa": "Total                   113247.25       111193.70        89061.45       128464.28       441966.68",
+      "depths": {
+        "d1k": {
+          "depth": "d1k",
+          "n_slots": 4,
+          "prompt_n_per_slot": [
+            1044,
+            935,
+            954,
+            953
+          ],
+          "total_pred_n": 640,
+          "wall_decode_s": 13.712,
+          "overlap_window_s": 12.463,
+          "wall_decode_agg_tps": 46.68,
+          "steady_window_tps": 47.02,
+          "sum_slot_tg_tps": 49.49,
+          "mean_slot_tg_tps": 12.37,
+          "draft_n": 778,
+          "draft_acc": 440,
+          "draft_acc_rate": 0.5656,
+          "max_gpu_pct": 99.0,
+          "mean_gpu_pct": 27.7,
+          "max_vram_pct": 82.0,
+          "max_junc_c": 47.0,
+          "slots": [
+            {
+              "slot_idx": 0,
+              "t_submit": 85473.32106471,
+              "t_first": 85523.879019384,
+              "t_last": 85536.804220731,
+              "sha": "3bdfebe816cd",
+              "preview": "Here is a detailed C++20 implementation of an AVX-512 MXFP4 GEMV kernel, with inline comments and a benchmark harness. I",
+              "prompt_n": 1044,
+              "pred_n": 160,
+              "pp": 20.656102718920852,
+              "tg": 12.378558603500533,
+              "prompt_ms": 50541.964,
+              "pred_ms": 12925.576,
+              "draft_n": 192,
+              "draft_acc": 111
+            },
+            {
+              "slot_idx": 1,
+              "t_submit": 85473.321419634,
+              "t_first": 85523.878880883,
+              "t_last": 85537.590333207,
+              "sha": "44a0d85e4e7c",
+              "preview": "Here is a detailed HIP C++20 kernel implementing flash attention for CDNA2 (MI200 series) using MFMA instructions and LD",
+              "prompt_n": 935,
+              "pred_n": 160,
+              "pp": 18.498735972467866,
+              "tg": 11.668778229327081,
+              "prompt_ms": 50543.994,
+              "pred_ms": 13711.804,
+              "draft_n": 215,
+              "draft_acc": 104
+            },
+            {
+              "slot_idx": 2,
+              "t_submit": 85473.321591445,
+              "t_first": 85523.878804972,
+              "t_last": 85536.570761351,
+              "sha": "a1184aea5bf5",
+              "preview": "Here is a detailed C++20 lock-free multi-producer NUMA-aware ring buffer implementation with memory ordering proofs:\\n\\n``",
+              "prompt_n": 954,
+              "pred_n": 160,
+              "pp": 18.87502478088945,
+              "tg": 12.606159621714362,
+              "prompt_ms": 50542.98,
+              "pred_ms": 12692.208,
+              "draft_n": 188,
+              "draft_acc": 112
+            },
+            {
+              "slot_idx": 3,
+              "t_submit": 85473.321958739,
+              "t_first": 85523.878665971,
+              "t_last": 85536.342223358,
+              "sha": "425ad3d3fcc7",
+              "preview": "Here is a detailed C++20 implementation of a sparse MoE (Mixture of Experts) routing scheduler with cache-line padding a",
+              "prompt_n": 953,
+              "pred_n": 160,
+              "pp": 18.8544849824225,
+              "tg": 12.837339198285703,
+              "prompt_ms": 50545.003,
+              "pred_ms": 12463.642,
+              "draft_n": 183,
+              "draft_acc": 113
+            }
+          ]
+        }
+      },
+      "lid_enabled": false,
+      "iqk_slab_lines": [
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=2)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=1)"
+      ]
+    }
+  ]
+}

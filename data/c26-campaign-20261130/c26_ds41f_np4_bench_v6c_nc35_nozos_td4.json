@@ -1,0 +1,118 @@
+{
+  "timestamp": "2026-11-30T20:29:07Z",
+  "tag": "v6c_nc35_nozos_td4",
+  "kv_unified": true,
+  "p_min": 0.0,
+  "zos2": "",
+  "arms": [
+    {
+      "arm": "nc35_dsp4_v6c_nc35_nozos_td4",
+      "n_slots": 4,
+      "ctx": 65536,
+      "load_s": 15.66,
+      "numa": "Total                   111140.25       114814.87        83702.94       125426.21       435084.27",
+      "depths": {
+        "d1k": {
+          "depth": "d1k",
+          "n_slots": 4,
+          "prompt_n_per_slot": [
+            1044,
+            935,
+            954,
+            953
+          ],
+          "total_pred_n": 640,
+          "wall_decode_s": 13.942,
+          "overlap_window_s": 12.951,
+          "wall_decode_agg_tps": 45.9,
+          "steady_window_tps": 45.4,
+          "sum_slot_tg_tps": 47.36,
+          "mean_slot_tg_tps": 11.84,
+          "draft_n": 748,
+          "draft_acc": 446,
+          "draft_acc_rate": 0.5963,
+          "max_gpu_pct": 99.0,
+          "mean_gpu_pct": 20.6,
+          "max_vram_pct": 92.0,
+          "max_junc_c": 48.0,
+          "slots": [
+            {
+              "slot_idx": 0,
+              "t_submit": 87637.556224395,
+              "t_first": 87685.139413609,
+              "t_last": 87698.090532016,
+              "sha": "e9607fa020b2",
+              "preview": "Here's a complete C++20 implementation of an AVX-512 MXFP4 GEMV kernel with detailed comments and benchmarks:\\n\\n```cpp\\n#i",
+              "prompt_n": 1044,
+              "pred_n": 160,
+              "pp": 21.946452296075048,
+              "tg": 12.353971234241254,
+              "prompt_ms": 47570.331,
+              "pred_ms": 12951.301,
+              "draft_n": 177,
+              "draft_acc": 114
+            },
+            {
+              "slot_idx": 1,
+              "t_submit": 87637.55669377,
+              "t_first": 87685.139278118,
+              "t_last": 87699.081758386,
+              "sha": "c61ac6a978ce",
+              "preview": "Here is a detailed HIP C++20 kernel implementing flash attention for CDNA2 with MFMA and LDS double buffering:\\n\\n```cpp\\n/",
+              "prompt_n": 935,
+              "pred_n": 160,
+              "pp": 19.65554735885362,
+              "tg": 11.475665922135025,
+              "prompt_ms": 47569.268,
+              "pred_ms": 13942.546,
+              "draft_n": 199,
+              "draft_acc": 109
+            },
+            {
+              "slot_idx": 2,
+              "t_submit": 87637.556874911,
+              "t_first": 87685.13956039,
+              "t_last": 87698.843079365,
+              "sha": "455b1c9563ab",
+              "preview": "Here is a detailed C++20 lock-free multi-producer NUMA-aware ring buffer implementation with memory ordering proofs:\\n\\n``",
+              "prompt_n": 954,
+              "pred_n": 160,
+              "pp": 20.055877693455496,
+              "tg": 11.675556143225217,
+              "prompt_ms": 47567.103,
+              "pred_ms": 13703.844,
+              "draft_n": 188,
+              "draft_acc": 111
+            },
+            {
+              "slot_idx": 3,
+              "t_submit": 87637.557226645,
+              "t_first": 87685.139344808,
+              "t_last": 87698.639628928,
+              "sha": "646d1c630717",
+              "preview": "Here is a detailed C++20 implementation of a sparse MoE (Mixture of Experts) routing scheduler with cache-line padding a",
+              "prompt_n": 953,
+              "pred_n": 160,
+              "pp": 20.034399463305135,
+              "tg": 11.851473482587334,
+              "prompt_ms": 47568.184,
+              "pred_ms": 13500.431,
+              "draft_n": 184,
+              "draft_acc": 112
+            }
+          ]
+        }
+      },
+      "lid_enabled": false,
+      "iqk_slab_lines": [
+        "[iqk] INFO: GGML_IQK_MXFP4_FUSE_UPGATE=1 (DS41F #35g: fused flat-slab MoE up+gate+clamp+SwiGLU)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=2)",
+        "[iqk] ACTIVE: fused flat-slab MoE up+gate+clamp+SwiGLU (type=39 limit=10 n_tok=1)"
+      ],
+      "dspark_lines": [
+        "0.15.143.228 I common_speculative_impl_draft_dflash: LLAMA_DFLASH_DEV_INJECT=1 -> dev_inject=1 (dflash2=0 dspark41=1 np=4 kv_unified=1)",
+        "0.16.057.096 I process: DSpark41 batched multi-slot process() active (np=4, dev_inject=1, n_rows=1)"
+      ]
+    }
+  ]
+}

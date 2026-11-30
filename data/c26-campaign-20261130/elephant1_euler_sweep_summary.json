@@ -1,0 +1,142 @@
+{
+  "baseline_elephant1_known": 0.8023099198268785,
+  "baseline_mammoth1_known": 0.831905360264685,
+  "stage1_results": [
+    {
+      "tag": "e1_L12_16_K2_blk_ow",
+      "spec": "12:16:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8103292923700492,
+      "known_ece": 0.03137016431713328,
+      "known_brier": 0.25954307068403754,
+      "known_mass": 0.5539252074756595,
+      "p50_ms": 403.18377850053366,
+      "splits": {
+        "known": 0.8103292923700492
+      }
+    },
+    {
+      "tag": "e1_L14_18_K2_blk_ow",
+      "spec": "14:18:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8185304274027435,
+      "known_ece": 0.03681790235151465,
+      "known_brier": 0.2552606474355791,
+      "known_mass": 0.5765549098899792,
+      "p50_ms": 400.02231549442513,
+      "splits": {
+        "known": 0.8185304274027435
+      }
+    },
+    {
+      "tag": "e1_L12_16_K3_blk_ow",
+      "spec": "12:16:3:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8075818596990922,
+      "known_ece": 0.04178294962551849,
+      "known_brier": 0.2584263865200095,
+      "known_mass": 0.558049492645793,
+      "p50_ms": 442.7495874988381,
+      "splits": {
+        "known": 0.8075818596990922
+      }
+    },
+    {
+      "tag": "e1_L12_16_K2_blk_first",
+      "spec": "12:16:2:block:0.0:first",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8123056276544521,
+      "known_ece": 0.03220701661089071,
+      "known_brier": 0.26182159280754624,
+      "known_mass": 0.54492764680535,
+      "p50_ms": 401.0940389998723,
+      "splits": {
+        "known": 0.8123056276544521
+      }
+    },
+    {
+      "tag": "e1_L12_16_K2_lyr_ow",
+      "spec": "12:16:2:layer:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8051851683439336,
+      "known_ece": 0.03828527637875995,
+      "known_brier": 0.2632344571610891,
+      "known_mass": 0.5126567838067579,
+      "p50_ms": 402.20064250024734,
+      "splits": {
+        "known": 0.8051851683439336
+      }
+    },
+    {
+      "tag": "e1_L12_16_K3_blk_cd015",
+      "spec": "12:16:3:block:0.15:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.8083047689824081,
+      "known_ece": 0.03652143346542376,
+      "known_brier": 0.2580065606498824,
+      "known_mass": 0.56150605932955,
+      "p50_ms": 441.53186800394906,
+      "splits": {
+        "known": 0.8083047689824081
+      }
+    }
+  ],
+  "best_stage1": {
+    "tag": "e1_L14_18_K2_blk_ow",
+    "spec": "14:18:2:block:0.0:overwrite",
+    "rc": 0,
+    "known_clean_bal_acc": 0.8185304274027435,
+    "known_ece": 0.03681790235151465,
+    "known_brier": 0.2552606474355791,
+    "known_mass": 0.5765549098899792,
+    "p50_ms": 400.02231549442513,
+    "splits": {
+      "known": 0.8185304274027435
+    }
+  },
+  "stage2_full5": {
+    "tag": "e1_L14_18_K2_blk_ow_full5",
+    "spec": "14:18:2:block:0.0:overwrite",
+    "rc": 0,
+    "known_clean_bal_acc": 0.8185304274027435,
+    "known_ece": 0.03681790235151465,
+    "known_brier": 0.2552606474355791,
+    "known_mass": 0.5765549098899792,
+    "p50_ms": 400.4370994953206,
+    "splits": {
+      "known": 0.8185304274027435,
+      "fresh_known": 0.8195046509618672,
+      "tier_ablated": 0.7787827840720348,
+      "priority_forced_choice": 0.4514653404429861,
+      "priority_with_unknown": 0.4681195310363686
+    }
+  },
+  "stage3_cpu_hosting": [
+    {
+      "tag": "e1_L14_18_K2_blk_ow_cpu48",
+      "spec": "14:18:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7904801144595769,
+      "known_ece": 0.09358783015681159,
+      "known_brier": 0.2453431806827693,
+      "known_mass": 0.600898185739837,
+      "p50_ms": 1205.2975339975092,
+      "splits": {
+        "known": 0.7904801144595769
+      }
+    },
+    {
+      "tag": "e1_L14_18_K2_blk_ow_cpu24",
+      "spec": "14:18:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7904801144595769,
+      "known_ece": 0.09357992486559645,
+      "known_brier": 0.245353851287007,
+      "known_mass": 0.6009359677804845,
+      "p50_ms": 1584.1349249967607,
+      "splits": {
+        "known": 0.7904801144595769
+      }
+    }
+  ]
+}

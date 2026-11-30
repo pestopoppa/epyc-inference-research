@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-11-30T19:35:02Z",
+  "q38fn": [
+    {
+      "arm": "q38fn_fix_nc6_48t_df2",
+      "threads": 48,
+      "cpuset": "0-47",
+      "ctx": 32768,
+      "load_s": 23.06,
+      "lid_enabled": false,
+      "mt_fused_upgate": true,
+      "depths": {
+        "d1k": {
+          "sha": "cf809ed7abc9f95c",
+          "prompt_n": 1054,
+          "pp": 530.6487407413374,
+          "tg": 62.68294769173309,
+          "pred_n": 96,
+          "draft_n": 99,
+          "draft_acc": 68,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 90.0,
+          "max_junc_c": 45.0
+        },
+        "d24k": {
+          "sha": "d35818cbb9661f7e",
+          "prompt_n": 24948,
+          "pp": 607.8170713274357,
+          "tg": 59.15672094295813,
+          "pred_n": 96,
+          "draft_n": 89,
+          "draft_acc": 70,
+          "max_gpu_pct": 100.0,
+          "max_vram_pct": 90.0,
+          "max_junc_c": 63.0
+        }
+      }
+    }
+  ],
+  "ds41f": []
+}

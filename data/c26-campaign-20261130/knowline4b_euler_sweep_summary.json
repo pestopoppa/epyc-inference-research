@@ -1,0 +1,143 @@
+{
+  "baseline_kl4b_header_known": 0.754298,
+  "baseline_elephant1_known": 0.8023099198268785,
+  "euler_elephant1_known": 0.8185304274027435,
+  "stage1_results": [
+    {
+      "tag": "kl4b_L12_16_K2_blk_ow",
+      "spec": "12:16:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.762379487526152,
+      "known_ece": 0.05121610945141325,
+      "known_brier": 0.2937807531504767,
+      "known_mass": 0.9777827644021909,
+      "p50_ms": 307.85468500107527,
+      "splits": {
+        "known": 0.762379487526152
+      }
+    },
+    {
+      "tag": "kl4b_L14_18_K2_blk_ow",
+      "spec": "14:18:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7549861922438085,
+      "known_ece": 0.036651882521359244,
+      "known_brier": 0.2997526860842325,
+      "known_mass": 0.9775275428387138,
+      "p50_ms": 308.416545005457,
+      "splits": {
+        "known": 0.7549861922438085
+      }
+    },
+    {
+      "tag": "kl4b_L16_20_K2_blk_ow",
+      "spec": "16:20:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.756312886925932,
+      "known_ece": 0.03708072133232927,
+      "known_brier": 0.2998551093760567,
+      "known_mass": 0.9806803816266737,
+      "p50_ms": 308.4343264927156,
+      "splits": {
+        "known": 0.756312886925932
+      }
+    },
+    {
+      "tag": "kl4b_L14_18_K2_blk_first",
+      "spec": "14:18:2:block:0.0:first",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7572481088182729,
+      "known_ece": 0.041291890818216076,
+      "known_brier": 0.2962268733863218,
+      "known_mass": 0.9800497256442908,
+      "p50_ms": 306.6490520068328,
+      "splits": {
+        "known": 0.7572481088182729
+      }
+    },
+    {
+      "tag": "kl4b_L14_18_K3_blk_ow",
+      "spec": "14:18:3:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7620815564125175,
+      "known_ece": 0.03056652835971383,
+      "known_brier": 0.30097437136116306,
+      "known_mass": 0.9795027475203424,
+      "p50_ms": 333.5853480020887,
+      "splits": {
+        "known": 0.7620815564125175
+      }
+    },
+    {
+      "tag": "kl4b_L14_18_K3_blk_cd015",
+      "spec": "14:18:3:block:0.15:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7613440932856738,
+      "known_ece": 0.025822117953335968,
+      "known_brier": 0.30175352677794237,
+      "known_mass": 0.9809942709551074,
+      "p50_ms": 333.51255449815653,
+      "splits": {
+        "known": 0.7613440932856738
+      }
+    }
+  ],
+  "best_stage1": {
+    "tag": "kl4b_L12_16_K2_blk_ow",
+    "spec": "12:16:2:block:0.0:overwrite",
+    "rc": 0,
+    "known_clean_bal_acc": 0.762379487526152,
+    "known_ece": 0.05121610945141325,
+    "known_brier": 0.2937807531504767,
+    "known_mass": 0.9777827644021909,
+    "p50_ms": 307.85468500107527,
+    "splits": {
+      "known": 0.762379487526152
+    }
+  },
+  "stage2_full5": {
+    "tag": "kl4b_L12_16_K2_blk_ow_full5",
+    "spec": "12:16:2:block:0.0:overwrite",
+    "rc": 0,
+    "known_clean_bal_acc": 0.762379487526152,
+    "known_ece": 0.05121610945141325,
+    "known_brier": 0.2937807531504767,
+    "known_mass": 0.9777827644021909,
+    "p50_ms": 308.56233500526287,
+    "splits": {
+      "known": 0.762379487526152,
+      "fresh_known": 0.7915460749808343,
+      "tier_ablated": 0.7930402263950022,
+      "priority_forced_choice": 0.5515205427946404,
+      "priority_with_unknown": 0.561955325403336
+    }
+  },
+  "stage3_cpu_hosting": [
+    {
+      "tag": "kl4b_L12_16_K2_blk_ow_cpu48",
+      "spec": "12:16:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7671024300524808,
+      "known_ece": 0.06899938375755249,
+      "known_brier": 0.2873680657102289,
+      "known_mass": 0.9796033918799992,
+      "p50_ms": 806.4679325034376,
+      "splits": {
+        "known": 0.7671024300524808
+      }
+    },
+    {
+      "tag": "kl4b_L12_16_K2_blk_ow_cpu24",
+      "spec": "12:16:2:block:0.0:overwrite",
+      "rc": 0,
+      "known_clean_bal_acc": 0.7671024300524808,
+      "known_ece": 0.06908652018672787,
+      "known_brier": 0.28761436771647864,
+      "known_mass": 0.9798770462294342,
+      "p50_ms": 1130.2129194955342,
+      "splits": {
+        "known": 0.7671024300524808
+      }
+    }
+  ]
+}

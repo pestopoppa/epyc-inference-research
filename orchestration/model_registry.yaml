@@ -14533,14 +14533,14 @@ champion_kernel_profiles:
           alias_of: worker_vision
     c26_20261130:
       branch: llama.cpp-experimental-c24-tier1-20261129
-      source_sha: a1791d95b
-      full_sha: a1791d95be749820ef52fbb6dc6d03af7218c323
-      llama_version: 10815
+      source_sha: ce91b69d2
+      full_sha: ce91b69d29330832656eed11601d61fab54f571a
+      llama_version: 10817
       parent_candidate: C25-overnight-20261130 (e2248eb2119f69f5536262d8559fba473d33dc90)
       stores:
-        cpu: /mnt/raid0/llm/kernels/builds/cpu-20261130-a1791d95b-c26/bin
-        gpu: /mnt/raid0/llm/kernels/builds/gpu-20261130-a1791d95b-c26/bin
-        gpu_resources_json: /mnt/raid0/llm/kernels/builds/gpu-20261130-a1791d95b-c26/resources.json
+        cpu: /mnt/raid0/llm/kernels/builds/cpu-20261130-ce91b69d2-c26/bin
+        gpu: /mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/bin
+        gpu_resources_json: /mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/resources.json
       cmake_flags:
         cpu:
           - -DGGML_NATIVE=ON
@@ -14621,6 +14621,10 @@ champion_kernel_profiles:
             hip_resources_regressions: 0
             hip_resources_improvements: 20
             rocm0_fa_tbo_passed: '3542/3542'
+            splitk_det_poison_tamper_receipt: data/c26-campaign-20261130/c26_splitk_det_poison_tamper_receipt.json
+            splitk_det_paths_verified: '4/4 (q8_skinny_det, q8_mf3_det, q8_mf6_det, q8_pc_det: 10/10 bit-exact, <2e-7 rel vs atomic, 0 bits diff under 0xa5 poison, 1/1 1-bit tamper caught)'
+            autokernel_property_self_test: 'sensitivity=1.000 specificity=1.000'
+            det_27b_smoke_receipt: data/c26-campaign-20261130/c26_step37a_det_27b_champion_smoke.json
         coder_escalation:
           alias_of: architect_critic
         ingest_long_context:
@@ -14633,6 +14637,7 @@ champion_kernel_profiles:
             GGML_IQK: '1'
             GGML_IQK_IQ4_NL: '1'
             GGML_IQK_IQ3S_REUSE: '1'
+            GGML_IQK_IQ3S_VBMI: '1'
             GGML_IQK_SLAB_WEIGHTED_ALL: '1'
             GGML_IQK_MXFP4_ZMM: '1'
             GGML_IQK_MXFP4_FUSE_UPGATE: '1'
@@ -14698,6 +14703,15 @@ champion_kernel_profiles:
             mi210_iq3s_n1_us: 32.05
             mi210_iq4xs_n1_us: 31.90
             mi210_iq4nl_n1_us: 33.81
+            q38fn_hybrid_receipt: data/c26-campaign-20261130/c26_step35g_lid_recheck_q38fn.json
+            iqk_vbmi_iq23_receipt: data/c26-campaign-20261130/c26_iqk_vbmi_iq23_smoke_59536262b.json
+            iq3_s_vbmi_default_on_commit: ce91b69d2
+            iq3_s_vbmi_op_speedup_48t_96t: '2.118x / 1.436x'
+            iq3_s_4b_48t_tg128_pp512_gain: '+4.1% / +5.7%'
+            iq3_xxs_vbmi_op_speedup_48t_96t: '1.85-1.90x / 1.38-1.54x'
+            iq3_xxs_q38fn_48t_tg128_pp512_gain: '+1.5% / +3.3%'
+            iq2_vbmi_2b_pp512_gain: '+8.8% to +9.7%'
+            iqk_vbmi_tbo_passed: '219/219 + 28/28 PASS'
         deepseek_v4_1_flash_hybrid:
           model: DeepSeek-V4.1-Flash-MXFP4
           device: ROCm0+CPU(96T)
@@ -14706,6 +14720,7 @@ champion_kernel_profiles:
             GGML_IQK: '1'
             GGML_IQK_MXFP4_ZMM: '1'
             GGML_IQK_MXFP4_FUSE_UPGATE: '1'
+            GGML_FA_MQA512: '1'
             GGML_MOE_WSUM_FOLD: '1'
             GGML_IQK_SLAB_WEIGHTED_ALL: '1'
             GGML_IQK_IQ3S_REUSE: '1'
@@ -14759,8 +14774,52 @@ champion_kernel_profiles:
               d1k_batched_nc35_sum_slot_tps: 47.36
               d8k_n3_steady_window_tps: 44.67
               vram_pct: 82
+              np4_receipt: data/c26-campaign-20261130/c26_ds41f_np4_bench_v3_kvu_p0.json
+              np4_batched_receipt: data/c26-campaign-20261130/c26_ds41f_np4_bench_v6c_nc35_nozos_td4.json
               note: '4/4 coherent zero-crosstalk; omit LLAMA_ZOS2=all on 96T hybrid (-9 t/s contention).'
+          pure_cpu_mmap_option:
+            device: CPU
+            recommended_topology: socket_96t
+            numa_recipe: 'preflight_membw.sh --reclaim-stale-cache + parallel warm under numactl --interleave=all (4-node 25%x4 page cache), then launch WITH mmap (NOT --no-mmap).'
+            cli_flags:
+              - -ngl
+              - '0'
+              - -dev
+              - none
+              - -t
+              - '96'
+            env:
+              GGML_IQK: '1'
+              GGML_IQK_MXFP4: '1'
+              GGML_IQK_MXFP4_ZMM: '1'
+              GGML_IQK_MXFP4_FUSE_UPGATE: '1'
+              GGML_FA_MQA512: '1'
+              GGML_MOE_WSUM_FOLD: '1'
+              LLAMA_DSV41_SPARSE: '1'
+              OMP_PLACES: cores
+            evidence_20261130:
+              batched_bench_96t_p256_np1_tps: 20.65
+              batched_bench_96t_p256_np4_tps: 50.37
+              batched_bench_96t_p256_np8_tps: 68.12
+              batched_bench_96t_p256_np16_tps: 90.66
+              http_mmap_96t_p801_load_s: 12.42
+              http_mmap_96t_p801_np1_tps: 20.98
+              http_mmap_96t_p801_np1_vol_sw: 0
+              http_mmap_96t_p801_np4_sum_slot_tps: 46.85
+              http_mmap_96t_p801_np8_sum_slot_tps: 48.00
+              http_mmap_96t_p801_np16_steady_tps: 84.30
+              http_48t_half_np1_tps: 13.61
+              http_48t_half_np4_sum_slot_tps: 29.48
+              ffn_moe_down_wall_gbs: 514.97
+              dense_mul_mat_wall_compute_gbs: '287.60 / 346.83'
+              mqa512_fa_wall_ms: '7.52 -> 3.97'
+              tbo_cpu_passed: '7825/7825'
+              profile_receipt: data/c26-campaign-20261130/ds41f_np4_final_35h.json
+              server_nommap_receipt: data/c26-campaign-20261130/c26_ds41f_post1129_recheck_59536262b.json
+              server_mmap_receipt: data/c26-campaign-20261130/c26_ds41f_post1129_recheck_59536262b_mmap.json
+              local_vs_interleave_receipt: data/c26-campaign-20261130/c26_ds41f_purecpu_np_bench.json
           evidence_20261130:
+            n1_receipt: data/c26-campaign-20261130/c26_step35g_lid_recheck_ds41f.json
             solo_d1k_tps: 18.79
             solo_d8k_tps: 17.51
             solo_d24k_tps: 17.59
@@ -14785,6 +14844,9 @@ champion_kernel_profiles:
           model: elephant-1.Q8_0.gguf
           device: CPU
           recommended_topology: half_cpu
+          feature_flag: typed_decisions_cpu_sidecar
+          feature_flag_default: false
+          orchestrator_commit: 3c6d38b6
           env:
             LLAMA_QWEN35_EULER_LOOP: '14:18:2:block:0.0:overwrite'
           cli_flags:
@@ -14803,10 +14865,14 @@ champion_kernel_profiles:
             cpu_24t_p50_ms: 1584
             gpu_cpu_parity: '150/150 (100.0%)'
             vram_mib: 0
+            receipt: data/c26-campaign-20261130/elephant1_euler_sweep_summary.json
         routing_decider_priority:
           model: KnowLine-4B-Gen5.5.Q8_0.gguf
           device: CPU
           recommended_topology: half_cpu
+          feature_flag: typed_decisions_cpu_sidecar
+          feature_flag_default: false
+          orchestrator_commit: 3c6d38b6
           env:
             LLAMA_QWEN35_EULER_LOOP: '12:16:2:block:0.0:overwrite'
           cli_flags:
@@ -14827,6 +14893,7 @@ champion_kernel_profiles:
             cpu_24t_p50_ms: 1130
             gpu_cpu_parity: '150/150 (100.0%)'
             vram_mib: 0
+            receipt: data/c26-campaign-20261130/knowline4b_euler_sweep_summary.json
         frontdoor:
           model: Qwen3.6-35B-A3B-MTP-Q8_0
           device: CPU
@@ -14879,7 +14946,7 @@ champion_kernel_profiles:
             GGML_HIP_Q8_1_REUSE_MOE: '1'
             GGML_HIP_GLU_MMQ: '1'
           evidence_20261130:
-            note: 'Inherits C25 189.52 t/s GPU (peak 191.94) + C26 #37a/b/c deterministic MMQ & router plan + #39 Inkling2 + #40a Qwen3.5 opt-in Forward-Euler/LoopCD.'
+            note: 'Inherits C25 189.52 t/s GPU (peak 191.94) + C26 #37a-d deterministic MMQ, router plan & 0xa5 poison/tamper controls + #38/#38b default-ON IQ3_S VBMI + #39 Inkling2 + #40a Qwen3.5 opt-in Forward-Euler/LoopCD.'
         worker_general:
           alias_of: frontdoor
         worker_vision:
@@ -14890,6 +14957,6 @@ champion_kernel_profiles:
             GGML_IQK: '1'
             GGML_NOHUGEPAGE_PROCESS: '1'
           evidence_20261130:
-            note: 'Inherits C26 unified store a1791d95b; no separate vision re-bench in C26 wave.'
+            note: 'Inherits C26 unified store ce91b69d2; no separate vision re-bench in C26 wave.'
         vision_escalation:
           alias_of: worker_vision
