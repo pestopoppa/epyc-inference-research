@@ -148,6 +148,10 @@ class MementoTrainingConfig:
     # Implementation: custom attention mask in collator (see below).
     use_memento_attention: bool = False  # Set True for Stage 2
 
+    # --- Security (SEC-CONTROL-PLANE-HARDEN-1) ---
+    # Never execute remote model repository code by default.
+    trust_remote_code: bool = False
+
 
 # ---------------------------------------------------------------------------
 # Dataset Loading
@@ -267,7 +271,12 @@ def format_as_chat(example: dict) -> list[dict]:
 # Tokenizer Setup
 # ---------------------------------------------------------------------------
 
-def setup_tokenizer(model_name: str, dry_run: bool = False):
+def setup_tokenizer(
+    model_name: str,
+    dry_run: bool = False,
+    *,
+    trust_remote_code: bool = False,
+):
     """Load tokenizer and add Memento special tokens.
 
     Returns (tokenizer, num_added_tokens).
@@ -276,7 +285,7 @@ def setup_tokenizer(model_name: str, dry_run: bool = False):
 
     tokenizer = AutoTokenizer.from_pretrained(
         model_name,
-        trust_remote_code=True,
+        trust_remote_code=trust_remote_code,
         padding_side="right",
     )
 
@@ -594,7 +603,7 @@ def setup_model_and_lora(config: MementoTrainingConfig, tokenizer, num_added_tok
         config.model_name_or_path,
         torch_dtype=torch_dtype,
         device_map="cpu",
-        trust_remote_code=True,
+        trust_remote_code=config.trust_remote_code,
     )
 
     # Resize embeddings ONLY if the tokenizer outgrew the embedding matrix.
@@ -956,7 +965,11 @@ def evaluate_math500(
 # ---------------------------------------------------------------------------
 
 def lora_param_count(
-    model_name: str, rank: int, targets: list[str]
+    model_name: str,
+    rank: int,
+    targets: list[str],
+    *,
+    trust_remote_code: bool = False,
 ) -> Optional[int]:
     """Exact trainable-parameter count for a rank-`rank` LoRA over `targets`.
 
@@ -972,7 +985,7 @@ def lora_param_count(
     """
     try:
         from transformers import AutoConfig
-        cfg = AutoConfig.from_pretrained(model_name, trust_remote_code=True)
+        cfg = AutoConfig.from_pretrained(model_name, trust_remote_code=trust_remote_code)
     except Exception:
         return None
 
@@ -1194,7 +1207,11 @@ def dry_run(config: MementoTrainingConfig):
     # 3. Tokenizer setup
     print(f"\n[3/6] Setting up tokenizer for {config.model_name_or_path}...")
     try:
-        tokenizer, num_added = setup_tokenizer(config.model_name_or_path, dry_run=True)
+        tokenizer, num_added = setup_tokenizer(
+            config.model_name_or_path,
+            dry_run=True,
+            trust_remote_code=config.trust_remote_code,
+        )
 
         # 4. Tokenization test
         print(f"\n[4/6] Tokenization test...")
@@ -1272,7 +1289,10 @@ def dry_run(config: MementoTrainingConfig):
         bf16_gb = params_b * 2
         fp32_gb = params_b * 4
         lora_params = lora_param_count(
-            config.model_name_or_path, config.lora_rank, config.lora_target_modules
+            config.model_name_or_path,
+            config.lora_rank,
+            config.lora_target_modules,
+            trust_remote_code=config.trust_remote_code,
         )
         if lora_params is None:
             lora_params = hidden * config.lora_rank * 2 * len(config.lora_target_modules)
@@ -1410,6 +1430,10 @@ def main():
              "special tokens learn their own vectors (~155M trainable params "
              "on 0.6B; adapter is no longer GGUF-convertible)",
     )
+    parser.add_argument(
+        "--trust-remote-code", action="store_true", default=False,
+        help="Explicitly allow HuggingFace remote code execution (default: False)",
+    )
 
     args = parser.parse_args()
 
@@ -1420,6 +1444,7 @@ def main():
         lora_alpha=args.lora_rank * 2,
         max_train_samples=args.max_samples,
         train_embeddings=args.train_embeddings,
+        trust_remote_code=args.trust_remote_code,
     )
     if args.max_seq_len is not None:
         config.stage1_max_seq_len = args.max_seq_len
@@ -1455,7 +1480,10 @@ def main():
     print(f"Split: {len(train_data)} train, {len(eval_data)} eval")
 
     # Setup tokenizer and model
-    tokenizer, num_added = setup_tokenizer(config.model_name_or_path)
+    tokenizer, num_added = setup_tokenizer(
+        config.model_name_or_path,
+        trust_remote_code=config.trust_remote_code,
+    )
     model = setup_model_and_lora(config, tokenizer, num_added)
 
     if args.stage in ("1", "both"):
