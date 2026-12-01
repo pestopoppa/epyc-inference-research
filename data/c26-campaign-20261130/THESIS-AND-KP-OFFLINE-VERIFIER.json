@@ -1,0 +1,242 @@
+{
+  "base_commit_sha": "29455eddd6649ef8ea3846cc48bb53f5ff319e18",
+  "box_ids": [
+    "TE-pilot",
+    "TE-5",
+    "TE-6",
+    "ARCHSWAP-3b",
+    "PIP02-PADDLE-STACK-ENTRY",
+    "AEI-KB-BREADCRUMB-AB"
+  ],
+  "branch": "feat/dec01-thesis-kp-verifier",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "d1fa754360a1358273587ecb3c207404c2355454",
+  "date_utc": "2026-12-01T20:26:07Z",
+  "disjointness_untouched": [
+    "eng_hygiene_*",
+    "rcp_*",
+    "memory_program_*",
+    "stt3_*",
+    "stt5_*",
+    "dar_lat_*",
+    "ap_dgm_sel_*",
+    "ev14_*",
+    "ev15a_*",
+    "ev16_*",
+    "ev31_*",
+    "ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_sources": [
+    "handoffs/active/thesis-experiment-orchestrator-vs-strongest-model.md",
+    "handoffs/active/knowledge-pipelines.md"
+  ],
+  "hygiene": {
+    "belief_tag_count": 0,
+    "excess_decimal_count": 0,
+    "hygiene_passed": true,
+    "long_digit_token_count": 0,
+    "pushed_is_false_or_absent": true,
+    "tmp_path_count": 0
+  },
+  "live_llama_server_launched": false,
+  "network_downloads_executed": false,
+  "on_disk_audit": {
+    "knowledge_pipelines": {
+      "july_void_instruments_audit": {
+        "july_existing_comparison": {
+          "admissible_for_routing": false,
+          "engines": [
+            "opendataloader_end2end",
+            "paddleocr_vl_default",
+            "paddleocr_vl_html_tables",
+            "paddleocr_vl_postprocessed"
+          ],
+          "present": true,
+          "table_teds_by_engine": {
+            "opendataloader_end2end": 0.783813,
+            "paddleocr_vl_default": 0.0,
+            "paddleocr_vl_html_tables": 0.0,
+            "paddleocr_vl_postprocessed": 0.058333
+          },
+          "void_instrument_reasons": [
+            "demo_subset_non_english_split",
+            "void_off_label_full_page_paddle_teds:paddleocr_vl_default=0.000000",
+            "void_off_label_full_page_paddle_teds:paddleocr_vl_html_tables=0.000000",
+            "void_off_label_full_page_paddle_teds:paddleocr_vl_postprocessed=0.058333",
+            "zero_table_denominator_n0:opendataloader_end2end",
+            "zero_table_denominator_n0:paddleocr_vl_default",
+            "zero_table_denominator_n0:paddleocr_vl_html_tables",
+            "zero_table_denominator_n0:paddleocr_vl_postprocessed"
+          ]
+        },
+        "july_postprocess_rescore": {
+          "admissible_for_routing": false,
+          "engines": [
+            "paddleocr_vl_1_6",
+            "paddleocr_vl_1_6_postprocessed_20260717T211432Z"
+          ],
+          "present": true,
+          "table_teds_by_engine": {
+            "paddleocr_vl_1_6": 0.0,
+            "paddleocr_vl_1_6_postprocessed_20260717T211432Z": 0.058333
+          },
+          "void_instrument_reasons": [
+            "demo_subset_non_english_split",
+            "void_off_label_full_page_paddle_teds:paddleocr_vl_1_6=0.000000",
+            "void_off_label_full_page_paddle_teds:paddleocr_vl_1_6_postprocessed_20260717T211432Z=0.058333",
+            "zero_table_denominator_n0:paddleocr_vl_1_6",
+            "zero_table_denominator_n0:paddleocr_vl_1_6_postprocessed_20260717T211432Z"
+          ]
+        }
+      },
+      "pip02_65page_audit": {
+        "artifact_dir_present": true,
+        "paired_teds_recomputation": {
+          "ci95_lower": 0.242573,
+          "ci95_upper": 0.772158,
+          "diagnostic_unclustered_ci95": [
+            0.549246,
+            0.734234
+          ],
+          "mean_diff": 0.645066,
+          "n_pages": 10,
+          "n_tables": 52,
+          "odl_mean_teds": 0.265413,
+          "paddle_mean_teds": 0.910479,
+          "recorded_ci95_lower": 0.257106,
+          "recorded_ci95_upper": 0.7688,
+          "recorded_mean_diff_delta": 0.0,
+          "recorded_verdict_matches": true,
+          "verdict": "PADDLE_WINS"
+        },
+        "results_jsonl_final": {
+          "gt_tables": 52,
+          "kind": "final",
+          "pages_total": 65,
+          "paired_pages": 65,
+          "present": true,
+          "record_count": 133,
+          "verdict": "COMPLETE"
+        },
+        "teds_ci_sha256sums": {
+          "checked_files": 4,
+          "mismatches": [],
+          "present": true,
+          "verified": true
+        }
+      },
+      "pip02_paddle_stack_entry_gate": {
+        "autopilot_not_yet_relaunched": true,
+        "blocking_reasons": [
+          "sequencing_gate:v11_production_kernel_freeze_required_first",
+          "gate_INF83:stack_change_package_missing",
+          "gate_INF83:operator_signature_missing"
+        ],
+        "entry_ready": false,
+        "operator_signature_present": false,
+        "routing_scope_valid": true,
+        "schema": "pip02-paddle-stack-entry-audit/v1",
+        "stack_change_package_present": false,
+        "v11_kernel_frozen": false
+      },
+      "v10_freeze_present": true,
+      "v11_freeze_artifacts_found": []
+    },
+    "ufh13": {
+      "freeze_sidecar": {
+        "checked_files": 5,
+        "mismatches": [],
+        "present": true,
+        "verified": true
+      },
+      "frozen_suite_audit": {
+        "present": true,
+        "sha256_matches_frozen": true,
+        "total_items": 395
+      },
+      "manifest_audit": {
+        "a2_trigger_named": true,
+        "manifest_schema": "ufh13-run-manifest/v1",
+        "manifest_sha256": "6b65a03bb85452ad3fe2b179b0e44a8f1b080f167b69085d4e2905203ba14afc",
+        "op66_rule_intact": true,
+        "present": true,
+        "prop6_confound_declared": true,
+        "run_id": "ufh13-c26-frozen-launch",
+        "suite_sha256_matches_frozen": true,
+        "v1_transport_deviation_recorded": true
+      },
+      "manifest_dir_present": true,
+      "pilot_pool_audit": {
+        "disjoint": true,
+        "id_overlap_count": 0,
+        "pilot_item_count": 453,
+        "present": true,
+        "prompt_hash_overlap_count": 0,
+        "sha256_matches_frozen": true,
+        "suite_item_count": 395
+      },
+      "suite_sidecar": {
+        "checked_files": 1,
+        "mismatches": [],
+        "present": true,
+        "verified": true
+      },
+      "te3_teprea2_receipt_audit": {
+        "manifest_sha_matches_disk": true,
+        "present": true,
+        "schema": "te3-teprea2-manifest-freeze-receipt/v1"
+      }
+    }
+  },
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_thesis_kp_verifier.patch",
+  "patch_sha256": "d0e37180bda46ed3bdea3ab0c0ac75b17a4fb2a7a4fd7b1a5db9c7d9d2e39e19",
+  "pushed": false,
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "synthetic_checks": {
+    "aei_kb_drop_decision": "DROP",
+    "aei_kb_keep_decision": "KEEP",
+    "all_synthetic_checks_passed": true,
+    "archswap3b_a3_summary": "no denials",
+    "pip02_clustered_fail_verdict": "NOT_ESTABLISHED",
+    "pip02_clustered_pass_verdict": "PADDLE_WINS",
+    "ufh13_bounded_null_verdict": "INCONCLUSIVE",
+    "ufh13_no_gap_verdict": "NO GAP",
+    "ufh13_refuted_inferior_verdict": "REFUTED",
+    "ufh13_refuted_random_verdict": "REFUTED",
+    "ufh13_supported_G": 0.9,
+    "ufh13_supported_d": 0.25,
+    "ufh13_supported_ds_per_solved_a2": 3.333333,
+    "ufh13_supported_mcnemar_a2_vs_a1_p": 0.0,
+    "ufh13_supported_verdict": "SUPPORTED",
+    "ufh13_unmeasured_d_verdict": "INCONCLUSIVE"
+  },
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1546,
+      "path": "scripts/benchmark/thesis_and_kp_offline_verifier.py",
+      "sha256": "e4e48543017b9c898853924f6a9671d80e59c211d178d23a8b8e1d50efa90a2c"
+    },
+    {
+      "lines": 367,
+      "path": "tests/test_thesis_and_kp_offline_verifier.py",
+      "sha256": "9f17abeaa6d6a880cae59d46c3fa72180bd93669211c67a31fb5c57348eba040"
+    }
+  ],
+  "verification": {
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_thesis_and_kp_offline_verifier.py",
+    "pytest_failed": 0,
+    "pytest_passed": 7,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "ruff_check": "All checks passed! (0 errors)"
+  },
+  "verifier_version": "epyc.thesis_and_kp_offline_verifier.v1",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-thesis-kp-verifier-20261201"
+}
