@@ -29,7 +29,6 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -2110,7 +2109,8 @@ def _iterate(*, planner, critic, working, hypothesis_reasons, measure, gate, com
                         continue
 
                     on_step("measuring A/B on the device")
-                    measure_original = lambda: measure(hypothesis, paths)
+                    def measure_original():
+                        return measure(hypothesis, paths)
                     rescheduled = False
                     while True:
                         try:

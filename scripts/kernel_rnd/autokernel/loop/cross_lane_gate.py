@@ -265,20 +265,16 @@ def _normalize_coherence(raw: Any) -> dict[str, Any]:
     for idx, q in enumerate(raw.get("prompts") or ()):
         if not isinstance(q, Mapping):
             continue
-        ptok = _int_num(q.get("prompt_tokens"))
-        ag = _num(q.get("agreement"))
+        pidx = _int_num(q.get("prompt_index"))
         entry: dict[str, Any] = {
-            "prompt_index": _int_num(q.get("prompt_index")) if _int_num(q.get("prompt_index")) is not None else idx,
-            "prompt_tokens": ptok,
-            "agreement": ag,
+            "prompt_index": pidx if pidx is not None else idx,
+            "prompt_tokens": _int_num(q.get("prompt_tokens")), "agreement": _num(q.get("agreement")),
         }
         _copy_optional_nums(q, entry, ("reference_agreement", "anchor_reference_agreement", "first_divergence"))
         prompts_out.append(entry)
     agreements = [p["agreement"] for p in prompts_out if p["agreement"] is not None]
-    out: dict[str, Any] = {"prompts": prompts_out, "reference_agreement": ref_out}
-    if agreements:
-        out["worst_agreement"] = min(agreements)
-    return out
+    return {"prompts": prompts_out, "reference_agreement": ref_out,
+            **({"worst_agreement": min(agreements)} if agreements else {})}
 
 
 def _normalize_canary(raw: Any) -> dict[str, Any]:
@@ -294,8 +290,7 @@ def _normalize_canary(raw: Any) -> dict[str, Any]:
     _copy_optional_nums(raw, out, (
         "tail_distinct4_ratio", "anchor_tail_distinct4_ratio", "anchor_longest_repeat_run",
         "reference_distinct4_ratio", "reference_tail_distinct4_ratio", "reference_longest_repeat_run",
-        "agreement_vs_anchor", "agreement_vs_reference", "anchor_agreement_vs_reference",
-    ))
+        "agreement_vs_anchor", "agreement_vs_reference", "anchor_agreement_vs_reference"))
     return out
 
 
@@ -317,20 +312,16 @@ def build_lane_evidence(*, lane: str, candidate_commit: str, anchor_commit: str,
         raise ValueError("metrics must be a mapping")
     canary_raw = metrics.get("canary") if "canary" in metrics else metrics.get("long_canary")
     doc: dict[str, Any] = {
-        "schema": EVIDENCE_SCHEMA,
-        "lane": clean_lane,
-        "model_id": resolved_model_id,
+        "schema": EVIDENCE_SCHEMA, "lane": clean_lane, "model_id": resolved_model_id,
         **({"model_path": str(model_path)} if model_path else {}),
-        "candidate_commit": cand,
-        "anchor_commit": anch,
+        "candidate_commit": cand, "anchor_commit": anch,
         "emitted_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "nmse": _normalize_nmse(metrics.get("nmse")),
         "ppl": _normalize_ppl(metrics.get("ppl")),
         "coherence": _normalize_coherence(metrics.get("coherence")),
         "canary": _normalize_canary(canary_raw),
     }
-    verdict = lane_verdict(doc, candidate_commit=cand)
-    if not allow_failing and not verdict.admissible:
+    if not allow_failing and not (verdict := lane_verdict(doc, candidate_commit=cand)).admissible:
         raise ValueError("cross-lane evidence failed validation: " + "; ".join(verdict.reasons))
     return doc
 
@@ -344,14 +335,9 @@ def write_lane_evidence(store: Any, evidence: Mapping[str, Any], *,
     if not isinstance(evidence, Mapping):
         raise ValueError("evidence must be a mapping")
     lane = _valid_lane_name(evidence.get("lane"))
-    commit = candidate_commit or evidence.get("candidate_commit")
-    if not isinstance(commit, str) or not commit.strip():
-        raise ValueError("candidate_commit is required")
-    if not allow_failing:
-        verdict = lane_verdict(evidence, candidate_commit=commit.strip())
-        if not verdict.admissible:
-            raise ValueError("refusing to write non-admissible cross-lane evidence: "
-                             + "; ".join(verdict.reasons))
+    commit = _require_nonempty_str(candidate_commit or evidence.get("candidate_commit"), "candidate_commit")
+    if not allow_failing and not (verdict := lane_verdict(evidence, candidate_commit=commit)).admissible:
+        raise ValueError("refusing to write non-admissible cross-lane evidence: " + "; ".join(verdict.reasons))
     payload = json.dumps(dict(evidence), indent=2, sort_keys=True, allow_nan=False) + "\n"
     dest_dir = Path(store) / EVIDENCE_DIR
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -376,10 +362,8 @@ def emit_lane_evidence(*, store: Any, lane: str, candidate_commit: str, anchor_c
                        metrics: Mapping[str, Any], model_id: str | None = None,
                        model_path: str | None = None) -> Path:
     """Validate four-layer metrics and atomically emit ``<store>/cross_lane/<lane>.json``."""
-    doc = build_lane_evidence(
-        lane=lane, candidate_commit=candidate_commit, anchor_commit=anchor_commit,
-        metrics=metrics, model_id=model_id, model_path=model_path,
-    )
+    doc = build_lane_evidence(lane=lane, candidate_commit=candidate_commit, anchor_commit=anchor_commit,
+                              metrics=metrics, model_id=model_id, model_path=model_path)
     return write_lane_evidence(store, doc, candidate_commit=candidate_commit)
 
 

@@ -2191,6 +2191,70 @@ def _author_failure_records(status: str, body: Mapping[str, Any],
                                        reason=str(body.get("reason") or ""))]
 
 
+def _validate_plan_epochs(epoch: str, measurement_epoch: str | None = None) -> None:
+    if not re.fullmatch(r"[0-9a-f]{64}", str(epoch or "")):
+        raise ValueError("--epoch must be a 64-hex epoch sha256")
+    if measurement_epoch is not None and not re.fullmatch(r"[0-9a-f]{64}", measurement_epoch):
+        raise ValueError("--measurement-epoch must be a 64-hex epoch sha256")
+
+
+def _resolve_rows_immutable(store_root: Path, *row_ids: str | None) -> list[sqlite3.Row | None]:
+    connection = _connect(store_root, immutable=True)
+    try:
+        return [_resolve_row(connection, rid) if rid else None for rid in row_ids]
+    finally:
+        connection.close()
+
+
+def _attempt_presence(store_root: Path, attempt: Mapping[str, Any], campaign_id: str) -> tuple[str, bool]:
+    connection = _connect(store_root, immutable=True)
+    try:
+        attempt_id = experiments._attempt_id(attempt, campaign_id=campaign_id)
+        present = connection.execute("SELECT 1 FROM experiments WHERE attempt_id=?", (attempt_id,)).fetchone() is not None
+        return attempt_id, present
+    finally:
+        connection.close()
+
+
+def _copy_row_context(payload: Mapping[str, Any], attempt: dict[str, Any], *, include_spawn_parent: bool = False) -> None:
+    keys = ("spawn_parent", "branch_id", "width", "depth", "research_scope", "cpu_screen") if include_spawn_parent else (
+        "branch_id", "width", "depth", "research_scope", "cpu_screen")
+    for key in keys:
+        if payload.get(key) is not None:
+            attempt[key] = payload[key]
+
+
+def _check_prevalidate_and_live(store_root: Path, candidate: Candidate, *, epoch: str, anchor: str,
+                                target: Mapping[str, Any], measurement_epoch: str | None = None,
+                                include_anchor_match: bool = False) -> dict[str, Any]:
+    rules_fp = loop.gate_rules_fingerprint()
+    reason = ineligible_reason(candidate, rules_fingerprint=rules_fp)
+    checks: dict[str, Any] = {
+        "ineligible_now": reason,
+        "ineligible_now_code": ineligible_code(reason),
+        **_live_status(store_root),
+    }
+    checks["epoch_matches_live_loop_status"] = checks["live_loop_status_epoch"] == epoch
+    if include_anchor_match:
+        checks["anchor_matches_live_loop_status"] = checks["live_loop_status_anchor"] == anchor
+    checks["surface_matches_live_loop_status"] = checks["live_loop_status_surface"] == target.get("measurement_surface")
+    try:
+        prevalidate(candidate, epoch=epoch, anchor_commit=anchor, target=target, repo=None,
+                    measurement_epoch=measurement_epoch)
+        checks["prevalidates_at_anchor"] = True
+    except ResumeRejected as exc:
+        checks["prevalidates_at_anchor"] = f"NO ({exc.check}): {exc}"
+    return checks
+
+
+def _record_planned_attempt(store_root: Path, plan: Mapping[str, Any]) -> bool:
+    with experiments.ExperimentStore(store_root) as store:
+        added = store.record(plan["attempt"], epoch=plan["epoch_sha256"],
+                             recorded_at=_now(), campaign_id=plan["campaign_id"])
+        store.write_markdown(epoch=plan["epoch_sha256"])
+    return added
+
+
 def reinstate_plan(store_root: Path, *, row_id: str, rejection_rows: Sequence[str],
                    epoch: str, epoch_reason: str | None = None,
                    checkpoint_index: int | None = None,
@@ -2232,19 +2296,10 @@ def reinstate_plan(store_root: Path, *, row_id: str, rejection_rows: Sequence[st
         raise ValueError(f"--status must be one of {sorted(loop.PENDING_HYPOTHESIS_STATUSES)}")
     if status == loop.SCOPE_BLOCKED and not (scope_rule and scope_rule.strip()):
         raise ValueError("--status scope_blocked needs --scope-rule naming the route/rule")
-    if not re.fullmatch(r"[0-9a-f]{64}", str(epoch or "")):
-        raise ValueError("--epoch must be a 64-hex epoch sha256")
-    if measurement_epoch is not None and not re.fullmatch(r"[0-9a-f]{64}", measurement_epoch):
-        raise ValueError("--measurement-epoch must be a 64-hex epoch sha256")
+    _validate_plan_epochs(epoch, measurement_epoch)
     if not rejection_rows:
-        raise ValueError("name at least one --rejection row (the patch rejections or the "
-                         "author-stage failure)")
-    connection = _connect(store_root, immutable=True)
-    try:
-        row = _resolve_row(connection, row_id)
-        rejected = [_resolve_row(connection, item) for item in rejection_rows]
-    finally:
-        connection.close()
+        raise ValueError("name at least one --rejection row (the patch rejections or the author-stage failure)")
+    row, *rejected = _resolve_rows_immutable(store_root, row_id, *rejection_rows)
     payload = json.loads(row["payload"])
     source = row["attempt_id"]
     entries = [(position, entry) for position, entry in
@@ -2411,46 +2466,21 @@ def reinstate_plan(store_root: Path, *, row_id: str, rejection_rows: Sequence[st
             source_checkpoint, epoch, status,
             ",".join(item["attempt_id"] for item in rejection_record)).encode()),
     }
-    for key in ("branch_id", "width", "depth", "research_scope", "cpu_screen"):
-        if payload.get(key) is not None:
-            attempt[key] = payload[key]
+    _copy_row_context(payload, attempt)
     with ClaimLedger(store_root, read_only=True) as ledger:
-        source_claims = [dict(item) for item in ledger.rows()
-                         if item["checkpoint_id"] == source_checkpoint]
-    candidate = Candidate("<planned>#0", "<planned>", _now(), status,
-                          parsed.mechanism_id, checkpoint)
+        source_claims = [dict(item) for item in ledger.rows() if item["checkpoint_id"] == source_checkpoint]
+    candidate = Candidate("<planned>#0", "<planned>", _now(), status, parsed.mechanism_id, checkpoint)
     checks: dict[str, Any] = {
         "source_claims": source_claims,
-        # An open source claim would still resume on its own: reinstating it too
-        # would queue the same hypothesis twice (the group dedupes, but say so).
         "source_checkpoint_consumed": any(
             item.get("state") != RELEASED and (item.get("result_status") is not None
                                               or item.get("state") in ("rejected", "superseded"))
             for item in source_claims),
         "epoch_rebound": rebind,
-        "ineligible_now": ineligible_reason(candidate,
-                                            rules_fingerprint=loop.gate_rules_fingerprint()),
-        "ineligible_now_code": ineligible_code(ineligible_reason(
-            candidate, rules_fingerprint=loop.gate_rules_fingerprint())),
-        **_live_status(store_root),
+        **_check_prevalidate_and_live(store_root, candidate, epoch=epoch, anchor=anchor,
+                                      target=checkpoint["target"], include_anchor_match=True),
     }
-    checks["epoch_matches_live_loop_status"] = checks["live_loop_status_epoch"] == epoch
-    checks["anchor_matches_live_loop_status"] = checks["live_loop_status_anchor"] == anchor
-    checks["surface_matches_live_loop_status"] = (
-        checks["live_loop_status_surface"] == checkpoint["target"].get("measurement_surface"))
-    try:
-        prevalidate(candidate, epoch=epoch, anchor_commit=anchor,
-                    target=checkpoint["target"], repo=None)
-        checks["prevalidates_at_anchor"] = True
-    except ResumeRejected as exc:
-        checks["prevalidates_at_anchor"] = f"NO ({exc.check}): {exc}"
-    connection = _connect(store_root, immutable=True)
-    try:
-        attempt_id = experiments._attempt_id(attempt, campaign_id=row["campaign_id"])
-        present = connection.execute("SELECT 1 FROM experiments WHERE attempt_id=?",
-                                     (attempt_id,)).fetchone() is not None
-    finally:
-        connection.close()
+    attempt_id, present = _attempt_presence(store_root, attempt, row["campaign_id"])
     return {"source_attempt_id": source, "source_checkpoint_id": source_checkpoint,
             "epoch_sha256": epoch, "campaign_id": row["campaign_id"],
             "attempt_id": attempt_id, "checkpoint_id": f"{attempt_id}#0",
@@ -2459,11 +2489,7 @@ def reinstate_plan(store_root: Path, *, row_id: str, rejection_rows: Sequence[st
 
 def reinstate_apply(store_root: Path, plan: Mapping[str, Any]) -> bool:
     """The only write: append the planned row (idempotent on its attempt id)."""
-    with experiments.ExperimentStore(store_root) as store:
-        added = store.record(plan["attempt"], epoch=plan["epoch_sha256"],
-                             recorded_at=_now(), campaign_id=plan["campaign_id"])
-        store.write_markdown(epoch=plan["epoch_sha256"])
-    return added
+    return _record_planned_attempt(store_root, plan)
 
 
 # ------------------------------------------------------------------ backfill
@@ -2496,11 +2522,7 @@ def backfill_plan(store_root: Path, *, row_id: str, patch: Path | None = None,
                   repo: Path | None = None, scratch: Path | None = None) -> dict:
     """Read-only. Everything `--apply` would write, and every check it rests on."""
     store_root = Path(store_root)
-    connection = _connect(store_root, immutable=True)
-    try:
-        row = _resolve_row(connection, row_id)
-    finally:
-        connection.close()
+    (row,) = _resolve_rows_immutable(store_root, row_id)
     payload = json.loads(row["payload"])
     source = row["attempt_id"]
     if payload.get("resume_checkpoints"):
@@ -2602,11 +2624,8 @@ def backfill_plan(store_root: Path, *, row_id: str, patch: Path | None = None,
         "proposal_sha256": _sha256(f"resume-backfill\n{source}\n{pointer['patch_sha256']}"
                                    .encode()),
     }
-    for key in ("spawn_parent", "branch_id", "width", "depth", "research_scope", "cpu_screen"):
-        if payload.get(key) is not None:
-            attempt[key] = payload[key]
-    checks: dict[str, Any] = {"patch_sha256_matches_sidecar": True,
-                              "sidecar_original_head_is_anchor": True}
+    _copy_row_context(payload, attempt, include_spawn_parent=True)
+    checks: dict[str, Any] = {"patch_sha256_matches_sidecar": True, "sidecar_original_head_is_anchor": True}
     if repo is not None:
         raw = verify_retained_patch(pointer, anchor_commit=anchor, mechanism_id=mechanism)
         try:
@@ -2615,18 +2634,11 @@ def backfill_plan(store_root: Path, *, row_id: str, patch: Path | None = None,
         except ResumeRejected as exc:
             checks["applies_cleanly_at_anchor"] = f"NO: {exc}"
         try:
-            checks["current_op_scope_preview"] = preview_op_scope(
-                repo, anchor, raw, hypothesis, scratch=scratch)
+            checks["current_op_scope_preview"] = preview_op_scope(repo, anchor, raw, hypothesis, scratch=scratch)
         except Exception as exc:      # noqa: BLE001 -- a preview only
             checks["current_op_scope_preview"] = f"unavailable: {type(exc).__name__}: {exc}"
     checks["gate_rules_fingerprint_now"] = loop.gate_rules_fingerprint()
-    connection = _connect(store_root, immutable=True)
-    try:
-        attempt_id = experiments._attempt_id(attempt, campaign_id=row["campaign_id"])
-        present = connection.execute("SELECT 1 FROM experiments WHERE attempt_id=?",
-                                     (attempt_id,)).fetchone() is not None
-    finally:
-        connection.close()
+    attempt_id, present = _attempt_presence(store_root, attempt, row["campaign_id"])
     return {"source_attempt_id": source, "epoch_sha256": row["epoch_sha256"],
             "campaign_id": row["campaign_id"], "attempt_id": attempt_id,
             "already_present": present, "attempt": attempt, "checks": checks,
@@ -2635,11 +2647,7 @@ def backfill_plan(store_root: Path, *, row_id: str, patch: Path | None = None,
 
 def backfill_apply(store_root: Path, plan: Mapping[str, Any]) -> bool:
     """Append the planned row (idempotent on its attempt id). The only write."""
-    with experiments.ExperimentStore(store_root) as store:
-        added = store.record(plan["attempt"], epoch=plan["epoch_sha256"],
-                             recorded_at=_now(), campaign_id=plan["campaign_id"])
-        store.write_markdown(epoch=plan["epoch_sha256"])
-    return added
+    return _record_planned_attempt(store_root, plan)
 
 
 # ------------------------------------------------------------------ backfill: critic2
@@ -2668,10 +2676,8 @@ def _live_status(store_root: Path) -> dict:
     except (OSError, ResumeRejected, ValueError):
         status = {}
     status = status if isinstance(status, dict) else {}
-    pick = lambda key: status.get(key) if isinstance(status.get(key), str) else None
-    return {"live_loop_status_epoch": pick("epoch_sha256"),
-            "live_loop_status_surface": pick("surface"),
-            "live_loop_status_anchor": pick("anchor_commit")}
+    return {f"live_loop_status_{out}": status.get(k) if isinstance(status.get(k), str) else None
+            for out, k in (("epoch", "epoch_sha256"), ("surface", "surface"), ("anchor", "anchor_commit"))}
 
 
 def backfill_critic2_plan(store_root: Path, *, row_id: str, patch: Path, epoch: str,
@@ -2694,14 +2700,8 @@ def backfill_critic2_plan(store_root: Path, *, row_id: str, patch: Path, epoch: 
     """
     from . import archive
     store_root = Path(store_root)
-    if not re.fullmatch(r"[0-9a-f]{64}", str(epoch or "")):
-        raise ValueError("--epoch must be a 64-hex epoch sha256")
-    connection = _connect(store_root, immutable=True)
-    try:
-        row = _resolve_row(connection, row_id)
-        lost = _resolve_row(connection, lost_in_row) if lost_in_row else None
-    finally:
-        connection.close()
+    _validate_plan_epochs(epoch)
+    row, lost = _resolve_rows_immutable(store_root, row_id, lost_in_row)
     payload = json.loads(row["payload"])
     source = row["attempt_id"]
     index, author = _author_checkpoint(payload, source, checkpoint_index)
@@ -2831,34 +2831,22 @@ def backfill_critic2_plan(store_root: Path, *, row_id: str, patch: Path, epoch: 
                                    f"{pointer['patch_sha256']}\n{epoch}".encode()),
     }
     attempt["spawn_parent"] = anchor
-    for key in ("branch_id", "width", "depth", "research_scope", "cpu_screen"):
-        if payload.get(key) is not None:
-            attempt[key] = payload[key]
+    _copy_row_context(payload, attempt)
     checks: dict[str, Any] = {
         "patch_sha256_matches_sidecar": sidecar["patch_sha256"] == pointer["patch_sha256"],
         "sidecar_original_head_is_anchor": sidecar["original_head"] == anchor,
-        "base_is_checkpoint_anchor": True,
-        "patch_already_retained": already_retained,
-        "epoch_rebound": rebind,
-        "surface_rebound": surface_rebound,
-        **_live_status(store_root),
+        "base_is_checkpoint_anchor": True, "patch_already_retained": already_retained,
+        "epoch_rebound": rebind, "surface_rebound": surface_rebound, **_live_status(store_root),
     }
     checks["epoch_matches_live_loop_status"] = checks["live_loop_status_epoch"] == epoch
-    checks["surface_matches_live_loop_status"] = (
-        checks["live_loop_status_surface"] == target.get("measurement_surface"))
+    checks["surface_matches_live_loop_status"] = checks["live_loop_status_surface"] == target.get("measurement_surface")
     if repo is not None:
         try:
             patch_applies(repo, anchor, raw, scratch=scratch)
             checks["applies_cleanly_at_anchor"] = True
         except ResumeRejected as exc:
             checks["applies_cleanly_at_anchor"] = f"NO: {exc}"
-    connection = _connect(store_root, immutable=True)
-    try:
-        attempt_id = experiments._attempt_id(attempt, campaign_id=row["campaign_id"])
-        present = connection.execute("SELECT 1 FROM experiments WHERE attempt_id=?",
-                                     (attempt_id,)).fetchone() is not None
-    finally:
-        connection.close()
+    attempt_id, present = _attempt_presence(store_root, attempt, row["campaign_id"])
     return {"source_attempt_id": source, "source_checkpoint_id": source_checkpoint,
             "epoch_sha256": epoch, "campaign_id": row["campaign_id"],
             "attempt_id": attempt_id, "checkpoint_id": f"{attempt_id}#0",
@@ -2944,19 +2932,12 @@ def backfill_critic1_plan(store_root: Path, *, row_id: str, reply: Path, epoch: 
     asked. Nothing is written; `backfill_critic1_apply` appends the row.
     """
     store_root = Path(store_root)
-    if not re.fullmatch(r"[0-9a-f]{64}", str(epoch or "")):
-        raise ValueError("--epoch must be a 64-hex epoch sha256")
-    if measurement_epoch is not None and not re.fullmatch(r"[0-9a-f]{64}", measurement_epoch):
-        raise ValueError("--measurement-epoch must be a 64-hex epoch sha256")
+    _validate_plan_epochs(epoch, measurement_epoch)
     used = int(attempts_used)
     if not 0 <= used < loop.CRITIC1_RETRIES:
         raise ValueError(f"--attempts-used {used} must be in 0..{loop.CRITIC1_RETRIES - 1} "
                          f"(the critic-pass-1 retry budget is {loop.CRITIC1_RETRIES})")
-    connection = _connect(store_root, immutable=True)
-    try:
-        row = _resolve_row(connection, row_id)
-    finally:
-        connection.close()
+    (row,) = _resolve_rows_immutable(store_root, row_id)
     payload = json.loads(row["payload"])
     source = row["attempt_id"]
     if row["status"] not in CRITIC1_SOURCE_STATUSES:
@@ -3029,36 +3010,15 @@ def backfill_critic1_plan(store_root: Path, *, row_id: str, reply: Path, epoch: 
         "proposal_sha256": _sha256(f"resume-backfill-critic1\n{source}\n{reply_sha}\n{epoch}"
                                    .encode()),
     }
-    for key in ("branch_id", "width", "depth", "research_scope", "cpu_screen"):
-        if payload.get(key) is not None:
-            attempt[key] = payload[key]
-    candidate = Candidate("<planned>#0", "<planned>", _now(), "planner_transient",
-                          parsed.mechanism_id, checkpoint)
+    _copy_row_context(payload, attempt)
+    candidate = Candidate("<planned>#0", "<planned>", _now(), "planner_transient", parsed.mechanism_id, checkpoint)
     checks: dict[str, Any] = {
         "epoch_rebound": rebind, "surface_rebound": surface_rebound,
         "reply_precedes_row": attempt["backfilled_from"]["reply"]["mtime"] <= row["recorded_at"],
-        "ineligible_now": ineligible_reason(candidate,
-                                            rules_fingerprint=loop.gate_rules_fingerprint()),
-        "ineligible_now_code": ineligible_code(ineligible_reason(
-            candidate, rules_fingerprint=loop.gate_rules_fingerprint())),
-        **_live_status(store_root),
+        **_check_prevalidate_and_live(store_root, candidate, epoch=epoch, anchor=anchor,
+                                      target=target, measurement_epoch=measurement_epoch),
     }
-    checks["epoch_matches_live_loop_status"] = checks["live_loop_status_epoch"] == epoch
-    checks["surface_matches_live_loop_status"] = (
-        checks["live_loop_status_surface"] == target.get("measurement_surface"))
-    try:
-        prevalidate(candidate, epoch=epoch, anchor_commit=anchor, target=target, repo=None,
-                    measurement_epoch=measurement_epoch)
-        checks["prevalidates_at_anchor"] = True
-    except ResumeRejected as exc:
-        checks["prevalidates_at_anchor"] = f"NO ({exc.check}): {exc}"
-    connection = _connect(store_root, immutable=True)
-    try:
-        attempt_id = experiments._attempt_id(attempt, campaign_id=row["campaign_id"])
-        present = connection.execute("SELECT 1 FROM experiments WHERE attempt_id=?",
-                                     (attempt_id,)).fetchone() is not None
-    finally:
-        connection.close()
+    attempt_id, present = _attempt_presence(store_root, attempt, row["campaign_id"])
     return {"source_attempt_id": source, "epoch_sha256": epoch,
             "campaign_id": row["campaign_id"], "attempt_id": attempt_id,
             "checkpoint_id": f"{attempt_id}#0", "already_present": present,
@@ -3067,11 +3027,7 @@ def backfill_critic1_plan(store_root: Path, *, row_id: str, reply: Path, epoch: 
 
 def backfill_critic1_apply(store_root: Path, plan: Mapping[str, Any]) -> bool:
     """The only write: append the planned row (idempotent on its attempt id)."""
-    with experiments.ExperimentStore(store_root) as store:
-        added = store.record(plan["attempt"], epoch=plan["epoch_sha256"],
-                             recorded_at=_now(), campaign_id=plan["campaign_id"])
-        store.write_markdown(epoch=plan["epoch_sha256"])
-    return added
+    return _record_planned_attempt(store_root, plan)
 
 
 # ------------------------------------------------------------------ carry-forward (tool)
@@ -3430,109 +3386,65 @@ def reopen_apply(store_root: Path, plan: Mapping[str, Any], *, reason: str) -> d
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    back = commands.add_parser("backfill", help="turn a pre-checkpoint row into a "
-                               "resumable record (dry-run unless --apply)")
+    back = commands.add_parser("backfill", help="turn a pre-checkpoint row into a resumable record (dry-run unless --apply)")
     back.add_argument("--store", type=Path, required=True)
     back.add_argument("--row", required=True, help="attempt id or unique prefix")
-    back.add_argument("--patch", type=Path, help="retained patch to resume "
-                      "(default: the latest critic-accepted round)")
-    back.add_argument("--repo", type=Path, help="git repo holding the anchor; enables the "
-                      "read-only clean-apply check and the op_scope preview")
+    back.add_argument("--patch", type=Path, help="retained patch to resume (default: the latest critic-accepted round)")
+    back.add_argument("--repo", type=Path, help="git repo holding the anchor; enables the read-only clean-apply check and the op_scope preview")
     back.add_argument("--scratch", type=Path, help="scratch directory for the apply check")
     back.add_argument("--apply", action="store_true", help="append the row (the only write)")
-    crit = commands.add_parser("backfill-critic2", help="turn an author patch saved "
-                               "outside the store into a resumable critic2 record "
-                               "(dry-run unless --apply)")
+    crit = commands.add_parser("backfill-critic2", help="turn an author patch saved outside the store into a resumable critic2 record (dry-run unless --apply)")
     crit.add_argument("--store", type=Path, required=True)
-    crit.add_argument("--row", required=True, help="row carrying the AUTHOR checkpoint "
-                      "(hypothesis + accepted critic:hypothesis): attempt id or prefix")
-    crit.add_argument("--checkpoint-index", type=int, help="author checkpoint index on "
-                      "--row when it carries several")
+    crit.add_argument("--row", required=True, help="row carrying the AUTHOR checkpoint (hypothesis + accepted critic:hypothesis): attempt id or prefix")
+    crit.add_argument("--checkpoint-index", type=int, help="author checkpoint index on --row when it carries several")
     crit.add_argument("--patch", type=Path, required=True, help="the saved author patch")
-    crit.add_argument("--base", help="commit the patch was formed on "
-                      "(default: base.txt beside --patch)")
-    crit.add_argument("--epoch", required=True, help="epoch the NEXT launch runs in "
-                      "(store/loop-status.json epoch_sha256)")
-    crit.add_argument("--epoch-reason", help="required when --epoch differs from the "
-                      "source row's epoch; recorded in the row")
-    crit.add_argument("--surface", help="rebind the checkpoint's measurement surface "
-                      "(default: the source checkpoint's)")
-    crit.add_argument("--surface-reason", help="required with a differing --surface; "
-                      "recorded in the row")
-    crit.add_argument("--lost-in-row", help="the row whose round lost this patch "
-                      "(recorded as provenance; must carry the same hypothesis)")
+    crit.add_argument("--base", help="commit the patch was formed on (default: base.txt beside --patch)")
+    crit.add_argument("--epoch", required=True, help="epoch the NEXT launch runs in (store/loop-status.json epoch_sha256)")
+    crit.add_argument("--epoch-reason", help="required when --epoch differs from the source row's epoch; recorded in the row")
+    crit.add_argument("--surface", help="rebind the checkpoint's measurement surface (default: the source checkpoint's)")
+    crit.add_argument("--surface-reason", help="required with a differing --surface; recorded in the row")
+    crit.add_argument("--lost-in-row", help="the row whose round lost this patch (recorded as provenance; must carry the same hypothesis)")
     crit.add_argument("--lane", default="lane0", help="lane label for the retained file")
-    crit.add_argument("--repo", type=Path, help="git repo holding the anchor; enables the "
-                      "read-only clean-apply check")
+    crit.add_argument("--repo", type=Path, help="git repo holding the anchor; enables the read-only clean-apply check")
     crit.add_argument("--scratch", type=Path, help="scratch directory for the apply check")
-    crit.add_argument("--apply", action="store_true", help="retain the patch and append "
-                      "the row (the only writes)")
-    rein = commands.add_parser("reinstate", help="re-pend an ACCEPTED hypothesis a "
-                               "pre-policy iteration dropped after its patch rounds ran out, "
-                               "or as `abstained` when only its authoring failed "
-                               "(dry-run unless --apply)")
+    crit.add_argument("--apply", action="store_true", help="retain the patch and append the row (the only writes)")
+    rein = commands.add_parser("reinstate", help="re-pend an ACCEPTED hypothesis a pre-policy iteration dropped after its patch rounds ran out, or as `abstained` when only its authoring failed (dry-run unless --apply)")
     rein.add_argument("--store", type=Path, required=True)
-    rein.add_argument("--row", required=True, help="row carrying the hypothesis's latest "
-                      "checkpoint: attempt id or prefix")
+    rein.add_argument("--row", required=True, help="row carrying the hypothesis's latest checkpoint: attempt id or prefix")
     rein.add_argument("--checkpoint-index", type=int)
-    rein.add_argument("--rejection", action="append", default=[], required=True,
-                      help="a feedback row of this hypothesis (repeat): patch_rejected/"
-                           "gate_refused, or an author-stage abstained/authoring_failed/"
-                           "authoring_harness_failure row (its panel members' reasons, "
-                           "ak-check results and retained patches become the feedback)")
-    rein.add_argument("--epoch", required=True, help="epoch the NEXT launch runs in "
-                      "(store/loop-status.json epoch_sha256)")
+    rein.add_argument("--rejection", action="append", default=[], required=True, help="a feedback row of this hypothesis (repeat): patch_rejected/gate_refused, or an author-stage abstained/authoring_failed/authoring_harness_failure row (its panel members' reasons, ak-check results and retained patches become the feedback)")
+    rein.add_argument("--epoch", required=True, help="epoch the NEXT launch runs in (store/loop-status.json epoch_sha256)")
     rein.add_argument("--epoch-reason")
-    rein.add_argument("--measurement-epoch", help="stamp the checkpoint's "
-                      "measurement_epoch_sha256 (what a measurement-epoch launch binds on)")
-    rein.add_argument("--status", default=None,
-                      choices=sorted(loop.PENDING_HYPOTHESIS_STATUSES),
-                      help="default: authoring_failed with an author-stage row, else "
-                           "patch_rounds_exhausted")
-    rein.add_argument("--actor-calls", type=Path, help="the lane's actor-calls.jsonl: joins "
-                      "each panel member to its metrics row (capped steps, ak-check counts)")
+    rein.add_argument("--measurement-epoch", help="stamp the checkpoint's measurement_epoch_sha256 (what a measurement-epoch launch binds on)")
+    rein.add_argument("--status", default=None, choices=sorted(loop.PENDING_HYPOTHESIS_STATUSES), help="default: authoring_failed with an author-stage row, else patch_rounds_exhausted")
+    rein.add_argument("--actor-calls", type=Path, help="the lane's actor-calls.jsonl: joins each panel member to its metrics row (capped steps, ak-check counts)")
     rein.add_argument("--scope-rule", help="with --status scope_blocked: the route/rule")
-    rein.add_argument("--attempts-used", type=int, help="authoring attempts already spent "
-                      "(default: the source checkpoint's plus one per distinct charged "
-                      "attempt among the --rejection rows)")
+    rein.add_argument("--attempts-used", type=int, help="authoring attempts already spent (default: the source checkpoint's plus one per distinct charged attempt among the --rejection rows)")
     rein.add_argument("--budget", type=int, default=loop.HYPOTHESIS_AUTHOR_ATTEMPTS)
     rein.add_argument("--reason", help="row reason (default: a generated summary)")
     rein.add_argument("--apply", action="store_true", help="append the row (the only write)")
-    c1 = commands.add_parser("backfill-critic1", help="re-queue a PLANNER hypothesis a "
-                             "critic-pass-1 transient dropped, from the planner's saved reply "
-                             "(dry-run unless --apply)")
+    c1 = commands.add_parser("backfill-critic1", help="re-queue a PLANNER hypothesis a critic-pass-1 transient dropped, from the planner's saved reply (dry-run unless --apply)")
     c1.add_argument("--store", type=Path, required=True)
-    c1.add_argument("--row", required=True, help="the planner_transient/stopped_mid_formation "
-                    "row that lost it: attempt id or prefix")
-    c1.add_argument("--reply", type=Path, required=True,
-                    help="the planner's saved stdout reply (the hypothesis json)")
+    c1.add_argument("--row", required=True, help="the planner_transient/stopped_mid_formation row that lost it: attempt id or prefix")
+    c1.add_argument("--reply", type=Path, required=True, help="the planner's saved stdout reply (the hypothesis json)")
     c1.add_argument("--epoch", required=True, help="epoch the resuming launch runs in")
     c1.add_argument("--epoch-reason")
-    c1.add_argument("--measurement-epoch", help="stamp the checkpoint's "
-                    "measurement_epoch_sha256 (what a measurement-epoch launch binds on)")
+    c1.add_argument("--measurement-epoch", help="stamp the checkpoint's measurement_epoch_sha256 (what a measurement-epoch launch binds on)")
     c1.add_argument("--surface", help="rebind the measurement surface (default: the row's)")
     c1.add_argument("--surface-reason")
-    c1.add_argument("--attempts-used", type=int, default=1,
-                    help="critic-pass-1 transients already spent (default: %(default)s)")
+    c1.add_argument("--attempts-used", type=int, default=1, help="critic-pass-1 transients already spent (default: %(default)s)")
     c1.add_argument("--apply", action="store_true", help="append the row (the only write)")
-    fwd = commands.add_parser("carry-forward", help="operator: carry checkpoints formed on "
-                              "an ancestor anchor (or another epoch of the same family) "
-                              "onto the current anchor and epoch, as the automatic path "
-                              "would (dry-run unless --apply)")
+    fwd = commands.add_parser("carry-forward", help="operator: carry checkpoints formed on an ancestor anchor (or another epoch of the same family) onto the current anchor and epoch, as the automatic path would (dry-run unless --apply)")
     fwd.add_argument("--store", type=Path, required=True)
-    fwd.add_argument("--checkpoint", action="append", default=[], required=True,
-                     help="<attempt_id or prefix>#<index> (repeat)")
-    fwd.add_argument("--repo", type=Path, required=True, help="the champion tree holding the "
-                     "anchor (ancestry and clean-apply checks; read only)")
+    fwd.add_argument("--checkpoint", action="append", default=[], required=True, help="<attempt_id or prefix>#<index> (repeat)")
+    fwd.add_argument("--repo", type=Path, required=True, help="the champion tree holding the anchor (ancestry and clean-apply checks; read only)")
     fwd.add_argument("--anchor", required=True, help="the anchor the next launch runs at")
-    fwd.add_argument("--epoch", required=True, help="the next launch's full (or measurement) "
-                     "epoch; must have a verified epoch-alias record")
+    fwd.add_argument("--epoch", required=True, help="the next launch's full (or measurement) epoch; must have a verified epoch-alias record")
     fwd.add_argument("--measurement-epoch", help="default: the alias record's")
     fwd.add_argument("--surface", required=True, help="the next launch's measurement surface")
     fwd.add_argument("--model", help="default: the source checkpoint's model")
     fwd.add_argument("--scratch", type=Path, help="scratch directory for the apply check")
-    fwd.add_argument("--apply", action="store_true", help="append the rows and claim each "
-                     "source superseded at the anchor (the only writes)")
+    fwd.add_argument("--apply", action="store_true", help="append the rows and claim each source superseded at the anchor (the only writes)")
     look = commands.add_parser("scan", help="read-only: what a launch would resume")
     look.add_argument("--store", type=Path, required=True)
     look.add_argument("--epoch", required=True)
@@ -3541,56 +3453,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     look.add_argument("--model")
     look.add_argument("--repo", type=Path)
     look.add_argument("--scratch", type=Path)
-    look.add_argument("--measurement-epoch", help="bind on this measurement epoch "
-                      "(default with --carry: the --epoch alias record's)")
-    look.add_argument("--carry", action="store_true", help="preview CARRY-FORWARD as a "
-                      "launch would run it (needs --repo and a verified alias for --epoch)")
-    again = commands.add_parser("reopen", help="operator: hand a consumed resume claim "
-                                "back, with a logged reason (dry-run unless --apply)")
+    look.add_argument("--measurement-epoch", help="bind on this measurement epoch (default with --carry: the --epoch alias record's)")
+    look.add_argument("--carry", action="store_true", help="preview CARRY-FORWARD as a launch would run it (needs --repo and a verified alias for --epoch)")
+    again = commands.add_parser("reopen", help="operator: hand a consumed resume claim back, with a logged reason (dry-run unless --apply)")
     again.add_argument("--store", type=Path, required=True)
     again.add_argument("--checkpoint", required=True, help="<attempt_id>#<index>")
     again.add_argument("--reason", required=True)
     again.add_argument("--anchor", help="anchor commit, when claimed at several")
-    again.add_argument("--apply", action="store_true",
-                       help="release the claim and log the event (the only write)")
+    again.add_argument("--apply", action="store_true", help="release the claim and log the event (the only write)")
     args = parser.parse_args(argv)
-    if args.command == "carry-forward":
+
+    def _run_plan(fn, **kw):
         try:
-            plan = carry_forward_plan(args.store, checkpoints=args.checkpoint, repo=args.repo,
-                                      anchor_commit=args.anchor, epoch=args.epoch,
-                                      surface=args.surface, model=args.model,
-                                      measurement_epoch=args.measurement_epoch,
-                                      scratch=args.scratch)
+            return fn(args.store, **kw)
         except (ValueError, FileNotFoundError, ResumeRejected, sqlite3.DatabaseError) as exc:
-            print(f"carry-forward refused: {exc}", file=sys.stderr)
+            print(f"{args.command} refused: {exc}", file=sys.stderr)
+            return None
+
+    if args.command == "carry-forward":
+        plan = _run_plan(carry_forward_plan, checkpoints=args.checkpoint, repo=args.repo,
+                         anchor_commit=args.anchor, epoch=args.epoch, surface=args.surface,
+                         model=args.model, measurement_epoch=args.measurement_epoch, scratch=args.scratch)
+        if plan is None:
             return 2
-        shown = {**plan, "plans": [{key: value for key, value in item.items()
-                                    if key != "attempt"} for item in plan["plans"]]}
+        shown = {**plan, "plans": [{k: v for k, v in item.items() if k != "attempt"} for item in plan["plans"]]}
         print(json.dumps(shown, indent=2, default=str))
-        print(json.dumps({"resume_checkpoints": [item["attempt"]["resume_checkpoints"]
-                                                 for item in plan["plans"] if "attempt" in item]},
-                         indent=2, default=str))
+        print(json.dumps({"resume_checkpoints": [item["attempt"]["resume_checkpoints"] for item in plan["plans"] if "attempt" in item]}, indent=2, default=str))
         bad = [item["source_checkpoint_id"] for item in plan["plans"]
-               if item.get("refused") is not None
-               or item.get("checks", {}).get("prevalidates_at_anchor") is not True]
+               if item.get("refused") is not None or item.get("checks", {}).get("prevalidates_at_anchor") is not True]
         if bad:
-            print(f"carry-forward refused: {', '.join(bad)} cannot be carried (see "
-                  "`refused` / `checks`)", file=sys.stderr)
+            print(f"carry-forward refused: {', '.join(bad)} cannot be carried (see `refused` / `checks`)", file=sys.stderr)
             return 2
         if not args.apply:
-            print("dry-run: nothing written (pass --apply to append these rows and claim "
-                  "each source checkpoint superseded at the anchor)")
+            print("dry-run: nothing written (pass --apply to append these rows and claim each source checkpoint superseded at the anchor)")
             return 0
         for done in carry_forward_apply(args.store, plan):
-            print(f"{'appended' if done['appended'] else 'already present'} "
-                  f"{done['attempt_id']}; source superseded: {done['source_superseded']}")
+            print(f"{'appended' if done['appended'] else 'already present'} {done['attempt_id']}; source superseded: {done['source_superseded']}")
         return 0
     if args.command == "reopen":
-        try:
-            plan = reopen_plan(args.store, checkpoint_id=args.checkpoint, reason=args.reason,
-                               anchor_commit=args.anchor)
-        except (ValueError, FileNotFoundError, sqlite3.DatabaseError) as exc:
-            print(f"reopen refused: {exc}", file=sys.stderr)
+        plan = _run_plan(reopen_plan, checkpoint_id=args.checkpoint, reason=args.reason, anchor_commit=args.anchor)
+        if plan is None:
             return 2
         print(json.dumps(plan, indent=2, default=str))
         if plan["refused"]:
@@ -3606,126 +3508,84 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(json.dumps({"reopened": row}, indent=2, default=str))
         return 0
-    if args.command == "reinstate":
-        try:
-            plan = reinstate_plan(args.store, row_id=args.row, rejection_rows=args.rejection,
-                                  epoch=args.epoch, epoch_reason=args.epoch_reason,
-                                  checkpoint_index=args.checkpoint_index, status=args.status,
-                                  scope_rule=args.scope_rule, attempts_used=args.attempts_used,
-                                  budget=args.budget, reason=args.reason,
-                                  measurement_epoch=args.measurement_epoch,
-                                  actor_calls=args.actor_calls)
-        except (ValueError, FileNotFoundError, ResumeRejected, sqlite3.DatabaseError) as exc:
-            print(f"reinstate refused: {exc}", file=sys.stderr)
+    if args.command in ("reinstate", "backfill-critic1", "backfill-critic2", "backfill"):
+        specs = {
+            "reinstate": (reinstate_plan, lambda: dict(
+                row_id=args.row, rejection_rows=args.rejection, epoch=args.epoch, epoch_reason=args.epoch_reason,
+                checkpoint_index=args.checkpoint_index, status=args.status, scope_rule=args.scope_rule,
+                attempts_used=args.attempts_used, budget=args.budget, reason=args.reason,
+                measurement_epoch=args.measurement_epoch, actor_calls=args.actor_calls),
+                ("source_attempt_id", "source_checkpoint_id", "attempt_id", "checkpoint_id",
+                 "already_present", "epoch_sha256", "campaign_id", "checks"),
+                lambda p: {"hypothesis_pending": p["attempt"]["hypothesis_pending"],
+                           "resume_checkpoints": p["attempt"]["resume_checkpoints"],
+                           "reinstated_from": p["attempt"]["reinstated_from"]},
+                lambda p: p["checks"]["prevalidates_at_anchor"] is not True,
+                "the planned checkpoint does not prevalidate", reinstate_apply),
+            "backfill-critic1": (backfill_critic1_plan, lambda: dict(
+                row_id=args.row, reply=args.reply, epoch=args.epoch, epoch_reason=args.epoch_reason,
+                measurement_epoch=args.measurement_epoch, surface=args.surface,
+                surface_reason=args.surface_reason, attempts_used=args.attempts_used),
+                ("source_attempt_id", "attempt_id", "checkpoint_id", "already_present",
+                 "epoch_sha256", "campaign_id", "checks"),
+                lambda p: {"resume_checkpoints": p["attempt"]["resume_checkpoints"],
+                           "backfilled_from": p["attempt"]["backfilled_from"]},
+                lambda p: p["checks"]["prevalidates_at_anchor"] is not True,
+                "the planned checkpoint does not prevalidate", backfill_critic1_apply),
+            "backfill-critic2": (backfill_critic2_plan, lambda: dict(
+                row_id=args.row, patch=args.patch, epoch=args.epoch, epoch_reason=args.epoch_reason,
+                base=args.base, lost_in_row=args.lost_in_row, lane=args.lane,
+                checkpoint_index=args.checkpoint_index, repo=args.repo, scratch=args.scratch,
+                surface=args.surface, surface_reason=args.surface_reason),
+                ("source_attempt_id", "source_checkpoint_id", "attempt_id", "checkpoint_id",
+                 "already_present", "epoch_sha256", "campaign_id", "checks"),
+                lambda p: {"resume_checkpoints": p["attempt"]["resume_checkpoints"],
+                           "backfilled_from": p["attempt"]["backfilled_from"],
+                           "would_retain": {"patch_file": p["attempt"]["resume_checkpoints"][0]["retained_patch"]["patch_file"],
+                                            "sidecar": p["sidecar"]}},
+                lambda p: p["checks"].get("applies_cleanly_at_anchor", True) is not True,
+                "the patch does not apply at the anchor", backfill_critic2_apply),
+            "backfill": (backfill_plan, lambda: dict(
+                row_id=args.row, patch=args.patch, repo=args.repo, scratch=args.scratch),
+                ("source_attempt_id", "attempt_id", "already_present", "epoch_sha256",
+                 "campaign_id", "chosen_patch", "retained_patches", "checks"),
+                lambda p: {"resume_checkpoints": p["attempt"]["resume_checkpoints"],
+                           "backfilled_from": p["attempt"]["backfilled_from"]},
+                lambda _p: False, "", backfill_apply),
+        }
+        plan_fn, kw_fn, keys, detail_fn, bad_fn, bad_msg, apply_fn = specs[args.command]
+        plan = _run_plan(plan_fn, **kw_fn())
+        if plan is None:
             return 2
-        print(json.dumps({key: plan[key] for key in (
-            "source_attempt_id", "source_checkpoint_id", "attempt_id", "checkpoint_id",
-            "already_present", "epoch_sha256", "campaign_id", "checks")}, indent=2,
-            default=str))
-        print(json.dumps({"hypothesis_pending": plan["attempt"]["hypothesis_pending"],
-                          "resume_checkpoints": plan["attempt"]["resume_checkpoints"],
-                          "reinstated_from": plan["attempt"]["reinstated_from"]}, indent=2))
-        if plan["checks"]["prevalidates_at_anchor"] is not True:
-            print("reinstate refused: the planned checkpoint does not prevalidate",
-                  file=sys.stderr)
-            return 2
-        if not args.apply:
-            print("dry-run: nothing written (pass --apply to append this row)")
-            return 0
-        added = reinstate_apply(args.store, plan)
-        print(f"{'appended' if added else 'already present'} {plan['attempt_id']}")
-        return 0
-    if args.command == "backfill-critic1":
-        try:
-            plan = backfill_critic1_plan(
-                args.store, row_id=args.row, reply=args.reply, epoch=args.epoch,
-                epoch_reason=args.epoch_reason, measurement_epoch=args.measurement_epoch,
-                surface=args.surface, surface_reason=args.surface_reason,
-                attempts_used=args.attempts_used)
-        except (ValueError, FileNotFoundError, ResumeRejected, sqlite3.DatabaseError) as exc:
-            print(f"backfill-critic1 refused: {exc}", file=sys.stderr)
-            return 2
-        print(json.dumps({key: plan[key] for key in (
-            "source_attempt_id", "attempt_id", "checkpoint_id", "already_present",
-            "epoch_sha256", "campaign_id", "checks")}, indent=2, default=str))
-        print(json.dumps({"resume_checkpoints": plan["attempt"]["resume_checkpoints"],
-                          "backfilled_from": plan["attempt"]["backfilled_from"]}, indent=2))
-        if plan["checks"]["prevalidates_at_anchor"] is not True:
-            print("backfill-critic1 refused: the planned checkpoint does not prevalidate",
-                  file=sys.stderr)
-            return 2
-        if not args.apply:
-            print("dry-run: nothing written (pass --apply to append this row)")
-            return 0
-        added = backfill_critic1_apply(args.store, plan)
-        print(f"{'appended' if added else 'already present'} {plan['attempt_id']}")
-        return 0
-    if args.command == "backfill-critic2":
-        try:
-            plan = backfill_critic2_plan(
-                args.store, row_id=args.row, patch=args.patch, epoch=args.epoch,
-                epoch_reason=args.epoch_reason, base=args.base, lost_in_row=args.lost_in_row,
-                lane=args.lane, checkpoint_index=args.checkpoint_index, repo=args.repo,
-                scratch=args.scratch, surface=args.surface,
-                surface_reason=args.surface_reason)
-        except (ValueError, FileNotFoundError, ResumeRejected, sqlite3.DatabaseError) as exc:
-            print(f"backfill-critic2 refused: {exc}", file=sys.stderr)
-            return 2
-        print(json.dumps({key: plan[key] for key in (
-            "source_attempt_id", "source_checkpoint_id", "attempt_id", "checkpoint_id",
-            "already_present", "epoch_sha256", "campaign_id", "checks")}, indent=2))
-        print(json.dumps({"resume_checkpoints": plan["attempt"]["resume_checkpoints"],
-                          "backfilled_from": plan["attempt"]["backfilled_from"],
-                          "would_retain": {"patch_file": plan["attempt"]["resume_checkpoints"]
-                                           [0]["retained_patch"]["patch_file"],
-                                           "sidecar": plan["sidecar"]}}, indent=2))
-        if plan["checks"].get("applies_cleanly_at_anchor", True) is not True:
-            print("backfill-critic2 refused: the patch does not apply at the anchor",
-                  file=sys.stderr)
+        print(json.dumps({k: plan[k] for k in keys}, indent=2, default=str))
+        print(json.dumps(detail_fn(plan), indent=2))
+        if bad_fn(plan):
+            print(f"{args.command} refused: {bad_msg}", file=sys.stderr)
             return 2
         if not args.apply:
-            print("dry-run: nothing written (pass --apply to retain the patch and append "
-                  "this row)")
+            msg = ("retain the patch and append this row" if args.command == "backfill-critic2"
+                   else "append this row")
+            print(f"dry-run: nothing written (pass --apply to {msg})")
             return 0
-        done = backfill_critic2_apply(args.store, plan)
-        print(f"{'appended' if done['appended'] else 'already present'} "
-              f"{done['attempt_id']}; patch retained at {done['retained_patch']}")
+        res = apply_fn(args.store, plan)
+        if args.command == "backfill-critic2":
+            print(f"{'appended' if res['appended'] else 'already present'} {res['attempt_id']}; patch retained at {res['retained_patch']}")
+        else:
+            print(f"{'appended' if res else 'already present'} {plan['attempt_id']}")
         return 0
-    if args.command == "backfill":
-        try:
-            plan = backfill_plan(args.store, row_id=args.row, patch=args.patch,
-                                 repo=args.repo, scratch=args.scratch)
-        except (ValueError, FileNotFoundError, ResumeRejected) as exc:
-            print(f"backfill refused: {exc}", file=sys.stderr)
-            return 2
-        print(json.dumps({key: plan[key] for key in (
-            "source_attempt_id", "attempt_id", "already_present", "epoch_sha256",
-            "campaign_id", "chosen_patch", "retained_patches", "checks")}, indent=2))
-        print(json.dumps({"resume_checkpoints": plan["attempt"]["resume_checkpoints"],
-                          "backfilled_from": plan["attempt"]["backfilled_from"]}, indent=2))
-        if not args.apply:
-            print("dry-run: nothing written (pass --apply to append this row)")
-            return 0
-        added = backfill_apply(args.store, plan)
-        print(f"{'appended' if added else 'already present'} {plan['attempt_id']}")
-        return 0
-    carry = None
-    measurement_epoch = args.measurement_epoch
+    carry, measurement_epoch = None, args.measurement_epoch
     if args.carry:
         record = _alias_record(args.store, args.epoch) if args.repo is not None else None
         if record is None:
-            print("scan refused: --carry needs --repo and a verified epoch-alias record "
-                  "for --epoch (its measurement family)", file=sys.stderr)
+            print("scan refused: --carry needs --repo and a verified epoch-alias record for --epoch (its measurement family)", file=sys.stderr)
             return 2
         measurement_epoch = measurement_epoch or record["measurement_epoch_sha256"]
         carry = CarryContext(family=carry_family(
             build_recipe=record["build_recipe"],
-            host_state=experiments.measurement_host_state(
-                record["host_state"], record["enrolled_measurement_digest"])),
+            host_state=experiments.measurement_host_state(record["host_state"], record["enrolled_measurement_digest"])),
             repo=args.repo, scratch=args.scratch)
     _queue, report = prepare(args.store, epoch=args.epoch, anchor_commit=args.anchor,
-                             target=target_identity(measurement_surface=args.surface,
-                                                    model=args.model),
+                             target=target_identity(measurement_surface=args.surface, model=args.model),
                              repo=args.repo, scratch=args.scratch, dry_run=True,
                              measurement_epoch=measurement_epoch, carry=carry)
     print(json.dumps(report, indent=2))

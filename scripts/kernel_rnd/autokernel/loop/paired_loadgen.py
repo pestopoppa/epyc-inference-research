@@ -28,7 +28,7 @@ Runs against real servers need a window; the toy-endpoint test needs none.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 import concurrent.futures as cf
 import hashlib

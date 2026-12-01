@@ -17,7 +17,7 @@ import socket
 import sys
 import threading
 import time
-from typing import Any, Callable, Mapping
+from typing import Any, Mapping
 
 from .campaign import ResolvedCampaign
 from .campaign_control import (

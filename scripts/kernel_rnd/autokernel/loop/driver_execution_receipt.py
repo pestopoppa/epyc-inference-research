@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .field_validation import require_sha256 as _require_sha256
+from .immutable_values import record_to_dict
 import copy
 import json
 from dataclasses import dataclass
@@ -166,17 +167,7 @@ class DriverExecutionReceipt:
         _sha(settlement["accounting_projection_digest"], "accounting projection digest")
 
     def to_dict(self) -> dict[str, Any]:
-        body = {
-            "schema": self.schema, "catalog_id": self.catalog_id,
-            "transition_id": self.transition_id, "prepared_digest": self.prepared_digest,
-            "request_id": self.request_id, "lineage_id": self.lineage_id,
-            "stage_id": self.stage_id, "terminal": unified_driver._thaw(self.terminal),
-            "result_reference": (None if self.result_reference is None
-                                 else unified_driver._thaw(self.result_reference)),
-            "native_measurement_ids": list(self.native_measurement_ids),
-            "settlement_request": unified_driver._thaw(self.settlement_request),
-            "settlement_receipt": unified_driver._thaw(self.settlement_receipt),
-        }
+        body = record_to_dict(self)
         return {**body, "receipt_digest": unified_driver._digest(body)}
 
     @classmethod

@@ -22,7 +22,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Callable, Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 from . import bench, census_coverage as cc, op_perf_screen as ops, served_shape_cases as ssc
 from .tool_output import strip_ansi

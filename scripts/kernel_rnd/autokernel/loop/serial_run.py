@@ -1414,73 +1414,35 @@ def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--target-args", type=Path, action="append")
-    source.add_argument("--resolved-campaign", type=Path,
-                        help="derive the roster from ready enrolled production/candidate targets")
-    parser.add_argument("--owned-targets", type=Path,
-                        help="target alias → original owned source/anchor/branch/request paths")
-    parser.add_argument("--target-root", type=Path,
-                        help="derived per-target store/lane roots (default: state-dir/targets)")
+    source.add_argument("--resolved-campaign", type=Path, help="derive the roster from ready enrolled production/candidate targets")
+    parser.add_argument("--owned-targets", type=Path, help="target alias → original owned source/anchor/branch/request paths")
+    parser.add_argument("--target-root", type=Path, help="derived per-target store/lane roots (default: state-dir/targets)")
     parser.add_argument("--common-args", type=Path, help="optional shared actor/measurement argv JSON")
-    parser.add_argument("--initial-continuation", type=Path,
-                        help="completed child continuation to seed a new serial state; "
-                             "repeat unchanged on restart")
-    parser.add_argument("--scheduler-manifest", type=Path,
-                        help="closed resource-time budget and exact target proposals")
-    parser.add_argument("--source-validation-priority-dir", type=Path,
-                        help="per-source-commit AKX validation priority receipts")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="print inputs and run each existing owner dry-run; no execution or writes")
+    parser.add_argument("--initial-continuation", type=Path, help="completed child continuation to seed a new serial state; repeat unchanged on restart")
+    parser.add_argument("--scheduler-manifest", type=Path, help="closed resource-time budget and exact target proposals")
+    parser.add_argument("--source-validation-priority-dir", type=Path, help="per-source-commit AKX validation priority receipts")
+    parser.add_argument("--dry-run", action="store_true", help="print inputs and run each existing owner dry-run; no execution or writes")
     parser.add_argument("--batch-iterations", type=int)
-    parser.add_argument("--rounds", type=int, default=1,
-                        help="0 schedules until its configured budget or STOP")
+    parser.add_argument("--rounds", type=int, default=1, help="0 schedules until its configured budget or STOP")
     parser.add_argument("--state-dir", type=Path, required=True)
-    parser.add_argument("--retention-trigger-free-gb", type=float, default=250.0,
-                        help="reclaim retired serial build caches below this free-space "
-                             "watermark; a FIXED policy value, never current-free-minus-margin")
-    parser.add_argument("--retention-target-free-gb", type=float, default=320.0,
-                        help="best-effort cleanup target; missing it warns and continues "
-                             "(receipts and source trees are never removed)")
-    parser.add_argument("--retention-hard-floor-free-gb", type=float, default=100.0,
-                        help="the ONLY free-space level that refuses a launch")
-    parser.add_argument("--retention-recent-state-caches", type=int, default=1,
-                        help="newest inactive serial-state build caches to preserve")
-    parser.add_argument("--retention-max-build-dirs", type=int, default=8,
-                        help="maximum retired build roots reclaimed at one startup")
-    parser.add_argument("--retention-dry-run", action="store_true",
-                        help="publish the exact cleanup plan without deleting build output")
-    parser.add_argument("--retention-plan-only", action="store_true",
-                        help="print the exact retention plan and exit without cleanup or a run")
-    parser.add_argument("--resume", choices=("on", "off"),
-                        help="pass-through to every child run.py (checkpointed-work resume; "
-                             "the child default is on). Omitted, children use their own "
-                             "argv/default; repeat unchanged on restart")
+    parser.add_argument("--retention-trigger-free-gb", type=float, default=250.0, help="reclaim retired serial build caches below this free-space watermark; a FIXED policy value, never current-free-minus-margin")
+    parser.add_argument("--retention-target-free-gb", type=float, default=320.0, help="best-effort cleanup target; missing it warns and continues (receipts and source trees are never removed)")
+    parser.add_argument("--retention-hard-floor-free-gb", type=float, default=100.0, help="the ONLY free-space level that refuses a launch")
+    parser.add_argument("--retention-recent-state-caches", type=int, default=1, help="newest inactive serial-state build caches to preserve")
+    parser.add_argument("--retention-max-build-dirs", type=int, default=8, help="maximum retired build roots reclaimed at one startup")
+    parser.add_argument("--retention-dry-run", action="store_true", help="publish the exact cleanup plan without deleting build output")
+    parser.add_argument("--retention-plan-only", action="store_true", help="print the exact retention plan and exit without cleanup or a run")
+    parser.add_argument("--resume", choices=("on", "off"), help="pass-through to every child run.py (checkpointed-work resume; the child default is on). Omitted, children use their own argv/default; repeat unchanged on restart")
     parser.add_argument("--control-listen", help="optional authenticated IPv4 loopback HOST:PORT")
-    parser.add_argument("--control-origin", default=os.environ.get("AUTOKERNEL_TRUSTED_HUB_ORIGIN"),
-                        help="exact trusted hub origin; token comes from AUTOKERNEL_CONTROL_TOKEN")
-    parser.add_argument("--gpu-window", choices=("off", "required"), default="off",
-                        help="G1 MI210 window: required = a GPU batch starts only while the "
-                             "stack-owned executor's window file grants AutoKernel the device "
-                             "(gpu_window.py); pass the same flag in the GPU target argv so "
-                             "every GPU measurement re-checks it (default: %(default)s)")
-    parser.add_argument("--gpu-window-path", type=Path, default=None,
-                        help="the executor-owned MI210 window file, read-only "
-                             "(default: gpu_window.WINDOW_FILE)")
-    parser.add_argument("--gpu-window-request-schedule-ref",
-                        help="G1 (b): before the first GPU batch, send a compute-request for "
-                             "this shared-schedule entry to the coordinator-daemon and wait "
-                             "for a verified grant + executor window (needs --gpu-window "
-                             "required, --gpu-window-request-campaign and -duration-s)")
-    parser.add_argument("--gpu-window-request-campaign",
-                        help="campaign id the schedule entry is booked for")
-    parser.add_argument("--gpu-window-request-purpose", default="autokernel GPU batches",
-                        help="purpose named in the compute-request")
-    parser.add_argument("--gpu-window-request-duration-s", type=int,
-                        help="requested window length, (0, 3600] s")
-    parser.add_argument("--gpu-window-grant-timeout-s", type=float, default=900.0,
-                        help="how long to wait for the verified grant before refusing "
-                             "(default: %(default)s)")
-    parser.add_argument("--gpu-window-bus-root", type=Path, default=None,
-                        help="session-bus root (default: the live bus; tests only)")
+    parser.add_argument("--control-origin", default=os.environ.get("AUTOKERNEL_TRUSTED_HUB_ORIGIN"), help="exact trusted hub origin; token comes from AUTOKERNEL_CONTROL_TOKEN")
+    parser.add_argument("--gpu-window", choices=("off", "required"), default="off", help="G1 MI210 window: required = a GPU batch starts only while the stack-owned executor's window file grants AutoKernel the device (gpu_window.py); pass the same flag in the GPU target argv so every GPU measurement re-checks it (default: %(default)s)")
+    parser.add_argument("--gpu-window-path", type=Path, default=None, help="the executor-owned MI210 window file, read-only (default: gpu_window.WINDOW_FILE)")
+    parser.add_argument("--gpu-window-request-schedule-ref", help="G1 (b): before the first GPU batch, send a compute-request for this shared-schedule entry to the coordinator-daemon and wait for a verified grant + executor window (needs --gpu-window required, --gpu-window-request-campaign and -duration-s)")
+    parser.add_argument("--gpu-window-request-campaign", help="campaign id the schedule entry is booked for")
+    parser.add_argument("--gpu-window-request-purpose", default="autokernel GPU batches", help="purpose named in the compute-request")
+    parser.add_argument("--gpu-window-request-duration-s", type=int, help="requested window length, (0, 3600] s")
+    parser.add_argument("--gpu-window-grant-timeout-s", type=float, default=900.0, help="how long to wait for the verified grant before refusing (default: %(default)s)")
+    parser.add_argument("--gpu-window-bus-root", type=Path, default=None, help="session-bus root (default: the live bus; tests only)")
     from . import stage_footprint
     stage_footprint.add_max_active_targets(parser)
     args = parser.parse_args(argv)

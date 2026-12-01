@@ -120,12 +120,7 @@ def frozen_tree_refusal(tree: Path) -> "str | None":
     return None
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from .field_validation import file_sha256 as _sha256
 
 
 def provenance(build: Path, cpu_list: str, threads: int, argv: list,

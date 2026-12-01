@@ -1026,7 +1026,7 @@ def captured_child_env(base: dict | None = None, *, paths: tuple[Path, ...] = ()
                             owner.retain("compiler descendant safety hold under original native owner")
                             owner.registry._journal(row)
                         owner = owner.parent
-                record = _wait_child_cleanup(guard, token, hold_original_paths)
+                _wait_child_cleanup(guard, token, hold_original_paths)
                 if scope_failure is not None:
                     raise ScratchRefused("compiler cookie cleanup could not be verified")
                 # Validate ALL exact tokens before clearing ANY original path fence.

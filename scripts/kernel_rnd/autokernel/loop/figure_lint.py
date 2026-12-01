@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any, Callable, Mapping
 
 UNSOURCED_MARK = "[UNSOURCED-FIGURE]"
 SOURCE_KEYS = ("result_path", "raw_path", "result_json", "evidence_path", "source_path",

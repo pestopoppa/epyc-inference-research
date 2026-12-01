@@ -168,16 +168,10 @@ def broadcast_view(rows: Iterable[Mapping[str, Any]], limit: int = 10) -> dict:
     return out
 
 
-def _empty_estimate_vs_achieved(*, status: str = "absent",
-                                error: str | None = None) -> dict[str, Any]:
+def _empty_estimate_vs_achieved(*, status: str = "absent", error: str | None = None) -> dict[str, Any]:
     out: dict[str, Any] = {
-        "schema": "epyc.autokernel.c4_rule_telemetry_fold.v1",
-        "status": status,
-        "n": 0,
-        "mean_rel_error": None,
-        "worst_rel_error": None,
-        "tasks": 0,
-        "tasks_measured": 0,
+        "schema": "epyc.autokernel.c4_rule_telemetry_fold.v1", "status": status, "n": 0,
+        "mean_rel_error": None, "worst_rel_error": None, "tasks": 0, "tasks_measured": 0,
         "rules": {},
         "note": "mean_rel_error is NOT the accuracy of any single prediction; read worst_rel_error",
     }
@@ -191,76 +185,54 @@ def _normalize_c4_fold(fold_data: Mapping[str, Any]) -> dict[str, Any]:
     err = fold_data.get("estimate_error")
     err_map = err if isinstance(err, Mapping) else fold_data
     n = int(err_map.get("n") or 0)
-    mean_rel = err_map.get("mean_rel_error", err_map.get("mean"))
-    worst_rel = err_map.get("worst_rel_error", err_map.get("worst"))
     rules_in = fold_data.get("rules")
-    rules_out: dict[str, Any] = {}
-    if isinstance(rules_in, Mapping):
-        for rule_id, row in sorted(rules_in.items()):
-            if isinstance(row, Mapping) and isinstance(row.get("estimate_error"), Mapping):
-                rules_out[str(rule_id)] = dict(row["estimate_error"])
+    rules_out = {
+        str(rule_id): dict(row["estimate_error"])
+        for rule_id, row in sorted(rules_in.items())
+        if isinstance(row, Mapping) and isinstance(row.get("estimate_error"), Mapping)
+    } if isinstance(rules_in, Mapping) else {}
     return {
         "schema": str(fold_data.get("schema") or "epyc.autokernel.c4_rule_telemetry_fold.v1"),
-        "status": "present" if n > 0 else "empty",
-        "n": n,
-        "mean_rel_error": mean_rel if n > 0 else None,
-        "worst_rel_error": worst_rel if n > 0 else None,
+        "status": "present" if n > 0 else "empty", "n": n,
+        "mean_rel_error": err_map.get("mean_rel_error", err_map.get("mean")) if n > 0 else None,
+        "worst_rel_error": err_map.get("worst_rel_error", err_map.get("worst")) if n > 0 else None,
         "tasks": int(fold_data.get("tasks") or 0),
         "tasks_measured": int(fold_data.get("tasks_measured") or 0),
         "rules": rules_out,
-        "note": str(fold_data.get("note")
-                    or "mean_rel_error is NOT the accuracy of any single prediction; read worst_rel_error"),
+        "note": str(fold_data.get("note") or "mean_rel_error is NOT the accuracy of any single prediction; read worst_rel_error"),
     }
 
 
-def resolve_estimate_vs_achieved(
-    *,
-    c4_fold: Mapping[str, Any] | None = None,
-    c4_records: Iterable[Any] | None = None,
-    c4_telemetry_paths: Sequence[Path | str] | None = None,
-) -> dict[str, Any]:
+def resolve_estimate_vs_achieved(*, c4_fold: Mapping[str, Any] | None = None,
+                                 c4_records: Iterable[Any] | None = None,
+                                 c4_telemetry_paths: Sequence[Path | str] | None = None) -> dict[str, Any]:
     """Resolve RVP-C4-11 GPA estimate-vs-achieved stats; never invents absent telemetry."""
     if c4_fold is not None:
         return _normalize_c4_fold(c4_fold)
     from .. import c4_rule_telemetry
-
     try:
         if c4_records is not None:
-            records = [
-                r if isinstance(r, c4_rule_telemetry.RuleRecord)
-                else c4_rule_telemetry.RuleRecord.from_dict(r)
-                for r in c4_records
-            ]
+            records = [r if isinstance(r, c4_rule_telemetry.RuleRecord)
+                       else c4_rule_telemetry.RuleRecord.from_dict(r) for r in c4_records]
             return _normalize_c4_fold(c4_rule_telemetry.fold(records))
         if c4_telemetry_paths is not None:
             existing = [Path(p) for p in c4_telemetry_paths if Path(p).is_file()]
             if not existing:
                 return _empty_estimate_vs_achieved(status="absent")
-            records = c4_rule_telemetry.load_records(existing)
-            return _normalize_c4_fold(c4_rule_telemetry.fold(records))
+            return _normalize_c4_fold(c4_rule_telemetry.fold(c4_rule_telemetry.load_records(existing)))
     except Exception as exc:
-        return _empty_estimate_vs_achieved(
-            status="error", error=f"{type(exc).__name__}: {exc}")
+        return _empty_estimate_vs_achieved(status="error", error=f"{type(exc).__name__}: {exc}")
     return _empty_estimate_vs_achieved(status="absent")
 
 
-def diagnosis_and_estimate_report(
-    rows: Iterable[Mapping[str, Any]],
-    *,
-    c4_fold: Mapping[str, Any] | None = None,
-    c4_records: Iterable[Any] | None = None,
-    c4_telemetry_paths: Sequence[Path | str] | None = None,
-) -> dict[str, Any]:
+def diagnosis_and_estimate_report(rows: Iterable[Mapping[str, Any]], *,
+                                  c4_fold: Mapping[str, Any] | None = None,
+                                  c4_records: Iterable[Any] | None = None,
+                                  c4_telemetry_paths: Sequence[Path | str] | None = None) -> dict[str, Any]:
     """AK-PM-17-S3: report reflexion.diagnosis_accuracy next to RVP-C4-11 estimate-vs-achieved."""
-    return {
-        "schema": REPORT_SCHEMA,
-        "diagnosis_accuracy": diagnosis_accuracy(rows),
-        "estimate_vs_achieved": resolve_estimate_vs_achieved(
-            c4_fold=c4_fold,
-            c4_records=c4_records,
-            c4_telemetry_paths=c4_telemetry_paths,
-        ),
-    }
+    return {"schema": REPORT_SCHEMA, "diagnosis_accuracy": diagnosis_accuracy(rows),
+            "estimate_vs_achieved": resolve_estimate_vs_achieved(
+                c4_fold=c4_fold, c4_records=c4_records, c4_telemetry_paths=c4_telemetry_paths)}
 
 
 def format_report(report: Mapping[str, Any]) -> str:

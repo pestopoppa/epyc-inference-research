@@ -347,19 +347,11 @@ class GuardedPlanner:
             key = self._key(context)
             pending_stale, prior_id = self._guard.pending_stale_ceilings(self._lane, key)
             if pending_stale:
-                remaining = inbox_freshness.still_stale(
-                    pending_stale,
-                    inbox_dir=self._inbox_dir,
-                    context=context,
-                    host_config=effective_cfg,
-                )
+                remaining = inbox_freshness.still_stale(pending_stale, inbox_dir=self._inbox_dir,
+                                                        context=context, host_config=effective_cfg)
                 if remaining:
                     raise inbox_freshness.RemeasureStaleCeiling(
-                        lane=self._lane,
-                        stale_ceilings=remaining,
-                        host_config=effective_cfg,
-                        prior_abstention_id=prior_id,
-                    )
+                        lane=self._lane, stale_ceilings=remaining, host_config=effective_cfg, prior_abstention_id=prior_id)
                 self._guard.clear_stale_ceilings(self._lane)
             try:
                 self._guard.check(self._lane, key)
@@ -370,24 +362,15 @@ class GuardedPlanner:
             if self._refresh is not None and isinstance(context, dict):
                 context.update(self._refresh())
                 effective_cfg = inbox_freshness.resolve_host_config(
-                    inbox_dir=self._inbox_dir, context=context, host_config=self._host_config
-                )
+                    inbox_dir=self._inbox_dir, context=context, host_config=self._host_config)
         result = self._inner.propose(context)
         if isinstance(result, Abstain):
             cited_stale = inbox_freshness.check_abstention_against_inbox(
-                result,
-                inbox_dir=self._inbox_dir,
-                context=context,
-                host_config=effective_cfg,
-            )
+                result, inbox_dir=self._inbox_dir, context=context, host_config=effective_cfg)
             overlap, prior_id = self._guard.has_prior_stale_ground(self._lane, cited_stale)
             if overlap:
                 raise inbox_freshness.RemeasureStaleCeiling(
-                    lane=self._lane,
-                    stale_ceilings=overlap,
-                    host_config=effective_cfg,
-                    prior_abstention_id=prior_id,
-                )
+                    lane=self._lane, stale_ceilings=overlap, host_config=effective_cfg, prior_abstention_id=prior_id)
             self._guard.note_answer(self._lane, key, True, stale_ceilings=cited_stale)
         else:
             self._guard.note_answer(self._lane, key, False)

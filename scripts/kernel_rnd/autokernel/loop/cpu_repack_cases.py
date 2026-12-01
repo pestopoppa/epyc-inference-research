@@ -65,7 +65,8 @@ carries the fixture literal, so it can never be the gate's binary.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
+from .field_validation import file_sha256 as _sha256
 import datetime as _dt
 import hashlib
 import json
@@ -596,12 +597,6 @@ def verify_gguf_offsets(cases: Sequence[RepackCase], *,
                              f"{case.offset} {case.type_a} {[case.k, case.m, case.n_exp_total]}")
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def manifest_from_measurement(parsed: Mapping, *, lane: str, factor: float = DEFAULT_FACTOR,

@@ -11,6 +11,7 @@ from typing import Any, Mapping
 
 from .. import schemas
 from . import field_validation
+from .immutable_values import record_to_dict
 
 
 RECEIPT_SCHEMA = "epyc.autokernel.canonical_claim_grade_receipt.v1"
@@ -75,11 +76,7 @@ class ClaimGradeReceiptPairReference:
                    _sha(row["admissible_view_digest"], "admissible view"))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": PAIR_REFERENCE_SCHEMA, "anchor": self.anchor.to_dict(),
-                "candidate": self.candidate.to_dict(),
-                "anchor_measurement_id": self.anchor_measurement_id,
-                "candidate_measurement_id": self.candidate_measurement_id,
-                "admissible_view_digest": self.admissible_view_digest}
+        return record_to_dict(self, schema=PAIR_REFERENCE_SCHEMA)
 
 
 def validate_receipt_body(value: Any) -> Mapping[str, Any]:

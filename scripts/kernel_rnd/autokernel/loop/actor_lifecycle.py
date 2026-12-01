@@ -15,6 +15,7 @@ from typing import Any, Mapping, Protocol
 from . import actor_preparation as preparation
 from . import actors, campaign_control, scheduling, worker_lifecycle
 from . import observation_binding
+from .immutable_values import record_to_dict
 
 TARGET_PROFILE_RECEIPT_SCHEMA = "epyc.autokernel.target_profile_receipt.v1"
 _ACTOR_ENV_KEYS = frozenset({"LANG", "LC_ALL", "LC_CTYPE", "PATH", "TMPDIR"})
@@ -91,16 +92,7 @@ class TargetProfileReceipt:
         object.__setattr__(self, "profile_request", _freeze(profile_request))
 
     def to_dict(self) -> dict[str, Any]:
-        from .unified_driver import _thaw
-
-        return {"schema": self.schema, "status": self.status,
-                "campaign_digest": self.campaign_digest,
-                "profile_request": _thaw(self.profile_request),
-                "profile_request_digest": self.profile_request_digest,
-                "target_revision_digest": self.target_revision_digest,
-                "target_profile_digest": self.target_profile_digest,
-                "verified_at": self.verified_at, "valid_until": self.valid_until,
-                "clock_domain": self.clock_domain, "verifier_ref": self.verifier_ref}
+        return record_to_dict(self)
 
     @property
     def digest(self) -> str:

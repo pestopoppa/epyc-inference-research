@@ -98,7 +98,7 @@ ANCHOR_GUARD_AA_WINDOW_S = 6 * 3600.0
 
 from . import (accumulate, actors, anchor, archive, bench, champion, claim, gates, new_epoch,
                dispatch_guard, heartbeat, hotspots, loop, serving, serving_beliefs,
-               integrity, heldout_serving, lineage_beliefs, lineage_capture, pipeline, pool, production, status, surface_fold,
+               integrity, heldout_serving, lineage_beliefs, lineage_capture, pool, production, status, surface_fold,
                surface_validation)
 from . import exact_lane, hip_launch_proof, keep_timing, variance_keep
 from . import floor_selfcheck
@@ -790,7 +790,6 @@ def _dry_run_accumulator_and_resume(args, *, anchor_commit: str, experimental: b
     read-only, applies the same COR refusal and exact-build verification, and
     prints the resume scan with no claim or rejection row written.
     """
-    from . import serial_run
     store = Path(args.store)
     bundle_filename, bundle_journal = accumulate._surface_paths(store, surface)
     if ((store / bundle_journal).exists() or (store / bundle_filename).exists()):
@@ -2682,32 +2681,6 @@ def _reset_retained(args, worker):
     archive.retain_patch(args.store, worker.worktree, lane=worker.name)
     return pool.reset_to_champion(worker, champion_tree=args.worktree,
                                   branch=args.champion_branch)
-
-
-def _step_pooled(gfx_counter, publish, latest, hotspot_rows, worker_name: str, label: str) -> None:
-    if gfx_counter[0] is not None:
-        gfx_counter[0].sample(f"{worker_name}: {label}")
-    # The step line names the lane: an unattributed "building and gating" on a
-    # pooled run says nothing about which of N lanes is where.
-    if label.startswith("resuming "):
-        print(f"resume    [{worker_name}] {label}", flush=True)
-    publish("running", latest, hotspot_rows=hotspot_rows,
-            step=f"[{worker_name}] {label}")
-
-
-def _sandbox_for(sandbox_scratch, worker):
-    return (ak_check.scratch_provider(sandbox_scratch, worker.name)
-            if sandbox_scratch is not None else None)
-
-
-def _lane_backend(lane_actors, lane_actor_models, planner_backend, lane_backends, worker):
-    """The lane's planner/author backend: the global one unless overridden."""
-    lane = lane_actors.for_worker(lane_actor_models, worker)
-    return planner_backend if lane is None else lane_backends[lane.lane]
-
-
-def _lane_seat(lane_actors, lane_actor_models, worker, seat):
-    return lane_actors.seat_for(lane_actors.for_worker(lane_actor_models, worker), seat)
 
 
 def _actor_health(outcomes) -> dict:
@@ -6023,9 +5996,6 @@ def _verify_anchor(*, guard_floor=None,
                 f"{age / 60.0:.0f} min ago (--anchor-guard-aa-window-s {window:g})")
 
     guard_commit = _git(args().worktree, "rev-parse", "HEAD")
-    guard_scratch = (args().store / ("anchor-verify-cpu" if cpu_launch() else
-                                   "anchor-verify-gpu-serving")
-                     if direct_launch() else anchor.SCRATCH_BUILD)
     guard_builds = [0]
 
     def timed_build(path):

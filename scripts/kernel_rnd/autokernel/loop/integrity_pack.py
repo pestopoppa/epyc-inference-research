@@ -22,8 +22,8 @@ Nothing here grants keep/promotion authority; verdicts are report-only until a g
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass, field
-from typing import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Mapping, Sequence
 
 from ..execution import reward_hack_scan, reward_hack_scan_solx
 

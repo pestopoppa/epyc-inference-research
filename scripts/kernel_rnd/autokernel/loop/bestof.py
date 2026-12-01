@@ -82,7 +82,6 @@ prunes. `ensure_free` refusing the space is a fallback to the single path, not a
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 import hashlib
 import json
@@ -93,7 +92,7 @@ import subprocess
 import contextvars
 import threading
 import time
-from typing import Any, Callable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from .. import custody
 from . import actor_metrics, archive, integrity, scratch

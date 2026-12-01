@@ -642,7 +642,7 @@ class ParentScientificWitnessAdapters:
 
 def _validate_v3_source(row: dict) -> Mapping[str, Any]:
     from .native_observation_witnesses import validate_observation_source
-    from .native_server_t0_witness import ADAPTER_ID as SERVER_ADAPTER_ID, validate_server_source
+    from .native_server_t0_witness import ADAPTER_ID as SERVER_ADAPTER_ID
     if row["purpose"] is not None:
         raise ScientificWitnessRefused("purpose slot carries no concrete adapter")
     correctness = row["correctness"]

@@ -101,10 +101,20 @@ def append_a2_runtime_transition(self, *, logical_id: str, plan,
                 sources.append(execution_id)
         return copy.deepcopy(transition["event"])
 
-def _a2_resolve_bank_source_locked(self, bank, *, target_plan_digest: str,
-                                   target_frame_digest: str):
+def _reopen_sealed_a2_bank(entries, *, target_plan_digest: str, target_frame_digest: str):
     from . import a2_execution_state, discovery_screen
+    payloads = [item.payload for item in entries]
+    reference = a2_execution_state.make_bank_reference(
+        source_values=payloads, source_journal_entry_ids=[item.event_id for item in entries],
+        target_plan_digest=target_plan_digest, target_frame_digest=target_frame_digest)
+    projection = a2_execution_state.project_transitions(payloads)
+    seal = next(event for event in projection.events
+                if event["phase"] == "anchor_bank" and event["state"] == "SEALED")
+    return reference, discovery_screen.BaselineBank.from_dict(seal["payload"])
 
+
+def _a2_resolve_bank_source_locked(self, bank, *, target_plan_digest: str, target_frame_digest: str):
+    from . import a2_execution_state, discovery_screen
     if not self._mutex._is_owned():
         raise ControlRefused("A2 bank source resolution requires controller lock")
     try:
@@ -117,50 +127,29 @@ def _a2_resolve_bank_source_locked(self, bank, *, target_plan_digest: str,
         if not entries:
             continue
         try:
-            reference = a2_execution_state.make_bank_reference(
-                source_values=[item.payload for item in entries],
-                source_journal_entry_ids=[item.event_id for item in entries],
-                target_plan_digest=target_plan_digest,
-                target_frame_digest=target_frame_digest)
-            projection = a2_execution_state.project_transitions(
-                [item.payload for item in entries])
-            seal = next(event for event in projection.events
-                        if event["phase"] == "anchor_bank"
-                        and event["state"] == "SEALED")
-            stored = discovery_screen.BaselineBank.from_dict(seal["payload"])
-        except (a2_execution_state.A2ExecutionStateRefused,
-                discovery_screen.DiscoveryScreenRefused, StopIteration):
+            reference, stored = _reopen_sealed_a2_bank(
+                entries, target_plan_digest=target_plan_digest, target_frame_digest=target_frame_digest)
+        except (a2_execution_state.A2ExecutionStateRefused, discovery_screen.DiscoveryScreenRefused, StopIteration):
             continue
-        if (reference["source_frame_digest"] == target_frame_digest
-                and stored.to_dict() == bank.to_dict()):
+        if reference["source_frame_digest"] == target_frame_digest and stored.to_dict() == bank.to_dict():
             matches.append((reference, stored))
     if len(matches) != 1:
-        raise ControlRefused(
-            "A2 reused bank lacks one exact indexed original sealed source")
+        raise ControlRefused("A2 reused bank lacks one exact indexed original sealed source")
     return matches[0]
+
 
 def _bank_for_a2_reference_locked(self, reference: Mapping[str, Any]):
     from . import a2_execution_state, discovery_screen
-
     if not self._mutex._is_owned():
         raise ControlRefused("A2 bank reference reopening requires controller lock")
     source = self._a2_execution_entries.get(reference["source_execution_id"])
     if not source:
         raise ControlRefused("A2 bank reference source is missing")
     try:
-        expected = a2_execution_state.make_bank_reference(
-            source_values=[item.payload for item in source],
-            source_journal_entry_ids=[item.event_id for item in source],
-            target_plan_digest=reference["target_plan_digest"],
+        expected, bank = _reopen_sealed_a2_bank(
+            source, target_plan_digest=reference["target_plan_digest"],
             target_frame_digest=reference["target_frame_digest"])
-        projection = a2_execution_state.project_transitions(
-            [item.payload for item in source])
-        seal = next(event for event in projection.events
-                    if event["phase"] == "anchor_bank"
-                    and event["state"] == "SEALED")
-        bank = discovery_screen.BaselineBank.from_dict(seal["payload"])
-    except (a2_execution_state.A2ExecutionStateRefused,
-            discovery_screen.DiscoveryScreenRefused, StopIteration) as exc:
+    except (a2_execution_state.A2ExecutionStateRefused, discovery_screen.DiscoveryScreenRefused, StopIteration) as exc:
         raise ControlRefused(f"A2 bank reference source cannot be reopened: {exc}") from exc
     if expected != dict(reference):
         raise ControlRefused("A2 bank reference differs from original source history")
@@ -270,17 +259,13 @@ def _attest_a2_runtime_history(self, *, execution_id: str,
                 and projection.frame_digest == frame_digest
                 and tuple(projection.events) == tuple(events))
 
-def replay_a2_runtime_execution(self, *, logical_id: str,
-                                plan_digest: str,
-                                frame_digest: str) -> Mapping[str, Any]:
+def replay_a2_runtime_execution(self, *, logical_id: str, plan_digest: str, frame_digest: str) -> Mapping[str, Any]:
     """Return one bounded indexed replay plus live current-owner attestation."""
     from . import a2_execution_state, discovery_screen
-
     with self._mutex:
         self._require_active_locked()
         execution_id = a2_execution_state.execution_identity(
-            campaign_id=self.resolved.campaign_id,
-            config_generation=self.config_generation,
+            campaign_id=self.resolved.campaign_id, config_generation=self.config_generation,
             config_digest=self.config_digest, logical_id=logical_id,
             plan_digest=plan_digest, frame_digest=frame_digest)
         prior_execution = self._a2_logical_executions.get(logical_id)
@@ -288,45 +273,29 @@ def replay_a2_runtime_execution(self, *, logical_id: str,
             raise ControlRefused("A2 logical execution has identity drift")
         entries = self._a2_execution_entries.get(execution_id, [])
         if not entries:
-            return {"execution_id": execution_id, "logical_id": logical_id,
-                    "plan_digest": plan_digest, "frame_digest": frame_digest,
-                    "events": (), "pending_intents": (), "sealed_phases": (),
-                    "bank_reference": None, "reused_bank": None,
-                    "bank_verifier": None,
-                    "journal_entry_ids": (), "journal_cursor": 0,
-                    "history_digest": None, "phase_verifier": None}
+            return {"execution_id": execution_id, "logical_id": logical_id, "plan_digest": plan_digest,
+                    "frame_digest": frame_digest, "events": (), "pending_intents": (), "sealed_phases": (),
+                    "bank_reference": None, "reused_bank": None, "bank_verifier": None,
+                    "journal_entry_ids": (), "journal_cursor": 0, "history_digest": None, "phase_verifier": None}
         try:
-            projection = a2_execution_state.project_transitions(
-                [item.payload for item in entries])
+            projection = a2_execution_state.project_transitions([item.payload for item in entries])
             verifier = (discovery_screen.attest_controller_phase_history(
                 self, execution_id=execution_id, plan_digest=plan_digest,
-                frame_digest=frame_digest, events=projection.events)
-                if projection.events else None)
-            reused_bank = None
-            bank_verifier = None
+                frame_digest=frame_digest, events=projection.events) if projection.events else None)
+            reused_bank, bank_verifier = None, None
             if projection.bank_reference is not None:
-                stored = self._bank_for_a2_reference_locked(
-                    projection.bank_reference)
-                reused_bank = stored.to_dict()
+                reused_bank = self._bank_for_a2_reference_locked(projection.bank_reference).to_dict()
                 bank_verifier = discovery_screen.attest_controller_bank_reference(
-                    self, execution_id=execution_id,
-                    bank_reference=projection.bank_reference, bank=reused_bank)
-        except (a2_execution_state.A2ExecutionStateRefused,
-                discovery_screen.DiscoveryScreenRefused) as exc:
+                    self, execution_id=execution_id, bank_reference=projection.bank_reference, bank=reused_bank)
+        except (a2_execution_state.A2ExecutionStateRefused, discovery_screen.DiscoveryScreenRefused) as exc:
             raise ControlRefused(f"A2 runtime replay refused: {exc}") from exc
-        return {"execution_id": execution_id, "logical_id": logical_id,
-                "plan_digest": plan_digest, "frame_digest": frame_digest,
-                "events": tuple(copy.deepcopy(list(projection.events))),
-                "pending_intents": tuple(copy.deepcopy(list(
-                    projection.pending_intents))),
-                "sealed_phases": projection.sealed_phases,
-                "bank_reference": copy.deepcopy(projection.bank_reference),
-                "reused_bank": copy.deepcopy(reused_bank),
-                "bank_verifier": bank_verifier,
-                "journal_entry_ids": tuple(item.event_id for item in entries),
-                "journal_cursor": entries[-1].seq,
-                "history_digest": projection.history_digest,
-                "phase_verifier": verifier}
+        return {"execution_id": execution_id, "logical_id": logical_id, "plan_digest": plan_digest,
+                "frame_digest": frame_digest, "events": tuple(copy.deepcopy(list(projection.events))),
+                "pending_intents": tuple(copy.deepcopy(list(projection.pending_intents))),
+                "sealed_phases": projection.sealed_phases, "bank_reference": copy.deepcopy(projection.bank_reference),
+                "reused_bank": copy.deepcopy(reused_bank), "bank_verifier": bank_verifier,
+                "journal_entry_ids": tuple(item.event_id for item in entries), "journal_cursor": entries[-1].seq,
+                "history_digest": projection.history_digest, "phase_verifier": verifier}
 
 def _require_retention_coverage_locked(self) -> None:
     """Every owner class registered, current (re-derived now) and gap-free."""
@@ -371,7 +340,7 @@ def install_native_retention_catalog(
             seed, config_generation=self.config_generation,
             supervisor_incarnation=self.supervisor_incarnation)
         assert self._journal is not None
-        entry = self._append_durable(
+        self._append_durable(
             journal_module.KIND_RETENTION_CATALOG_INSTALLED, row,
             record_id=seed.seed_digest)
         self._retention_catalog_seed = seed
@@ -604,7 +573,7 @@ def unified_driver_account_child(
         self._join_child_intent_locked(record)
         self._verify_store()
         assert self._journal is not None
-        entry = self._append_durable(
+        self._append_durable(
             journal_module.KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED, record,
             record_id=record["digest"])
         chain.append(copy.deepcopy(record))
@@ -879,6 +848,19 @@ def _operation_settle_locked(self, request: dict[str, Any], *, append: bool
             "transition_id": request["transition_id"], "status": "accepted",
             "accounting_projection_digest": preview.after.projection_digest}
 
+def _v1_settled_duplicate_locked(prior_settlement: Mapping[str, Any], supplied: Mapping[str, Any],
+                                 transition_id: str) -> dict[str, Any]:
+    if prior_settlement["schema"] != journal_module.UNIFIED_DRIVER_SETTLED_SCHEMA:
+        raise ControlRefused("settlement retry conflicts with durable content")
+    semantic_names = ("catalog_id", "transition_id", "selection", "receipt", "outcome", "terminal_refs")
+    if (set(supplied) != {"schema", *semantic_names}
+            or supplied.get("schema") != DRIVER_SETTLEMENT_SCHEMA
+            or any(supplied[name] != prior_settlement[name] for name in semantic_names)):
+        raise ControlRefused("settlement retry conflicts with durable content")
+    return {"schema": DRIVER_SETTLEMENT_RECEIPT_SCHEMA, "transition_id": transition_id,
+            "status": "duplicate", "accounting_projection_digest": prior_settlement["after_projection_digest"]}
+
+
 def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
     """Verify outside the mutex, then journal and apply exact held accounting."""
     if isinstance(value, Mapping) and value.get("schema") == DRIVER_SETTLEMENT_SCHEMA_V2:
@@ -889,36 +871,12 @@ def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
             raise ControlRefused("unified settlement request must be a mapping")
         supplied = copy.deepcopy(dict(value))
         transition_id = supplied.get("transition_id")
-        if isinstance(transition_id, str):
-            prior_settlement = self._driver_settled.get(transition_id)
-            if prior_settlement is not None:
-                if prior_settlement["schema"] != journal_module.UNIFIED_DRIVER_SETTLED_SCHEMA:
-                    raise ControlRefused(
-                        "settlement retry conflicts with durable content")
-                semantic_names = (
-                    "catalog_id", "transition_id", "selection", "receipt", "outcome",
-                    "terminal_refs")
-                expected_fields = {"schema", *semantic_names}
-                if (set(supplied) != expected_fields
-                        or supplied.get("schema") != DRIVER_SETTLEMENT_SCHEMA):
-                    raise ControlRefused(
-                        "settlement retry conflicts with durable content")
-                semantic = {name: supplied[name] for name in semantic_names}
-                durable = {name: prior_settlement[name] for name in semantic_names}
-                if semantic != durable:
-                    raise ControlRefused(
-                        "settlement retry conflicts with durable content")
-                return {
-                    "schema": DRIVER_SETTLEMENT_RECEIPT_SCHEMA,
-                    "transition_id": transition_id, "status": "duplicate",
-                    "accounting_projection_digest":
-                        prior_settlement["after_projection_digest"],
-                }
+        if isinstance(transition_id, str) and (prior_settlement := self._driver_settled.get(transition_id)) is not None:
+            return _v1_settled_duplicate_locked(prior_settlement, supplied, transition_id)
         validator = self._driver_settlement_validator
         if validator is None:
             raise ControlRefused("trusted unified settlement validator is unavailable")
-        lifetime_token = self._lifetime_token
-        incarnation = self.supervisor_incarnation
+        lifetime_token, incarnation = self._lifetime_token, self.supervisor_incarnation
     try:
         verified = validator(supplied)
     except Exception as exc:
@@ -926,8 +884,7 @@ def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
     if not isinstance(verified, Mapping):
         raise ControlRefused("trusted unified settlement verifier returned malformed data")
     row = copy.deepcopy(dict(verified))
-    expected = {"schema", "catalog_id", "transition_id", "selection", "receipt",
-                "outcome", "terminal_refs"}
+    expected = {"schema", "catalog_id", "transition_id", "selection", "receipt", "outcome", "terminal_refs"}
     if set(row) != expected or row.get("schema") != DRIVER_SETTLEMENT_SCHEMA:
         raise ControlRefused("unified settlement request fields/schema differ")
     if (not isinstance(row["terminal_refs"], list) or not row["terminal_refs"]
@@ -938,8 +895,7 @@ def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
         selection = scheduling.Selection.from_dict(row["selection"])
         receipt = scheduling.HeldClaimReceipt.from_dict(row["receipt"])
     except Exception as exc:
-        raise ControlRefused(
-            f"trusted unified settlement verifier returned invalid bindings: {exc}") from exc
+        raise ControlRefused(f"trusted unified settlement verifier returned invalid bindings: {exc}") from exc
     if row["outcome"] not in scheduling.OUTCOMES:
         raise ControlRefused("unified settlement outcome is unsupported")
     with self._mutex:
@@ -947,36 +903,20 @@ def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
         if (lifetime_token is None or lifetime_token is not self._lifetime_token
                 or incarnation != self.supervisor_incarnation
                 or validator is not self._driver_settlement_validator):
-            raise ControlRefused(
-                "settlement verification belongs to a stale controller lifetime")
+            raise ControlRefused("settlement verification belongs to a stale controller lifetime")
         prior_settlement = self._driver_settled.get(row["transition_id"])
         if prior_settlement is not None:
-            if prior_settlement["schema"] != journal_module.UNIFIED_DRIVER_SETTLED_SCHEMA:
-                raise ControlRefused("settlement retry conflicts with durable content")
-            semantic = {name: row[name] for name in (
-                "catalog_id", "transition_id", "selection", "receipt", "outcome",
-                "terminal_refs")}
-            durable = {name: prior_settlement[name] for name in semantic}
-            if semantic != durable:
-                raise ControlRefused("settlement retry conflicts with durable content")
-            return {"schema": DRIVER_SETTLEMENT_RECEIPT_SCHEMA,
-                    "transition_id": row["transition_id"], "status": "duplicate",
-                    "accounting_projection_digest":
-                        prior_settlement["after_projection_digest"]}
+            return _v1_settled_duplicate_locked(prior_settlement, row, row["transition_id"])
         issued = self._driver_issued.get(row["catalog_id"])
-        if (issued is None or issued["transition_id"] != row["transition_id"]
-                or issued["selection"] != selection.to_dict()):
+        if issued is None or issued["transition_id"] != row["transition_id"] or issued["selection"] != selection.to_dict():
             raise ControlRefused("settlement does not bind an issued transition")
         assert self._scheduler_engine is not None
-        preview = self._scheduler_engine.preview_accounting(
-            selection, receipt, outcome=row["outcome"])
+        preview = self._scheduler_engine.preview_accounting(selection, receipt, outcome=row["outcome"])
         event = {
             "schema": journal_module.UNIFIED_DRIVER_SETTLED_SCHEMA,
             "catalog_id": row["catalog_id"], "transition_id": row["transition_id"],
-            "campaign_id": self.resolved.campaign_id,
-            "config_generation": self.config_generation,
-            "config_digest": self.config_digest,
-            "supervisor_incarnation": self.supervisor_incarnation,
+            "campaign_id": self.resolved.campaign_id, "config_generation": self.config_generation,
+            "config_digest": self.config_digest, "supervisor_incarnation": self.supervisor_incarnation,
             "selection": selection.to_dict(), "receipt": receipt.to_dict(),
             "outcome": row["outcome"], "terminal_refs": list(row["terminal_refs"]),
             "prior_projection_digest": preview.prior.projection_digest,
@@ -984,14 +924,11 @@ def unified_driver_settle(self, value: Mapping[str, Any]) -> dict[str, Any]:
         }
         self._verify_store()
         assert self._journal is not None
-        entry = self._append_durable(
-            journal_module.KIND_UNIFIED_DRIVER_SETTLED, event,
-            record_id=row["transition_id"],
-            after=lambda: self._scheduler_engine.apply_accounting_preview(preview))
+        self._append_durable(journal_module.KIND_UNIFIED_DRIVER_SETTLED, event, record_id=row["transition_id"],
+                             after=lambda: self._scheduler_engine.apply_accounting_preview(preview))
         self._driver_settled[row["transition_id"]] = copy.deepcopy(event)
-        return {"schema": DRIVER_SETTLEMENT_RECEIPT_SCHEMA,
-                "transition_id": row["transition_id"], "status": "accepted",
-                "accounting_projection_digest": preview.after.projection_digest}
+        return {"schema": DRIVER_SETTLEMENT_RECEIPT_SCHEMA, "transition_id": row["transition_id"],
+                "status": "accepted", "accounting_projection_digest": preview.after.projection_digest}
 
 
 for _method in (append_a2_unit_record, replay_a2_unit_records, append_a2_runtime_transition, _a2_resolve_bank_source_locked, _bank_for_a2_reference_locked, append_a2_bank_reference, _attest_a2_bank_reference, _attest_a2_runtime_history, replay_a2_runtime_execution, _require_retention_coverage_locked, install_native_retention_catalog, _register_retention_owners_locked, _derive_retention_owner_locked, _retention_generation_locked, _retention_frontier_locked, native_retention_catalog_capture, _native_retention_catalog_capture_locked, validate_native_retention_frontier, bind_prepared_retention_job, native_retention_catalog_seed_digest, _operation_preview_locked, _apply_settlement_preview, unified_driver_account_child, _operation_child_proof_locked, operation_child_proof, _join_child_intent_locked, unified_driver_child_intent, unified_driver_uncertain_children, _uncertain_children_locked, _check_intent_resolution_locked, unified_driver_resolve_uncertain_intent, unified_driver_intent_resolutions, unified_driver_children, unified_driver_settle_v2, _operation_settle_locked, unified_driver_settle):

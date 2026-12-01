@@ -599,16 +599,10 @@ def cpu_route_named(name: str):
                  if route.route == name), None)
 
 
-def admit_cpu_route(path: str, target_symbol: str, source_text: str | None,
-                    pre_source_text: str | None, patch_text: str | None
-                    ) -> tuple[CpuSourceRoute | None, str | None]:
-    """(route that admits the patch, None) or (first named route, every refusal).
-
-    (None, None) when no route names the pair at all."""
-    routes = cpu_source_routes(path, target_symbol)
+def _admit_route_from(routes, check_fn):
     refusals = []
     for route in routes:
-        refusal = _cpu_route_scope_refusal(route, source_text, pre_source_text, patch_text)
+        refusal = check_fn(route)
         if refusal is None:
             return route, None
         refusals.append((route, refusal))
@@ -617,8 +611,18 @@ def admit_cpu_route(path: str, target_symbol: str, source_text: str | None,
     if len(refusals) == 1:
         return refusals[0][0], refusals[0][1]
     return refusals[0][0], " | ".join(
-        f"{route.route}: {refusal}. Admitted: {route.admitted_text}"
-        for route, refusal in refusals)
+        f"{route.route}: {refusal}. Admitted: {route.admitted_text}" for route, refusal in refusals)
+
+
+def admit_cpu_route(path: str, target_symbol: str, source_text: str | None,
+                    pre_source_text: str | None, patch_text: str | None
+                    ) -> tuple[CpuSourceRoute | None, str | None]:
+    """(route that admits the patch, None) or (first named route, every refusal).
+
+    (None, None) when no route names the pair at all."""
+    return _admit_route_from(
+        cpu_source_routes(path, target_symbol),
+        lambda r: _cpu_route_scope_refusal(r, source_text, pre_source_text, patch_text))
 
 
 def _strip_code_line(line: str, in_block: bool) -> tuple[str, bool]:
@@ -1363,20 +1367,9 @@ def admit_cpu_multi_route(paths, target_symbol: str, file_texts
     """(multi-file route that admits the patch, None) or (first named route, refusals).
 
     (None, None) when no multi-file route names the target symbol."""
-    routes = cpu_multi_file_routes(target_symbol)
-    refusals = []
-    for route in routes:
-        refusal = _multi_route_refusal(route, tuple(paths), file_texts)
-        if refusal is None:
-            return route, None
-        refusals.append((route, refusal))
-    if not refusals:
-        return None, None
-    if len(refusals) == 1:
-        return refusals[0][0], refusals[0][1]
-    return refusals[0][0], " | ".join(
-        f"{route.route}: {refusal}. Admitted: {route.admitted_text}"
-        for route, refusal in refusals)
+    return _admit_route_from(
+        cpu_multi_file_routes(target_symbol),
+        lambda r: _multi_route_refusal(r, tuple(paths), file_texts))
 
 
 # ------------------------------------------------------------------ static GPU keep rules
@@ -2900,12 +2893,7 @@ def _file_sha256_memo(path: Path) -> str:
     return _SHA_MEMO[key]
 
 
-def _file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from .field_validation import file_sha256 as _file_sha256
 
 
 _SERVED_FLAGS = {"-t": "-t", "--threads": "-t", "-tb": "-tb", "--threads-batch": "-tb",
@@ -3568,8 +3556,7 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
     if len(prompts) < PPL_CONTRACT_PROD_PROMPT_COUNT_MIN:
         _flush(False)
         return Verdict("ppl_contract_coherence", False,
-                       f"{len(prompts)} production-length prompt(s) supplied; "
-                       f"{PPL_CONTRACT_PROD_PROMPT_COUNT_MIN} required")
+                       f"{len(prompts)} production-length prompt(s) supplied; {PPL_CONTRACT_PROD_PROMPT_COUNT_MIN} required")
     worst_ratio, details = None, []
     for index, prompt in enumerate(prompts):
         builds = [("anchor", anchor_build), ("candidate", candidate_build)]
@@ -3581,26 +3568,20 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
             if not _valid_generation(result):
                 _flush(False, worst_ratio)
                 return Verdict("ppl_contract_coherence", False,
-                               f"prompt {index}: {name} build produced no token-level "
-                               "generation evidence (tool failed, missing, short, or no "
-                               "generated token IDs)")
+                               f"prompt {index}: {name} build produced no token-level generation evidence (tool failed, missing, short, or no generated token IDs)")
             outputs[name] = result
         tokens = {name: result[1] for name, result in outputs.items()}
-        short = {name: n for name, n in tokens.items()
-                 if n < PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}
+        short = {name: n for name, n in tokens.items() if n < PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}
         if short:
             _flush(False, worst_ratio)
             return Verdict("ppl_contract_coherence", False,
-                           f"prompt {index} is not production-length: prompt tokens {short} "
-                           f"< {PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}")
+                           f"prompt {index} is not production-length: prompt tokens {short} < {PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}")
         if len({result[3] for result in outputs.values()}) != 1:
             _flush(False, worst_ratio)
             return Verdict("ppl_contract_coherence", False,
-                           f"prompt {index}: prompt token IDs differ across builds "
-                           f"(counts {tokens}); not the same input")
+                           f"prompt {index}: prompt token IDs differ across builds (counts {tokens}); not the same input")
         ratio, first = prefix_id_agreement(outputs["candidate"][2], outputs["anchor"][2])
-        line = (f"prompt {index} ({tokens['candidate']} tok): vs anchor {ratio:.4f} "
-                f"(first differing generated token {first!r})")
+        line = f"prompt {index} ({tokens['candidate']} tok): vs anchor {ratio:.4f} (first differing generated token {first!r})"
         passed = ratio >= PPL_CONTRACT_AGREEMENT_FLOOR
         row = {"prompt_index": index, "prompt_tokens": tokens["candidate"], "agreement": ratio}
         if first is not None:
@@ -3611,22 +3592,18 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
             allowed = min(PPL_CONTRACT_AGREEMENT_FLOOR, base_r)
             passed = passed and ratio_r >= allowed
             line += f", vs reference {ratio_r:.4f} (allowed >= {allowed:.4f})"
-            row["reference_agreement"] = ratio_r
-            row["anchor_reference_agreement"] = base_r
+            row["reference_agreement"], row["anchor_reference_agreement"] = ratio_r, base_r
             ref_ratios.append(ratio_r)
             anchor_ref_ratios.append(base_r)
         prompt_rows.append(row)
         details.append(line)
         if not passed:
             _flush(False, worst_ratio if worst_ratio is not None else ratio)
-            return Verdict("ppl_contract_coherence", False,
-                           f"agreement below floor {PPL_CONTRACT_AGREEMENT_FLOOR}: {line}",
-                           "\n".join(details))
+            return Verdict("ppl_contract_coherence", False, f"agreement below floor {PPL_CONTRACT_AGREEMENT_FLOOR}: {line}", "\n".join(details))
         worst_ratio = ratio if worst_ratio is None else min(worst_ratio, ratio)
     _flush(True, worst_ratio)
     return Verdict("ppl_contract_coherence", True,
-                   f"worst token-ID agreement vs anchor {worst_ratio:.4f} over {len(prompts)} "
-                   f"production-length prompts; " + "; ".join(details))
+                   f"worst token-ID agreement vs anchor {worst_ratio:.4f} over {len(prompts)} production-length prompts; " + "; ".join(details))
 
 
 def _longest_exact_repeat_run(tokens: list) -> int:
@@ -3670,39 +3647,32 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
         if metrics_out is not None:
             metrics_out["passed"] = False
         return Verdict("ppl_contract_long_canary", False,
-                       "the canary needs both an anchor and a fixed reference to compare "
-                       "against; a baseline-free canary is not evidence")
+                       "the canary needs both an anchor and a fixed reference to compare against; a baseline-free canary is not evidence")
 
     def generate(build: Path):
         if _generate is not None:
             return _generate(build, prompt, n_predict)
-        return _completion(build, prompt, n_predict, PPL_CONTRACT_CANARY_CTX, model=model,
-                           threads=threads, env=env, cpu_list=cpu_list, log_dir=log_dir,
-                           cache_dir=cache_dir, label="canary",
+        return _completion(build, prompt, n_predict, PPL_CONTRACT_CANARY_CTX, model=model, threads=threads,
+                           env=env, cpu_list=cpu_list, log_dir=log_dir, cache_dir=cache_dir, label="canary",
                            candidate_build=candidate_build, launch=launch)
 
     def stats(ids) -> tuple[float, float, int]:
         ids = list(ids)
-        tail = ids[-max(16, len(ids) // 4):]
-        return (_distinct_ngram_ratio(ids), _distinct_ngram_ratio(tail),
-                _longest_exact_repeat_run(ids))
+        return (_distinct_ngram_ratio(ids), _distinct_ngram_ratio(ids[-max(16, len(ids) // 4):]), _longest_exact_repeat_run(ids))
 
     outputs = {}
-    for name, build in (("candidate", candidate_build), ("anchor", anchor_build),
-                        ("reference", reference_build)):
+    for name, build in (("candidate", candidate_build), ("anchor", anchor_build), ("reference", reference_build)):
         result = generate(build)
         if not _valid_generation(result) or len(result[2]) < n_predict - 1:
             if metrics_out is not None:
                 metrics_out["passed"] = False
             return Verdict("ppl_contract_long_canary", False,
-                           f"{name} build did not complete a {n_predict}-token generation "
-                           "with token-level evidence")
+                           f"{name} build did not complete a {n_predict}-token generation with token-level evidence")
         outputs[name] = result
     if len({result[3] for result in outputs.values()}) != 1:
         if metrics_out is not None:
             metrics_out["passed"] = False
-        return Verdict("ppl_contract_long_canary", False,
-                       "canary prompt token IDs differ across builds; not the same input")
+        return Verdict("ppl_contract_long_canary", False, "canary prompt token IDs differ across builds; not the same input")
     outputs = {name: result[2] for name, result in outputs.items()}
     cand = outputs["candidate"]
     ratio_a, first_a = prefix_id_agreement(cand, outputs["anchor"])
@@ -3711,9 +3681,8 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
     allowed_r = min(PPL_CONTRACT_AGREEMENT_FLOOR, base_r)
     passed = ratio_a >= PPL_CONTRACT_AGREEMENT_FLOOR and ratio_r >= allowed_r
     distinct, tail, run = stats(cand)
-    reason = (f"agreement vs anchor {ratio_a:.4f} (first differing token {first_a!r}), "
-              f"vs reference {ratio_r:.4f} (allowed >= {allowed_r:.4f}); candidate "
-              f"distinct-4 {distinct:.3f} tail {tail:.3f} longest run {run}")
+    reason = (f"agreement vs anchor {ratio_a:.4f} (first differing token {first_a!r}), vs reference {ratio_r:.4f} "
+              f"(allowed >= {allowed_r:.4f}); candidate distinct-4 {distinct:.3f} tail {tail:.3f} longest run {run}")
     arm_stats = {}
     for name in ("anchor", "reference"):
         b_distinct, b_tail, b_run = stats(outputs[name])
@@ -3726,20 +3695,11 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
         a_d4, a_tail, a_run = arm_stats["anchor"]
         r_d4, r_tail, r_run = arm_stats["reference"]
         metrics_out.update({
-            "tokens": len(cand),
-            "distinct4_ratio": distinct,
-            "tail_distinct4_ratio": tail,
-            "longest_repeat_run": run,
-            "anchor_distinct4_ratio": a_d4,
-            "anchor_tail_distinct4_ratio": a_tail,
-            "anchor_longest_repeat_run": a_run,
-            "reference_distinct4_ratio": r_d4,
-            "reference_tail_distinct4_ratio": r_tail,
-            "reference_longest_repeat_run": r_run,
-            "agreement_vs_anchor": ratio_a,
-            "agreement_vs_reference": ratio_r,
-            "anchor_agreement_vs_reference": base_r,
-            "passed": bool(passed),
+            "tokens": len(cand), "distinct4_ratio": distinct, "tail_distinct4_ratio": tail, "longest_repeat_run": run,
+            "anchor_distinct4_ratio": a_d4, "anchor_tail_distinct4_ratio": a_tail, "anchor_longest_repeat_run": a_run,
+            "reference_distinct4_ratio": r_d4, "reference_tail_distinct4_ratio": r_tail, "reference_longest_repeat_run": r_run,
+            "agreement_vs_anchor": ratio_a, "agreement_vs_reference": ratio_r,
+            "anchor_agreement_vs_reference": base_r, "passed": bool(passed),
         })
     return Verdict("ppl_contract_long_canary", passed, reason)
 
@@ -3756,16 +3716,12 @@ PPL_CONTRACT_BUNDLE_LAYERS = ("production_reference_load", "nmse", "ppl", "coher
 def _ppl_contract_layers(anchor_build: Path, candidate_build: Path, *, route_name, resolved_recipe,
                          model: Path, threads: int, cpu_list: str, env: dict, log_dir: Path,
                          reference_build: "Path | None", cache_dir: "Path | None",
-                         prod_prompts, canary_prompt, _layers: dict | None,
-                         gate_name: str,
+                         prod_prompts, canary_prompt, _layers: dict | None, gate_name: str,
                          served_shape_manifest: "Path | None" = None,
                          layer_names: tuple = PPL_CONTRACT_BUNDLE_LAYERS,
-                         metrics_out: "dict | None" = None,
-                         cross_lane_store: "Path | None" = None,
-                         candidate_commit: "str | None" = None,
-                         anchor_commit: "str | None" = None,
-                         lane: "str | None" = None,
-                         model_id: "str | None" = None) -> Verdict:
+                         metrics_out: "dict | None" = None, cross_lane_store: "Path | None" = None,
+                         candidate_commit: "str | None" = None, anchor_commit: "str | None" = None,
+                         lane: "str | None" = None, model_id: "str | None" = None) -> Verdict:
     overrides = _layers or {}
     capture = metrics_out is not None or cross_lane_store is not None
     collected = metrics_out if metrics_out is not None else {}
@@ -3778,74 +3734,47 @@ def _ppl_contract_layers(anchor_build: Path, candidate_build: Path, *, route_nam
         try:
             verdict = overrides.get(name, default)()
         except Exception as exc:  # noqa: BLE001 -- fail CLOSED, never silently pass
-            return Verdict(f"ppl_contract_{name}_error", False,
-                           f"layer {name!r} errored: {type(exc).__name__}: {exc}")
-        if not isinstance(verdict, Verdict):
-            return Verdict(f"ppl_contract_{name}_error", False,
-                           f"layer {name!r} produced no verdict")
-        return verdict
+            return Verdict(f"ppl_contract_{name}_error", False, f"layer {name!r} errored: {type(exc).__name__}: {exc}")
+        return verdict if isinstance(verdict, Verdict) else Verdict(
+            f"ppl_contract_{name}_error", False, f"layer {name!r} produced no verdict")
 
     if "nmse" in layer_names and served_shape_manifest is None and "nmse" not in overrides:
-        return Verdict(gate_name, False, "no served-shape manifest: layer (a) would run "
-                       "without served-shape evidence, refusing (re-review 2026-10-06)",
-                       "failure_class=unavailable")
-    needs_reference = {"production_reference_load", "ppl", "coherence",
-                       "long_canary"} & set(layer_names)
-    if needs_reference and reference_build is None and \
-            not ({"ppl", "coherence", "long_canary"} & set(layer_names)) <= set(overrides):
-        return Verdict(gate_name, False, "no fixed reference build: cumulative drift across "
-                       "advancing anchors cannot be bounded, refusing",
-                       "failure_class=unavailable")
-    prompts = prod_prompts
-    canary = canary_prompt
-    launch = None
-    if resolved_recipe is not None and getattr(resolved_recipe, "command_argv", None) and \
-            ({"production_reference_load", "ppl", "coherence", "long_canary"}
-             & set(layer_names)):
+        return Verdict(gate_name, False, "no served-shape manifest: layer (a) would run without served-shape evidence, refusing (re-review 2026-10-06)", "failure_class=unavailable")
+    needs_reference = {"production_reference_load", "ppl", "coherence", "long_canary"} & set(layer_names)
+    if needs_reference and reference_build is None and not ({"ppl", "coherence", "long_canary"} & set(layer_names)) <= set(overrides):
+        return Verdict(gate_name, False, "no fixed reference build: cumulative drift across advancing anchors cannot be bounded, refusing", "failure_class=unavailable")
+    prompts, canary, launch = prod_prompts, canary_prompt, None
+    if resolved_recipe is not None and getattr(resolved_recipe, "command_argv", None) and needs_reference:
         try:
             launch = served_launch(resolved_recipe)
         except ValueError as exc:
-            return Verdict(gate_name, False, f"{gate_name} refused: {exc}",
-                           "failure_class=unavailable")
+            return Verdict(gate_name, False, f"{gate_name} refused: {exc}", "failure_class=unavailable")
     layers = (
         ("production_reference_load", lambda: (
-            check_production_reference_loads(
-                reference_build, model=model, cpu_list=cpu_list, env=env,
-                log_dir=log_dir, threads=threads, candidate_build=candidate_build,
-                launch=launch)
-            if reference_build is not None else
-            Verdict("production_reference_load", True,
-                   "no fixed reference build supplied (test seam)"))),
+            check_production_reference_loads(reference_build, model=model, cpu_list=cpu_list, env=env,
+                                             log_dir=log_dir, threads=threads, candidate_build=candidate_build, launch=launch)
+            if reference_build is not None else Verdict("production_reference_load", True, "no fixed reference build supplied (test seam)"))),
         ("nmse", lambda: ppl_contract_op_nmse(
             candidate_build, resolved_recipe=resolved_recipe, route_name=route_name,
             served_shape_manifest=served_shape_manifest,
-            # 2026-10-21: a lane with a CPU_REPACK case set (DS41) also runs the repacked
-            # expert kernel; its manifest sits next to the served-shape one in the store.
-            # Shared-template cases for a repack-route keep and at the bundle tier.
             cpu_repack_manifest=_cpu_repack_manifest_for(served_shape_manifest, model),
             cpu_repack_shared=(route_name in _REPACK_ROUTES or "ppl" in layer_names),
-            # Round-12: the 128-expert routed corpus runs at the BUNDLE tier only.
             routed_manifest=(Path(served_shape_manifest).with_name("manifest-routed.json")
-                             if served_shape_manifest is not None
-                             and "ppl" in layer_names else None),
-            # the lane's own MoE profile (GGUF expert_count / expert_used_count)
+                             if served_shape_manifest is not None and "ppl" in layer_names else None),
             routed_lane=_lane_for_model(model), **_layer_kw("nmse"))),
         ("ppl", lambda: ppl_wikitext2(
-            anchor_build, candidate_build, model=model, threads=threads, env=env,
-            cpu_list=cpu_list, log_dir=log_dir, reference_build=reference_build,
-            cache_dir=cache_dir, launch=launch, **_layer_kw("ppl"))),
+            anchor_build, candidate_build, model=model, threads=threads, env=env, cpu_list=cpu_list,
+            log_dir=log_dir, reference_build=reference_build, cache_dir=cache_dir, launch=launch, **_layer_kw("ppl"))),
         ("coherence", lambda: ppl_contract_coherence(
             anchor_build, candidate_build, model=model,
             prompts=prompts if prompts is not None else ppl_contract_prod_prompts(),
-            n_predict=PPL_CONTRACT_PROD_GEN_TOKENS, env=env, cpu_list=cpu_list,
-            log_dir=log_dir, threads=threads, reference_build=reference_build,
-            cache_dir=cache_dir, launch=launch, **_layer_kw("coherence"))),
+            n_predict=PPL_CONTRACT_PROD_GEN_TOKENS, env=env, cpu_list=cpu_list, log_dir=log_dir,
+            threads=threads, reference_build=reference_build, cache_dir=cache_dir, launch=launch, **_layer_kw("coherence"))),
         ("long_canary", lambda: ppl_contract_long_canary(
             candidate_build, model=model,
             prompt=canary if canary is not None else ppl_contract_canary_prompt(),
             env=env, cpu_list=cpu_list, log_dir=log_dir, anchor_build=anchor_build,
-            reference_build=reference_build, threads=threads, cache_dir=cache_dir,
-            launch=launch, **_layer_kw("long_canary"))),
+            reference_build=reference_build, threads=threads, cache_dir=cache_dir, launch=launch, **_layer_kw("long_canary"))),
     )
     layers = tuple(item for item in layers if item[0] in layer_names)
     verdicts = []
@@ -3856,41 +3785,27 @@ def _ppl_contract_layers(anchor_build: Path, candidate_build: Path, *, route_nam
             collected["canary" if name == "long_canary" else name] = layer_bufs[name]
         if not verdict.passed:
             if capture:
-                collected["layers_requested"] = list(layer_names)
-                collected["layers_executed"] = [v.gate for v in verdicts]
-                collected["passed"] = False
-                collected["failed_layer"] = name
-            return Verdict(gate_name, False,
-                           f"{gate_name} refused at layer {name}: {verdict.gate}: {verdict.reason}",
+                collected.update(layers_requested=list(layer_names), layers_executed=[v.gate for v in verdicts],
+                                 passed=False, failed_layer=name)
+            return Verdict(gate_name, False, f"{gate_name} refused at layer {name}: {verdict.gate}: {verdict.reason}",
                            f"failure_class={_layer_failure_class(name, verdict)}\n" +
                            "\n".join(f"{v.gate}: passed={v.passed} {v.reason}" for v in verdicts))
     if capture:
-        collected["layers_requested"] = list(layer_names)
-        collected["layers_executed"] = [v.gate for v in verdicts]
-        collected["passed"] = True
+        collected.update(layers_requested=list(layer_names), layers_executed=[v.gate for v in verdicts], passed=True)
     if cross_lane_store is not None:
-        required = {"nmse", "ppl", "coherence", "long_canary"}
-        missing = sorted(required - set(layer_names))
+        missing = sorted({"nmse", "ppl", "coherence", "long_canary"} - set(layer_names))
         if missing:
-            return Verdict(gate_name, False,
-                           f"{gate_name} cross-lane emission refused: missing bundle layers {missing}",
-                           "failure_class=unavailable")
+            return Verdict(gate_name, False, f"{gate_name} cross-lane emission refused: missing bundle layers {missing}", "failure_class=unavailable")
         from . import cross_lane_gate
-        resolved_lane = lane or _lane_for_model(model) or ""
         try:
             emitted = cross_lane_gate.emit_lane_evidence(
-                store=cross_lane_store, lane=resolved_lane,
+                store=cross_lane_store, lane=lane or _lane_for_model(model) or "",
                 candidate_commit=candidate_commit or "", anchor_commit=anchor_commit or "",
-                metrics=collected, model_id=model_id,
-                model_path=str(model) if model is not None else None)
+                metrics=collected, model_id=model_id, model_path=str(model) if model is not None else None)
         except (ValueError, TypeError, OSError) as exc:
-            return Verdict(gate_name, False,
-                           f"{gate_name} cross-lane emission refused: {exc}",
-                           "failure_class=unavailable")
+            return Verdict(gate_name, False, f"{gate_name} cross-lane emission refused: {exc}", "failure_class=unavailable")
         collected["cross_lane_evidence_path"] = str(emitted)
-    return Verdict(gate_name, True,
-                   f"ppl_contract layers {', '.join(layer_names)} passed: " +
-                   "; ".join(f"{v.gate}={v.reason}" for v in verdicts))
+    return Verdict(gate_name, True, f"ppl_contract layers {', '.join(layer_names)} passed: " + "; ".join(f"{v.gate}={v.reason}" for v in verdicts))
 
 
 def _lane_for_model(model) -> "str | None":

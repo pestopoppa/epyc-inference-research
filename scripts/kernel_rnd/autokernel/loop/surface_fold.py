@@ -15,6 +15,7 @@ from typing import Any, Mapping
 
 from . import archive, comparison_validation, field_validation
 from .field_validation import canonical_bytes_utf8 as canonical_bytes
+from .immutable_values import record_to_dict
 
 
 KEEP_RECEIPT_SCHEMA = "epyc.autokernel.experimental_source_keep.v1"
@@ -206,18 +207,7 @@ class ExperimentalKeepReceipt:
         return _digest(self.to_dict())
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": KEEP_RECEIPT_SCHEMA, "surface": self.surface,
-                "mechanism_id": self.mechanism_id, "request_id": self.request_id,
-                "repo": self.repo, "branch": self.branch,
-                "parent_commit": self.parent_commit, "kept_commit": self.kept_commit,
-                "patch_path": self.patch_path, "patch_sha256": self.patch_sha256,
-                "patch_metadata_path": self.patch_metadata_path,
-                "patch_metadata_sha256": self.patch_metadata_sha256,
-                "selected_target": dict(self.selected_target),
-                "launch_snapshot_digest": self.launch_snapshot_digest,
-                "floor_request_digest": self.floor_request_digest,
-                "floor_unit": self.floor_unit, "comparison": dict(self.comparison),
-                "comparison_digest": self.comparison_digest}
+        return record_to_dict(self, schema=KEEP_RECEIPT_SCHEMA)
 
     def validated(self) -> "ExperimentalKeepReceipt":
         return ExperimentalKeepReceipt.from_dict(self.to_dict())
