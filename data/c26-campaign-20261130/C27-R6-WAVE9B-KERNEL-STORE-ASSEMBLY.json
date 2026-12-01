@@ -1,0 +1,78 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "C27-R6-WAVE9B-KERNEL-STORE-ASSEMBLY",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "generated_at_utc": "2026-12-01T22:32:52Z",
+  "candidate": "C27-r6-Stage4-Wave9b",
+  "branch": "experimental/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+  "commit": "339922d77a097de50736be6be1d1873d37332299",
+  "short_commit": "339922d77",
+  "llama_version": 10873,
+  "source_worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+  "pushed": false,
+  "gpu_execution": "ZERO",
+  "boundaries": {
+    "production_symlinks_untouched": true,
+    "frozen_llama_cpp_untouched": true,
+    "v11_promotion_checklist_untouched": true,
+    "source_worktree_untouched": true
+  },
+  "stores": {
+    "cpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/bin",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/BUILD-IDENTITY.json",
+      "manifest_json": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/manifest.json",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/cpu-20261201-339922d77-c27r6/SHA256SUMS",
+      "sha256sums_sha256": "86f4c219d8067dd9a515bd191a16815c12269f997f93f706dd4d9bf1977d0764",
+      "regular_file_count": 35,
+      "symlink_count": 12,
+      "total_bin_entries": 47,
+      "runpath_normalized": "$ORIGIN",
+      "sha256sum_check": "PASS (35/35 files verified)",
+      "verify_ggml_linkage": "PASS (7/7 libs in-tree)",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "94adf687e189a4bb27b3c42e6975e55a0454aead1f6b382a36bd18b335294353",
+        "libggml-cpu.so.0.16.0": "18e1bfcf52b83009d89274dff8706ceedb2c1829897288622829220b5e0dd692",
+        "libggml.so.0.16.0": "dc32027fa2eeac0d9b5997ba7477ddabfcd14397cd48f192eb4641ce0646701d",
+        "libllama.so.0.0.10873": "8d8b1b97b5d45808b26e493e2856774075ca460183581d9a1945c5d8d2a825c9",
+        "libllama-common.so.0.0.10873": "c5539e116266f5cccb0d8b0bca4b46adec92ebc7c724a6e52f709eebcd1d3dcd",
+        "libllama-server-impl.so": "163bce511304ddaedd68e6f5fb8af2c5af7a39ae6d91d04ec77361889470c693",
+        "llama-server": "5b9b788a8e72c2b34e2264d46e06fd03d592aa7bd22e970777aab1a6fb486da6",
+        "llama-bench": "b2ecfad98ebf9ff1257603333daf2c8d46fc3baf9d379a9679fad24bc051451b",
+        "llama-perplexity": "5cc043055a22f995696064f49a7c76b803ead4dea19dcffcaab581b3eb2ba737"
+      }
+    },
+    "gpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6/bin",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6/BUILD-IDENTITY.json",
+      "manifest_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6/manifest.json",
+      "resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6/resources.json",
+      "resources_json_sha256": "fea5dc52b3bc27132ace76169952192e9b5ebd654dfac8aefb5ea1ad30569f02",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/gpu-20261201-339922d77-c27r6/SHA256SUMS",
+      "sha256sums_sha256": "962bd4c66f79adf63cf852561572406f1ac6dbc2dbbfcfe086ef7e2e92dcbda9",
+      "regular_file_count": 18,
+      "symlink_count": 14,
+      "total_bin_entries": 32,
+      "runpath_normalized": "$ORIGIN:/opt/rocm/lib",
+      "sha256sum_check": "PASS (18/18 files verified)",
+      "verify_ggml_linkage": "PASS (8/8 libs in-tree)",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "94adf687e189a4bb27b3c42e6975e55a0454aead1f6b382a36bd18b335294353",
+        "libggml-cpu.so.0.16.0": "9600669c378c9b04e804efe0d01b6b15bd9ff02547da318c829bd7ac063ccacd",
+        "libggml-hip.so.0.16.0": "a514bf12473c78819177def269b6f82ff41b0079006351e56541e6ed28d4f4fc",
+        "libggml.so.0.16.0": "ddf72fec2d3ed46fc909b46aeb23be3ab22ea6028b9da721db4763ebf06973b5",
+        "libllama.so.0.0.10873": "6e547f19083b6b53dceab56d7d808994c0965d5672d35f9f2c2f473083fd28b9",
+        "libllama-common.so.0.0.10873": "632c43649357c765e75c0bd6a6d057afe1aa84b6b66e933f7ca6f6d340e898d6",
+        "libllama-server-impl.so": "b6e67128e68c01632e4ef2678d97b9b8d6696af640bc1865ec796c73ad641f79",
+        "llama-server": "dcdc3aea78b9b426b45159bbf8012e9a97970309540dfbca316d2c224d45a8ec",
+        "llama-bench": "9aa4abd0c393021d1cf71b1f5845695a8051ecc4150a38bb30ad478c3c45e0d0",
+        "llama-perplexity": "7089c8aadc5b6d4699922b564c1cdc52a1ca414a794f757b7acc742b05b029c6",
+        "test-backend-ops": "21f9257eb6d2560c1259bf36d6f9cf1a4d4b24230764afd258db87c92b0ed049"
+      }
+    }
+  },
+  "note": "Both store bin/ directories include stale Wave-9 *.0.0.10871 regular shared libraries copied verbatim via cp -a from the incremental worktree build alongside active .0.0.10873 targets and symlinks; all regular files are listed and verified in SHA256SUMS. DT_RUNPATH in store copies was normalized in-place to $ORIGIN (CPU) and $ORIGIN:/opt/rocm/lib (GPU) prior to generating SHA256SUMS so store binaries are self-contained and pass verify_ggml_linkage.sh without LD_LIBRARY_PATH overrides."
+}
