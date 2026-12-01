@@ -1,0 +1,132 @@
+{
+  "task_id": "NARIQ-EXL3-FEAS-1",
+  "handoff": "handoffs/active/quantization-and-low-bit.md:250",
+  "row": "INF-80",
+  "intake_refs": [
+    "intake-2721",
+    "intake-2733"
+  ],
+  "converter_sources": {
+    "exllamav3": {
+      "path_on_disk": "/mnt/raid0/llm/tmp/ws58-a3b-pilot-20261126/trusted/exllamav3-v1.6.7",
+      "upstream_repo": "https://github.com/turboderp-org/exllamav3",
+      "git_tree_sha": "8c593e4e5c88da76a4aaf8f1b1838bb7c1fce4e0",
+      "snapshot_label": "exllamav3-v1.6.7",
+      "readme_wheel_example_version": "v0.0.6",
+      "declared_requirements": {
+        "torch": ">= 2.6.0",
+        "cuda": ">= 12.4",
+        "evidence": "README.md:32,48"
+      },
+      "installed_in_host_venvs": false
+    },
+    "nari_llama_cpp": {
+      "path_on_disk": "/mnt/raid0/llm/tmp/dive-kspec-20261120/repos/nari-llama.cpp",
+      "branch": "nariq/b12431",
+      "commit_sha": "8e0e016e0cd13f153380bde2bec01add08eae85e",
+      "bf16_quantizer_present": false,
+      "note": "convert_hf_to_gguf.py + conversion/trellis.py only repack pre-quantized native_trellis checkpoints into TRL1..TRL6 GGUF; nariq/README.md:23-25 explicitly states 'the converter does not quantize BF16 weights'."
+    }
+  },
+  "host_environment_observed": {
+    "cpu": "AMD EPYC 9655 96-Core Processor (4 NUMA nodes, 192 threads)",
+    "gpu": "1x AMD Instinct MI210 (gfx90a, CDNA2, wave64)",
+    "rocm": "ROCm 6.2.41133-dd7f95766 (hipcc / AMD clang 18.0.0git)",
+    "cuda_toolkit_or_nvidia_gpu": false,
+    "python_envs": {
+      "dsenv": {
+        "path": "/mnt/raid0/llm/dsenv/bin/python3",
+        "torch": "2.6.0+cu124",
+        "cuda_available": false,
+        "numpy": "2.2.4",
+        "safetensors": "0.5.3"
+      },
+      "geak_rocm62": {
+        "path": "/mnt/raid0/llm/tools/geak-v1-rocm62-py312/bin/python3",
+        "torch": "2.5.1+rocm6.2",
+        "hip": "6.2.41133-dd7f95766",
+        "cuda_available": true,
+        "numpy": "1.26.4",
+        "safetensors": "0.8.0"
+      }
+    }
+  },
+  "hardware_compatibility": {
+    "cuda_required_by_default_build": true,
+    "cpu_only_supported": false,
+    "cpu_only_blockers": [
+      "exllamav3/conversion/convert_model.py and exllamav3/modules/quant/exl3_lib/quantize.py unconditionally dispatch Viterbi quantization through exllamav3_ext (ext.quantize_tiles, ext.quantize_tiles_frac) and torch.cuda.{Stream,Event,synchronize} with pin_memory=True.",
+      "No CPU implementation of the tail-biting Viterbi encoder (quantize.cu / quantize_tiles_kernel.cuh) exists in exllamav3; quantize.py:590-599 retry_cpu only falls back torch.linalg.cholesky(H) on GPU OOM and immediately copies L_cpu back to GPU VRAM before running GPU LDLQ."
+    ],
+    "mi210_rocm62_supported": false,
+    "mi210_rocm62_blockers": [
+      "Explicit wave64 build guard in ext.py:150-158: 'With no target list, torch builds for every architecture it supports, wave64 ones included, which the kernels cannot compile for.' ROCm support in cuda_flags.py and rdna_wmma.cuh targets RDNA wave32 (gfx11/gfx12 WMMA), not CDNA2 gfx90a wave64 MFMA.",
+      "Warp32 assumptions in quantize_tiles_kernel.cuh: constexpr int NW = NT / 32 (line 91); qt_warp_min uses __reduce_min_sync(0xffffffff, ...) and __shfl_xor_sync(0xffffffff, ..., offset) for offset=16..1 (lines 63-73, missing offset=32 for wave64); argmin_cost uses 5-bit lane/warp bit-reversals (v & 31, thread & 31, thread >> 5, thread < 32, lines 303-322).",
+      "quantize_tiles_kernel.cuh:11 includes <cublas_v2.h> directly; setup.py:80 / ext.py:143 link -lhipblas while cuda_flags.py expects ROCm RDNA/TheRock SDK headers (use_rocm_sdk_devel).",
+      "Host ROCm 6.2 Python env has torch 2.5.1+rocm6.2, below exllamav3 README.md:48 minimum torch >= 2.6.0."
+    ]
+  },
+  "viable_hardware_path": {
+    "on_this_host_out_of_box": "NONE",
+    "viable_paths_if_pursued": [
+      {
+        "option": "external_cuda_gpu",
+        "hardware": "1x NVIDIA GPU (Ampere/Ada/Blackwell, e.g. RTX 4090 / A100 / L40S, CUDA >= 12.4, PyTorch >= 2.6.0)",
+        "porting_required": "None for exllamav3 convert.py -cd <cal_data>; note exllamav3 calibrates via layerwise input-Hessian LDLQ (X^T X), not NariQ's end-to-end model-written-token KL loss (intake-2721)."
+      },
+      {
+        "option": "mi210_gfx90a_standalone_port",
+        "hardware": "Local 1x MI210 (gfx90a, ROCm 6.2) in an exclusive KFD window",
+        "porting_required": "Port quantize_tiles_kernel.cuh + quantize.cu to wave64 (NW=NT/64, 64-lane __shfl_xor, wave64 argmin_cost rank), isolate a quantize-only HIP extension without RDNA WMMA inference kernels, and provide torch >= 2.6.0 ROCm build (~2-4 agent-days engineering)."
+      }
+    ]
+  },
+  "cost_estimate_recalibration": {
+    "reference_model": "Qwen3-4B-Instruct-2507",
+    "model_path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+    "measured_model_geometry": {
+      "layers": 36,
+      "hidden_size": 2560,
+      "intermediate_size": 9728,
+      "vocab_size": 151936,
+      "tie_word_embeddings": true,
+      "total_params": 4022468096,
+      "linear_params_252_tensors": 3633315840,
+      "tiles_16x16_L256": 14192640
+    },
+    "derived_compute_work": {
+      "viterbi_passes_per_tile": 2,
+      "steps_per_pass": 256,
+      "trellis_edges_per_step": 65536,
+      "edge_evals_per_tile": 33554432,
+      "total_viterbi_edge_evals": "4.762261e+14",
+      "total_viterbi_edge_evals_human": "4.762e14",
+      "calibration_tokens_default": 512000,
+      "calibration_forward_flops_approx": "7.44e15 (capture + quantized state-advance)"
+    },
+    "estimated_cost_by_path": {
+      "external_cuda_gpu_rtx4090_or_a100": {
+        "wall_clock_min": "5-15",
+        "basis": "Derived from exllamav3 README.md:271 ('a couple of minutes for smaller models') plus 512k-token calibration forward passes and LDLQ."
+      },
+      "mi210_gfx90a_if_ported": {
+        "engineering_cost": "2-4 agent-days (wave64 Viterbi port + quantize-only ROCm 6.2/torch>=2.6 build)",
+        "wall_clock_min": "10-20 (exclusive MI210 window: ~3-5 min Viterbi at ~2-3T edges/s + ~5-10 min calibration/LDLQ)"
+      },
+      "cpu_only_avx512_if_implemented": {
+        "engineering_cost": "Not implemented in exllamav3 or nari-llama.cpp",
+        "wall_clock_min": "40-110 on 24 EPYC 9655 cores if AVX-512 C++ Viterbi were written (>100 hours in pure Python/NumPy)"
+      }
+    }
+  },
+  "decision": {
+    "box_recalibration_arm": false,
+    "status": "BLOCKED",
+    "reasons": [
+      "No NVIDIA CUDA GPU on host and exllamav3 has no CPU-only Viterbi quantizer.",
+      "Host MI210 (gfx90a wave64, ROCm 6.2, torch 2.5.1+rocm6.2) is explicitly unsupported/refused by exllamav3 (RDNA wave32 only, warp32 intrinsics in quantize_tiles_kernel.cuh, torch >= 2.6.0 required).",
+      "nari-llama.cpp converter (8e0e016) does not quantize BF16 weights (only repacks pre-quantized native_trellis).",
+      "Upstream prerequisites NARIQ-TRACE-CORPUS-1 (local agent-trace corpus) is not yet produced, and neither EXL3 (EXL3-3..6) nor NariQ TRL1..6 runtime exists on MI210/EPYC serving stacks."
+    ]
+  }
+}

@@ -1,0 +1,737 @@
+{
+  "task_id": "NARIQ-HADFULL-PROBE-1",
+  "handoff": "handoffs/active/quantization-and-low-bit.md:260",
+  "intake_refs": [
+    "intake-2733"
+  ],
+  "model": "Qwen3-4B-Instruct-2507",
+  "model_path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+  "probe_config": {
+    "dtype_source": "BF16",
+    "compute_dtype": "float64",
+    "width": 2560,
+    "factorization": "2560 = 128 x 20",
+    "rotations": {
+      "had128": "I_20 (x) H_128 (blockwise 128-point normalized Sylvester Walsh-Hadamard)",
+      "paley20": "H_128 (x) P_20 (whole-slice Kronecker with normalized 20x20 Paley-I matrix for q=19 == 3 mod 4, matching nari-llama.cpp ggml-trellis.cpp)"
+    },
+    "quantizer": "symmetric uniform 4-bit scalar quant (levels -7..+7, qmax=7, scale=max_abs/7)",
+    "scale_granularities": [
+      "per_slice_2560",
+      "group_128"
+    ],
+    "kurtosis_definition": "excess kurtosis (Fisher, normal = 0.0)",
+    "layers_probed": [
+      0,
+      18,
+      35
+    ],
+    "projections_probed": [
+      "self_attn.q_proj",
+      "self_attn.k_proj",
+      "self_attn.v_proj",
+      "self_attn.o_proj",
+      "mlp.gate_proj",
+      "mlp.up_proj",
+      "mlp.down_proj"
+    ],
+    "threads": 4,
+    "cpu_pinning": "taskset -c 16-23 (NUMA node 0)"
+  },
+  "orthogonality_checks": {
+    "H_128_fro_err": 1.4184666850085668e-15,
+    "P_20_fro_err": 9.984336642331419e-16,
+    "R_had128_fro_err": 6.336413137707705e-15,
+    "R_paley20_fro_err": 3.465174461513464e-13,
+    "R_paley20_max_entry_err": 6.661338147750939e-15,
+    "threshold": 1e-06,
+    "passed": true
+  },
+  "summary": {
+    "per_slice_2560": {
+      "mean_had128_rel_L2": 0.161832,
+      "mean_paley20_rel_L2": 0.152322,
+      "mean_delta_rel_L2_pct": -5.739,
+      "median_delta_rel_L2_pct": -5.471,
+      "min_delta_rel_L2_pct": -14.326,
+      "max_delta_rel_L2_pct": -1.11,
+      "mean_max_abs_delta_pct": -25.688,
+      "paley20_wins_count": 21,
+      "total_tensors": 21
+    },
+    "group_128": {
+      "mean_had128_rel_L2": 0.117143,
+      "mean_paley20_rel_L2": 0.117217,
+      "mean_delta_rel_L2_pct": 0.063,
+      "median_delta_rel_L2_pct": 0.057,
+      "min_delta_rel_L2_pct": -0.066,
+      "max_delta_rel_L2_pct": 0.233,
+      "mean_max_abs_delta_pct": -31.254,
+      "paley20_wins_count": 6,
+      "total_tensors": 21
+    },
+    "kurtosis_mean_before": 1.2523,
+    "kurtosis_mean_had128": 0.631,
+    "kurtosis_mean_paley20": 0.3828
+  },
+  "per_tensor": [
+    {
+      "shape": [
+        4096,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 4096,
+      "kurtosis_before": 1.3146,
+      "kurtosis_after_had128": 0.6967,
+      "kurtosis_after_paley20": 0.4191,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.158295,
+        "paley20_rel_L2": 0.152524,
+        "delta_rel_L2_pct": -3.646,
+        "had128_max_abs": 0.048559,
+        "paley20_max_abs": 0.034483,
+        "max_abs_delta_pct": -28.988
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117084,
+        "paley20_rel_L2": 0.117232,
+        "delta_rel_L2_pct": 0.127,
+        "had128_max_abs": 0.041206,
+        "paley20_max_abs": 0.027881,
+        "max_abs_delta_pct": -32.336
+      },
+      "tensor": "model.layers.0.self_attn.q_proj.weight",
+      "layer": 0,
+      "projection": "self_attn.q_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 0.7785,
+      "kurtosis_after_had128": 0.5362,
+      "kurtosis_after_paley20": 0.411,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.157277,
+        "paley20_rel_L2": 0.152158,
+        "delta_rel_L2_pct": -3.255,
+        "had128_max_abs": 0.031938,
+        "paley20_max_abs": 0.031599,
+        "max_abs_delta_pct": -1.061
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117061,
+        "paley20_rel_L2": 0.117128,
+        "delta_rel_L2_pct": 0.058,
+        "had128_max_abs": 0.025418,
+        "paley20_max_abs": 0.025203,
+        "max_abs_delta_pct": -0.846
+      },
+      "tensor": "model.layers.0.self_attn.k_proj.weight",
+      "layer": 0,
+      "projection": "self_attn.k_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 0.2459,
+      "kurtosis_after_had128": 0.0785,
+      "kurtosis_after_paley20": 0.0439,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.154261,
+        "paley20_rel_L2": 0.152549,
+        "delta_rel_L2_pct": -1.11,
+        "had128_max_abs": 0.022033,
+        "paley20_max_abs": 0.019123,
+        "max_abs_delta_pct": -13.206
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117041,
+        "paley20_rel_L2": 0.117211,
+        "delta_rel_L2_pct": 0.145,
+        "had128_max_abs": 0.019023,
+        "paley20_max_abs": 0.014311,
+        "max_abs_delta_pct": -24.771
+      },
+      "tensor": "model.layers.0.self_attn.v_proj.weight",
+      "layer": 0,
+      "projection": "self_attn.v_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        4096
+      ],
+      "axis_2560": 0,
+      "num_slices": 4096,
+      "kurtosis_before": 2.8295,
+      "kurtosis_after_had128": 0.8813,
+      "kurtosis_after_paley20": 0.2951,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.177872,
+        "paley20_rel_L2": 0.15239,
+        "delta_rel_L2_pct": -14.326,
+        "had128_max_abs": 0.040561,
+        "paley20_max_abs": 0.025035,
+        "max_abs_delta_pct": -38.279
+      },
+      "group_128": {
+        "had128_rel_L2": 0.11698,
+        "paley20_rel_L2": 0.117245,
+        "delta_rel_L2_pct": 0.227,
+        "had128_max_abs": 0.03419,
+        "paley20_max_abs": 0.019707,
+        "max_abs_delta_pct": -42.359
+      },
+      "tensor": "model.layers.0.self_attn.o_proj.weight",
+      "layer": 0,
+      "projection": "self_attn.o_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 0.3296,
+      "kurtosis_after_had128": 0.1377,
+      "kurtosis_after_paley20": 0.0799,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.155384,
+        "paley20_rel_L2": 0.152437,
+        "delta_rel_L2_pct": -1.896,
+        "had128_max_abs": 0.036089,
+        "paley20_max_abs": 0.028241,
+        "max_abs_delta_pct": -21.746
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117178,
+        "paley20_rel_L2": 0.117291,
+        "delta_rel_L2_pct": 0.096,
+        "had128_max_abs": 0.028398,
+        "paley20_max_abs": 0.017377,
+        "max_abs_delta_pct": -38.809
+      },
+      "tensor": "model.layers.0.mlp.gate_proj.weight",
+      "layer": 0,
+      "projection": "mlp.gate_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 0.2027,
+      "kurtosis_after_had128": 0.0725,
+      "kurtosis_after_paley20": 0.0169,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.155209,
+        "paley20_rel_L2": 0.152354,
+        "delta_rel_L2_pct": -1.839,
+        "had128_max_abs": 0.038128,
+        "paley20_max_abs": 0.023077,
+        "max_abs_delta_pct": -39.475
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117166,
+        "paley20_rel_L2": 0.117225,
+        "delta_rel_L2_pct": 0.05,
+        "had128_max_abs": 0.032025,
+        "paley20_max_abs": 0.01443,
+        "max_abs_delta_pct": -54.94
+      },
+      "tensor": "model.layers.0.mlp.up_proj.weight",
+      "layer": 0,
+      "projection": "mlp.up_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        9728
+      ],
+      "axis_2560": 0,
+      "num_slices": 9728,
+      "kurtosis_before": 1.0279,
+      "kurtosis_after_had128": 0.211,
+      "kurtosis_after_paley20": 0.0079,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.165076,
+        "paley20_rel_L2": 0.152231,
+        "delta_rel_L2_pct": -7.781,
+        "had128_max_abs": 0.043473,
+        "paley20_max_abs": 0.022017,
+        "max_abs_delta_pct": -49.355
+      },
+      "group_128": {
+        "had128_rel_L2": 0.11718,
+        "paley20_rel_L2": 0.117203,
+        "delta_rel_L2_pct": 0.02,
+        "had128_max_abs": 0.03719,
+        "paley20_max_abs": 0.015389,
+        "max_abs_delta_pct": -58.622
+      },
+      "tensor": "model.layers.0.mlp.down_proj.weight",
+      "layer": 0,
+      "projection": "mlp.down_proj",
+      "shard": "model-00001-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        4096,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 4096,
+      "kurtosis_before": 2.1249,
+      "kurtosis_after_had128": 1.8498,
+      "kurtosis_after_paley20": 1.6628,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.158148,
+        "paley20_rel_L2": 0.152385,
+        "delta_rel_L2_pct": -3.644,
+        "had128_max_abs": 0.043111,
+        "paley20_max_abs": 0.042431,
+        "max_abs_delta_pct": -1.578
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117201,
+        "paley20_rel_L2": 0.117271,
+        "delta_rel_L2_pct": 0.059,
+        "had128_max_abs": 0.0354,
+        "paley20_max_abs": 0.032016,
+        "max_abs_delta_pct": -9.56
+      },
+      "tensor": "model.layers.18.self_attn.q_proj.weight",
+      "layer": 18,
+      "projection": "self_attn.q_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 1.6193,
+      "kurtosis_after_had128": 1.2215,
+      "kurtosis_after_paley20": 0.8008,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.168437,
+        "paley20_rel_L2": 0.152175,
+        "delta_rel_L2_pct": -9.655,
+        "had128_max_abs": 0.03598,
+        "paley20_max_abs": 0.028383,
+        "max_abs_delta_pct": -21.114
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117296,
+        "paley20_rel_L2": 0.11736,
+        "delta_rel_L2_pct": 0.054,
+        "had128_max_abs": 0.024521,
+        "paley20_max_abs": 0.019248,
+        "max_abs_delta_pct": -21.504
+      },
+      "tensor": "model.layers.18.self_attn.k_proj.weight",
+      "layer": 18,
+      "projection": "self_attn.k_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 0.4607,
+      "kurtosis_after_had128": 0.2971,
+      "kurtosis_after_paley20": 0.119,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.157759,
+        "paley20_rel_L2": 0.152568,
+        "delta_rel_L2_pct": -3.291,
+        "had128_max_abs": 0.0234,
+        "paley20_max_abs": 0.026,
+        "max_abs_delta_pct": 11.111
+      },
+      "group_128": {
+        "had128_rel_L2": 0.116997,
+        "paley20_rel_L2": 0.117106,
+        "delta_rel_L2_pct": 0.093,
+        "had128_max_abs": 0.019035,
+        "paley20_max_abs": 0.018164,
+        "max_abs_delta_pct": -4.575
+      },
+      "tensor": "model.layers.18.self_attn.v_proj.weight",
+      "layer": 18,
+      "projection": "self_attn.v_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        4096
+      ],
+      "axis_2560": 0,
+      "num_slices": 4096,
+      "kurtosis_before": 1.2501,
+      "kurtosis_after_had128": 0.479,
+      "kurtosis_after_paley20": 0.2606,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.161195,
+        "paley20_rel_L2": 0.152305,
+        "delta_rel_L2_pct": -5.515,
+        "had128_max_abs": 0.02619,
+        "paley20_max_abs": 0.023096,
+        "max_abs_delta_pct": -11.814
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117116,
+        "paley20_rel_L2": 0.117089,
+        "delta_rel_L2_pct": -0.023,
+        "had128_max_abs": 0.02308,
+        "paley20_max_abs": 0.017455,
+        "max_abs_delta_pct": -24.371
+      },
+      "tensor": "model.layers.18.self_attn.o_proj.weight",
+      "layer": 18,
+      "projection": "self_attn.o_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 1.4885,
+      "kurtosis_after_had128": 0.906,
+      "kurtosis_after_paley20": 0.4808,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.16357,
+        "paley20_rel_L2": 0.152402,
+        "delta_rel_L2_pct": -6.828,
+        "had128_max_abs": 0.056085,
+        "paley20_max_abs": 0.038619,
+        "max_abs_delta_pct": -31.142
+      },
+      "group_128": {
+        "had128_rel_L2": 0.11717,
+        "paley20_rel_L2": 0.117237,
+        "delta_rel_L2_pct": 0.057,
+        "had128_max_abs": 0.039681,
+        "paley20_max_abs": 0.031688,
+        "max_abs_delta_pct": -20.142
+      },
+      "tensor": "model.layers.18.mlp.gate_proj.weight",
+      "layer": 18,
+      "projection": "mlp.gate_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 0.6759,
+      "kurtosis_after_had128": 0.3192,
+      "kurtosis_after_paley20": 0.1046,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.161418,
+        "paley20_rel_L2": 0.152483,
+        "delta_rel_L2_pct": -5.535,
+        "had128_max_abs": 0.032908,
+        "paley20_max_abs": 0.025376,
+        "max_abs_delta_pct": -22.89
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117206,
+        "paley20_rel_L2": 0.117282,
+        "delta_rel_L2_pct": 0.065,
+        "had128_max_abs": 0.032908,
+        "paley20_max_abs": 0.017551,
+        "max_abs_delta_pct": -46.667
+      },
+      "tensor": "model.layers.18.mlp.up_proj.weight",
+      "layer": 18,
+      "projection": "mlp.up_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        9728
+      ],
+      "axis_2560": 0,
+      "num_slices": 9728,
+      "kurtosis_before": 1.1593,
+      "kurtosis_after_had128": 0.3434,
+      "kurtosis_after_paley20": 0.1407,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.161321,
+        "paley20_rel_L2": 0.152495,
+        "delta_rel_L2_pct": -5.471,
+        "had128_max_abs": 0.031621,
+        "paley20_max_abs": 0.025129,
+        "max_abs_delta_pct": -20.531
+      },
+      "group_128": {
+        "had128_rel_L2": 0.11711,
+        "paley20_rel_L2": 0.117267,
+        "delta_rel_L2_pct": 0.134,
+        "had128_max_abs": 0.024316,
+        "paley20_max_abs": 0.01754,
+        "max_abs_delta_pct": -27.868
+      },
+      "tensor": "model.layers.18.mlp.down_proj.weight",
+      "layer": 18,
+      "projection": "mlp.down_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        4096,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 4096,
+      "kurtosis_before": 1.2401,
+      "kurtosis_after_had128": 1.1003,
+      "kurtosis_after_paley20": 0.8871,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.159352,
+        "paley20_rel_L2": 0.152227,
+        "delta_rel_L2_pct": -4.472,
+        "had128_max_abs": 0.051175,
+        "paley20_max_abs": 0.033543,
+        "max_abs_delta_pct": -34.456
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117286,
+        "paley20_rel_L2": 0.117277,
+        "delta_rel_L2_pct": -0.007,
+        "had128_max_abs": 0.040024,
+        "paley20_max_abs": 0.026911,
+        "max_abs_delta_pct": -32.762
+      },
+      "tensor": "model.layers.35.self_attn.q_proj.weight",
+      "layer": 35,
+      "projection": "self_attn.q_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 1.7178,
+      "kurtosis_after_had128": 0.628,
+      "kurtosis_after_paley20": 0.4135,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.163995,
+        "paley20_rel_L2": 0.152319,
+        "delta_rel_L2_pct": -7.119,
+        "had128_max_abs": 0.036311,
+        "paley20_max_abs": 0.022494,
+        "max_abs_delta_pct": -38.052
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117245,
+        "paley20_rel_L2": 0.117231,
+        "delta_rel_L2_pct": -0.012,
+        "had128_max_abs": 0.025219,
+        "paley20_max_abs": 0.017549,
+        "max_abs_delta_pct": -30.414
+      },
+      "tensor": "model.layers.35.self_attn.k_proj.weight",
+      "layer": 35,
+      "projection": "self_attn.k_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        1024,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 1024,
+      "kurtosis_before": 0.7266,
+      "kurtosis_after_had128": 0.4742,
+      "kurtosis_after_paley20": 0.1754,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.165676,
+        "paley20_rel_L2": 0.152106,
+        "delta_rel_L2_pct": -8.19,
+        "had128_max_abs": 0.032528,
+        "paley20_max_abs": 0.023793,
+        "max_abs_delta_pct": -26.853
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117095,
+        "paley20_rel_L2": 0.11709,
+        "delta_rel_L2_pct": -0.004,
+        "had128_max_abs": 0.024599,
+        "paley20_max_abs": 0.017632,
+        "max_abs_delta_pct": -28.324
+      },
+      "tensor": "model.layers.35.self_attn.v_proj.weight",
+      "layer": 35,
+      "projection": "self_attn.v_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        4096
+      ],
+      "axis_2560": 0,
+      "num_slices": 4096,
+      "kurtosis_before": 2.3104,
+      "kurtosis_after_had128": 0.7177,
+      "kurtosis_after_paley20": 0.1378,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.177354,
+        "paley20_rel_L2": 0.152262,
+        "delta_rel_L2_pct": -14.148,
+        "had128_max_abs": 0.040709,
+        "paley20_max_abs": 0.02355,
+        "max_abs_delta_pct": -42.151
+      },
+      "group_128": {
+        "had128_rel_L2": 0.116971,
+        "paley20_rel_L2": 0.117243,
+        "delta_rel_L2_pct": 0.233,
+        "had128_max_abs": 0.035409,
+        "paley20_max_abs": 0.017803,
+        "max_abs_delta_pct": -49.721
+      },
+      "tensor": "model.layers.35.self_attn.o_proj.weight",
+      "layer": 35,
+      "projection": "self_attn.o_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 2.2178,
+      "kurtosis_after_had128": 1.3109,
+      "kurtosis_after_paley20": 0.844,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.16022,
+        "paley20_rel_L2": 0.152238,
+        "delta_rel_L2_pct": -4.982,
+        "had128_max_abs": 0.071868,
+        "paley20_max_abs": 0.045702,
+        "max_abs_delta_pct": -36.408
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117221,
+        "paley20_rel_L2": 0.117196,
+        "delta_rel_L2_pct": -0.021,
+        "had128_max_abs": 0.068501,
+        "paley20_max_abs": 0.035791,
+        "max_abs_delta_pct": -47.752
+      },
+      "tensor": "model.layers.35.mlp.gate_proj.weight",
+      "layer": 35,
+      "projection": "mlp.gate_proj",
+      "shard": "model-00002-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        9728,
+        2560
+      ],
+      "axis_2560": 1,
+      "num_slices": 9728,
+      "kurtosis_before": 0.7037,
+      "kurtosis_after_had128": 0.3789,
+      "kurtosis_after_paley20": 0.2884,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.155299,
+        "paley20_rel_L2": 0.152133,
+        "delta_rel_L2_pct": -2.038,
+        "had128_max_abs": 0.081454,
+        "paley20_max_abs": 0.053664,
+        "max_abs_delta_pct": -34.117
+      },
+      "group_128": {
+        "had128_rel_L2": 0.11725,
+        "paley20_rel_L2": 0.117173,
+        "delta_rel_L2_pct": -0.066,
+        "had128_max_abs": 0.053374,
+        "paley20_max_abs": 0.042725,
+        "max_abs_delta_pct": -19.952
+      },
+      "tensor": "model.layers.35.mlp.up_proj.weight",
+      "layer": 35,
+      "projection": "mlp.up_proj",
+      "shard": "model-00003-of-00003.safetensors"
+    },
+    {
+      "shape": [
+        2560,
+        9728
+      ],
+      "axis_2560": 0,
+      "num_slices": 9728,
+      "kurtosis_before": 1.875,
+      "kurtosis_after_had128": 0.612,
+      "kurtosis_after_paley20": 0.449,
+      "per_slice_2560": {
+        "had128_rel_L2": 0.161353,
+        "paley20_rel_L2": 0.152019,
+        "delta_rel_L2_pct": -5.785,
+        "had128_max_abs": 0.037472,
+        "paley20_max_abs": 0.023479,
+        "max_abs_delta_pct": -37.342
+      },
+      "group_128": {
+        "had128_rel_L2": 0.117149,
+        "paley20_rel_L2": 0.117192,
+        "delta_rel_L2_pct": 0.037,
+        "had128_max_abs": 0.02974,
+        "paley20_max_abs": 0.017834,
+        "max_abs_delta_pct": -40.034
+      },
+      "tensor": "model.layers.35.mlp.down_proj.weight",
+      "layer": 35,
+      "projection": "mlp.down_proj",
+      "shard": "model-00003-of-00003.safetensors"
+    }
+  ],
+  "verdict": {
+    "worth_quantizer_build": false,
+    "decision": "DO_NOT_BUILD_FOR_CURRENT_STACK",
+    "summary": "Paley-20 wins 21/21 tensors under single-scale per-slice-2560 quantization (-5.74% mean rel_L2, up to -14.33% on o_proj, -25.69% mean max_abs) by equalizing inter-block norm variance, but yields +0.063% (zero gain) under group-128 scaling, while group-128 H_128 (0.1171 rel_L2) already beats whole-slice Paley-20 (0.1523) by 23.1%.",
+    "rationale": "Whole-slice Paley-20 (H_128 (x) P_20) is beneficial only when scales cannot vary per 128-element block (e.g. NariQ whole-slice trellis without 128-block row scales). For our stack: (1) group-128 scaling with standard 128-block FWHT eliminates the inter-block gap without non-power-of-2 20-point transforms; (2) EXL3 already uses per-channel input/output scales (su/sv) around 128-block Hadamard; and (3) no local BF16->trellis quantizer or NariQ runtime exists on MI210/EPYC (NARIQ-EXL3-FEAS-1 is BLOCKED). Not worth a quantizer build now."
+  },
+  "elapsed_seconds": 72.68
+}
