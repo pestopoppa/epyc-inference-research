@@ -1,0 +1,1072 @@
+From 6d8983ff385b98072a9621521c9edd01afedf495 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:54:35 +0000
+Subject: [PATCH] feat(episodic): wire live sub_decision producers across
+ EpisodicStore write paths (W-25)
+
+---
+ orchestration/procedure_registry.py           |  14 +-
+ orchestration/repl_memory/episodic_store.py   |  23 +-
+ orchestration/repl_memory/mode_bias_audit.py  |  10 +
+ orchestration/repl_memory/q_scorer.py         | 107 ++++++-
+ orchestration/repl_memory/replay/engine.py    |  12 +-
+ orchestration/repl_memory/seed_loader.py      |   6 +
+ scripts/memory/backfill_sub_decision.py       |  93 ++----
+ src/classifiers/subdecision_taxonomy.py       | 103 +++++++
+ .../unit/test_episodic_store_sub_decision.py  |  28 ++
+ .../test_sub_decision_producer_tripwire.py    | 286 ++++++++++++++----
+ 10 files changed, 512 insertions(+), 170 deletions(-)
+
+diff --git a/orchestration/procedure_registry.py b/orchestration/procedure_registry.py
+index b18fa97c..7f69aa57 100644
+--- a/orchestration/procedure_registry.py
++++ b/orchestration/procedure_registry.py
+@@ -17,12 +17,10 @@ from __future__ import annotations
+ import glob
+ import json
+ import logging
+-import os
+ import re
+ import shlex
+ import subprocess
+ import time
+-from dataclasses import dataclass, field
+ from datetime import datetime
+ from pathlib import Path
+ from typing import Any, Callable
+@@ -46,10 +44,12 @@ except ImportError:
+ try:
+     from orchestration.repl_memory.episodic_store import EpisodicStore
+     from orchestration.repl_memory.embedder import TaskEmbedder
++    from src.classifiers.subdecision_taxonomy import derive_sub_decision
+     MEMORY_AVAILABLE = True
+ except ImportError:
+     EpisodicStore = None
+     TaskEmbedder = None
++    derive_sub_decision = None
+     MEMORY_AVAILABLE = False
+ 
+ 
+@@ -538,7 +538,7 @@ class ProcedureRegistry:
+ 
+         # Log to episodic memory if enabled
+         if self._enable_memory:
+-            self._log_to_memory(procedure, result, kwargs)
++            self._log_to_memory(procedure, result, resolved_inputs)
+ 
+         return result
+ 
+@@ -580,13 +580,19 @@ class ProcedureRegistry:
+             }
+ 
+             # Store to memory
++            action_name = f"procedure:{procedure.id}"
+             self._episodic_store.store(
+                 embedding=embedding,
+-                action=f"procedure:{procedure.id}",
++                action=action_name,
+                 action_type="procedure_execution",
+                 context=context,
+                 outcome=outcome,
+                 initial_q=initial_q,
++                sub_decision=(
++                    derive_sub_decision(action_name, "procedure_execution")
++                    if derive_sub_decision is not None
++                    else None
++                ),
+             )
+         except Exception as e:
+             logger.warning("Failed to log procedure to memory: %s", e)
+diff --git a/orchestration/repl_memory/episodic_store.py b/orchestration/repl_memory/episodic_store.py
+index 7e72a312..dfe9b519 100644
+--- a/orchestration/repl_memory/episodic_store.py
++++ b/orchestration/repl_memory/episodic_store.py
+@@ -886,22 +886,24 @@ class EpisodicStore:
+         memory_id: str,
+         assigned_role: Optional[str] = None,
+         work: Optional[Dict[str, Any]] = None,
++        sub_decision: Optional[str] = None,
+     ) -> bool:
+-        """Fill in `assigned_role` / `context["work"]` on an EXISTING row.
++        """Fill in `assigned_role` / `sub_decision` / `context["work"]` on an EXISTING row.
+ 
+         The find-or-update write path (``ORCHESTRATOR_Q_TD_WRITE=1``,
+         ``q_scorer._update_routing_memory``) updates a row's Q-value and returns
+         without ever reaching ``store()``, which is the ONLY site that wrote
+-        ``assigned_role`` and the ``work`` payload. Because the update branch
+-        fires ~11x more often than create, both fields were effectively never
+-        populated (0 / 59,337 rows at the 2026-08-03 audit) — the values were
+-        computed and then dropped on the floor.
++        ``assigned_role``, ``sub_decision``, and the ``work`` payload. Because the
++        update branch fires ~11x more often than create, these fields were
++        effectively never populated on updated rows — the values were computed and
++        then dropped on the floor.
+ 
+         MERGE, never overwrite:
+ 
+         * ``assigned_role`` is written only when the stored value is NULL/empty.
+           An existing classification is a historical record of what the
+           classifier said at first observation and is not re-litigated here.
++        * ``sub_decision`` is written only when the stored value is NULL/empty.
+         * ``work`` sub-keys are written only where the stored row has no
+           non-empty value for that key. Every other ``context`` key is preserved
+           byte-for-byte. A later, richer observation can therefore fill a gap a
+@@ -916,20 +918,21 @@ class EpisodicStore:
+         Returns True if the row was modified.
+         """
+         role = (assigned_role or "").strip() or None
++        sd = (sub_decision or "").strip() or None
+         work_in = {
+             k: v for k, v in (work or {}).items() if v not in (None, "", [], {})
+         }
+-        if role is None and not work_in:
++        if role is None and sd is None and not work_in:
+             return False
+ 
+         with sqlite3.connect(self.sqlite_path, factory=_ClosingSQLiteConnection) as conn:
+             row = conn.execute(
+-                "SELECT context, assigned_role FROM memories WHERE id = ?",
++                "SELECT context, assigned_role, sub_decision FROM memories WHERE id = ?",
+                 (memory_id,),
+             ).fetchone()
+             if not row:
+                 return False
+-            context_raw, stored_role = row
++            context_raw, stored_role, stored_sub_decision = row
+ 
+             sets: List[str] = []
+             params: List[Any] = []
+@@ -938,6 +941,10 @@ class EpisodicStore:
+                 sets.append("assigned_role = ?")
+                 params.append(role)
+ 
++            if sd is not None and not (stored_sub_decision or "").strip():
++                sets.append("sub_decision = ?")
++                params.append(sd)
++
+             if work_in:
+                 try:
+                     context = json.loads(context_raw) if context_raw else {}
+diff --git a/orchestration/repl_memory/mode_bias_audit.py b/orchestration/repl_memory/mode_bias_audit.py
+index a67af3bf..c5d1900d 100644
+--- a/orchestration/repl_memory/mode_bias_audit.py
++++ b/orchestration/repl_memory/mode_bias_audit.py
+@@ -23,6 +23,8 @@ from typing import Any, Mapping, Optional, Sequence
+ 
+ import numpy as np
+ 
++from src.classifiers.subdecision_taxonomy import derive_sub_decision
++
+ from .episodic_store import EpisodicStore
+ from .memory_record import build_memory_record
+ from .q_scorer import ScoringConfig
+@@ -362,6 +364,10 @@ def evaluate_episodic_specificity(
+                             context=rec.to_context(),
+                             outcome="success",
+                             initial_q=ep.correct_memory_q,
++                            sub_decision=derive_sub_decision(
++                                ep.correct_memory_action,
++                                "routing",
++                            ),
+                         )
+                     elif arm_name == "swapped":
+                         rec = build_memory_record(
+@@ -377,6 +383,10 @@ def evaluate_episodic_specificity(
+                             context=rec.to_context(),
+                             outcome="success",
+                             initial_q=ep.partner_memory_q,
++                            sub_decision=derive_sub_decision(
++                                ep.partner_memory_action,
++                                "routing",
++                            ),
+                         )
+                     retriever = TwoPhaseRetriever(
+                         store=store,
+diff --git a/orchestration/repl_memory/q_scorer.py b/orchestration/repl_memory/q_scorer.py
+index 0af6568e..c952d181 100644
+--- a/orchestration/repl_memory/q_scorer.py
++++ b/orchestration/repl_memory/q_scorer.py
+@@ -59,6 +59,7 @@ from src.autopilot_core.measurement_guards import (
+     NON_QUALITY_DISPOSITIONS,
+ )
+ from src.classifiers.role_taxonomy import VALID_TRINITY_ROLES
++from src.classifiers.subdecision_taxonomy import derive_sub_decision
+ from src.roles import Role
+ 
+ from .reward_provenance import reward_journal_provenance
+@@ -422,6 +423,23 @@ def _assigned_role_from_entry(entry: Optional[ProgressEntry]) -> Optional[str]:
+     return candidate if candidate in VALID_TRINITY_ROLES else None
+ 
+ 
++def _sub_decision_from_entry(
++    action: Optional[str],
++    action_type: Optional[str],
++    entry: Optional[ProgressEntry] = None,
++) -> Optional[str]:
++    """Derive canonical `sub_decision` for an episodic write from entry + action.
++
++    Uses `derive_sub_decision`, which validates any explicit `data["sub_decision"]`
++    without laundering foreign values and otherwise applies the exact same
++    token-map + escalation-action-type rules as `backfill_sub_decision.py`.
++    Returns None for non-sub-decision events (preserving NULL polarity).
++    """
++    data = getattr(entry, "data", None) if entry is not None else None
++    ctx = data if isinstance(data, Mapping) else None
++    return derive_sub_decision(action, action_type, context=ctx)
++
++
+ def _baseline_quality_by_role(priors: dict | None = None) -> Dict[str, float]:
+     """Project the model-keyed table onto live roles via the compiled priors.
+ 
+@@ -2019,7 +2037,20 @@ class QScorer:
+                     memory_id, reward, self.config.learning_rate,
+                     temporal_decay_rate=self.config.temporal_decay_rate,
+                 )
+-                self._merge_update_metadata(memory_id, routing_decision, task_outcome)
++                routing = (
++                    routing_decision.data.get("routing", [])
++                    if isinstance(routing_decision.data, dict)
++                    else []
++                )
++                action = ",".join(routing) if isinstance(routing, list) else str(routing)
++                self._merge_update_metadata(
++                    memory_id,
++                    routing_decision,
++                    task_outcome,
++                    sub_decision=_sub_decision_from_entry(
++                        action, "routing", routing_decision
++                    ),
++                )
+                 self.logger.log_memory_update(memory_id, old_q, new_q, reward, task_id)
+                 result["memories_updated"] = 1
+         else:
+@@ -2044,6 +2075,9 @@ class QScorer:
+                 # Store new memory
+                 routing = routing_decision.data.get("routing", [])
+                 action = ",".join(routing) if isinstance(routing, list) else str(routing)
++                sub_decision = _sub_decision_from_entry(
++                    action, "routing", routing_decision
++                )
+ 
+                 if self._q_td_write_enabled:
+                     existing_id = self._find_existing_memory(
+@@ -2059,7 +2093,10 @@ class QScorer:
+                                 temporal_decay_rate=self.config.temporal_decay_rate,
+                             )
+                             self._merge_update_metadata(
+-                                existing_id, routing_decision, task_outcome,
++                                existing_id,
++                                routing_decision,
++                                task_outcome,
++                                sub_decision=sub_decision,
+                             )
+                             self.logger.log_memory_update(
+                                 existing_id, old_q, new_q, reward, task_id,
+@@ -2124,6 +2161,7 @@ class QScorer:
+                     # the last hop of classifier -> progress JSONL -> episodic
+                     # store; without it the column was NULL on every row.
+                     assigned_role=_assigned_role_from_entry(routing_decision),
++                    sub_decision=sub_decision,
+                     context=record.to_context(),
+                     outcome=outcome_from_reward(reward),
+                     initial_q=initial_q,
+@@ -2146,16 +2184,17 @@ class QScorer:
+         memory_id: str,
+         routing_decision: Optional[ProgressEntry],
+         task_outcome: Optional[ProgressEntry],
++        *,
++        sub_decision: Optional[str] = None,
+     ) -> bool:
+-        """Carry `assigned_role` and `work` onto a row taken by the UPDATE path.
++        """Carry `assigned_role`, `sub_decision`, and `work` onto a row taken by the UPDATE path.
+ 
+-        `store()` is the only site that ever wrote these two fields, and every
++        `store()` is the only site that ever wrote these fields, and every
+         update branch (pre-linked `memory_id`, and the ORCHESTRATOR_Q_TD_WRITE
+         find-or-update branch) returns before reaching it. Since the update
+-        branch fires ~11x more often than create, both fields were effectively
+-        never populated: 0 / 59,337 rows carried `assigned_role`, 0 carried a
+-        top-level `work` key. The values were available on the very entries
+-        already passed in — they were computed and then dropped.
++        branch fires ~11x more often than create, these fields were effectively
++        never populated on updated rows. The values were available on the very
++        entries already passed in — they were computed and then dropped.
+ 
+         The payload is built ONCE here via `build_work_payload` (the single
+         producer) and merged by the store without re-sanitizing, so the policy
+@@ -2177,10 +2216,19 @@ class QScorer:
+             merge = getattr(self.store, "merge_row_metadata", None)
+             if merge is None:
+                 return False
+-            return bool(merge(memory_id, assigned_role=role, work=work))
++            return bool(
++                merge(
++                    memory_id,
++                    assigned_role=role,
++                    work=work,
++                    sub_decision=sub_decision,
++                )
++            )
+         except Exception as exc:  # pragma: no cover - defensive
+             logger.warning(
+-                "assigned_role/work merge skipped for memory %s: %s", memory_id, exc,
++                "assigned_role/sub_decision/work merge skipped for memory %s: %s",
++                memory_id,
++                exc,
+             )
+             return False
+ 
+@@ -2240,6 +2288,9 @@ class QScorer:
+         result = {"memories_updated": 0, "memories_created": 0}
+ 
+         memory_id = escalation.memory_id
++        esc_data = escalation.data if isinstance(escalation.data, dict) else {}
++        esc_action = f"escalate:{esc_data.get('from_tier')}->{esc_data.get('to_tier')}"
++        sub_decision = _sub_decision_from_entry(esc_action, "escalation", escalation)
+ 
+         if memory_id:
+             # Update existing memory
+@@ -2250,9 +2301,15 @@ class QScorer:
+                     memory_id, reward, self.config.learning_rate,
+                     temporal_decay_rate=self.config.temporal_decay_rate,
+                 )
+-                # Escalation rows carry no `work` payload; the tri-role is the
+-                # only field store() wrote that the update path dropped.
+-                self._merge_update_metadata(memory_id, routing_decision, None)
++                # Escalation rows carry no `work` payload; the tri-role and
++                # sub-decision are the metadata fields store() wrote that the
++                # update path dropped.
++                self._merge_update_metadata(
++                    memory_id,
++                    routing_decision,
++                    None,
++                    sub_decision=sub_decision,
++                )
+                 self.logger.log_memory_update(memory_id, old_q, new_q, reward, task_id)
+                 result["memories_updated"] = 1
+         else:
+@@ -2269,7 +2326,7 @@ class QScorer:
+             embedding = self.embedder.embed_failure_context(
+                 failure_context, side=embedding_side
+             )
+-            action = f"escalate:{escalation.data.get('from_tier')}->{escalation.data.get('to_tier')}"
++            action = esc_action
+ 
+             # Same append-only defect the routing path had: the sole production
+             # emitter never populates memory_id, so this branch blind-appended a
+@@ -2291,7 +2348,12 @@ class QScorer:
+                             existing_id, reward, self.config.learning_rate,
+                             temporal_decay_rate=self.config.temporal_decay_rate,
+                         )
+-                        self._merge_update_metadata(existing_id, routing_decision, None)
++                        self._merge_update_metadata(
++                            existing_id,
++                            routing_decision,
++                            None,
++                            sub_decision=sub_decision,
++                        )
+                         self.logger.log_memory_update(
+                             existing_id, old_q, new_q, reward, task_id,
+                         )
+@@ -2330,6 +2392,7 @@ class QScorer:
+                 action_type="escalation",
+                 model_id=_model_id_for_action(action),
+                 assigned_role=_assigned_role_from_entry(routing_decision),
++                sub_decision=sub_decision,
+                 context=record.to_context(),
+                 outcome=outcome_from_reward(reward),
+                 initial_q=initial_q,
+@@ -2435,6 +2498,8 @@ class QScorer:
+             normalized(task_type),
+             normalized(action),
+         )
++        sub_decision = derive_sub_decision(action, action_type, context=context)
++
+         updated = False
+         for mem in similar:
+             memory_context = mem.context if isinstance(mem.context, dict) else {}
+@@ -2449,6 +2514,17 @@ class QScorer:
+                     mem.id, reward, self.config.learning_rate,
+                     temporal_decay_rate=self.config.temporal_decay_rate,
+                 )
++                if sub_decision is not None:
++                    merge = getattr(self.store, "merge_row_metadata", None)
++                    if merge is not None:
++                        try:
++                            merge(mem.id, sub_decision=sub_decision)
++                        except Exception as exc:  # pragma: no cover - defensive
++                            logger.warning(
++                                "sub_decision merge skipped for memory %s: %s",
++                                mem.id,
++                                exc,
++                            )
+                 self.logger.log(
+                     ProgressEntry(
+                         event_type=EventType.Q_VALUE_UPDATED,
+@@ -2515,6 +2591,7 @@ class QScorer:
+                 action=action,
+                 action_type=action_type,
+                 model_id=_model_id_for_action(action),
++                sub_decision=sub_decision,
+                 context=record.to_context(),
+                 outcome=outcome_from_reward(reward),
+                 initial_q=initial_q,
+diff --git a/orchestration/repl_memory/replay/engine.py b/orchestration/repl_memory/replay/engine.py
+index 8bc49724..e7b4bcba 100644
+--- a/orchestration/repl_memory/replay/engine.py
++++ b/orchestration/repl_memory/replay/engine.py
+@@ -13,16 +13,16 @@ import logging
+ import shutil
+ import time
+ import uuid
+-from dataclasses import dataclass, field
++from dataclasses import dataclass
+ from pathlib import Path
+-from typing import Any, Dict, List, Optional
++from typing import Any, Dict, List, Optional, Tuple
+ 
+ import numpy as np
+ 
++from src.classifiers.subdecision_taxonomy import derive_sub_decision
+ from src.llm_primitives.stat_tests import expected_calibration_error as _stat_ece
+ 
+ from ..episodic_store import EpisodicStore
+-from ..progress_logger import EventType
+ from ..q_scorer import QScorer, ScoringConfig
+ from ..retriever import RetrievalConfig, TwoPhaseRetriever
+ from .metrics import ReplayMetrics
+@@ -353,6 +353,10 @@ class ReplayEngine:
+                 context=record.to_context(),
+                 outcome=trajectory.outcome,
+                 initial_q=q_value,
++                sub_decision=derive_sub_decision(
++                    trajectory.routing_decision,
++                    "routing",
++                ),
+             )
+ 
+         return ReplayStepResult(
+@@ -533,7 +537,7 @@ class ReplayEngine:
+ 
+ def _make_fake_outcome(outcome: str):
+     """Create a minimal fake ProgressEntry for reward computation."""
+-    from ..progress_logger import ProgressEntry, EventType
++    from ..progress_logger import EventType, ProgressEntry
+     evt = EventType.TASK_COMPLETED if outcome != "failure" else EventType.TASK_FAILED
+     return ProgressEntry(
+         event_type=evt,
+diff --git a/orchestration/repl_memory/seed_loader.py b/orchestration/repl_memory/seed_loader.py
+index 649c65d0..cea5272c 100644
+--- a/orchestration/repl_memory/seed_loader.py
++++ b/orchestration/repl_memory/seed_loader.py
+@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+ from orchestration.repl_memory.embedder import TaskEmbedder
+ from orchestration.repl_memory.episodic_store import EpisodicStore
+ from orchestration.repl_memory.memory_record import record_from_legacy_context
++from src.classifiers.subdecision_taxonomy import derive_sub_decision
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -511,6 +512,11 @@ def seed_memory(force: bool = False, init: bool = False) -> dict:
+                 context=record.to_context(),
+                 outcome=seed.get("outcome", "success"),
+                 initial_q=seed["initial_q"],
++                sub_decision=derive_sub_decision(
++                    action,
++                    action_type,
++                    context=context if isinstance(context, dict) else None,
++                ),
+             )
+ 
+             stats["loaded"] += 1
+diff --git a/scripts/memory/backfill_sub_decision.py b/scripts/memory/backfill_sub_decision.py
+index 886d70ec..7090af42 100644
+--- a/scripts/memory/backfill_sub_decision.py
++++ b/scripts/memory/backfill_sub_decision.py
+@@ -41,80 +41,29 @@ from pathlib import Path
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+ 
+-from src.classifiers.subdecision_taxonomy import OrchestrationSubDecision  # noqa: E402
+-
+-# Substring rules. Order matters — first match wins, and DELEGATE wins over
+-# SPAWN because "delegate" implies both the spawn decision AND the routing
+-# decision (the survey treats them as separate, but in practice an EPYC
+-# action like "delegate:worker_general" encodes both).
+-DELEGATE_TOKENS = (
+-    "delegate",
+-    "subagent_spawn",
+-    "child_kani_spawn",
+-    "redel_delegate",
+-)
+-SPAWN_TOKENS = (
+-    "spawn",
+-)
+-AGGREGATE_TOKENS = (
+-    "aggregate",
+-    "merge_results",
+-    "consolidate",
+-    "wait_complete",
+-    "child_return",
+-    "subagent_return",
+-)
+-STOP_TOKENS = (
+-    "terminate",
+-    "stop_iteration",
+-    "repl_done",
+-    "final_answer",
+-    "round_complete",
+-)
+-COMMUNICATE_TOKENS = (
+-    "tool_response",
+-    "inter_agent_msg",
+-    "delegate_message",
+-    "communicate",
++from src.classifiers.subdecision_taxonomy import (  # noqa: E402
++    AGGREGATE_TOKENS,
++    COMMUNICATE_TOKENS,
++    DELEGATE_TOKENS,
++    ESCALATION_ACTION_TYPE,
++    SPAWN_TOKENS,
++    STOP_TOKENS,
++    OrchestrationSubDecision,
++    classify_sub_decision,
+ )
+ 
+-# The "escalation" action_type was added by an earlier handoff to capture
+-# parent-asking-architect events. It maps to SPAWN unless the action string
+-# also names a specific child (which would push it to DELEGATE above).
+-ESCALATION_ACTION_TYPE = "escalation"
+-
+-
+-def classify_sub_decision(
+-    action: str | None,
+-    action_type: str | None,
+-) -> str | None:
+-    """Return one of OrchestrationSubDecision.* or None.
+-
+-    None means "this event is not a labelled sub-decision". Do NOT change this
+-    to a sentinel string — the column's polarity treats NULL as absence, not
+-    as a default.
+-    """
+-    text = " ".join(filter(None, [action, action_type])).lower()
+-    if not text:
+-        return None
+-    for tok in DELEGATE_TOKENS:
+-        if tok in text:
+-            return OrchestrationSubDecision.DELEGATE.value
+-    for tok in AGGREGATE_TOKENS:
+-        if tok in text:
+-            return OrchestrationSubDecision.AGGREGATE.value
+-    for tok in STOP_TOKENS:
+-        if tok in text:
+-            return OrchestrationSubDecision.STOP.value
+-    for tok in COMMUNICATE_TOKENS:
+-        if tok in text:
+-            return OrchestrationSubDecision.COMMUNICATE.value
+-    for tok in SPAWN_TOKENS:
+-        if tok in text:
+-            return OrchestrationSubDecision.SPAWN.value
+-    if action_type and action_type.strip().lower() == ESCALATION_ACTION_TYPE:
+-        return OrchestrationSubDecision.SPAWN.value
+-    return None
++__all__ = [
++    "AGGREGATE_TOKENS",
++    "COMMUNICATE_TOKENS",
++    "DELEGATE_TOKENS",
++    "ESCALATION_ACTION_TYPE",
++    "SPAWN_TOKENS",
++    "STOP_TOKENS",
++    "OrchestrationSubDecision",
++    "backfill",
++    "classify_sub_decision",
++    "main",
++]
+ 
+ 
+ def backfill(db_path: Path, dry_run: bool) -> dict[str, int]:
+diff --git a/src/classifiers/subdecision_taxonomy.py b/src/classifiers/subdecision_taxonomy.py
+index 5c786bb3..3836b166 100644
+--- a/src/classifiers/subdecision_taxonomy.py
++++ b/src/classifiers/subdecision_taxonomy.py
+@@ -30,6 +30,7 @@ from __future__ import annotations
+ 
+ import os
+ from enum import Enum
++from typing import Any, Mapping
+ 
+ 
+ class OrchestrationSubDecision(str, Enum):
+@@ -85,3 +86,105 @@ def normalise_subdecision(value: str | None) -> str | None:
+     if candidate in VALID_SUBDECISIONS:
+         return candidate
+     return None
++
++
++# Substring rules shared between live writers and `scripts/memory/backfill_sub_decision.py`.
++# Order matters — first match wins, and DELEGATE wins over SPAWN because "delegate"
++# implies both the spawn decision AND the routing decision (in practice an EPYC action
++# like "delegate:worker_general" encodes both).
++DELEGATE_TOKENS = (
++    "delegate",
++    "subagent_spawn",
++    "child_kani_spawn",
++    "redel_delegate",
++)
++SPAWN_TOKENS = (
++    "spawn",
++)
++AGGREGATE_TOKENS = (
++    "aggregate",
++    "merge_results",
++    "consolidate",
++    "wait_complete",
++    "child_return",
++    "subagent_return",
++)
++STOP_TOKENS = (
++    "terminate",
++    "stop_iteration",
++    "repl_done",
++    "final_answer",
++    "round_complete",
++)
++COMMUNICATE_TOKENS = (
++    "tool_response",
++    "inter_agent_msg",
++    "delegate_message",
++    "communicate",
++)
++
++# The "escalation" action_type captures parent-asking-architect events.
++# Maps to SPAWN unless the action string also names a specific delegation.
++ESCALATION_ACTION_TYPE = "escalation"
++
++
++def classify_sub_decision(
++    action: str | None,
++    action_type: str | None,
++) -> str | None:
++    """Return one of OrchestrationSubDecision.* or None.
++
++    None means "this event is not a labelled sub-decision". Do NOT change this
++    to a sentinel string — the column's polarity treats NULL as absence, not
++    as a default.
++    """
++    text = " ".join(filter(None, [action, action_type])).lower()
++    if not text:
++        return None
++    for tok in DELEGATE_TOKENS:
++        if tok in text:
++            return OrchestrationSubDecision.DELEGATE.value
++    for tok in AGGREGATE_TOKENS:
++        if tok in text:
++            return OrchestrationSubDecision.AGGREGATE.value
++    for tok in STOP_TOKENS:
++        if tok in text:
++            return OrchestrationSubDecision.STOP.value
++    for tok in COMMUNICATE_TOKENS:
++        if tok in text:
++            return OrchestrationSubDecision.COMMUNICATE.value
++    for tok in SPAWN_TOKENS:
++        if tok in text:
++            return OrchestrationSubDecision.SPAWN.value
++    if action_type and action_type.strip().lower() == ESCALATION_ACTION_TYPE:
++        return OrchestrationSubDecision.SPAWN.value
++    return None
++
++
++def derive_sub_decision(
++    action: str | None,
++    action_type: str | None,
++    *,
++    explicit: object = None,
++    context: Mapping[str, Any] | None = None,
++) -> str | None:
++    """Derive canonical `sub_decision` for a live episodic write.
++
++    1. Explicit `explicit` or `context["sub_decision"]` (when non-None and
++       non-blank): validated via `normalise_subdecision()` without laundering
++       unrecognised values (returns None for invalid strings/non-strings).
++    2. Otherwise delegates to `classify_sub_decision(action, action_type)`,
++       matching `scripts/memory/backfill_sub_decision.py` 100%.
++    """
++    raw = explicit
++    if raw is None and isinstance(context, Mapping):
++        raw = context.get("sub_decision")
++    if raw is not None:
++        if isinstance(raw, OrchestrationSubDecision):
++            return raw.value
++        if isinstance(raw, str):
++            if raw.strip():
++                return normalise_subdecision(raw)
++        else:
++            return None
++    return classify_sub_decision(action, action_type)
+diff --git a/tests/unit/test_episodic_store_sub_decision.py b/tests/unit/test_episodic_store_sub_decision.py
+index 79757520..8e4caff9 100644
+--- a/tests/unit/test_episodic_store_sub_decision.py
++++ b/tests/unit/test_episodic_store_sub_decision.py
+@@ -29,6 +29,7 @@ from src.classifiers.subdecision_taxonomy import (
+     DEFAULT_SUBDECISION,
+     OrchestrationSubDecision,
+     VALID_SUBDECISIONS,
++    derive_sub_decision,
+     normalise_subdecision,
+     subdecision_labelling_enabled,
+ )
+@@ -310,3 +311,30 @@ class TestBackfillScript:
+     def test_backfill_missing_db_raises(self, tmp_path):
+         with pytest.raises(FileNotFoundError):
+             backfill(tmp_path / "does_not_exist.db", dry_run=False)
++
++
++class TestDeriveSubDecision:
++    def test_explicit_enum_and_string_validated(self):
++        assert derive_sub_decision("frontdoor", "routing", explicit=OrchestrationSubDecision.DELEGATE) == "delegate"
++        assert derive_sub_decision("frontdoor", "routing", explicit="  STOP ") == "stop"
++
++    def test_invalid_explicit_not_laundered(self):
++        assert derive_sub_decision("delegate:worker", "routing", explicit="frontdoor") is None
++        assert derive_sub_decision("delegate:worker", "routing", explicit=7) is None
++
++    def test_context_sub_decision_used_when_present(self):
++        assert derive_sub_decision("frontdoor", "routing", context={"sub_decision": "communicate"}) == "communicate"
++        assert derive_sub_decision("frontdoor", "routing", context={"sub_decision": "unknown"}) is None
++
++    def test_falls_back_to_classify_sub_decision(self):
++        cases = [
++            ("frontdoor", "routing"),
++            ("delegate:worker_general", "routing"),
++            ("escalate:frontdoor->architect_general", "escalation"),
++            ("aggregate:children", "routing"),
++            ("repl_done", "routing"),
++            ("tool_response:llm_query", "routing"),
++            ("spawn:tier1", "routing"),
++        ]
++        for action, action_type in cases:
++            assert derive_sub_decision(action, action_type) == classify_sub_decision(action, action_type)
+diff --git a/tests/unit/test_sub_decision_producer_tripwire.py b/tests/unit/test_sub_decision_producer_tripwire.py
+index 8f29a691..d3ff4f32 100644
+--- a/tests/unit/test_sub_decision_producer_tripwire.py
++++ b/tests/unit/test_sub_decision_producer_tripwire.py
+@@ -1,57 +1,66 @@
+-"""TRIPWIRE: `memories.sub_decision` has no production producer.
+-
+-WHY THIS EXISTS. `test_episodic_store_sub_decision.py` is 312 lines and passes: it
+-covers the enum, the normaliser, the column-and-index migration, the classifier token
+-map, and the backfill script. It covers everything EXCEPT whether anything ever writes
+-the column on the live path. So the suite was green while the column was empty, and
+-the audit row records the consequence plainly — *"Three agents ran its test and none
+-noticed the column is empty."*
+-
+-Re-derived 2026-08-12 (`mainC`) rather than taken from the row, and it is WORSE than
+-filed: the row says 0 / 59,337, but a read-only count over the checkpoint store gives
+-**0 non-null of 642,328 rows** — an order of magnitude more data, still entirely empty.
+-
+-WHAT THIS TEST IS. Not a test of behaviour — a tripwire on a KNOWN GAP. It passes
+-while the gap exists and FAILS THE MOMENT SOMEONE WIRES A PRODUCER, which is the
+-point: whoever wires it is then forced to confirm the column actually populates and to
+-close the audit row, instead of landing a producer that quietly does nothing (which is
+-how `binding_router`, `model_id` and `assigned_role` — the exact twins named in the
+-same audit — got into this state).
+-
+-It is deliberately NOT a `pytest.xfail` and NOT a skip. Both of those are invisible in
+-a green run, and invisibility is the whole defect being pinned.
++"""GUARD: `memories.sub_decision` has live producers AND actually populates in SQLite.
++
++HISTORY (W-25). Originally a tripwire asserting zero producers while
++`memories.sub_decision` was 0 / 64,515 with no producer anywhere. Now that live
++write paths in `QScorer`, `ProcedureRegistry`, `seed_loader`, `ReplayEngine`,
++and `mode_bias_audit` pass `sub_decision=`, this test enforces both halves of
++the contract:
++
++1. Structural: >= 1 live producer `sub_decision=` site exists in tracked source
++   outside `episodic_store.py` and `backfill_sub_decision.py`, including
++   `orchestration/repl_memory/q_scorer.py`.
++2. End-to-end population: driving `ProgressLogger -> ProgressReader -> QScorer
++   -> EpisodicStore` (routing, escalation, external scoring, and
++   `ORCHESTRATOR_Q_TD_WRITE=1` updates) populates non-null `memories.sub_decision`
++   in SQLite in 100% agreement with `classify_sub_decision`, while preserving
++   NULL polarity on non-sub-decision routing events.
+ """
+ from __future__ import annotations
+ 
+ import re
++import sqlite3
+ import subprocess
+ from pathlib import Path
+ 
++import numpy as np
++
++from orchestration.repl_memory.episodic_store import EpisodicStore
++from orchestration.repl_memory.progress_logger import ProgressLogger, ProgressReader
++from orchestration.repl_memory.q_scorer import QScorer
++from src.classifiers.subdecision_taxonomy import classify_sub_decision
++
+ REPO = Path(__file__).resolve().parents[2]
+ 
+-#: The two files allowed to mention `sub_decision=`: the store that DEFINES the field,
+-#: and the backfill script that exists but has never been run. Anything else is a
+-#: producer, and a producer is what this tripwire is watching for.
++#: Files allowed to mention `sub_decision=` as storage/backfill definitions
++#: rather than live producers.
+ _ALLOWED = ("orchestration/repl_memory/episodic_store.py",
+             "scripts/memory/backfill_sub_decision.py")
+ 
+ _SEARCH_ROOTS = ("src", "scripts", "orchestration")
+ 
+ 
++class _StubEmbedder:
++    """Deterministic non-degenerate unit vectors for hermetic EpisodicStore tests."""
++
++    def __init__(self, dim: int = 1024) -> None:
++        self.dim = dim
++
++    def _vec(self, seed_text: str) -> np.ndarray:
++        rng = np.random.default_rng(abs(hash(seed_text)) % (2**32))
++        vec = rng.standard_normal(self.dim).astype(np.float32)
++        return vec / np.linalg.norm(vec)
++
++    def embed_task_ir(self, task_ir: dict, *, side: str) -> np.ndarray:
++        return self._vec(str(task_ir.get("objective", "")))
++
++    def embed_failure_context(
++        self, failure_context: dict, *, side: str
++    ) -> np.ndarray:
++        return self._vec(str(failure_context.get("reason", "")))
++
++
+ def _producer_call_sites() -> list[str]:
+-    """Every `sub_decision=` keyword-argument site outside the store and backfill.
+-
+-    KNOWN LIMIT, found while proving this tripwire actually fires: `git grep` sees
+-    only TRACKED files, so a producer sitting uncommitted in the working tree will
+-    not trip this locally. That is the right trade — it trips in CI and on the
+-    committed tree, which is where the claim matters — but it means a green local
+-    run is not evidence that nobody is mid-way through wiring one.
+-
+-    Verified load-bearing rather than assumed: appending a `sub_decision=` call to a
+-    TRACKED file makes this test fail; the first attempt used an UNTRACKED probe file
+-    and passed, which looked like the tripwire was inert when it was the check that
+-    was wrong.
+-    """
++    """Every `sub_decision=` keyword-argument site outside the store and backfill."""
+     out = subprocess.run(
+         ["git", "grep", "-n", "sub_decision=", "--", *_SEARCH_ROOTS],
+         cwd=REPO, capture_output=True, text=True, check=False).stdout
+@@ -69,39 +78,182 @@ def _producer_call_sites() -> list[str]:
+     return hits
+ 
+ 
+-def test_sub_decision_still_has_no_producer() -> None:
+-    """FAILS when a producer appears. That failure is the success signal — read on.
++def test_sub_decision_has_live_producers() -> None:
++    """Assert >= 1 live `sub_decision=` producer call site is wired."""
++    hits = _producer_call_sites()
++    assert len(hits) >= 1, (
++        "Expected at least 1 live `sub_decision=` producer call site outside "
++        "episodic_store.py and backfill_sub_decision.py"
++    )
++    hit_paths = {line.split(":", 1)[0] for line in hits}
++    assert "orchestration/repl_memory/q_scorer.py" in hit_paths, (
++        f"Expected q_scorer.py among live producers, got {sorted(hit_paths)}"
++    )
+ 
+-    If this fails, someone has wired `sub_decision` on a write path. Good. Now finish
+-    the job, because the column existing is not the feature working:
+ 
+-      1. Confirm the column actually POPULATES in a live store — count non-null rows,
+-         do not trust that the call site exists. That distinction is the entire reason
+-         this file was written.
+-      2. Decide whether `scripts/memory/backfill_sub_decision.py` should finally run
+-         over the historical rows, or whether history stays null by design.
+-      3. Close the audit row in
+-         `handoffs/active/autopilot-continuous-optimization.md` and DELETE this file —
+-         a tripwire that outlives its gap is just noise.
+-    """
+-    hits = _producer_call_sites()
+-    assert hits == [], (
+-        "A production producer for `memories.sub_decision` now exists:\n  "
+-        + "\n  ".join(hits)
+-        + "\n\nThis tripwire has done its job. Verify the column POPULATES (count "
+-          "non-null rows in a live store — a call site is not population), decide the "
+-          "backfill question, close the audit row, and delete this file."
++def test_sub_decision_populates_end_to_end_in_live_store(tmp_path: Path) -> None:
++    """Drive ProgressLogger -> QScorer -> EpisodicStore and verify non-null DB rows."""
++    store = EpisodicStore(db_path=tmp_path / "sessions", use_faiss=True)
++    log_dir = tmp_path / "progress"
++    log_dir.mkdir(parents=True, exist_ok=True)
++    logger = ProgressLogger(log_dir=log_dir, buffer_size=1)
++    reader = ProgressReader(log_dir=log_dir)
++    scorer = QScorer(
++        store=store,
++        embedder=_StubEmbedder(store.embedding_dim),
++        logger=logger,
++        reader=reader,
+     )
++    try:
++        # 1. Plain routing event -> NULL polarity preserved; escalation -> "spawn"
++        logger.log_task_started(
++            task_id="task-escalate",
++            task_ir={"task_type": "code", "objective": "fix recursive bug", "priority": "normal"},
++            routing_decision=["frontdoor"],
++            routing_strategy="rules",
++            routing_meta={"assigned_role": "thinker"},
++        )
++        logger.log_escalation(
++            task_id="task-escalate",
++            from_tier="frontdoor",
++            to_tier="architect_general",
++            reason="needs architectural escalation",
++        )
++        logger.log_task_completed(task_id="task-escalate", success=True)
++
++        # 2. Delegation routing event -> "delegate"
++        logger.log_task_started(
++            task_id="task-delegate",
++            task_ir={"task_type": "code", "objective": "delegate module build", "priority": "normal"},
++            routing_decision=["delegate:worker_general"],
++            routing_strategy="rules",
++            routing_meta={"assigned_role": "worker"},
++        )
++        logger.log_task_completed(task_id="task-delegate", success=True)
++        logger.flush()
++
++        res_esc = scorer._score_task("task-escalate")
++        assert res_esc["memories_created"] == 2
++        scorer.reader._recent_cache = None
++        res_del = scorer._score_task("task-delegate")
++        assert res_del["memories_created"] == 1
++
++        # 3. External scoring across remaining sub-decision classes + plain NULL
++        scorer.score_external_result(
++            "merge worker results",
++            "aggregate:children",
++            0.8,
++            context={"task_type": "orchestration"},
++        )
++        scorer.score_external_result(
++            "finish loop",
++            "repl_done",
++            0.9,
++            context={"task_type": "orchestration"},
++        )
++        scorer.score_external_result(
++            "send response",
++            "tool_response:llm_query",
++            0.7,
++            context={"task_type": "orchestration"},
++        )
++        scorer.score_external_result(
++            "direct chat turn",
++            "frontdoor:direct",
++            0.6,
++            context={"task_type": "chat"},
++        )
++        store.flush()
++
++        with sqlite3.connect(store.sqlite_path) as conn:
++            non_null_count = conn.execute(
++                "SELECT COUNT(*) FROM memories WHERE sub_decision IS NOT NULL"
++            ).fetchone()[0]
++            rows = conn.execute(
++                "SELECT action, action_type, sub_decision FROM memories"
++            ).fetchall()
++
++        assert non_null_count == 5
++        assert len(rows) == 7
++
++        observed = {(action, action_type): sd for action, action_type, sd in rows}
++        assert observed[("frontdoor", "routing")] is None
++        assert observed[("frontdoor:direct", "routing")] is None
++        assert observed[("escalate:frontdoor->architect_general", "escalation")] == "spawn"
++        assert observed[("delegate:worker_general", "routing")] == "delegate"
++        assert observed[("aggregate:children", "routing")] == "aggregate"
++        assert observed[("repl_done", "routing")] == "stop"
++        assert observed[("tool_response:llm_query", "routing")] == "communicate"
++
++        # 100% agreement with backfill classifier + round-trip via EpisodicStore API
++        for mem in store.get_all_memories():
++            assert mem.sub_decision == classify_sub_decision(mem.action, mem.action_type)
++    finally:
++        store.close()
++
++
++def test_sub_decision_update_path_backfills_null_without_overwrite(
++    tmp_path: Path, monkeypatch
++) -> None:
++    """ORCHESTRATOR_Q_TD_WRITE=1 merges sub_decision when NULL, never overwrites."""
++    monkeypatch.setenv("ORCHESTRATOR_Q_TD_WRITE", "1")
++    monkeypatch.setenv("ORCHESTRATOR_Q_TD_MATCH_K", "10")
++    store = EpisodicStore(db_path=tmp_path / "sessions", use_faiss=True)
++    log_dir = tmp_path / "progress"
++    log_dir.mkdir(parents=True, exist_ok=True)
++    logger = ProgressLogger(log_dir=log_dir, buffer_size=1)
++    scorer = QScorer(
++        store=store,
++        embedder=_StubEmbedder(store.embedding_dim),
++        logger=logger,
++        reader=ProgressReader(log_dir=log_dir),
++    )
++    try:
++        # Seed a legacy NULL-sub_decision escalation row for the same (reason, action)
++        reason = "legacy escalation without sub_decision"
++        emb = scorer.embedder.embed_failure_context({"reason": reason}, side="document")
++        mid = store.store(
++            embedding=emb,
++            action="escalate:frontdoor->architect_general",
++            action_type="escalation",
++            context={"objective": reason, "task_type": "escalation"},
++            outcome="success",
++            initial_q=0.5,
++            sub_decision=None,
++        )
++        store.flush()
++
++        logger.log_task_started(
++            task_id="task-td-esc",
++            task_ir={"task_type": "code", "objective": "trigger escalation", "priority": "normal"},
++            routing_decision=["frontdoor"],
++            routing_strategy="rules",
++        )
++        logger.log_escalation(
++            task_id="task-td-esc",
++            from_tier="frontdoor",
++            to_tier="architect_general",
++            reason=reason,
++        )
++        logger.log_task_completed(task_id="task-td-esc", success=True)
++        logger.flush()
++
++        res = scorer._score_task("task-td-esc")
++        assert res["memories_updated"] == 1
++
++        mem = store.get_by_id(mid)
++        assert mem is not None
++        assert mem.sub_decision == "spawn"
+ 
++        # Existing non-null sub_decision must not be overwritten
++        assert store.merge_row_metadata(mid, sub_decision="delegate") is False
++        assert store.get_by_id(mid).sub_decision == "spawn"
++    finally:
++        store.close()
+ 
+-def test_the_column_and_its_unused_machinery_are_all_still_present() -> None:
+-    """Guards the other direction: silent REMOVAL is also a resolution nobody recorded.
+ 
+-    If the column, the backfill script or the original test disappear, the audit row
+-    stops describing reality just as surely as if a producer had appeared — and a
+-    reader would have no way to tell which happened.
+-    """
++def test_the_column_and_its_machinery_are_all_still_present() -> None:
++    """Guards against accidental removal of the column or backfill script."""
+     store = (REPO / "orchestration/repl_memory/episodic_store.py").read_text(encoding="utf-8")
+-    assert "sub_decision" in store, "the column vanished — close the audit row deliberately"
+-    assert (REPO / "scripts/memory/backfill_sub_decision.py").exists(), (
+-        "the never-run backfill script vanished — record that decision on the audit row")
++    assert "sub_decision" in store
++    assert (REPO / "scripts/memory/backfill_sub_decision.py").exists()
+-- 
+2.56.0
+

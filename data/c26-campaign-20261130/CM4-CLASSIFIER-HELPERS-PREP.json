@@ -1,0 +1,67 @@
+{
+  "task_id": "CM-4",
+  "title": "CM-4 REPL-Callable Classifier & Scorer Helpers (Disjoint Foundation)",
+  "status": "prepared_disjoint_code_and_tests",
+  "date": "2026-12-01",
+  "repo": "epyc-orchestrator",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-cm4-classifier-helpers-20261201",
+  "branch": "feat/dec01-cm4-classifier-helpers",
+  "base_commit_sha": "e352b37e3e7332540a68a95459690a623505d6e6",
+  "commit_sha": "5a597e7abb59c74a1d4e1318cfd3f47ee8f7989d",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_cm4_classifier_helpers.patch",
+  "patch_sha256": "dd2821addba9fb1be6ce6ea774c18c5d7a8e1ec7ef47253d879e59f1cb299a01",
+  "files_changed": [
+    {
+      "path": "src/repl_environment/classifier_helpers.py",
+      "sha256": "409e9d3f00348d781394e5065184ffc648ae819737855a33add73a13cb94ade6"
+    },
+    {
+      "path": "tests/unit/test_cm4_classifier_helpers.py",
+      "sha256": "47552a0cfe9110e4ba1b35d66e87af58d45dfbfa22d976de7cb9ed912580fcc2"
+    }
+  ],
+  "disjointness": {
+    "strict_file_scope_only": true,
+    "touched_features_py": false,
+    "touched_runtime_flags_spec": false,
+    "touched_repl_memory": false,
+    "touched_autopilot": false,
+    "live_repl_wiring_added": false,
+    "live_inference_launched": false,
+    "pushed": false
+  },
+  "api_surface": {
+    "classify": {
+      "default_max_text_chars": 8192,
+      "default_timeout_s": 10.0,
+      "closed_set_fail_closed": true,
+      "control_token_neutralisation": true,
+      "unguarded_network_calls": false
+    },
+    "score_routing_candidates": {
+      "default_max_candidates": 16,
+      "read_only": true,
+      "q_table_mutation": false,
+      "deterministic_tie_breaking": true,
+      "wraps_q_scorer_priors": true
+    },
+    "score_uncertainty": {
+      "default_entropy_threshold": 0.75,
+      "ure1_aligned": true,
+      "observe_only": true
+    },
+    "build_cm4_repl_namespace": {
+      "default_enabled": false,
+      "disabled_return": {}
+    }
+  },
+  "verification": {
+    "ruff_check_errors": 0,
+    "pytest_serial_single_process": true,
+    "pytest_total_passed": 33,
+    "pytest_total_failed": 0,
+    "pytest_cm4_passed": 25,
+    "pytest_boundary_laundering_lint_passed": 8,
+    "boundary_laundering_sites_in_new_module": 0
+  }
+}

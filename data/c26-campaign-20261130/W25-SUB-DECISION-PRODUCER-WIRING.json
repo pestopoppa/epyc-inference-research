@@ -1,0 +1,113 @@
+{
+  "schema": "epyc.w25_sub_decision_producer_wiring.v1",
+  "task_id": "W-25",
+  "handoff_ref": "handoffs/active/autopilot-program.md:113",
+  "generated_utc": "2026-12-01T18:55:00Z",
+  "repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-w25-sub-decision-producer-20261201",
+  "branch": "feat/dec01-w25-sub-decision-producer",
+  "base_commit": "848794c0e88fc6d1f7f1a1b04df10a0eb5c3f8ab",
+  "commit_sha": "6d8983ff385b98072a9621521c9edd01afedf495",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_w25_sub_decision_producer.patch",
+  "patch_sha256": "b1417d2f3165087b8d699bb78f9be8398b7a258df9ea8b013f8b141315e7f184",
+  "strict_disjointness_respected": {
+    "scripts_autopilot_untouched": true,
+    "src_features_untouched": true,
+    "runtime_flags_spec_untouched": true,
+    "scripts_coordination_untouched": true,
+    "live_sqlite_mutated": false,
+    "pushed": false,
+    "live_inference_launched": false
+  },
+  "touched_files": [
+    {
+      "path": "src/classifiers/subdecision_taxonomy.py",
+      "sha256": "613f53882155e6f1098443ed9cb5d2516031d7639ceb319f15afa17230c8c6c5",
+      "role": "Single canonical home for token maps, classify_sub_decision, and derive_sub_decision"
+    },
+    {
+      "path": "scripts/memory/backfill_sub_decision.py",
+      "sha256": "568529eaf35cdeec30c28ebb88231bac8372cfc190846325d730c5fee2d93459",
+      "role": "Imports and re-exports shared classifier/tokens from subdecision_taxonomy without duplication"
+    },
+    {
+      "path": "orchestration/repl_memory/episodic_store.py",
+      "sha256": "d29f76c2baf40d171658e4d30b1b5959b523a0bf70bb2c73bd1d9edcea358314",
+      "role": "Widens merge_row_metadata() to fill NULL/empty sub_decision on Q_TD_WRITE update path without overwriting"
+    },
+    {
+      "path": "orchestration/repl_memory/q_scorer.py",
+      "sha256": "ef5b883cb251d2b38b671cbd0129c1b7ecd02de491cfde2c273eb5fe2fdc0bbb",
+      "role": "Wires sub_decision across _update_routing_memory, _update_escalation_memory, score_external_result, and _merge_update_metadata"
+    },
+    {
+      "path": "orchestration/procedure_registry.py",
+      "sha256": "4217b1f3d69640766645783c8525ee6d86a91b2fe48781432cd4da025b684151",
+      "role": "Wires sub_decision at ProcedureRegistry._log_to_memory EpisodicStore.store call and fixes pre-existing kwargs/inputs lint error"
+    },
+    {
+      "path": "orchestration/repl_memory/seed_loader.py",
+      "sha256": "3dda3331e10e3c0be42f207926863566e5ecf0b8c7d94971376709ee204dd94b",
+      "role": "Wires sub_decision at load_seed_memories EpisodicStore.store call"
+    },
+    {
+      "path": "orchestration/repl_memory/replay/engine.py",
+      "sha256": "d674a9b9b743bc658d032c4ec74d71236df3f353f70d4082c8c476bd1f11ef78",
+      "role": "Wires sub_decision at ReplayEngine EpisodicStore.store call and resolves pre-existing ruff errors"
+    },
+    {
+      "path": "orchestration/repl_memory/mode_bias_audit.py",
+      "sha256": "fa0cc87963a09232d1d730e138a531c90b4143d39d40961260283ca792cce5e2",
+      "role": "Wires sub_decision at live and swapped arm EpisodicStore.store calls"
+    },
+    {
+      "path": "tests/unit/test_sub_decision_producer_tripwire.py",
+      "sha256": "20073f9cf43fa42aa79d9f37b85c2dcd082b5b9f29cb8f4c3d936ba3bc62feac",
+      "role": "Flipped from 0-producer tripwire to >=1 producer guard plus end-to-end SQLite population and TD-update merge verification"
+    },
+    {
+      "path": "tests/unit/test_episodic_store_sub_decision.py",
+      "sha256": "fa3220ca42626f8a189c8db3b58abab96152f1282f63902e2f81b37fbd95a350",
+      "role": "Adds TestDeriveSubDecision unit coverage and parity checks with classify_sub_decision"
+    }
+  ],
+  "live_producer_call_sites": [
+    "orchestration/repl_memory/q_scorer.py:_update_routing_memory (store.store + _merge_update_metadata)",
+    "orchestration/repl_memory/q_scorer.py:_update_escalation_memory (store.store + _merge_update_metadata)",
+    "orchestration/repl_memory/q_scorer.py:score_external_result (store.store + merge_row_metadata)",
+    "orchestration/procedure_registry.py:_log_to_memory (_episodic_store.store)",
+    "orchestration/repl_memory/seed_loader.py:load_seed_memories (store.store)",
+    "orchestration/repl_memory/replay/engine.py:_replay_trajectory (store.store)",
+    "orchestration/repl_memory/mode_bias_audit.py:evaluate_episode_specificity (live + swapped store.store)"
+  ],
+  "dry_run_backfill_observation": {
+    "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+    "read_only_dry_run": true,
+    "scanned_null_rows": 64515,
+    "existing_non_null_rows": 0,
+    "would_update": {
+      "spawn": 7,
+      "delegate": 0,
+      "communicate": 0,
+      "aggregate": 0,
+      "stop": 0,
+      "total_would_update": 7,
+      "skipped_left_null": 64508
+    },
+    "action_type_distribution_observed": {
+      "routing": 62668,
+      "exploration": 784,
+      "plan_review": 757,
+      "persona": 294,
+      "escalation": 7,
+      "quarantined_invalid_route": 5
+    }
+  },
+  "verification": {
+    "ruff_check_touched_files": "0 errors (All checks passed!)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_episodic_store_sub_decision.py tests/unit/test_sub_decision_producer_tripwire.py tests/unit/test_episodic_store.py tests/unit/test_episodic_store_assigned_role.py tests/unit/test_episodic_work_payload.py tests/unit/test_q_scorer.py tests/unit/test_q_scorer_assigned_role_persistence.py tests/unit/test_q_scorer_update_path_preserves_work.py tests/unit/test_procedure_registry.py tests/unit/test_seed_loader_cli.py tests/unit/test_replay_engine.py tests/unit/test_memrl_dswap_dzero_bias.py tests/unit/test_progress_logger_interaction.py tests/unit/test_progress_logger_durable.py tests/unit/test_progress_logger_flush_durability.py tests/unit/test_progress_logger_task_record.py tests/unit/test_degenerate_embedding_guard.py",
+    "pytest_passed": 304,
+    "pytest_failed": 0,
+    "pytest_duration_s": 166.13
+  }
+}
