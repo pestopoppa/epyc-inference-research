@@ -1,0 +1,149 @@
+{
+  "schema": "epyc.wave8.bare_defaults_and_kvq_kmean.mi210.v1",
+  "timestamp_utc": "2026-12-01T21:34:01Z",
+  "commit": "0x66962c18f",
+  "llama_version": 10868,
+  "kmean_file": {
+    "bytes": 262164,
+    "n_layer": 64,
+    "n_head_kv": 4,
+    "head_dim": 256,
+    "nonzero_layers": 16,
+    "sha256": "655b6a396914e37a71120e1b032fee34d301790bdcba248df0c038ce64a34e45"
+  },
+  "stage1_bare_zero_env": {
+    "27B_DF2_Q4K_bare_np1": {
+      "np": 1,
+      "agg_tps": 53.807737,
+      "sum_tps": 99.975069,
+      "per_slot_tps": 99.975069,
+      "pp_tps": 590.040662,
+      "draft_acc": 0.555556,
+      "sha12": "0xaeea1463dea7"
+    },
+    "27B_DF2_Q4K_bare_np4": {
+      "np": 4,
+      "agg_tps": 65.547488,
+      "sum_tps": 126.25546,
+      "per_slot_tps": 31.563865,
+      "pp_tps": 246.778225,
+      "draft_acc": 0.545666,
+      "sha12": "0xaeea1463dea7"
+    },
+    "35B_A3B_MTP_bare_np1": {
+      "np": 1,
+      "agg_tps": 112.319079,
+      "sum_tps": 153.561769,
+      "per_slot_tps": 153.561769,
+      "pp_tps": 2188.357036,
+      "draft_acc": 0.770833,
+      "sha12": "0xacd4153adfaf"
+    },
+    "35B_A3B_MTP_bare_np4": {
+      "np": 4,
+      "agg_tps": 173.723875,
+      "sum_tps": 306.750106,
+      "per_slot_tps": 76.687527,
+      "pp_tps": 753.50746,
+      "draft_acc": 0.722906,
+      "sha12": "0x05fb4200dd04"
+    }
+  },
+  "stage2_kvq_kmean_ppl": {
+    "q8_0_kv_ref": {
+      "rc": 0,
+      "ppl": 6.5262,
+      "stderr": 0.09097,
+      "wall_s": 80.793964,
+      "witness": []
+    },
+    "q4_0_kv_raw": {
+      "rc": 0,
+      "ppl": 6.5768,
+      "stderr": 0.09194,
+      "wall_s": 83.525637,
+      "witness": []
+    },
+    "q4_0_kv_kmean": {
+      "rc": 0,
+      "ppl": 6.5768,
+      "stderr": 0.09194,
+      "wall_s": 83.36807,
+      "witness": []
+    },
+    "q4_0_kv_kmean_vrot": {
+      "rc": 0,
+      "ppl": 6.5768,
+      "stderr": 0.09194,
+      "wall_s": 83.925441,
+      "witness": []
+    }
+  },
+  "verdict": "PASS_WAVE8_BARE_DEFAULTS_AND_KVQ_KMEAN_TRUE_ABLATION_MI210",
+  "ppl_summary": {
+    "raw_delta_vs_q8": 0.0506,
+    "kmean_delta_vs_q8": 0.0506,
+    "kmean_vrot_delta_vs_q8": 0.0506,
+    "kmean_improvement_over_raw": 0.0,
+    "kmean_vrot_improvement_over_raw": 0.0
+  },
+  "stage2_kvq_kmean_ppl_v2_true_ablation": {
+    "q8_0_kv_ref": {
+      "rc": 0,
+      "ppl": 6.5262,
+      "stderr": 0.09097,
+      "wall_s": 80.793964,
+      "witness": []
+    },
+    "q4_0_kv_rot_kv_default": {
+      "rc": 0,
+      "ppl": 6.5768,
+      "stderr": 0.09194,
+      "wall_s": 83.525637,
+      "witness": []
+    },
+    "q4_0_kv_no_rot_no_kmean": {
+      "rc": 0,
+      "ppl": 6.5096,
+      "stderr": 0.09042,
+      "wall_s": 82.083776,
+      "witness": [
+        "0.03.970.723 W llama_kv_cache: attention rotation force disabled (LLAMA_ATTN_ROT_DISABLE)",
+        "0.03.970.725 I llama_kv_cache: attn_rot_k = 0, n_embd_head_k_all = 256 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))",
+        "0.03.970.725 I llama_kv_cache: attn_rot_v = 0, n_embd_head_v_all = 256"
+      ]
+    },
+    "q4_0_kv_vonly_no_kmean": {
+      "rc": 0,
+      "ppl": 6.5186,
+      "stderr": 0.09064,
+      "wall_s": 84.310179,
+      "witness": [
+        "0.04.644.455 W llama_kv_cache: K attention rotation disabled via LLAMA_ATTN_ROT_K=0 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))",
+        "0.04.644.456 I llama_kv_cache: attn_rot_k = 0, n_embd_head_k_all = 256 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))",
+        "0.04.644.456 I llama_kv_cache: attn_rot_v = 1, n_embd_head_v_all = 256"
+      ]
+    },
+    "q4_0_kv_vonly_plus_kmean": {
+      "rc": 0,
+      "ppl": 6.5186,
+      "stderr": 0.09064,
+      "wall_s": 85.150733,
+      "witness": [
+        "0.04.675.190 I llama_kvq_kmean: enabled from /mnt/raid0/llm/tmp/c26-campaign-20261130/kmean_27b_64prompt.kmean (applied to 16/16 full-attn layers, zero-cost softmax shift-invariance verified: softcap=0 sinks=none)",
+        "0.04.675.196 W llama_kv_cache: K attention rotation disabled via LLAMA_ATTN_ROT_K=0 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))",
+        "0.04.675.197 I llama_kv_cache: attn_rot_k = 0, n_embd_head_k_all = 256 (LLAMA_ATTN_ROT_SPLIT_KV_V1: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V with LLAMA_ATTN_ROT_DISABLE precedence (M4))",
+        "0.04.675.198 I llama_kv_cache: attn_rot_v = 1, n_embd_head_v_all = 256"
+      ]
+    }
+  },
+  "ppl_true_ablation_summary": {
+    "q8_0_ref": 6.5262,
+    "q4_0_no_rot_no_kmean": 6.5096,
+    "q4_0_vonly_no_kmean": 6.5186,
+    "q4_0_vonly_plus_kmean": 6.5186,
+    "q4_0_rot_kv_full": 6.5768,
+    "kmean_delta_vs_vonly_no_kmean": 0.0,
+    "kmean_gap_vs_full_rot_kv": -0.0582
+  }
+}
