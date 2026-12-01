@@ -1,0 +1,4469 @@
+{
+  "schema": "epyc.quant_scale_rebase_witness.v1",
+  "task_id": "QUANT-SCALE-REBASE-WITNESS",
+  "packet_id": "P4",
+  "handoff_row": "INF-64",
+  "handoff_anchor": "handoffs/active/kernel-champion-and-promotion.md:159-162",
+  "mode": "non_inference_cpu_reference_fixture_manifest_and_source_audit",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T03:27:53Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "pinned_incumbent": {
+    "production_v10_frozen": {
+      "repo": "/mnt/raid0/llm/llama.cpp",
+      "branch": "heads/production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "short_commit": "ffc1bac82",
+      "llama_version": 10303,
+      "ratification": "/workspace/artifacts/operator/ratify_v10_final_freeze_20260922.json",
+      "ratification_sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8"
+    },
+    "c22_ratified_brief_anchor": {
+      "commit": "b1e1864cb6e9f8a012b0be422e6c72ab477ded62",
+      "short_commit": "b1e1864cb",
+      "ratification": "/workspace/artifacts/operator/ratify_c22_champion_20261126.json",
+      "ratification_sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5"
+    },
+    "c27_unified_candidate": {
+      "repo_id": "epyc-llama@a57f61826",
+      "branch": "llama.cpp-experimental-c24-tier1-20261129",
+      "commit": "a57f61826c9dae56789ac5e6e1e61dc259191331",
+      "short_commit": "a57f61826",
+      "llama_version": 10822,
+      "cpu_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-a57f61826-c27",
+      "gpu_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-a57f61826-c27",
+      "cpu_build_identity_sha256": "bfa69899b133dc69e42ee6b192e9fc3c68f0c07ffaa8e3313d04cb0e412cfe2c",
+      "gpu_build_identity_sha256": "5adf82c04f041ab66ac7b395a1ffc2786b0f98c0264310e00d2f67d0e6f7981e"
+    },
+    "upstream_rebase_target": {
+      "release_tag": "b12818",
+      "commit": "a386950136a817a6e0368446922a48431920103c",
+      "pr": "ggml-org/llama.cpp#28898",
+      "contract_summary": "ggml_needs_scale + F32-only scale tensors; dense ggml_mul_mat_ext (scalar/channel); routed ggml_mul_mat_id_ext (scalar/expert/channel_by_expert + scalar/expert input scale); low-bit activation storage rejected even with input scale; quantizer rejects missing scales."
+    },
+    "host_environment": {
+      "cpu_arch": "AMD EPYC Zen 5 (AVX-512)",
+      "gpu_arch": "AMD MI210 (gfx90a / CDNA2, no native FP8 MFMA)",
+      "rocm_version": "6.2.0-66",
+      "hip_fp8_header_min_rocm": "6.3.0 (HIP_VERSION >= 60300000)",
+      "epyc_root_head": "41835515536cb980f8f4df231d84e7b194543d58",
+      "epyc_inference_research_head": "60ae45e3aff65949adc2a67b847aa5e7a27489f6"
+    }
+  },
+  "inputs": {
+    "documents": [
+      {
+        "role": "intake_record_primary",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3036.md",
+        "bytes": 2730,
+        "sha256": "0c572a3ec627f73c0582ebf3ce3fc7370488869456fc72eee771412ebba4604a"
+      },
+      {
+        "role": "intake_record_companion",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3045.md",
+        "bytes": 2771,
+        "sha256": "f98dba095a8fac48afa89a8c97f2a8a47bc4aa11e1d3f3089d2aa673b4d42e7e"
+      },
+      {
+        "role": "stage3_plan",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/stage3-plan.md",
+        "bytes": 123597,
+        "sha256": "29bb4dc8fb7be277c8ded9b1a4d7b1ed9bb605fea595a77b1d08b948f2252130"
+      },
+      {
+        "role": "worker_brief",
+        "path": "/workspace/handoffs/active/briefs/QUANT-SCALE-REBASE-WITNESS.md",
+        "bytes": 1853,
+        "sha256": "3d1baf52d2b37aa456b3fff51b19bef66f76659362e1b0f504c06ef3ae60eeb3"
+      },
+      {
+        "role": "fold_census_1",
+        "path": "/workspace/artifacts/analysis/fold-census-1-20261124/CENSUS.md",
+        "bytes": 11028,
+        "sha256": "b510b225fc07ba20f8be469e603b635eb5170a7c81af40becbd56d6b3e850662"
+      },
+      {
+        "role": "v10_ratification",
+        "path": "/workspace/artifacts/operator/ratify_v10_final_freeze_20260922.json",
+        "bytes": 3959,
+        "sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8"
+      },
+      {
+        "role": "c22_ratification",
+        "path": "/workspace/artifacts/operator/ratify_c22_champion_20261126.json",
+        "bytes": 7974,
+        "sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5"
+      }
+    ],
+    "generator_script": "/workspace/repos/epyc-inference-research/scripts/benchmark/quant_scale_rebase_witness.py",
+    "unit_tests": "/workspace/repos/epyc-inference-research/tests/test_quant_scale_rebase_witness.py",
+    "audited_trees": {
+      "c27": {
+        "repo_id": "epyc-llama@a57f61826",
+        "branch": "llama.cpp-experimental-c24-tier1-20261129",
+        "commit_sha": "a57f61826c9dae56789ac5e6e1e61dc259191331",
+        "audited_files_count": 22,
+        "audited_files": [
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/include/ggml.h",
+            "present": true,
+            "bytes": 123752,
+            "line_count": 3138,
+            "sha256": "16d4c8782970310edc3d29337efb63acb9cf84a0077f07f6ed95d2182b70f95b"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml.c",
+            "present": true,
+            "bytes": 275301,
+            "line_count": 8482,
+            "sha256": "fbe053c866ac5b0f46c0ae06f40a35d3042279da5f5414807108fc825e6c9bbe"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-common.h",
+            "present": true,
+            "bytes": 135757,
+            "line_count": 1926,
+            "sha256": "3e7a03c2deb30a27c04aaad631ccd38a7c0403b923fdda3dc34356673f1a7a5f"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-impl.h",
+            "present": true,
+            "bytes": 25604,
+            "line_count": 783,
+            "sha256": "2ed56e264202906d107e26d08eabb242d3107b026ebfb78096fa1e5f94bdbbb8"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-quants.c",
+            "present": true,
+            "bytes": 228806,
+            "line_count": 5683,
+            "sha256": "9d6bfb76369a78ad6f577deeede217fc8920c08601d5dc351f9097b87c9f3226"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "convert_hf_to_gguf.py",
+            "present": true,
+            "bytes": 12410,
+            "line_count": 296,
+            "sha256": "8f1bed9466221e57e434caa7ee720abe1569deb6bc2fe5a65da950ea66c8e737"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "conversion/base.py",
+            "present": true,
+            "bytes": 136964,
+            "line_count": 2658,
+            "sha256": "b54106d70b21ff6af4d8fcc68bc98a59b436ac5933d2c552e9eea55c32e48db9"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/llama-model.cpp",
+            "present": true,
+            "bytes": 148061,
+            "line_count": 3166,
+            "sha256": "020444bc3d56dd059d6c14a9c5488ef7db112c5325c5112cfd9586e024ea24dd"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/llama-graph.cpp",
+            "present": true,
+            "bytes": 180499,
+            "line_count": 4790,
+            "sha256": "93bc0dbb71b5678ec4d8cf089a60c5b1872daaa6f298a121ed4f3acf3d0402d6"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/llama-adapter.cpp",
+            "present": true,
+            "bytes": 18206,
+            "line_count": 497,
+            "sha256": "f593edae28d12e4ed59c7211e74779680b9af28f34f590103f446d659874681b"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/llama-moe-cache.cpp",
+            "present": true,
+            "bytes": 43651,
+            "line_count": 1007,
+            "sha256": "38d91e74c6c2404d4adb9445bf9ee89698012dc6bcf12827d7ca0f2298115e6b"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/llama-quant.cpp",
+            "present": true,
+            "bytes": 61966,
+            "line_count": 1444,
+            "sha256": "a23d75b6ef5fdc362b406f264984a26b51705724a8497a793cc542aeae37fdc4"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "src/models/dflash.cpp",
+            "present": true,
+            "bytes": 89689,
+            "line_count": 1642,
+            "sha256": "0f722e750c390461a010b643394de53172f45438d56022142b7ac02c9f5a5ac8"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cpu/ggml-cpu.cpp",
+            "present": true,
+            "bytes": 31545,
+            "line_count": 869,
+            "sha256": "ed90ec92041d3f737f9ae2272617ff633d18ee1a1ed7064ebe9e3e7c8c3b4b1b"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cpu/ggml-cpu.c",
+            "present": true,
+            "bytes": 288966,
+            "line_count": 7085,
+            "sha256": "2c82cf348bd1c4cca56014c9590bab6b70b07e7fa5a5a7526c588b91abda8194"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cpu/repack.cpp",
+            "present": true,
+            "bytes": 200136,
+            "line_count": 4906,
+            "sha256": "0f1474f325833a9da3ca489d56d493ec7821d71363f8c907e6838d07633c5300"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+            "present": true,
+            "bytes": 79090,
+            "line_count": 1660,
+            "sha256": "74515a87350e2144da8e390e08ee9aec233171b0dab5dd7df129cd369d7a5078"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cpu/arch/x86/quants.c",
+            "present": true,
+            "bytes": 207547,
+            "line_count": 4321,
+            "sha256": "3bab4748c1028e32c0d6a5d2a066b4c3dac34a1fa8e0b5ec8827314aad5eeb6c"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cuda/ggml-cuda.cu",
+            "present": true,
+            "bytes": 301987,
+            "line_count": 6949,
+            "sha256": "88e0928496bbf61a7a2e713367fc281a987de77fd7b7dee75f1b9a0eb0e71d42"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cuda/mmvq.cu",
+            "present": true,
+            "bytes": 157251,
+            "line_count": 3014,
+            "sha256": "14090e5fd377857c3ba37517c4068239bc1fc5ccd6c1c5852c3416b04ec84fc2"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "ggml/src/ggml-cuda/vendors/hip.h",
+            "present": true,
+            "bytes": 14058,
+            "line_count": 349,
+            "sha256": "4f44d819bebb394a22e2b0069e38bfdadd187c7825b056f9238f3655b77fc72d"
+          },
+          {
+            "repo_id": "epyc-llama@a57f61826",
+            "relative_path": "tests/test-backend-ops.cpp",
+            "present": true,
+            "bytes": 889671,
+            "line_count": 17694,
+            "sha256": "492e66c65edc61bea73483a2dd37e137f99946da3d7614eb60723b262111cb61"
+          }
+        ]
+      },
+      "v10": {
+        "repo_id": "epyc-llama@ffc1bac82",
+        "branch": "heads/production-consolidated-v10",
+        "commit_sha": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+        "audited_files_count": 21,
+        "audited_files": [
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/include/ggml.h",
+            "present": true,
+            "bytes": 113003,
+            "line_count": 2955,
+            "sha256": "1835ad77d4ad6cc150fc9d4d1f245ba49e34c8ca73a691368889168b91bdc7c8"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml.c",
+            "present": true,
+            "bytes": 260925,
+            "line_count": 8133,
+            "sha256": "6c0082846afe24cf2db2e70d2808d458cfb7940056713365311d6516367d45e1"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-common.h",
+            "present": true,
+            "bytes": 135757,
+            "line_count": 1926,
+            "sha256": "3e7a03c2deb30a27c04aaad631ccd38a7c0403b923fdda3dc34356673f1a7a5f"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-impl.h",
+            "present": true,
+            "bytes": 25604,
+            "line_count": 783,
+            "sha256": "2ed56e264202906d107e26d08eabb242d3107b026ebfb78096fa1e5f94bdbbb8"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-quants.c",
+            "present": true,
+            "bytes": 228250,
+            "line_count": 5667,
+            "sha256": "07143d7068936ae46b3c528b2f3d4bbb666e74d88992165716174d243573965d"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "convert_hf_to_gguf.py",
+            "present": true,
+            "bytes": 12410,
+            "line_count": 296,
+            "sha256": "8f1bed9466221e57e434caa7ee720abe1569deb6bc2fe5a65da950ea66c8e737"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "conversion/base.py",
+            "present": true,
+            "bytes": 136964,
+            "line_count": 2658,
+            "sha256": "b54106d70b21ff6af4d8fcc68bc98a59b436ac5933d2c552e9eea55c32e48db9"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/llama-model.cpp",
+            "present": true,
+            "bytes": 135026,
+            "line_count": 2936,
+            "sha256": "02978af16ceb50c8c23dd6ef8f75c1e9f58aea6977eb93dbf7a8cffd3c5bb423"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/llama-graph.cpp",
+            "present": true,
+            "bytes": 135530,
+            "line_count": 3767,
+            "sha256": "214b47ee32e9ea3d3af656e020e3d337b0b64dbb9783c85aa3af35033885bad6"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/llama-adapter.cpp",
+            "present": true,
+            "bytes": 18206,
+            "line_count": 497,
+            "sha256": "f593edae28d12e4ed59c7211e74779680b9af28f34f590103f446d659874681b"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/llama-moe-cache.cpp",
+            "present": false
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/llama-quant.cpp",
+            "present": true,
+            "bytes": 61267,
+            "line_count": 1433,
+            "sha256": "94f80fa5b8734b6d6228e039ec21a06159350ea7bce176722014b3212e693180"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "src/models/dflash.cpp",
+            "present": true,
+            "bytes": 46506,
+            "line_count": 1000,
+            "sha256": "a8a03ca1b0c26983df265b6a0e8b1ee5a60eb3f9b844a82296b8bdf24539182e"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cpu/ggml-cpu.cpp",
+            "present": true,
+            "bytes": 24326,
+            "line_count": 706,
+            "sha256": "6608f8347bf47a40498c5472d866c819135fa7e9dd8646bafea13c423f7e94a4"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cpu/ggml-cpu.c",
+            "present": true,
+            "bytes": 190476,
+            "line_count": 5123,
+            "sha256": "1b30ebae2f08253ee74aca42cf9458ed6d0126c39cae19d38cd5291945db405c"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cpu/repack.cpp",
+            "present": true,
+            "bytes": 197345,
+            "line_count": 4861,
+            "sha256": "e7da741a6f529ba9ce5374f73acdb561688e84db04aea54a8df51507b649722d"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+            "present": true,
+            "bytes": 30187,
+            "line_count": 627,
+            "sha256": "9f0b70a310f53764348b05cfa9a97cc3fd89cdeb11a60623a807cec6ad69397f"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cpu/arch/x86/quants.c",
+            "present": true,
+            "bytes": 202563,
+            "line_count": 4217,
+            "sha256": "fe0ca07e4d94946fd75090f3169606fc3292ff5742d6aaf2b79c03b77b842fae"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cuda/ggml-cuda.cu",
+            "present": true,
+            "bytes": 224033,
+            "line_count": 5484,
+            "sha256": "1688f1ac395b89c86f386294a4d99271d9c4781dae4d72ad868e1a7b40992779"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cuda/mmvq.cu",
+            "present": true,
+            "bytes": 128894,
+            "line_count": 2502,
+            "sha256": "7ca6eba8866839fdb65efaf9d86dea7854577bf44860f2e83a76a8b45bb4f468"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "ggml/src/ggml-cuda/vendors/hip.h",
+            "present": true,
+            "bytes": 12246,
+            "line_count": 305,
+            "sha256": "7579e3af053450e4dd71c8b2fef8bf4b600550665b54774b5655775156630856"
+          },
+          {
+            "repo_id": "epyc-llama@ffc1bac82",
+            "relative_path": "tests/test-backend-ops.cpp",
+            "present": true,
+            "bytes": 521387,
+            "line_count": 12429,
+            "sha256": "7ecd877080bbd8bc08d10861d815cdfc3d92676066b2289327c6cb59f31b6c5d"
+          }
+        ]
+      }
+    },
+    "microtensor_geometry_and_conventions": {
+      "dense_canonical_dims": {
+        "K": 64,
+        "M": 6,
+        "N": 3,
+        "pairwise_distinct": true
+      },
+      "routed_canonical_dims": {
+        "K": 64,
+        "M": 5,
+        "E": 4,
+        "U": 2,
+        "T": 3,
+        "pairwise_distinct": true
+      },
+      "square_transpose_trap_dims": {
+        "K": 64,
+        "M": 4,
+        "E": 4,
+        "asymmetric_scale_matrix": true
+      },
+      "ggml_column_major_vs_row_major_axis_map": {
+        "scalar": {
+          "logical": [
+            "[]",
+            "[1]"
+          ],
+          "ggml_ne": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "row_major_broadcast": [
+            1,
+            1
+          ]
+        },
+        "channel": {
+          "logical": [
+            "[M]",
+            "[1, M]"
+          ],
+          "ggml_ne": [
+            "M",
+            1,
+            1,
+            1
+          ],
+          "row_major_broadcast": [
+            1,
+            "M"
+          ]
+        },
+        "expert": {
+          "logical": [
+            "[E]",
+            "[1, 1, E]"
+          ],
+          "ggml_ne": [
+            1,
+            1,
+            "E",
+            1
+          ],
+          "loader_1d_alias": [
+            "E",
+            1,
+            1,
+            1
+          ]
+        },
+        "channel_by_expert": {
+          "logical": [
+            "[M, E]",
+            "[1, M, E]"
+          ],
+          "ggml_ne": [
+            "M",
+            1,
+            "E",
+            1
+          ],
+          "row_major_broadcast": [
+            1,
+            "M",
+            "E"
+          ]
+        }
+      },
+      "formats_verified": {
+        "NVFP4": {
+          "qk": 64,
+          "qk_sub": 16,
+          "block_bytes": 36,
+          "scale_fmt": "UE4M3",
+          "code_fmt": "E2M1"
+        },
+        "F8_E4M3": {
+          "qk": 1,
+          "block_bytes": 1,
+          "scale_fmt": "external_F32",
+          "code_fmt": "OCP_FP8_E4M3fn_bias7_no_inf"
+        },
+        "Q8_0_activation_check": {
+          "qk": 32,
+          "scale_fmt": "F16",
+          "purpose": "Zen 5 AVX-512/native vec_dot accumulator rounding vs explicit F32 epilogue"
+        }
+      }
+    }
+  },
+  "per_item_outcomes": {
+    "summary": {
+      "positive_cases_total": 16,
+      "positive_cases_passed": 16,
+      "negative_controls_total": 18,
+      "negative_controls_fail_closed": 18,
+      "holdout_permutation_cases_total": 2,
+      "holdout_permutation_cases_passed": 2,
+      "scale_ranks_covered": [
+        "scalar",
+        "channel",
+        "expert",
+        "channel_by_expert"
+      ],
+      "witness_suite_sha256": "132f235c1f5a279a8c1106d0b7c7dcf9f4b9f9aac9cae41ccdb13d329c27fd0a",
+      "all_positive_and_negative_controls_green": true
+    },
+    "source_audit_comparison_c27_vs_v10": {
+      "c27": {
+        "core_ggml_api": {
+          "has_ggml_type_nvfp4": true,
+          "ggml_type_nvfp4_lines": [
+            430
+          ],
+          "has_ggml_type_f8_e4m3": false,
+          "has_ggml_needs_scale": false,
+          "has_ggml_mul_mat_ext": false,
+          "has_ggml_mul_mat_id_ext": false,
+          "ggml_mul_mat_lines": [
+            3471
+          ],
+          "ggml_mul_mat_id_lines": [
+            3522
+          ]
+        },
+        "converter": {
+          "has_nvfp4_repack": true,
+          "nvfp4_pack_lines": [
+            656
+          ],
+          "writes_scalar_scale_only_lines": [
+            295
+          ],
+          "writes_1d_expert_scales_lines": [
+            301
+          ],
+          "skips_1d_fp8_channel_scales_lines": [
+            712
+          ],
+          "collapses_expert_scale2_with_sum_lines": [
+            743
+          ],
+          "unguarded_reciprocal_global_scale_lines": [
+            838
+          ],
+          "supports_channel_or_channel_by_expert_scale_export": false
+        },
+        "model_loader_and_split": {
+          "generic_scale_pass_lines": [
+            1463
+          ],
+          "uses_tensor_not_required_for_scales": true,
+          "hardcodes_scalar_1_and_expert_n_expert": true,
+          "loads_ffn_gate_up_exps_scale": false,
+          "loads_input_scale_tensors": true,
+          "split_default_mirrored_lines": [
+            447,
+            452,
+            478,
+            517,
+            534
+          ],
+          "has_scale_specific_split_axis_rule": false
+        },
+        "graph_builder_lora_views_moe_cache": {
+          "build_lora_mm_lines": [
+            2018
+          ],
+          "build_lora_mm_id_lines": [
+            2071
+          ],
+          "mm_id_hardcodes_1d_expert_reshape_lines": [
+            2107
+          ],
+          "build_ffn_forbids_nvfp4_bias_and_lora_lines": [
+            2279,
+            2280,
+            2281,
+            2282,
+            2283,
+            2284
+          ],
+          "gate_up_exps_reuses_up_exps_s_lines": [
+            2756
+          ],
+          "exl3_uses_mul_mat_src2_to_src4_collision_lines": [
+            2032,
+            2033,
+            2090,
+            2091
+          ],
+          "has_exl3_src_slot_collision_with_b12818": true,
+          "input_scale_consumed_in_llama_graph": false,
+          "has_llama_moe_cache": true,
+          "moe_cache_build_lookup_bare_mmid_lines": [
+            937
+          ],
+          "moe_cache_caches_scale_sidecars": false,
+          "dflash_nvfp4_fc_s_lines": [
+            493,
+            669
+          ]
+        },
+        "cpu_backend_repack_and_iqk": {
+          "cpu_supports_op_lines": [
+            492
+          ],
+          "cpu_supports_op_checks_mul_mat_id": false,
+          "cpu_supports_op_checks_scale_src": false,
+          "repack_supports_nvfp4": false,
+          "iqk_supports_nvfp4": false,
+          "x86_vec_dot_nvfp4_q8_0_lines": [
+            1113
+          ]
+        },
+        "hip_cuda_backend_and_toolchain": {
+          "cuda_supports_op_nvfp4_lines": [
+            6240
+          ],
+          "cuda_get_mul_mat_scale_lines": [
+            4406
+          ],
+          "cuda_get_mul_mat_id_scale_lines": [
+            4423
+          ],
+          "cuda_mmid_fusion_requires_getrows_ids_eq_mm_src2_lines": [
+            4425
+          ],
+          "mmvq_x_scale_scalar_or_expert_only_lines": [
+            1332
+          ],
+          "mmvq_asserts_scale_nelements_1_or_ne2_lines": [
+            2836
+          ],
+          "hip_fp8_version_guard_lines": [
+            256
+          ],
+          "cuda_supports_channel_or_channel_by_expert_scale_fusion": false
+        },
+        "quantizer_and_tests": {
+          "llama_quant_has_nvfp4_support": false,
+          "tbo_has_scaled_mul_mat_ext_tests": false,
+          "tbo_nvfp4_reference_lines": [
+            7307,
+            7495,
+            12373,
+            12390,
+            15941
+          ]
+        }
+      },
+      "v10": {
+        "core_ggml_api": {
+          "has_ggml_type_nvfp4": true,
+          "ggml_type_nvfp4_lines": [
+            430
+          ],
+          "has_ggml_type_f8_e4m3": false,
+          "has_ggml_needs_scale": false,
+          "has_ggml_mul_mat_ext": false,
+          "has_ggml_mul_mat_id_ext": false,
+          "ggml_mul_mat_lines": [
+            3348
+          ],
+          "ggml_mul_mat_id_lines": [
+            3399
+          ]
+        },
+        "converter": {
+          "has_nvfp4_repack": true,
+          "nvfp4_pack_lines": [
+            656
+          ],
+          "writes_scalar_scale_only_lines": [
+            295
+          ],
+          "writes_1d_expert_scales_lines": [
+            301
+          ],
+          "skips_1d_fp8_channel_scales_lines": [
+            712
+          ],
+          "collapses_expert_scale2_with_sum_lines": [
+            743
+          ],
+          "unguarded_reciprocal_global_scale_lines": [
+            838
+          ],
+          "supports_channel_or_channel_by_expert_scale_export": false
+        },
+        "model_loader_and_split": {
+          "generic_scale_pass_lines": [
+            1401
+          ],
+          "uses_tensor_not_required_for_scales": true,
+          "hardcodes_scalar_1_and_expert_n_expert": true,
+          "loads_ffn_gate_up_exps_scale": false,
+          "loads_input_scale_tensors": true,
+          "split_default_mirrored_lines": [
+            437,
+            442,
+            468,
+            505,
+            522
+          ],
+          "has_scale_specific_split_axis_rule": false
+        },
+        "graph_builder_lora_views_moe_cache": {
+          "build_lora_mm_lines": [
+            1451
+          ],
+          "build_lora_mm_id_lines": [
+            1482
+          ],
+          "mm_id_hardcodes_1d_expert_reshape_lines": [
+            1492
+          ],
+          "build_ffn_forbids_nvfp4_bias_and_lora_lines": [
+            1664,
+            1665,
+            1666,
+            1667,
+            1668,
+            1669
+          ],
+          "gate_up_exps_reuses_up_exps_s_lines": [
+            2126
+          ],
+          "exl3_uses_mul_mat_src2_to_src4_collision_lines": [],
+          "has_exl3_src_slot_collision_with_b12818": false,
+          "input_scale_consumed_in_llama_graph": false,
+          "has_llama_moe_cache": false,
+          "moe_cache_build_lookup_bare_mmid_lines": [],
+          "moe_cache_caches_scale_sidecars": false,
+          "dflash_nvfp4_fc_s_lines": []
+        },
+        "cpu_backend_repack_and_iqk": {
+          "cpu_supports_op_lines": [
+            423
+          ],
+          "cpu_supports_op_checks_mul_mat_id": false,
+          "cpu_supports_op_checks_scale_src": false,
+          "repack_supports_nvfp4": false,
+          "iqk_supports_nvfp4": false,
+          "x86_vec_dot_nvfp4_q8_0_lines": [
+            1113
+          ]
+        },
+        "hip_cuda_backend_and_toolchain": {
+          "cuda_supports_op_nvfp4_lines": [
+            4882
+          ],
+          "cuda_get_mul_mat_scale_lines": [
+            3409
+          ],
+          "cuda_get_mul_mat_id_scale_lines": [
+            3426
+          ],
+          "cuda_mmid_fusion_requires_getrows_ids_eq_mm_src2_lines": [
+            3428
+          ],
+          "mmvq_x_scale_scalar_or_expert_only_lines": [
+            1283
+          ],
+          "mmvq_asserts_scale_nelements_1_or_ne2_lines": [
+            2348
+          ],
+          "hip_fp8_version_guard_lines": [
+            251
+          ],
+          "cuda_supports_channel_or_channel_by_expert_scale_fusion": false
+        },
+        "quantizer_and_tests": {
+          "llama_quant_has_nvfp4_support": false,
+          "tbo_has_scaled_mul_mat_ext_tests": false,
+          "tbo_nvfp4_reference_lines": [
+            5844,
+            6032,
+            9620,
+            9637,
+            11246
+          ]
+        }
+      },
+      "c27_vs_v10_delta_findings": {
+        "exl3_src_slot_collision_present_in_c27_only": true,
+        "llama_moe_cache_present_in_c27_only": true,
+        "dflash_nvfp4_fc_s_present_in_c27_only": true,
+        "both_lack_b12818_core_scaled_api": true
+      },
+      "scale_rank_support_matrix": {
+        "scalar": "NARROW_NVFP4_ONLY (separate GGML_OP_MUL on CPU; MMVQ-fused on CUDA/HIP; absent for F8_E4M3)",
+        "channel": "MISSING (not in converter, loader, graph, CPU repack, or CUDA/HIP fusion)",
+        "expert": "NARROW_NVFP4_ONLY (1D {n_expert} via RESHAPE+REPEAT+GET_ROWS+MUL; broken for MoE cache fusion; absent for F8_E4M3)",
+        "channel_by_expert": "MISSING (not in converter, loader, graph, CPU repack, or CUDA/HIP fusion)"
+      }
+    },
+    "positive_cpu_reference_cases": [
+      {
+        "case_id": "POS-01-DENSE-SCALAR-NVFP4",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "scalar",
+        "logical_scale_forms": [
+          "[]",
+          "[1]"
+        ],
+        "seed": 20261131,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.0.attn_q.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              216,
+              216
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.0.attn_q.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "row_major_shape": [
+              1
+            ],
+            "contiguous": true,
+            "canonical_axis": "scalar",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "b0574ce4beaba1d5013c8bb57f13f18763cca977ee40f2233c1f3924317b8613",
+          "activation_f32_le_sha256": "1cff4c36e5fee500b437b3375bf7ca098d5c50f6846a4097efc26b56542c096e",
+          "scale_weight_f32_le_sha256": "15fb17b8da0be7d36a9f1bbebfe0faf9a1dc4f25bb90d8168b1ffa2aa45985d6",
+          "scale_weight_values": [
+            1.625
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=scalar).",
+          "resolved_scale_rank": "scalar"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            5.006936073303223,
+            -17.928123474121094,
+            -6.99594783782959,
+            1.792336344718933,
+            14.64592456817627,
+            -0.3958202004432678,
+            12.732872009277344,
+            9.139742851257324,
+            9.797356605529785,
+            10.453459739685059,
+            -2.948922634124756,
+            -3.0791304111480713,
+            3.7173104286193848,
+            -7.674881935119629,
+            -5.921237945556641,
+            4.36790657043457,
+            -18.109373092651367,
+            0.9027786254882812
+          ],
+          "raw_output_f32_le_sha256": "41f784ce12838926f5f01decc5e69aab6d2c2e89db27eec4ca4dbfa6a4b89a19",
+          "raw_output_f64_le_sha256": "c0725b92c51e51400b0c81e2a439deee4f977915da2e03ba13174b28b353572c",
+          "raw_output_cpu_q8_le_sha256": "776bb190396241a1371f081caddaa115ba731f5411223de5e542d5e188119c93",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 1.4729e-06,
+            "rel_l2_err": 6.17e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 1.9073e-06,
+            "rel_l2_err": 9.69e-08,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.0944805145,
+            "rel_l2_err": 0.004655995,
+            "nmse": 2.167829e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "ACCEPT_SEPARATE_F32_EPILOGUE_GGML_MUL (no CPU repack/IQK for NVFP4)",
+          "hip_gfx90a_incumbent_c27_rocm62": "ACCEPT_MMVQ_FUSED_SCALAR_SCALE_OR_SEPARATE_MUL (mmvq.cu:1332; build_ffn forbids NVFP4+LoRA/bias)",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY:MMVQ_OR_MMQ_WITH_EXPLICIT_F32_EPILOGUE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-02-DENSE-SCALAR-FP8-WITH-INPUT-SCALE",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "F8_E4M3",
+        "scale_rank": "scalar",
+        "logical_scale_forms": [
+          "[]",
+          "[1]"
+        ],
+        "seed": 20261132,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.0.attn_k.weight",
+            "dtype": "F8_E4M3",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              1,
+              64,
+              384,
+              384
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.0.attn_k.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "row_major_shape": [
+              1
+            ],
+            "contiguous": true,
+            "canonical_axis": "scalar",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_input": {
+            "name": "blk.0.attn_k.input_scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "row_major_shape": [
+              1
+            ],
+            "contiguous": true,
+            "canonical_axis": "scalar",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "8014682ee65292a2a9e9921e18a6f08c61b80a47837597cf104dc2c6ab8eb550",
+          "activation_f32_le_sha256": "2fe937e4cf75cb85dc04f7a03b729f0c31c2de6827803027c11e99b0b38794ce",
+          "scale_weight_f32_le_sha256": "4061c5c0c114c5cc120a64c9ba36ac9ab1512d93d10da1d484505de32ecb8cfd",
+          "scale_input_f32_le_sha256": "ef796ac09d71934d42ce039e1dc0f04085f9627c417263c950c05e627273ac81",
+          "scale_weight_values": [
+            0.8125
+          ],
+          "scale_input_values": [
+            1.375
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (F8_E4M3, weight_scale_rank=scalar).",
+          "resolved_scale_rank": "scalar"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            2.3350512981414795,
+            -2.9348082542419434,
+            1.7108420133590698,
+            3.3020238876342773,
+            -1.9015560150146484,
+            -4.813203811645508,
+            11.24325942993164,
+            0.17429764568805695,
+            -4.091716766357422,
+            5.251562118530273,
+            -0.3767733573913574,
+            0.23648324608802795,
+            -1.2081563472747803,
+            -7.015312671661377,
+            -0.9689325094223022,
+            -6.956042289733887,
+            -8.426085472106934,
+            -6.801923751831055
+          ],
+          "raw_output_f32_le_sha256": "1f9076110ef3acd430c4c32ad9ded80e8dd38d8b37a42287d71ac2ed7928699e",
+          "raw_output_f64_le_sha256": "0cc88295e354157e5ecfcbd6979e7fbbc67ce744c65aff071caede6da10db854",
+          "raw_output_cpu_q8_le_sha256": "38f3922e94edb58d89af446502f643cd8239fd3a21007e01d787c4e40d5f792b",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 1.4195e-06,
+            "rel_l2_err": 1.292e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 1.9073e-06,
+            "rel_l2_err": 1.854e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.0490655899,
+            "rel_l2_err": 0.0047753604,
+            "nmse": 2.2804067e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_IN_C27",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_AND_ROCM_6_2_LT_6_3",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT_NO_SILENT_CPU_FALLBACK:ROCM_6.2.0-66_LT_6_3_AND_GFX90A_NO_NATIVE_FP8_MFMA",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-03-DENSE-CHANNEL-NVFP4",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M]",
+          "[1, M]"
+        ],
+        "seed": 20261133,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.0.ffn_up.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              216,
+              216
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.0.ffn_up.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              6,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              24,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              1,
+              6
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "637093a6a462c71165fdd9d68821f50473d50885192bee60b827df592a23371a",
+          "activation_f32_le_sha256": "fd2beccb06cf0633c96d9ec98ee56346d660ebd60ee6039ca522ba5c56780e7a",
+          "scale_weight_f32_le_sha256": "ab64e8a95492ceac7387dbe72826260041c571e707901f4217c5816847b01a66",
+          "scale_weight_values": [
+            0.375,
+            1.125,
+            2.25,
+            0.625,
+            3.5,
+            1.875
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            1.0991382598876953,
+            -3.7689781188964844,
+            -7.278217315673828,
+            -3.6761701107025146,
+            35.779029846191406,
+            6.7820210456848145,
+            -3.3755457401275635,
+            -10.901679039001465,
+            -4.555274963378906,
+            -6.662600517272949,
+            -14.030965805053711,
+            6.2796783447265625,
+            -3.636953353881836,
+            -0.1613466739654541,
+            -5.230884552001953,
+            7.4422101974487305,
+            -21.12306022644043,
+            -5.181224822998047
+          ],
+          "raw_output_f32_le_sha256": "3fb9b29cc65f4ae918e7d3e9932b61407fc9871e8adb08f20df5cdda71b3c5da",
+          "raw_output_f64_le_sha256": "adcfc68d04abfc3081c365fd05a9397168bb894e398fdc014812563aeebbfe27",
+          "raw_output_cpu_q8_le_sha256": "bc315cce35039e6a267633d5a40e30957e58c10e6f48344b9fe078528e1c193d",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 1.9151e-06,
+            "rel_l2_err": 6.64e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 1.159e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1130084991,
+            "rel_l2_err": 0.0034748151,
+            "nmse": 1.207434e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-04-DENSE-CHANNEL-FP8",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "F8_E4M3",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M]",
+          "[1, M]"
+        ],
+        "seed": 20261134,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.0.ffn_gate.weight",
+            "dtype": "F8_E4M3",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              1,
+              64,
+              384,
+              384
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.0.ffn_gate.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              6,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              24,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              1,
+              6
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_input": {
+            "name": "blk.0.ffn_gate.input_scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "row_major_shape": [
+              1
+            ],
+            "contiguous": true,
+            "canonical_axis": "scalar",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "4a3bb5e1e817b59212ac30fe4536b33f3cafb3865a67cda12af754ff20e7c4a5",
+          "activation_f32_le_sha256": "bc5b10a4337a7efca614549a428aeb0fbfca6384a39a84e79920619c84fb02d6",
+          "scale_weight_f32_le_sha256": "42473e259093a8ec01ff887fb2c4e0521de33ce1e871966124a1fa04650ecc4b",
+          "scale_input_f32_le_sha256": "2982aeb0167baf05bb708635fc697abdb363468b81861738429cef2aa4ad9593",
+          "scale_weight_values": [
+            0.4375,
+            1.5625,
+            2.875,
+            0.75,
+            4.25,
+            1.1875
+          ],
+          "scale_input_values": [
+            0.9375
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (F8_E4M3, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            2.833097457885742,
+            -15.732915878295898,
+            1.073297381401062,
+            -2.323671579360962,
+            -19.1722469329834,
+            2.688591241836548,
+            2.076211929321289,
+            0.2698529064655304,
+            -25.382200241088867,
+            5.504706382751465,
+            25.550251007080078,
+            -1.8028010129928589,
+            0.8506747484207153,
+            -1.0989573001861572,
+            9.964529037475586,
+            -3.88037371635437,
+            25.69902801513672,
+            -5.224778652191162
+          ],
+          "raw_output_f32_le_sha256": "8e3bd7f924c26caa2ae349de124978b9f3b1330525330a3232f2541e5f9a168b",
+          "raw_output_f64_le_sha256": "2e11dabcb9796b90c2696406ee8456a4dbfc7ed1a6f0ec2372f53a1b74297495",
+          "raw_output_cpu_q8_le_sha256": "c3b65540306951692e9255fc68d2ad91e404e9719c7ebf3222bcf76bd00e2714",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 5.0323e-06,
+            "rel_l2_err": 1.416e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 1.027e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1071596146,
+            "rel_l2_err": 0.0034891113,
+            "nmse": 1.2173897e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_IN_C27",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_AND_ROCM_6_2_LT_6_3",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT_NO_SILENT_CPU_FALLBACK:ROCM_6.2.0-66_LT_6_3_AND_GFX90A_NO_NATIVE_FP8_MFMA",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-05-ROUTED-SCALAR-NVFP4",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "scalar",
+        "logical_scale_forms": [
+          "[]",
+          "[1]"
+        ],
+        "seed": 20261135,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.1.ffn_up_exps.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              180,
+              720
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.1.ffn_up_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              4
+            ],
+            "row_major_shape": [
+              1
+            ],
+            "contiguous": true,
+            "canonical_axis": "scalar",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "c2a18bc00b4a777c8c5ad53e91a30c0e667dccd9e34fcd82768b35bfbf626bab",
+          "activation_f32_le_sha256": "8904849751e94497693c931bff8326c671add4513e091b5192c08f730f3bf9fd",
+          "ids_i32_le_sha256": "d7a37eaffcd45d09bfc49fc741231986e0f2c56303ff0b1bd41dcd9759e9de58",
+          "ids_values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "scale_weight_f32_le_sha256": "b1f2a18496b5e842f6bde02fa5755016c013eeeb24f549e096bf9172d4430091",
+          "scale_weight_values": [
+            2.125
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (NVFP4, weight_scale_rank=scalar).",
+          "resolved_scale_rank": "scalar"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            1.8307468891143799,
+            -13.877803802490234,
+            7.050780296325684,
+            10.588361740112305,
+            -3.6368701457977295,
+            12.591979026794434,
+            -5.962551116943359,
+            -10.713878631591797,
+            -10.508841514587402,
+            -17.408470153808594,
+            0.8139715194702148,
+            12.032442092895508,
+            8.85928726196289,
+            0.3907831907272339,
+            1.480193853378296,
+            10.748042106628418,
+            -8.640589714050293,
+            -11.403820991516113,
+            8.165079116821289,
+            21.088382720947266,
+            2.354449987411499,
+            8.224129676818848,
+            4.150864601135254,
+            3.7232506275177,
+            11.676575660705566,
+            -2.7626519203186035,
+            8.553082466125488,
+            -9.595319747924805,
+            -3.5700395107269287,
+            -6.191120147705078
+          ],
+          "raw_output_f32_le_sha256": "8c30fd9e07f6843a991144786df447bd97af9202697c8954f25657568205265c",
+          "raw_output_f64_le_sha256": "773b97ca3955e4c4aeda9017a6eb41a7d37ded301acebaf071f075a447d0e695",
+          "raw_output_cpu_q8_le_sha256": "ef709d802527e68a921b529a05612c89d5b4ad565d7278639776246e06f7fa54",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 2.3764e-06,
+            "rel_l2_err": 9.56e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 1.454e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.076374054,
+            "rel_l2_err": 0.0033275315,
+            "nmse": 1.1072466e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:build_lora_mm_id_hardcodes_1d_n_expert",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:build_lora_mm_id_hardcodes_1d_n_expert",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-06-ROUTED-EXPERT-NVFP4",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "expert",
+        "logical_scale_forms": [
+          "[E]",
+          "[1, 1, E]"
+        ],
+        "seed": 20261136,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.1.ffn_gate_exps.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              180,
+              720
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.1.ffn_gate_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "2f5ed5ec04d414802c04c233596c81c822287e709a5d2026778ae27c58f9076c",
+          "activation_f32_le_sha256": "b235afab7bff1d6551d175c4271ea96f449e51111b48b3dd4eb77154ec19c0a5",
+          "ids_i32_le_sha256": "d7a37eaffcd45d09bfc49fc741231986e0f2c56303ff0b1bd41dcd9759e9de58",
+          "ids_values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "scale_weight_f32_le_sha256": "9f4da42d7e5af2d6f3c22b9df7035317ef0e64945c0f000efec11329c385246e",
+          "scale_weight_values": [
+            0.44999998807907104,
+            1.75,
+            3.1500000953674316,
+            0.8500000238418579
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (NVFP4, weight_scale_rank=expert).",
+          "resolved_scale_rank": "expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            1.4970473051071167,
+            2.4238572120666504,
+            1.8374019861221313,
+            0.7619142532348633,
+            -0.7595447301864624,
+            -13.6297607421875,
+            17.244853973388672,
+            -11.21304988861084,
+            -8.07274341583252,
+            15.5033597946167,
+            0.10675853490829468,
+            -3.4896583557128906,
+            -1.2449238300323486,
+            -8.167109489440918,
+            5.187828540802002,
+            8.865119934082031,
+            1.9815069437026978,
+            -1.1510272026062012,
+            -2.569796562194824,
+            -0.5566480755805969,
+            15.939055442810059,
+            19.673818588256836,
+            -4.005936145782471,
+            13.639869689941406,
+            2.853825330734253,
+            -2.0000250339508057,
+            0.8859561681747437,
+            0.29021909832954407,
+            0.7742060422897339,
+            0.30145594477653503
+          ],
+          "raw_output_f32_le_sha256": "695d21884ec5bc12298735cebdff5a5a7b6780ce66c589cede8bc2c7838e923d",
+          "raw_output_f64_le_sha256": "3749f747f5ec01cca424d50d760cf190b74e17b70e98059ed7b3259c8798bc5d",
+          "raw_output_cpu_q8_le_sha256": "00e2d20d26b233267640abdd9dbb27acc3ad140d7c3bd3ca28c37c482bb0727f",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 2.7991e-06,
+            "rel_l2_err": 1.114e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 4.7684e-06,
+            "rel_l2_err": 1.568e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1031188965,
+            "rel_l2_err": 0.0049335092,
+            "nmse": 2.4339513e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "ACCEPT_SEPARATE_F32_EPILOGUE_RESHAPE_REPEAT_GETROWS_MUL (llama-graph.cpp:2104)",
+          "hip_gfx90a_incumbent_c27_rocm62": "ACCEPT_MMVQ_FUSED_EXPERT_SCALE_OR_SEPARATE_EPILOGUE (ggml-cuda.cu:4423)",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY:MMVQ_OR_MMQ_EXPERT_EPILOGUE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-07-ROUTED-EXPERT-FP8-WITH-EXPERT-INPUT-SCALE",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "F8_E4M3",
+        "scale_rank": "expert",
+        "logical_scale_forms": [
+          "[E]",
+          "[1, 1, E]"
+        ],
+        "seed": 20261137,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.1.ffn_down_exps.weight",
+            "dtype": "F8_E4M3",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              1,
+              64,
+              320,
+              1280
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_mid",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              2,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              512,
+              1536
+            ],
+            "row_major_shape": [
+              3,
+              2,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.1.ffn_down_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_input": {
+            "name": "blk.1.ffn_down_exps.input_scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "1a4c348172e9e16a26ad7cab1c1e63edf02172fca1126dcb01cbc4c8cb13183d",
+          "activation_f32_le_sha256": "b8aff513ac7e6f08ea01f0bb9123d42b1f9baac8c70fa91a8033e811ac7f98fb",
+          "ids_i32_le_sha256": "d7a37eaffcd45d09bfc49fc741231986e0f2c56303ff0b1bd41dcd9759e9de58",
+          "ids_values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "scale_weight_f32_le_sha256": "339744f5d6826d7bd6dd7f79dfcd3a7a22bc68781f9b977a23b1576173e47679",
+          "scale_input_f32_le_sha256": "09e85d9b84c50e3ad581bd046f3d1066a11c7f719768c9c8796e45a645abfe38",
+          "scale_weight_values": [
+            0.625,
+            2.375,
+            1.125,
+            3.625
+          ],
+          "scale_input_values": [
+            1.25,
+            0.5,
+            2.0,
+            0.75
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (F8_E4M3, weight_scale_rank=expert).",
+          "resolved_scale_rank": "expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            0.42751580476760864,
+            7.352653503417969,
+            -0.17487071454524994,
+            -4.652496337890625,
+            0.7304620146751404,
+            -3.9798226356506348,
+            -1.8165507316589355,
+            -14.158363342285156,
+            -14.804594039916992,
+            -8.045185089111328,
+            -5.635993003845215,
+            -0.6757616996765137,
+            -4.373499870300293,
+            -2.431972026824951,
+            7.9387664794921875,
+            -1.715888500213623,
+            16.886722564697266,
+            -0.2602265775203705,
+            -6.042352676391602,
+            -3.902543067932129,
+            -24.457338333129883,
+            5.386531829833984,
+            4.243857383728027,
+            -3.220627784729004,
+            -5.312664031982422,
+            -0.013719871640205383,
+            -2.756686210632324,
+            -4.309532165527344,
+            -2.7282214164733887,
+            1.3993037939071655
+          ],
+          "raw_output_f32_le_sha256": "95a5494e7fd3074acca9703434827ca67bb3ca8565c2c05070ce14b52151466c",
+          "raw_output_f64_le_sha256": "40935808ba61fb5ea02044c4232c3dc8606cf69d4e0b6c27f5bf7766f290c224",
+          "raw_output_cpu_q8_le_sha256": "bc80ac7353a47318d7d3c3124f949ceabae7acda70e1c5afc1662601d5b41896",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 2.1155e-06,
+            "rel_l2_err": 1.002e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 1.796e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.0948586464,
+            "rel_l2_err": 0.0047139497,
+            "nmse": 2.2221322e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_IN_C27",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_AND_ROCM_6_2_LT_6_3",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT_NO_SILENT_CPU_FALLBACK:ROCM_6.2.0-66_LT_6_3_AND_GFX90A_NO_NATIVE_FP8_MFMA",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-08-ROUTED-CHANNEL-BY-EXPERT-NVFP4",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel_by_expert",
+        "logical_scale_forms": [
+          "[M, E]",
+          "[1, M, E]"
+        ],
+        "seed": 20261138,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.2.ffn_up_exps.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              180,
+              720
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.2.ffn_up_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              5,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              20,
+              20,
+              80
+            ],
+            "row_major_shape": [
+              1,
+              5,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel_by_expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "8e3e038b482a65821f2b1887ad378e6b556591114e1ba56b75334736b48b073b",
+          "activation_f32_le_sha256": "13788e1b64f6f8652526d11690ccab36a901948bbe90ca3c8403fc84f2f6f190",
+          "ids_i32_le_sha256": "d7a37eaffcd45d09bfc49fc741231986e0f2c56303ff0b1bd41dcd9759e9de58",
+          "ids_values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "scale_weight_f32_le_sha256": "b4275301bfeb5571d592f985c8fa2b0432ed3b03a4dca8c57d7f65335820b852",
+          "scale_weight_values_m_by_e": [
+            [
+              0.25,
+              1.375,
+              2.75,
+              0.625
+            ],
+            [
+              1.125,
+              0.5,
+              3.25,
+              1.875
+            ],
+            [
+              2.5,
+              1.75,
+              0.375,
+              4.125
+            ],
+            [
+              0.875,
+              3.0,
+              1.625,
+              0.75
+            ],
+            [
+              3.75,
+              0.9375,
+              2.125,
+              5.25
+            ]
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (NVFP4, weight_scale_rank=channel_by_expert).",
+          "resolved_scale_rank": "channel_by_expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            0.44499433040618896,
+            -2.7817718982696533,
+            -17.499067306518555,
+            1.9584779739379883,
+            26.102527618408203,
+            -0.09135842323303223,
+            13.611383438110352,
+            -0.9731335639953613,
+            -1.393613576889038,
+            -9.16257095336914,
+            4.434955596923828,
+            2.6357593536376953,
+            2.3735780715942383,
+            -8.066993713378906,
+            7.450387954711914,
+            4.335391044616699,
+            1.6691181659698486,
+            -0.7754486799240112,
+            -0.663017213344574,
+            -15.783245086669922,
+            -21.811983108520508,
+            -4.434682846069336,
+            -2.122920036315918,
+            10.240449905395508,
+            -0.10946249961853027,
+            -0.4771215319633484,
+            5.751791000366211,
+            -16.228811264038086,
+            -4.743524551391602,
+            2.0092880725860596
+          ],
+          "raw_output_f32_le_sha256": "e3230a47f0ec5e8f4551e5e2052fea5b13c3807b2ed0ec39f4fa67af4ea37a23",
+          "raw_output_f64_le_sha256": "08a38bd3d29586ef2626e15a94df91f698396d64700766050cc94769b0cbb443",
+          "raw_output_cpu_q8_le_sha256": "eb9cd6aec9e6f6e9d191dc3a82beab5b004c8ee7d48f3360d3a55bf58e38d80d",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 3.3596e-06,
+            "rel_l2_err": 9.76e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 1.145e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.2149410248,
+            "rel_l2_err": 0.0060513918,
+            "nmse": 3.6619343e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_by_expert_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_by_expert_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-09-ROUTED-CHANNEL-BY-EXPERT-FP8",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "F8_E4M3",
+        "scale_rank": "channel_by_expert",
+        "logical_scale_forms": [
+          "[M, E]",
+          "[1, M, E]"
+        ],
+        "seed": 20261139,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.2.ffn_gate_exps.weight",
+            "dtype": "F8_E4M3",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              1,
+              64,
+              320,
+              1280
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.2.ffn_gate_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              5,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              20,
+              20,
+              80
+            ],
+            "row_major_shape": [
+              1,
+              5,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel_by_expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_input": {
+            "name": "blk.2.ffn_gate_exps.input_scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "509d0cfb07b79b04397fadb836e954931e060da61a116cfe2c6b48a91bd0fd71",
+          "activation_f32_le_sha256": "176ffb6c99f684e03f8c7a99c7b55c3e007ae1a6828cb27492869c0d87909e1a",
+          "ids_i32_le_sha256": "d7a37eaffcd45d09bfc49fc741231986e0f2c56303ff0b1bd41dcd9759e9de58",
+          "ids_values": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ]
+          ],
+          "scale_weight_f32_le_sha256": "cb701bb1c77b9dd9b0eb72bd3ff8183495cb4c9078b0fc58857ef7f4fb13c034",
+          "scale_input_f32_le_sha256": "7baa160d86325096107662928d38eba5bbabf8460651cfd7a86c6f0a8c96d4be",
+          "scale_weight_values_m_by_e": [
+            [
+              0.5,
+              2.25,
+              0.875,
+              3.125
+            ],
+            [
+              1.625,
+              0.375,
+              4.0,
+              1.25
+            ],
+            [
+              3.5,
+              1.875,
+              0.625,
+              2.75
+            ],
+            [
+              0.75,
+              4.5,
+              1.5,
+              0.4375
+            ],
+            [
+              2.125,
+              1.125,
+              3.375,
+              0.9375
+            ]
+          ],
+          "scale_input_values": [
+            0.875,
+            1.5,
+            0.625,
+            1.75
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (F8_E4M3, weight_scale_rank=channel_by_expert).",
+          "resolved_scale_rank": "channel_by_expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            0.6494259834289551,
+            5.091989994049072,
+            4.73488187789917,
+            -2.8976991176605225,
+            -0.3456023335456848,
+            -2.638655662536621,
+            2.66119122505188,
+            1.4263856410980225,
+            11.308074951171875,
+            -15.26497745513916,
+            -29.4217586517334,
+            -2.710505247116089,
+            0.01733042299747467,
+            10.017452239990234,
+            -2.6824169158935547,
+            -1.8599847555160522,
+            8.440652847290039,
+            -8.298237800598145,
+            -1.6567363739013672,
+            -6.9741692543029785,
+            -1.5484559535980225,
+            18.036911010742188,
+            0.22677303850650787,
+            0.7897310853004456,
+            -3.651822805404663,
+            -1.8024773597717285,
+            -9.557611465454102,
+            17.20589256286621,
+            -2.930138349533081,
+            2.3163304328918457
+          ],
+          "raw_output_f32_le_sha256": "1e58edb0320b52b4e55877b6f48556f17dd7296a5efbad6f145b81d28615a67b",
+          "raw_output_f64_le_sha256": "e19d3302076b042c6e6f73495dd07fd01cdd467d196c5594c849133b48c54d76",
+          "raw_output_cpu_q8_le_sha256": "e5b8d0b38133b4fe7038efb10e9fe28885a55ea4c82471b7f802f11749df0cfd",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 2.6972e-06,
+            "rel_l2_err": 8.94e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 2.265e-06,
+            "rel_l2_err": 1.035e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1077651978,
+            "rel_l2_err": 0.0053538368,
+            "nmse": 2.8663568e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_IN_C27",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_AND_ROCM_6_2_LT_6_3",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT_NO_SILENT_CPU_FALLBACK:ROCM_6.2.0-66_LT_6_3_AND_GFX90A_NO_NATIVE_FP8_MFMA",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-10-SIGNED-NEGATIVE-SCALES-SIGN-PRESERVATION",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M]",
+          "[1, M]"
+        ],
+        "seed": 20261140,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.3.attn_v.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              216,
+              216
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.3.attn_v.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              6,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              24,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              1,
+              6
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "654cf6d97b05a47546a700fac587b9e4a8d7a1da46315fc33bb8f35de4baeed9",
+          "activation_f32_le_sha256": "e8ee49d5b7bbdc0da005ea3350399d888a6313619f0237c89294552e6ec159d6",
+          "scale_weight_f32_le_sha256": "6913fb840f0cbdbb74451b6da8d610b86885ed86f25a07a10f898fbca546b768",
+          "scale_weight_values": [
+            -2.5,
+            1.25,
+            -0.5,
+            3.0,
+            -1.75,
+            0.875
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            8.828688621520996,
+            -10.03757381439209,
+            4.725222110748291,
+            14.674175262451172,
+            0.7634069919586182,
+            1.2244668006896973,
+            15.500669479370117,
+            1.8415501117706299,
+            0.9090602397918701,
+            -5.631923198699951,
+            5.1452317237854,
+            -1.33730149269104,
+            -11.764559745788574,
+            6.845735549926758,
+            0.6439946293830872,
+            -37.97514724731445,
+            9.396692276000977,
+            3.8349554538726807
+          ],
+          "raw_output_f32_le_sha256": "2ae5063ab1b14ce46c224f4e8c47c16fbe01822cd131fc0f1bc63c3d902a7804",
+          "raw_output_f64_le_sha256": "b308b127ae8aa5168f5a13abd6c7bde1d850a137ae6a72252d5aeceaf8cb152f",
+          "raw_output_cpu_q8_le_sha256": "1fd6f652369a671d3ab51294b455ea63ef304bad6b28f77f39ec2e960c166834",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 2.3998e-06,
+            "rel_l2_err": 7.2e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 4.7684e-06,
+            "rel_l2_err": 1.182e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.0728034973,
+            "rel_l2_err": 0.0025406739,
+            "nmse": 6.455024e-06
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "buggy_abs_scale_strip_delta": {
+            "max_abs_err": 31.0013389587,
+            "rel_l2_err": 0.9853158958,
+            "nmse": 0.970847414456
+          },
+          "sign_flip_sensitivity_verified": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-11-VIEW-OFFSET-CHANNEL-SLICE",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M_slice]",
+          "[1, M_slice]"
+        ],
+        "seed": 20261141,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.4.ffn_gate_up.weight[view:2..6]",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              4,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              144,
+              144
+            ],
+            "row_major_shape": [
+              4,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 2
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.4.ffn_gate_up.scale[view:2..6]",
+            "dtype": "F32",
+            "ggml_ne": [
+              4,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              16,
+              16,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 2
+          }
+        },
+        "input_digests": {
+          "parent_weight_raw_sha256": "d873b3b82899ec148749143cc8cb6b758b71abcd8e4e83b7c4305bac3ec186c8",
+          "view_weight_raw_sha256": "2f652f552f4772532c67a36602a6abecc54a94260756309c23bf9357e483f982",
+          "scale_slice_f32_le_sha256": "b96822fc21852bdcf2cd42c5a6597ad1bc5811b050bb7ccd0007297121f2f246",
+          "scale_slice_values": [
+            1.25,
+            2.5,
+            0.375,
+            3.25
+          ]
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            4
+          ],
+          "raw_output_f32": [
+            6.978998184204102,
+            13.74462890625,
+            -0.669706404209137,
+            -28.975425720214844,
+            9.291882514953613,
+            15.037805557250977,
+            -0.8558835983276367,
+            -14.200982093811035,
+            -20.531288146972656,
+            -19.381378173828125,
+            1.5587207078933716,
+            -8.710593223571777
+          ],
+          "raw_output_f32_le_sha256": "d28ec9c6f023254fa176edbd4e35e6377f05474f6c9138796c713186e56d8758",
+          "raw_output_f64_le_sha256": "e0b5362ab1310af2536e3f8fd2011e5118c5953c4628a8176596f7b31046c0ce",
+          "raw_output_cpu_q8_le_sha256": "a5b71a7219f0f6850cb263a775277cf64460b22573e32bbb0fd8bcff20a3fb43",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 5.2083e-06,
+            "rel_l2_err": 1.232e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 1.9073e-06,
+            "rel_l2_err": 7.94e-08,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1125240326,
+            "rel_l2_err": 0.0035922682,
+            "nmse": 1.2904391e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "view_vs_full_sliced_output": {
+            "max_abs_err": 0.0,
+            "rel_l2_err": 0.0,
+            "nmse": 0.0
+          },
+          "bitwise_exact_vs_full_slice": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-12-SPLIT-WEIGHT-AXIS1-AND-AXIS0",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M_shard]",
+          "[M]"
+        ],
+        "seed": 20261142,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.5.ffn_up.weight[split_axis1_and_axis0]",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              128,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              72,
+              432,
+              432
+            ],
+            "row_major_shape": [
+              6,
+              128
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              128,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              512,
+              1536,
+              1536
+            ],
+            "row_major_shape": [
+              3,
+              128
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.5.ffn_up.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              6,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              24,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              1,
+              6
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "73de17e62f456083b2497df3e0b4058bb1a9d8c0fe650a4af7289345ebd16c22",
+          "activation_f32_le_sha256": "2d29ebb55a07118dfce865ea4f74cad160c351096f8d61f838fc439695cae577",
+          "scale_weight_f32_le_sha256": "a0ceaf5f69a4c9f0cb607eabcbc4f060333b34a2eee4d10892753245450013bb"
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            -1.410062313079834,
+            10.676210403442383,
+            3.3668453693389893,
+            -0.2983512878417969,
+            -25.756038665771484,
+            -28.222057342529297,
+            -0.8479381799697876,
+            6.714350700378418,
+            -10.772740364074707,
+            2.7581827640533447,
+            17.901334762573242,
+            0.8275630474090576,
+            -4.114686489105225,
+            5.271663665771484,
+            -44.446041107177734,
+            2.165710687637329,
+            6.682107925415039,
+            7.025915145874023
+          ],
+          "raw_output_f32_le_sha256": "431ec768bf3352c176bd27ef54554b6b742027799caa55c11bcc8f96dd426279",
+          "raw_output_f64_le_sha256": "6a189614cc1cd978b435252b933d8833067e1dabe1b9d9673355a55997a9f943",
+          "raw_output_cpu_q8_le_sha256": "71db14efb86329e1ca2073a729da2fc0c666bb8674c2769dd3e0ff675ceadfef",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 3.6491e-06,
+            "rel_l2_err": 1.011e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 5.722e-06,
+            "rel_l2_err": 1.269e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.0968980789,
+            "rel_l2_err": 0.002786623,
+            "nmse": 7.765268e-06
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "axis1_channel_split_vs_unsplit": {
+            "max_abs_err": 0.0,
+            "rel_l2_err": 0.0,
+            "nmse": 0.0
+          },
+          "axis0_k_split_vs_unsplit": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 8.28e-08,
+            "nmse": 0.0
+          },
+          "axis1_bitwise_exact": true,
+          "axis0_within_f32_ulp_bound": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_absent_in_c27_loader_graph_mmvq+llama_model_split_defaults_scales_to_mirrored",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_absent_in_c27_loader_graph_mmvq+llama_model_split_defaults_scales_to_mirrored",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-13-LORA-PRE-ADAPTER-SCALE-ORDER",
+        "polarity": "positive",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel",
+        "logical_scale_forms": [
+          "[M]",
+          "[1, M]"
+        ],
+        "seed": 20261143,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.6.ffn_down.weight",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              6,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              216,
+              216
+            ],
+            "row_major_shape": [
+              6,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "inp_act",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              768,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.6.ffn_down.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              6,
+              1,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              24,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              1,
+              6
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "weight_raw_sha256": "39e502147f3e2e67146f7401a93f9803f95a7513060d74e7b4550509ee3a162c",
+          "lora_a_f32_le_sha256": "1eaba12e50e4c75282155315b008d6129fc4b82b914ecb9e548ad89da8607106",
+          "lora_b_f32_le_sha256": "b2547b595f1ca188b7f58c4a2a5d385de2b76fb6e5521a4ea212a510f5b9df8b",
+          "bias_f32_le_sha256": "4a2e82e59b67b39bdeed19102b9e79cc272311a6d0a75723dac0aa2a8430c48d",
+          "scale_weight_f32_le_sha256": "1320fe1929c6f6684a4c477d464822706399cb71d2db03806e8439fcc932bb97"
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted dense ggml_mul_mat_ext (NVFP4, weight_scale_rank=channel).",
+          "resolved_scale_rank": "channel"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            6
+          ],
+          "raw_output_f32": [
+            2.6437268257141113,
+            -28.73919105529785,
+            -14.222369194030762,
+            19.118755340576172,
+            4.579204082489014,
+            -7.4178643226623535,
+            4.259087562561035,
+            -20.8107852935791,
+            -7.792459487915039,
+            -1.6608054637908936,
+            2.3953123092651367,
+            34.52676010131836,
+            1.8760565519332886,
+            27.33393669128418,
+            1.502859354019165,
+            18.69725799560547,
+            2.482524871826172,
+            -17.801403045654297
+          ],
+          "raw_output_f32_le_sha256": "5ec53bb8e1a4b45e21be44751bce1102c8e08ad3b11e31f816db1b5b80354add",
+          "raw_output_f64_le_sha256": "e69db2fa8e127013164a6dcd5bf7c00d081a3b4d7d4cc8f3317ba23bc0c63bae",
+          "correct_order_vs_fp64": {
+            "max_abs_err": 4.1976e-06,
+            "rel_l2_err": 9.08e-08,
+            "nmse": 0.0
+          },
+          "buggy_post_lora_bias_scale_delta": {
+            "max_abs_err": 2.3112998605,
+            "rel_l2_err": 0.04388132,
+            "nmse": 0.001925570245
+          },
+          "explicit_f32_epilogue_agreement_pass": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_absent_in_c27_loader_graph_mmvq",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-14-MOE-CACHE-SLOT-REMAP-AND-MISS-MASK",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "channel_by_expert",
+        "logical_scale_forms": [
+          "[M, E]",
+          "[1, M, E]"
+        ],
+        "seed": 20261144,
+        "holdout": false,
+        "tensors": {
+          "weight": {
+            "name": "blk.7.ffn_down_exps.weight[moe_cache]",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              180,
+              720
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "moe_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "moe_ids",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "blk.7.ffn_down_exps.scale",
+            "dtype": "F32",
+            "ggml_ne": [
+              5,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              20,
+              20,
+              80
+            ],
+            "row_major_shape": [
+              1,
+              5,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel_by_expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "moe_cache_layout": {
+          "cached_logical_experts_by_slot": [
+            2,
+            0
+          ],
+          "gpu_slot_ids": [
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              -1
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "cpu_miss_ids": [
+            [
+              -1,
+              -1
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              -1,
+              -1
+            ]
+          ]
+        },
+        "input_digests": {
+          "weight_raw_sha256": "8f7c91c5ee3b9d0eff4ad4803be763d8031f8928527608abae76555575c12c32",
+          "scale_weight_f32_le_sha256": "13146d2e70bc09ea3bfbc7244befa19a31f2398b7000072887ff2841b1df5942",
+          "cached_scale_f32_le_sha256": "8929cbd8c56735d54f2f24322ba175efb9223c65494ea8b6c0a5014821b9d661"
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (NVFP4, weight_scale_rank=channel_by_expert).",
+          "resolved_scale_rank": "channel_by_expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            -1.0669173002243042,
+            -2.309727907180786,
+            -9.12596321105957,
+            -0.5469057559967041,
+            22.025970458984375,
+            -13.146438598632812,
+            6.161123275756836,
+            -2.7044341564178467,
+            2.750939130783081,
+            -6.026858806610107,
+            11.450509071350098,
+            4.91807222366333,
+            5.673386096954346,
+            -9.098987579345703,
+            -2.138025999069214,
+            -3.6507320404052734,
+            -0.555171012878418,
+            6.239781379699707,
+            0.25731170177459717,
+            -6.503219127655029,
+            -6.644359111785889,
+            -5.333566665649414,
+            -0.9223818778991699,
+            -23.00452423095703,
+            21.95826530456543,
+            1.6851506233215332,
+            0.7914779186248779,
+            -12.025532722473145,
+            4.967190742492676,
+            20.002090454101562
+          ],
+          "raw_output_f32_le_sha256": "965fa653044c8bd2042072af41032f01ed5fa0e10b99f95ef33ea5b972b837ef",
+          "raw_output_f64_le_sha256": "5f3423f3b61ee761bc28b15be6f0077903a3dbe31a13825413af0887bcfe28a5",
+          "raw_output_cpu_q8_le_sha256": "979b1588b19eff748ed8dad98b427c3809cf816a08fae8b77602fff30fe303b5",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 3.4178e-06,
+            "rel_l2_err": 1.021e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 3.8147e-06,
+            "rel_l2_err": 9.62e-08,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1219940186,
+            "rel_l2_err": 0.0051350008,
+            "nmse": 2.6368233e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "merged_cache_hits_plus_cpu_misses_vs_uncached": {
+            "max_abs_err": 0.0,
+            "rel_l2_err": 0.0,
+            "nmse": 0.0
+          },
+          "bitwise_exact_cache_merge": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "UNIMPLEMENTED_IN_C27:scale_rank_channel_by_expert_absent_in_c27_loader_graph_mmvq+llama_moe_cache_omits_scale_sidecars_and_breaks_mmvq_fusion_ids_match",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_NO_SILENT_CPU_FALLBACK:scale_rank_channel_by_expert_absent_in_c27_loader_graph_mmvq+llama_moe_cache_omits_scale_sidecars_and_breaks_mmvq_fusion_ids_match",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY_AND_B12818_HIP_EPILOGUE_PORT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-15-HOLDOUT-EXPERT-PERMUTATION-EXPERT-SCALE",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "scale_rank": "expert",
+        "logical_scale_forms": [
+          "[E]",
+          "[1, 1, E]"
+        ],
+        "seed": 20261299,
+        "holdout": true,
+        "expert_permutation": [
+          2,
+          0,
+          3,
+          1
+        ],
+        "tensors": {
+          "weight": {
+            "name": "holdout.ffn_up_exps.weight[perm]",
+            "dtype": "NVFP4",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              36,
+              36,
+              180,
+              720
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "holdout_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "holdout_ids_perm",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "holdout.ffn_up_exps.scale[perm]",
+            "dtype": "F32",
+            "ggml_ne": [
+              1,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              4,
+              4,
+              16
+            ],
+            "row_major_shape": [
+              1,
+              1,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "orig_weight_raw_sha256": "3a8156276d6913c9037df443951b40f6fdc677aa21cca94f4c0ece142e7fa428",
+          "perm_weight_raw_sha256": "65be7d53c3435b5d1257e13d7e7bed7ae82c640a20d477ea12545d4ded2f6bcf",
+          "orig_scale_f32_le_sha256": "9d7aeb2ca6dbc0eaaf043870476db6962d97b86f01ac37b60dc26278f838f191",
+          "perm_scale_f32_le_sha256": "65c03ccd8d5d7ba02a5e6bbb6752e90d85d7e0326d9edc036d4b69d4ad437e52"
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (NVFP4, weight_scale_rank=expert).",
+          "resolved_scale_rank": "expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            -2.9071502685546875,
+            -1.9801523685455322,
+            -3.869616985321045,
+            0.3293174207210541,
+            -0.905951976776123,
+            0.7228202223777771,
+            6.723405361175537,
+            -13.665870666503906,
+            -4.005036354064941,
+            -1.1567659378051758,
+            11.139890670776367,
+            -0.4523383378982544,
+            0.017333924770355225,
+            2.4322903156280518,
+            16.760887145996094,
+            -20.553621292114258,
+            5.065341472625732,
+            -19.716947555541992,
+            16.5288143157959,
+            5.730030059814453,
+            1.5857656002044678,
+            0.8188976049423218,
+            4.6201982498168945,
+            5.471107006072998,
+            5.479701519012451,
+            2.3159663677215576,
+            -0.5718633532524109,
+            1.2340296506881714,
+            -0.31539204716682434,
+            3.5750582218170166
+          ],
+          "raw_output_f32_le_sha256": "0e5e9e171d44a03db8c3306a6f81421c053a4c28c03aa30d7ed56be634c9f5c8",
+          "raw_output_f64_le_sha256": "7a7089ebb0487f81d772141d7f5025dbc891fb08a895505e5f7df3396fc93970",
+          "raw_output_cpu_q8_le_sha256": "6a7e8ba21637fd9e484ff0bf5ceee0f6ff605f4ed29f46a65c2667792892d710",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 1.9314e-06,
+            "rel_l2_err": 8.11e-08,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 1.9073e-06,
+            "rel_l2_err": 8.66e-08,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1333580017,
+            "rel_l2_err": 0.0050660576,
+            "nmse": 2.566494e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "permuted_vs_unpermuted": {
+            "max_abs_err": 0.0,
+            "rel_l2_err": 0.0,
+            "nmse": 0.0
+          },
+          "bitwise_permutation_invariance": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "ACCEPT_SEPARATE_F32_EPILOGUE_RESHAPE_REPEAT_GETROWS_MUL (llama-graph.cpp:2104)",
+          "hip_gfx90a_incumbent_c27_rocm62": "ACCEPT_MMVQ_FUSED_EXPERT_SCALE_OR_SEPARATE_EPILOGUE (ggml-cuda.cu:4423)",
+          "hip_gfx90a_post_b12818_rocm62_gate": "GATED_ON_CPU_REF_PARITY:MMVQ_OR_MMQ_EXPERT_EPILOGUE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      },
+      {
+        "case_id": "POS-16-HOLDOUT-EXPERT-PERMUTATION-CHANNEL-BY-EXPERT",
+        "polarity": "positive",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "F8_E4M3",
+        "scale_rank": "channel_by_expert",
+        "logical_scale_forms": [
+          "[M, E]",
+          "[1, M, E]"
+        ],
+        "seed": 20261307,
+        "holdout": true,
+        "expert_permutation": [
+          3,
+          1,
+          0,
+          2
+        ],
+        "tensors": {
+          "weight": {
+            "name": "holdout.ffn_down_exps.weight[perm2]",
+            "dtype": "F8_E4M3",
+            "ggml_ne": [
+              64,
+              5,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              1,
+              64,
+              320,
+              1280
+            ],
+            "row_major_shape": [
+              4,
+              5,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "activation": {
+            "name": "holdout_inp",
+            "dtype": "F32",
+            "ggml_ne": [
+              64,
+              1,
+              3,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              256,
+              256,
+              768
+            ],
+            "row_major_shape": [
+              3,
+              1,
+              64
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "ids": {
+            "name": "holdout_ids_perm2",
+            "dtype": "I32",
+            "ggml_ne": [
+              2,
+              3,
+              1,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              8,
+              24,
+              24
+            ],
+            "row_major_shape": [
+              3,
+              2
+            ],
+            "contiguous": true,
+            "canonical_axis": "unspecified",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          },
+          "scale_weight": {
+            "name": "holdout.ffn_down_exps.scale[perm2]",
+            "dtype": "F32",
+            "ggml_ne": [
+              5,
+              1,
+              4,
+              1
+            ],
+            "ggml_nb": [
+              4,
+              20,
+              20,
+              80
+            ],
+            "row_major_shape": [
+              1,
+              5,
+              4
+            ],
+            "contiguous": true,
+            "canonical_axis": "channel_by_expert",
+            "layout_tag": "canonical",
+            "view_offset_rows": 0
+          }
+        },
+        "input_digests": {
+          "orig_weight_raw_sha256": "1e4d6bd032dae5e858fd0393bcc015bdcbcffbf75557ab6fde3dea84a5022c42",
+          "perm_weight_raw_sha256": "e462ffda185de8dbf221e96c4d64892e4482b8c079dda2741035d228b1d2f3e5",
+          "orig_scale_f32_le_sha256": "5fe52f5ad4f2b47e272ee93be14a8e0c9a3ba6655aa73871f72ac185bb43862c",
+          "perm_scale_f32_le_sha256": "4f0040afc4fe635fdfd700ce033bf1f288493765b149199f7ee38b00711a3cbd"
+        },
+        "contract_check": {
+          "accepted": true,
+          "error_code": null,
+          "detail": "Accepted routed ggml_mul_mat_id_ext (F8_E4M3, weight_scale_rank=channel_by_expert).",
+          "resolved_scale_rank": "channel_by_expert"
+        },
+        "reference": {
+          "output_row_major_shape": [
+            3,
+            2,
+            5
+          ],
+          "raw_output_f32": [
+            -0.753961443901062,
+            5.9903950691223145,
+            -7.112189292907715,
+            -4.776162624359131,
+            21.807846069335938,
+            2.954984188079834,
+            -29.036405563354492,
+            -0.7073723077774048,
+            7.354706287384033,
+            -3.2104341983795166,
+            -1.3224200010299683,
+            0.017498157918453217,
+            -3.716796398162842,
+            -10.133981704711914,
+            -0.28960120677948,
+            -5.451476573944092,
+            -0.5590638518333435,
+            -4.730432033538818,
+            -5.290185928344727,
+            -0.535377025604248,
+            -17.466039657592773,
+            14.010198593139648,
+            0.5627551078796387,
+            -0.16771022975444794,
+            2.286128282546997,
+            0.14771625399589539,
+            9.490643501281738,
+            3.3060898780822754,
+            0.9826813340187073,
+            24.47801399230957
+          ],
+          "raw_output_f32_le_sha256": "0a5ade7053106b73098dfdf564db55eec924491577f0a02b37e06701c23af187",
+          "raw_output_f64_le_sha256": "5b94812983e6c3aceb1090b47f0243c2ad34f6f3d2de0c7b13c40f585210c599",
+          "raw_output_cpu_q8_le_sha256": "a9594cc00f4af3a3a840f5520f9f5bd013de83b172d9557dea8ab18e97924a80",
+          "epilogue_vs_fp64_oracle": {
+            "max_abs_err": 4.3782e-06,
+            "rel_l2_err": 1.073e-07,
+            "nmse": 0.0
+          },
+          "prescaled_vs_explicit_f32_epilogue": {
+            "max_abs_err": 5.722e-06,
+            "rel_l2_err": 1.749e-07,
+            "nmse": 0.0
+          },
+          "cpu_q8_vecdot_vs_explicit_f32_epilogue": {
+            "max_abs_err": 0.1404953003,
+            "rel_l2_err": 0.0050666963,
+            "nmse": 2.5671411e-05
+          },
+          "explicit_f32_epilogue_agreement_pass": true,
+          "permuted_vs_unpermuted": {
+            "max_abs_err": 0.0,
+            "rel_l2_err": 0.0,
+            "nmse": 0.0
+          },
+          "bitwise_permutation_invariance": true
+        },
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "ACCEPT_CPU_REF_FP64_AND_EXPLICIT_F32_EPILOGUE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_IN_C27",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT_UNSUPPORTED_STORAGE:GGML_TYPE_F8_E4M3_ABSENT_AND_ROCM_6_2_LT_6_3",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT_NO_SILENT_CPU_FALLBACK:ROCM_6.2.0-66_LT_6_3_AND_GFX90A_NO_NATIVE_FP8_MFMA",
+          "silent_cpu_fallback_permitted": false
+        },
+        "pass": true
+      }
+    ],
+    "negative_fail_closed_controls": [
+      {
+        "case_id": "NEG-01-ABSENT-SCALE-NEEDS-SCALE-NVFP4",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_MISSING_WEIGHT_SCALE",
+        "actual_error_code": "REJECT_MISSING_WEIGHT_SCALE",
+        "accepted": false,
+        "contract_detail": "Weight dtype NVFP4 satisfies ggml_needs_scale=true but scale_weight is absent.",
+        "control_purpose": "NVFP4 weight missing required scale_weight; catches C27 TENSOR_NOT_REQUIRED silent load.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "cpu_incumbent_c27_a57f61826": "HAZARD_SILENT_ACCEPT_OR_UNCHECKED",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-02-ABSENT-SCALE-NEEDS-SCALE-FP8",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "F8_E4M3",
+        "expected_error_code": "REJECT_MISSING_WEIGHT_SCALE",
+        "actual_error_code": "REJECT_MISSING_WEIGHT_SCALE",
+        "accepted": false,
+        "contract_detail": "Weight dtype F8_E4M3 satisfies ggml_needs_scale=true but scale_weight is absent.",
+        "control_purpose": "F8_E4M3 weight missing required scale_weight under b12818 ggml_needs_scale.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_MISSING_WEIGHT_SCALE",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_MISSING_WEIGHT_SCALE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-03-NON-F32-SCALE-DTYPE-F16",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "actual_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.scale.f16' has dtype F16; b12818 requires F32.",
+        "control_purpose": "Non-F32 scale tensor (F16) must fail closed per b12818 F32-only scale contract.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-04-NON-F32-SCALE-DTYPE-BF16",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "actual_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.scale.bf16' has dtype BF16; b12818 requires F32.",
+        "control_purpose": "Non-F32 scale tensor (BF16) must fail closed per b12818 F32-only scale contract.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-05-NON-F32-SCALE-DTYPE-I32",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "actual_error_code": "REJECT_SCALE_DTYPE_NOT_F32",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.scale.i32' has dtype I32; b12818 requires F32.",
+        "control_purpose": "Non-F32 scale tensor (I32) must fail closed per b12818 F32-only scale contract.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SCALE_DTYPE_NOT_F32",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-06-WRONG-AXIS-BROADCAST-DENSE-ROWMAJOR-TRAP",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_WRONG_SCALE_AXIS_LAYOUT",
+        "actual_error_code": "REJECT_WRONG_SCALE_AXIS_LAYOUT",
+        "accepted": false,
+        "contract_detail": "Dense channel scale has ggml ne=[1, 6, 1, 1] (broadcasts along token axis ne[1] instead of output-channel axis ne[0]=6); expected [6, 1, 1, 1].",
+        "control_purpose": "Unreversed row-major [1, M] written into ggml ne=[1, M, 1, 1] scales tokens instead of channels when N==M.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_WRONG_SCALE_AXIS_LAYOUT",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_WRONG_SCALE_AXIS_LAYOUT",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_WRONG_SCALE_AXIS_LAYOUT",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_WRONG_SCALE_AXIS_LAYOUT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true,
+        "silent_corruption_witness": {
+          "max_abs_err": 42.4206626415,
+          "rel_l2_err": 0.8025578098,
+          "nmse": 0.644099038017
+        }
+      },
+      {
+        "case_id": "NEG-07-WRONG-AXIS-BROADCAST-CHANNEL-ONLY-ON-ROUTED",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+        "actual_error_code": "REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+        "accepted": false,
+        "contract_detail": "Routed ggml_mul_mat_id_ext rejects dense channel-only scale ne=[5, 1, 1, 1] (intake-3045 admits only scalar, per-expert, or channel-by-expert).",
+        "control_purpose": "Routed ggml_mul_mat_id_ext rejects dense channel-only [M] without an expert axis.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_UNSUPPORTED_ROUTED_SCALE_LAYOUT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-08-MISMATCHED-CHANNEL-COUNT",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_SCALE_CHANNEL_MISMATCH",
+        "actual_error_code": "REJECT_SCALE_CHANNEL_MISMATCH",
+        "accepted": false,
+        "contract_detail": "Dense channel scale length ne[0]=5 != weight output channels M=6.",
+        "control_purpose": "Per-channel scale length 5 != weight output channel count M=6.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SCALE_CHANNEL_MISMATCH",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SCALE_CHANNEL_MISMATCH",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SCALE_CHANNEL_MISMATCH",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SCALE_CHANNEL_MISMATCH",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-09-MISMATCHED-EXPERT-COUNT",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_SCALE_EXPERT_MISMATCH",
+        "actual_error_code": "REJECT_SCALE_EXPERT_MISMATCH",
+        "accepted": false,
+        "contract_detail": "Routed scale ne=[1, 1, 3, 1] does not match weight (M=5, E=4).",
+        "control_purpose": "Per-expert scale count 3 != weight expert count E=4.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SCALE_EXPERT_MISMATCH",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SCALE_EXPERT_MISMATCH",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SCALE_EXPERT_MISMATCH",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SCALE_EXPERT_MISMATCH",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-10-TRANSPOSED-CHANNEL-EXPERT-NON-SQUARE",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+        "actual_error_code": "REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+        "accepted": false,
+        "contract_detail": "Routed weight scale ne=[4, 1, 5, 1] reverses expert (4) and channel (5) axes; expected [5, 1, 4, 1] (or 2D [5, 4, 1, 1]).",
+        "control_purpose": "Reversed [E=4, M=5] layout in ggml ne=[4, 1, 5, 1] fails closed against [M=5, 1, E=4, 1].",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-11-TRANSPOSED-CHANNEL-EXPERT-SQUARE-SILENT-TRAP",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+        "actual_error_code": "REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+        "accepted": false,
+        "contract_detail": "Channel-by-expert scale 'neg.trans_sq.scale' has transposed [E, M] layout instead of canonical ggml ne=[M, 1, E, 1] / [M, E] (channel-fastest, expert-outer).",
+        "control_purpose": "Square M=E=4 asymmetric scale transpose cannot be caught by shape equality alone; caught by layout contract and CPU reference divergence.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_TRANSPOSED_CHANNEL_EXPERT_LAYOUT",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true,
+        "silent_corruption_witness": {
+          "max_abs_err": 32.3849067688,
+          "rel_l2_err": 0.3949300525,
+          "nmse": 0.155969746376
+        }
+      },
+      {
+        "case_id": "NEG-12-ZERO-SCALE-REJECTED",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_ZERO_OR_NONFINITE_SCALE",
+        "actual_error_code": "REJECT_ZERO_OR_NONFINITE_SCALE",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.zero.scale' contains exact 0.0 (degenerate/div-by-zero reciprocal hazard).",
+        "control_purpose": "Zero weight scale (and conversion/base.py:838 unguarded 1.0/0.0 global scale reciprocal) rejected fail-closed.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_ZERO_OR_NONFINITE_SCALE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_ZERO_OR_NONFINITE_SCALE",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_ZERO_OR_NONFINITE_SCALE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_ZERO_OR_NONFINITE_SCALE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-13-NAN-AND-INF-SCALE-REJECTED",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_NONFINITE_SCALE",
+        "actual_error_code": "REJECT_NONFINITE_SCALE",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.nan_inf.scale' contains NaN or Inf values.",
+        "control_purpose": "NaN/+Inf/-Inf scale rejected fail-closed; prevents MoE-cache 0.0 * Inf = NaN poison on masked misses.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_NONFINITE_SCALE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_NONFINITE_SCALE",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_NONFINITE_SCALE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_NONFINITE_SCALE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-14-SUBNORMAL-SCALE-REJECTED",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "F8_E4M3",
+        "expected_error_code": "REJECT_SUBNORMAL_SCALE",
+        "actual_error_code": "REJECT_SUBNORMAL_SCALE",
+        "accepted": false,
+        "contract_detail": "Scale tensor 'neg.subnormal.scale' contains F32 subnormal (< 1.175e-38); FTZ/DAZ and reciprocal overflow hazard.",
+        "control_purpose": "Subnormal F32 scale (1e-41 < FLT_MIN=1.175e-38) rejected fail-closed against GPU FTZ/DAZ flush-to-zero and reciprocal Inf.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_SUBNORMAL_SCALE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_SUBNORMAL_SCALE",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_SUBNORMAL_SCALE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_SUBNORMAL_SCALE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-15-LOWBIT-ACTIVATION-WITH-INPUT-SCALE-REJECTED",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "F8_E4M3",
+        "expected_error_code": "REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+        "actual_error_code": "REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+        "accepted": false,
+        "contract_detail": "Activation storage dtype F8_E4M3 is unsupported even when scale_input is supplied (intake-3045: scale input does not make low-bit activation storage supported).",
+        "control_purpose": "Low-bit activation storage (F8_E4M3) rejected even when valid F32 scale_input is provided (intake-3045).",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_LOWBIT_ACTIVATION_UNSUPPORTED",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      },
+      {
+        "case_id": "NEG-16-UNREBASED-STALE-VIEW-OFFSET",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_STALE_VIEW_SCALE_OFFSET",
+        "actual_error_code": "REJECT_STALE_VIEW_SCALE_OFFSET",
+        "accepted": false,
+        "contract_detail": "Weight view starts at channel row offset 2, but channel scale starts at stale offset 0.",
+        "control_purpose": "Weight view offset=2 paired with un-rebased scale offset=0 fails closed.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_STALE_VIEW_SCALE_OFFSET",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_STALE_VIEW_SCALE_OFFSET",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_STALE_VIEW_SCALE_OFFSET",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_STALE_VIEW_SCALE_OFFSET",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true,
+        "silent_corruption_witness": {
+          "max_abs_err": 8.3547828197,
+          "rel_l2_err": 0.3900495659,
+          "nmse": 0.152138663886
+        }
+      },
+      {
+        "case_id": "NEG-17-UNREBASED-MOE-CACHE-STALE-SLOT-INDEX",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT_ID",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+        "actual_error_code": "REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+        "accepted": false,
+        "contract_detail": "MoE cache substituted cache-slot indices in MUL_MAT_ID src[2], but un-remapped expert scale table was indexed by cache slots instead of logical expert IDs.",
+        "control_purpose": "MoE cache substitutes slot indices in MUL_MAT_ID src[2]; indexing un-remapped expert scales by slots silently applies wrong expert scales.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_UNREBASED_MOE_CACHE_SLOT_SCALE_MISMATCH",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true,
+        "silent_corruption_witness": {
+          "max_abs_err": 34.5551285744,
+          "rel_l2_err": 0.9441652944,
+          "nmse": 0.891448103104
+        }
+      },
+      {
+        "case_id": "NEG-18-INTEGRATION-SPLIT-LORA-QUANTIZER-NO-SILENT-FALLBACK",
+        "polarity": "negative_fail_closed",
+        "op": "MUL_MAT",
+        "weight_dtype": "NVFP4",
+        "expected_error_code": "REJECT_INTEGRATION_GUARD_COMPOSITE",
+        "actual_error_code": "REJECT_INTEGRATION_GUARD_COMPOSITE",
+        "accepted": false,
+        "contract_detail": "All three integration guards failed closed: split_mirror=REJECT_MIRRORED_CHANNEL_SCALE_ON_AXIS1_SPLIT, post_lora=REJECT_POST_LORA_BIAS_SCALE_CORRUPTION, quantizer_uncomputed_scale=REJECT_QUANTIZER_MISSING_PRECOMPUTED_SCALE, no_silent_cpu_fallback=ENFORCED.",
+        "control_purpose": "Verifies tensor-split mirrored channel scale rejection, post-LoRA/bias scale rejection, quantizer precomputed-scale gate, and no-silent-CPU-fallback on ROCm 6.2.",
+        "placement_and_refusal": {
+          "cpu_reference_b12818_contract": "REJECT:REJECT_INTEGRATION_GUARD_COMPOSITE",
+          "cpu_incumbent_c27_a57f61826": "REJECT_OR_UNSUPPORTED:REJECT_INTEGRATION_GUARD_COMPOSITE",
+          "hip_gfx90a_incumbent_c27_rocm62": "REJECT:REJECT_INTEGRATION_GUARD_COMPOSITE",
+          "hip_gfx90a_post_b12818_rocm62_gate": "REJECT:REJECT_INTEGRATION_GUARD_COMPOSITE",
+          "silent_cpu_fallback_permitted": false
+        },
+        "fail_closed_verified": true
+      }
+    ]
+  },
+  "missing_cases": [
+    {
+      "case_id": "UPSTREAM_B12818_CORE_SCALED_OPS_ABSENT_IN_C27_AND_V10",
+      "severity": "blocking_rebase_gap",
+      "applies_to": [
+        "C27@a57f61826",
+        "v10@ffc1bac82"
+      ],
+      "detail": "Neither C27 nor frozen v10 contains ggml_needs_scale, ggml_mul_mat_ext, ggml_mul_mat_id_ext, or GGML_TYPE_F8_E4M3. Both only implement narrow NVFP4 post-matmul GGML_OP_MUL / RESHAPE+REPEAT+GET_ROWS+MUL epilogues."
+    },
+    {
+      "case_id": "CHANNEL_AND_CHANNEL_BY_EXPERT_SCALES_ABSENT_END_TO_END",
+      "severity": "blocking_rebase_gap",
+      "applies_to": [
+        "converter",
+        "loader",
+        "graph",
+        "cpu_repack",
+        "hip_mmvq_mmq"
+      ],
+      "detail": "Per-channel [M]/[1,M] and per-channel-by-expert [M,E]/[1,M,E] weight scales have zero support in conversion/base.py (line 712 skips scale.ndim<2; line 743 collapses expert scale2 via .sum()), src/llama-model.cpp (hardcodes {1} and {n_expert}), src/llama-graph.cpp (build_lora_mm_id hardcodes reshape_3d(1, n_expert, 1)), ggml-cpu/repack.cpp, and ggml-cuda/mmvq.cu (line 1332 indexes x_scale[ids ? channel_x : 0])."
+    },
+    {
+      "case_id": "C27_EXL3_SRC_SLOT_COLLISION_WITH_B12818_SCALE_SLOTS",
+      "severity": "critical_c27_only_rebase_hazard",
+      "applies_to": [
+        "C27@a57f61826:src/llama-graph.cpp"
+      ],
+      "detail": "C27 EXL3 attaches svh/suh on MUL_MAT src[2..3] and MUL_MAT_ID src[3..4] (src/llama-graph.cpp lines [2032, 2033, 2090, 2091]; absent in v10). Upstream b12818 ggml_mul_mat_ext / ggml_mul_mat_id_ext uses the exact same src[2..4] slots for scale_weight / scale_input; rebase must disambiguate or enforce mutual exclusion between ggml_type_is_exl3 and ggml_needs_scale."
+    },
+    {
+      "case_id": "ROCM_6_2_TOOLCHAIN_AND_GFX90A_FP8_GAP",
+      "severity": "hardware_and_toolchain_gate",
+      "applies_to": [
+        "MI210_gfx90a",
+        "ROCm_6.2.0-66"
+      ],
+      "detail": "Live ROCm is 6.2.0-66, while ggml/src/ggml-cuda/vendors/hip.h guards <hip/hip_fp8.h> and FP8_AVAILABLE behind HIP_VERSION >= 60300000 (ROCm >= 6.3). Additionally, gfx90a (CDNA2) has no native FP8 MFMA instruction; any future FP8 path on MI210 requires explicit software dequant/upcast + scale epilogue with no silent CPU fallback."
+    },
+    {
+      "case_id": "MOE_CACHE_SCALE_SIDECAR_AND_SLOT_REMAPPING_GAP",
+      "severity": "critical_c27_only_rebase_hazard",
+      "applies_to": [
+        "C27@a57f61826:src/llama-moe-cache.cpp",
+        "C27@a57f61826:src/llama-graph.cpp"
+      ],
+      "detail": "C27 llama_moe_cache (absent in v10) caches only expert weights (not scale sidecars), probes ggml_backend_supports_op with an unscaled ggml_mul_mat_id (line 937), and substitutes slot indices into MUL_MAT_ID src[2], breaking CUDA/HIP fusion match (ggml-cuda.cu:4425 getrows->src[1] != mm_node->src[2]) and risking wrong-expert scale indexing if scales move into MUL_MAT_ID src[3] without slot remapping."
+    },
+    {
+      "case_id": "LOADER_SILENT_MISSING_SCALE_AND_UNCONSUMED_INPUT_SCALES",
+      "severity": "correctness_contract_gap",
+      "applies_to": [
+        "C27@a57f61826",
+        "v10@ffc1bac82"
+      ],
+      "detail": "src/llama-model.cpp loads all .scale tensors with TENSOR_NOT_REQUIRED (allowing NVFP4 weights to load without a scale sidecar), omits ffn_gate_up_exps.scale, loads *_in_s input_scale tensors that zero graph ops consume, and falls through all .scale tensors to GGML_BACKEND_SPLIT_AXIS_MIRRORED (breaking AXIS_1 channel splits)."
+    },
+    {
+      "case_id": "CPU_REPACK_IQK_QUANTIZER_AND_BUILD_FFN_LORA_BIAS_GAPS",
+      "severity": "backend_and_quantizer_gap",
+      "applies_to": [
+        "C27@a57f61826",
+        "v10@ffc1bac82"
+      ],
+      "detail": "ggml_backend_cpu_device_supports_op has no MUL_MAT_ID or scale-tensor rejection; repack.cpp and iqk_dispatch.cpp exclude NVFP4 and carry no scale epilogue; src/llama-quant.cpp has zero NVFP4 / ggml_needs_scale support; src/llama-graph.cpp build_ffn applies *_s after LoRA/bias and asserts against NVFP4+bias/LoRA; conversion/base.py:838 divides 1.0/scale with no zero/subnormal/NaN guard."
+    },
+    {
+      "case_id": "DFLASH_NVFP4_DRAFTER_SCALES_CONFLICT_WITH_UPSTREAM_32016",
+      "severity": "c27_rebase_surface",
+      "applies_to": [
+        "C27@a57f61826:src/models/dflash.cpp"
+      ],
+      "detail": "C27 carries commit f7cbe3a35 (NVFP4 scalar scales in dflash.cpp; absent in v10). Per FOLD-CENSUS-1, upstream #32016 splits dflash.cpp into dflash/dflash2/dspark/lilicorr; drafter scale sidecars must be forward-ported under the b12818 scaled API if NVFP4 drafters are used."
+    },
+    {
+      "case_id": "LIVE_BINARY_AND_HBM_DDR_COST_SWEEP_DEFERRED_BY_POLICY",
+      "severity": "deferred_by_acceptance_criteria",
+      "applies_to": [
+        "non_inference_scope"
+      ],
+      "detail": "Per intake-3036/3045 acceptance criteria: (a) zero live LLM/GPU/CPU inference executed in this witness task; (b) live HIP compatibility runs require CPU reference + explicit F32 epilogue parity first; (c) HBM/DDR byte and conversion cost comparison is deferred until an actual scaled NVFP4/FP8 model enters the evaluation lineup."
+    }
+  ],
+  "disposition": {
+    "status": "WITNESS_MANIFEST_PINNED_AND_VERIFIED_REBASE_GATED",
+    "rebase_safe_without_fixes": false,
+    "hip_compatibility_run_ready": false,
+    "hbm_ddr_cost_comparison_booked": false,
+    "summary": "Pinned deterministic CPU reference witness suite (16/16 positive cases across scalar/channel/expert/channel_by_expert including 2 held-out expert permutations, views, split weights, LoRA ordering, and MoE cache slot remapping; 18/18 negative fail-closed controls; suite sha256=132f235c1f5a279a) and audited C27 (a57f61826) vs frozen v10 (ffc1bac82). Do NOT perform a naive rebase onto upstream b12818 (a3869501) or book a HIP compatibility run until: (1) C27 EXL3 src[2..4] slots are disambiguated from b12818 scale_weight/scale_input slots; (2) llama_moe_cache caches/remaps scale sidecars and passes scale tensors into build_lookup supports_op; (3) loader enforces ggml_needs_scale fail-closed (dropping TENSOR_NOT_REQUIRED on NVFP4/FP8 scales), adds channel/channel_by_expert shapes + AXIS_1 split rules, and fixes build_ffn post-LoRA/bias ordering; (4) converter removes unguarded 1.0/scale reciprocal and .sum() collapse; and (5) CPU backend/repack/quantizer and ROCm 6.2/gfx90a HIP epilogue explicitly reject unsupported scaled ops with zero silent CPU fallback. Defer HBM/DDR byte & conversion cost sweeps until an actual scaled model is queued.",
+    "required_pre_rebase_gates": [
+      "Replay all 16 positive + 18 negative witness cases (including held-out permutations POS-15/POS-16) against the rebased CPU backend with explicit F32 epilogue agreement and zero silent fallback.",
+      "Disambiguate C27 EXL3 MUL_MAT/MUL_MAT_ID src[2..4] side-channels from b12818 scale_weight/scale_input.",
+      "Fix llama_moe_cache scale sidecar remapping, build_ffn pre-LoRA/bias scale ordering, and LLAMA_SPLIT_MODE_TENSOR AXIS_1 channel-scale splitting.",
+      "Gate any future MI210 HIP scaled-model trial on either ROCm >= 6.3 or an explicit software FP8/NVFP4 upcast+epilogue kernel with hard no-silent-CPU-fallback enforcement."
+    ]
+  }
+}
