@@ -1,0 +1,117 @@
+{
+  "schema": "epyc.utm_p1a3_paired_runs.v1",
+  "task_id": "UTM-P1a.3",
+  "handoff_path": "handoffs/active/memory-program.md",
+  "handoff_lines": "305-315",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T15:30:04Z",
+  "verdict": "PASS_CODE_READY_INFERENCE_GATED",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "75c2c8bf6f922c61db42cfc7a510f6d53ea1bba1",
+  "orchestrator_branch": "feat/dec01-utm-p1a3",
+  "orchestrator_commit": "2e7b18603ce060e27447c0f416de555d6c337649",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-utm-p1a3-20261201",
+  "patch_artifact": {
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_utm_p1a3.patch",
+    "sha256": "7d2a1f0d4af4a6de2299492aa556845a0f72e3a1a9f593c8643e006f87a57112",
+    "lines": 1958
+  },
+  "clauses_addressed": {
+    "a_separate_stores": {
+      "status": "implemented_and_unit_tested",
+      "summary": "Added read-only SQLite ATTACH multi-DB query/paired_runs(db_paths=...) across separate stores (batched at 8 DBs, v1/v2 NULL-projection safe, deduplicated on non-null (source_path, source_line)), non-destructive merge_trace_dbs(source_dbs, target_db) via mode=ro URI ATTACH + INSERT OR IGNORE preserving v1 NULL schema_version, and opt-in --preserve-trace-db (scoped by min_event_id in coverage.py) + --attach-trace-db in scripts/review/review_replay_50.py while keeping default TM-8 fresh-run unlink() semantics 100% unchanged; exposed merge and paired-runs subcommands in src/trace/cli.py."
+    },
+    "b_shared_corpus_live_ids": {
+      "status": "implemented_and_unit_tested",
+      "summary": "Added src/trace/pairing.py (normalize_task_text, task_fingerprint, extract_corpus_item_id, CorpusBridge, load_corpus_bridge, row_matches_bridge), preserved optional corpus_item_id in canonicalize_task_ir(), stamped deterministic task_fingerprint and corpus_item_id into detail_json on review() and review_candidate(), passed corpus_item_id in review_replay_50.run_shadow(), and added opt-in bridge=True / corpus_path=... to paired_runs() bridging live TaskIR UUIDs with rr50-NNN corpus rows while keeping default bridge=False exact task_key matching 100% invariant."
+    },
+    "c_turn_alignment": {
+      "status": "implemented_and_unit_tested",
+      "summary": "Added pass-through turn_ordinal to ArchitectReviewService.review_candidate() and shadow_decide(), added opt-in --looped-review / --max-review-turns to scripts/review/review_replay_50.py driving turn_ordinal 0..n across review iterations (aligning 1:1 with ProactiveDelegator), and added opt-in align_null_turns=True on paired_runs() to align historical one-shot NULL-ordinal rows onto turn 0 without mutating stored turn_ordinal values; default one-shot replay keeps turn_ordinal=NULL."
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/pairing.py",
+      "sha256": "359297fde41698366eb84122ed2c2c36eba22274bd6df181125a8ab1af96fb3e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_utm_p1a3_paired_runs.py",
+      "sha256": "46a5fdda5bee915bdac2bc3cfef14cd8ca158c0ac41e8eb507a95bbcf5449d49"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/review/review_replay_50.py",
+      "sha256": "a26021bd0c9c0e08d8dcb95a8e022c58a07055f4bcc3d52bf911e5fee376f5e4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/orchestration/task_ir.py",
+      "sha256": "66a15ffc2c0df6602f241fc93e4c3a0097ecdd234eaaab84d22afc9c99b25e86"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/proactive_delegation/review_service.py",
+      "sha256": "e1a69d21fb70c9d9faa565257045ff65c56ccda3f61b4f6aaf37978cd5c5dc59"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/__init__.py",
+      "sha256": "4ccdd9d63bcd1d64ee5682c606270608813864feba7e08797520b209d10339c0"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/cli.py",
+      "sha256": "75d077d2f43374c1823307e17b0682a76b193a5a13382e8896ef8b85e46c08fb"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/coverage.py",
+      "sha256": "9b7474c3660ec01d8978ed2767b420a7ea5c1b74da2b82fc9faf591773828939"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/query.py",
+      "sha256": "6c5c9dae8de3b6ed346d00723679a2246757418e6c0c223a1cc7e17ff0e12798"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/store.py",
+      "sha256": "a82a03b150705bdfc3930c0af5f96fd6f397a00fe97663114a04b4f3a1316eab"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/trace/pairing.py src/trace/store.py src/trace/query.py src/trace/__init__.py src/trace/coverage.py src/trace/cli.py src/orchestration/task_ir.py src/proactive_delegation/review_service.py scripts/review/review_replay_50.py tests/unit/test_utm_p1a3_paired_runs.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_and_residual_trace": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_utm_p1a3_paired_runs.py tests/unit/test_axa2_teleport_policy_trace.py tests/unit/test_raw_trace_publish_preflight.py tests/unit/test_repl_trace_capture.py tests/unit/test_ufh14_trace_integrity.py tests/unit/test_ure2_escalation_trace_state.py",
+      "exit_code": 0,
+      "passed": 90,
+      "new_tests_passed": 9,
+      "failed": 0,
+      "duration_seconds": 41.12
+    },
+    "pytest_regression_slice": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_utm_p1a3_paired_runs.py tests/unit/test_trace_pairing_keys.py tests/unit/test_trace_utm_p1a_review_producer.py tests/unit/test_trace_store.py tests/unit/test_trace_query_order.py tests/unit/test_trace_cli.py tests/unit/test_trace_mcp_tools.py tests/unit/test_trace_navigation.py tests/unit/test_trace_navigation_repl.py tests/unit/test_trace_search_controls.py tests/unit/test_utm_b2_recovery_pointers.py tests/unit/test_utm_v3_conformance.py tests/unit/test_task_ir.py tests/unit/test_review_decision_accounting.py tests/test_review_decision_plane.py tests/unit/test_trace_utm_p1a2_second_producer.py -k \"not (test_delegator_passes_iteration_index_as_turn_ordinal or test_delegator_ordinal_restarts_per_step_and_never_derives_task_key or test_final_aggregate_review_holds_no_ordinal)\"",
+      "exit_code": 0,
+      "passed": 269,
+      "deselected": 3,
+      "failed": 0,
+      "duration_seconds": 281.36,
+      "deselected_async_direct_verification": {
+        "suite": "tests/unit/test_trace_utm_p1a2_second_producer.py",
+        "reason": "pytest-asyncio is not installed in .venv; executed the 3 async tests directly via asyncio.run()",
+        "passed": 3,
+        "failed": 0
+      }
+    },
+    "inference_note": "Live replay execution over a served reviewer model remains gated on an inference window per memory-program.md:314; zero GPU touches or live inference occurred."
+  }
+}

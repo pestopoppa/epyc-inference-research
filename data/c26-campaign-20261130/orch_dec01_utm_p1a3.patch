@@ -1,0 +1,1958 @@
+diff --git a/scripts/review/review_replay_50.py b/scripts/review/review_replay_50.py
+index 8455cf68..64310af8 100644
+--- a/scripts/review/review_replay_50.py
++++ b/scripts/review/review_replay_50.py
+@@ -235,6 +235,25 @@ def latest_decision_detail(trace_db: Path, session_id: str) -> dict[str, Any]:
+         return {}
+ 
+ 
++def _current_max_event_id(trace_db: Path) -> int:
++    """Return current max ``event.id`` in ``trace_db``, or 0 when absent/empty."""
++    import sqlite3
++
++    if not Path(trace_db).exists():
++        return 0
++    conn = sqlite3.connect(str(trace_db))
++    try:
++        has_event = conn.execute(
++            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='event'"
++        ).fetchone()
++        if not has_event:
++            return 0
++        row = conn.execute("SELECT COALESCE(MAX(id), 0) FROM event").fetchone()
++        return int(row[0]) if row else 0
++    finally:
++        conn.close()
++
++
+ # ── runs ──────────────────────────────────────────────────────────────────────
+ 
+ 
+@@ -244,6 +263,11 @@ def run_shadow(
+     trace_db: Path,
+     artifacts_dir: Path | None,
+     report_out: Path,
++    *,
++    preserve_trace_db: bool = False,
++    attach_trace_db: Path | None = None,
++    max_review_turns: int = 1,
++    looped_review: bool = False,
+ ) -> dict[str, Any]:
+     """One shadow run: review_candidate + shadow_decide per question (TM-3/8 always-on)."""
+     from src.proactive_delegation.review_service import ArchitectReviewService
+@@ -253,9 +277,15 @@ def run_shadow(
+         review_trace_coverage,
+         verify_phase_metadata,
+     )
++    from src.trace.store import merge_trace_dbs
+ 
+     trace_db = Path(trace_db)
+-    if trace_db.exists():
++    min_event_id: int | None = None
++    if preserve_trace_db:
++        # UTM-P1a.3: non-destructive mode preserves pre-existing rows (e.g. live
++        # orchestrator traces) and scopes TM-8/RD-12 gates to rows emitted here.
++        min_event_id = _current_max_event_id(trace_db)
++    elif trace_db.exists():
+         trace_db.unlink()  # fresh run: a stale DB would pollute coverage
+     # UTM-P1a.2: this script is its own harness, distinct from the in-process
+     # orchestrator review plane, so its trace rows say so. Every review row also
+@@ -272,51 +302,85 @@ def run_shadow(
+     if artifacts_dir is not None:
+         artifacts_dir.mkdir(parents=True, exist_ok=True)
+ 
++    effective_looped = bool(looped_review or max_review_turns > 1)
++    if effective_looped:
++        turns_cap = max(2, int(max_review_turns)) if max_review_turns > 1 else 3
++    else:
++        turns_cap = 1
++
+     sessions: list[str] = []
+     decisions: list[dict[str, Any]] = []
+     for q in questions:
+         task_id = q["task_id"]
+         session_id = session_id_for(task_id)
+         sessions.append(session_id)
+-        view = build_sanitized_view(q)
++        base_view = build_sanitized_view(q)
+         executor = q.get("executor_model_id")
++        feedback_history: list[str] = []
+         t0 = time.perf_counter()
+-        review = svc.review_candidate(
+-            view,
+-            subtask_id=task_id,
+-            session_id=session_id,
+-            executor_model_id=executor,
+-            task_key=task_id,  # UTM-P1a.2: corpus id, pass-through
+-        )
++        review = None
++        latency_ms: float | None = None
++        tokens: dict[str, int] = {"tokens_in": 0, "tokens_out": 0, "chars_out": 0}
++        turns_taken = 0
++        for turn_idx in range(turns_cap):
++            turns_taken = turn_idx + 1
++            view = dict(base_view)
++            if feedback_history:
++                view["outputs"] = list(base_view.get("outputs") or []) + [
++                    {
++                        "type": "revision_context",
++                        "ref": f"rev-{turn_idx}",
++                        "summary": "Previous review feedback: " + "; ".join(feedback_history[-3:]),
++                    }
++                ]
++            review = svc.review_candidate(
++                view,
++                subtask_id=task_id,
++                session_id=session_id,
++                executor_model_id=executor,
++                task_key=task_id,  # UTM-P1a.2: corpus id, pass-through
++                corpus_item_id=task_id,  # UTM-P1a.3: corpus bridge id
++                turn_ordinal=turn_idx if effective_looped else None,  # UTM-P1a.3
++            )
++            # Mirror the service's own accounting (written to the trace row) into the
++            # artifact telemetry so the two can never disagree (RD-12).
++            detail = latest_decision_detail(trace_db, session_id)
++            latency_ms = detail.get("latency_ms")
++            tokens = detail.get("tokens") or {"tokens_in": 0, "tokens_out": 0, "chars_out": 0}
++            if not effective_looped:
++                break
++            if review.decision.value in ("approve", "reject", "reject_to_empty"):
++                break
++            if review.feedback:
++                feedback_history.append(review.feedback)
++
++        assert review is not None
+         wall_ms = (time.perf_counter() - t0) * 1000.0
+-        # Mirror the service's own accounting (written to the trace row) into the
+-        # artifact telemetry so the two can never disagree (RD-12).
+-        detail = latest_decision_detail(trace_db, session_id)
+-        latency_ms = detail.get("latency_ms")
+-        tokens = detail.get("tokens") or {"tokens_in": 0, "tokens_out": 0, "chars_out": 0}
+         artifact = svc.shadow_decide(
+             review,
+             session_id=session_id,
+             latency_ms=latency_ms,
+             tokens=tokens,
+             executor_model_id=executor,
++            turn_ordinal=(turns_taken - 1) if effective_looped else None,
+         )
+         if artifacts_dir is not None:
+             (artifacts_dir / f"{task_id}.json").write_text(
+                 json.dumps(artifact, indent=2, sort_keys=True), encoding="utf-8"
+             )
+-        decisions.append(
+-            {
+-                "task_id": task_id,
+-                "session_id": session_id,
+-                "decision": artifact.get("decision"),
+-                "shadow": artifact.get("shadow"),
+-                "latency_ms": latency_ms,
+-                "wall_ms": wall_ms,
+-                "tokens_in": (tokens or {}).get("tokens_in", 0),
+-                "tokens_out": (tokens or {}).get("tokens_out", 0),
+-            }
+-        )
++        entry: dict[str, Any] = {
++            "task_id": task_id,
++            "session_id": session_id,
++            "decision": artifact.get("decision"),
++            "shadow": artifact.get("shadow"),
++            "latency_ms": latency_ms,
++            "wall_ms": wall_ms,
++            "tokens_in": (tokens or {}).get("tokens_in", 0),
++            "tokens_out": (tokens or {}).get("tokens_out", 0),
++        }
++        if effective_looped:
++            entry["turns"] = turns_taken
++        decisions.append(entry)
+         # TM-8: reminder events — exercise the cheap knob with emit=True (intake-835).
+         svc.build_plan_reminder(
+             plan_steps_for(q),
+@@ -327,13 +391,13 @@ def run_shadow(
+         )
+ 
+     # Gates (TM-8 / RD-12) over the trace DB the run just wrote.
+-    coverage = review_trace_coverage(trace_db, sessions)
+-    metrics = aggregate_decision_metrics(trace_db, sessions)
+-    enforcement = enforcement_side_effects(trace_db, sessions)
+-    phase_meta = verify_phase_metadata(trace_db, sessions)
++    coverage = review_trace_coverage(trace_db, sessions, min_event_id=min_event_id)
++    metrics = aggregate_decision_metrics(trace_db, sessions, min_event_id=min_event_id)
++    enforcement = enforcement_side_effects(trace_db, sessions, min_event_id=min_event_id)
++    phase_meta = verify_phase_metadata(trace_db, sessions, min_event_id=min_event_id)
+     server_usage = primitives.usage_log
+ 
+-    report = {
++    report: dict[str, Any] = {
+         "run": "shadow",
+         "generated_at": datetime.now(timezone.utc).isoformat(),
+         "n_questions": len(questions),
+@@ -350,6 +414,17 @@ def run_shadow(
+         "per_question": decisions,
+         "server_usage": server_usage,
+     }
++    if preserve_trace_db:
++        report["preserve_trace_db"] = True
++    if effective_looped:
++        report["looped_review"] = True
++        report["max_review_turns"] = turns_cap
++    if (
++        attach_trace_db is not None
++        and coverage.get("coverage_pct", 0.0) >= 100.0
++        and len(enforcement) == 0
++    ):
++        report["attach_merge"] = merge_trace_dbs([trace_db], Path(attach_trace_db))
+     _write_report(report, report_out)
+     _gate_check(report)
+     return report
+@@ -462,6 +537,27 @@ def main(argv: list[str] | None = None) -> int:
+     parser.add_argument(
+         "--trace-db", default=str(Path(_REPO) / "data" / "trace" / "review_replay_rd12.sqlite")
+     )
++    parser.add_argument(
++        "--preserve-trace-db",
++        action="store_true",
++        help="UTM-P1a.3: do not unlink an existing --trace-db before running shadow replay",
++    )
++    parser.add_argument(
++        "--attach-trace-db",
++        default=None,
++        help="UTM-P1a.3: non-destructively merge passing replay rows into this target DB",
++    )
++    parser.add_argument(
++        "--looped-review",
++        action="store_true",
++        help="UTM-P1a.3: drive a multi-turn looped review (turn_ordinal 0..n) instead of one-shot",
++    )
++    parser.add_argument(
++        "--max-review-turns",
++        type=int,
++        default=1,
++        help="UTM-P1a.3: max review turns per question when >1 or --looped-review is set",
++    )
+     parser.add_argument("--report", required=True, help="report JSON to write")
+     parser.add_argument("--artifacts-dir", help="optional dir for per-question decision artifacts")
+     parser.add_argument("--on-report", help="delta mode: reviewer-ON report JSON")
+@@ -483,7 +579,17 @@ def main(argv: list[str] | None = None) -> int:
+ 
+     try:
+         if args.mode == "shadow":
+-            run_shadow(questions, primitives, Path(args.trace_db), args.artifacts_dir, report_out)
++            run_shadow(
++                questions,
++                primitives,
++                Path(args.trace_db),
++                args.artifacts_dir,
++                report_out,
++                preserve_trace_db=args.preserve_trace_db,
++                attach_trace_db=Path(args.attach_trace_db) if args.attach_trace_db else None,
++                max_review_turns=args.max_review_turns,
++                looped_review=args.looped_review,
++            )
+         else:
+             run_off(questions, primitives, report_out)
+     except RuntimeError as exc:
+diff --git a/src/orchestration/task_ir.py b/src/orchestration/task_ir.py
+index d311e335..f15b5b5d 100644
+--- a/src/orchestration/task_ir.py
++++ b/src/orchestration/task_ir.py
+@@ -98,6 +98,10 @@ def canonicalize_task_ir(task_ir: dict[str, Any] | None) -> dict[str, Any]:
+     if task_id:
+         out["task_id"] = task_id
+ 
++    corpus_item_id = _clean_text(src.get("corpus_item_id", ""), 64)
++    if corpus_item_id:
++        out["corpus_item_id"] = corpus_item_id
++
+     context_preview = _clean_text(
+         src.get("context_preview", src.get("context", "")),
+         MAX_CONTEXT_PREVIEW_LEN,
+diff --git a/src/proactive_delegation/review_service.py b/src/proactive_delegation/review_service.py
+index 6666bf61..1e20db08 100644
+--- a/src/proactive_delegation/review_service.py
++++ b/src/proactive_delegation/review_service.py
+@@ -292,6 +292,27 @@ def _pairing_ordinal(value: Any | None) -> int | None:
+     return value
+ 
+ 
++def _pairing_bridge_detail(
++    mapping: Any | None,
++    *,
++    corpus_item_id: Any | None = None,
++) -> dict[str, str]:
++    """UTM-P1a.3: deterministic corpus/live bridge metadata for ``detail_json``."""
++    from src.trace.pairing import extract_corpus_item_id, task_fingerprint
++
++    out: dict[str, str] = {}
++    cid = _pairing_task_key(corpus_item_id) or extract_corpus_item_id(
++        mapping if isinstance(mapping, Mapping) else None
++    )
++    if cid:
++        out["corpus_item_id"] = cid
++    if isinstance(mapping, Mapping):
++        fp = task_fingerprint(mapping.get("objective") or mapping.get("prompt"))
++        if fp:
++            out["task_fingerprint"] = fp
++    return out
++
++
+ def _estimate_tokens(text: str | None) -> int:
+     """Cheap local token estimate (~4 chars/token) for decisions with no usage data."""
+     if not text:
+@@ -1088,6 +1109,7 @@ Rules:
+         }
+         if sampling_metadata:
+             detail["sampling_policy"] = dict(sampling_metadata)
++        detail.update(_pairing_bridge_detail(spec))
+         self._emit_review_event(
+             category=CAT_REVIEW_DECISION,
+             summary=f"review {subtask_id}: {review.decision.value}",
+@@ -1494,6 +1516,8 @@ Rules:
+         trial_id: int | None = None,
+         executor_model_id: str | None = None,
+         task_key: Any | None = None,
++        corpus_item_id: Any | None = None,
++        turn_ordinal: Any | None = None,
+     ) -> ArchitectReview:
+         """Pointwise review of a PRE-SANITIZED CandidatePackage view (RD-6).
+ 
+@@ -1602,32 +1626,35 @@ Rules:
+             parse_ok = True
+ 
+         latency_ms = (time.perf_counter() - start) * 1000.0
++        detail: dict[str, Any] = {
++            "mode": "review_candidate",
++            "phase": "review",
++            "framing_neutral": True,
++            "pointwise": True,
++            "candidate_ref": (sanitized_view or {}).get("task_ref"),
++            "decision": review.decision.value,
++            "confidence": review.confidence,
++            "score": review.score,
++            "tripwire": review.tripwire,
++            "parse_ok": parse_ok,
++            "parse_failure": failure.to_dict() if failure else None,
++            "repaired": repaired,
++            "model_call_failed": model_call_failed,
++            "executor_model_id": executor_model_id,
++            "latency_ms": latency_ms,
++            "tokens": self._response_tokens(response, prompt),
++        }
++        detail.update(_pairing_bridge_detail(sanitized_view, corpus_item_id=corpus_item_id))
+         self._emit_review_event(
+             category=CAT_REVIEW_DECISION,
+             summary=f"review_candidate {review.subtask_id}: {review.decision.value}",
+             status=review.decision.value,
+-            detail={
+-                "mode": "review_candidate",
+-                "phase": "review",
+-                "framing_neutral": True,
+-                "pointwise": True,
+-                "candidate_ref": (sanitized_view or {}).get("task_ref"),
+-                "decision": review.decision.value,
+-                "confidence": review.confidence,
+-                "score": review.score,
+-                "tripwire": review.tripwire,
+-                "parse_ok": parse_ok,
+-                "parse_failure": failure.to_dict() if failure else None,
+-                "repaired": repaired,
+-                "model_call_failed": model_call_failed,
+-                "executor_model_id": executor_model_id,
+-                "latency_ms": latency_ms,
+-                "tokens": self._response_tokens(response, prompt),
+-            },
++            detail=detail,
+             session_id=session_id,
+             trial_id=trial_id,
+             # UTM-P1a.2: pass-through of the caller's task identity (replay corpus id).
+             task_key=task_key,
++            turn_ordinal=turn_ordinal,
+         )
+         return review
+ 
+@@ -2556,6 +2583,8 @@ Rules:
+         escalation_override: str | None = None,
+         force_escalation: bool | None = None,
+         suppress_escalation: bool | None = None,
++        task_key: Any | None = None,
++        turn_ordinal: Any | None = None,
+     ) -> dict[str, Any]:
+         """Run the full SHADOW decision pipeline over a review (RD-3/5/8 + opt-in HG-2/HG-3).
+ 
+@@ -2729,6 +2758,8 @@ Rules:
+             },
+             session_id=session_id,
+             trial_id=trial_id,
++            task_key=task_key,
++            turn_ordinal=turn_ordinal,
+         )
+         return artifact
+ 
+diff --git a/src/trace/__init__.py b/src/trace/__init__.py
+index 0392aecf..93bf7438 100644
+--- a/src/trace/__init__.py
++++ b/src/trace/__init__.py
+@@ -18,8 +18,15 @@ from src.trace.store import (
+     EventCategory,
+     EventSource,
+     ensure_schema,
++    merge_trace_dbs,
+     upsert_events,
+ )
++from src.trace.pairing import (
++    CorpusBridge,
++    load_corpus_bridge,
++    normalize_task_text,
++    task_fingerprint,
++)
+ from src.trace.query import paired_runs, query, trial_context
+ from src.trace.harness_schema import (
+     SCHEMA_VERSION,
+@@ -72,7 +79,12 @@ __all__ = [
+     "EventCategory",
+     "EventSource",
+     "ensure_schema",
++    "merge_trace_dbs",
+     "upsert_events",
++    "CorpusBridge",
++    "load_corpus_bridge",
++    "normalize_task_text",
++    "task_fingerprint",
+     "paired_runs",
+     "query",
+     "trial_context",
+diff --git a/src/trace/cli.py b/src/trace/cli.py
+index 229bdb1c..2413fae0 100644
+--- a/src/trace/cli.py
++++ b/src/trace/cli.py
+@@ -16,6 +16,7 @@ from pathlib import Path
+ from src.trace import (
+     DEFAULT_DB_PATH,
+     ensure_schema,
++    merge_trace_dbs,
+     upsert_events,
+ )
+ from src.trace import ingest_agent_audit, ingest_autopilot, ingest_progress
+@@ -26,7 +27,7 @@ from src.trace.navigation import (
+     search_conversation,
+     search_records,
+ )
+-from src.trace.query import decision_chain, query, stats, trial_context
++from src.trace.query import decision_chain, paired_runs, query, stats, trial_context
+ 
+ 
+ def _cmd_ingest(args: argparse.Namespace) -> int:
+@@ -249,6 +250,49 @@ def _cmd_read_file(args: argparse.Namespace) -> int:
+     return 0
+ 
+ 
++def _cmd_merge(args: argparse.Namespace) -> int:
++    target = args.target or args.db or DEFAULT_DB_PATH
++    summary = merge_trace_dbs(args.sources, target)
++    print(json.dumps(summary, indent=2, default=str))
++    return 0
++
++
++def _cmd_paired_runs(args: argparse.Namespace) -> int:
++    db_paths = args.attach_db if args.attach_db else None
++    if db_paths is not None and args.db:
++        db_paths = [args.db, *db_paths]
++    pairs = paired_runs(
++        args.task_key,
++        db_path=args.db or DEFAULT_DB_PATH,
++        db_paths=db_paths,
++        seed=args.seed,
++        harnesses=args.harness or None,
++        limit=args.limit,
++        bridge=args.bridge,
++        corpus_path=args.corpus,
++        align_null_turns=args.align_null_turns,
++    )
++    if args.json:
++        serializable = {
++            ("null" if turn is None else str(turn)): harnesses_map
++            for turn, harnesses_map in pairs.items()
++        }
++        print(json.dumps(serializable, indent=2, default=str))
++        return 0
++    for turn, harnesses_map in sorted(
++        pairs.items(), key=lambda item: (-1 if item[0] is None else int(item[0]))
++    ):
++        label = "NULL" if turn is None else str(turn)
++        print(f"turn={label}:")
++        for harness, rows in sorted(harnesses_map.items()):
++            print(f"  harness={harness} count={len(rows)}")
++            for r in rows:
++                print(f"    {_format_row(r)}")
++    if not pairs:
++        print("0 paired rows")
++    return 0
++
++
+ def main(argv: list[str] | None = None) -> int:
+     p = argparse.ArgumentParser(prog="trace", description="Unified trace / memory service CLI")
+     p.add_argument("--db", help=f"sqlite path (default: {DEFAULT_DB_PATH})")
+@@ -355,6 +399,23 @@ def main(argv: list[str] | None = None) -> int:
+     prf.add_argument("--json", action="store_true")
+     prf.set_defaults(func=_cmd_read_file)
+ 
++    pm = sub.add_parser("merge", help="non-destructively merge source trace DBs into target DB")
++    pm.add_argument("--source", dest="sources", action="append", required=True)
++    pm.add_argument("--target", help="target DB path (defaults to --db or DEFAULT_DB_PATH)")
++    pm.set_defaults(func=_cmd_merge)
++
++    ppr = sub.add_parser("paired-runs", help="pair runs across harnesses and optional attached DBs")
++    ppr.add_argument("task_key")
++    ppr.add_argument("--attach-db", action="append", default=[])
++    ppr.add_argument("--seed", type=int)
++    ppr.add_argument("--harness", action="append", default=[])
++    ppr.add_argument("--limit", type=int, default=10_000)
++    ppr.add_argument("--bridge", action="store_true")
++    ppr.add_argument("--corpus", default=None)
++    ppr.add_argument("--align-null-turns", action="store_true")
++    ppr.add_argument("--json", action="store_true")
++    ppr.set_defaults(func=_cmd_paired_runs)
++
+     args = p.parse_args(argv)
+     return args.func(args)
+ 
+diff --git a/src/trace/coverage.py b/src/trace/coverage.py
+index 2a47fc3a..7b27a82b 100644
+--- a/src/trace/coverage.py
++++ b/src/trace/coverage.py
+@@ -39,13 +39,20 @@ _ENFORCEMENT_STATUSES = frozenset({"enforced", "enforcement", "blocked_by_review
+ _ENFORCEMENT_DETAIL_MARKERS = ('"enforced": true', '"enforcement": "acted"')
+ 
+ 
+-def _rows(db_path: Path | str) -> list[Mapping[str, Any]]:
++def _rows(db_path: Path | str, *, min_event_id: int | None = None) -> list[Mapping[str, Any]]:
+     path = Path(db_path)
+     if not path.exists():
+         return []
+     conn = sqlite3.connect(str(path))
+     conn.row_factory = sqlite3.Row
+     try:
++        if min_event_id is not None:
++            return [
++                dict(r)
++                for r in conn.execute(
++                    "SELECT * FROM event WHERE id > ?", (int(min_event_id),)
++                ).fetchall()
++            ]
+         return [dict(r) for r in conn.execute("SELECT * FROM event").fetchall()]
+     finally:
+         conn.close()
+@@ -63,6 +70,7 @@ def review_trace_coverage(
+     session_ids: Iterable[str],
+     *,
+     categories: tuple[str, ...] = REVIEW_CATEGORIES,
++    min_event_id: int | None = None,
+ ) -> dict[str, Any]:
+     """% of review invocations (``session_ids``) that produced a trace row.
+ 
+@@ -80,7 +88,7 @@ def review_trace_coverage(
+     the gate FAILS LOUD rather than reporting a false 100%.
+     """
+     ids = list(session_ids)
+-    rows = _rows(db_path)
++    rows = _rows(db_path, min_event_id=min_event_id)
+     traced = {
+         str(r.get("session_id"))
+         for r in rows
+@@ -101,6 +109,8 @@ def review_trace_coverage(
+ def aggregate_decision_metrics(
+     db_path: Path | str,
+     session_ids: Iterable[str],
++    *,
++    min_event_id: int | None = None,
+ ) -> dict[str, Any]:
+     """Per-decision latency_ms + token + parse-failure aggregates (RD-12 → H-LB).
+ 
+@@ -125,7 +135,7 @@ def aggregate_decision_metrics(
+     """
+     ids = set(session_ids)
+     per: list[dict[str, Any]] = []
+-    for row in _rows(db_path):
++    for row in _rows(db_path, min_event_id=min_event_id):
+         if row.get("category") != "review_decision":
+             continue
+         sid = str(row.get("session_id") or "")
+@@ -184,6 +194,8 @@ def aggregate_decision_metrics(
+ def enforcement_side_effects(
+     db_path: Path | str,
+     session_ids: Iterable[str],
++    *,
++    min_event_id: int | None = None,
+ ) -> list[dict[str, Any]]:
+     """Rows under ``session_ids`` that look like enforcement — MUST be empty in shadow.
+ 
+@@ -194,7 +206,7 @@ def enforcement_side_effects(
+     """
+     ids = set(session_ids)
+     hits: list[dict[str, Any]] = []
+-    for row in _rows(db_path):
++    for row in _rows(db_path, min_event_id=min_event_id):
+         sid = str(row.get("session_id") or "")
+         if sid not in ids:
+             continue
+@@ -212,6 +224,8 @@ def enforcement_side_effects(
+ def verify_phase_metadata(
+     db_path: Path | str,
+     session_ids: Iterable[str],
++    *,
++    min_event_id: int | None = None,
+ ) -> dict[str, Any]:
+     """TM-8 verification half: are phase tags + executor-model-id + reminders recorded?
+ 
+@@ -234,7 +248,7 @@ def verify_phase_metadata(
+     reminders = 0
+     phases: set[str] = set()
+     untagged_sessions: set[str] = set()
+-    for row in _rows(db_path):
++    for row in _rows(db_path, min_event_id=min_event_id):
+         sid = str(row.get("session_id") or "")
+         if sid not in ids:
+             continue
+diff --git a/src/trace/pairing.py b/src/trace/pairing.py
+new file mode 100644
+index 00000000..89a7389d
+--- /dev/null
++++ b/src/trace/pairing.py
+@@ -0,0 +1,189 @@
++"""UTM-P1a.3 — Corpus/live pairing key bridge and normalization helpers.
++
++Bridges live orchestrator TaskIR rows (which carry request/UUID ``task_id``s)
++with offline replay corpus rows (which carry pinned ``rr50-NNN`` IDs) via:
++
++1. Explicit ``corpus_item_id`` pass-through when present on a TaskIR, sanitized
++   CandidatePackage view, or trace event ``detail_json``.
++2. Deterministic normalized prompt/objective digest (``task_fingerprint``),
++   computed over whitespace-normalized, case-folded objective text (bounded to
++   ``TASK_IR_OBJECTIVE_LEN``).
++
++Exact ``Event.task_key`` matching remains primary and invariant; bridging is
++additive and opt-in at query time (``paired_runs(..., bridge=True)``).
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any, Iterable, Mapping
++
++from src.constants import TASK_IR_OBJECTIVE_LEN
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++DEFAULT_CORPUS_PATH = _REPO_ROOT / "data" / "trace" / "review_replay_50.json"
++
++_FINGERPRINT_PREFIX = "fp:"
++_CORPUS_ID_KEYS = ("corpus_item_id", "corpus_id")
++
++
++def normalize_task_text(text: Any | None, *, max_len: int = TASK_IR_OBJECTIVE_LEN) -> str:
++    """Normalize task objective/prompt text for deterministic fingerprinting."""
++    if text is None:
++        return ""
++    collapsed = re.sub(r"\s+", " ", str(text)).strip()
++    if max_len > 0:
++        collapsed = collapsed[:max_len].strip()
++    return collapsed.lower()
++
++
++def task_fingerprint(
++    objective: Any | None,
++    *,
++    max_len: int = TASK_IR_OBJECTIVE_LEN,
++) -> str | None:
++    """Return a deterministic ``fp:<sha256[:16]>`` digest of normalized text."""
++    norm = normalize_task_text(objective, max_len=max_len)
++    if not norm:
++        return None
++    digest = hashlib.sha256(norm.encode("utf-8")).hexdigest()[:16]
++    return f"{_FINGERPRINT_PREFIX}{digest}"
++
++
++def extract_corpus_item_id(mapping: Mapping[str, Any] | None) -> str | None:
++    """Extract an explicit canonical corpus item id (e.g. ``rr50-001``) if present."""
++    if not isinstance(mapping, Mapping):
++        return None
++    for key in _CORPUS_ID_KEYS:
++        val = mapping.get(key)
++        if val is None:
++            continue
++        cleaned = str(val).strip()
++        if cleaned:
++            return cleaned
++    return None
++
++
++@dataclass(frozen=True)
++class CorpusBridge:
++    """Bidirectional mapping between pinned corpus item IDs and task fingerprints."""
++
++    by_item_id: dict[str, str]
++    by_fingerprint: dict[str, tuple[str, ...]]
++    known_item_ids: frozenset[str]
++
++    @classmethod
++    def empty(cls) -> "CorpusBridge":
++        return cls(by_item_id={}, by_fingerprint={}, known_item_ids=frozenset())
++
++    @classmethod
++    def from_questions(cls, questions: Iterable[Mapping[str, Any]]) -> "CorpusBridge":
++        by_item_id: dict[str, str] = {}
++        fp_to_ids: dict[str, list[str]] = {}
++        known: set[str] = set()
++        for q in questions:
++            if not isinstance(q, Mapping):
++                continue
++            item_id = extract_corpus_item_id(q) or str(q.get("task_id") or "").strip() or None
++            if not item_id:
++                continue
++            known.add(item_id)
++            fp = task_fingerprint(q.get("objective") or q.get("prompt"))
++            if fp:
++                by_item_id[item_id] = fp
++                ids = fp_to_ids.setdefault(fp, [])
++                if item_id not in ids:
++                    ids.append(item_id)
++        by_fp = {fp: tuple(ids) for fp, ids in fp_to_ids.items()}
++        return cls(
++            by_item_id=by_item_id,
++            by_fingerprint=by_fp,
++            known_item_ids=frozenset(known),
++        )
++
++    def fingerprint_for_item(self, item_id: str | None) -> str | None:
++        if not item_id:
++            return None
++        return self.by_item_id.get(item_id)
++
++    def item_ids_for_fingerprint(self, fp: str | None) -> tuple[str, ...]:
++        if not fp:
++            return ()
++        return self.by_fingerprint.get(fp, ())
++
++    def resolve_item_id(self, objective: Any | None) -> str | None:
++        """Resolve an objective string to a unique corpus item id, if any."""
++        fp = task_fingerprint(objective)
++        if not fp:
++            return None
++        matches = self.item_ids_for_fingerprint(fp)
++        return matches[0] if len(matches) == 1 else None
++
++
++def load_corpus_bridge(corpus_path: Path | str | None = None) -> CorpusBridge:
++    """Load a ``CorpusBridge`` from a replay question-set JSON file."""
++    path = Path(corpus_path) if corpus_path is not None else DEFAULT_CORPUS_PATH
++    if not path.exists():
++        return CorpusBridge.empty()
++    try:
++        data = json.loads(path.read_text(encoding="utf-8"))
++    except (OSError, json.JSONDecodeError):
++        return CorpusBridge.empty()
++    tasks = data.get("tasks") if isinstance(data, Mapping) else None
++    if not isinstance(tasks, list):
++        return CorpusBridge.empty()
++    return CorpusBridge.from_questions(tasks)
++
++
++def row_detail_dict(row: Mapping[str, Any]) -> dict[str, Any]:
++    """Safely parse ``row['detail_json']`` as a dict."""
++    raw = row.get("detail_json")
++    if isinstance(raw, dict):
++        return raw
++    if not raw or not isinstance(raw, str):
++        return {}
++    try:
++        parsed = json.loads(raw)
++        return parsed if isinstance(parsed, dict) else {}
++    except json.JSONDecodeError:
++        return {}
++
++
++def row_matches_bridge(
++    row: Mapping[str, Any],
++    *,
++    target_key: str,
++    target_corpus_ids: set[str],
++    target_fingerprints: set[str],
++    known_corpus_ids: frozenset[str],
++) -> bool:
++    """Return True if ``row`` belongs to the bridged equivalence class for ``target_key``.
++
++    Never collapses two distinct corpus item IDs onto each other even if they
++    happen to share text.
++    """
++    row_task_key = row.get("task_key")
++    if row_task_key == target_key:
++        return True
++
++    detail = row_detail_dict(row)
++    row_corpus_id = extract_corpus_item_id(detail)
++
++    conflicting_corpus_ids = known_corpus_ids - target_corpus_ids
++    if row_task_key and row_task_key in conflicting_corpus_ids:
++        return False
++    if row_corpus_id and row_corpus_id in conflicting_corpus_ids:
++        return False
++
++    if row_corpus_id and row_corpus_id in target_corpus_ids:
++        return True
++
++    row_fp = detail.get("task_fingerprint")
++    if isinstance(row_fp, str) and row_fp in target_fingerprints:
++        return True
++
++    return False
+diff --git a/src/trace/query.py b/src/trace/query.py
+index 21942abf..fc543414 100644
+--- a/src/trace/query.py
++++ b/src/trace/query.py
+@@ -37,6 +37,12 @@ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Any, Iterable
+ 
++from src.trace.pairing import (
++    extract_corpus_item_id,
++    load_corpus_bridge,
++    row_detail_dict,
++    row_matches_bridge,
++)
+ from src.trace.store import (
+     DEFAULT_DB_PATH,
+     EVENT_PAIRING_COLUMNS,
+@@ -58,14 +64,18 @@ _BASE_COLUMNS = (
+ _PAIRING_COLUMN_NAMES = tuple(name for name, _ in EVENT_PAIRING_COLUMNS)
+ 
+ 
+-def _select_columns(conn: sqlite3.Connection, prefix: str) -> str:
++def _select_columns(conn: sqlite3.Connection, prefix: str, *, schema: str = "") -> str:
+     """Base columns plus the v2 pairing columns, NULL-projected when absent.
+ 
+     ``query`` opens the store read-side without ``ensure_schema``, so it must
+     read a v1 store (no pairing columns) as well as a v2 one. Every row dict
+     carries the pairing keys either way.
+     """
+-    present = event_columns(conn)
++    present = (
++        {row[1] for row in conn.execute(f"PRAGMA {schema}.table_info(event)")}
++        if schema
++        else event_columns(conn)
++    )
+     cols = [f"{prefix}{c.strip()}" for c in _BASE_COLUMNS.split(",")]
+     for name in _PAIRING_COLUMN_NAMES:
+         cols.append(f"{prefix}{name}" if name in present else f"NULL AS {name}")
+@@ -85,6 +95,7 @@ def _normalize_bound_ts(ts: str) -> str:
+ def _build_where(
+     conn: sqlite3.Connection,
+     *,
++    schema: str = "",
+     from_ts: str | None = None,
+     to_ts: str | None = None,
+     session_id: str | None = None,
+@@ -101,6 +112,13 @@ def _build_where(
+     task_key: str | None = None,
+ ) -> tuple[str, list[Any], str] | None:
+     """Build shared FROM/WHERE SQL clause (applied BEFORE scoring, ranking, and LIMIT)."""
++    cols_present = (
++        {row[1] for row in conn.execute(f"PRAGMA {schema}.table_info(event)")}
++        if schema
++        else event_columns(conn)
++    )
++    if not cols_present:
++        return None
+     pairing_filters = {
+         "harness": harness,
+         "seed": seed,
+@@ -108,21 +126,22 @@ def _build_where(
+         "task_key": task_key,
+     }
+     if any(v is not None for v in pairing_filters.values()):
+-        missing = [n for n in _PAIRING_COLUMN_NAMES if n not in event_columns(conn)]
++        missing = [n for n in _PAIRING_COLUMN_NAMES if n not in cols_present]
+         if missing:
+             return None
+ 
++    tbl_prefix = f"{schema}." if schema else ""
+     if text:
+         # FTS5 path: join so bm25() is available for ranking; filters apply to event
+         # in the WHERE clause BEFORE scoring and LIMIT/OFFSET.
+         from_where = (
+-            "FROM event_fts JOIN event e ON e.id = event_fts.rowid "
+-            "WHERE event_fts MATCH ?"
++            f"FROM {tbl_prefix}event_fts JOIN {tbl_prefix}event e ON e.id = {tbl_prefix}event_fts.rowid "
++            f"WHERE {tbl_prefix}event_fts MATCH ?"
+         )
+         params: list[Any] = [text]
+         prefix = "e."
+     else:
+-        from_where = "FROM event WHERE 1=1"
++        from_where = f"FROM {tbl_prefix}event WHERE 1=1"
+         params = []
+         prefix = ""
+ 
+@@ -166,11 +185,32 @@ def _build_where(
+     return from_where, params, prefix
+ 
+ 
+-def query(
+-    db_path: Path | str = DEFAULT_DB_PATH,
++_ATTACH_BATCH_SIZE = 8
++
++
++def _dedup_merged_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
++    """Deduplicate merged rows across DBs by non-null ``(source_path, source_line)``."""
++    out: list[dict[str, Any]] = []
++    seen_keys: set[tuple[str, int]] = set()
++    for row in rows:
++        sp = row.get("source_path")
++        sl = row.get("source_line")
++        if sp is not None and sl is not None:
++            key = (str(sp), int(sl))
++            if key in seen_keys:
++                continue
++            seen_keys.add(key)
++        out.append(row)
++    return out
++
++
++def _query_single_ro(
++    db_path: Path,
++    *,
+     from_ts: str | None = None,
+     to_ts: str | None = None,
+     session_id: str | None = None,
++    exclude_session_ids: Iterable[str] | None = None,
+     trial_id: int | None = None,
+     role: str | None = None,
+     category: str | None = None,
+@@ -178,38 +218,18 @@ def query(
+     source: str | None = None,
+     text: str | None = None,
+     limit: int | None = 50,
+-    order: str | None = None,
++    order: str = ORDER_RECENCY,
+     harness: str | None = None,
+     seed: int | None = None,
+     turn_ordinal: int | None = None,
+     task_key: str | None = None,
+     offset: int = 0,
+-    exclude_session_ids: Iterable[str] | None = None,
++    read_only_uri: bool = False,
+ ) -> list[dict[str, Any]]:
+-    """Query the trace store. Returns a list of row-dicts.
+-
+-    See the module docstring for ``order`` semantics. ``harness`` / ``seed`` /
+-    ``turn_ordinal`` / ``task_key`` filter on the UTM-P1 pairing keys; against a
+-    v1 store (columns absent) a pairing filter matches nothing. ``from_ts``,
+-    ``to_ts``, and ``exclude_session_ids`` are applied in the SQL ``WHERE``
+-    clause BEFORE bm25 ranking and ``LIMIT``/``OFFSET``.
+-    """
+-    if order is None:
+-        order = ORDER_RELEVANCE if text else ORDER_RECENCY
+-    if order not in _ORDERS:
+-        raise ValueError(f"order must be one of {sorted(_ORDERS)}, got {order!r}")
+-    if order == ORDER_RELEVANCE and not text:
+-        raise ValueError("order='relevance' requires text= (bm25 needs an FTS match)")
+-    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+-        raise ValueError(f"offset must be a non-negative integer, got {offset!r}")
+-    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 0):
+-        raise ValueError(f"limit must be a non-negative integer or None, got {limit!r}")
+-
+-    db_path = Path(db_path)
+-    if not db_path.exists():
+-        return []
+-
+-    conn = sqlite3.connect(str(db_path))
++    if read_only_uri:
++        conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
++    else:
++        conn = sqlite3.connect(str(db_path))
+     conn.row_factory = sqlite3.Row
+     try:
+         built = _build_where(
+@@ -236,8 +256,6 @@ def query(
+         sql = f"SELECT {cols} {from_where}"
+ 
+         if order == ORDER_RELEVANCE:
+-            # bm25() is lower-is-better in SQLite FTS5; (ts_utc DESC, id DESC) gives
+-            # a strict deterministic total order for stable offset continuation.
+             sql += " ORDER BY bm25(event_fts) ASC, e.ts_utc DESC, e.id DESC"
+         else:
+             sql += f" ORDER BY {prefix}ts_utc DESC, {prefix}id DESC"
+@@ -259,6 +277,221 @@ def query(
+         conn.close()
+ 
+ 
++def _query_multi_db(
++    db_paths: Iterable[Path | str],
++    *,
++    from_ts: str | None = None,
++    to_ts: str | None = None,
++    session_id: str | None = None,
++    exclude_session_ids: Iterable[str] | None = None,
++    trial_id: int | None = None,
++    role: str | None = None,
++    category: str | None = None,
++    status: str | None = None,
++    source: str | None = None,
++    text: str | None = None,
++    limit: int | None = 50,
++    order: str = ORDER_RECENCY,
++    harness: str | None = None,
++    seed: int | None = None,
++    turn_ordinal: int | None = None,
++    task_key: str | None = None,
++    offset: int = 0,
++) -> list[dict[str, Any]]:
++    """Read-only SQLite ``ATTACH`` query across multiple trace stores (UTM-P1a.3)."""
++    resolved_paths: list[Path] = []
++    seen_paths: set[Path] = set()
++    for p in db_paths:
++        path = Path(p)
++        if not path.exists():
++            continue
++        res = path.resolve()
++        if res not in seen_paths:
++            seen_paths.add(res)
++            resolved_paths.append(res)
++    if not resolved_paths:
++        return []
++
++    collected: list[dict[str, Any]] = []
++    if text:
++        # FTS5 bm25() requires per-DB execution; open each DB strictly read-only.
++        per_limit = None if limit is None else int(limit) + int(offset)
++        for res in resolved_paths:
++            collected.extend(
++                _query_single_ro(
++                    res,
++                    from_ts=from_ts,
++                    to_ts=to_ts,
++                    session_id=session_id,
++                    exclude_session_ids=exclude_session_ids,
++                    trial_id=trial_id,
++                    role=role,
++                    category=category,
++                    status=status,
++                    source=source,
++                    text=text,
++                    limit=per_limit,
++                    order=order,
++                    harness=harness,
++                    seed=seed,
++                    turn_ordinal=turn_ordinal,
++                    task_key=task_key,
++                    offset=0,
++                    read_only_uri=True,
++                )
++            )
++    else:
++        for start in range(0, len(resolved_paths), _ATTACH_BATCH_SIZE):
++            batch = resolved_paths[start : start + _ATTACH_BATCH_SIZE]
++            mem = sqlite3.connect(":memory:", uri=True)
++            mem.row_factory = sqlite3.Row
++            attached_schemas: list[str] = []
++            try:
++                union_parts: list[str] = []
++                union_params: list[Any] = []
++                for idx, res in enumerate(batch):
++                    schema = f"src_{idx}"
++                    mem.execute("ATTACH DATABASE ? AS " + schema, (f"{res.as_uri()}?mode=ro",))
++                    attached_schemas.append(schema)
++                    built = _build_where(
++                        mem,
++                        schema=schema,
++                        from_ts=from_ts,
++                        to_ts=to_ts,
++                        session_id=session_id,
++                        exclude_session_ids=exclude_session_ids,
++                        trial_id=trial_id,
++                        role=role,
++                        category=category,
++                        status=status,
++                        source=source,
++                        text=None,
++                        harness=harness,
++                        seed=seed,
++                        turn_ordinal=turn_ordinal,
++                        task_key=task_key,
++                    )
++                    if built is None:
++                        continue
++                    from_where, params, prefix = built
++                    cols = _select_columns(mem, prefix, schema=schema)
++                    union_parts.append(f"SELECT {cols} {from_where}")
++                    union_params.extend(params)
++                if union_parts:
++                    sql = " UNION ALL ".join(union_parts)
++                    sql = f"SELECT * FROM ({sql}) ORDER BY ts_utc DESC, id DESC"
++                    if limit is not None:
++                        sql += " LIMIT ?"
++                        union_params.append(int(limit) + int(offset))
++                    rows = mem.execute(sql, union_params).fetchall()
++                    collected.extend(dict(r) for r in rows)
++            finally:
++                for schema in attached_schemas:
++                    try:
++                        mem.execute(f"DETACH DATABASE {schema}")
++                    except sqlite3.Error:
++                        pass
++                mem.close()
++
++    collected.sort(key=lambda r: (r.get("ts_utc") or "", int(r.get("id") or 0)), reverse=True)
++    deduped = _dedup_merged_rows(collected)
++    if offset > 0:
++        deduped = deduped[offset:]
++    if limit is not None:
++        deduped = deduped[:limit]
++    return deduped
++
++
++def query(
++    db_path: Path | str = DEFAULT_DB_PATH,
++    from_ts: str | None = None,
++    to_ts: str | None = None,
++    session_id: str | None = None,
++    trial_id: int | None = None,
++    role: str | None = None,
++    category: str | None = None,
++    status: str | None = None,
++    source: str | None = None,
++    text: str | None = None,
++    limit: int | None = 50,
++    order: str | None = None,
++    harness: str | None = None,
++    seed: int | None = None,
++    turn_ordinal: int | None = None,
++    task_key: str | None = None,
++    offset: int = 0,
++    exclude_session_ids: Iterable[str] | None = None,
++    db_paths: Iterable[Path | str] | None = None,
++) -> list[dict[str, Any]]:
++    """Query the trace store. Returns a list of row-dicts.
++
++    See the module docstring for ``order`` semantics. ``harness`` / ``seed`` /
++    ``turn_ordinal`` / ``task_key`` filter on the UTM-P1 pairing keys; against a
++    v1 store (columns absent) a pairing filter matches nothing. ``from_ts``,
++    ``to_ts``, and ``exclude_session_ids`` are applied in the SQL ``WHERE``
++    clause BEFORE bm25 ranking and ``LIMIT``/``OFFSET``. ``db_paths`` queries
++    across multiple trace DBs read-only via SQLite ``ATTACH``.
++    """
++    if order is None:
++        order = ORDER_RELEVANCE if text else ORDER_RECENCY
++    if order not in _ORDERS:
++        raise ValueError(f"order must be one of {sorted(_ORDERS)}, got {order!r}")
++    if order == ORDER_RELEVANCE and not text:
++        raise ValueError("order='relevance' requires text= (bm25 needs an FTS match)")
++    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
++        raise ValueError(f"offset must be a non-negative integer, got {offset!r}")
++    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit < 0):
++        raise ValueError(f"limit must be a non-negative integer or None, got {limit!r}")
++
++    if db_paths is not None:
++        return _query_multi_db(
++            db_paths,
++            from_ts=from_ts,
++            to_ts=to_ts,
++            session_id=session_id,
++            exclude_session_ids=exclude_session_ids,
++            trial_id=trial_id,
++            role=role,
++            category=category,
++            status=status,
++            source=source,
++            text=text,
++            limit=limit,
++            order=order,
++            harness=harness,
++            seed=seed,
++            turn_ordinal=turn_ordinal,
++            task_key=task_key,
++            offset=offset,
++        )
++
++    db_path = Path(db_path)
++    if not db_path.exists():
++        return []
++
++    return _query_single_ro(
++        db_path,
++        from_ts=from_ts,
++        to_ts=to_ts,
++        session_id=session_id,
++        exclude_session_ids=exclude_session_ids,
++        trial_id=trial_id,
++        role=role,
++        category=category,
++        status=status,
++        source=source,
++        text=text,
++        limit=limit,
++        order=order,
++        harness=harness,
++        seed=seed,
++        turn_ordinal=turn_ordinal,
++        task_key=task_key,
++        offset=offset,
++        read_only_uri=False,
++    )
++
++
+ def count_query(
+     db_path: Path | str = DEFAULT_DB_PATH,
+     from_ts: str | None = None,
+@@ -320,23 +553,102 @@ def paired_runs(
+     seed: int | None = None,
+     harnesses: list[str] | None = None,
+     limit: int = 10_000,
++    *,
++    db_paths: Iterable[Path | str] | None = None,
++    bridge: bool = False,
++    corpus_path: Path | str | None = None,
++    align_null_turns: bool = False,
+ ) -> dict[int | None, dict[str, list[dict[str, Any]]]]:
+-    """Pair runs of one task across harnesses (UTM-P1).
++    """Pair runs of one task across harnesses (UTM-P1 / UTM-P1a.3).
+ 
+     Returns ``{turn_ordinal: {harness: [events...]}}`` for every event carrying
+     ``task_key`` (and ``seed``, when given). Only rows that name a harness take
+     part -- an unattributed row cannot be one side of a pair. Events inside a
+     cell are in time order. ``harnesses`` restricts the output to those
+     harnesses; turns that no listed harness reached are dropped.
++
++    UTM-P1a.3 extensions (all opt-in, preserving single-DB exact-key defaults):
++      * ``db_paths``: read-only SQLite ``ATTACH`` across multiple trace stores
++        (e.g. live ``events.sqlite`` + replay ``review_replay_rd12.sqlite``).
++      * ``bridge`` / ``corpus_path``: bridge live TaskIR UUIDs with pinned
++        corpus IDs (``rr50-NNN``) via ``corpus_item_id`` and normalized
++        ``task_fingerprint`` digests.
++      * ``align_null_turns``: align one-shot ``NULL``-ordinal rows onto turn
++        ``0`` for harnesses that have no explicit turn-0 row (non-mutating:
++        each row dict retains its stored ``turn_ordinal``).
+     """
+-    rows = query(db_path=db_path, task_key=task_key, seed=seed, limit=limit)
++    source_dbs = list(db_paths) if db_paths is not None else None
++    if bridge or corpus_path is not None:
++        corpus = load_corpus_bridge(corpus_path)
++        target_corpus_ids: set[str] = {task_key}
++        target_fingerprints: set[str] = set()
++        fp = corpus.fingerprint_for_item(task_key)
++        if fp:
++            target_fingerprints.add(fp)
++        if task_key.startswith("fp:"):
++            target_fingerprints.add(task_key)
++            target_corpus_ids.update(corpus.item_ids_for_fingerprint(task_key))
++
++        candidates = query(
++            db_path=db_path,
++            db_paths=source_dbs,
++            seed=seed,
++            limit=None,
++        )
++        for row in candidates:
++            detail = row_detail_dict(row)
++            if row.get("task_key") == task_key or extract_corpus_item_id(detail) == task_key:
++                cid = extract_corpus_item_id(detail)
++                if cid:
++                    target_corpus_ids.add(cid)
++                    cfp = corpus.fingerprint_for_item(cid)
++                    if cfp:
++                        target_fingerprints.add(cfp)
++                rfp = detail.get("task_fingerprint")
++                if isinstance(rfp, str) and rfp:
++                    target_fingerprints.add(rfp)
++                    target_corpus_ids.update(corpus.item_ids_for_fingerprint(rfp))
++
++        rows = [
++            row
++            for row in candidates
++            if row_matches_bridge(
++                row,
++                target_key=task_key,
++                target_corpus_ids=target_corpus_ids,
++                target_fingerprints=target_fingerprints,
++                known_corpus_ids=corpus.known_item_ids,
++            )
++        ]
++        if limit is not None:
++            rows = rows[:limit]
++    else:
++        rows = query(
++            db_path=db_path,
++            db_paths=source_dbs,
++            task_key=task_key,
++            seed=seed,
++            limit=limit,
++        )
++
+     wanted = set(harnesses) if harnesses else None
++    attributed = [
++        row
++        for row in sorted(rows, key=lambda r: (r["ts_utc"] or "", r["id"]))
++        if row.get("harness") and (wanted is None or row.get("harness") in wanted)
++    ]
++    harnesses_with_zero = (
++        {r["harness"] for r in attributed if r.get("turn_ordinal") == 0}
++        if align_null_turns
++        else set()
++    )
+     out: dict[int | None, dict[str, list[dict[str, Any]]]] = {}
+-    for row in sorted(rows, key=lambda r: (r["ts_utc"] or "", r["id"])):
+-        h = row.get("harness")
+-        if not h or (wanted is not None and h not in wanted):
+-            continue
+-        out.setdefault(row.get("turn_ordinal"), {}).setdefault(h, []).append(row)
++    for row in attributed:
++        h = row["harness"]
++        turn = row.get("turn_ordinal")
++        if align_null_turns and turn is None and h not in harnesses_with_zero:
++            turn = 0
++        out.setdefault(turn, {}).setdefault(h, []).append(row)
+     return out
+ 
+ 
+diff --git a/src/trace/store.py b/src/trace/store.py
+index 3506ebee..c2489998 100644
+--- a/src/trace/store.py
++++ b/src/trace/store.py
+@@ -549,3 +549,107 @@ def detail_to_json(detail: object) -> str:
+     if isinstance(detail, str):
+         return detail
+     return json.dumps(detail, default=str, sort_keys=True)
++
++
++_EVENT_MERGE_COLUMNS: tuple[str, ...] = (
++    "ts_utc",
++    "source",
++    "source_path",
++    "source_line",
++    "session_id",
++    "trial_id",
++    "role",
++    "category",
++    "status",
++    "summary",
++    "detail_json",
++    "redacted",
++    "harness",
++    "seed",
++    "turn_ordinal",
++    "task_key",
++    "schema_version",
++)
++
++
++def merge_trace_dbs(
++    source_dbs: Iterable[Path | str],
++    target_db: Path | str,
++) -> dict[str, object]:
++    """Non-destructively merge ``event`` rows from ``source_dbs`` into ``target_db``.
++
++    Source DBs are attached strictly read-only (``mode=ro`` URI) and never
++    modified or unlinked. Deduplication honors ``UNIQUE(source_path, source_line)``
++    via ``INSERT OR IGNORE``. Pre-v2 rows preserve ``NULL`` pairing keys and
++    ``NULL`` ``schema_version`` (no back-fill).
++    """
++    target_path = Path(target_db)
++    ensure_schema(target_path).close()
++    target_resolved = target_path.resolve()
++
++    conn = sqlite3.connect(target_resolved.as_uri(), uri=True)
++    inserted_total = 0
++    skipped_total = 0
++    sources_merged: list[str] = []
++    missing_sources: list[str] = []
++    seen_sources: set[Path] = {target_resolved}
++
++    insert_cols = ", ".join(_EVENT_MERGE_COLUMNS)
++    try:
++        for src in source_dbs:
++            src_path = Path(src)
++            if not src_path.exists():
++                missing_sources.append(str(src_path))
++                continue
++            src_resolved = src_path.resolve()
++            if src_resolved in seen_sources:
++                continue
++            seen_sources.add(src_resolved)
++
++            src_uri = f"{src_resolved.as_uri()}?mode=ro"
++            conn.execute("ATTACH DATABASE ? AS src_merge", (src_uri,))
++            try:
++                has_event = conn.execute(
++                    "SELECT 1 FROM src_merge.sqlite_master "
++                    "WHERE type='table' AND name='event'"
++                ).fetchone()
++                if not has_event:
++                    continue
++                src_cols = {
++                    row[1] for row in conn.execute("PRAGMA src_merge.table_info(event)")
++                }
++                select_exprs = ", ".join(
++                    col if col in src_cols else f"NULL AS {col}"
++                    for col in _EVENT_MERGE_COLUMNS
++                )
++                src_total = int(
++                    conn.execute("SELECT COUNT(*) FROM src_merge.event").fetchone()[0]
++                )
++                before_count = int(
++                    conn.execute("SELECT COUNT(*) FROM main.event").fetchone()[0]
++                )
++                conn.execute(
++                    f"INSERT OR IGNORE INTO main.event ({insert_cols}) "
++                    f"SELECT {select_exprs} FROM src_merge.event"
++                )
++                conn.commit()
++                after_count = int(
++                    conn.execute("SELECT COUNT(*) FROM main.event").fetchone()[0]
++                )
++                inserted = after_count - before_count
++                skipped = max(0, src_total - inserted)
++                inserted_total += inserted
++                skipped_total += skipped
++                sources_merged.append(str(src_path))
++            finally:
++                conn.execute("DETACH DATABASE src_merge")
++    finally:
++        conn.close()
++
++    return {
++        "target_db": str(target_path),
++        "sources_merged": sources_merged,
++        "missing_sources": missing_sources,
++        "inserted": inserted_total,
++        "skipped_duplicates": skipped_total,
++    }
+diff --git a/tests/unit/test_utm_p1a3_paired_runs.py b/tests/unit/test_utm_p1a3_paired_runs.py
+new file mode 100644
+index 00000000..9b5030fb
+--- /dev/null
++++ b/tests/unit/test_utm_p1a3_paired_runs.py
+@@ -0,0 +1,522 @@
++"""UTM-P1a.3: trace-DB non-destructive merge/attach, corpus/live bridge, and turn alignment.
++
++Zero inference -- all model calls use deterministic stubs. Exercises:
++  (a) Separate stores: read-only SQLite ATTACH multi-DB ``paired_runs(db_paths=...)``,
++      ``merge_trace_dbs(...)``, ``run_shadow(..., preserve_trace_db=True)``,
++      ``run_shadow(..., attach_trace_db=...)``, and legacy TM-8 fresh-run default.
++  (b) Shared corpus/live pairing key bridge: deterministic ``task_fingerprint`` +
++      ``corpus_item_id`` bridging live TaskIR UUID rows with ``rr50-NNN`` replay rows
++      while keeping exact ``task_key`` matching invariant when ``bridge=False``.
++  (c) Turn alignment: looped replay mode (``turn_ordinal = 0..n``) aligning 1:1 with
++      ``ProactiveDelegator`` iterations, plus opt-in ``align_null_turns=True`` for
++      one-shot ``NULL``-ordinal replay rows alongside default one-shot invariance.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import importlib.util
++import json
++import sqlite3
++import sys
++from pathlib import Path
++from unittest.mock import Mock, patch
++
++from src.proactive_delegation.delegator import ProactiveDelegator
++from src.proactive_delegation.review_service import ArchitectReviewService
++from src.task_ir import canonicalize_task_ir
++from src.trace import (
++    Event,
++    EventSource,
++    cli as trace_cli,
++    ensure_schema,
++    load_corpus_bridge,
++    merge_trace_dbs,
++    paired_runs,
++    query,
++    task_fingerprint,
++    upsert_events,
++)
++from src.trace.store import _SCHEMA as _store_schema
++from src.trace.store import EVENT_PAIRING_COLUMNS
++
++_REPO = Path(__file__).resolve().parents[2]
++_REPLAY_PATH = _REPO / "scripts" / "review" / "review_replay_50.py"
++_CORPUS_PATH = _REPO / "data" / "trace" / "review_replay_50.json"
++
++APPROVE = '{"d":"approve","s":0.9,"f":"ok"}'
++REQUEST_CHANGES = '{"d":"request_changes","s":0.3,"f":"tighten"}'
++RD6_APPROVE = (
++    '{"decision":"approve","confidence":0.85,"blocking":{"tripwire":false},'
++    '"advisory":{"score":0.9,"feedback":"ok"}}'
++)
++RD6_CHANGES = (
++    '{"decision":"request_changes","confidence":0.7,"blocking":{"tripwire":false},'
++    '"advisory":{"score":0.4,"feedback":"add details"}}'
++)
++
++
++def _load_replay_module():
++    spec = importlib.util.spec_from_file_location("review_replay_50_utm_p1a3", _REPLAY_PATH)
++    mod = importlib.util.module_from_spec(spec)
++    assert spec.loader is not None
++    sys.modules[spec.name] = mod
++    spec.loader.exec_module(mod)
++    return mod
++
++
++class StubPrimitives:
++    def __init__(self, responses: list[str] | None = None, default: str = APPROVE):
++        self.responses = list(responses or [])
++        self.default = default
++        self.usage_log: list[dict] = []
++        self.calls: list[str] = []
++
++    def llm_call(self, prompt, role=None, n_tokens=None, **kwargs):
++        self.calls.append(prompt)
++        return self.responses.pop(0) if self.responses else self.default
++
++
++QUESTIONS = [
++    {
++        "task_id": "rr50-001",
++        "objective": "Which planet is closest to the sun?",
++        "outputs": [{"type": "answer", "ref": "out-001", "summary": "Mercury."}],
++        "acceptance_checks": [{"id": "A1", "statement": "Names Mercury."}],
++        "executor_model_id": "frontdoor-35b-iq2",
++    },
++    {
++        "task_id": "rr50-002",
++        "objective": "What is the boiling point of water at sea level?",
++        "outputs": [{"type": "answer", "ref": "out-002", "summary": "100 C."}],
++        "acceptance_checks": [{"id": "A1", "statement": "States 100 C."}],
++        "executor_model_id": "frontdoor-35b-iq2",
++    },
++]
++
++
++def _make_v1_store(path: Path) -> None:
++    v2_lines = (
++        "  harness TEXT,\n",
++        "  seed INTEGER,\n",
++        "  turn_ordinal INTEGER,\n",
++        "  task_key TEXT,\n",
++        "  schema_version INTEGER,\n",
++    )
++    ddl = _store_schema
++    for line in v2_lines:
++        ddl = ddl.replace(line, "")
++    conn = sqlite3.connect(str(path))
++    conn.executescript(ddl)
++    conn.execute(
++        "INSERT INTO event (ts_utc, source, source_path, source_line, summary) "
++        "VALUES ('2026-01-01T00:00:00+00:00', 'agent_audit', '/legacy/audit.log', 1, 'v1 legacy')"
++    )
++    conn.commit()
++    conn.close()
++
++
++# ── Clause (a): Separate stores, read-only ATTACH & non-destructive replay ─────
++
++
++def test_paired_runs_multi_db_attach_reads_separate_stores_without_mutation(tmp_path: Path) -> None:
++    live_db = tmp_path / "events.sqlite"
++    replay_db = tmp_path / "review_replay_rd12.sqlite"
++
++    live = ArchitectReviewService(StubPrimitives(), trace_db_path=str(live_db), harness="orchestrator")
++    live.review(
++        spec={"task_id": "rr50-001", "objective": "Which planet is closest to the sun?"},
++        subtask={"id": "S1", "action": "answer"},
++        output="Mercury",
++    )
++
++    mod = _load_replay_module()
++    mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "report.json",
++    )
++
++    live_before = live_db.read_bytes()
++    replay_before = replay_db.read_bytes()
++
++    # Single-DB calls only see one side.
++    assert set(paired_runs("rr50-001", db_path=live_db)[None]) == {"orchestrator"}
++    assert set(paired_runs("rr50-001", db_path=replay_db)[None]) == {"review_replay"}
++
++    # Multi-DB read-only ATTACH joins both sides without modifying either file.
++    pairs = paired_runs("rr50-001", db_paths=[live_db, replay_db])
++    assert set(pairs) == {None}
++    assert set(pairs[None]) == {"orchestrator", "review_replay"}
++    assert live_db.read_bytes() == live_before
++    assert replay_db.read_bytes() == replay_before
++
++
++def test_multi_db_query_handles_batches_v1_stores_and_dedup(tmp_path: Path) -> None:
++    v1_db = tmp_path / "v1.sqlite"
++    _make_v1_store(v1_db)
++
++    dbs: list[Path] = [v1_db]
++    shared_ev = Event(
++        ts_utc="2026-12-01T00:00:00+00:00",
++        source=EventSource.REVIEW_PLANE,
++        source_path="/shared/dup.log",
++        source_line=42,
++        summary="shared row",
++        harness="orchestrator",
++        task_key="task-batch",
++    )
++    # Create 10 DBs (> SQLite attach batch size 8) + duplicate row across two DBs.
++    for i in range(10):
++        db = tmp_path / f"shard_{i}.sqlite"
++        conn = ensure_schema(db)
++        ev = Event(
++            ts_utc=f"2026-12-01T00:01:{i:02d}+00:00",
++            source=EventSource.AUTOPILOT_LIVE,
++            source_path=f"/shard/{i}",
++            source_line=1,
++            summary=f"shard {i}",
++            harness=f"h{i % 2}",
++            turn_ordinal=0,
++            task_key="task-batch",
++        )
++        rows_to_insert = [ev] if i not in (0, 5) else [ev, shared_ev]
++        upsert_events(conn, rows_to_insert)
++        conn.close()
++        dbs.append(db)
++
++    all_rows = query(db_paths=dbs, limit=100)
++    # 1 v1 row + 10 shard rows + 1 deduplicated shared row = 12
++    assert len(all_rows) == 12
++    v1_rows = [r for r in all_rows if r["summary"] == "v1 legacy"]
++    assert len(v1_rows) == 1 and v1_rows[0]["schema_version"] is None
++
++    pairs = paired_runs("task-batch", db_paths=dbs)
++    assert set(pairs[0]) == {"h0", "h1"}
++    # Deduplicated shared_ev (harness='orchestrator', turn_ordinal=None) appears once, not twice.
++    shared_hits = [r for r in pairs[None]["orchestrator"] if r["summary"] == "shared row"]
++    assert len(shared_hits) == 1
++
++
++def test_merge_trace_dbs_preserves_v1_null_schema_and_deduplicates(tmp_path: Path) -> None:
++    v1_db = tmp_path / "v1.sqlite"
++    _make_v1_store(v1_db)
++
++    replay_db = tmp_path / "replay.sqlite"
++    conn = ensure_schema(replay_db)
++    upsert_events(
++        conn,
++        [
++            Event(
++                ts_utc="2026-12-01T00:05:00+00:00",
++                source=EventSource.REVIEW_PLANE,
++                source_path="emit://review_plane/r1",
++                source_line=0,
++                summary="replay row",
++                harness="review_replay",
++                task_key="rr50-001",
++            )
++        ],
++    )
++    conn.close()
++
++    target_db = tmp_path / "merged.sqlite"
++    res1 = merge_trace_dbs([v1_db, replay_db, tmp_path / "missing.sqlite"], target_db)
++    assert res1["inserted"] == 2
++    assert res1["skipped_duplicates"] == 0
++    assert len(res1["missing_sources"]) == 1
++
++    # Re-merging is idempotent.
++    res2 = merge_trace_dbs([v1_db, replay_db], target_db)
++    assert res2["inserted"] == 0
++    assert res2["skipped_duplicates"] == 2
++
++    rows = query(db_path=target_db, limit=100)
++    assert len(rows) == 2
++    v1_row = next(r for r in rows if r["summary"] == "v1 legacy")
++    assert v1_row["schema_version"] is None
++    assert all(v1_row[col] is None for col, _ in EVENT_PAIRING_COLUMNS)
++
++
++def test_run_shadow_preserve_and_attach_vs_default_unlink(tmp_path: Path) -> None:
++    mod = _load_replay_module()
++
++    # 1) Default TM-8 fresh-run rule: unlinks pre-existing DB.
++    fresh_db = tmp_path / "fresh.sqlite"
++    live_svc = ArchitectReviewService(StubPrimitives(), trace_db_path=str(fresh_db), harness="orchestrator")
++    live_svc.review(spec={"task_id": "live-only", "objective": "old"}, subtask={"id": "S1"}, output="x")
++    assert query(db_path=fresh_db, task_key="live-only")
++
++    mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=fresh_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "fresh_report.json",
++    )
++    assert query(db_path=fresh_db, task_key="live-only") == []
++
++    # 2) preserve_trace_db=True: preserves pre-existing rows & scopes TM-8 coverage.
++    preserved_db = tmp_path / "preserved.sqlite"
++    live_svc2 = ArchitectReviewService(StubPrimitives(), trace_db_path=str(preserved_db), harness="orchestrator")
++    live_svc2.review(
++        spec={"task_id": "rr50-001", "objective": "Which planet is closest to the sun?"},
++        subtask={"id": "S1"},
++        output="Mercury",
++    )
++    rep_preserve = mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=preserved_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "preserve_report.json",
++        preserve_trace_db=True,
++    )
++    assert rep_preserve["preserve_trace_db"] is True
++    assert rep_preserve["trace_coverage"]["coverage_pct"] == 100.0
++    assert set(paired_runs("rr50-001", db_path=preserved_db)[None]) == {"orchestrator", "review_replay"}
++
++    # 3) attach_trace_db=...: keeps replay DB TM-8 fresh AND merges into target live DB.
++    target_live_db = tmp_path / "live_target.sqlite"
++    live_svc3 = ArchitectReviewService(StubPrimitives(), trace_db_path=str(target_live_db), harness="orchestrator")
++    live_svc3.review(
++        spec={"task_id": "rr50-001", "objective": "Which planet is closest to the sun?"},
++        subtask={"id": "S1"},
++        output="Mercury",
++    )
++    isolated_replay_db = tmp_path / "isolated_replay.sqlite"
++    rep_attach = mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=isolated_replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "attach_report.json",
++        attach_trace_db=target_live_db,
++    )
++    assert rep_attach["attach_merge"]["inserted"] > 0
++    assert set(paired_runs("rr50-001", db_path=target_live_db)[None]) == {"orchestrator", "review_replay"}
++
++
++# ── Clause (b): Shared corpus/live pairing key bridge ─────────────────────────
++
++
++def test_corpus_bridge_links_live_uuid_to_rr50_replay_and_preserves_exact_default(tmp_path: Path) -> None:
++    live_db = tmp_path / "live.sqlite"
++    replay_db = tmp_path / "replay.sqlite"
++
++    # Live TaskIR carries a UUID task_id (NOT rr50-001) and normalized objective text.
++    live_uuid = "550e8400-e29b-41d4-a716-44665544abcd"
++    live_svc = ArchitectReviewService(StubPrimitives(), trace_db_path=str(live_db), harness="orchestrator")
++    live_svc.review(
++        spec={"task_id": live_uuid, "objective": "  which planet is   closest to the sun?  "},
++        subtask={"id": "S1", "action": "answer"},
++        output="Mercury",
++    )
++
++    mod = _load_replay_module()
++    mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "replay_report.json",
++    )
++
++    # Default bridge=False preserves strict exact task_key semantics.
++    assert set(paired_runs("rr50-001", db_paths=[live_db, replay_db])[None]) == {"review_replay"}
++    assert set(paired_runs(live_uuid, db_paths=[live_db, replay_db])[None]) == {"orchestrator"}
++
++    # With bridge=True, both rr50-001 lookup and live UUID lookup find BOTH harnesses.
++    by_corpus = paired_runs("rr50-001", db_paths=[live_db, replay_db], bridge=True)
++    assert set(by_corpus[None]) == {"orchestrator", "review_replay"}
++
++    by_live_uuid = paired_runs(live_uuid, db_paths=[live_db, replay_db], bridge=True)
++    assert set(by_live_uuid[None]) == {"orchestrator", "review_replay"}
++
++    # Distinct corpus item rr50-002 stays one-sided (never cross-contaminates).
++    only_002 = paired_runs("rr50-002", db_paths=[live_db, replay_db], bridge=True)
++    assert set(only_002[None]) == {"review_replay"}
++    assert paired_runs("rr50-999", db_paths=[live_db, replay_db], bridge=True) == {}
++
++
++def test_explicit_corpus_item_id_survives_task_ir_and_delegator_bridge(tmp_path: Path) -> None:
++    live_db = tmp_path / "live.sqlite"
++    replay_db = tmp_path / "replay.sqlite"
++
++    task_ir = canonicalize_task_ir(
++        {
++            "task_id": "live-req-abc123",
++            "corpus_item_id": "rr50-002",
++            "objective": "Custom paraphrased prompt for boiling point",
++            "plan": {"steps": [{"id": "S1", "actor": "worker", "action": "answer"}]},
++        }
++    )
++    assert task_ir["task_id"] == "live-req-abc123"
++    assert task_ir["corpus_item_id"] == "rr50-002"
++
++    registry = Mock()
++    registry.roles = {}
++    delegator = ProactiveDelegator(registry, StubPrimitives(default="100 C"), max_iterations=2)
++    delegator.review_service = ArchitectReviewService(
++        StubPrimitives([APPROVE]), trace_db_path=str(live_db), harness="orchestrator"
++    )
++    with patch("src.features.features") as mock_features:
++        mock_features.return_value.parallel_execution = False
++        result = asyncio.run(delegator.delegate(task_ir))
++    assert result.all_approved is True
++
++    mod = _load_replay_module()
++    mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "replay_report.json",
++    )
++
++    # Event.task_key remains the live TaskIR task_id; bridge matches via corpus_item_id.
++    live_rows = query(db_path=live_db, task_key="live-req-abc123")
++    assert len(live_rows) == 1
++    assert live_rows[0]["turn_ordinal"] == 0
++
++    pairs = paired_runs(
++        "rr50-002",
++        db_paths=[live_db, replay_db],
++        bridge=True,
++        align_null_turns=True,
++    )
++    assert set(pairs) == {0}
++    assert set(pairs[0]) == {"orchestrator", "review_replay"}
++    # Non-mutating alignment: stored turn_ordinal on the one-shot replay row stays None.
++    assert pairs[0]["review_replay"][0]["turn_ordinal"] is None
++
++
++def test_legacy_exact_task_key_invariance_with_identical_objective(tmp_path: Path) -> None:
++    db = tmp_path / "events.sqlite"
++    svc_a = ArchitectReviewService(StubPrimitives(), trace_db_path=str(db), harness="orchestrator")
++    svc_b = ArchitectReviewService(StubPrimitives(), trace_db_path=str(db), harness="hermes")
++    svc_a.review(spec={"task_id": "task-X", "objective": "o"}, subtask={"id": "S1"}, output="1")
++    svc_b.review(spec={"task_id": "task-Y", "objective": "o"}, subtask={"id": "S1"}, output="2")
++
++    assert set(paired_runs("task-X", db_path=db)[None]) == {"orchestrator"}
++    assert set(paired_runs("task-Y", db_path=db)[None]) == {"hermes"}
++    assert load_corpus_bridge(_CORPUS_PATH).fingerprint_for_item("rr50-001") == task_fingerprint(
++        "Which planet is closest to the sun?"
++    )
++
++
++# ── Clause (c): Turn alignment via looped replay & null-turn alignment ─────────
++
++
++def test_looped_replay_emits_turn_ordinals_aligned_with_delegator(tmp_path: Path) -> None:
++    live_db = tmp_path / "live.sqlite"
++    replay_db = tmp_path / "replay_looped.sqlite"
++
++    # Live delegator drives 3 review turns (0, 1, 2) for rr50-001 objective under a UUID.
++    task_ir = canonicalize_task_ir(
++        {
++            "task_id": "live-uuid-loop-1",
++            "objective": "Which planet is closest to the sun?",
++            "plan": {"steps": [{"id": "S1", "actor": "worker", "action": "answer"}]},
++        }
++    )
++    registry = Mock()
++    registry.roles = {}
++    delegator = ProactiveDelegator(registry, StubPrimitives(default="Mercury"), max_iterations=3)
++    delegator.review_service = ArchitectReviewService(
++        StubPrimitives([REQUEST_CHANGES, REQUEST_CHANGES, APPROVE]),
++        trace_db_path=str(live_db),
++        harness="orchestrator",
++    )
++    with patch("src.features.features") as mock_features:
++        mock_features.return_value.parallel_execution = False
++        result = asyncio.run(delegator.delegate(task_ir))
++    assert result.all_approved is True
++
++    # Replay drives looped review (turn_ordinal 0, 1, 2) on rr50-001.
++    mod = _load_replay_module()
++    report = mod.run_shadow(
++        [QUESTIONS[0]],
++        StubPrimitives([RD6_CHANGES, RD6_CHANGES, RD6_APPROVE]),
++        trace_db=replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "looped_report.json",
++        looped_review=True,
++        max_review_turns=3,
++    )
++    assert report["looped_review"] is True
++    assert report["per_question"][0]["turns"] == 3
++    assert report["trace_coverage"]["coverage_pct"] == 100.0
++
++    # Turn-by-turn aligned pairing across live UUID and rr50-001 without align_null_turns!
++    pairs = paired_runs("rr50-001", db_paths=[live_db, replay_db], bridge=True)
++    assert set(pairs) == {0, 1, 2}
++    for turn in (0, 1, 2):
++        assert set(pairs[turn]) == {"orchestrator", "review_replay"}
++        assert all(r["turn_ordinal"] == turn for r in pairs[turn]["orchestrator"])
++        replay_decisions = [
++            r
++            for r in pairs[turn]["review_replay"]
++            if r["summary"].startswith("review_candidate ")
++        ]
++        assert len(replay_decisions) == 1
++        assert replay_decisions[0]["turn_ordinal"] == turn
++
++
++def test_trace_cli_merge_and_paired_runs(tmp_path: Path, capsys) -> None:
++    live_db = tmp_path / "live.sqlite"
++    replay_db = tmp_path / "replay.sqlite"
++    merged_db = tmp_path / "merged.sqlite"
++
++    live = ArchitectReviewService(StubPrimitives(), trace_db_path=str(live_db), harness="orchestrator")
++    live.review(
++        spec={"task_id": "uuid-cli-1", "objective": "Which planet is closest to the sun?"},
++        subtask={"id": "S1"},
++        output="Mercury",
++    )
++    mod = _load_replay_module()
++    mod.run_shadow(
++        QUESTIONS,
++        StubPrimitives(default=RD6_APPROVE),
++        trace_db=replay_db,
++        artifacts_dir=None,
++        report_out=tmp_path / "cli_report.json",
++    )
++    capsys.readouterr()  # discard run_shadow gate output before capturing CLI stdout
++
++    rc = trace_cli.main(
++        [
++            "--db",
++            str(live_db),
++            "paired-runs",
++            "rr50-001",
++            "--attach-db",
++            str(replay_db),
++            "--bridge",
++            "--json",
++        ]
++    )
++    assert rc == 0
++    payload = json.loads(capsys.readouterr().out)
++    assert set(payload["null"]) == {"orchestrator", "review_replay"}
++
++    rc_merge = trace_cli.main(
++        [
++            "merge",
++            "--source",
++            str(live_db),
++            "--source",
++            str(replay_db),
++            "--target",
++            str(merged_db),
++        ]
++    )
++    assert rc_merge == 0
++    merge_out = json.loads(capsys.readouterr().out)
++    assert merge_out["inserted"] >= 2
++    assert set(paired_runs("rr50-001", db_path=merged_db, bridge=True)[None]) == {
++        "orchestrator",
++        "review_replay",
++    }
