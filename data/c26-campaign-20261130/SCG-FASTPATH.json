@@ -1,0 +1,110 @@
+{
+  "schema": "epyc.scg_fastpath.v1",
+  "created_utc": "2026-12-01T07:32:33Z",
+  "task_id": "SCG-FASTPATH",
+  "absorbed_task_id": "SCG-RULING-TO-FIELD",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:115-123",
+  "row_id": "RTG-36",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "inference_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "repo_heads": {
+    "epyc_root": "bcf49826cae38d0a3f0b42aa0f1f8fa4788d18de",
+    "epyc_inference_research": "3394e4f3038702e121aee9b70c27915c71503eae"
+  },
+  "incident_references": [
+    {
+      "id": "INC-20261003-urgent-fix-slowed-by-bundling",
+      "file": "docs/reference/agent-config/INCIDENT_LOG.md",
+      "lines": "453-465",
+      "summary": "The :8083 DFlash2 serving fix took two days and two operator pushes because the session waited silently on a VRAM question and bundled an unrelated Qwen3-VL-30B move off the MI210 to cold CPU (widening signature scope to 8 trust-boundary items) before landing first via operator-terminal relaunch with the permanent package behind it."
+    },
+    {
+      "id": "INC-20261003-dflash2-ruling-never-compiled",
+      "file": "docs/reference/agent-config/INCIDENT_LOG.md",
+      "lines": "434-451",
+      "summary": "The 2026-08-27 operator ruling selecting DFlash2 for Qwen3.8-27B (:8083) lived only as handoff prose with no registry field or fail-closed compile check, causing three subsequent stack updates over five weeks to silently re-inherit draft-mtp."
+    }
+  ],
+  "skill_edits": {
+    "file": ".claude/skills/stack-change/SKILL.md",
+    "sha256": "c8249d520279c05584fed7f153db7d924d01de112fc1dcfa414d45801763eaae",
+    "lines_added": 53,
+    "lines_removed": 0,
+    "sections_edited": [
+      {
+        "section": "### 0 — intent",
+        "subsections_added": [
+          "#### Urgent production fix — fast path first (`SCG-FASTPATH`)",
+          "#### Operator launch-recipe rulings — intake contract (`SCG-RULING-TO-FIELD`)"
+        ],
+        "line_range": "31-84",
+        "contracts_encoded": [
+          "When live serving is wrong and the operator wants an urgent fix now, Phase 0 MUST NOT offer only (b) the full pipeline package; it presents (a) an operator-terminal fast-path relaunch with the exact target command and argv first (without modifying any real repo tree before phase 6), followed by (b) the permanent multi-repo stack-change package behind it.",
+          "Anti-bundling refusal: Phase 0 explicitly refuses to bundle an unrelated lineup move (or opportunistic hygiene, cleanup, or model change) into an urgent production fix package unless the operator explicitly chooses to bundle it; pending operator decisions are surfaced immediately rather than waited on in silence.",
+          "Absorbed SCG-RULING-TO-FIELD intake contract: any operator ruling naming a launch recipe (\"use X for model Y\" — quant, flags, drafter, KV type, placement, or env knob) MUST be treated at intake as a stack-change intent landing as a registry field plus a fail-closed compile check (or an explicit open `- [ ]` task tracking both), never stranded as handoff prose; the handoff carries only a pointer to the package or open task."
+        ]
+      },
+      {
+        "section": "## Never",
+        "line_range": "149-173",
+        "contracts_encoded": [
+          "Reinforces never offering only permanent package (b) for an urgent live-serving fix (present (a) operator-terminal fast-path relaunch with exact target argv first, then (b) behind it).",
+          "Reinforces never bundling an unrelated lineup move or opportunistic hygiene/model change into an urgent production fix package without explicit operator opt-in.",
+          "Reinforces never stranding an operator launch-recipe ruling as handoff prose (intake -> registry field + compile check or explicit open `- [ ]` task; handoff carries pointer only)."
+        ]
+      }
+    ]
+  },
+  "absorbed_scg_ruling_to_field_contract": {
+    "status": "ABSORBED_IN_PHASE_0_INTAKE",
+    "trigger": "Any operator ruling naming a launch recipe (\"use X for model Y\")",
+    "covered_recipe_surfaces": [
+      "quant",
+      "flags",
+      "drafter",
+      "KV type",
+      "placement",
+      "env knob"
+    ],
+    "required_landing": "registry field plus a fail-closed compile check, or an explicit open `- [ ]` task tracking both",
+    "prohibited_landing": "stranded as handoff prose",
+    "handoff_content_rule": "pointer only to the stack-change package or to the open `- [ ]` task"
+  },
+  "files_modified": [
+    {
+      "repo": "epyc-root",
+      "path": ".claude/skills/stack-change/SKILL.md",
+      "sha256": "c8249d520279c05584fed7f153db7d924d01de112fc1dcfa414d45801763eaae"
+    }
+  ],
+  "files_created": [
+    {
+      "repo": "epyc-root",
+      "path": "tests/test_scg_fastpath_skill.py",
+      "sha256": "2e878c852008aae2d847413dca754b75dc94a54d9f79804066cdc758b9bfecd0"
+    }
+  ],
+  "verification": {
+    "pytest_new_test_file": "tests/test_scg_fastpath_skill.py",
+    "pytest_new_passed": 7,
+    "pytest_new_failed": 0,
+    "pytest_existing_stack_change_file": "tests/test_stack_change_skill.py",
+    "pytest_existing_passed": 5,
+    "pytest_existing_failed": 0,
+    "pytest_combined_passed": 12,
+    "pytest_combined_failed": 0,
+    "ruff_checked_files": [
+      "tests/test_scg_fastpath_skill.py"
+    ],
+    "ruff_errors": 0,
+    "ruff_exit_code": 0,
+    "validators": {
+      "validate_agents_structure_exit_code": 0,
+      "check_imperative_injection_strict_exit_code": 0,
+      "index_state_check_exit_code": 0,
+      "index_state_problems": 0
+    }
+  }
+}
