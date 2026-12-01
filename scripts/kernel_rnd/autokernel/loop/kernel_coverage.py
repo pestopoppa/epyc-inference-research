@@ -58,6 +58,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+
+from . import gitutil
 import sys
 import time
 from typing import Any, Iterable, Mapping, Sequence
@@ -197,8 +199,7 @@ _SOURCE_SUFFIXES = (".c", ".cc", ".cpp", ".h", ".hpp", ".cu", ".cuh", ".txt", ".
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> str:
-    result = subprocess.run(["git", "-C", str(repo), *args], text=True,
-                            capture_output=True, check=False)
+    result = gitutil.git(repo, *args, check=False, timeout=None)
     if check and result.returncode not in (0, 1):   # 1: git grep found nothing
         raise RuntimeError(f"git {' '.join(args[:3])} failed: {result.stderr.strip()[:300]}")
     return result.stdout

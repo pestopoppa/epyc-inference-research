@@ -174,6 +174,7 @@ from typing import Any, Callable, Mapping, Sequence
 import uuid
 
 from ..controller import experiments
+from . import gitutil
 from . import loop
 
 CLAIMS_FILE = "resume-claims.sqlite3"
@@ -628,8 +629,8 @@ def _git_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:
 
 def _git(repo: Path, *args: str, input_bytes: bytes | None = None,
          check: bool = True, env: Mapping[str, str] | None = None) -> bytes:
-    done = subprocess.run(["git", "-C", str(repo), *args], input=input_bytes,
-                          capture_output=True, timeout=600, env=_git_env(env))
+    done = gitutil.git(repo, *args, input=input_bytes, check=False, env=_git_env(env),
+                       text=False)
     if check and done.returncode != 0:
         raise ResumeRejected("git", f"git {' '.join(args[:2])} failed: "
                              f"{done.stderr.decode('utf-8', 'replace').strip()[:400]}")
@@ -742,9 +743,8 @@ def _scratch_tree(repo: Path, anchor_commit: str, patch: bytes,
     root = scope.dir("resume-apply", f"resume-apply-{uuid.uuid4().hex[:12]}")
     holder = _ScratchHolder(scope, root)
     for name in preexisting:
-        probe = subprocess.run(["git", "-C", str(repo), "cat-file", "-e",
-                                f"{anchor_commit}:{name}"], capture_output=True,
-                               timeout=60, env=_git_env())
+        probe = gitutil.git(repo, "cat-file", "-e", f"{anchor_commit}:{name}",
+                            check=False, timeout=60, env=_git_env(), text=False)
         if probe.returncode != 0:
             holder.cleanup()
             raise ResumeRejected("patch_apply", f"{name} does not exist at the anchor "
@@ -1204,9 +1204,8 @@ def is_ancestor(repo: Path | None, older: str, newer: str) -> bool | None:
         if key in _ANCESTRY:
             return _ANCESTRY[key]
     try:
-        done = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor",
-                               older, newer], capture_output=True, timeout=120,
-                              env=_git_env())
+        done = gitutil.git(repo, "merge-base", "--is-ancestor", older, newer,
+                           check=False, timeout=120, env=_git_env(), text=False)
         answer = True if done.returncode == 0 else False if done.returncode == 1 else None
     except (OSError, subprocess.SubprocessError):
         answer = None

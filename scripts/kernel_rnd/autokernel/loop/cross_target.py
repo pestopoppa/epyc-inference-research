@@ -71,6 +71,8 @@ import math
 from pathlib import Path
 import re
 import subprocess
+
+from . import gitutil
 import time
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
@@ -184,9 +186,7 @@ def _finite(value: Any) -> bool:
 
 def _git(repo: Path, *args: str, input: str | None = None,
          env: Mapping[str, str] | None = None) -> subprocess.CompletedProcess:
-    from .archive import _git_env
-    return subprocess.run(["git", "-C", str(repo), *args], input=input, text=True,
-                          capture_output=True, env=_git_env(env), check=False)
+    return gitutil.git(repo, *args, input=input, env=env, check=False, timeout=None)
 
 
 def _out(repo: Path, *args: str, **kwargs) -> str:

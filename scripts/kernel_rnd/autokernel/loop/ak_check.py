@@ -88,6 +88,8 @@ import re
 import shlex
 import signal
 import subprocess
+
+from . import gitutil
 import sys
 import threading
 import time
@@ -477,8 +479,11 @@ def wait_for_peer_region(cpus: Sequence[int], *, wait_s: float, poll_s: float = 
 # Which translation units, and with which command.
 
 def _git(lane: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(lane), *args], capture_output=True, text=True,
-                          timeout=60, check=True).stdout
+    done = gitutil.git(lane, *args, check=False, timeout=60)
+    if done.returncode:
+        raise subprocess.CalledProcessError(done.returncode, ["git", *args],
+                                            done.stdout, done.stderr)
+    return done.stdout
 
 
 def changed_files(lane: Path, base: str = "HEAD") -> list[str]:

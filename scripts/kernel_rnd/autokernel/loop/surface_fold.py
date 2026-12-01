@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from typing import Any, Mapping
 
+from . import gitutil
 from . import archive, comparison_validation, field_validation
 from .field_validation import canonical_bytes_utf8 as canonical_bytes
 from .immutable_values import record_to_dict
@@ -35,8 +36,7 @@ _sha, _text = _V.sha, _V.text
 
 
 def _git(repo: Path, *args: str, env: Mapping[str, str] | None = None) -> str:
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                          text=True, timeout=600, env=env)
+    done = gitutil.git(repo, *args, check=False, env=env)
     if done.returncode:
         raise FoldRefused(f"git {args[0]} refused: {done.stderr.strip()}")
     return done.stdout.strip()
@@ -74,9 +74,8 @@ def screen_do_not_fold(repo: Path, parent_commit: str, candidate_commit: str) ->
                 "reason": "ratified commit context is unavailable"}
 
     def ancestor(older: str, newer: str) -> bool | None:
-        done = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor",
-                               older, newer], capture_output=True, text=True, timeout=60,
-                              check=False)
+        done = gitutil.git(repo, "merge-base", "--is-ancestor", older, newer,
+                           check=False, timeout=60)
         if done.returncode == 0:
             return True
         if done.returncode == 1:
@@ -249,8 +248,7 @@ def validate_original(receipt: ExperimentalKeepReceipt) -> ExperimentalKeepRecei
     repo = Path(receipt.repo)
     parent = _commit(repo, receipt.parent_commit, "parent commit")
     kept = _commit(repo, receipt.kept_commit, "kept commit")
-    if subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", parent, kept],
-                      timeout=600).returncode:
+    if gitutil.git(repo, "merge-base", "--is-ancestor", parent, kept, check=False).returncode:
         raise FoldRefused("kept commit is not descended from its original parent")
     patch = bounded_regular_bytes(Path(receipt.patch_path), MAX_PATCH_BYTES)
     if hashlib.sha256(patch).hexdigest() != receipt.patch_sha256:

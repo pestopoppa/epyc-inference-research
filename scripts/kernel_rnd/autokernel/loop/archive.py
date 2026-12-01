@@ -21,6 +21,7 @@ import tempfile
 from typing import Any, Mapping
 
 from ..controller import experiments
+from . import gitutil
 from . import kernel_mutation_guard
 
 
@@ -81,8 +82,7 @@ def capture_patch(repo: Path) -> tuple[str, bytes, list[str]] | None:
     head = _git(repo, "rev-parse", "HEAD")
 
     def raw_git(*args):
-        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                              env=_git_env(), timeout=600)
+        done = gitutil.git(repo, *args, check=False, text=False)
         if done.returncode:
             raise RatchetRefused(f"patch capture git {args[0]} failed")
         return done.stdout
@@ -249,20 +249,13 @@ _AMBIENT_REPO_ENV = ("GIT_DIR", "GIT_WORK_TREE")
 
 def _git_env(overrides: Mapping[str, str] | None = None) -> dict[str, str]:
     """Return an isolated Git environment without mutating the caller's mapping."""
-    command_env = os.environ.copy()
-    for name in (*_AMBIENT_REPO_ENV, "GIT_INDEX_FILE"):
-        command_env.pop(name, None)
-    if overrides:
-        command_env.update(overrides)
-    return command_env
+    return gitutil.git_env(overrides)
 
 
 def _git(repo: Path, *args: str, check: bool = True,
          env: Mapping[str, str] | None = None, input_text: str | None = None,
          raw_output: bool = False) -> str:
-    done = subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True, timeout=600,
-                          env=_git_env(env), input=input_text)
+    done = gitutil.git(repo, *args, check=False, env=env, input=input_text)
     if check and done.returncode != 0:
         raise RatchetRefused(f"git {' '.join(args)}: {done.stderr.strip()[:400]}")
     return done.stdout if raw_output else done.stdout.strip()

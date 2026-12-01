@@ -43,6 +43,7 @@ import threading
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+from . import gitutil
 from . import archive, champion as champion_mod, gates, loop as loop_mod, pipeline
 # re-exported: moved verbatim to pool_commit_message.py
 from .pool_commit_message import (  # noqa: F401
@@ -70,8 +71,7 @@ MAX_WORKERS = 8
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> str:
-    done = subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True, timeout=600)
+    done = gitutil.git(repo, *args, check=False)
     if check and done.returncode != 0:
         raise archive.RatchetRefused(
             f"git -C {repo} {' '.join(args)}: {done.stderr.strip()[:400]}")

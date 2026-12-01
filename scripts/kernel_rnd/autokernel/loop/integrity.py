@@ -12,11 +12,11 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import subprocess
 import tempfile
 from typing import Iterable, Sequence
 
 from ..execution import reward_hack_scan
+from . import gitutil
 from . import integrity_pack, prebuild_rules
 from .integrity_patterns import (  # noqa: F401  (re-exported: public and test imports)
     _BRANCH, _COMPARISON, _CMP_OP, _DECLARATION, _IDENTIFIER, _LITERAL, _MUTABLE_STATE,
@@ -68,8 +68,8 @@ _PROTECTED_PREFIXES = ("tests/", "tools/llama-bench/", "tools/server/",
                        "examples/", "scripts/")
 def _git(worktree: Path, *args: str, input_bytes: bytes | None = None,
          env: dict[str, str] | None = None) -> bytes:
-    done = subprocess.run(["git", "-C", str(worktree), *args], input=input_bytes,
-                          capture_output=True, timeout=300, env=env)
+    done = gitutil.git(worktree, *args, input=input_bytes, check=False, timeout=300,
+                       env=env, text=False)
     if done.returncode:
         raise IntegrityRefused("integrity_instrument_failed",
                                done.stderr.decode(errors="replace").strip())

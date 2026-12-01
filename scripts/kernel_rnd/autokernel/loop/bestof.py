@@ -85,7 +85,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import hashlib
 import json
-import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -95,6 +94,7 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 
 from .. import custody
+from . import gitutil
 from . import actor_metrics, archive, integrity, scratch
 from .loop import (MEMBER_BUDGET_EXHAUSTED, Abstain, ActorStopped, ActorTransient,
                    AuthoringFailure, AuthorReportMissing, RunAborted, author_failure_record)
@@ -1517,11 +1517,7 @@ def _now() -> str:
 
 
 def _git(repo: Path, *args: str, input_bytes: bytes | None = None, check: bool = True) -> str:
-    env = os.environ.copy()
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
-        env.pop(name, None)
-    done = subprocess.run(["git", "-C", str(repo), *args], input=input_bytes,
-                          capture_output=True, timeout=600, env=env)
+    done = gitutil.git(repo, *args, input=input_bytes, check=False, text=False)
     if check and done.returncode != 0:
         raise PanelSetupRefused(f"git {' '.join(args[:2])}: "
                                 f"{done.stderr.decode('utf-8', 'replace').strip()[:400]}")

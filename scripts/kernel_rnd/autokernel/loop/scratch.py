@@ -54,6 +54,8 @@ import os
 import re
 import shutil
 import subprocess
+
+from . import gitutil
 import threading
 import time
 import uuid
@@ -138,8 +140,7 @@ def _git(*argv: str, cwd: Path | str | None = None,
         n = len(banned)
         if any(tuple(argv[i:i + n]) == banned for i in range(len(argv) - n + 1)):
             raise ScratchRefused(f"scratch: `git {' '.join(banned)}` is banned in the loop")
-    return subprocess.run(["git", *argv], cwd=cwd, capture_output=True, text=True,
-                          timeout=timeout)
+    return gitutil.git(cwd if cwd is not None else ".", *argv, check=False, timeout=timeout)
 
 
 def _tree_bytes(path: Path) -> int:
