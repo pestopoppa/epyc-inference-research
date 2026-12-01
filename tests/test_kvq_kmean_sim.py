@@ -336,3 +336,43 @@ def test_synthetic_smoke_cli_end_to_end_and_hygiene(tmp_path: Path) -> None:
     assert data["verdicts"]["m5_first_full_attn_layer_override_triggered"] is True
     assert data["fwht_orthogonality_check"]["max_dot_product_error"] < 1e-5
     _check_max_float_decimals(data, max_decimals=6)
+
+
+def test_wave5_kvq_dump_hdt_metadata_jsonl_and_min_tokens(tmp_path: Path) -> None:
+    """Verify llama-kvq-dump.cpp (n_head, head_dim, n_tokens) metadata.jsonl loading and min_tokens filter."""
+    dump_dir = tmp_path / "w5_dump"
+    dump_dir.mkdir()
+    rng = np.random.default_rng(314)
+    # Prompt 0: short 2-token stub (should be skipped when min_tokens=16)
+    q_stub = rng.normal(size=(8, 64, 2)).astype(np.float32)
+    k_stub = rng.normal(size=(2, 64, 2)).astype(np.float32)
+    # Prompt 1: 24-token prefill in (n_head, head_dim, n_tokens) C-order
+    q_full = rng.normal(size=(8, 64, 24)).astype(np.float32)
+    k_full = rng.normal(size=(2, 64, 24)).astype(np.float32)
+
+    np.save(dump_dir / "prompt_0000_layer_0003_Q.npy", q_stub)
+    np.save(dump_dir / "prompt_0000_layer_0003_K.npy", k_stub)
+    np.save(dump_dir / "prompt_0001_layer_0003_Q.npy", q_full)
+    np.save(dump_dir / "prompt_0001_layer_0003_K.npy", k_full)
+
+    meta_rows = [
+        {"prompt_idx": 0, "layer": 3, "kind": "Q", "file": "prompt_0000_layer_0003_Q.npy", "shape": [8, 64, 2]},
+        {"prompt_idx": 0, "layer": 3, "kind": "K", "file": "prompt_0000_layer_0003_K.npy", "shape": [2, 64, 2]},
+        {"prompt_idx": 1, "layer": 3, "kind": "Q", "file": "prompt_0001_layer_0003_Q.npy", "shape": [8, 64, 24]},
+        {"prompt_idx": 1, "layer": 3, "kind": "K", "file": "prompt_0001_layer_0003_K.npy", "shape": [2, 64, 24]},
+    ]
+    (dump_dir / "metadata.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in meta_rows) + "\n", encoding="utf-8"
+    )
+
+    all_loaded = sim.discover_and_load_dump(dump_dir, min_tokens=1)
+    assert len(all_loaded[3]) == 2
+    assert all_loaded[3][0].q.shape == (2, 8, 64)
+    assert all_loaded[3][0].k.shape == (2, 2, 64)
+
+    filtered = sim.discover_and_load_dump(dump_dir, min_tokens=16)
+    assert len(filtered[3]) == 1
+    assert filtered[3][0].prompt_id == 1
+    assert filtered[3][0].q.shape == (24, 8, 64)
+    assert filtered[3][0].k.shape == (24, 2, 64)
+    np.testing.assert_allclose(filtered[3][0].k, np.transpose(k_full, (2, 0, 1)))
