@@ -1,0 +1,327 @@
+{
+  "schema": "epyc.c25_rf7_v2_shared_kv.v1",
+  "timestamp": "2026-12-01T08:34:39Z",
+  "commit": "16ba80e29",
+  "rf7v2_commit": "4704bdeac",
+  "verify_ggml_linkage_rc": 0,
+  "tbo": {
+    "prec_0": {
+      "rc": 0,
+      "passed": 3446,
+      "total": 3446
+    },
+    "prec_2": {
+      "rc": 0,
+      "passed": 3446,
+      "total": 3446
+    }
+  },
+  "legs": [
+    {
+      "rep": 1,
+      "arm": "gv_lds_alias",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 88.35,
+      "pp_tps": 837.52,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 1,
+      "arm": "gv_lds_alias",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 60.3,
+      "pp_tps": 657.75,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 1,
+      "arm": "rf7_v1_mt0",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 82.76,
+      "pp_tps": 810.2,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 1,
+      "arm": "rf7_v1_mt0",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 49.46,
+      "pp_tps": 646.07,
+      "draft_acc": 93,
+      "draft_n": 225,
+      "sha12": "033c2af4a110",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 1,
+      "arm": "rf7_v2_mt1",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 68.2,
+      "pp_tps": 808.94,
+      "draft_acc": 94,
+      "draft_n": 226,
+      "sha12": "3daba1ec9506",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 1,
+      "arm": "rf7_v2_mt1",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 50.01,
+      "pp_tps": 637.67,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 2,
+      "arm": "rf7_v2_mt1",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 69.35,
+      "pp_tps": 807.07,
+      "draft_acc": 94,
+      "draft_n": 226,
+      "sha12": "3daba1ec9506",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 2,
+      "arm": "rf7_v2_mt1",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 49.27,
+      "pp_tps": 636.98,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 2,
+      "arm": "rf7_v1_mt0",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 73.92,
+      "pp_tps": 807.09,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 2,
+      "arm": "rf7_v1_mt0",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 48.24,
+      "pp_tps": 634.84,
+      "draft_acc": 93,
+      "draft_n": 225,
+      "sha12": "033c2af4a110",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 2,
+      "arm": "gv_lds_alias",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 73.44,
+      "pp_tps": 807.23,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 2,
+      "arm": "gv_lds_alias",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 47.89,
+      "pp_tps": 636.44,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "arm": "gv_lds_alias",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 72.12,
+      "pp_tps": 804.39,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "arm": "gv_lds_alias",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 47.85,
+      "pp_tps": 637.03,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "arm": "rf7_v1_mt0",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 72.32,
+      "pp_tps": 805.96,
+      "draft_acc": 97,
+      "draft_n": 210,
+      "sha12": "77c4dfa96335",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 3,
+      "arm": "rf7_v1_mt0",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 47.47,
+      "pp_tps": 635.81,
+      "draft_acc": 93,
+      "draft_n": 225,
+      "sha12": "033c2af4a110",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 3,
+      "arm": "rf7_v2_mt1",
+      "depth": "d32k",
+      "prompt_n": 32818,
+      "tg_tps": 67.75,
+      "pp_tps": 801.43,
+      "draft_acc": 94,
+      "draft_n": 226,
+      "sha12": "3daba1ec9506",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    },
+    {
+      "rep": 3,
+      "arm": "rf7_v2_mt1",
+      "depth": "d128k",
+      "prompt_n": 124018,
+      "tg_tps": 51.97,
+      "pp_tps": 631.47,
+      "draft_acc": 92,
+      "draft_n": 226,
+      "sha12": "86ac6f81d659",
+      "vram_pct": 55,
+      "witness": [
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_VATTN_RF=7 wave-stream launch ran (prec=0 mt=1 splits=1 tiles=1/1 n_vseq=1 R=12 chunks/split=16)"
+      ]
+    }
+  ],
+  "summary": {
+    "d32k": {
+      "gv_lds_alias": {
+        "tg_mean": 77.97,
+        "shas": [
+          "77c4dfa96335"
+        ]
+      },
+      "rf7_v1_mt0": {
+        "tg_mean": 76.33,
+        "shas": [
+          "77c4dfa96335"
+        ]
+      },
+      "rf7_v2_mt1": {
+        "tg_mean": 68.43,
+        "shas": [
+          "3daba1ec9506"
+        ]
+      },
+      "rf7v2_vs_rf7v1_pct": -10.35,
+      "rf7v2_vs_lds_pct": -12.24,
+      "bit_exact_all9": false
+    },
+    "d128k": {
+      "gv_lds_alias": {
+        "tg_mean": 52.01,
+        "shas": [
+          "86ac6f81d659"
+        ]
+      },
+      "rf7_v1_mt0": {
+        "tg_mean": 48.39,
+        "shas": [
+          "033c2af4a110"
+        ]
+      },
+      "rf7_v2_mt1": {
+        "tg_mean": 50.42,
+        "shas": [
+          "86ac6f81d659"
+        ]
+      },
+      "rf7v2_vs_rf7v1_pct": 4.2,
+      "rf7v2_vs_lds_pct": -3.06,
+      "bit_exact_all9": false
+    }
+  }
+}

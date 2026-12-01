@@ -1,0 +1,241 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "URE-2-ESCALATION-TRACE-STATE",
+  "created_at_utc": "2026-12-01T08:36:00Z",
+  "campaign": "c26-campaign-20261130",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verdict": "PASS",
+  "source_handoff": "handoffs/active/routing-program.md",
+  "source_box": {
+    "id": "URE-2",
+    "line": 72,
+    "class": "non-inference",
+    "title": "Approval/escalation as harness state"
+  },
+  "repo": {
+    "name": "epyc-orchestrator",
+    "base_head_sha": "7d1f2b0fd4f8d12517361b6aa142a2c02a10be85",
+    "committed": false,
+    "inference_executed": false,
+    "feature_flag_added": false,
+    "feature_flag_rationale": "All URE-2 trace-store APIs and escalation_sink / review_service hooks are strictly additive and default-inert (trace_store=None, persist_approval_state=False, escalation_trace_store=None). Existing callers and mock sinks remain byte-identical."
+  },
+  "schema_and_persistence": {
+    "canonical_store": "events.sqlite (approval_record + behavior_signature tables; zero duplicate SQLite DB)",
+    "harness_schema_version": 3,
+    "record_schema_id": "ure2.escalation_approval.v1",
+    "dataclass": "src/trace/escalation_state.py::EscalationApprovalRecord (frozen, validated)",
+    "facade": "src/trace/escalation_state.py::EscalationTraceStore",
+    "minimum_11_fields": [
+      "request_id",
+      "task_signature",
+      "selected_role / selected_model",
+      "alternatives_considered",
+      "quality_score",
+      "uncertainty_score + uncertainty_components",
+      "trigger_reason",
+      "approval_boundary",
+      "actor",
+      "downstream_outcome",
+      "behavior_signature (linked via behavior_signature_id + behavior_signature hash + EXM-3 governance_level)"
+    ],
+    "additive_v3_columns_on_approval_record": [
+      "behavior_signature TEXT",
+      "escalation_id TEXT",
+      "governance_level TEXT",
+      "metadata_json TEXT",
+      "outcome_updated_ts_utc TEXT",
+      "outcome_actor TEXT",
+      "outcome_history TEXT",
+      "record_schema TEXT"
+    ],
+    "additive_v3_indices": [
+      "ar_behavior_sig",
+      "ar_behavior_sig_id",
+      "ar_actor",
+      "ar_escalation",
+      "ar_outcome"
+    ],
+    "audit_immutability_enforcement": {
+      "in_memory": "EscalationApprovalRecord is @dataclass(frozen=True)",
+      "sqlite_trigger": "BEFORE UPDATE trigger approval_record_immutable_audit aborts mutation of all 19 decision-time audit columns",
+      "allowed_backfill_columns": [
+        "downstream_outcome",
+        "outcome_updated_ts_utc",
+        "outcome_actor",
+        "outcome_history",
+        "governance_level"
+      ],
+      "outcome_transitions": {
+        "pending": [
+          "approved",
+          "rejected",
+          "reverted",
+          "completed",
+          "failed",
+          "abandoned",
+          "superseded",
+          "replanned"
+        ],
+        "selected_pending_execution": [
+          "approved",
+          "rejected",
+          "reverted",
+          "completed",
+          "failed",
+          "abandoned",
+          "superseded",
+          "replanned"
+        ],
+        "approved": [
+          "completed",
+          "reverted",
+          "failed"
+        ],
+        "terminal_states": [
+          "rejected",
+          "reverted",
+          "completed",
+          "failed",
+          "abandoned",
+          "superseded",
+          "replanned"
+        ]
+      }
+    },
+    "query_and_retrieval_apis": [
+      "src/trace/escalation_state.py::persist_escalation_approval",
+      "src/trace/escalation_state.py::get_escalation_approval",
+      "src/trace/escalation_state.py::query_escalation_approvals",
+      "src/trace/escalation_state.py::count_escalation_approvals",
+      "src/trace/escalation_state.py::update_downstream_outcome",
+      "src/trace/escalation_state.py::EscalationTraceStore",
+      "src/trace/escalation_state.py::build_hg2_escalation_record",
+      "src/trace/escalation_state.py::build_hg3_escalation_record",
+      "src/trace/navigation.py::get_escalation_approvals (read-only)"
+    ]
+  },
+  "delegation_wiring": {
+    "escalation_sink": [
+      "EscalationSink.__init__(..., trace_store=None, persist_approval_state=False)",
+      "EscalationSink.attach_trace_store(trace_store)",
+      "EscalationSink.escalate(..., approval_record=None, request_id=None, ...)",
+      "EscalationSink.resolve(..., actor=None, downstream_outcome=None, note=None, governance_level=None) auto-backfills linked approval_record",
+      "EscalationSink.update_downstream_outcome(request_id, ...)",
+      "EscalationSink.query_approval_records(**filters)"
+    ],
+    "review_service": [
+      "ArchitectReviewService.__init__(..., escalation_trace_store=None)",
+      "ArchitectReviewService.attach_escalation_trace_store(trace_store)",
+      "ArchitectReviewService.update_downstream_outcome(request_id, ...)",
+      "ArchitectReviewService.escalate(...) additive URE-2 hook",
+      "ArchitectReviewService.apply_verifier_disagreement(...) HG-2 payload -> URE-2 record",
+      "ArchitectReviewService.apply_protected_action_gate(...) HG-3 payload (escalations + explicit human approvals) -> URE-2 record",
+      "ArchitectReviewService.shadow_decide(...) forwards URE-2 kwargs and deduplicates shared sink+store writes"
+    ],
+    "approval_live": [
+      "src/trace/approval_live.py::record_live_escalation stamps behavior_signature hash alongside behavior_signature_id"
+    ]
+  },
+  "files": {
+    "created": [
+      {
+        "path": "repos/epyc-orchestrator/src/trace/escalation_state.py",
+        "sha256": "bb2cb74279855c5b1e9a116807cc637209020eaccfab40d1b34e69f9351278af"
+      },
+      {
+        "path": "repos/epyc-orchestrator/tests/unit/test_ure2_escalation_trace_state.py",
+        "sha256": "be22e8bcefc828551f1b4e166631af109ed022e05481b80a044bc56643794f58"
+      }
+    ],
+    "modified": [
+      {
+        "path": "repos/epyc-orchestrator/src/trace/harness_schema.py",
+        "sha256": "9f9eb922f26ff461b2af7f044a6117c1925874fb026a39b0548a9f62fece7e7d"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/trace/approval_live.py",
+        "sha256": "05404cf3388d70e35c77e1b06ad3afdf9f1b89ffb3763e2041d2cba02a258d47"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/trace/navigation.py",
+        "sha256": "a799f0b5e9994bcb6e69d2ae2ddfddd3b774a6c79fd86f92eecf46477b4d402c"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/trace/__init__.py",
+        "sha256": "c9e1f60020db8f506cb53ab6ddc578f1ab0faa809ddf8e1999c726ad0726a4aa"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/escalation_sink.py",
+        "sha256": "efb3e432825876b91c0fe4b2d2bf2804bd8e79d16cad9d2ffd95ffafb881536e"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/review_service.py",
+        "sha256": "dd0dfea1e370f9af28ea62c4c58eb5f6d43fb63220f57a460f0f1d3635a4bdca"
+      }
+    ]
+  },
+  "verification": {
+    "ruff": {
+      "binary": "/usr/local/bin/ruff",
+      "files_checked": 8,
+      "exit_code": 0,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "file": "tests/unit/test_ure2_escalation_trace_state.py",
+      "exit_code": 0,
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 5.87
+    },
+    "pytest_combined_regression_suite": {
+      "command": ".venv/bin/python -m pytest -q -n 4 -m 'not asyncio' <25 test files>",
+      "files_count": 25,
+      "exit_code": 0,
+      "passed": 621,
+      "failed": 0,
+      "skipped": 0,
+      "deselected_preexisting_asyncio_without_plugin": 3,
+      "duration_seconds": 71.51,
+      "files": [
+        "tests/unit/test_ure2_escalation_trace_state.py",
+        "tests/unit/test_trace_cli.py",
+        "tests/unit/test_trace_mcp_tools.py",
+        "tests/unit/test_trace_navigation.py",
+        "tests/unit/test_trace_navigation_repl.py",
+        "tests/unit/test_trace_pairing_keys.py",
+        "tests/unit/test_trace_query_order.py",
+        "tests/unit/test_trace_search_controls.py",
+        "tests/unit/test_trace_store.py",
+        "tests/unit/test_trace_utm_p1a2_second_producer.py",
+        "tests/unit/test_trace_utm_p1a_review_producer.py",
+        "tests/test_trace_review_plane.py",
+        "tests/unit/test_harness_schema.py",
+        "tests/unit/test_live_escalation_records.py",
+        "tests/unit/test_uncertainty_shadow.py",
+        "tests/unit/test_behavior_signature.py",
+        "tests/test_escalation_sink.py",
+        "tests/test_policy_reducer.py",
+        "tests/test_review_decision_plane.py",
+        "tests/unit/test_hg2_hg3_reviewer_policy.py",
+        "tests/test_review_ledger.py",
+        "tests/test_review_ledger_v2.py",
+        "tests/unit/test_review_decision_accounting.py",
+        "tests/unit/test_review_majority_k_consumer.py",
+        "tests/unit/test_review_plane_evidence_and_multiplier.py"
+      ]
+    }
+  },
+  "hygiene_checks": {
+    "no_duplicate_sqlite_db": true,
+    "live_trace_db_untouched": true,
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256_prefix": "0db62b3b7b97",
+    "forbidden_paths_untouched": true,
+    "handoffs_active_untouched": true,
+    "no_git_add_or_commit": true
+  }
+}
