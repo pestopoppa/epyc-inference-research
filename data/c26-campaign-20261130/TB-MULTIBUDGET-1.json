@@ -1,0 +1,262 @@
+{
+  "schema": "epyc.tb_multibudget_1.v1",
+  "task_id": "TB-MULTIBUDGET-1",
+  "handoff_row": "RTG-08",
+  "handoff_anchor": "handoffs/active/context-and-token-economy.md:116-118",
+  "brief_path": "handoffs/active/briefs/TB-MULTIBUDGET-1.md",
+  "mode": "non_inference_documentation_and_registry_model_card_audit",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T01:28:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "intake_grounding": {
+    "primary_intake_id": "intake-2728",
+    "arxiv_id": "2611.26172v1",
+    "title": "Budget Internalization: Fixed-Budget RLVR Trades Test-Time Scaling for In-Budget Accuracy",
+    "intake_paths": [
+      "research/deep-dives/intake-kspec-20261120/intake-2728.md",
+      "research/deep-dives/intake-digests/2026-11-20-ids-2718-2746.md",
+      "research/intake_index.yaml#L393436-L393595"
+    ],
+    "verified_findings_applied": [
+      "Fixed-cap GRPO (on Qwen3.5-4B, Gemma4-E2B, Nemotron-3-Nano-4B) and SFT on artificially truncated traces induce budget internalization: accuracy improves near the training cap but stops scaling above it and falls below the base model at larger budgets (largest on math/AIME; smaller -2.2 / -1.0 pp high-budget deficit with shorter outputs on GPQA/LCB).",
+      "Forcing a trained/budget-internalized model to spend more tokens does not restore test-time scaling; prompt-stated budgets alone are largely ignored unless trained on those cues (intake-2728 s2.3).",
+      "No tested RLVR mitigation (stronger KL, lower truncation, forced-answer on truncated rollouts) preserves both the full in-budget gain and base test-time scaling.",
+      "Local evidence (TB-SEM-1 / TB-SEM-1b, docs/research/thinking-budget-semantics-results-20261118.json; Qwen3.8-Flash-Next model_descriptors.yaml:553-556; TB-1 CAP-04): omitted-budget thinking exhausted 128- and 1,024-token caps (finish_reason=length), 64-token caps caused 46/200 truncations (-19 pp apparent drop), and slicing shorter budgets from a single 32k generation failed 0/4 prefix checks."
+    ],
+    "scope_guardrail": "Do not extrapolate exact percentage-point magnitudes from 4-5B math RLVR models (Qwen3.5-4B, Gemma4-E2B, Nemotron-3-Nano-4B) to larger served models or non-math domains; import the multi-budget evaluation structure universally."
+  },
+  "multi_budget_evaluation_rule": {
+    "heading": "### Multi-budget rule (TB-MULTIBUDGET-1)",
+    "minimum_budgets": 3,
+    "budget_span_requirement": "Evaluate every candidate routing policy, effort setting, or served/candidate reasoning model across |B| >= 3 distinct generation budgets B = {b_low, ..., b_mid, ..., b_top} on the same pinned items, seeds, chat template, and sampling parameters, spanning tight in-budget operation (b_low), median completion mass (b_mid), and an uncensored ceiling (b_top). Every budget b in B must be generated fresh (no post-hoc truncation slicing from b_top).",
+    "uncensored_top_budget_gate": {
+      "metric": "truncation_rate(b_top)",
+      "max_allowed": 0.05,
+      "target": 0.0,
+      "failure_disposition": "CENSORED / INCONCLUSIVE — invalidate any ceiling, plateau, or scaling-inversion claim until b_top is raised so truncation_rate(b_top) <= 0.05. Never score truncated items as valid uncapped accuracy."
+    },
+    "required_per_cell_schema": {
+      "keys": [
+        "model_id",
+        "quant_and_build",
+        "policy_or_effort_arm",
+        "suite",
+        "budget_tokens",
+        "budget_kind",
+        "n_items",
+        "overall_accuracy",
+        "finished_only_accuracy",
+        "mean_completion_tokens",
+        "median_completion_tokens",
+        "p95_completion_tokens",
+        "mean_reasoning_tokens",
+        "mean_answer_tokens",
+        "truncation_rate",
+        "parse_failure_rate",
+        "non_termination_rate"
+      ],
+      "budget_kind_enum": [
+        "server_cap_thinking_budget_tokens",
+        "server_cap_max_tokens",
+        "reasoning_effort_tier",
+        "prompt_cue"
+      ],
+      "non_termination_handling": "Exhausted cap or timeout surfaces explicit NA / UNKNOWN and increments non_termination_rate / truncation_rate; never silently emit a partial or highest-confidence fallback as completed."
+    },
+    "decision_thresholds": {
+      "single_budget_prohibition": "Single-budget comparisons are non-admissible for thinking-budget routing or reasoning-model promotion.",
+      "budget_internalization_flag": {
+        "condition": "(acc_cand(b_top) - acc_cand(b_mid) <= 0.005 and acc_cand(b_top) < acc_base(b_top)) or (mean_completion_tokens_cand(b_top) < 0.7 * b_top and acc_cand(b_top) < acc_base(b_top))",
+        "effect": "Mark candidate as budget_internalized=true; disallow promotion as an uncapped/terminal reasoning rung unless paired with explicit escalation or verified efficiency trade."
+      },
+      "adoption_gate": {
+        "requires_uncensored_b_top": true,
+        "b_op_non_inferiority_pp": -1.0,
+        "b_top_max_unmitigated_drop_pp": -2.5,
+        "token_efficiency_requirement": "Candidate must reduce median_completion_tokens (or improve rescue-rate per token per E-2) at b_op without exceeding -2.5 pp loss vs baseline at uncensored b_top, and deltas must hold under both overall_accuracy and finished_only_accuracy.",
+        "prompt_cue_rule": "Do not rely on prompt-stated token budgets alone (budget_kind=prompt_cue) unless the model was explicitly length/budget-trained and passes multi-budget verification (intake-2728 s2.3)."
+      }
+    }
+  },
+  "served_and_candidate_models": [
+    {
+      "model": "Qwen3.6-35B-A3B",
+      "artifact": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf (35B total / 3B active, qwen35moe)",
+      "status_and_role": "SERVED (Production Hot, CPU :8070 / :8080 / :8180, eval_batch :18070): frontdoor + shared_with worker, worker_general, worker_explore, worker_math, worker_summarize, toolrunner",
+      "reasoning_thinking_mode": "<think> + enable_thinking + preserve_thinking + reasoning_effort (low/medium/xhigh via served terse template 1443ea9ab4bb); served with enable_thinking=false, preserve_thinking=true",
+      "rl_training_status": "UNKNOWN (upstream Qwen/Qwen3.6-35B-A3B card / intake-387 and model_registry.yaml do not disclose RL/RLVR vs SFT recipe)",
+      "length_training_budget_control_status": "UNKNOWN (no RL length-penalty or cap training disclosed in intake-387 or registry; runtime control via enable_thinking, reasoning_effort, thinking_budget_tokens; TB-SEM-1/1b showed omitted-budget thinking exhausting 128/1,024 caps)",
+      "citations": [
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (server_mode.frontdoor, roles.qwen36_35b_a3b_mtp_q8_local)",
+        "repos/epyc-orchestrator/orchestration/model_descriptors.yaml (qwen3.6-35b-a3b-mtp-q8_0)",
+        "/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "research/intake_index.yaml (intake-387)",
+        "docs/research/thinking-budget-semantics-results-20261118.json"
+      ]
+    },
+    {
+      "model": "Qwen3.8-27B",
+      "artifact": "Qwen3.8-27B-Q8_0.gguf + Qwen3.8-27B-DFlash2-Q8_0.gguf (27B dense, qwen35)",
+      "status_and_role": "SERVED (Production Hot, MI210 :8083): architect_critic + shared_with coder_escalation, ingest_long_context",
+      "reasoning_thinking_mode": "<think> + enable_thinking (on by default per card; served enable_thinking=true, reasoning_effort=medium, preserve_thinking=true on :8083); template supports low/medium/xhigh",
+      "rl_training_status": "UNKNOWN (local README states 'Pre-training & Post-training' without specifying RL/GRPO/SFT; registry/intake do not state RL recipe)",
+      "length_training_budget_control_status": "UNKNOWN (no length-penalty or RL cap training disclosed in README or registry; runtime effort conditioning via chat_template.jinja reasoning_effort + enable_thinking)",
+      "citations": [
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (server_mode.architect_critic, roles.qwen38_27b_q8_local)",
+        "repos/epyc-orchestrator/orchestration/model_descriptors.yaml (qwen3.8-27b-q8_0)",
+        "/mnt/raid0/llm/models/turboderp/Qwen3.8-27B-exl3-4.00bpw/README.md",
+        "/mnt/raid0/llm/models/turboderp/Qwen3.8-27B-exl3-4.00bpw/chat_template.jinja"
+      ]
+    },
+    {
+      "model": "Qwen3.8-Flash-Next",
+      "artifact": "Qwen3.8-Flash-Next-UD-IQ4_XS (3 shards) + mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf (125B / 6B active + 51B n-gram embedding, qwen4exp)",
+      "status_and_role": "SERVED (Production Hot, CPU :8074): architect_general (sole role, terminal escalation)",
+      "reasoning_thinking_mode": "<think> + enable_thinking (on by default per card; served enable_thinking=false, preserve_thinking=true due to base degenerate think-loop hazard) + reasoning_effort (low/medium/xhigh)",
+      "rl_training_status": "UNKNOWN (local README states 'Pre-training & Post-training' with tailored Muon/AdamW pretraining recipe; RL vs SFT post-training not specified)",
+      "length_training_budget_control_status": "UNKNOWN (no length-training disclosed for base; note un-downloaded candidate bottlecapai/ThinkingCap-Qwen3.8-Flash-Next is a 'shorter-thinking post-training' finetune with undisclosed method [UNKNOWN RL vs SFT, intake-2567])",
+      "citations": [
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (server_mode.architect_general, roles.qwen38_flash_next_ud_iq4xs_local)",
+        "repos/epyc-orchestrator/orchestration/model_descriptors.yaml (qwen3.8-flash-next-ud-iq4_xs)",
+        "/mnt/raid0/llm/models/turboderp/Qwen3.8-Flash-Next-exl3-3.05bpw/README.md",
+        "/mnt/raid0/llm/models/turboderp/Qwen3.8-Flash-Next-exl3-3.05bpw/chat_template.jinja",
+        "research/intake_index.yaml (intake-2567, intake-2572, intake-2577)"
+      ]
+    },
+    {
+      "model": "Qwen3-VL-30B-A3B-Instruct",
+      "artifact": "Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf + mmproj-F16 (30B / 3B active, qwen3vlmoe)",
+      "status_and_role": "SERVED (Warm mmap, :8086): worker_vision + vision_escalation alias",
+      "reasoning_thinking_mode": "Non-thinking (-Instruct variant; thinking_control.mode=native_no_thinking_toggle, effective_mode=native_no_think_tags; 250/250 MMMU turns returned message.content)",
+      "rl_training_status": "UNKNOWN (not stated in model_registry.yaml or model_descriptors.yaml; no local HF README on disk)",
+      "length_training_budget_control_status": "UNKNOWN / N/A (non-thinking -Instruct variant; no length-training recorded)",
+      "citations": [
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (server_mode.worker_vision, roles.worker_vision)",
+        "repos/epyc-orchestrator/orchestration/model_descriptors.yaml (qwen3-vl-30b-a3b-q4_k_m)"
+      ]
+    },
+    {
+      "model": "DeepSeek-V4.1-Flash",
+      "artifact": "DeepSeek-V4.1-Flash-1017-MXFP4-experts (9 shards; 552B / 8B prefill, 16B decode active + 196B Engram, CED+CSA2)",
+      "status_and_role": "ACTIVE CANDIDATE (INF-77 kernel/serving eval, C26 CPU+hybrid): serving_floors.deepseek_v41_flash_1017_mxfp4",
+      "reasoning_thinking_mode": "<think> / </think> with thinking_mode ('thinking' vs 'chat') + numeric reasoning_effort integer 1-100 ('low'->50, 'high'->75 default, 'max'->100)",
+      "rl_training_status": "YES — model card states 'SFT -> RL -> on-policy distillation (OPD)' post-training recipe",
+      "length_training_budget_control_status": "YES (Effort-conditioned) — trained continuous reasoning_effort 1-100 trading inference cost for accuracy; exact RL length-penalty / rollout-cap parameters UNKNOWN (unstated in README)",
+      "citations": [
+        "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/README.md:57,109,160",
+        "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/encoding/README.md:17-23",
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (serving_floors.deepseek_v41_flash_1017_mxfp4)",
+        "handoffs/active/deepseek-v41-flash-evaluation.md"
+      ]
+    },
+    {
+      "model": "Looped-Qwen3.8-27B",
+      "artifact": "sliderforthewin/Looped-Qwen3.8-27B (ckpt_final.safetensors v3 & v3.1/ckpt_200.safetensors, 62.85M adapter on Qwen3.8-27B, static T in 1..4)",
+      "status_and_role": "ACTIVE CANDIDATE (Phase 2 #40b target / LOOPED-QWEN38-K0-SMOKE)",
+      "reasoning_thinking_mode": "<think> / </think> inherited from Qwen3.8-27B (xhigh thinking or greedy direct; LoopCD-Hidden active in thinking mode, disabled when thinking=False)",
+      "rl_training_status": "YES — two-stage depth-consistency SFT (Stage 1A+1B) + Stage 2 GSPO RLVR (README:102, intake-3122)",
+      "length_training_budget_control_status": "YES — v3 RLVR used 4,096-token rollout cap + +0.05 brevity bonus (causing 80k GPQA over-compression); v3.1/ckpt_200 added BPE token-count effort buckets + one-sided </think> KL stop-guard (--lam-stop 0.50)",
+      "citations": [
+        "/mnt/raid0/llm/models/sliderforthewin/Looped-Qwen3.8-27B/README.md:102,105",
+        "/mnt/raid0/llm/models/sliderforthewin/Looped-Qwen3.8-27B/v3.1/ckpt_200.json",
+        "research/deep-dives/intake-nov30-mega-batch/looped-qwen38-recurrent-depth-and-df2-plan.md:82-85",
+        "docs/design/looped-qwen35-and-elephant1-rfc.md",
+        "research/intake_index.yaml (intake-3122, intake-3123, intake-3124)"
+      ]
+    },
+    {
+      "model": "Inkling-2-Mini",
+      "artifact": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf + dspark-Inkling-2-Mini-Q8_0.gguf (26.4B / 3.4B base -> 5.4B 3-pass active, looped MoE inkling2)",
+      "status_and_role": "ACTIVE CANDIDATE (EVL-02 queue: INK2-PORT-1, INK2-MEAS-1/2 post-v11)",
+      "reasoning_thinking_mode": "Thinking (<|content_thinking|>) + continuous reasoning_effort in [0.0, 0.99] ('none':0.0, 'minimal':0.1, 'low':0.2, 'medium':0.7, 'high':0.9 default, 'xhigh'/'max':0.99)",
+      "rl_training_status": "UNKNOWN for base thinkingmachines/Inkling-2-Mini (unstated in local README and intake-2798/2805; third-party Ex0bit/Inkblot-2-mini derivative uses GSPO per intake-3028, not on disk)",
+      "length_training_budget_control_status": "Effort-conditioned in template (reasoning_effort [0.0, 0.99]); whether base post-training applied RL length penalties or cap truncation is UNKNOWN (unstated in local README/intake)",
+      "citations": [
+        "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/README.md",
+        "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/tokenizer/chat_template.jinja:1-21",
+        "handoffs/active/model-evaluation-queue.md (INK2-PORT-1..INK2-MEAS-2)",
+        "research/intake_index.yaml (intake-2798, intake-2805, intake-3028, intake-3038, intake-3104)"
+      ]
+    },
+    {
+      "model": "KnowLine-4B-Gen5.5",
+      "artifact": "KnowLine-4B-Gen5.5.Q8_0.gguf (4B dense Qwen3.5-4B base; weights byte-identical to Gen5)",
+      "status_and_role": "ACTIVE CANDIDATE (TD-19 / #40a CPU sidecar behind default-False typed_decisions_cpu_sidecar)",
+      "reasoning_thinking_mode": "Non-thinking headless decision readout (/v1/systemone, OPENJEV): renders empty <think>\\n\\n</think>\\n\\nAnswer: and reads option-letter logits (0 generated tokens)",
+      "rl_training_status": "NO — LoRA SFT only (rank 32, alpha 64, LM-only merged into bf16) + held-out T=1.50 folded into final RMSNorm",
+      "length_training_budget_control_status": "N/A (no multi-token text generation; single-token logit classification; Gen5.5 read-twice is prompt layout only)",
+      "citations": [
+        "/mnt/raid0/llm/models/mradermacher/KnowLine-4B-Gen5.5-GGUF/README.md",
+        "/mnt/raid0/llm/tmp/intake-20261130-staging/raw-sources/sweep3-b/knowline-4b-gen55-readme.txt:65",
+        "research/deep-dives/intake-nov30-mega-batch/sweep3-frontier-decision-models-knowline-mammoth-elephant.md",
+        "docs/design/looped-qwen35-and-elephant1-rfc.md"
+      ]
+    },
+    {
+      "model": "elephant-1",
+      "artifact": "elephant-1 Q8_0 + waseigo/elephant-1-decision-GGUF (8.95B dense Qwen3.5-9B base, block_bidirectional non-causal)",
+      "status_and_role": "ACTIVE CANDIDATE (TD-19 / #40a CPU sidecar behind default-False typed_decisions_cpu_sidecar; C26 Euler sweep receipt)",
+      "reasoning_thinking_mode": "Non-generating slot_lm / OPENJEV decision readout: systemone.jinja ends with <think>\\n and scores single-token label logits A..Z/a..z (0 generated tokens)",
+      "rl_training_status": "NO — supervised CE + Brier (lambda=1) fine-tune on 6.21M Mix 8 rows with 'I don't know' abstention relabeling",
+      "length_training_budget_control_status": "N/A (single-token headless slot_lm classification readout; no CoT generation)",
+      "citations": [
+        "/mnt/raid0/llm/models/mradermacher/elephant-1-GGUF/README.md",
+        "/mnt/raid0/llm/models/waseigo/elephant-1-decision-GGUF/README.md",
+        "research/deep-dives/intake-nov30-mega-batch/sweep3-frontier-decision-models-knowline-mammoth-elephant.md",
+        "docs/design/looped-qwen35-and-elephant1-rfc.md",
+        "repos/epyc-inference-research/data/c26-campaign-20261130/elephant1_euler_sweep_summary.json"
+      ]
+    },
+    {
+      "model": "mammoth-1",
+      "artifact": "mradermacher/mammoth-1-GGUF (26.9B dense Qwen3.5-27B base, block_bidirectional non-causal)",
+      "status_and_role": "ACTIVE CANDIDATE / COMPARATOR (TD-17/TD-19 ceiling oracle & Phase 3 teacher candidate; held until 2nd MI210 or retirement)",
+      "reasoning_thinking_mode": "Non-generating slot_lm / OPENJEV decision readout (identical serve.patch to elephant-1; 0 generated tokens)",
+      "rl_training_status": "NO — full-LLM supervised CE + Brier (lambda=1) fine-tune on 6.21M Mix 8 rows",
+      "length_training_budget_control_status": "N/A (single-token headless slot_lm classification readout)",
+      "citations": [
+        "/mnt/raid0/llm/models/mradermacher/mammoth-1-GGUF/README.md",
+        "research/deep-dives/intake-nov30-mega-batch/sweep3-frontier-decision-models-knowline-mammoth-elephant.md",
+        "docs/design/looped-qwen35-and-elephant1-rfc.md"
+      ]
+    },
+    {
+      "model": "ThinkPRM-1.5B",
+      "artifact": "/mnt/raid0/llm/models/ThinkPRM-1.5B (1.5B, fine-tuned from DeepSeek-R1-Distill-Qwen-1.5B)",
+      "status_and_role": "LOCAL CANDIDATE ON DISK (generative Process Reward Model; unmapped in model_registry.yaml roles)",
+      "reasoning_thinking_mode": "Generative verification CoT (<think> inherited from R1-Distill-Qwen-1.5B + 'Let's verify step by step:')",
+      "rl_training_status": "SFT-only on top of R1-Distill-Qwen-1.5B (fine-tuned on 1K synthetic verification CoTs from QwQ-32B-Preview; base R1-Distill RL/distillation lineage)",
+      "length_training_budget_control_status": "UNKNOWN (no length-penalty or budget-control training stated in README)",
+      "citations": [
+        "/mnt/raid0/llm/models/ThinkPRM-1.5B/README.md:18,31,35,88-89"
+      ]
+    },
+    {
+      "model": "Qwen3-235B-A22B",
+      "artifact": "Qwen3-235B-A22B-Q4_K_M (235B / 22B active MoE; DELETED from disk 2026-05-27)",
+      "status_and_role": "DEPRECATED / RETIRED (former architect_general swapped out 2026-03-19; GGUF deleted 2026-05-27; stale string remains in autokernel-loop.md:107-108)",
+      "reasoning_thinking_mode": "<think> hybrid thinking/non-thinking (Qwen3 family; exact local template/GGUF deleted)",
+      "rl_training_status": "UNKNOWN (no model card or RL recipe recorded in model_registry.yaml or intake_index.yaml)",
+      "length_training_budget_control_status": "UNKNOWN (no length-training metadata recorded; weights deleted from disk)",
+      "citations": [
+        "repos/epyc-inference-research/orchestration/model_registry.yaml (runtime_quirks.qwen3_235b_a22b, roles.architect_critic.performance.superseded_model_history)",
+        "docs/infrastructure/01-hardware-system.md:118"
+      ]
+    }
+  ],
+  "out_of_scope_notes": {
+    "served_non_reasoning_auxiliaries": [
+      "LightOnOCR-2-1B-bbox (document_formalizer :9001, ocr_pdf_lighton :9003)",
+      "whisper large-v3-turbo (voice_server :9000)",
+      "qwen-talker-0.6b + qwen-tokenizer-12hz (tts_server :9002)",
+      "ernie-image-turbo (sd_server :8190)",
+      "lightonai/LateOn-Code (nextplaid_code :8088)",
+      "lightonai/GTE-ModernColBERT-v1 (nextplaid_docs :8089)"
+    ],
+    "retired_or_pareto_dominated_candidates": [
+      "Qwen3-Next-80B-A3B-Thinking (deprecated=true, GGUF deleted 2026-03-06, model_registry.yaml:3776-3787)",
+      "KnowLine-35B-A3B-Gen1 (marked DEPRECATE & DELETE NOW in docs/design/looped-qwen35-and-elephant1-rfc.md:57)"
+    ]
+  },
+  "markdown_insert_block": "### Multi-budget rule (TB-MULTIBUDGET-1)\n\nGrounded in `intake-2728#record` ([`intake-2728.md`](../../research/deep-dives/intake-kspec-20261120/intake-2728.md), `arXiv:2611.26172v1`: fixed-cap RLVR and artificially truncated SFT induce *budget internalization*, gaining near the training cap while plateauing or falling below baseline at larger budgets, and prompt-stated budgets alone are unreliable unless trained on them) plus local evidence (`TB-SEM-1`/`TB-SEM-1b` in [`thinking-budget-semantics-results-20261118.json`](../../docs/research/thinking-budget-semantics-results-20261118.json); `TB-1` CAP-04):\n\n1. **Minimum 3-budget sweep (`|B| >= 3`):** Any evaluation of a thinking-budget routing policy, effort level, or served/candidate reasoning model MUST score the candidate and baseline across **at least three** fresh-generated budgets `B = {b_low, ..., b_mid, ..., b_top}` on the same pinned items, seeds, chat template, and sampling parameters, spanning tight in-budget operation (`b_low`), median completion length (`b_mid`), and an **uncensored top budget** (`b_top`). Never slice shorter budgets post-hoc from a single `b_top` run (`TB-1` CAP-04: 0/4 prefix match). Single-budget evaluations are non-admissible.\n2. **Uncensored top-budget validity gate:** `b_top` MUST achieve `truncation_rate(b_top) <= 0.05` (target `0.00`, i.e., `finish_reason == \"length\"` or unclosed `<think>` <= 5%). Any `b_top` cell with `truncation_rate > 0.05` is **CENSORED / INCONCLUSIVE** — never score truncated outputs as valid uncapped accuracy or claim a scaling plateau/inversion until `b_top` is raised.\n3. **Required per-cell schema:** Every `(model, policy/arm, suite, budget)` cell MUST report:\n   - `overall_accuracy` and `finished_only_accuracy`;\n   - `mean_completion_tokens`, `median_completion_tokens`, `p95_completion_tokens` (plus `mean_reasoning_tokens` / `mean_answer_tokens` where exposed);\n   - `truncation_rate`, `parse_failure_rate`, `non_termination_rate` (explicit `NA`/`UNKNOWN` on cap/timeout exhaustion — never silent fallback);\n   - `budget_kind` (`server_cap_thinking_budget_tokens` | `server_cap_max_tokens` | `reasoning_effort_tier` | `prompt_cue`).\n4. **Decision thresholds & internalization guard:**\n   - **Budget-internalization flag:** Mark `budget_internalized = true` if `(acc_cand(b_top) - acc_cand(b_mid) <= 0.5 pp AND acc_cand(b_top) < acc_base(b_top))` or `(mean_completion_tokens_cand(b_top) < 0.7 * b_top AND acc_cand(b_top) < acc_base(b_top))`; block promotion as an uncapped/terminal reasoning rung unless paired with explicit escalation.\n   - **Adoption gate:** Adopt only when `b_top` is uncensored (`truncation_rate <= 0.05`), `acc_cand(b_op) >= acc_base(b_op) - 1.0 pp` (or meets `E-2` rescue-rate/token target), `median_completion_tokens` improves without an uncapped `b_top` collapse `> 2.5 pp`, and deltas hold across both `overall_accuracy` and `finished_only_accuracy`. Do not rely on `prompt_cue` budgets alone on models not trained for them, and do not extrapolate exact 4–5B math-RLVR magnitudes (`intake-2728`) to 27B–552B served models without local multi-budget verification.\n\n#### Served & Active Candidate Models: Thinking, RL, and Length-Training Inventory\n\nAll facts below are verified from `repos/epyc-inference-research/orchestration/model_registry.yaml`, `repos/epyc-orchestrator/orchestration/model_descriptors.yaml`, local model cards/templates under `/mnt/raid0/llm/models/`, and `research/intake_index.yaml`; unstated training details are explicitly marked **`UNKNOWN`**.\n\n| Model | Status / Registry Role | Reasoning / Thinking Mode | RL-Training Status | Length-Training / Budget-Control Status | Provenance Citations |\n|---|---|---|---|---|---|\n| **Qwen3.6-35B-A3B** (`MTP-Q8_0`) | **Served (Hot CPU `:8070/:8080/:8180`)** — `frontdoor`, `worker*`, `toolrunner` | `<think>`, `enable_thinking` (served `false`), `preserve_thinking` (`true`), `reasoning_effort` (`low`/`medium`/`xhigh` via terse template `1443ea9ab4bb`) | `UNKNOWN` (not disclosed in card/`intake-387`/registry) | `UNKNOWN` (no length/cap RL disclosed; runtime `enable_thinking` + `thinking_budget_tokens` — `TB-SEM-1b` exhausted `1,024` omitted cap) | `model_registry.yaml` (`server_mode.frontdoor`), `model_descriptors.yaml`, `1443ea9ab4bb...jinja`, `intake-387`, `thinking-budget-semantics-results-20261118.json` |\n| **Qwen3.8-27B** (`Q8_0` + `DFlash2`) | **Served (Hot MI210 `:8083`)** — `architect_critic`, `coder_escalation`, `ingest_long_context` | `<think>`, `enable_thinking` (default on; served `true`, `reasoning_effort=medium`, `preserve_thinking=true`) | `UNKNOWN` (card states \"Pre-training & Post-training\" without RL/SFT detail) | `UNKNOWN` (no RL length training disclosed; template `reasoning_effort` `low`/`medium`/`xhigh`) | `model_registry.yaml` (`server_mode.architect_critic`, `roles.qwen38_27b_q8_local`), `turboderp/Qwen3.8-27B-exl3-4.00bpw/README.md`, `chat_template.jinja` |\n| **Qwen3.8-Flash-Next** (`UD-IQ4_XS` + shared MTP) | **Served (Hot CPU `:8074`)** — `architect_general` | `<think>`, `enable_thinking` (default on; served `false`, `preserve_thinking=true` due to think-loop hazard), `reasoning_effort` (`low`/`medium`/`xhigh`) | `UNKNOWN` (base card states \"Pre-training & Post-training\"; no RL/SFT split) | `UNKNOWN` (base undisclosed; un-downloaded `ThinkingCap-Qwen3.8-Flash-Next` finetune shortens thinking via undisclosed method, `intake-2567`) | `model_registry.yaml` (`server_mode.architect_general`, `roles.qwen38_flash_next_ud_iq4xs_local`), `turboderp/Qwen3.8-Flash-Next-exl3-3.05bpw/README.md`, `intake-2567`/`2572`/`2577` |\n| **Qwen3-VL-30B-A3B-Instruct** (`Q4_K_M`) | **Served (Warm `:8086`)** — `worker_vision`, `vision_escalation` | Non-thinking (`-Instruct`; `native_no_thinking_toggle` / `native_no_think_tags`) | `UNKNOWN` (unstated in registry; no local README) | `UNKNOWN` / N/A (non-thinking `-Instruct`) | `model_registry.yaml` (`roles.worker_vision`), `model_descriptors.yaml` (`qwen3-vl-30b-a3b-q4_k_m`) |\n| **DeepSeek-V4.1-Flash** (`1017-MXFP4`, 552B / 8B-16B active) | **Active Candidate (`INF-77`)** — `serving_floors.deepseek_v41_flash_1017_mxfp4` | `<think>`/`</think>` (`thinking_mode=\"thinking\"` vs `\"chat\"`) + continuous integer `reasoning_effort` `1–100` (`low=50`, `high=75`, `max=100`) | **YES** — card states `SFT -> RL -> on-policy distillation (OPD)` | **Effort-conditioned** (`reasoning_effort` `1–100` cost-accuracy control); exact RL length-penalty/cap specifics `UNKNOWN` | `DeepSeek-V4.1-Flash/README.md:57,109`, `encoding/README.md:17-23`, `deepseek-v41-flash-evaluation.md` |\n| **Looped-Qwen3.8-27B** (`v3` / `v3.1/ckpt_200`) | **Active Candidate (`#40b` / `LOOPED-QWEN38-K0-SMOKE`)** — `62.85M` adapter on `Qwen3.8-27B` | `<think>`/`</think>` (from `Qwen3.8-27B`; static `T in 1..4` + `LoopCD-Hidden` when thinking on) | **YES** — depth-consistency SFT + Stage 2 GSPO RLVR | **YES** — `v3` used `4,096`-tok RLVR cap + `+0.05` brevity bonus (caused 80k GPQA over-compression); `v3.1` added token-effort buckets + `</think>` KL stop-guard (`--lam-stop 0.50`) | `Looped-Qwen3.8-27B/README.md:102,105`, `v3.1/ckpt_200.json`, `looped-qwen38-recurrent-depth-and-df2-plan.md:82-85`, `intake-3122..3124` |\n| **Inkling-2-Mini** (`GSQ-RCO-IQ3_S` + `DSpark`) | **Active Candidate (`EVL-02`)** — `INK2-PORT-1`, `INK2-MEAS-1/2` | Thinking (`<|content_thinking|>`) + continuous `reasoning_effort` `[0.0, 0.99]` (`none=0.0` .. `xhigh/max=0.99`, default `0.9`) | `UNKNOWN` for base (`Inkblot-2-mini` derivative uses GSPO, `intake-3028`, not local) | Effort-conditioned in template (`[0.0, 0.99]`); RL length/cap training in base `UNKNOWN` | `Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/README.md`, `tokenizer/chat_template.jinja:1-21`, `model-evaluation-queue.md`, `intake-2798`/`2805`/`3028` |\n| **KnowLine-4B-Gen5.5** (`Q8_0`, byte-identical to `Gen5`) | **Active Candidate (`TD-19` / `#40a` CPU sidecar)** — `typed_decisions_cpu_sidecar` | Non-thinking headless `/v1/systemone` (`OPENJEV`, empty `<think>\\n\\n</think>\\n\\nAnswer:`, 0 generated tokens) | **NO** — LoRA SFT only (rank 32, alpha 64) + folded `T=1.50` norm | N/A (single-token logit readout; `Gen5.5` read-twice is prompt layout only) | `KnowLine-4B-Gen5.5-GGUF/README.md`, `knowline-4b-gen55-readme.txt:65`, `sweep3-frontier-decision-models-knowline-mammoth-elephant.md` |\n| **elephant-1** (`Q8_0` + `waseigo` graft) | **Active Candidate (`TD-19` / `#40a` CPU sidecar)** — `typed_decisions_cpu_sidecar` | Non-generating `slot_lm` / `OPENJEV` readout (`systemone.jinja` ends `<think>\\n`, 0 generated tokens) | **NO** — supervised CE + Brier (`lambda=1`) on 6.21M Mix 8 rows | N/A (single-token `slot_lm` logit readout) | `elephant-1-GGUF/README.md`, `waseigo/elephant-1-decision-GGUF/README.md`, `sweep3-...md`, `elephant1_euler_sweep_summary.json` |\n| **mammoth-1** (`Q8_0` / `Q6_K`) | **Active Candidate / Comparator (`TD-17`/`TD-19` ceiling, Phase 3 teacher)** | Non-generating `slot_lm` / `OPENJEV` readout (0 generated tokens) | **NO** — full-LLM supervised CE + Brier (`lambda=1`) on 6.21M Mix 8 rows | N/A (single-token `slot_lm` logit readout) | `mammoth-1-GGUF/README.md`, `sweep3-...md:87`, `looped-qwen35-and-elephant1-rfc.md` |\n| **ThinkPRM-1.5B** (`R1-Distill-Qwen-1.5B` base) | **Local Candidate on Disk** (unmapped in `model_registry.yaml`) | Generative verification CoT (`<think>` + `Let's verify step by step:`) | SFT on 1K QwQ-32B-Preview CoTs atop `R1-Distill-Qwen-1.5B` | `UNKNOWN` (none stated in card) | `/mnt/raid0/llm/models/ThinkPRM-1.5B/README.md:18,31,35` |\n| **Qwen3-235B-A22B** (`Q4_K_M`) | **Deprecated / Retired** (swapped 2026-03-19, GGUF deleted 2026-05-27) | `<think>` hybrid (Qwen3 family; local artifact deleted) | `UNKNOWN` (unstated in registry/intake) | `UNKNOWN` (unstated in registry/intake) | `model_registry.yaml` (`runtime_quirks.qwen3_235b_a22b`, `superseded_model_history`), `01-hardware-system.md:118` |\n\n*Out of scope for thinking-budget routing:* served non-reasoning auxiliary services (`LightOnOCR-2-1B-bbox` `:9001/:9003`, `whisper large-v3-turbo` `:9000`, `qwen-talker-0.6b` `:9002`, `ernie-image-turbo` `:8190`, `LateOn-Code` `:8088`, `GTE-ModernColBERT-v1` `:8089`) and deleted/Pareto-dominated candidates (`Qwen3-Next-80B-A3B-Thinking`, `KnowLine-35B-A3B-Gen1`).\n"
+}
