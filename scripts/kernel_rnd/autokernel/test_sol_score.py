@@ -60,7 +60,8 @@ def test_gguf_bytes_and_active_expert_scaling(tmp_path):
                     ("blk.0.ffn_gate_exps.weight", (64, 64, 8), 8)])  # x 2/8
     h = ss.read_gguf_header(p)
     r = ss.active_bytes_per_token(h)
-    q8 = lambda n: n // 32 * 34
+    def q8(n):
+        return n // 32 * 34
     assert r["total_bytes"] == q8(6400) + q8(4096) + q8(32768)
     assert r["active_bytes"] == pytest.approx(q8(6400) / 100 + q8(4096) + q8(32768) * 2 / 8)
     assert r["moe_tensors_scaled"] == 1 and r["expert_count"] == 8 and r["expert_used_count"] == 2
@@ -156,3 +157,121 @@ def test_missing_model_is_indeterminate_unless_proxy_tagged(tmp_path):
     assert ss.score_kept_row(row, bw, {})["sol_gap_closed"]["status"] == ss.INDETERMINATE
     tagged = ss.score_kept_row(row, bw, {}, {"/nonexistent/old.gguf": str(proxy)})
     assert tagged["bytes_source"].startswith("proxy_gguf:")
+
+
+def test_q1_0_and_q2_0_ggml_block_sizes():
+    assert ss.tensor_bytes((128,), 41) == 18   # GGML_TYPE_Q1_0
+    assert ss.tensor_bytes((64,), 42) == 18    # GGML_TYPE_Q2_0
+
+
+def test_kendall_tau_b_and_ties():
+    assert ss.kendall_tau_b([1, 2, 3, 4], [10, 20, 30, 40]) == pytest.approx(1.0)
+    assert ss.kendall_tau_b([1, 2, 3, 4], [4, 3, 2, 1]) == pytest.approx(-1.0)
+    assert ss.kendall_tau_b([1, 1, 1], [1, 2, 3]) is None
+    assert ss.kendall_tau_b([1, 2], [1, 2]) is None
+    tau = ss.kendall_tau_b([1.0, 2.0, 2.0, 4.0], [1.0, 2.0, 3.0, 4.0])
+    assert tau is not None and 0.8 < tau < 1.0
+
+
+def test_sample_median_gpu_row_and_dual_device_retro(tmp_path):
+    cpu_model = write_gguf(tmp_path / "cpu.gguf", {}, [("blk.0.w.weight", (4096, 4096), 8)])
+    gpu_model = write_gguf(tmp_path / "gpu.gguf", {}, [("blk.0.w.weight", (4096, 4096), 8)])
+    census = tmp_path / "census.json"
+    census.write_text(json.dumps({
+        "ceiling_gbps": 1638.0,
+        "target_gbps": 1200.0,
+        "cpu": {"ceiling_gbps": {"half-48t": 248.8, "quarter-24t": 124.8, "full-host": 539.3}},
+    }))
+    # Synthetic legacy GPU store with anchor_samples / candidate_samples (loop-memory shape)
+    lm_db = tmp_path / "loop_memory" / "experiments.db"
+    lm_db.parent.mkdir(parents=True)
+    con = sqlite3.connect(lm_db)
+    con.execute("create table experiments (attempt_id, effect_fraction, status, payload)")
+    gpu_tsol = ss.active_bytes_per_token(ss.read_gguf_header(gpu_model))["active_bytes"] / 1200e9
+    for i, (mult_a, mult_c) in enumerate([(4.0, 3.5), (4.0, 3.0), (4.0, 2.2), (4.0, 0.5)]):
+        a = 1.0 / (gpu_tsol * mult_a)
+        c = 1.0 / (gpu_tsol * mult_c)
+        payload = {
+            "mechanism_id": f"akm-gpu-{i}",
+            "comparison": {
+                "surface": "tg128",
+                "anchor_samples": [a * 0.99, a, a * 1.01],
+                "candidate_samples": [c * 0.99, c, c * 1.01],
+                "noise_floor_pct": 1.188,
+                "residency": {"peak_vram_bytes": 2 << 30, "peak_kfd_processes": 1, "sclk_max_mhz": 1700},
+            },
+        }
+        con.execute("insert into experiments values (?,?,?,?)",
+                    (f"g{i}", c / a - 1.0, "kept", json.dumps(payload)))
+    con.commit()
+    con.close()
+
+    cpu_tsol = ss.active_bytes_per_token(ss.read_gguf_header(cpu_model))["active_bytes"] / 248.8e9
+    extra_rows = [
+        {
+            "attempt_id": f"c{i}",
+            "campaign": "c25-cpu",
+            "era": "E22",
+            "backend": "cpu",
+            "model": str(cpu_model),
+            "anchor_tok_s": 1.0 / (cpu_tsol * 4.0),
+            "candidate_tok_s": 1.0 / (cpu_tsol * mult_c),
+            "noise_floor_pct": 2.483,
+            "bandwidth_key": "cpu-48t",
+            "bandwidth_gbps": 248.8,
+            "residency": "CPU-RESIDENT",
+        }
+        for i, mult_c in enumerate((3.6, 3.0, 2.0))
+    ]
+    doc = ss.retro(
+        tmp_path / "empty_campaigns",
+        census,
+        extra_stores=[("loop-memory", lm_db)],
+        extra_rows=extra_rows,
+        bw_overrides={"gpu": 1200.0},
+        model_resolver=lambda _r: (str(gpu_model), "vram_and_run_anchor_gguf"),
+    )
+    assert doc["by_device"] == {"cpu": 3, "gpu": 4}
+    assert doc["by_device_status"]["gpu"] == {ss.OK: 3, ss.BOUND_AUDIT: 1, ss.INDETERMINATE: 0}
+    assert doc["by_device_status"]["cpu"] == {ss.OK: 3, ss.BOUND_AUDIT: 0, ss.INDETERMINATE: 0}
+    assert doc["by_device_rank_correlation"]["gpu"]["spearman_S_vs_effect_over_noise_floor"] == pytest.approx(1.0)
+    assert doc["by_device_rank_correlation"]["gpu"]["kendall_S_vs_effect_over_noise_floor"] == pytest.approx(1.0)
+    assert doc["by_device_rank_correlation"]["cpu"]["spearman_S_vs_effect_over_noise_floor"] == pytest.approx(1.0)
+    assert doc["by_device_rank_correlation"]["cpu"]["kendall_S_vs_effect_over_noise_floor"] == pytest.approx(1.0)
+    gpu_rows = [r for r in doc["rows"] if r["backend"] == "hip"]
+    assert all(r["residency"] == "GPU-RESIDENT" for r in gpu_rows)
+
+
+def test_descriptive_only_guard_never_enters_promotion_paths():
+    import ast
+    from pathlib import Path
+
+    # 1. Every status emitted by with_sol_column carries descriptive_only & promotion_input=False
+    for row, tsol in (
+        ({"anchor_tok_s": 10.0, "candidate_tok_s": 12.0, "kept": True}, 0.05),   # OK
+        ({"anchor_tok_s": 10.0, "candidate_tok_s": 30.0, "kept": True}, 0.05),   # BOUND-AUDIT
+        ({"anchor_tok_s": 10.0, "kept": True}, None),                            # INDETERMINATE
+    ):
+        before = dict(row)
+        out = ss.with_sol_column(row, tsol=tsol, residency="GPU-RESIDENT")
+        assert row == before
+        assert out["kept"] is True
+        col = out["sol_gap_closed"]
+        assert col["authority"] == "descriptive_only"
+        assert col["promotion_input"] is False
+
+    # 2. Static AST guard: no promotion/gate module imports sol_score or reads sol_gap_closed
+    loop_dir = Path(ss.__file__).resolve().parent / "loop"
+    for mod_name in ("promotion_evidence.py", "cross_target.py", "surface_fold.py", "gates.py"):
+        src = (loop_dir / mod_name).read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                if node.module:
+                    imported.add(node.module)
+                imported.update(alias.name for alias in node.names)
+        assert "sol_score" not in imported, f"{mod_name} must never import sol_score"
+        assert "sol_gap_closed" not in src, f"{mod_name} must never read sol_gap_closed"

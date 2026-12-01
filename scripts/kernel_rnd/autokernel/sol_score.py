@@ -27,13 +27,23 @@ import argparse
 import json
 import math
 import sqlite3
+import statistics
 import struct
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 SCHEMA = "epyc.autokernel.sol_score.v1"
 OK, BOUND_AUDIT, INDETERMINATE = "OK", "BOUND-AUDIT", "INDETERMINATE"
 DEFAULT_CENSUS = Path(__file__).resolve().parent / "loop" / "census" / "mi210_bandwidth_census.json"
+
+# Post-2026-11-29 E22 DDR5-5600 + MI210 measured achievable bandwidths (GB/s).
+E22_BANDWIDTHS_GBPS: dict[str, float] = {
+    "gpu": 1200.0,
+    "cpu-24t": 124.8,
+    "cpu-48t": 248.8,
+    "cpu-96t": 539.3,
+    "cpu-96t-interleave": 485.9,
+}
 
 # ggml type id -> (elements per block, bytes per block)
 GGML_BLOCK = {
@@ -42,7 +52,7 @@ GGML_BLOCK = {
     15: (256, 292), 16: (256, 66), 17: (256, 74), 18: (256, 98), 19: (256, 50), 20: (32, 18),
     21: (256, 110), 22: (256, 82), 23: (256, 136), 24: (1, 1), 25: (1, 2), 26: (1, 4),
     27: (1, 8), 28: (1, 8), 29: (256, 56), 30: (1, 2), 34: (256, 54), 35: (256, 66),
-    39: (32, 17), 40: (64, 36),
+    39: (32, 17), 40: (64, 36), 41: (128, 18), 42: (64, 18),
 }
 
 
@@ -249,11 +259,66 @@ def spearman(x: Sequence[float], y: Sequence[float]) -> float | None:
     return None if sxx == 0 or syy == 0 else sxy / math.sqrt(sxx * syy)
 
 
+def kendall_tau_b(x: Sequence[float], y: Sequence[float]) -> float | None:
+    """Exact Kendall's tau-b rank correlation with tie correction (n >= 3)."""
+    n = len(x)
+    if n != len(y) or n < 3:
+        return None
+    concordant = discordant = ties_x = ties_y = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            dx = x[i] - x[j]
+            dy = y[i] - y[j]
+            if dx == 0 and dy == 0:
+                continue
+            if dx == 0:
+                ties_x += 1
+            elif dy == 0:
+                ties_y += 1
+            elif (dx > 0) == (dy > 0):
+                concordant += 1
+            else:
+                discordant += 1
+    denom = math.sqrt((concordant + discordant + ties_x) * (concordant + discordant + ties_y))
+    return None if denom == 0 else (concordant - discordant) / denom
+
+
+def compute_rank_correlations(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Compute Spearman rho and Kendall tau-b of S against effect_pct and percent-vs-floor."""
+    scored = [r for r in rows if r["sol_gap_closed"]["status"] == OK]
+    out: dict[str, Any] = {"n_scored": len(scored)}
+    if len(scored) >= 3:
+        s_vals = [r["sol_gap_closed"]["S"] for r in scored]
+        eff_vals = [r["effect_pct"] for r in scored]
+        out["spearman_S_vs_effect_pct"] = spearman(s_vals, eff_vals)
+        out["kendall_S_vs_effect_pct"] = kendall_tau_b(s_vals, eff_vals)
+        nf = [
+            (r["sol_gap_closed"]["S"], r["effect_pct"] / r["noise_floor_pct"])
+            for r in scored
+            if r.get("noise_floor_pct") and r["noise_floor_pct"] > 0
+        ]
+        out["n_with_floor"] = len(nf)
+        if len(nf) >= 3:
+            sx, py = zip(*nf)
+            out["spearman_S_vs_effect_over_noise_floor"] = spearman(sx, py)
+            out["kendall_S_vs_effect_over_noise_floor"] = kendall_tau_b(sx, py)
+    return out
+
+
 def load_bandwidths(census_path: str | Path = DEFAULT_CENSUS) -> dict[str, float]:
     """Measured achievable GB/s from the (read-only) bandwidth census."""
     c = json.loads(Path(census_path).read_text())
-    return {"gpu": float(c["ceiling_gbps"]), "cpu-48t": float(c["cpu"]["ceiling_gbps"]["half-48t"]),
-            "cpu-24t": float(c["cpu"]["ceiling_gbps"]["quarter-24t"])}
+    cpu = c["cpu"]["ceiling_gbps"]
+    out = {
+        "gpu": float(c["ceiling_gbps"]),
+        "cpu-48t": float(cpu["half-48t"]),
+        "cpu-24t": float(cpu["quarter-24t"]),
+    }
+    if "target_gbps" in c:
+        out["gpu-target"] = float(c["target_gbps"])
+    if "full-host" in cpu:
+        out["cpu-96t"] = float(cpu["full-host"])
+    return out
 
 
 def _flag(argv: Sequence[str], name: str) -> str | None:
@@ -270,9 +335,34 @@ def kept_rows(db_path: str | Path) -> Iterable[dict[str, Any]]:
         con.close()
 
 
+def _median_samples(samples: Any) -> float | None:
+    if isinstance(samples, Sequence) and not isinstance(samples, (str, bytes)) and samples:
+        nums = [float(v) for v in samples if isinstance(v, (int, float)) and math.isfinite(v)]
+        if nums:
+            return statistics.median(nums)
+    return None
+
+
+def _resolve_active_bytes(model: str | None, header_cache: dict[str, Any],
+                          proxy_models: Mapping[str, str] | None = None,
+                          source_tag: str = "anchor_gguf") -> tuple[dict[str, Any], str]:
+    if not model:
+        raise GgufError("missing model path")
+    source = model
+    tag = source_tag
+    if proxy_models and model in proxy_models and not Path(model).exists():
+        source = proxy_models[model]
+        tag = f"proxy_gguf:{source}"
+    if source not in header_cache:
+        header_cache[source] = active_bytes_per_token(read_gguf_header_sharded(source))
+    return header_cache[source], tag
+
+
 def score_kept_row(row: Mapping[str, Any], bw: Mapping[str, float],
                    header_cache: dict[str, Any],
-                   proxy_models: Mapping[str, str] | None = None) -> dict[str, Any]:
+                   proxy_models: Mapping[str, str] | None = None,
+                   model_resolver: Callable[[Mapping[str, Any]], tuple[str | None, str]] | None = None,
+                   ) -> dict[str, Any]:
     p = row["payload"]
     cmp = p.get("comparison") or {}
     arm = ((p.get("research_scope") or {}).get("recipe") or {}).get("original_serving_arms", {}).get("anchor", {})
@@ -280,24 +370,52 @@ def score_kept_row(row: Mapping[str, Any], bw: Mapping[str, float],
     model, backend = _flag(argv, "-m"), arm.get("backend")
     threads = int(_flag(argv, "-t") or 0)
     ngl = _flag(argv, "-ngl")
-    vram = (cmp.get("residency") or {}).get("median_vram_bytes")
-    out = {"attempt_id": row["attempt_id"], "backend": backend, "model": model,
-           "effect_pct": (row["effect_fraction"] or 0) * 100.0,
-           "noise_floor_pct": cmp.get("noise_floor_pct"), "anchor_tok_s": cmp.get("anchor_tok_s"),
-           "candidate_tok_s": cmp.get("candidate_tok_s"),
-           "residency": residency_tag(ngl=None if ngl is None else int(ngl),
-                                      device_none=_flag(argv, "--device") == "none", vram_bytes=vram)}
+    res_block = cmp.get("residency") or {}
+    vram = res_block.get("median_vram_bytes")
+    if vram is None:
+        vram = res_block.get("peak_vram_bytes")
+    is_gpu_telemetry = bool(res_block.get("peak_kfd_processes") or res_block.get("sclk_max_mhz"))
+    if backend is None and is_gpu_telemetry:
+        backend = "hip"
+    anchor_tok_s = cmp.get("anchor_tok_s")
+    if anchor_tok_s is None:
+        anchor_tok_s = _median_samples(cmp.get("anchor_samples"))
+    candidate_tok_s = cmp.get("candidate_tok_s")
+    if candidate_tok_s is None:
+        candidate_tok_s = _median_samples(cmp.get("candidate_samples"))
+    residency = residency_tag(
+        ngl=None if ngl is None else int(ngl),
+        device_none=_flag(argv, "--device") == "none",
+        vram_bytes=vram,
+    )
+    if residency == "UNKNOWN" and is_gpu_telemetry and (vram or 0) > (1 << 30):
+        residency = "GPU-RESIDENT"
+    bytes_source_tag = "anchor_gguf"
+    if not model and model_resolver is not None:
+        model, bytes_source_tag = model_resolver(row)
+    out: dict[str, Any] = {
+        "attempt_id": row["attempt_id"],
+        "mechanism_id": p.get("mechanism_id"),
+        "surface": cmp.get("surface") or p.get("target_surface"),
+        "backend": backend,
+        "model": model,
+        "effect_pct": (row["effect_fraction"] or 0) * 100.0,
+        "noise_floor_pct": cmp.get("noise_floor_pct"),
+        "anchor_tok_s": anchor_tok_s,
+        "candidate_tok_s": candidate_tok_s,
+        "residency": residency,
+    }
     try:
-        source = model
-        if proxy_models and model in proxy_models and not Path(model).exists():
-            source = proxy_models[model]
-            out["bytes_source"] = f"proxy_gguf:{source}"  # the anchor GGUF no longer exists
+        hb, tag = _resolve_active_bytes(model, header_cache, proxy_models, bytes_source_tag)
+        out["bytes_source"] = tag
+        if backend and backend != "cpu":
+            key = "gpu"
+        elif threads >= 96 and "cpu-96t" in bw:
+            key = "cpu-96t"
+        elif threads >= 48:
+            key = "cpu-48t"
         else:
-            out["bytes_source"] = "anchor_gguf"
-        if source not in header_cache:
-            header_cache[source] = active_bytes_per_token(read_gguf_header_sharded(source))
-        hb = header_cache[source]
-        key = "gpu" if backend and backend != "cpu" else ("cpu-48t" if threads >= 48 else "cpu-24t")
+            key = "cpu-24t"
         tsol = tsol_seconds(hb["active_bytes"], bw[key])
         out.update(active_bytes=hb["active_bytes"], bandwidth_gbps=bw[key], bandwidth_key=key)
     except (OSError, GgufError, KeyError, TypeError, ValueError) as exc:
@@ -306,37 +424,117 @@ def score_kept_row(row: Mapping[str, Any], bw: Mapping[str, float],
     return with_sol_column(out, tsol=tsol, residency=out["residency"])
 
 
+def score_external_keep_row(entry: Mapping[str, Any], bw: Mapping[str, float],
+                            header_cache: dict[str, Any],
+                            proxy_models: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Score a verified campaign keep receipt (e.g. C25/C26 CPU or GPU keep) with the
+    exact same GGUF active-byte Tsol and descriptive-only S column."""
+    anchor_tok_s = entry.get("anchor_tok_s")
+    candidate_tok_s = entry.get("candidate_tok_s")
+    eff_pct = entry.get("effect_pct")
+    if eff_pct is None and anchor_tok_s and candidate_tok_s:
+        eff_pct = (candidate_tok_s / anchor_tok_s - 1.0) * 100.0
+    out: dict[str, Any] = {
+        "attempt_id": entry["attempt_id"],
+        "campaign": entry.get("campaign", "external"),
+        "era": entry.get("era"),
+        "mechanism_id": entry.get("mechanism_id"),
+        "surface": entry.get("surface"),
+        "backend": entry.get("backend"),
+        "model": entry.get("model"),
+        "effect_pct": eff_pct,
+        "noise_floor_pct": entry.get("noise_floor_pct"),
+        "anchor_tok_s": anchor_tok_s,
+        "candidate_tok_s": candidate_tok_s,
+        "residency": entry.get("residency", "UNKNOWN"),
+        "receipt_ref": entry.get("receipt_ref"),
+        "commit": entry.get("commit"),
+        "speculative_decode": bool(entry.get("speculative_decode", False)),
+    }
+    try:
+        hb, tag = _resolve_active_bytes(
+            entry.get("model"), header_cache, proxy_models,
+            entry.get("bytes_source", "anchor_gguf"),
+        )
+        out["bytes_source"] = tag
+        bw_key = entry.get("bandwidth_key")
+        bw_gbps = entry.get("bandwidth_gbps")
+        if bw_gbps is None:
+            bw_gbps = bw[bw_key]
+        tsol = tsol_seconds(hb["active_bytes"], float(bw_gbps))
+        out.update(active_bytes=hb["active_bytes"], bandwidth_gbps=float(bw_gbps),
+                   bandwidth_key=bw_key)
+    except (OSError, GgufError, KeyError, TypeError, ValueError) as exc:
+        tsol = None
+        out["tsol_error"] = f"{type(exc).__name__}: {exc}"
+    return with_sol_column(out, tsol=tsol, residency=out["residency"])
+
+
 def retro(campaigns: str | Path = "/mnt/raid0/llm/autokernel/campaigns",
           census: str | Path = DEFAULT_CENSUS,
-          proxy_models: Mapping[str, str] | None = None) -> dict[str, Any]:
+          proxy_models: Mapping[str, str] | None = None,
+          *,
+          extra_stores: Sequence[tuple[str, str | Path]] = (),
+          extra_rows: Sequence[Mapping[str, Any]] = (),
+          bw_overrides: Mapping[str, float] | None = None,
+          model_resolver: Callable[[Mapping[str, Any]], tuple[str | None, str]] | None = None,
+          ) -> dict[str, Any]:
     bw = load_bandwidths(census)
+    if bw_overrides:
+        bw = {**bw, **bw_overrides}
     cache: dict[str, Any] = {}
-    rows, devices = [], {}
+    rows: list[dict[str, Any]] = []
+    devices: dict[str, int] = {}
+    seen_dbs: set[Path] = set()
+    db_list: list[tuple[str, Path]] = []
     for db in sorted(Path(campaigns).glob("*/store/experiments.db")):
+        db_list.append((db.parent.parent.name, db))
+        seen_dbs.add(db.resolve())
+    for label, raw_db in extra_stores:
+        p = Path(raw_db)
+        if p.exists() and p.resolve() not in seen_dbs:
+            db_list.append((label, p))
+            seen_dbs.add(p.resolve())
+    for label, db in db_list:
         try:
             for r in kept_rows(db):
-                s = score_kept_row(r, bw, cache, proxy_models)
-                s["campaign"] = db.parent.parent.name
+                s = score_kept_row(r, bw, cache, proxy_models, model_resolver=model_resolver)
+                s["campaign"] = label
                 rows.append(s)
         except sqlite3.Error:
             continue
+    for entry in extra_rows:
+        rows.append(score_external_keep_row(entry, bw, cache, proxy_models))
+    by_dev_rows: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
-        dev = "gpu" if r["backend"] and r["backend"] != "cpu" else "cpu"
+        dev = "gpu" if r.get("backend") and r["backend"] != "cpu" else "cpu"
         devices[dev] = devices.get(dev, 0) + 1
+        by_dev_rows.setdefault(dev, []).append(r)
     scored = [r for r in rows if r["sol_gap_closed"]["status"] == OK]
-    corr = {}
-    if len(scored) >= 3:
-        s_vals = [r["sol_gap_closed"]["S"] for r in scored]
-        corr["spearman_S_vs_effect_pct"] = spearman(s_vals, [r["effect_pct"] for r in scored])
-        nf = [(r["sol_gap_closed"]["S"], r["effect_pct"] / r["noise_floor_pct"]) for r in scored
-              if r.get("noise_floor_pct")]
-        if len(nf) >= 3:
-            corr["spearman_S_vs_effect_over_noise_floor"] = spearman(*zip(*nf))
-    return {"schema": SCHEMA, "authority": "descriptive_only", "promotion_input": False,
-            "keep_rows": len(rows), "by_device": devices,
-            "status_counts": {k: sum(r["sol_gap_closed"]["status"] == k for r in rows)
-                              for k in (OK, BOUND_AUDIT, INDETERMINATE)},
-            "n_scored": len(scored), "rank_correlation": corr, "rows": rows}
+    overall_corr = compute_rank_correlations(rows)
+    corr = {k: v for k, v in overall_corr.items() if k not in ("n_scored", "n_with_floor")}
+    by_device_corr = {
+        dev: compute_rank_correlations(drows) for dev, drows in sorted(by_dev_rows.items())
+    }
+    by_device_status = {
+        dev: {k: sum(r["sol_gap_closed"]["status"] == k for r in drows)
+              for k in (OK, BOUND_AUDIT, INDETERMINATE)}
+        for dev, drows in sorted(by_dev_rows.items())
+    }
+    return {
+        "schema": SCHEMA,
+        "authority": "descriptive_only",
+        "promotion_input": False,
+        "keep_rows": len(rows),
+        "by_device": devices,
+        "by_device_status": by_device_status,
+        "status_counts": {k: sum(r["sol_gap_closed"]["status"] == k for r in rows)
+                          for k in (OK, BOUND_AUDIT, INDETERMINATE)},
+        "n_scored": len(scored),
+        "rank_correlation": corr,
+        "by_device_rank_correlation": by_device_corr,
+        "rows": rows,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

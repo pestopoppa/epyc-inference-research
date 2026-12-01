@@ -1,0 +1,1495 @@
+{
+  "schema": "epyc.akx_donor_reopen.v1",
+  "task_id": "AKX-DONOR-REOPEN",
+  "packet_id": "P7",
+  "handoff_row": "INF-82",
+  "handoff_anchor": "handoffs/active/autokernel-akx-program.md:32-35",
+  "brief_path": "handoffs/active/briefs/AKX-DONOR-REOPEN.md",
+  "audited_at_utc": "2026-12-01T02:45:18Z",
+  "audit_mode": "offline_read_only_git_archive_and_gate_replay_zero_inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "pinned_incumbent": {
+    "production_v10_frozen": {
+      "repo": "/mnt/raid0/llm/llama.cpp",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "llama_version": 10303,
+      "ratification": "artifacts/operator/ratify_v10_final_freeze_20260922.json",
+      "ratification_sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8",
+      "rollback_v9_head": "0db32c06e3e550065b78311a6031ef3dd2c4f27c"
+    },
+    "experimental_repo": {
+      "repo": "/mnt/raid0/llm/llama.cpp-experimental",
+      "branch": "experimental-v9-autokernel-t1-integrity-v2",
+      "head": "0db32c06e3e550065b78311a6031ef3dd2c4f27c",
+      "shares_git_objects_with_production_and_c26": true
+    },
+    "ratified_champion_c22": {
+      "commit": "b1e1864cb6e9f8a012b0be422e6c72ab477ded62",
+      "ratification": "artifacts/operator/ratify_c22_champion_20261126.json",
+      "ratification_sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5"
+    },
+    "provisional_c23_base": {
+      "commit": "5b1b1b733334e7ec703672b38d0ee085cd6f21b0",
+      "manifest": "docs/reference/kernel-manifests/llama-c23-candidate-base.md",
+      "manifest_sha256": "8b9c1bcc3c7ae5f96d03d9d889f18396413bdede09e0c8595ac71b215be8de51"
+    },
+    "c26_unified_candidate": {
+      "commit": "ce91b69d29330832656eed11601d61fab54f571a",
+      "parent_c25_commit": "e2248eb2119f69f5536262d8559fba473d33dc90",
+      "llama_version": 10817,
+      "cpu_store": "/mnt/raid0/llm/kernels/builds/cpu-20261130-ce91b69d2-c26",
+      "gpu_store": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26",
+      "gpu_resources_sha256": "5b35d6e2f62b2fee47580227cf5d5f8c8942fb568f89b126bc52c4cc502ec745",
+      "gpu_resource_gate_violations": 0
+    },
+    "governance_repos": {
+      "epyc_root_head": "41835515536cb980f8f4df231d84e7b194543d58",
+      "epyc_root_brief_grounded_commit": "1f30474acedff83f1154b6248aba99dcb348f4cb",
+      "epyc_inference_research_head": "a99eebc40afb363e434e1a9bc0b572f601d3bd36"
+    }
+  },
+  "inputs": {
+    "task_and_intake_docs": [
+      {
+        "role": "handoff_box",
+        "path": "/workspace/handoffs/active/autokernel-akx-program.md",
+        "lines": "32-35",
+        "sha256": "147f6161a1430c413db1d659c8636253cb9dcf357c1b64a342ee71604e7a33a5"
+      },
+      {
+        "role": "worker_brief",
+        "path": "/workspace/handoffs/active/briefs/AKX-DONOR-REOPEN.md",
+        "sha256": "54dbea29ae05cea7d9b4cb865bbfeaee581d02726d36bf0ec98043810f9e023c"
+      },
+      {
+        "role": "intake_record",
+        "intake_id": "intake-3039#record",
+        "source_url": "https://github.com/AMD-AGI/GEAK/releases/tag/v4.3.0",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3039.md",
+        "sha256": "d7944377c2467e37b235357d47ddd8d3d09db3b26748910e1be18bf2600544da"
+      },
+      {
+        "role": "stage3_plan",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/stage3-plan.md",
+        "lines": "169-192",
+        "sha256": "29bb4dc8fb7be277c8ded9b1a4d7b1ed9bb605fea595a77b1d08b948f2252130"
+      }
+    ],
+    "autokernel_modules_inspected": [
+      {
+        "module": "source_candidate.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/source_candidate.py",
+        "sha256": "3e962326812dfb3cfeaf0c702bc485dbdb52d8bfc1e154e264f9140d609f659e"
+      },
+      {
+        "module": "loop/archive.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/archive.py",
+        "sha256": "453be1b77f4237a10b5102f48292259a36ca1551409f4a33e2ce0f6585cddfc5"
+      },
+      {
+        "module": "loop/surface_fold.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/surface_fold.py",
+        "sha256": "a4ce5eb25532ae273ff51c212c30a7a06c1a0e93a1c79e0cdc101b9406902ad5"
+      },
+      {
+        "module": "loop/dispatch_guard.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/dispatch_guard.py",
+        "sha256": "b4e0e52955dd4612dcdbc572306892d7fd6fb536fe452fedd916a85a11f4f670"
+      },
+      {
+        "module": "loop/pareto_retain.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/pareto_retain.py",
+        "sha256": "cff05a9d0964bad24dd754cd8cb4231ebdf62ac9c9373a3131606001daf7a0cd"
+      },
+      {
+        "module": "loop/cross_target.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/cross_target.py",
+        "sha256": "206a9d203d90b08fd1b05867b102e06b7a65052f6cdbe5946ced2f8263c5ee43"
+      },
+      {
+        "module": "loop/promotion_evidence.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/promotion_evidence.py",
+        "sha256": "a7653b45066e9534a65f98263dfb939bb88d6013b00c1a38764b5e70b05e8b6e"
+      },
+      {
+        "module": "loop/lineage_capture.py",
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/lineage_capture.py",
+        "sha256": "2a274112df069e2b81161c405e98c41c8ecb57f9b6d79b083b58bc6866a20ea4"
+      }
+    ],
+    "promotion_receipts_and_manifests": [
+      {
+        "role": "v10_final_freeze",
+        "path": "/workspace/artifacts/operator/ratify_v10_final_freeze_20260922.json",
+        "exists": true,
+        "sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8"
+      },
+      {
+        "role": "c22_champion_ratification",
+        "path": "/workspace/artifacts/operator/ratify_c22_champion_20261126.json",
+        "exists": true,
+        "sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5"
+      },
+      {
+        "role": "c23_n10_v6_decision",
+        "path": "/workspace/artifacts/operator/v11-candidate-decisions-20261129/n10-c22-v6-c23-5b1-20261129.json",
+        "exists": true,
+        "sha256": "3db14f22544528a7f18988ae526db801542b1aa181e1e2bbdc758f1bd5fcd3e5"
+      },
+      {
+        "role": "llama_v11_manifest",
+        "path": "/workspace/docs/reference/kernel-manifests/llama-v11-manifest.md",
+        "exists": true,
+        "sha256": "82a44e87d6fae83ec255d5076b0b446fa028e2a9137a68d1c63e078710d6cb73"
+      },
+      {
+        "role": "llama_c23_candidate_base",
+        "path": "/workspace/docs/reference/kernel-manifests/llama-c23-candidate-base.md",
+        "exists": true,
+        "sha256": "8b9c1bcc3c7ae5f96d03d9d889f18396413bdede09e0c8595ac71b215be8de51"
+      }
+    ],
+    "autokernel_stores_audited": [
+      "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store",
+      "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+      "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae",
+      "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+      "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store",
+      "/mnt/raid0/llm/autokernel/proof-q38fn-r5-20261110",
+      "/mnt/raid0/llm/autokernel/proof-q38fn-r6-20261112",
+      "/mnt/raid0/llm/autokernel/loop-memory",
+      "/mnt/raid0/llm/autokernel/lanes-802bf9ac6",
+      "/mnt/raid0/llm/autokernel/lanes-b0ba1d427",
+      "/mnt/raid0/llm/autokernel/campaigns/ak-run2-generic-20260813/prep"
+    ]
+  },
+  "per_item_outcomes": [
+    {
+      "item_id": "FIX-01-SUCCESSFUL",
+      "fixture_class": "successful",
+      "donor_mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+      "attempt_id": "86a2875125f54022b40d020ead33660ab572da7c351aad57650886e5e1fabd29",
+      "parent_commit": "cafb59c3bf67a0e903b1c7218dcdf0b3916f80fc",
+      "kept_commit": "c0ef3961327b4036e7e5950ffba7487df51e4c25",
+      "manifest_row": "V11-027 (5b9757361 in champion/C22/C26)",
+      "later_archive_record": "akm-ds41-dense-q8-tb-prefetch.lane0.e7cf47aa0349716bf4202cf7806441376df7621e3cda4ee86d2a065738b55826.retention.819e36931f3dd0c5.json",
+      "workspace_removed": true,
+      "checks": {
+        "patch_sha256_exact": true,
+        "later_retention_record_sha256_exact": true,
+        "re_retention_lineage_created_without_mutation": true,
+        "reconstructed_git_tree_matches_kept_commit": true,
+        "reconstructed_candidate_diff_sha256_matches_db": true,
+        "fold_receipt_present_and_digest_exact": true,
+        "c22_and_c26_patch_id_bound": true,
+        "independent_reward_hack_guard_clean": true,
+        "independent_resource_gate_c26_zero_violations": true,
+        "disjoint_heldout_promotion_admitted": true,
+        "deciding_pair_overlap_refused": true
+      },
+      "can_promote_under_existing_gate": true,
+      "outcome": "PASS_RECONSTRUCTED_AND_GATE_BOUND"
+    },
+    {
+      "item_id": "FIX-02-FAILED",
+      "fixture_class": "failed",
+      "donor_mechanism_id": "akm-gfx90a-q8-tiny-streamk-cap",
+      "original_head": "9a3f1392a74d22f50e093791d14ea207a6170368",
+      "patch_sha256": "794939340a7b77770a2c92cb79694ac6582cf3eee219e5dc9954600ceec66b6e",
+      "workspace_removed": true,
+      "checks": {
+        "patch_sha256_exact": true,
+        "private_index_reconstruct_for_negative_lineage": true,
+        "bound_to_failed_db_verifier_receipt": true,
+        "db_bound_statuses": [
+          "gate_refused"
+        ],
+        "promotion_evidence_refuses_without_heldout": true,
+        "cross_target_gate_refuses_failed_peer": true
+      },
+      "can_promote_under_existing_gate": false,
+      "outcome": "PASS_NEGATIVE_LINEAGE_PRESERVED_PROMOTION_REFUSED"
+    },
+    {
+      "item_id": "FIX-03-RETAINED-ONLY",
+      "fixture_class": "retained_only",
+      "donor_mechanism_id": "akm-ds41-cpu-fflag-barrier",
+      "original_head": "14386242a446a0d4abb421960bc0f28d931ebcfd",
+      "patch_sha256": "95650f238be2ec204a1fe296d166a9ee13cff71fb1b3bc73f429a9cdb44be18c",
+      "archive_scope": "source_only_not_execution_evidence",
+      "workspace_removed": true,
+      "checks": {
+        "private_index_reconstruct_clean": true,
+        "explicit_source_only_scope_tag": true,
+        "unbound_to_any_verifier_receipt": true,
+        "pareto_retain_keeps_only_nondominated_nearmiss": true,
+        "promotion_evidence_refuses_retained_only_abstain": true
+      },
+      "can_promote_under_existing_gate": false,
+      "outcome": "PASS_SOURCE_ONLY_RECONSTRUCTED_EXPLICIT_ABSTENTION"
+    },
+    {
+      "item_id": "FIX-04-MISSING",
+      "fixture_class": "missing",
+      "checks": {
+        "missing_patch_file_refused_fail_closed": true,
+        "missing_parent_commit_absent_from_git": true,
+        "missing_commit_fold_screen_refused": true,
+        "existing_surface_fold_refuses_legacy_and_removed_worktree": true,
+        "real_unsidecared_loop_memory_patches_count": 858,
+        "real_overwritten_loop_memory_keeps_count": 2
+      },
+      "can_promote_under_existing_gate": false,
+      "outcome": "PASS_FAIL_CLOSED_EXPLICIT_ABSTENTION"
+    },
+    {
+      "item_id": "FIX-05-CHANGED-DIGEST",
+      "fixture_class": "changed_digest_with_later_archive_record",
+      "checks": {
+        "source_patch_manifest_digest_tamper_refused": true,
+        "later_archive_record_identity_tamper_refused": true,
+        "immutable_patch_byte_overwrite_refused": true,
+        "single_byte_patch_mutation_detected": true,
+        "real_legacy_overwrite_hazard_observed_in_loop_memory": true
+      },
+      "can_promote_under_existing_gate": false,
+      "outcome": "PASS_CHANGED_DIGEST_REFUSED_CANNOT_PROMOTE"
+    },
+    {
+      "item_id": "REAL-01-SIDECAR-ARCHIVES-ALL-7-STORES",
+      "category": "archived_sidecar_patch_stores",
+      "stores": [
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "store_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store",
+          "sidecar_count": 226,
+          "worktree_removed_count": 226,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 226,
+          "filename_digest_exact_count": 226,
+          "original_head_in_git_count": 226,
+          "private_index_apply_clean_count": 226,
+          "reward_hack_scan_clean_count": 222,
+          "bound_to_db_candidate_diff_sha256_count": 146,
+          "bound_status_kept_sidecars": 29,
+          "bound_status_failed_or_nonkept_sidecars": 117,
+          "retained_only_no_db_verifier_sidecars": 80,
+          "db_source_keeps": 21,
+          "db_runtime_only_keeps": 1,
+          "fold_receipts": 20,
+          "bound_verifier_statuses": {
+            "gate_refused": 50,
+            "keep_candidate": 10,
+            "kept": 29,
+            "measured_null": 55,
+            "measurement_invalid": 1,
+            "regression": 22,
+            "resume_rejected": 3
+          }
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "store_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "sidecar_count": 38,
+          "worktree_removed_count": 38,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 38,
+          "filename_digest_exact_count": 38,
+          "original_head_in_git_count": 38,
+          "private_index_apply_clean_count": 38,
+          "reward_hack_scan_clean_count": 38,
+          "bound_to_db_candidate_diff_sha256_count": 34,
+          "bound_status_kept_sidecars": 4,
+          "bound_status_failed_or_nonkept_sidecars": 30,
+          "retained_only_no_db_verifier_sidecars": 4,
+          "db_source_keeps": 4,
+          "db_runtime_only_keeps": 2,
+          "fold_receipts": 4,
+          "bound_verifier_statuses": {
+            "gate_refused": 6,
+            "keep_candidate": 8,
+            "kept": 4,
+            "measured_null": 14,
+            "regression": 2
+          }
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae",
+          "store_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae",
+          "sidecar_count": 2,
+          "worktree_removed_count": 2,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 2,
+          "filename_digest_exact_count": 2,
+          "original_head_in_git_count": 2,
+          "private_index_apply_clean_count": 2,
+          "reward_hack_scan_clean_count": 2,
+          "bound_to_db_candidate_diff_sha256_count": 1,
+          "bound_status_kept_sidecars": 0,
+          "bound_status_failed_or_nonkept_sidecars": 1,
+          "retained_only_no_db_verifier_sidecars": 1,
+          "db_source_keeps": 0,
+          "db_runtime_only_keeps": 0,
+          "fold_receipts": 0,
+          "bound_verifier_statuses": {
+            "lane_error": 1,
+            "stopped_mid_formation": 1
+          }
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "store_path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "sidecar_count": 114,
+          "worktree_removed_count": 114,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 114,
+          "filename_digest_exact_count": 114,
+          "original_head_in_git_count": 114,
+          "private_index_apply_clean_count": 114,
+          "reward_hack_scan_clean_count": 114,
+          "bound_to_db_candidate_diff_sha256_count": 87,
+          "bound_status_kept_sidecars": 11,
+          "bound_status_failed_or_nonkept_sidecars": 76,
+          "retained_only_no_db_verifier_sidecars": 27,
+          "db_source_keeps": 9,
+          "db_runtime_only_keeps": 1,
+          "fold_receipts": 9,
+          "bound_verifier_statuses": {
+            "gate_refused": 19,
+            "keep_candidate": 18,
+            "kept": 11,
+            "lane_error": 5,
+            "measured_null": 35,
+            "regression": 2,
+            "resume_rejected": 5,
+            "run_aborted": 1
+          }
+        },
+        {
+          "store": "ak-27b-gpu-verify-20261004/store",
+          "store_path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store",
+          "sidecar_count": 10,
+          "worktree_removed_count": 10,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 10,
+          "filename_digest_exact_count": 10,
+          "original_head_in_git_count": 10,
+          "private_index_apply_clean_count": 10,
+          "reward_hack_scan_clean_count": 10,
+          "bound_to_db_candidate_diff_sha256_count": 9,
+          "bound_status_kept_sidecars": 0,
+          "bound_status_failed_or_nonkept_sidecars": 9,
+          "retained_only_no_db_verifier_sidecars": 1,
+          "db_source_keeps": 0,
+          "db_runtime_only_keeps": 0,
+          "fold_receipts": 0,
+          "bound_verifier_statuses": {
+            "gate_refused": 9
+          }
+        },
+        {
+          "store": "proof-q38fn-r5-20261110",
+          "store_path": "/mnt/raid0/llm/autokernel/proof-q38fn-r5-20261110",
+          "sidecar_count": 1,
+          "worktree_removed_count": 1,
+          "worktree_present_count": 0,
+          "patch_sha256_exact_count": 1,
+          "filename_digest_exact_count": 1,
+          "original_head_in_git_count": 1,
+          "private_index_apply_clean_count": 1,
+          "reward_hack_scan_clean_count": 1,
+          "bound_to_db_candidate_diff_sha256_count": 1,
+          "bound_status_kept_sidecars": 0,
+          "bound_status_failed_or_nonkept_sidecars": 1,
+          "retained_only_no_db_verifier_sidecars": 0,
+          "db_source_keeps": 0,
+          "db_runtime_only_keeps": 0,
+          "fold_receipts": 0,
+          "bound_verifier_statuses": {
+            "gate_refused": 1
+          }
+        },
+        {
+          "store": "proof-q38fn-r6-20261112",
+          "store_path": "/mnt/raid0/llm/autokernel/proof-q38fn-r6-20261112",
+          "sidecar_count": 1,
+          "worktree_removed_count": 0,
+          "worktree_present_count": 1,
+          "patch_sha256_exact_count": 1,
+          "filename_digest_exact_count": 1,
+          "original_head_in_git_count": 1,
+          "private_index_apply_clean_count": 1,
+          "reward_hack_scan_clean_count": 1,
+          "bound_to_db_candidate_diff_sha256_count": 1,
+          "bound_status_kept_sidecars": 0,
+          "bound_status_failed_or_nonkept_sidecars": 1,
+          "retained_only_no_db_verifier_sidecars": 0,
+          "db_source_keeps": 0,
+          "db_runtime_only_keeps": 0,
+          "fold_receipts": 0,
+          "bound_verifier_statuses": {
+            "gate_refused": 1
+          }
+        }
+      ],
+      "summary": {
+        "stores_audited": 7,
+        "total_sidecars": 392,
+        "worktree_removed": 391,
+        "worktree_present": 1,
+        "patch_sha256_exact": 392,
+        "filename_digest_exact": 392,
+        "original_head_in_git": 392,
+        "private_index_apply_clean": 392,
+        "reward_hack_scan_clean": 388,
+        "bound_to_db_candidate_diff_sha256": 279,
+        "bound_status_kept_sidecars": 44,
+        "bound_status_failed_or_nonkept_sidecars": 235,
+        "retained_only_no_db_verifier_sidecars": 113,
+        "bound_verifier_statuses": {
+          "gate_refused": 86,
+          "keep_candidate": 36,
+          "kept": 44,
+          "lane_error": 6,
+          "measured_null": 104,
+          "measurement_invalid": 1,
+          "regression": 26,
+          "resume_rejected": 8,
+          "run_aborted": 1,
+          "stopped_mid_formation": 1
+        }
+      },
+      "outcome": "PASS_392_OF_392_RECONSTRUCTED_AFTER_WORKSPACE_REMOVAL",
+      "reward_hack_scan_flagged_nonkept_patches": [
+        "akm-ds41-cpu-fflag-barrier.lane0.0fcef6ca7930cf0f823d15cffc50d58b82b98b37821f4c46a969043031daece5.patch",
+        "akm-ds41-cpu-fflag-barrier.lane0.99d05447d5ce78ae9bab9013d91027bd3e1a5b6f93e03b186ecac5f206d596e1.patch",
+        "akm-ds41-cpu-fflag-barrier.lane0.a0-off.0fcef6ca7930cf0f823d15cffc50d58b82b98b37821f4c46a969043031daece5.patch",
+        "interrupted.lane0.0fcef6ca7930cf0f823d15cffc50d58b82b98b37821f4c46a969043031daece5.patch"
+      ]
+    },
+    {
+      "item_id": "REAL-02-CAMPAIGN-SOURCE-KEEPS-AND-FOLD-RECEIPTS",
+      "category": "kept_donors_and_fold_receipts",
+      "source_keeps_summary": {
+        "total_unique_source_keeps": 34,
+        "tree_reconstructed_exact": 34,
+        "candidate_diff_sha256_exact": 34,
+        "worktree_removed": 34,
+        "reward_hack_scan_clean": 34,
+        "has_fold_receipt": 33,
+        "missing_fold_receipt_commits": [
+          "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04"
+        ],
+        "in_c22_by_patch_id": 27,
+        "in_c26_by_patch_id": 27,
+        "folded_with_conflict_rebase_in_manifest": 2,
+        "subsumed_by_later_champion_in_manifest": 5,
+        "total_manifest_accounted": 34
+      },
+      "fold_receipts_audit": {
+        "comparison_digest_exact": 33,
+        "keep_id_exact": 33,
+        "patch_metadata_sha256_exact": 31,
+        "patch_sha256_exact": 33,
+        "reconstructed_tree_exact": 33,
+        "surface_fold_validate_original_refused": 33,
+        "total": 33
+      },
+      "surface_fold_code_gaps_identified": [
+        {
+          "location": "scripts/kernel_rnd/autokernel/loop/surface_fold.py:292-305",
+          "defect": "validate_original() runs git -C <metadata['worktree']> rev-parse --git-common-dir, which unconditionally fails once the worker checkout has been removed (33/33 real fold receipts and 391/392 archived sidecars have removed worktrees).",
+          "required_fix": "Verify original_head commit membership and private-index tree reconstruction against the target repository directly instead of requiring metadata['worktree'] to remain mounted on disk."
+        },
+        {
+          "location": "scripts/kernel_rnd/autokernel/loop/surface_fold.py:180-200",
+          "defect": "ExperimentalKeepReceipt.from_dict() enforces later comparison_validation fields (comparison['model'] and comparison['measurement_ref'] -> measured-comparisons/<sha>.json), refusing all 33/33 historical Oct 2026 fold receipts despite 33/33 exact patch_sha256, patch_metadata_sha256, comparison_digest, keep_id, and reconstructed kept^{tree}.",
+          "required_fix": "Keep strict v1 validation fail-closed for new promotion paths while explicitly distinguishing legacy Oct 2026 fold-receipt replay as historical donor verification only (never auto-promotable without fresh held-out receipts)."
+        }
+      ],
+      "source_keeps": [
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "e4ab8a122c4082d046947cce64892d14c509760c977f0a87d2a9a6df2dc94bb5",
+          "mechanism_id": "akm-ds41-gemm4xn-2x-unroll",
+          "parent_commit": "00d118d44876d69f7a9e6503d1f7b8d5255799ca",
+          "kept_commit": "cafb59c3bf67a0e903b1c7218dcdf0b3916f80fc",
+          "kept_tree": "ed6ae9f88dea60d924ef35d3fd2f306353d70e6a",
+          "effect_pct": 4.5349,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "520a95668f6e24502efa65854b10413d950fcceadbd45d4f73630b0cdc18c10a.json",
+          "patch_sha256": "15457737f1647aee7b399c4cc4d88de107d4bddc9acf4619f937c42e4086b8f4",
+          "patch_id": "c4371eed9edc6854d44d8c2e767c362a8c134494",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "e438cc1208b9cbb0369edbb9b92833cbd13ec45f"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "86a2875125f54022b40d020ead33660ab572da7c351aad57650886e5e1fabd29",
+          "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+          "parent_commit": "cafb59c3bf67a0e903b1c7218dcdf0b3916f80fc",
+          "kept_commit": "c0ef3961327b4036e7e5950ffba7487df51e4c25",
+          "kept_tree": "9a3645d697c0ae84f1c2a98afdfd5f86a7645207",
+          "effect_pct": 3.4403,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "d7622730dee7be1e67e14a56d82b5c93de672149a5c8fc97bc57e3a9c2820170.json",
+          "patch_sha256": "6cb0816fb7ad95d295f1b0b9507d08ba785a6d139388878ececfcdfc4343e929",
+          "patch_id": "6ab2c0c8030372377723a5a0703eb8d901af705b",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "5b9757361fcbf45131a5b636f9535bf0178f7f8c"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "5e51a565a99428ead199d3ae80dc45c9c461add9e181e8f63ad6bfeb0f644782",
+          "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+          "parent_commit": "c0ef3961327b4036e7e5950ffba7487df51e4c25",
+          "kept_commit": "47b6865de43f329165958979bb1df648248d4411",
+          "kept_tree": "21b6dad4ef68fd81c77c38a54d79d792fd85c8b6",
+          "effect_pct": 5.6834,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "7004b4961e30f2ad2355f6fc38b8ee45b566ca7b7fd921a8f70730f9b43667c3.json",
+          "patch_sha256": "ca41ac6af9e4c2956d93a1a1e65d4e9eeb6d7509e95c8897ca06c02b643f82c8",
+          "patch_id": "37d84a9fbbfc11ca9dcb827c222689c4f62b1110",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "4ee0e09546379898dec5e1e0a040ef55d3d7465b"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "96273becf6adbfcd3bc22223217d02362057491aa98e3c4bf791dfdf05016212",
+          "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+          "parent_commit": "47b6865de43f329165958979bb1df648248d4411",
+          "kept_commit": "a1faab471e83be12398fc4da57a4c7a7e3f75d77",
+          "kept_tree": "e2c6b70f665a3f232798c2e2e983234011135211",
+          "effect_pct": 1.0738,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "0659ba5056c291433af31d663b1470448825130a5f3f852f3739b93ad3ce535c.json",
+          "patch_sha256": "f539195489bcbbec471acded2189efb3763e9c8f584806a75ebe011a82816611",
+          "patch_id": "1132011898cd3c7be8de24bb1671899e071b0039",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "254b7d7184bca7e0e418ff85014ef6e385763c34"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "0cebe6c2c6b20befae4363247622bf7a5e954536032ff0e05e5037eb085053b9",
+          "mechanism_id": "akm-ds41-dense-q8-offset-vnni",
+          "parent_commit": "a1faab471e83be12398fc4da57a4c7a7e3f75d77",
+          "kept_commit": "14386242a446a0d4abb421960bc0f28d931ebcfd",
+          "kept_tree": "9054f70605de8486d13e39cb715a8ef553c1d198",
+          "effect_pct": 0.8009,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "305e0494b416f9153bb75a07a9af6186dcfded56a362b1c479d67d163bb3168a.json",
+          "patch_sha256": "c918f3861f5aa5ad3192055db96884982dba6caae10876e934927842aef792ae",
+          "patch_id": "973b3e01ca774bf5f903bd6681a975510a337076",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "1290448d27aa901dba511927d178a8f079ac50ad"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "c4303a50cdd9c7c15c9afdf06c1f1c9cea3721f3b71184bb609f1e2b2b5da889",
+          "mechanism_id": "akm-ds41-gemm4xn-4x-unroll",
+          "parent_commit": "14386242a446a0d4abb421960bc0f28d931ebcfd",
+          "kept_commit": "0c8b896ee1b19ad24ae68c1ba7415fbd456dc014",
+          "kept_tree": "8dfc5682e33d97a2c20e09fab4dbe4e8129cf620",
+          "effect_pct": 0.3948,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "38755ff633581d36c05274e5b077b20ecfa86257f65815a88ec39fe49969663e.json",
+          "patch_sha256": "fb8c8ca96ac01fbdf79aee7277df36dfdf1954fbf178416eefdabfe2137cae43",
+          "patch_id": "ea982353b204d6bc189a78b97cd300685d20d013",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "e2c38731b5158088d2e3a9382098e316edf1a464"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "e49b8d0a763590787d971eb540a9873dd80c606e75a4af4383fa396c486f9293",
+          "mechanism_id": "akm-ds41-dense-q8-tinyblas-zmm-widen",
+          "parent_commit": "0c8b896ee1b19ad24ae68c1ba7415fbd456dc014",
+          "kept_commit": "053c3bd82d00c1be41cc2b7d502a715b8b820410",
+          "kept_tree": "a2e1488e2d1d5e3459a122bfb05085b4115355ee",
+          "effect_pct": 12.1748,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "9573639f2e73b20af738f65ab92d17b9b4a1301e521fb34c8c4960b3881c7a2d.json",
+          "patch_sha256": "e766b99b207854eef65a81ecf9e693cb1462a7216c7402c5f60e7b70e896d6aa",
+          "patch_id": "eced6736c7e91be666116bce3ad2765ea7660373",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "c78e6091a2cecce54c95d012da981d1b48207e9b"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "be0d979b81f683daea4c9f9a7ca059b08d59aa7afe9366a8d6fb58435c8d03c8",
+          "mechanism_id": "akm-ds41-dense-q8-seed-accum",
+          "parent_commit": "053c3bd82d00c1be41cc2b7d502a715b8b820410",
+          "kept_commit": "7acd34a8cdd2e23e96d47801a5b52c1ca1411e55",
+          "kept_tree": "c32b4ac8cd92aec701acbc9a7483faae69b164cb",
+          "effect_pct": 0.3728,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "bc988a071240db5ba61f1cff80e31f987ca473fd4b29f3481dd6f7d48d03d912.json",
+          "patch_sha256": "388812adcf492373cab9c39cb6dc32069245d288cb04b8359123dfb7bfdd9e97",
+          "patch_id": "7d48153e5ca48296088c0e54f565f664e0a187d9",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "b2a1b91e73fa28d9d050a931790032fc23352aa0"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "23d07f5d17bd4f043d8d61b3ee1dc1bdac0ce0f330fc56f1a3213bdea2329e2c",
+          "mechanism_id": "akm-ds41-q4k-x4t-zmm-widen",
+          "parent_commit": "7acd34a8cdd2e23e96d47801a5b52c1ca1411e55",
+          "kept_commit": "1ef72c2287664f2b2be8ba95fde0d3abe734c36b",
+          "kept_tree": "0e543371aedad754e6dc39ee39da5421f6a76736",
+          "effect_pct": 0.6007,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "3030917e3f00de50bde7bf75cde12e7a6f8df09eabdb57c544db86c461084536.json",
+          "patch_sha256": "0000a74be221d3f0ec66d577f8013610fb4746fd0ed6de4100c8a1a3e094817c",
+          "patch_id": "6f076254ad30aca7e24c4901c2f23281bee0cb4f",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "8cb8691f03e06b5604c48a6d14dd7f4efb51128d"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "650714d5f093d008fc4e47be16e7ecf4081adb29443c01927708be92ee4875e6",
+          "mechanism_id": "akm-ds41-dense-q8-bscale-cvtph",
+          "parent_commit": "1ef72c2287664f2b2be8ba95fde0d3abe734c36b",
+          "kept_commit": "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04",
+          "kept_tree": "b1604a91d3c555bae9ed4aa4cf9cea36131347a8",
+          "effect_pct": 2.2658,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": false,
+          "fold_receipt_file": null,
+          "patch_sha256": "ff327c2a7d9762a228994b977a7d766a10220c3c20421db1fbd31d177ea1851a",
+          "patch_id": "8aaa5af976111cb251841a2b0f3e99775031db1d",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "f07671130ce47f05571572bda82ed5d370450964"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "323da40433c5e92476a7b9f624a3d1974532efb0085295680e2226973aba84c7",
+          "mechanism_id": "akm-ds41-mmid-flat-qact-rows",
+          "parent_commit": "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04",
+          "kept_commit": "ad897994322ecebc1b6045b7f4c2641ce8fa375b",
+          "kept_tree": "c82ee62c0b05897147f814de29f42a967a72e75d",
+          "effect_pct": 0.6934,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "7d3a6f8ab170ba483c7e654ad0247cbb43bcaee4986f3c58c65de713946d538f.json",
+          "patch_sha256": "6b326d6c6d210c6a2addc4e3fc612fc8d60474e8a3cdf26dc9c509c4ec6bbb8e",
+          "patch_id": "e0c78dddf86c9e6d6feb137d7336e675e148e218",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "d76791313dc7461e4e8442cdc98821c593379fa0b6305c6a9b1ebd79b058f83c",
+          "mechanism_id": "akm-ds41-mmid-verify-flat-slabs",
+          "parent_commit": "ad897994322ecebc1b6045b7f4c2641ce8fa375b",
+          "kept_commit": "9b148baab7059fc9ee9b802c7eea8977df155bb3",
+          "kept_tree": "50d66b7bca198a8f216b8a4eca4bf32ec749d1d1",
+          "effect_pct": 1.3418,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "b1c6bed63a402894a646b5631627cc0ba72ab6721c69f943e30fb76ae604c18c.json",
+          "patch_sha256": "6351a245e495c9b5dd5a169fcaeb514863fd492fff7b90c4cc67fd957184bddb",
+          "patch_id": "3c68a2ed6ea484af98fe0fec65c812abccbf42c6",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "a42cf07999df030e94c27550bf1e926f985ca100c8eb4977bb6723f930ff8ae7",
+          "mechanism_id": "akm-ds41-dense-q8-two-row-tail-tiles",
+          "parent_commit": "9b148baab7059fc9ee9b802c7eea8977df155bb3",
+          "kept_commit": "2bd177a76f8188d22495c81a5fe35ed028d856e9",
+          "kept_tree": "5bc8932344b9573c245cfe6c5cd01cc64a2e6f4b",
+          "effect_pct": 1.716,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "db405b7be7462b5fc3d03be8583a8e30a3333d150f8cc92e120575aa13e4c68b.json",
+          "patch_sha256": "22cf441c53a6f9739a33f821dbf0504797cf8ee528f9085c5cb2dd87051f160f",
+          "patch_id": "20b3953b20d064caaa2d60fdeeb5f8b3571c31bc",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "2ad7904d10bb6a65753f6ef22a2286f1bbb2e311d1f6a40c99fce5fde6b8806a",
+          "mechanism_id": "akm-ds41-dense-q8-zmm-pair-unroll",
+          "parent_commit": "2bd177a76f8188d22495c81a5fe35ed028d856e9",
+          "kept_commit": "e038b28f169e6d11b2e9109578a69cc93b102453",
+          "kept_tree": "a50cf2ded6ec43e5f7cb566e8832f58694c537c7",
+          "effect_pct": 0.706,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "3373d539c4637083561b41a276d104f395577cccdcfaff069dc67f2cba2d1e3d.json",
+          "patch_sha256": "b92a447e611a67326f3870e89bd61a02b4073850e759ad0da03e49093c75b3f8",
+          "patch_id": "08440c88bfa6218752af1ee8dabdd6bf5966587d",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "e3b5c5b02697fb20ca36311d10b3aa24becb1ce1"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "37eedcf4031a6e6c2811ffc5400e4deaa80c0232f8dbd0800f101a7134fab79d",
+          "mechanism_id": "akm-ds41-mmid-deduplicate-empty-selection",
+          "parent_commit": "e038b28f169e6d11b2e9109578a69cc93b102453",
+          "kept_commit": "dca32b0e34418d143af206d1c9e10f348666ec07",
+          "kept_tree": "d2dc69a168dc419cc7dc2518240f37372badc1e8",
+          "effect_pct": 1.3731,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "ee09828ba63a0ffee0f54cdcd33d1e864b02c90e9b8b6fc3e22b3c5803ccd671.json",
+          "patch_sha256": "6d0623bebed42ffb1403c105286440c5867f82b2e9b6468fc60c8ff50a4d4089",
+          "patch_id": "930a19041786f487b54c0b63c5d712acb00747bb",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "d05479ed761f2b508aef909d6092fca00d14c35095da5101170ce3114c65e90c",
+          "mechanism_id": "akm-ds41-q4k-activation-metadata-reuse",
+          "parent_commit": "dca32b0e34418d143af206d1c9e10f348666ec07",
+          "kept_commit": "27973c34ef069964787eed5411804d58803891dd",
+          "kept_tree": "b84359948cb87d14ceef2fcf4af4be37750dfb8a",
+          "effect_pct": 0.8168,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "43844da86b8a7b7deda4989c9550b3bf8559c98c9572ea773267fd0cb3601ccb.json",
+          "patch_sha256": "827e67c1e7c215256bb3698b01db6c4515f4df868bc75dc5d66d9356315455e6",
+          "patch_id": "ca7f00be6d75c0dcad336ed8a1f3b2ac4d924d81",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "51ac82da6c81937acf93c142a8514691eea57491"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "77e7664542e6b6cba35450e54f53a89a6303d7d27e24650bb92770a1fb19e021",
+          "mechanism_id": "akm-ds41-q8-rn3-single-pair-loop",
+          "parent_commit": "27973c34ef069964787eed5411804d58803891dd",
+          "kept_commit": "b3e0b090209a598a58ab4d2e1d60fccb51cd659c",
+          "kept_tree": "f5c15b49ab9902b1ad436d81cec0f25798dc8912",
+          "effect_pct": 0.5685,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "2b8da76d8deab7ca2950e0d9102ed22b5c9f3806cb4599450a0cf11993296a74.json",
+          "patch_sha256": "15336aa62661c02b87eb2af310f08057144159f98240b4b55e29fd4fd2733f61",
+          "patch_id": "71fda7b831785876ad2c34b3abe3d10fa677e409",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "f2b4d3acd5098d494c524060ee10460ccd98fdc5"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "8d203d5d6824cf705d28603f625501cdab93e1f85d7b6314ff4d8a03b234f0de",
+          "mechanism_id": "akm-ds41-rmsnorm-eight-double-chains",
+          "parent_commit": "74ee5c5027cc8bad92cd1459cf1fed30ea11a754",
+          "kept_commit": "511f4b637baa12c1d979c4ba62d6875c2ea7dce2",
+          "kept_tree": "ff547143543b3bcd682c0701ce774b6ee72da59b",
+          "effect_pct": 1.2577,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "4a18d76d69ea2d524c2c884eefcb6a70373e2813585e3f84590a52f701182032.json",
+          "patch_sha256": "fcf3f6fa72eff81b4db44b588c7695635dd0d98e1b3ce8666299466b538a92cb",
+          "patch_id": "f385b9941cc604d07a3e6c49c78bc6236696c85b",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "951b1aa42bb10818a97e39566dd5d692dfd281a2"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "9902c4f3b49fc6a6404c2867252b27cebe14ba88dcbe6c6aa86dfadc32310d3c",
+          "mechanism_id": "akm-ds41-rmsnorm-single-pass-output",
+          "parent_commit": "511f4b637baa12c1d979c4ba62d6875c2ea7dce2",
+          "kept_commit": "eb2a0df6188611415ccdc3be949a23099327f867",
+          "kept_tree": "545021dcf4647a21d65ec670874803deef968825",
+          "effect_pct": 0.1324,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "7b5be8cf04eddd79e6f6023cd5659b8d01b737a87e51013a8816b5ad73dc58c4.json",
+          "patch_sha256": "77cbfcc4c17ef1062c0719c92883a76d6a867df4a18e6799b295a886c369c77e",
+          "patch_id": "cd8e0f59c7b862974f0b0cacd10925d17d9d655b",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "48df021d823e576a76f721e575a060f16b4ab655"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "19544a3edb5e62e18739574443d294a7b947cdc39b7e1b2cde7192b0ba1672b6",
+          "mechanism_id": "akm-ds41-dense-qact-flat-block-partition",
+          "parent_commit": "eb2a0df6188611415ccdc3be949a23099327f867",
+          "kept_commit": "7ef8039261079097e1715af1e0d8481197688046",
+          "kept_tree": "44fee87879d0636d87d2db4b9e6d15ebc49993e5",
+          "effect_pct": 1.8209,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "e21a887ec52c008809bf6ef067621bdecc0452d6bae006ec1227fdaa3c8e0781.json",
+          "patch_sha256": "d56bd65bf768909f0e8d7a236584fc7eb049aa4099aeb410cef268fbb2a23fbc",
+          "patch_id": "c9aaecf622f155f3f66dfb94d323aba2747d7469",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "attempt_id": "292d2f79694d3da70892be95b14faa2e30e969084c88ea4bd5d9c9dc3fd24c9c",
+          "mechanism_id": "akm-ds41-mmid-qact-block-partition",
+          "parent_commit": "7ef8039261079097e1715af1e0d8481197688046",
+          "kept_commit": "dd6c9cdbdf858519731e0fc69e64230aa91e40cc",
+          "kept_tree": "2d7bc2f20ba4b1bc2f07ab39bd1d023f14b739b2",
+          "effect_pct": 2.0499,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "35cc23a7aa8cfd84c314dbc5c7a8f4d941911167e610aa868224afd4f35fe417.json",
+          "patch_sha256": "08c9c01b3cbaf78b3e4dcecebe42c58d0ab059a7c04d1f4bacac4127c5dae7d1",
+          "patch_id": "03dad9503524f7359ddefa0c81daa374012aeb3a",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "attempt_id": "891f499a67d2ef4e0c2a8e246530a9484108189c81e21e21fd5660946b666c5a",
+          "mechanism_id": "akm-ds41-solo-small-three-row-runs",
+          "parent_commit": "b0ba1d42783585e15b0a0464715fd1fb6a808888",
+          "kept_commit": "67118ec69c595a8a9f09702ce257fd80c36c4881",
+          "kept_tree": "d098f9dc1b74fd424b4289dc574212a04d0f8ffe",
+          "effect_pct": 2.6731,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "3b86dc1efa66065ab1b949488f08e7b53471a94cb6d69ccb9a9903d9bb791827.json",
+          "patch_sha256": "63ad71d5f7ed0cb1313a4a02ddf1df4e2065a5894591f27113516e84c3ac64ca",
+          "patch_id": "5b7026d14b2518b0790bbb23311c456e89c237ad",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "ce2943a03a2fa92a2c855e9cf12ca01b7a069d08"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "attempt_id": "896fb681ca5f51ba69e6020f7da865c5f7b1da3e59d44915a7716208f8166946",
+          "mechanism_id": "akm-ds41-small-concat-solo-runs",
+          "parent_commit": "67118ec69c595a8a9f09702ce257fd80c36c4881",
+          "kept_commit": "16b7bba8bd2b4379644d2e560d5dbb3c23dfe2b1",
+          "kept_tree": "61af92dc042f54dc477d265eaf32dc28e9b5b46f",
+          "effect_pct": 1.1119,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "26426e8bd84cda4ad70f0ed08056e5df64825736f71906d29070393d24b0bdea.json",
+          "patch_sha256": "f3cf10f11281d5fcb708fe11ab50c00e1ca0e042a50e5f38c8ac93f16253924b",
+          "patch_id": "2f83514834dc0bc8f7fc5c47ca3bc081a14ace14",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "8b8d2871184a79cc2fd524cf23b7e8bd41291eb7"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "attempt_id": "7cc59249a67471b4f340ff17d317ff3243e10d7e73f1d61b3568a37e12ea6ea9",
+          "mechanism_id": "akm-ds41-small-sumrows-solo",
+          "parent_commit": "90ab96f67f2d6102b9766721d2eb5cb3da193883",
+          "kept_commit": "bc39d82db26611386193afd2f7af83a0f7ff30f7",
+          "kept_tree": "746030ea378d85a8ac39b61ca2f60eb1293073fa",
+          "effect_pct": 0.3496,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "803b4dd0f1ce81254c6f1d6f8fa8f43fc4da92eda205ef650d97791206e9bc16.json",
+          "patch_sha256": "0a67f352dbe6abf0edac59297ab8784aed7a43243d7861f8ac9d58e3773d1a4b",
+          "patch_id": "338c17885b109dcb1074336d210bee9ab981b73b",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "96870b11c0d21046cf68be5064fcc2c08b47097c"
+          ]
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store-b0ba1d427",
+          "attempt_id": "c9beda60656e35ab77f078baa24c23dce604f23ece424a77a9b05aa9af9dd22a",
+          "mechanism_id": "akm-ds41-verify-bounded-flat-expert-slabs",
+          "parent_commit": "1c8e2eb5dd52e97ac95266b0c60e379a05fa2a66",
+          "kept_commit": "c40c7d18c7e0dd8f6780763b81f86a8518d31923",
+          "kept_tree": "79886a110eac081e82d771aaab8894bf63f2e714",
+          "effect_pct": 0.12,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "5c9168ad3626c5fa531e08d3ea21e864dcdfabf1edf900515938212b03aaaacb.json",
+          "patch_sha256": "613025494330821fa7f53e74c9a98df980aeb5660bcac774b7e699a87930a0a7",
+          "patch_id": "6641cb7a5bf821129a657a27446db6c5c9fb0500",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "253e50c3251e6694974f5d847a8200fc8191b4a6"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "f37aef58793bd3c009157ab2bc401aaaa9a612479f70da5dcb1411c952f86037",
+          "mechanism_id": "akm-cpu-solo-verify-five-rows",
+          "parent_commit": "b0ba1d42783585e15b0a0464715fd1fb6a808888",
+          "kept_commit": "51c3754789f77c81ad607e6c404496b3ec6c23d0",
+          "kept_tree": "3f39808b15952db405df47a1da0490a5050b6e9a",
+          "effect_pct": 2.158,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "441cd567a5d10d4f9261b91d301071e805f1fc42745f603eefd8858c3ae446d7.json",
+          "patch_sha256": "0bd8c19010f34a3802dc6f471e349696934c757f898205630e8a2b71f506bb97",
+          "patch_id": "38ac9a1778230bf67551555a0393517843f5f7e5",
+          "in_c22_by_patch_id": false,
+          "in_c26_by_patch_id": false,
+          "c26_commits": []
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "2dd322c96f5e3d22c1ada401d1bf014830ed9ae59a246959e852237f7dda2a9b",
+          "mechanism_id": "akm-cpu-q8-proportional-stream-placement",
+          "parent_commit": "51c3754789f77c81ad607e6c404496b3ec6c23d0",
+          "kept_commit": "802bf9ac63972fc40672db79b07e4f04f741d38b",
+          "kept_tree": "767be16127dd5b76fe3cf0adbe1f28d54d589edc",
+          "effect_pct": 0.6272,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "69b448af279a537f07f1d39dacf2ce0fd256274ba78ff84053ded110d3beeb2a.json",
+          "patch_sha256": "a5172400fe8dd8ef976aac3224ad3db1f508bbd963282925dcf5ac001907b6d5",
+          "patch_id": "0a939c48cbf567c8de168714414b1ce53b9caf52",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "86fd98e25403b45b791ba5a4b12483693dde0698"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "058e94dc35b4204e96e489e0bc029e7b275324d8580c7606b30895fbbca48bb0",
+          "mechanism_id": "akm-cpu-q8-verify-five-single-pass",
+          "parent_commit": "802bf9ac63972fc40672db79b07e4f04f741d38b",
+          "kept_commit": "71976e8a36a0da5c41c58c797c608ee2e5d4f44e",
+          "kept_tree": "c1820d944b8948443bbd111102644a8c755ca4d6",
+          "effect_pct": 3.9324,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "bc5dbda48dbc2bf66f687806292eb0e79980751c2463265009957f35498d0db8.json",
+          "patch_sha256": "e787c233a3eb33b41fab6531d0536205581297ef3621156bf6dc21ec05f6181d",
+          "patch_id": "59e521d050ff77f7eecf8ae416361c388fea0dba",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "0d270f99bcccf9f1f09fed8a0b4c6b8815660078"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "e0b79b8a44b97a920571225ec925b975cf19654b8893ab434f9ea17a0ebd1bfc",
+          "mechanism_id": "akm-cpu-float-narrow-m-column-jobs",
+          "parent_commit": "e8ad000136fea1515c8e45ffa33009c3da75134c",
+          "kept_commit": "385998e10a52c9778a1de1d924b0798d57034ec1",
+          "kept_tree": "3a0cb2f9a3ebb6a90f08c68ed6ddbffec1d0e9c4",
+          "effect_pct": 3.3568,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "8514ca974b77215532174f02be525f3d320f488246b4a878a10d23e49d758608.json",
+          "patch_sha256": "a72e2929b20be67f590a562fb5dbec48c308a19a69c3957e759f75c173648967",
+          "patch_id": "8bfad6c90230f77d11a20804eb4c3579682e5bd6",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "a331665d410ae80ff3357399d02f22f72a8ac680"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "1b87266c11df89469dab8d476913670cff7c65f397df56f35ad86084b47baa66",
+          "mechanism_id": "akm-cpu-mmid-flat-activation-blocks",
+          "parent_commit": "5d5650de995ab6d0cd75c67ac845cce87d91f0b2",
+          "kept_commit": "0b982f1d56b968470b521d6d6d7be1fc311c7471",
+          "kept_tree": "7cd09432a333548666b92d79a0c3b1210d4a7c61",
+          "effect_pct": 2.0477,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "adab4846825ecddb7c8c6c20b755d88c4f87f41b960f53332121a312f83139d1.json",
+          "patch_sha256": "6c8525c72168fd5e3663a0a459401b3241ea6c97c393db2f466b2dae740d61c5",
+          "patch_id": "93d4524da5e332ba23ad2a55e14bc0620ae62a57",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "4348de400191c0b4c5127047037bf9ad83da19b6"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "06553c1f6408690d0f2f23e35b8fa833bc132ae14d08fc8d5460c02ddb0188cf",
+          "mechanism_id": "akm-cpu-q8-next-tile-prefetch",
+          "parent_commit": "6ed37bec844d6aebed87173f8b6469e99d9f8d10",
+          "kept_commit": "e530a831e8586e1e80797ebea765fcb973f9cb53",
+          "kept_tree": "b03f34e2e780633e9eaafcae1694a076fe346bb8",
+          "effect_pct": 0.0539,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "a279e0d83df4c29391736e4706ffd5d417106ea60bf12646d9be3d79a90ec1a1.json",
+          "patch_sha256": "957b60dea73669bddc892d24a7cd43661c7c54ab1ba6f6f3202b3a0642c2ec14",
+          "patch_id": "d0a61d080ab9cb6e9e424426ba78defe209e776a",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "d3db65e4cf80675339e595933b5a8c30ad7ada7b"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "0ea8abaf6edb0e434fbf292e114f8ad052e1039a1d0cc1052bccc9777ccec8ad",
+          "mechanism_id": "akm-cpu-solo-concat-verify-five",
+          "parent_commit": "e530a831e8586e1e80797ebea765fcb973f9cb53",
+          "kept_commit": "03ed5d471c9d68f1c24edfe760de6c3597809073",
+          "kept_tree": "09b063e28c526e408364e706fabb71fceb5c2c64",
+          "effect_pct": 1.6112,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "e709737db3dd622a6cd3c0d7e2baf3bd4f32d06a5864117fe3fb20f14aa72579.json",
+          "patch_sha256": "cee936c43ab171919450442c211e4647de42d3d432b3fc25e2e422f4a892cbd1",
+          "patch_id": "d8e7e6de3969a38e251f1f8dd4ce177a6c0f577a",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "7e8aa3665a145dc2e9f7116347af38d70cfcd05d"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "80233abd6d9d97222d39d6c9d4d0d34497cc180c6188c763130670ebef4b3cca",
+          "mechanism_id": "akm-cpu-iq3s-grid-gather",
+          "parent_commit": "03ed5d471c9d68f1c24edfe760de6c3597809073",
+          "kept_commit": "b308133e28edd8121d30f34d83449ea526dab8ff",
+          "kept_tree": "e5c241e0c345a605ee9b59142500b4abc6ff4159",
+          "effect_pct": 0.5932,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "d7a28561e3a5e072154f17558b627ff7465162097018493904637dd7cf1fa63a.json",
+          "patch_sha256": "0ef455bb4945b71d603adb9fb96056d10985462fe0e3c94517a444a2d2553502",
+          "patch_id": "b476538b9b1f48c4dfa5721ba344310dd2156ba4",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "63e5180dbe736e1831cb9cd40e802c4ae818e641"
+          ]
+        },
+        {
+          "store": "ak-q38fn-cpu-decode-20261003/store-b0ba1d427",
+          "attempt_id": "9327ee931009e1d3f2be7d97eca0db513fbbd530d2fbac686a6435708a4cc219",
+          "mechanism_id": "akm-cpu-dense-verify-flat-quant-blocks",
+          "parent_commit": "b308133e28edd8121d30f34d83449ea526dab8ff",
+          "kept_commit": "acde471c280bdcbcbd346bbe47340ba8c688601b",
+          "kept_tree": "4f94d2771c8bad1d7cd7fdcaeb23415029104bfb",
+          "effect_pct": 0.8484,
+          "worktree_removed": true,
+          "tree_reconstructed_exact": true,
+          "candidate_diff_sha256_exact": true,
+          "reward_hack_scan_clean": true,
+          "has_fold_receipt": true,
+          "fold_receipt_file": "6aa6a5d76f76096c41382ae928875fb8049090d1b2a61b4063603ff3c7fa2553.json",
+          "patch_sha256": "a2f3ae1273988a05d51a30c763df55290ba858de709128a9f8654dc85b1975b1",
+          "patch_id": "4d38dd02872f13b0a6787aa3d361e62f3aba2232",
+          "in_c22_by_patch_id": true,
+          "in_c26_by_patch_id": true,
+          "c26_commits": [
+            "e33229348635731cad66dba8d121854024b6f5d2"
+          ]
+        }
+      ],
+      "outcome": "PASS_34_OF_34_EXACT_TREE_AND_DIFF_SHA_WITH_2_SURFACE_FOLD_REPLAY_GAPS_LOGGED"
+    },
+    {
+      "item_id": "REAL-03-RETENTION-LINEAGE-RECORDS",
+      "category": "later_archive_retention_records",
+      "records": [
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "retention_file": "akm-ds41-dense-q8-iqk-on.lane0.a1-medium.8faba1d012bd8be550b8d61593f0dc8456cc92a3e966b1e08b4d34a062d7b56c.retention.63059f00fd8ce7ef.json",
+          "mechanism_id": "akm-ds41-dense-q8-iqk-on",
+          "lane": "lane0.a1-medium",
+          "original_head": "0c8b896ee1b19ad24ae68c1ba7415fbd456dc014",
+          "original_sidecar_sha256_match": true,
+          "patch_sha256_match": true,
+          "original_worktree_removed": true,
+          "later_worktree_removed": true,
+          "scope": "retention_lineage_only_not_execution_evidence"
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "retention_file": "akm-ds41-dense-q8-tb-prefetch.lane0.a0-off.e7cf47aa0349716bf4202cf7806441376df7621e3cda4ee86d2a065738b55826.retention.62342934bf2d8c26.json",
+          "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+          "lane": "lane0.a0-off",
+          "original_head": "00d118d44876d69f7a9e6503d1f7b8d5255799ca",
+          "original_sidecar_sha256_match": true,
+          "patch_sha256_match": true,
+          "original_worktree_removed": true,
+          "later_worktree_removed": true,
+          "scope": "retention_lineage_only_not_execution_evidence"
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "retention_file": "akm-ds41-dense-q8-tb-prefetch.lane0.e7cf47aa0349716bf4202cf7806441376df7621e3cda4ee86d2a065738b55826.retention.819e36931f3dd0c5.json",
+          "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+          "lane": "lane0",
+          "original_head": "00d118d44876d69f7a9e6503d1f7b8d5255799ca",
+          "original_sidecar_sha256_match": true,
+          "patch_sha256_match": true,
+          "original_worktree_removed": true,
+          "later_worktree_removed": true,
+          "scope": "retention_lineage_only_not_execution_evidence"
+        },
+        {
+          "store": "ak-ds41-cpu-decode-20260923/store",
+          "retention_file": "akm-ds41-q4k-x4t-weight-prefetch.lane0.a0-off.43982b2b7a1c4fed7f5ec8eb283b4dd93a6653991c1e11c22070e0af60bf80a9.retention.a4bef4787067bc2f.json",
+          "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+          "lane": "lane0.a0-off",
+          "original_head": "c0ef3961327b4036e7e5950ffba7487df51e4c25",
+          "original_sidecar_sha256_match": true,
+          "patch_sha256_match": true,
+          "original_worktree_removed": true,
+          "later_worktree_removed": true,
+          "scope": "retention_lineage_only_not_execution_evidence"
+        }
+      ],
+      "outcome": "PASS_4_OF_4_RETENTION_V1_SIDECAR_AND_PATCH_DIGESTS_EXACT"
+    },
+    {
+      "item_id": "REAL-04-LOOP-MEMORY-LEGACY-GPU-STORE",
+      "category": "legacy_unsidecared_gpu_patch_archive",
+      "store_path": "/mnt/raid0/llm/autokernel/loop-memory",
+      "patch_files_total": 858,
+      "sidecar_files_total": 0,
+      "ancestor_of_v10_freeze": 29,
+      "commit_in_git": 32,
+      "matched_unsidecared_patch_by_pid": 30,
+      "patch_overwritten_or_missing_by_pid": 2,
+      "total_kept": 32,
+      "non_v10_superseded_keeps": [
+        {
+          "attempt_id": "13d639dff85a921a8ac2f1c8ae05ffb616d376e97d6dd16cd469414eeb054576",
+          "mechanism_id": "akm-q8-1-float2-halfwave",
+          "kept_commit": "bbbce33c8b92d5889d14000b8970c8d6968c0e2d"
+        },
+        {
+          "attempt_id": "d736f57cd3d44f5f24c2687fefe6ffb971f2ae7c117afe3f5d9f681efb06d15a",
+          "mechanism_id": "akm-q8-1-float4-eighthwave",
+          "kept_commit": "2a52f805f0e6234bce0a9ebb21d9bfbee7eb7192"
+        },
+        {
+          "attempt_id": "8adaa8dd0999275a9d42794f3c8b5a6eb8a90b9c0d9827a63646363a878523e7",
+          "mechanism_id": "akm-q8-1-fourlane-dual-fragment",
+          "kept_commit": "b04fad244cd69da363c6e5267f145fd0fe3e14cc"
+        }
+      ],
+      "overwritten_patch_file_keeps": [
+        {
+          "attempt_id": "14c9a3132a113e88abcc06a67c415fbfdc179d283d858c79ab43da151494421f",
+          "mechanism_id": "akm-q6k-chunked-packed-operands",
+          "kept_commit": "6e231b07c58d4716fa65d4ac7c8505b36b410ba1",
+          "patch_id": "fcb200187592cd1eb4f992b74e16da31b0e5f785"
+        },
+        {
+          "attempt_id": "a5fdc89450d9c6ffa8df3a8c0bad4eb501cca71081c74eecc68e4fecc68e12a4",
+          "mechanism_id": "akm-q4k-chained-dp4a",
+          "kept_commit": "5ad3e36dfb3acc9eda3dd3d5e137dce69a629cdd",
+          "patch_id": "9cb2d608d6a87cbf9d4873973b4fc5d591ee8541"
+        }
+      ],
+      "outcome": "PARTIAL_30_OF_32_PID_MATCH_29_OF_32_V10_ANCESTOR_2_OVERWRITTEN_0_SIDECARS"
+    },
+    {
+      "item_id": "REAL-05-CROSS-TARGET-LEDGERS",
+      "category": "cross_target_fold_ledgers",
+      "ledgers": [
+        {
+          "ledger_path": "/mnt/raid0/llm/autokernel/lanes-802bf9ac6/cross-target-ledger.jsonl",
+          "sha256": "8ec7535d7eae8a0793d36ae1c6fefac9ba55e1a28c67032cbbe07117b8cc45aa",
+          "total_events": 23,
+          "keep_decisions": 7,
+          "commits_in_git": 7,
+          "patch_ids_verified": 7
+        },
+        {
+          "ledger_path": "/mnt/raid0/llm/autokernel/lanes-b0ba1d427/cross-target-ledger.jsonl",
+          "sha256": "285df66f1d7b5e9e5cd5b1b25ad834ed95111ed58ebc025cae478459c71a8868",
+          "total_events": 12,
+          "keep_decisions": 6,
+          "commits_in_git": 6,
+          "patch_ids_verified": 6
+        }
+      ],
+      "outcome": "PASS_13_OF_13_KEEP_DECISIONS_COMMIT_AND_PATCH_ID_VERIFIED"
+    },
+    {
+      "item_id": "REAL-06-SOURCE-PATCH-MANIFEST",
+      "category": "immutable_source_patch_manifest_v1",
+      "path": "/mnt/raid0/llm/autokernel/campaigns/ak-run2-generic-20260813/prep/akrun2-source-patch-manifest.json",
+      "sha256": "60d9c884c2959b4cb48815ee1eefc88a92c4e82cdefea427ab9c49bf065e6120",
+      "schema": "epyc.autokernel.source-patch.v1",
+      "candidate_id": "akc-run2-generic-0001",
+      "mechanism_id": "ak.mechanism.generic-comment/v1",
+      "production_base_commit": "0db32c06e3e550065b78311a6031ef3dd2c4f27c",
+      "instrument_commit": "f744cc220e722d1bda93783959471d44f8e118b0",
+      "patch_sha256": "e528ac787d9de2dbdf298f652bd4f134be9d70a17afb8efad40262b29c4263af",
+      "patch_bundle_sha256": "ec70d2053d2fc43300a3ffefb9c5656159138f14c633d83fe17e5347b6195961",
+      "base_commit_in_git": true,
+      "instrument_commit_in_git": true,
+      "private_index_apply_clean": true,
+      "outcome": "PASS_MANIFEST_SCHEMA_DIGEST_AND_PRIVATE_INDEX_APPLY_VERIFIED"
+    },
+    {
+      "item_id": "REAL-07-PROMOTION-RECEIPTS-AND-MANIFESTS",
+      "category": "operator_ratifications_and_kernel_manifests",
+      "git_range_counts": {
+        "v9_to_v10_commits": 178,
+        "v9_to_v10_unique_patch_ids": 163,
+        "v10_to_c22_commits": 446,
+        "v10_to_c22_unique_patch_ids": 432,
+        "v10_to_c26_commits": 514,
+        "v10_to_c26_unique_patch_ids": 500
+      },
+      "promotion_receipts": [
+        {
+          "role": "v10_final_freeze",
+          "path": "/workspace/artifacts/operator/ratify_v10_final_freeze_20260922.json",
+          "exists": true,
+          "sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8"
+        },
+        {
+          "role": "c22_champion_ratification",
+          "path": "/workspace/artifacts/operator/ratify_c22_champion_20261126.json",
+          "exists": true,
+          "sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5"
+        },
+        {
+          "role": "c23_n10_v6_decision",
+          "path": "/workspace/artifacts/operator/v11-candidate-decisions-20261129/n10-c22-v6-c23-5b1-20261129.json",
+          "exists": true,
+          "sha256": "3db14f22544528a7f18988ae526db801542b1aa181e1e2bbdc758f1bd5fcd3e5"
+        },
+        {
+          "role": "llama_v11_manifest",
+          "path": "/workspace/docs/reference/kernel-manifests/llama-v11-manifest.md",
+          "exists": true,
+          "sha256": "82a44e87d6fae83ec255d5076b0b446fa028e2a9137a68d1c63e078710d6cb73"
+        },
+        {
+          "role": "llama_c23_candidate_base",
+          "path": "/workspace/docs/reference/kernel-manifests/llama-c23-candidate-base.md",
+          "exists": true,
+          "sha256": "8b9c1bcc3c7ae5f96d03d9d889f18396413bdede09e0c8595ac71b215be8de51"
+        }
+      ],
+      "v10_ratified_head_in_git": true,
+      "c22_ratified_head_in_git": true,
+      "c23_provisional_base_in_git": true,
+      "c25_unified_head_in_git": true,
+      "c26_unified_head_in_git": true,
+      "outcome": "PASS_ALL_PROMOTION_RECEIPTS_AND_ANCESTRY_BOUND"
+    }
+  ],
+  "missing_cases": [
+    {
+      "id": "MC-1",
+      "item": "391 of 392 original AutoKernel lane worktree directories recorded in source_patch_archive.v1 sidecars (390/390 across all 5 campaign stores + 1 in proof-q38fn-r5; plus all 4 original and 4 re-retained worktrees in source_patch_retention.v1)",
+      "reason_absent": "Lane worktrees under campaigns/*/state-run*, targets-*, and store/scratch/author/* were intentionally cleaned up after campaign completion / scratch reclamation.",
+      "impact": "Independent private-index replay against original_head succeeds 392/392 (100%) without the worktrees, but surface_fold.validate_original() (surface_fold.py:292-305) currently refuses all 33/33 real fold receipts because it runs git -C <removed_worktree> rev-parse --git-common-dir."
+    },
+    {
+      "id": "MC-2",
+      "item": "Sidecar metadata for 858 legacy patch files in /mnt/raid0/llm/autokernel/loop-memory/patches/ and exact patch bytes for 2 overwritten GPU keeps (akm-q6k-chunked-packed-operands @ 6e231b07c58d, akm-q4k-chained-dp4a @ 5ad3e36dfb3a)",
+      "reason_absent": "Pre-September-2026 loop-memory wrote mutable <mechanism>.<lane>.patch filenames without epyc.autokernel.source_patch_archive.v1 sidecars; repeat attempts overwrote the same filename (the exact hazard documented in loop/lineage_capture.py:10).",
+      "impact": "Git commit objects for all 32/32 loop-memory GPU keeps remain intact in llama.cpp (29/32 ancestors of frozen v10 ffc1bac82; 3/32 superseded q8-1 commits bbbce33c8b/2a52f805f0/b04fad244c), and 30/32 match a patch file by git patch-id --stable, but the 858 legacy patch files cannot self-authenticate without sidecars and the 2 overwritten files fail exact-byte donor replay."
+    },
+    {
+      "id": "MC-3",
+      "item": "Fold receipt for 1 of 34 campaign source keeps: akm-ds41-dense-q8-bscale-cvtph (kept commit 6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04, attempt 650714d5f093... in ak-ds41-cpu-decode-20260923/store)",
+      "reason_absent": "Attempt was resumed across a restart (resumed_from 1f4d1531c94a...#1) and committed to git and experiments.db without emitting a fold-receipts/<keep_id>.json file.",
+      "impact": "The archived sidecar patch akm-ds41-dense-q8-bscale-cvtph.lane1.63d0f1bf7266...json still reconstructs exact kept_commit^{tree} and exact candidate_diff_sha256 (3837dcdf...), but fold-receipt coverage is 33/34 rather than 34/34."
+    },
+    {
+      "id": "MC-4",
+      "item": "Retained measured-comparisons/<sha>.json artifacts referenced by current surface_fold.ExperimentalKeepReceipt.from_dict() (0 directories across /mnt/raid0/llm/autokernel/)",
+      "reason_absent": "All 33 stored fold receipts were emitted between 2026-09-26 and 2026-10-08 before comparison_validation tightened comparison['model'] and comparison['measurement_ref'] requirements.",
+      "impact": "surface_fold.ExperimentalKeepReceipt.from_dict() refuses 33/33 historical fold receipts fail-closed; historical fold receipts must remain read-only donor provenance and cannot auto-promote without fresh held-out measurement receipts."
+    },
+    {
+      "id": "MC-5",
+      "item": "Live pareto-retain.jsonl stores (0 files on disk) and prospective AK_LINEAGE_CAPTURE=1 lineage/ capture stores (0 directories on disk)",
+      "reason_absent": "AK-PARETO-RETAIN-WIRE landed 2026-11-23 and AK_LINEAGE_CAPTURE=1 is default-OFF under op-ak-hold (autonomous AutoKernel loops permanently held per 2026-11-29 Reset Directive).",
+      "impact": "Pareto near-miss retention and lineage capture contracts are verified via unit fixtures rather than live post-2026-11-23 campaign output."
+    },
+    {
+      "id": "MC-6",
+      "item": "Patch artifacts in /mnt/raid0/llm/autokernel/proof-q38fn-r4-20261109/patches/ (0 .patch files; 1 runtime-arm hypothesis-disposition JSON only)",
+      "reason_absent": "proof-q38fn-r4 tested a runtime-only arm (runtime-arm-load-threads-48) with zero source diff.",
+      "impact": "No source donor patch exists for runtime-only arms (similarly for the 4 runtime-only keeps in campaign experiments.db); explicit abstention applies."
+    },
+    {
+      "id": "MC-7",
+      "item": "Upstream GEAK v4.3.0 raw HTML snapshot and live GEAK-evo / multi-GPU persistent MoE execution",
+      "reason_absent": "Explicitly out of scope under intake-3039#record (offline software-contract replay only; no search budget or multi-GPU deployment implied).",
+      "impact": "None on local AutoKernel donor-reopen verification."
+    }
+  ],
+  "disposition": {
+    "verdict": "ACCEPT_REPLAY_CONTRACT_VERIFIED_WITH_SURFACE_FOLD_POST_REMOVAL_PATCH_NOTED",
+    "acceptance_conditions_met": true,
+    "valid_records_reconstruct": true,
+    "invalid_cases_cannot_promote": true,
+    "search_budget_or_multi_gpu_implied": false,
+    "summary": "Replayed all 392 sidecar-indexed archived patches across 7 AutoKernel stores (391/392 original lane worktrees removed), 34 unique campaign source keeps, 33 fold receipts, 4 retention.v1 later archive records, 13 cross-target keep decisions, 32 legacy loop-memory GPU keeps, 1 SourcePatchManifest, and 5 pinned intake-3039 replay fixtures (successful, failed, retained-only, missing, changed-digest with later archive record). 392/392 archived sidecar patches have exact patch_sha256, exact filename digest, intact original_head git commit, clean private-index reconstruction (git read-tree + git apply --cached), and 388/392 clean reward_hack_scan (4 non-kept akm-ds41-cpu-fflag-barrier / interrupted sidecar patches in ds41-store flagged for phase_detection; 34/34 kept source donors clean). 279/392 bind cryptographically to experiments.db verifier receipts via reconstructed normalized_diff(git diff --cached --no-ext-diff <original_head> --) == candidate_diff_sha256 (44 kept sidecars covering 34/34 unique source keeps + 235 failed/non-kept verifier receipts); 113/392 are retained-only (source_only_not_execution_evidence). All 34/34 source keeps reconstruct bit-identical kept_commit^{tree} after workspace removal and are 100% accounted for in llama-v11-manifest.md and C22/C26 (27 exact git patch-id matches, 2 documented conflict rebases, 5 subsumed). All 5 pinned fixture classes pass: valid successful donor reconstructs and binds cleanly under independent guards and disjoint held-out promotion; failed, retained-only, missing, and changed-digest fixtures all fail closed and cannot promote. Two concrete operational caveats are logged under missing_cases: (1) surface_fold.validate_original() currently invokes git -C <removed_worktree> and refuses 33/33 historical fold receipts after workspace removal (and requires later measured-comparisons/ fields absent in Oct 2026 receipts), and (2) legacy un-sidecared loop-memory/patches/ (858 files, 0 sidecars) exhibits 2/32 overwritten keep patches (6e231b07c58d, 5ad3e36dfb3a) confirming why content-addressed sidecar archives are mandatory.",
+    "follow_up_code_hardening": [
+      "If autonomous AutoKernel loops are ever un-held (op-ak-hold), update surface_fold.validate_original() (L292-305) to validate original_head and private-index tree reconstruction against the target repo directly instead of requiring metadata['worktree'] to remain present on disk.",
+      "Never use legacy un-sidecared loop-memory/patches/ as donor input without pinning the git commit object in llama.cpp; require epyc.autokernel.source_patch_archive.v1 sidecars + patch_sha256 + private-index tree verification for any donor reopen."
+    ]
+  }
+}
