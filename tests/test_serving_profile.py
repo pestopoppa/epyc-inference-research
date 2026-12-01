@@ -1,0 +1,339 @@
+"""Unit tests for executable serving-profile loader & fail-closed contracts."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS_UTILS = REPO_ROOT / "scripts/utils"
+if str(SCRIPTS_UTILS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_UTILS))
+
+import serving_profile as sp  # noqa: E402
+
+
+EXPECTED_8_IDS = [
+    "c27r5-27b-df2-mi210-vram",
+    "c27r5-35b-a3b-mi210-vram",
+    "c27r5-ink2-dspark-mi210-vram",
+    "c27r5-35b-a3b-cpu-24t-optimal",
+    "c27r5-vl-30b-a3b-cpu-48t-optimal",
+    "c27r5-q38fn-125b-cpu-48t-optimal",
+    "c27r5-q38fn-125b-hybrid-mi210",
+    "c27r5-ds41f-460b-cpu-and-hybrid",
+]
+
+
+def test_catalog_contains_all_8_profiles_and_zero_27b_cpu() -> None:
+    catalog = sp.load_catalog()
+    ids = [c["config_id"] for c in catalog["configs"]]
+    assert ids == EXPECTED_8_IDS
+    assert len(sp.list_profiles()) == 8
+    assert len(sp.list_profiles("MI210_100PCT_VRAM")) == 3
+
+    cpu_27b = [
+        c["config_id"]
+        for c in catalog["configs"]
+        if "27B" in c["model"].upper() and sp._is_cpu_surface(c["surface"])
+    ]
+    assert cpu_27b == []
+
+
+@pytest.mark.parametrize("profile_id", EXPECTED_8_IDS)
+def test_build_launch_spec_all_8_profiles(profile_id: str) -> None:
+    spec = sp.build_launch_spec(profile_id, np=1)
+    assert spec.profile_id == profile_id
+    assert spec.source == "catalog"
+    assert spec.argv
+    assert f"{spec.bin_dir}/llama-server" in spec.argv
+    assert spec.bin_dir in spec.env["LD_LIBRARY_PATH"].split(":")
+    assert spec.min_tps_floor > 0.0
+    if sp._is_gpu_or_hybrid_surface(spec.surface):
+        assert spec.env.get("GGML_HIP_GRAPHS") == "1"
+
+
+def test_c27r5_35b_a3b_mi210_vram_contract_and_metrics() -> None:
+    catalog = sp.load_catalog()
+    entry = next(c for c in catalog["configs"] if c["config_id"] == "c27r5-35b-a3b-mi210-vram")
+    vm = entry["verified_metrics"]
+    assert round(vm["head2head_np1_mtp_D3_p00_sum_slot_tps"], 2) == 157.75
+    assert round(vm["head2head_np4_mtp_D3_p00_sum_slot_tps"], 2) == 295.52
+    assert round(vm["head2head_np8_mtp_D3_p00_sum_slot_tps"], 2) == 279.25
+    assert round(vm["head2head_np16_mtp_D3_p00_sum_slot_tps"], 2) == 312.31
+    assert round(vm["regression_control_np4_mtp_D4_p50_sum_slot_tps"], 2) == 137.87
+
+    spec = sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", np=4)
+    assert spec.numa_prefix == ["taskset", "-c", "0-15"]
+    assert spec.ctx == 6144
+    for required_tok in ("-ngl", "99", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "--no-mmap", "-b", "2048", "-ub", "2048", "--spec-type", "draft-mtp", "--spec-draft-n-max", "3", "--spec-draft-p-min", "0.00"):
+        assert required_tok in spec.argv
+    for env_k in (
+        "GGML_HIP_GRAPHS",
+        "GGML_CUDA_GRAPHS",
+        "GGML_HIP_Q8_M1_OPT",
+        "GGML_HIP_Q8_M1_BEFORE_MF",
+        "GGML_CUDA_AK_TF2_G2",
+        "GGML_CUDA_AK_TF2_G6",
+        "LLAMA_QKV_CONCAT",
+        "GGML_CUDA_AK_CONCAT_FLAT",
+        "GGML_HIP_TOPK_CAND",
+    ):
+        assert spec.env[env_k] == "1"
+    assert spec.env["GGML_HIP_Q8_MF"] == "6"
+    assert spec.env["GGML_HIP_VATTN_RF"] == "7"
+
+
+def test_c27r5_ink2_preserves_existing_and_adds_head2head_metrics() -> None:
+    catalog = sp.load_catalog()
+    entry = next(c for c in catalog["configs"] if c["config_id"] == "c27r5-ink2-dspark-mi210-vram")
+    vm = entry["verified_metrics"]
+    # Existing verified metrics preserved
+    assert vm["c27r5_gate_np1_dspark_med_tps"] == 88.75
+    assert vm["c27r5_gate_np64_plain_wpr1_sum_slot_tps"] == 405.27
+    assert vm["ppl_16c_wikitext2"] == 9.0013
+    # New head-to-head metrics present
+    assert round(vm["head2head_np1_dspark_sum_slot_tps"], 2) == 151.60
+    assert round(vm["head2head_np4_dspark_sum_slot_tps"], 2) == 172.10
+    assert round(vm["head2head_np8_dspark_sum_slot_tps"], 2) == 150.84
+    assert round(vm["head2head_np16_dspark_sum_slot_tps"], 2) == 116.97
+    assert "MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json" in catalog["artifact_links"]
+
+
+def test_fail_closed_gpu_only_27b(tmp_path: Path) -> None:
+    with pytest.raises(sp.ServingProfileError) as exc_info:
+        sp.build_launch_spec("c27r5-27b-df2-mi210-vram", surface_override="CPU_48T_HALF_SOCKET")
+    assert exc_info.value.code == "GPU_ONLY_27B"
+
+    # Mutated catalog attempting 27B on CPU must also fail closed
+    cat = sp.load_catalog()
+    mutated = json.loads(json.dumps(cat))
+    mutated["configs"][0]["surface"] = "CPU_24T_LOCAL_QUARTER"
+    mutated["configs"][0]["flags"]["ngl"] = 0
+    bad_cat = tmp_path / "bad_27b.json"
+    bad_cat.write_text(json.dumps(mutated), encoding="utf-8")
+    with pytest.raises(sp.ServingProfileError) as exc_info2:
+        sp.build_launch_spec("c27r5-27b-df2-mi210-vram", path=bad_cat)
+    assert exc_info2.value.code == "GPU_ONLY_27B"
+
+
+def test_fail_closed_surface_mismatch() -> None:
+    with pytest.raises(sp.ServingProfileError) as exc_cpu_on_gpu:
+        sp.build_launch_spec("c27r5-35b-a3b-cpu-24t-optimal", surface_override="MI210_100PCT_VRAM")
+    assert exc_cpu_on_gpu.value.code == "SURFACE_MISMATCH"
+
+    with pytest.raises(sp.ServingProfileError) as exc_gpu_on_cpu:
+        sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", surface_override="CPU_24T_LOCAL_QUARTER")
+    assert exc_gpu_on_cpu.value.code == "SURFACE_MISMATCH"
+
+    with pytest.raises(sp.ServingProfileError) as exc_wrong_store:
+        sp.build_launch_spec(
+            "c27r5-35b-a3b-mi210-vram",
+            bin_dir="/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
+        )
+    assert exc_wrong_store.value.code == "SURFACE_MISMATCH"
+
+
+def test_fail_closed_missing_hip_graphs_and_ld_library_path() -> None:
+    with pytest.raises(sp.ServingProfileError) as exc_hg:
+        sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", extra_env={"GGML_HIP_GRAPHS": "0"})
+    assert exc_hg.value.code == "MISSING_HIP_GRAPHS"
+
+    with pytest.raises(sp.ServingProfileError) as exc_ld:
+        sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", extra_env={"LD_LIBRARY_PATH": "/opt/rocm/lib"})
+    assert exc_ld.value.code == "MISSING_LD_LIBRARY_PATH"
+
+    degraded = sp.build_launch_spec(
+        "c27r5-35b-a3b-mi210-vram",
+        extra_env={"GGML_HIP_GRAPHS": "0", "LD_LIBRARY_PATH": ""},
+        allow_degraded=True,
+    )
+    assert len(degraded.warnings) >= 2
+
+
+def test_fail_closed_gpu_mtp_variable_draft_thrash() -> None:
+    for bad_pmin in (0.50, 0.75):
+        with pytest.raises(sp.ServingProfileError) as exc_info:
+            sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", np=4, draft_p_min_override=bad_pmin)
+        assert exc_info.value.code == "VARIABLE_DRAFT_GRAPH_THRASH"
+
+    bypass = sp.build_launch_spec(
+        "c27r5-35b-a3b-mi210-vram",
+        np=4,
+        draft_p_min_override=0.50,
+        allow_variable_draft_graph_thrash=True,
+    )
+    assert any("VARIABLE_DRAFT_GRAPH_THRASH" in w for w in bypass.warnings)
+
+
+def test_fail_closed_legacy_build_bin_and_allowed_roots() -> None:
+    for bad_bin in (
+        "/mnt/raid0/llm/llama.cpp/build/bin",
+        "/mnt/raid0/llm/llama.cpp/build-hip/bin",
+        "/opt/random/bin",
+    ):
+        with pytest.raises(sp.ServingProfileError) as exc_info:
+            sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", bin_dir=bad_bin)
+        assert exc_info.value.code == "LEGACY_BIN_DIR"
+
+    for good_bin in (
+        "/mnt/raid0/llm/kernels/production/gpu/bin",
+        "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/bin",
+    ):
+        spec = sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", bin_dir=good_bin)
+        assert spec.bin_dir == good_bin
+
+
+def test_verify_run_health_catches_throughput_and_silent_disable() -> None:
+    spec = sp.build_launch_spec("c27r5-35b-a3b-mi210-vram", np=4)
+    ok_res = sp.verify_run_health(
+        spec,
+        measured_tps=295.52,
+        draft_acc=0.7184,
+        log_text="ggml_cuda_init: found 1 ROCm devices\nDevice 0: AMD Instinct MI210\n",
+    )
+    assert ok_res["ok"] is True
+    assert ok_res["status"] == "OK"
+
+    # Reproduces the p_min=0.50 / 0.75 -53% thrashing regression (137.87 < 260.0 floor)
+    tps_fail = sp.verify_run_health(spec, measured_tps=137.87)
+    assert tps_fail["ok"] is False
+    assert tps_fail["status"] == "CONFIG_REGRESSION"
+    assert any("THROUGHPUT_REGRESSION" in v for v in tps_fail["violations"])
+
+    # Silent disable log line caught even when TPS is not provided
+    cpu_spec = sp.build_launch_spec("c27r5-q38fn-125b-cpu-48t-optimal", np=1)
+    log_fail = sp.verify_run_health(
+        cpu_spec,
+        measured_tps=22.03,
+        log_text="[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_lsa_cpu: LLAMA_LSA_CPU=1 without LLAMA_LSA_CPU_MAP: disabled\n",
+    )
+    assert log_fail["ok"] is False
+    assert log_fail["status"] == "CONFIG_REGRESSION"
+    assert any("SILENT_DISABLE_DETECTED" in v for v in log_fail["violations"])
+
+    missing_witness = sp.verify_run_health(spec, measured_tps=295.52, log_text="llama-server listening")
+    assert missing_witness["ok"] is False
+    assert any("MISSING_WITNESS_LOG" in v for v in missing_witness["violations"])
+
+
+def test_from_registry_role_and_sync_audit(tmp_path: Path) -> None:
+    # Unpatched registry runtime_defaults.binaries.base_dir points to legacy llama.cpp/build/bin
+    with pytest.raises(sp.ServingProfileError) as exc_legacy:
+        sp.from_registry_role("frontdoor")
+    assert exc_legacy.value.code == "LEGACY_BIN_DIR"
+
+    # Champion profile in registry resolves CPU frontdoor cleanly
+    fd_spec = sp.from_registry_role("frontdoor", champion_profile="c26_20261130")
+    assert fd_spec.source == "registry"
+    assert "CPU" in fd_spec.surface
+
+    # Unpatched registry architect_critic lacks GGML_HIP_GRAPHS=1
+    with pytest.raises(sp.ServingProfileError) as exc_ac:
+        sp.from_registry_role("coder_escalation", champion_profile="c26_20261130")
+    assert exc_ac.value.code == "MISSING_HIP_GRAPHS"
+
+    # With GGML_HIP_GRAPHS=1, alias coder_escalation -> architect_critic resolves and guards 27B CPU
+    ac_spec = sp.from_registry_role(
+        "coder_escalation",
+        champion_profile="c26_20261130",
+        extra_env={"GGML_HIP_GRAPHS": "1"},
+    )
+    assert ac_spec.model == "Qwen3.8-27B-Q8_0"
+    with pytest.raises(sp.ServingProfileError) as exc_27b:
+        sp.from_registry_role(
+            "architect_critic",
+            champion_profile="c26_20261130",
+            surface_override="CPU_48T_HALF_SOCKET",
+        )
+    assert exc_27b.value.code == "GPU_ONLY_27B"
+
+    # Synthetic GPU MTP registry entry with draft_p_min=0.75 fails closed
+    syn_reg = tmp_path / "syn_registry.yaml"
+    syn_reg.write_text(
+        "\n".join([
+            "runtime_defaults:",
+            "  binaries:",
+            "    base_dir: /mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+            "server_mode:",
+            "  a3b_gpu:",
+            "    port: 18127",
+            "    no_mmap: true",
+            "roles:",
+            "  a3b_gpu:",
+            "    model:",
+            "      name: Qwen3.6-35B-A3B-MTP-Q8_0",
+            "      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "    acceleration:",
+            "      spec_type: draft-mtp",
+            "      draft_max: 3",
+            "      draft_p_min: 0.75",
+            "champion_kernel_profiles:",
+            "  profiles:",
+            "    test_prof:",
+            "      roles:",
+            "        a3b_gpu:",
+            "          model: Qwen3.6-35B-A3B-MTP-Q8_0",
+            "          device: ROCm0",
+            "          env:",
+            "            GGML_HIP_GRAPHS: '1'",
+        ]),
+        encoding="utf-8",
+    )
+    with pytest.raises(sp.ServingProfileError) as exc_thrash:
+        sp.from_registry_role("a3b_gpu", registry_path=syn_reg)
+    assert exc_thrash.value.code == "VARIABLE_DRAFT_GRAPH_THRASH"
+
+    audit = sp.registry_sync_audit()
+    assert audit["ok"] is False
+    assert audit["status"] == "DRIFT_DETECTED"
+    assert audit["gpu_only_27b_verified"] is True
+    drift_codes = {d["code"] for d in audit["drifts"]}
+    assert {
+        "STALE_RUNTIME_BASE_DIR",
+        "MISSING_C27R5_CHAMPION_PROFILE",
+        "MISSING_CHAMPION_ENV_KNOBS",
+        "MISSING_35B_A3B_MI210_PROFILE",
+        "CPU_PMIN_GT_ZERO_GUARD_NEEDED",
+    } <= drift_codes
+    proposal = audit["registry_patch_proposal"]
+    assert "c27_r5_20261201" in proposal["champion_kernel_profiles"]["profiles"]
+    assert "frontdoor_mi210_vram" in proposal["champion_kernel_profiles"]["profiles"]["c27_r5_20261201"]["roles"]
+
+
+def test_cli_validate_all_show_and_audit_registry() -> None:
+    proc_val = subprocess.run(
+        [sys.executable, str(SCRIPTS_UTILS / "serving_profile.py"), "--validate-all"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_val.returncode == 0, proc_val.stderr
+    val_out = json.loads(proc_val.stdout)
+    assert val_out["ok"] is True
+    assert val_out["profile_count"] == 8
+
+    proc_show = subprocess.run(
+        [sys.executable, str(SCRIPTS_UTILS / "serving_profile.py"), "--show", "c27r5-35b-a3b-mi210-vram", "--np", "4"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_show.returncode == 0, proc_show.stderr
+    show_out = json.loads(proc_show.stdout)
+    assert show_out["profile_id"] == "c27r5-35b-a3b-mi210-vram"
+    assert show_out["min_tps_floor"] == 260.0
+
+    proc_audit = subprocess.run(
+        [sys.executable, str(SCRIPTS_UTILS / "serving_profile.py"), "--audit-registry"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc_audit.returncode == 0, proc_audit.stderr
+    audit_out = json.loads(proc_audit.stdout)
+    assert audit_out["status"] == "DRIFT_DETECTED"

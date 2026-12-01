@@ -132,6 +132,12 @@
       "optimal_for": [
         "deepseek-v4.1-flash-mxfp4 (96T pure-CPU mmap & Hybrid MI210 + 96T)"
       ]
+    },
+    "mi210_35b_a3b_node0_16t": {
+      "command_prefix": "taskset -c 0-15",
+      "optimal_for": [
+        "qwen3.6-35b-a3b-mtp-q8_0 (MI210 100%-VRAM, p_min=0.00 fixed D=3: 295.52 sum t/s np=4, 312.31 sum t/s np=16)"
+      ]
     }
   },
   "configs": [
@@ -162,6 +168,8 @@
         "draft_max_peak_bench": 15
       },
       "env": {
+        "GGML_HIP_GRAPHS": "1",
+        "GGML_CUDA_GRAPHS": "1",
         "GGML_HIP_Q8_MF": "6",
         "GGML_HIP_Q8_M1_OPT": "1",
         "GGML_HIP_Q8_M1_BEFORE_MF": "1",
@@ -234,6 +242,210 @@
         "KVQ-KMEAN-SIM-1-LIVE-27B-64PROMPT-NODE1.json",
         "Q8-SERVED-IDLE-1-FORENSIC-ATTRIBUTION.json",
         "ROPE-EXTRAP-SMOKE-1-BASELINE-MI210.json"
+      ],
+      "contract_fields": {
+        "gpu_only": true,
+        "allowed_surfaces": [
+          "MI210_100PCT_VRAM"
+        ],
+        "required_env": {
+          "GGML_HIP_GRAPHS": "1",
+          "GGML_CUDA_GRAPHS": "1",
+          "GGML_HIP_Q8_MF": "6",
+          "GGML_HIP_Q8_M1_OPT": "1",
+          "GGML_HIP_Q8_M1_BEFORE_MF": "1",
+          "GGML_HIP_VATTN_RF": "7",
+          "GGML_CUDA_AK_TF2_G2": "1",
+          "GGML_CUDA_AK_TF2_G3": "1",
+          "GGML_CUDA_AK_TF2_G5": "1",
+          "GGML_CUDA_AK_TF2_G6": "1",
+          "LLAMA_QKV_CONCAT": "1",
+          "GGML_CUDA_AK_CONCAT_FLAT": "1",
+          "GGML_HIP_TOPK_CAND": "1"
+        },
+        "forbidden_flags": [
+          "--cpu-only",
+          "--mmap"
+        ],
+        "surface_guards": {
+          "reject_cpu": true,
+          "require_hip_graphs": true,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true,
+          "max_draft_p_min": null,
+          "forbid_variable_draft_p_min": false
+        },
+        "min_tps_floor": {
+          "default": 58.0,
+          "by_np": {
+            "1": 58.0,
+            "2": 75.0,
+            "4": 90.0,
+            "8": 115.0
+          },
+          "metric": "sum_slot_tps_or_med_tps"
+        },
+        "required_witness_logs": [
+          "found 1 ROCm devices",
+          "AMD Instinct MI210"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled",
+          "HIP graphs disabled"
+        ]
+      }
+    },
+    {
+      "config_id": "c27r5-35b-a3b-mi210-vram",
+      "server_mode": "coder_moe_35b_a3b_mi210",
+      "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "surface": "MI210_100PCT_VRAM",
+      "numa_binding": "taskset -c 0-15",
+      "store_bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+      "flags": {
+        "ngl": 99,
+        "fa": "on",
+        "kv_k": "q8_0",
+        "kv_v": "q8_0",
+        "no_mmap": true,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "n_ctx": 6144,
+        "n_ctx_by_np": {
+          "1": 4096,
+          "4": 6144,
+          "8": 12288,
+          "16": 24576
+        },
+        "n_parallel_matrix": [
+          1,
+          4,
+          8,
+          16
+        ],
+        "spec_type": "draft-mtp",
+        "draft_max": 3,
+        "draft_p_min": 0.0,
+        "draft_p_min_rationale": "REQUIRED p_min=0.00 fixed draft length (D=3) on MI210 to preserve HIP graph reuse; p_min=0.50 (137.87 sum t/s at np=4) or p_min=0.75 creates variable-length draft batches causing a -53% HIP graph thrashing cliff vs 295.52 sum t/s with p_min=0.00."
+      },
+      "env": {
+        "GGML_NOHUGEPAGE": "1",
+        "GGML_HIP_GRAPHS": "1",
+        "GGML_CUDA_GRAPHS": "1",
+        "GGML_HIP_MMVF_TINY_K": "1",
+        "GGML_HIP_LOWQUANT_RPB4": "1",
+        "GGML_HIP_Q8_M1_OPT": "1",
+        "GGML_HIP_Q8_MF": "6",
+        "GGML_HIP_Q8_M1_BEFORE_MF": "1",
+        "GGML_HIP_Q8_MF_INPLACE": "1",
+        "GGML_HIP_Q8_MF_DET": "1",
+        "GGML_HIP_Q8_SKINNY_DET": "1",
+        "GGML_HIP_TOPK_CAND": "1",
+        "GGML_HIP_Q8IP_NOPACK_GETROWS": "1",
+        "GGML_CUDA_AK_ADD_RMS_NORM": "1",
+        "GGML_CUDA_AK_CPY_BATCH": "1",
+        "GGML_HIP_VATTN_RF": "7",
+        "GGML_CUDA_AK_TF2_G2": "1",
+        "GGML_CUDA_AK_TF2_G3": "1",
+        "GGML_CUDA_AK_TF2_G5": "1",
+        "GGML_CUDA_AK_TF2_G6": "1",
+        "LLAMA_QKV_CONCAT": "1",
+        "GGML_CUDA_AK_CONCAT_FLAT": "1"
+      },
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "MI210_100PCT_VRAM"
+        ],
+        "required_env": {
+          "GGML_NOHUGEPAGE": "1",
+          "GGML_HIP_GRAPHS": "1",
+          "GGML_CUDA_GRAPHS": "1",
+          "GGML_HIP_MMVF_TINY_K": "1",
+          "GGML_HIP_LOWQUANT_RPB4": "1",
+          "GGML_HIP_Q8_M1_OPT": "1",
+          "GGML_HIP_Q8_MF": "6",
+          "GGML_HIP_Q8_M1_BEFORE_MF": "1",
+          "GGML_HIP_Q8_MF_INPLACE": "1",
+          "GGML_HIP_Q8_MF_DET": "1",
+          "GGML_HIP_Q8_SKINNY_DET": "1",
+          "GGML_HIP_TOPK_CAND": "1",
+          "GGML_HIP_Q8IP_NOPACK_GETROWS": "1",
+          "GGML_CUDA_AK_ADD_RMS_NORM": "1",
+          "GGML_CUDA_AK_CPY_BATCH": "1",
+          "GGML_HIP_VATTN_RF": "7",
+          "GGML_CUDA_AK_TF2_G2": "1",
+          "GGML_CUDA_AK_TF2_G3": "1",
+          "GGML_CUDA_AK_TF2_G5": "1",
+          "GGML_CUDA_AK_TF2_G6": "1",
+          "LLAMA_QKV_CONCAT": "1",
+          "GGML_CUDA_AK_CONCAT_FLAT": "1"
+        },
+        "forbidden_flags": [
+          "--cpu-only",
+          "--mmap",
+          "--spec-draft-p-min>0"
+        ],
+        "surface_guards": {
+          "reject_cpu": true,
+          "require_hip_graphs": true,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true,
+          "max_draft_p_min": 0.0,
+          "forbid_variable_draft_p_min": true
+        },
+        "min_tps_floor": {
+          "default": 140.0,
+          "by_np": {
+            "1": 140.0,
+            "4": 260.0,
+            "8": 250.0,
+            "16": 280.0
+          },
+          "metric": "sum_slot_tps"
+        },
+        "min_draft_acc_floor": 0.55,
+        "required_witness_logs": [
+          "found 1 ROCm devices",
+          "AMD Instinct MI210"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled",
+          "HIP graphs disabled"
+        ]
+      },
+      "verified_metrics": {
+        "head2head_np1_mtp_D3_p00_agg_tps": 102.775277,
+        "head2head_np1_mtp_D3_p00_sum_slot_tps": 157.753978,
+        "head2head_np1_mtp_D3_p00_per_slot_tps": 157.753978,
+        "head2head_np1_mtp_D3_p00_mean_pp_tps": 2156.415336,
+        "head2head_np1_mtp_D3_p00_draft_acc": 0.710744,
+        "head2head_np1_mtp_D3_p00_vram_gib": 36.788006,
+        "head2head_np4_mtp_D3_p00_agg_tps": 153.585042,
+        "head2head_np4_mtp_D3_p00_sum_slot_tps": 295.517492,
+        "head2head_np4_mtp_D3_p00_per_slot_tps": 73.879373,
+        "head2head_np4_mtp_D3_p00_mean_pp_tps": 768.854343,
+        "head2head_np4_mtp_D3_p00_draft_acc": 0.718388,
+        "head2head_np4_mtp_D3_p00_vram_gib": 37.644615,
+        "head2head_np8_mtp_D3_p00_agg_tps": 156.534819,
+        "head2head_np8_mtp_D3_p00_sum_slot_tps": 279.245362,
+        "head2head_np8_mtp_D3_p00_per_slot_tps": 34.90567,
+        "head2head_np8_mtp_D3_p00_mean_pp_tps": 482.70884,
+        "head2head_np8_mtp_D3_p00_draft_acc": 0.643754,
+        "head2head_np8_mtp_D3_p00_vram_gib": 38.73571,
+        "head2head_np16_mtp_D3_p00_agg_tps": 181.925229,
+        "head2head_np16_mtp_D3_p00_sum_slot_tps": 312.305351,
+        "head2head_np16_mtp_D3_p00_per_slot_tps": 19.519084,
+        "head2head_np16_mtp_D3_p00_mean_pp_tps": 428.676092,
+        "head2head_np16_mtp_D3_p00_draft_acc": 0.679187,
+        "head2head_np16_mtp_D3_p00_vram_gib": 41.01289,
+        "regression_control_np4_mtp_D4_p50_sum_slot_tps": 137.86679,
+        "regression_control_np4_plain_sum_slot_tps": 228.672858
+      },
+      "artifacts": [
+        "MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json",
+        "C27-R5-UNIFIED-BUILD-MANIFEST.json"
       ]
     },
     {
@@ -259,15 +471,24 @@
           16,
           32,
           64
-        ]
+        ],
+        "ngld": 99,
+        "no_mmap": true,
+        "n_batch": 2048,
+        "n_ubatch": 2048,
+        "draft_max": 4
       },
       "env": {
+        "GGML_NOHUGEPAGE": "1",
+        "GGML_HIP_GRAPHS": "1",
+        "GGML_CUDA_GRAPHS": "1",
         "GGML_CUDA_INK2_FUSE": "1",
         "GGML_HIP_LOWQUANT_RPB4": "1",
         "GGML_CUDA_AK_CPY_BATCH": "1",
         "GGML_HIP_MMID_COMPACT_WPR": "1",
+        "LLAMA_DSPARK_ALLOW_MULTI_SLOT": "1",
         "LLAMA_DSPARK_BATCH_SLOTS": "0",
-        "GGML_HIP_MMID_COMPACT_FUSE": "1 (Wave 5 4fbe174d2 default ON)"
+        "GGML_HIP_MMID_COMPACT_FUSE": "1"
       },
       "verified_metrics": {
         "c27r5_gate_np1_dspark_med_tps": 88.75,
@@ -291,7 +512,31 @@
         "wave5_rocprof_on_gpu_ms": 3346.206327,
         "wave5_rocprof_gpu_ms_delta_pct": -6.578216,
         "ppl_16c_wikitext2": 9.0013,
-        "abba_tg128_ratio_r5_over_r4": 1.001803
+        "abba_tg128_ratio_r5_over_r4": 1.001803,
+        "head2head_np1_dspark_agg_tps": 75.233815,
+        "head2head_np1_dspark_sum_slot_tps": 151.595543,
+        "head2head_np1_dspark_per_slot_tps": 151.595543,
+        "head2head_np1_dspark_mean_pp_tps": 912.199877,
+        "head2head_np1_dspark_draft_acc": 0.925926,
+        "head2head_np1_dspark_vram_gib": 17.832081,
+        "head2head_np4_dspark_agg_tps": 75.106069,
+        "head2head_np4_dspark_sum_slot_tps": 172.095515,
+        "head2head_np4_dspark_per_slot_tps": 43.023879,
+        "head2head_np4_dspark_mean_pp_tps": 339.882489,
+        "head2head_np4_dspark_draft_acc": 0.823728,
+        "head2head_np4_dspark_vram_gib": 19.927086,
+        "head2head_np8_dspark_agg_tps": 67.703788,
+        "head2head_np8_dspark_sum_slot_tps": 150.836443,
+        "head2head_np8_dspark_per_slot_tps": 18.854555,
+        "head2head_np8_dspark_mean_pp_tps": 169.688708,
+        "head2head_np8_dspark_draft_acc": 0.756291,
+        "head2head_np8_dspark_vram_gib": 23.522205,
+        "head2head_np16_dspark_agg_tps": 56.239065,
+        "head2head_np16_dspark_sum_slot_tps": 116.972652,
+        "head2head_np16_dspark_per_slot_tps": 7.310791,
+        "head2head_np16_dspark_mean_pp_tps": 121.042285,
+        "head2head_np16_dspark_draft_acc": 0.685929,
+        "head2head_np16_dspark_vram_gib": 30.262421
       },
       "cpu_24t_fallback": {
         "numa_binding": "numactl --cpunodebind=1 --membind=1 taskset -c 24-47",
@@ -305,8 +550,59 @@
         "C27-R5-MI210-PPL-ROUTES-AND-SERVING-MATRIX.json",
         "WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json",
         "C27-R6-WAVE5-BUILD-AND-TESTS.json",
-        "C27-R6-WAVE6-BUILD-AND-TESTS.json"
-      ]
+        "C27-R6-WAVE6-BUILD-AND-TESTS.json",
+        "MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json"
+      ],
+      "model_path": "/mnt/raid0/llm/tmp/c26-campaign-20261130/Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+      "env_notes": {
+        "GGML_HIP_MMID_COMPACT_FUSE": "Wave 5 4fbe174d2 default ON"
+      },
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "MI210_100PCT_VRAM"
+        ],
+        "required_env": {
+          "GGML_HIP_GRAPHS": "1",
+          "GGML_CUDA_GRAPHS": "1",
+          "GGML_CUDA_INK2_FUSE": "1",
+          "GGML_HIP_LOWQUANT_RPB4": "1",
+          "GGML_CUDA_AK_CPY_BATCH": "1",
+          "GGML_HIP_MMID_COMPACT_WPR": "1",
+          "LLAMA_DSPARK_ALLOW_MULTI_SLOT": "1",
+          "LLAMA_DSPARK_BATCH_SLOTS": "0"
+        },
+        "forbidden_flags": [
+          "--cpu-only",
+          "--mmap"
+        ],
+        "surface_guards": {
+          "reject_cpu": true,
+          "require_hip_graphs": true,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true,
+          "max_draft_p_min": null,
+          "forbid_variable_draft_p_min": false
+        },
+        "min_tps_floor": {
+          "default": 105.0,
+          "by_np": {
+            "1": 135.0,
+            "4": 150.0,
+            "8": 135.0,
+            "16": 105.0
+          },
+          "metric": "sum_slot_tps"
+        },
+        "required_witness_logs": [
+          "found 1 ROCm devices",
+          "AMD Instinct MI210"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled",
+          "HIP graphs disabled"
+        ]
+      }
     },
     {
       "config_id": "c27r5-35b-a3b-cpu-24t-optimal",
@@ -332,7 +628,7 @@
         "GGML_IQK_SLAB_WEIGHTED_ALL": "1",
         "GGML_MOE_WSUM_FOLD": "1",
         "GGML_IQK_FA": "1",
-        "GGML_CPU_FUSED_UPGATE_QUANTS": "1 (Wave 5 876f0e5da default ON)"
+        "GGML_CPU_FUSED_UPGATE_QUANTS": "1"
       },
       "verified_metrics": {
         "c27r5_24t_d1k_mtp_D3_p75_med_tps": 32.707676,
@@ -366,7 +662,47 @@
         "C27-R5-CPU24T-E22-SERVED-NODE1.json",
         "C27-R5-CPU48T-E22-SERVED-NODES23.json",
         "WAVE5-CPU35G-QUANTS-ABBA-24T-NODE1.json"
-      ]
+      ],
+      "model_path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "env_notes": {
+        "GGML_CPU_FUSED_UPGATE_QUANTS": "Wave 5 876f0e5da default ON"
+      },
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "CPU_24T_LOCAL_QUARTER"
+        ],
+        "required_env": {
+          "GGML_IQK": "1",
+          "GGML_IQK_Q8_0_ZMM": "1",
+          "GGML_IQK_SLAB_WEIGHTED_ALL": "1",
+          "GGML_MOE_WSUM_FOLD": "1",
+          "GGML_IQK_FA": "1"
+        },
+        "forbidden_flags": [
+          "--mmap",
+          "-ngl 99"
+        ],
+        "surface_guards": {
+          "reject_gpu": true,
+          "require_hip_graphs": false,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true
+        },
+        "min_tps_floor": {
+          "default": 22.0,
+          "by_np": {
+            "1": 29.0
+          },
+          "metric": "med_tg_tps"
+        },
+        "required_witness_logs": [
+          "MOE_WSUM_FOLD enabled"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled"
+        ]
+      }
     },
     {
       "config_id": "c27r5-vl-30b-a3b-cpu-48t-optimal",
@@ -383,7 +719,7 @@
       },
       "env": {
         "GGML_IQK": "1",
-        "GGML_CPU_FUSED_UPGATE_QUANTS": "1 (Wave 5 876f0e5da default ON)"
+        "GGML_CPU_FUSED_UPGATE_QUANTS": "1"
       },
       "verified_metrics": {
         "c27r5_48t_d1k_plain_med_tps": 47.893052,
@@ -405,14 +741,48 @@
         "C27-R5-CPU48T-E22-SERVED-NODES23.json",
         "C27-R5-CPU24T-E22-SERVED-NODE1.json",
         "WAVE5-CPU35G-QUANTS-ABBA-24T-NODE1.json"
-      ]
+      ],
+      "model_path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+      "env_notes": {
+        "GGML_CPU_FUSED_UPGATE_QUANTS": "Wave 5 876f0e5da default ON"
+      },
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "CPU_48T_HALF_SOCKET"
+        ],
+        "required_env": {
+          "GGML_IQK": "1"
+        },
+        "forbidden_flags": [
+          "--mmap",
+          "-ngl 99"
+        ],
+        "surface_guards": {
+          "reject_gpu": true,
+          "require_hip_graphs": false,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true
+        },
+        "min_tps_floor": {
+          "default": 24.0,
+          "by_np": {
+            "1": 42.0
+          },
+          "metric": "med_tg_tps"
+        },
+        "required_witness_logs": [],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled"
+        ]
+      }
     },
     {
       "config_id": "c27r5-q38fn-125b-cpu-48t-optimal",
       "server_mode": "architect_general_cpu",
       "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
       "surface": "CPU_48T_HALF_SOCKET",
-      "numa_binding": "numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 --no-mmap (or --membind=2,3)",
+      "numa_binding": "numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95",
       "store_bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
       "flags": {
         "ngl": 0,
@@ -432,7 +802,7 @@
         "GGML_CPU_FA_SPARSE_TOPK": "1",
         "GGML_MOE_WSUM_FOLD": "1",
         "GGML_NOHUGEPAGE_PROCESS": "1",
-        "LLAMA_LSA_CPU": "0 (Wave 6 64e62f641 default OFF; opt-in with LLAMA_LSA_CPU_MAP)"
+        "LLAMA_LSA_CPU": "0"
       },
       "verified_metrics": {
         "c27r5_48t_d1k_mtp_D5_p50_zmm1_med_tps": 22.030018,
@@ -451,7 +821,47 @@
         "C27-R5-CPU24T-E22-SERVED-NODE1.json",
         "C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json",
         "C27-R6-WAVE6-BUILD-AND-TESTS.json"
-      ]
+      ],
+      "model_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "numa_note": "--no-mmap (or --membind=2,3)",
+      "env_notes": {
+        "LLAMA_LSA_CPU": "Wave 6 64e62f641 default OFF; opt-in with LLAMA_LSA_CPU_MAP"
+      },
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "CPU_48T_HALF_SOCKET"
+        ],
+        "required_env": {
+          "GGML_IQK": "1",
+          "GGML_CPU_IQ4NL_ZMM": "1",
+          "GGML_MOE_WSUM_FOLD": "1",
+          "GGML_NOHUGEPAGE_PROCESS": "1"
+        },
+        "forbidden_flags": [
+          "--mmap",
+          "-ngl 99"
+        ],
+        "surface_guards": {
+          "reject_gpu": true,
+          "require_hip_graphs": false,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true
+        },
+        "min_tps_floor": {
+          "default": 17.0,
+          "by_np": {
+            "1": 19.5
+          },
+          "metric": "med_tg_tps"
+        },
+        "required_witness_logs": [
+          "MOE_WSUM_FOLD enabled"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled"
+        ]
+      }
     },
     {
       "config_id": "c27r5-q38fn-125b-hybrid-mi210",
@@ -477,6 +887,8 @@
         "draft_max": 3
       },
       "env": {
+        "GGML_HIP_GRAPHS": "1",
+        "GGML_CUDA_GRAPHS": "1",
         "GGML_IQK": "1",
         "GGML_IQK_IQ4_NL": "1",
         "GGML_CPU_IQ4NL_ZMM": "1",
@@ -500,7 +912,48 @@
       "artifacts": [
         "C27-R5-MI210-CHAMPION-GATE.json",
         "C27-R5-UNIFIED-BUILD-MANIFEST.json"
-      ]
+      ],
+      "model_path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "HYBRID_MI210_PLUS_16T_NODE0"
+        ],
+        "required_env": {
+          "GGML_HIP_GRAPHS": "1",
+          "GGML_CUDA_GRAPHS": "1",
+          "GGML_IQK": "1",
+          "GGML_MOE_WSUM_FOLD": "1",
+          "GGML_NOHUGEPAGE_PROCESS": "1"
+        },
+        "forbidden_flags": [
+          "--mmap",
+          "--cpu-only"
+        ],
+        "surface_guards": {
+          "reject_cpu": true,
+          "require_hip_graphs": true,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true,
+          "max_draft_p_min": 0.0,
+          "forbid_variable_draft_p_min": true
+        },
+        "min_tps_floor": {
+          "default": 35.0,
+          "by_np": {
+            "1": 46.0
+          },
+          "metric": "tg_tps"
+        },
+        "required_witness_logs": [
+          "found 1 ROCm devices",
+          "MOE_WSUM_FOLD enabled"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled",
+          "HIP graphs disabled"
+        ]
+      }
     },
     {
       "config_id": "c27r5-ds41f-460b-cpu-and-hybrid",
@@ -518,9 +971,12 @@
         "hybrid_draft_max": 4,
         "pure_cpu_ngl": 0,
         "pure_cpu_threads": 96,
-        "pure_cpu_mmap": true
+        "pure_cpu_mmap": true,
+        "model_draft": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf"
       },
       "env": {
+        "GGML_HIP_GRAPHS": "1",
+        "GGML_CUDA_GRAPHS": "1",
         "GGML_IQK": "1",
         "GGML_IQK_MXFP4_ZMM": "1",
         "GGML_IQK_MXFP4_FUSE_UPGATE": "1",
@@ -535,7 +991,44 @@
       },
       "artifacts": [
         "C27-R5-UNIFIED-BUILD-MANIFEST.json"
-      ]
+      ],
+      "model_path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+      "contract_fields": {
+        "gpu_only": false,
+        "allowed_surfaces": [
+          "HYBRID_MI210_PLUS_96T_AND_PURE_CPU_96T"
+        ],
+        "required_env": {
+          "GGML_HIP_GRAPHS": "1",
+          "GGML_CUDA_GRAPHS": "1",
+          "GGML_IQK": "1",
+          "GGML_IQK_MXFP4_ZMM": "1",
+          "GGML_MOE_WSUM_FOLD": "1",
+          "LLAMA_DSV41_SPARSE": "1"
+        },
+        "forbidden_flags": [],
+        "surface_guards": {
+          "require_hip_graphs": true,
+          "require_ld_library_path": true,
+          "forbid_legacy_build_bin": true
+        },
+        "min_tps_floor": {
+          "default": 18.0,
+          "by_np": {
+            "1": 22.0,
+            "4": 42.0
+          },
+          "metric": "tg_tps"
+        },
+        "required_witness_logs": [
+          "found 1 ROCm devices",
+          "MOE_WSUM_FOLD enabled"
+        ],
+        "forbidden_witness_logs": [
+          "without LLAMA_LSA_CPU_MAP: disabled",
+          "HIP graphs disabled"
+        ]
+      }
     }
   ],
   "stage4_wave5_and_wave6_diagnostics": {
@@ -631,6 +1124,11 @@
     "ROPE-EXTRAP-SMOKE-1-BASELINE-MI210.json": {
       "path": "data/c26-campaign-20261130/ROPE-EXTRAP-SMOKE-1-BASELINE-MI210.json",
       "sha256": "b3a8d42e94e3c247f072e967b05e584ce5f87eb6be663837919211b43a4d03c5"
+    },
+    "MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json": {
+      "path": "data/c26-campaign-20261130/MI210-35B-A3B-VS-INK2-HEAD2HEAD-C27R5.json",
+      "sha256": "4b284619717884f560a8918f795c55a09c48c54b8f9edf99f088ce9dc4976e85"
     }
-  }
+  },
+  "updated_at_utc": "2026-12-01T20:50:00Z"
 }

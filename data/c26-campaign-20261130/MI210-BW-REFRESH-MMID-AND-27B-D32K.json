@@ -1,0 +1,135 @@
+{
+  "schema": "epyc.mi210.bw_refresh.mmid_and_27b_d32k.v1",
+  "timestamp_utc": "2026-12-01T20:49:59Z",
+  "wave6_commit": "0xff20a60cb",
+  "c27r5_commit": "0x857d70ad1",
+  "wave6_a3b_served_abba": {
+    "np1": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "on": "0",
+          "agg_tps": 95.231179,
+          "sum_tps": 143.750126,
+          "pp_tps": 1858.481664,
+          "sha12": "0xdf3c8b420a34"
+        },
+        {
+          "arm": "B1_on",
+          "on": "1",
+          "agg_tps": 94.749344,
+          "sum_tps": 146.394464,
+          "pp_tps": 2172.521809,
+          "sha12": "0x8de2f4403d7b"
+        },
+        {
+          "arm": "B2_on",
+          "on": "1",
+          "agg_tps": 104.312851,
+          "sum_tps": 152.586945,
+          "pp_tps": 2198.157978,
+          "sha12": "0x012852ee59d6"
+        },
+        {
+          "arm": "A2_off",
+          "on": "0",
+          "agg_tps": 88.857049,
+          "sum_tps": 122.188005,
+          "pp_tps": 2173.217204,
+          "sha12": "0xdf3c8b420a34"
+        }
+      ],
+      "off_sum_tps": 132.969065,
+      "on_sum_tps": 149.490704,
+      "ratio": 1.124252,
+      "sha_match": false
+    },
+    "np4": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "on": "0",
+          "agg_tps": 155.62335,
+          "sum_tps": 279.350719,
+          "pp_tps": 812.201072,
+          "sha12": "0x8de2f4403d7b"
+        },
+        {
+          "arm": "B1_on",
+          "on": "1",
+          "agg_tps": 158.746985,
+          "sum_tps": 290.733291,
+          "pp_tps": 814.763594,
+          "sha12": "0x8ada19aaadb8"
+        },
+        {
+          "arm": "B2_on",
+          "on": "1",
+          "agg_tps": 154.538775,
+          "sum_tps": 287.449207,
+          "pp_tps": 815.589487,
+          "sha12": "0xc79c350952b5"
+        },
+        {
+          "arm": "A2_off",
+          "on": "0",
+          "agg_tps": 147.386024,
+          "sum_tps": 264.289437,
+          "pp_tps": 817.755619,
+          "sha12": "0x0692bdbf3fba"
+        }
+      ],
+      "off_sum_tps": 271.820078,
+      "on_sum_tps": 289.091249,
+      "ratio": 1.063539,
+      "sha_match": false
+    }
+  },
+  "b27_nospec_d32k": {
+    "tg64": {
+      "mean_tg_tps": 30.107841,
+      "mean_eff_bw_weights_gbs": 864.095036,
+      "reps": [
+        {
+          "rep": 1,
+          "prompt_n": 30918,
+          "tg_tps": 30.157966,
+          "pp_tps": 1155.072672,
+          "eff_bw_weights_gbs": 865.533624,
+          "wall_s": 28.962133
+        },
+        {
+          "rep": 2,
+          "prompt_n": 30918,
+          "tg_tps": 30.057716,
+          "pp_tps": 1153.64617,
+          "eff_bw_weights_gbs": 862.656449,
+          "wall_s": 28.951898
+        }
+      ]
+    },
+    "tg128": {
+      "mean_tg_tps": 28.48596,
+      "mean_eff_bw_weights_gbs": 817.547052,
+      "reps": [
+        {
+          "rep": 1,
+          "prompt_n": 30918,
+          "tg_tps": 28.531211,
+          "pp_tps": 1147.813574,
+          "eff_bw_weights_gbs": 818.845756,
+          "wall_s": 31.445229
+        },
+        {
+          "rep": 2,
+          "prompt_n": 30918,
+          "tg_tps": 28.440709,
+          "pp_tps": 1143.72424,
+          "eff_bw_weights_gbs": 816.248348,
+          "wall_s": 31.574528
+        }
+      ]
+    }
+  },
+  "verdict": "PASS_MI210_BW_REFRESH_MMID_AND_27B_D32K"
+}
