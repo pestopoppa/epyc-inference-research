@@ -1,0 +1,274 @@
+{
+  "receipt_id": "KV-PREV-FAST-C23-PORT",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01T11:15:39.721989+00:00",
+  "build_sha": "dc7f6eb49",
+  "model": "Qwen3.8-Flash-Next-UD-IQ4_XS + MTP-Q8_0",
+  "region": "Nodes 2+3 (48T, cores 48-95, --cpunodebind=2,3 --membind=2,3)",
+  "blocks_completed": 4,
+  "stopped_early_futility": false,
+  "off_arm": {
+    "name": "kv_prev_off",
+    "env": {
+      "LLAMA_KV_PREV_FAST": "0"
+    },
+    "args": []
+  },
+  "on_arm": {
+    "name": "kv_prev_on",
+    "env": {
+      "LLAMA_KV_PREV_FAST": "1"
+    },
+    "args": []
+  },
+  "blocks": [
+    {
+      "kv_prev_off": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 96.99,
+          "tg_tps": 22.27,
+          "draft_n": 58,
+          "draft_acc": 43,
+          "acc_rate": 0.7414,
+          "wall_s": 14.604,
+          "sha": "7c5070d0b495"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 92.88,
+          "tg_tps": 17.0,
+          "draft_n": 43,
+          "draft_acc": 32,
+          "acc_rate": 0.7442,
+          "wall_s": 361.491,
+          "sha": "9a56ea1a7372"
+        }
+      },
+      "kv_prev_on": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 104.08,
+          "tg_tps": 22.17,
+          "draft_n": 58,
+          "draft_acc": 43,
+          "acc_rate": 0.7414,
+          "wall_s": 13.822,
+          "sha": "7c5070d0b495"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 98.1,
+          "tg_tps": 16.97,
+          "draft_n": 43,
+          "draft_acc": 32,
+          "acc_rate": 0.7442,
+          "wall_s": 342.429,
+          "sha": "9a56ea1a7372"
+        }
+      }
+    },
+    {
+      "kv_prev_on": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 113.46,
+          "tg_tps": 23.82,
+          "draft_n": 58,
+          "draft_acc": 43,
+          "acc_rate": 0.7414,
+          "wall_s": 12.724,
+          "sha": "a5d03aa79de5"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 101.08,
+          "tg_tps": 18.65,
+          "draft_n": 42,
+          "draft_acc": 32,
+          "acc_rate": 0.7619,
+          "wall_s": 332.17,
+          "sha": "1f119b9a0d7a"
+        }
+      },
+      "kv_prev_off": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 113.27,
+          "tg_tps": 24.03,
+          "draft_n": 58,
+          "draft_acc": 43,
+          "acc_rate": 0.7414,
+          "wall_s": 12.717,
+          "sha": "a5d03aa79de5"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 97.51,
+          "tg_tps": 17.97,
+          "draft_n": 42,
+          "draft_acc": 32,
+          "acc_rate": 0.7619,
+          "wall_s": 344.335,
+          "sha": "1f119b9a0d7a"
+        }
+      }
+    },
+    {
+      "kv_prev_off": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 114.14,
+          "tg_tps": 23.55,
+          "draft_n": 61,
+          "draft_acc": 42,
+          "acc_rate": 0.6885,
+          "wall_s": 12.69,
+          "sha": "9187fcf502b9"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 108.63,
+          "tg_tps": 16.66,
+          "draft_n": 43,
+          "draft_acc": 31,
+          "acc_rate": 0.7209,
+          "wall_s": 309.574,
+          "sha": "235da6ca4683"
+        }
+      },
+      "kv_prev_on": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 124.56,
+          "tg_tps": 22.72,
+          "draft_n": 61,
+          "draft_acc": 42,
+          "acc_rate": 0.6885,
+          "wall_s": 11.96,
+          "sha": "9187fcf502b9"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 108.99,
+          "tg_tps": 16.79,
+          "draft_n": 43,
+          "draft_acc": 31,
+          "acc_rate": 0.7209,
+          "wall_s": 308.529,
+          "sha": "235da6ca4683"
+        }
+      }
+    },
+    {
+      "kv_prev_on": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 122.2,
+          "tg_tps": 22.44,
+          "draft_n": 60,
+          "draft_acc": 43,
+          "acc_rate": 0.7167,
+          "wall_s": 12.172,
+          "sha": "0a8bb64db891"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 110.13,
+          "tg_tps": 17.24,
+          "draft_n": 45,
+          "draft_acc": 31,
+          "acc_rate": 0.6889,
+          "wall_s": 305.276,
+          "sha": "b2594f76e497"
+        }
+      },
+      "kv_prev_off": {
+        "d1k": {
+          "prompt_n": 1132,
+          "predicted_n": 64,
+          "pp_tps": 117.23,
+          "tg_tps": 23.62,
+          "draft_n": 60,
+          "draft_acc": 43,
+          "acc_rate": 0.7167,
+          "wall_s": 12.432,
+          "sha": "0a8bb64db891"
+        },
+        "d32k": {
+          "prompt_n": 33306,
+          "predicted_n": 48,
+          "pp_tps": 112.05,
+          "tg_tps": 17.23,
+          "draft_n": 45,
+          "draft_acc": 31,
+          "acc_rate": 0.6889,
+          "wall_s": 300.125,
+          "sha": "b2594f76e497"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "d1k": {
+      "tg": {
+        "off_mean": 23.37,
+        "on_mean": 22.79,
+        "ratio": 0.9754,
+        "delta_pct": -2.46,
+        "ci95_pct": [
+          -5.91,
+          0.99
+        ]
+      },
+      "pp": {
+        "off_mean": 110.41,
+        "on_mean": 116.08,
+        "ratio": 1.0521,
+        "delta_pct": 5.21,
+        "ci95_pct": [
+          -1.03,
+          11.45
+        ]
+      },
+      "exact_sha_blocks": "4/4"
+    },
+    "d32k": {
+      "tg": {
+        "off_mean": 17.21,
+        "on_mean": 17.41,
+        "ratio": 1.0111,
+        "delta_pct": 1.11,
+        "ci95_pct": [
+          -1.8,
+          4.02
+        ]
+      },
+      "pp": {
+        "off_mean": 102.77,
+        "on_mean": 104.57,
+        "ratio": 1.0197,
+        "delta_pct": 1.97,
+        "ci95_pct": [
+          -3.26,
+          7.21
+        ]
+      },
+      "exact_sha_blocks": "4/4"
+    }
+  }
+}
