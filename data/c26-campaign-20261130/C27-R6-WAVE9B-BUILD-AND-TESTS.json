@@ -1,0 +1,166 @@
+{
+  "schema": "epyc.stage4_wave9b_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T22:29:20Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave9b",
+  "pushed": false,
+  "base_candidate": {
+    "name": "C27-r6-Stage4-Wave9",
+    "branch": "experimental/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+    "commit": "8301d39c9f12cce88c0e01ef527bb6c5da233e86",
+    "short_commit": "8301d39c9",
+    "llama_version": 10871
+  },
+  "wave9b_candidate": {
+    "branch": "experimental/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+    "head_commit": "339922d77a097de50736be6be1d1873d37332299",
+    "short_head_commit": "339922d77",
+    "llama_version": 10873,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "pushed": false
+    },
+    "artifact_sha256": {
+      "cpu_libggml_base_so": "94adf687e189a4bb27b3c42e6975e55a0454aead1f6b382a36bd18b335294353",
+      "cpu_libggml_cpu_so": "74d2f637050dd9e6898f74909b163b4865f88df7eac73f71edda59881d85e48e",
+      "cpu_libllama_so": "60bd4bcb9a67ff0355d87a3b23fdfd073eabdf08dc92f1e90d0daabf07b2128d",
+      "cpu_libllama_common_so": "65f9b0780aadc27dbd2423b16f44dcad97ddd01d24902137182f39e4a8fde01b",
+      "cpu_libllama_server_impl_so": "5da0eaf59265a4ca4c74ed8bd81a191487cc214428e0fa37aa70e7864ac19695",
+      "cpu_llama_server": "03e1b5973911f528c7ae28c98ce297829eeb7984754969418b0b5cae61cfc552",
+      "cpu_llama_bench": "1fb38b9c2d962414c5fda805570784ae4a261778b9b36d0522ff4c529c717e2e",
+      "cpu_llama_perplexity": "2f35e33025d2ce327225dfd859db692d3d367736b01eb0ec3d7db4d3b4412555",
+      "cpu_test_kvq_kmean_static_sub": "a40268c6fccd304a00f76926b61c4e25ca3c2c2e640b3d453900a6807de0b11c",
+      "cpu_test_ink2_rel_bias_v2": "250ac147b7b3bfac2d0176040f72db022def5731ff53a35f87981a733ea55d6e",
+      "cpu_test_wave9_cpy_getrows_plan": "bf4ee10d2b9eeec8ed3a7fad225f6bcff29432c478f06c828aa13f4c1fd9d225",
+      "hip_libggml_base_so": "94adf687e189a4bb27b3c42e6975e55a0454aead1f6b382a36bd18b335294353",
+      "hip_libggml_cpu_so": "df27a94788cdce8e5edef63f0edf620f3dfdf5fce4f8f3b6f55a78d1dd73ba4e",
+      "hip_libggml_hip_so": "84a6b61b4d22a36eb04b6f4c61fe3acf9b9b47171edd9339118a785e86606ca0",
+      "hip_libllama_so": "24a06fec94b9fae8f79ff79495d35aaea42aae3e31e38c6c61381fc359dd88cd",
+      "hip_libllama_common_so": "3cf80a72f5fcf0e23bedef79da998dfaa64dc446cfed1cb29b9d694fbc185b4a",
+      "hip_libllama_server_impl_so": "f8e7c2afd6f0bd20290ca02a35070aefc684ba50eac3e6b9293270fa8de27a63",
+      "hip_llama_server": "2728004ee79db2c42588c6b932c2ec8eae317a3a9c8bafb02c718e7dd69d263e",
+      "hip_llama_bench": "29a03dfa9289b4673772300dc95ac5872a17c69958c90c6d72ade39792d44b22",
+      "hip_llama_perplexity": "7cd923f1a5561e8be8e70cbd4ab4d7ea8633d74830207a7a6c42a14a1872228c",
+      "hip_test_backend_ops": "e45b8a5546d438366545df8b62afb6206e50f0ff04b65f4a9bf12b80826f275e",
+      "hip_resources_json": "fea5dc52b3bc27132ace76169952192e9b5ebd654dfac8aefb5ea1ad30569f02"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 4,
+      "id": "INK2-REL-BIAS-V2-DEFAULT-OFF",
+      "sha": "634ecc9d5fb0da02e5939151f6028934d000136e",
+      "short_sha": "634ecc9d5",
+      "subject": "ggml-cuda: default GGML_CUDA_INK2_REL_BIAS_V2 to OFF while keeping chunked SET_ROWS fusion on V1 (INK2-REL-BIAS-V2-DEFAULT-OFF)",
+      "files": [
+        "ggml/src/ggml-cuda/inkling2-fuse.cu"
+      ],
+      "env_behavior": "GGML_CUDA_INK2_REL_BIAS_V2 defaults to 0 (OFF); chunked SET_ROWS matcher stays active on V1 (+9.36% pp32768); V2 remains opt-in via =1"
+    },
+    {
+      "seq": 5,
+      "id": "KVQ-KMEAN-PERSIST-ON-CLEAR",
+      "sha": "339922d77a097de50736be6be1d1873d37332299",
+      "short_sha": "339922d77",
+      "subject": "llama,kv-cache: persist k_mean in separate kmean_ctxs_bufs across clear(true) (KVQ-KMEAN-PERSIST-ON-CLEAR)",
+      "files": [
+        "src/llama-kv-cache.h",
+        "src/llama-kv-cache.cpp",
+        "tests/test-kvq-kmean-static-sub.cpp"
+      ],
+      "fix_summary": "Allocates layer.k_mean in persistent kmean_ctxs_bufs separate from ctxs_bufs so llama_kv_cache::clear(true) never zeroes static post-RoPE K-mean vectors; adds test_kmean_persists_across_kv_clear regression test."
+    }
+  ],
+  "symbol_and_binary_proofs": {
+    "cpu_llama_server_version": "version: 10873 (339922d77)"
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "total_test_suites_passed": 18,
+    "total_test_suites_failed": 0,
+    "highlights": {
+      "test_kvq_kmean_static_sub": {
+        "status": "PASS",
+        "passed": 49,
+        "failed": 0
+      },
+      "test_c27r6_champion_defaults": {
+        "status": "PASS",
+        "passed": 157,
+        "failed": 0
+      },
+      "test_ink2_rel_bias_v2": {
+        "status": "PASS",
+        "passed": 55,
+        "failed": 0
+      },
+      "test_wave9_cpy_getrows_plan": {
+        "status": "PASS",
+        "passed": 34,
+        "failed": 0
+      },
+      "test_mmid_tile_dispatch": {
+        "status": "PASS",
+        "passed": 60,
+        "failed": 0
+      },
+      "test_q4k_get_rows_parity": {
+        "status": "PASS",
+        "passed": 333,
+        "failed": 0
+      },
+      "test_dflash_dev_select_inject": {
+        "status": "PASS",
+        "passed": 157,
+        "failed": 0
+      },
+      "test_iq4nl_gemv_zmm": {
+        "status": "PASS",
+        "passed": 28,
+        "failed": 0,
+        "bit_exact": true
+      }
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave8": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-hip/resources.json",
+      "matched": 6813,
+      "baseline_count": 6813,
+      "candidate_count": 6834,
+      "new_kernels_count": 21,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "disasm_audit_gfx90a": {
+        "audited": "40/3085",
+        "insts": 182304,
+        "vmcnt_0": 7218,
+        "lgkmcnt_0": 4704,
+        "accvgpr_cp": 1651,
+        "scratch_insts": 0,
+        "mfma": 2704
+      }
+    },
+    "verify_ggml_linkage": {
+      "cpu_llama_server": "PASS (7/7 libs in-tree)",
+      "hip_llama_server": "PASS (8/8 libs in-tree)"
+    }
+  }
+}
