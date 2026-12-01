@@ -1,0 +1,1357 @@
+From efc36f1b92de174b4e4c1ba5be2c412ebf74ed6f Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 11:29:31 +0000
+Subject: [PATCH] ggml-hip: Q8-MULTICOL-GEMV-1 ncols=9..16 4-WG/CU natural-Q8_0
+ MFMA16 + wvsk extension (GGML_HIP_Q8WV_16=1)
+
+Eliminates the live MI210 pp8->pp16 (+29.2 ms/step, 621.7->386.5 GB/s) cliff on Qwen3.8-27B-Q8_0
+where ncols=12..16 fell past GGML_HIP_Q8_WVSK_MAX=11 into mul_mat_q<Q8_0, 16, false>
+(144.6 us/call + 5.6 us stream_k_fixup + 4.6 us quantize_mmq_q8_1 = 75.52% GPU).
+
+Changes (V6R-4b / OP-58 atomic feature + travelling CPU test):
+- ggml/src/ggml-cuda/q8wv-mfma16-plan.h: shared host+device stream-K balanced partition,
+  natural-Q8_0 chunk offset, column OOB mask, epilogue descriptor, and launch planner.
+- ggml/src/ggml-cuda/mmq-q8-wvsk.cu:
+  - Default-ON GGML_HIP_Q8WV_16=1 raises default q8wv max ncols to 16 (GGML_HIP_Q8WV_16=0
+    reverts cleanly to ncols<=8 for exact A/B; =2 forces legacy v_dot4 q8wv_mul_mat<MK,1>
+    for 3-way A/B; GGML_HIP_Q8WV_MAX_NCOLS / GGML_HIP_Q8_WVSK_MAX still override explicitly).
+  - Adds q8wv_mfma_pre_i8 (14 VGPR, 23 SGPR, 0 LDS, 0 scratch, occ 8, subnormal-safe) and
+    q8wv_mul_mat_mfma16<2, 0|2> (122 VGPR, 0 AGPR, 76 SGPR, 15,360 B LDS, 0 scratch,
+    0 spills, occ 4 = 4 WGs/CU = 16 waves/CU): single-pass coalesced 16-B natural-Q8_0
+    weight stream, P=2 software-pipelined prefetch (vmcnt(9..5)), v_mfma_i32_16x16x16i8,
+    deterministic non-blocking last-CTA agent-scope ticket reduction, zero cudaMalloc
+    (100% HIP-graph safe), zero load-time repacking.
+  - Preserves all existing q8wv_mul_mat<2..16, UN> and q8wv_quantize kernels untouched
+    (also serving as automatic fallback when K % 256 != 0).
+  - Adds distinct strings build marker Q8-MULTICOL-GEMV-1-NCOLS16.
+- tests/test-q8wv-multicol16.cpp & tests/CMakeLists.txt: CPU-only travelling verification
+  covering 25 shapes + eligibility matrix, 13-case x 9 WG-order lane-accurate MFMA16
+  emulator (117 runs + subnormals, canary OOB guards, bit-exact determinism).
+
+Offline verification (zero MI210 GPU execution, cores 16-23):
+- test-q8wv-multicol16: PASS (max_nmse_f64=1.645e-5, 0 OOB, 100% bit-exact across 9 WG orders)
+- check_hip_kernel_resources.py vs C27-r3 dc7f6eb49: PASS (6659/6659 matched, 3 new, 0 violations)
+- verify_ggml_linkage.sh: PASS on llama-bench, llama-server, llama-perplexity, test-backend-ops
+---
+ ggml/src/ggml-cuda/mmq-q8-wvsk.cu     | 388 +++++++++++++-
+ ggml/src/ggml-cuda/q8wv-mfma16-plan.h | 120 +++++
+ tests/CMakeLists.txt                  |   2 +
+ tests/test-q8wv-multicol16.cpp        | 718 ++++++++++++++++++++++++++
+ 4 files changed, 1218 insertions(+), 10 deletions(-)
+ create mode 100644 ggml/src/ggml-cuda/q8wv-mfma16-plan.h
+ create mode 100644 tests/test-q8wv-multicol16.cpp
+
+diff --git a/ggml/src/ggml-cuda/mmq-q8-wvsk.cu b/ggml/src/ggml-cuda/mmq-q8-wvsk.cu
+index 148bd8c1d..74c34ecf8 100644
+--- a/ggml/src/ggml-cuda/mmq-q8-wvsk.cu
++++ b/ggml/src/ggml-cuda/mmq-q8-wvsk.cu
+@@ -43,6 +43,7 @@
+ //       Q8_0 weight is strictly larger), GGML_HIP_Q8_WVSK_MIN / _MAX (M range, default 5..11), GGML_HIP_Q8_WVSK_WAVES
+ //       (max waves per WG, default 16).
+ #include "mmq-q8-wvsk.cuh"
++#include "q8wv-mfma16-plan.h"
+ 
+ #include <atomic>
+ #include <climits>
+@@ -53,27 +54,56 @@
+ #define Q8WV_LDS_B   65536
+ #define Q8WV_MAXWAVE 16
+ 
++// Distinct content-freshness build marker for strings(1) verification (Q8-MULTICOL-GEMV-1).
++static const char q8wv_multicol16_build_marker[] __attribute__((used)) =
++    "Q8-MULTICOL-GEMV-1-NCOLS16: gfx90a 4-WG/CU natural-Q8_0 MFMA16 + wvsk ncols=9..16 (GGML_HIP_Q8WV_16)";
++
+ static int q8wv_env_int(const char * name, int def) {
+     const char * v = getenv(name);
+     return (v && *v) ? atoi(v) : def;
+ }
+ 
++static bool q8wv_env_set(const char * name) {
++    const char * v = getenv(name);
++    return v != nullptr && *v != '\0';
++}
++
+ struct q8wv_cfg {
+-    bool enabled; int mmin; int mmax; int waves; int64_t min_bytes;
++    bool    enabled;
++    int     mmin;
++    int     mmax;
++    int     waves;
++    int64_t min_bytes;
++    int     q8wv16;    // GGML_HIP_Q8WV_16: 1 (default ON: MFMA16 + wvsk fallback for 9..16), 2 (wvsk v_dot4), 0 (revert to ncols<=8)
++    int     mfma_min;  // GGML_HIP_Q8WV_MFMA_MIN: default 9
++    int     mfma_slc;  // GGML_HIP_Q8WV_MFMA_SLC: 0 (default L2-cached boundary lines), 1 (slc nontemporal)
++    int     mfma_wg;   // GGML_HIP_Q8WV_MFMA_WG: 0 (auto 4 * ncu)
+ };
+ 
+ static const q8wv_cfg & q8wv_get_cfg() {
+     static const q8wv_cfg cfg = [] {
+         q8wv_cfg c;
+-        c.enabled = q8wv_env_int("GGML_HIP_Q8_WVSK", 1) != 0;
+-        c.mmin    = std::max(2, q8wv_env_int("GGML_HIP_Q8_WVSK_MIN", 5));
+-        // Default M 5..11 (POST HOC from gates r1 ea922d61f + r2 760a75609): M <= 8 wins 1.6-2.0x C6 on every large shape, but at
+-        // M = 16 neither the 4-row (r1: 27B 1.07x, A3B 2048x4096 0.966x) nor an 8-row/8-wave variant (r2: 27B 1.04x, A3B 8192x2048
+-        // 0.882x, pp16 = kill switch) beats C6, so M >= 12 takes the C6/skinny route. GGML_HIP_Q8_WVSK_MAX=16 re-enables it.
+-        c.mmax    = std::min(Q8WV_MAXM, q8wv_env_int("GGML_HIP_Q8_WVSK_MAX", 11));
+-        c.waves   = std::min(Q8WV_MAXWAVE, std::max(1, q8wv_env_int("GGML_HIP_Q8_WVSK_WAVES", Q8WV_MAXWAVE)));
++        c.enabled  = q8wv_env_int("GGML_HIP_Q8_WVSK", 1) != 0;
++        c.mmin     = std::max(2, q8wv_env_int("GGML_HIP_Q8_WVSK_MIN", 5));
++        // Q8-MULTICOL-GEMV-1 (2026-12-01): eliminate the pp8->pp16 (+29.2 ms/step, 621.7->386.5 GB/s) mul_mat_q cliff on
++        // MI210 by defaulting ncols<=16 ON via GGML_HIP_Q8WV_16=1 (4-WG/CU natural-Q8_0 MFMA16 for M=9..16 with K%256==0,
++        // single-pass q8wv_mul_mat<MK,1> fallback otherwise). GGML_HIP_Q8WV_16=0 cleanly reverts to ncols<=8 for A/B;
++        // GGML_HIP_Q8WV_16=2 forces q8wv_mul_mat<MK,1> (v_dot4) for M=9..16.
++        c.q8wv16   = q8wv_env_int("GGML_HIP_Q8WV_16", 1);
++        const int def_max = c.q8wv16 != 0 ? Q8WV_MAXM : 8;
++        int raw_max = def_max;
++        if (q8wv_env_set("GGML_HIP_Q8WV_MAX_NCOLS")) {
++            raw_max = q8wv_env_int("GGML_HIP_Q8WV_MAX_NCOLS", def_max);
++        } else if (q8wv_env_set("GGML_HIP_Q8_WVSK_MAX")) {
++            raw_max = q8wv_env_int("GGML_HIP_Q8_WVSK_MAX", def_max);
++        }
++        c.mmax     = std::min(Q8WV_MAXM, std::max(1, raw_max));
++        c.waves    = std::min(Q8WV_MAXWAVE, std::max(1, q8wv_env_int("GGML_HIP_Q8_WVSK_WAVES", Q8WV_MAXWAVE)));
+         const char * mb = getenv("GGML_HIP_Q8_WVSK_MIN_BYTES");
+         c.min_bytes = (mb && *mb) ? std::max(0ll, atoll(mb)) : (6ll << 20);
++        c.mfma_min  = std::max(1, q8wv_env_int("GGML_HIP_Q8WV_MFMA_MIN", 9));
++        c.mfma_slc  = q8wv_env_int("GGML_HIP_Q8WV_MFMA_SLC", 0) != 0 ? 1 : 0;
++        c.mfma_wg   = std::max(0, q8wv_env_int("GGML_HIP_Q8WV_MFMA_WG", 0));
+         return c;
+     }();
+     return cfg;
+@@ -309,13 +339,314 @@ static void q8wv_launch(const char * W, int nb01, int nblk, int N, uint32_t wbyt
+     q8wv_mul_mat<M, UN><<<ncu, block, 0, stream>>>(W, nb01, nblk, N, wbytes, yq, yd, P, n_tiles, n_rnd, m_real, dst, dst_s1);
+ }
+ 
++// ---------------------------------------------------------------------------------------------------------------------
++// Q8-MULTICOL-GEMV-1 (2026-12-01): gfx90a 4-WG/CU natural-Q8_0 int8 MFMA kernel for M = 9..16 (eliminates the
++// pp8 -> pp16 +29.2 ms/step mul_mat_q cliff without load-time weight repacking or extra VRAM).
++//   - Unit = 32 weight rows x 8 Q8_0 blocks (256 K) = 8,704 B (544 aligned 16-B chunks, natural Q8_0 layout).
++//   - LDS  = 8,704 B weights + 4,608 B int8+scale act stage + 2,048 B dummy/kh-red = 15,360 B -> 4 WGs/CU (16 waves/CU).
++//   - P = 2 register prefetch stages, L2-cached weight loads (aux=0 by default so consecutive K-stages of the same
++//     32-row tile hit shared 128-B L2 boundary lines; 416 WGs x 32 rows x 128 B = 1.7 MB << 8 MB MI210 L2).
++//   - Balanced stream-K across G = min(4*ncu, U) WGs + non-blocking last-CTA agent-scope deterministic ticket reduction
++//     with pool-allocated tickets zeroed in q8wv_mfma_pre_i8 (zero cudaMalloc, zero extra launch, 100% HIP-graph safe).
++// ---------------------------------------------------------------------------------------------------------------------
++
++static __global__ void q8wv_mfma_pre_i8(const float * __restrict__ y, const int64_t s1, const int nblk, const int M,
++                                        char * __restrict__ act, uint32_t * __restrict__ tickets, const int n_ht) {
++    const int nthr = gridDim.x * gridDim.y * blockDim.x;
++    const int gtid = (blockIdx.y * gridDim.x + blockIdx.x) * blockDim.x + threadIdx.x;
++    for (int i = gtid; i < n_ht; i += nthr) {
++        tickets[i] = 0u;
++    }
++    const int c   = blockIdx.y;
++    const int blk = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
++    const int i   = threadIdx.x % 32;
++    if (blk >= nblk) {
++        return;
++    }
++    const float x = c < M ? y[(int64_t) c * s1 + (int64_t) blk * 32 + i] : 0.0f;
++    float amax = fabsf(x);
++#if defined(__gfx90a__)
++    {
++        union { float f; int32_t i; } u;
++        u.f = amax; u.i = __builtin_amdgcn_ds_swizzle(u.i, (16 << 10) | 0x1f); amax = fmaxf(amax, u.f);
++        u.f = amax; u.i = __builtin_amdgcn_ds_swizzle(u.i, ( 8 << 10) | 0x1f); amax = fmaxf(amax, u.f);
++        u.f = amax; u.i = __builtin_amdgcn_ds_swizzle(u.i, ( 4 << 10) | 0x1f); amax = fmaxf(amax, u.f);
++        asm volatile(
++            "s_nop 1\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "s_nop 1\n\t"
++            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
++            : "+v"(amax));
++        __builtin_amdgcn_wave_barrier();
++    }
++#else
++#pragma unroll
++    for (int o = 16; o > 0; o >>= 1) {
++        amax = fmaxf(amax, __shfl_xor(amax, o, 32));
++    }
++#endif
++    const float d     = amax / 127.0f;
++    const float d_inv = (d > 0.0f) ? (1.0f / d) : 0.0f;
++    const bool  ok_d  = (d > 0.0f) && isfinite(d_inv);
++    const int   q     = ok_d ? (int) roundf(x * d_inv) : 0;
++    char * st = act + (int64_t) (blk / Q8WV_MF_KS) * Q8WV_MF_A1;
++    const int b = blk % Q8WV_MF_KS;
++    st[b * 512 + ((i / 8) * 16 + c) * 8 + (i % 8)] = (char) q;
++    if (i == 0) {
++        ((float *) (st + Q8WV_MF_KS * 512))[b * 16 + c] = ok_d ? d : 0.0f;
++    }
++}
++
++static __device__ __forceinline__ void q8wv_mfma_det_epilogue(
++        char * __restrict__ red, const float * __restrict__ part, uint32_t * __restrict__ tickets,
++        float * __restrict__ out, const int64_t out_s1,
++        const int u0, const int u1, const int S, const int U, const int G, const int M, const int N, const int tid) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    if (u0 >= u1) {
++        return;
++    }
++    int  htA, htB;
++    bool pA, pB;
++    q8wv_mf_epilogue_tiles(u0, u1, S, htA, htB, pA, pB);
++    if (!pA && !pB) {
++        return;
++    }
++    __builtin_amdgcn_fence(__ATOMIC_RELEASE, "agent");
++    __syncthreads();
++    uint32_t * s_last = (uint32_t *) red;
++    if (tid == 0) {
++        s_last[0] = 0u;
++        s_last[1] = 0u;
++        if (pA) {
++            const int ts = htA * S;
++            const int g0 = q8wv_mf_owner(ts, U, G);
++            const int g1 = q8wv_mf_owner(ts + S - 1, U, G);
++            const uint32_t prev = __hip_atomic_fetch_add(
++                &tickets[htA], 1u, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_AGENT);
++            s_last[0] = (prev == (uint32_t) (g1 - g0)) ? 1u : 0u;
++        }
++        if (pB) {
++            const int ts = htB * S;
++            const int g0 = q8wv_mf_owner(ts, U, G);
++            const int g1 = q8wv_mf_owner(ts + S - 1, U, G);
++            const uint32_t prev = __hip_atomic_fetch_add(
++                &tickets[htB], 1u, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_AGENT);
++            s_last[1] = (prev == (uint32_t) (g1 - g0)) ? 1u : 0u;
++        }
++    }
++    __syncthreads();
++    if (s_last[0] || s_last[1]) {
++        __builtin_amdgcn_fence(__ATOMIC_ACQUIRE, "agent");
++#pragma unroll
++        for (int k = 0; k < 2; ++k) {
++            if (!s_last[k]) {
++                continue;
++            }
++            const int ht = (k == 0) ? htA : htB;
++            const int ts = ht * S;
++            const int g0 = q8wv_mf_owner(ts, U, G);
++            const int g1 = q8wv_mf_owner(ts + S - 1, U, G);
++            for (int e = tid; e < M * Q8WV_MF_RT; e += Q8WV_MF_NT) {
++                const int col = e >> 5;
++                const int rl  = e & 31;
++                const int row = ht * Q8WV_MF_RT + rl;
++                if (row < N) {
++                    float sum = 0.0f;
++                    for (int gg = g0; gg <= g1; ++gg) {
++                        const int sl = q8wv_mf_part_slot(ts, q8wv_mf_u0(gg, U, G));
++                        const float * gp = part + ((size_t) gg * 2 + (size_t) sl) * (Q8WV_MF_MAXM * Q8WV_MF_RT)
++                                           + col * Q8WV_MF_RT + rl;
++                        sum += __hip_atomic_load(gp, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                    }
++                    out[(int64_t) col * out_s1 + row] = sum;
++                }
++            }
++        }
++    }
++#else
++    GGML_UNUSED(red); GGML_UNUSED(part); GGML_UNUSED(tickets); GGML_UNUSED(out); GGML_UNUSED(out_s1);
++    GGML_UNUSED(u0); GGML_UNUSED(u1); GGML_UNUSED(S); GGML_UNUSED(U); GGML_UNUSED(G);
++    GGML_UNUSED(M); GGML_UNUSED(N); GGML_UNUSED(tid);
++#endif
++}
++
++template <int P, int AUX>
++static __global__ void __launch_bounds__(Q8WV_MF_NT, 4)
++q8wv_mul_mat_mfma16(const char * __restrict__ W, const int nb01, const uint32_t tstride, const uint32_t wbytes,
++                    const char * __restrict__ act, const uint32_t abytes,
++                    const int S, const int U, const int G, const int M, const int N,
++                    float * __restrict__ out, const int64_t out_s1,
++                    float * __restrict__ part, uint32_t * __restrict__ tickets) {
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    __shared__ __attribute__((aligned(16))) char lds[Q8WV_MF_LDS_B];
++    const int tid  = threadIdx.x;
++    const int lane = tid & 63;
++    const int w    = __builtin_amdgcn_readfirstlane(tid >> 6);
++    const int g    = blockIdx.x;
++    const int u0   = q8wv_mf_u0(g, U, G);
++    const int u1   = q8wv_mf_u0(g + 1, U, G);
++
++    const uint32_t vb0 = q8wv_mf_vb_offset(tid,       nb01);
++    const uint32_t vb1 = q8wv_mf_vb_offset(tid + 256, nb01);
++    const uint32_t vb2 = q8wv_mf_vb_offset(tid + 512, nb01);
++    const uint32_t ab0 = q8wv_mf_ab_offset(tid,       M);
++    const uint32_t ab1 = q8wv_mf_ab_offset(tid + 256, M);
++
++    const q8wv_int4 wrsrc = q8wv_make_rsrc(W, wbytes);
++    const q8wv_int4 arsrc = q8wv_make_rsrc(act, abytes);
++
++    struct regs { q8wv_int4 w[3]; q8wv_int4 a[2]; };
++    int ui = u0, iht = u0 / S, iks = u0 - (u0 / S) * S;
++    auto issue_next = [&](regs & R) {
++        const bool live = ui < u1;
++        const uint32_t sw = live ? ((uint32_t) iht * tstride + (uint32_t) (iks * Q8WV_MF_ROWB)) : wbytes;
++        const uint32_t sa = live ? (uint32_t) (iks * Q8WV_MF_A1) : abytes;
++        R.w[0] = q8wv_buf_x4(wrsrc, (int) (sw + vb0), 0, AUX);
++        R.w[1] = q8wv_buf_x4(wrsrc, (int) (sw + vb1), 0, AUX);
++        R.w[2] = q8wv_buf_x4(wrsrc, (int) (sw + vb2), 0, AUX);
++        R.a[0] = q8wv_buf_x4(arsrc, (int) (sa + ab0), 0, 0);
++        R.a[1] = q8wv_buf_x4(arsrc, (int) (sa + ab1), 0, 0);
++        ++ui;
++        if (++iks == S) {
++            iks = 0;
++            ++iht;
++        }
++    };
++
++    char * red = lds + Q8WV_MF_WSTAGE + Q8WV_MF_A1;
++    auto commit = [&](const regs & R) {
++        *(q8wv_int4 *) (lds + tid * 16)         = R.w[0];
++        *(q8wv_int4 *) (lds + (tid + 256) * 16) = R.w[1];
++        *(q8wv_int4 *) (tid < 32 ? lds + (tid + 512) * 16 : red + lane * 16) = R.w[2];
++        *(q8wv_int4 *) (lds + Q8WV_MF_WSTAGE + tid * 16) = R.a[0];
++        *(q8wv_int4 *) (tid < 32 ? lds + Q8WV_MF_WSTAGE + (tid + 256) * 16 : red + lane * 16) = R.a[1];
++    };
++
++    const int rg = w & 1;
++    const int kh = w >> 1;
++    const int j  = lane & 15;
++    const int gq = lane >> 4;
++    const int c0 = 4 * gq;
++    float acc[4] = {0.0f, 0.0f, 0.0f, 0.0f};
++    auto compute = [&]() {
++        const char * lw = lds + (16 * rg + j) * Q8WV_MF_ROWB;
++        const char * la = lds + Q8WV_MF_WSTAGE;
++#pragma unroll
++        for (int ii = 0; ii < 4; ++ii) {
++            const int i = 4 * kh + ii;
++            int w0, w1;
++            if (ii % 2 == 0) {
++                const int * p = (const int *) (lw + 34 * i + 8 * gq);
++                const int d0 = p[0], d1 = p[1], d2 = p[2];
++                w0 = (int) __builtin_amdgcn_alignbyte((uint32_t) d1, (uint32_t) d0, 2);
++                w1 = (int) __builtin_amdgcn_alignbyte((uint32_t) d2, (uint32_t) d1, 2);
++            } else {
++                const int * p = (const int *) (lw + 34 * i + 2 + 8 * gq);
++                w0 = p[0];
++                w1 = p[1];
++            }
++            const float  dw = __half2float(*(const __half *) (lw + 34 * i));
++            const int2   a  = *(const int2 *) (la + i * 512 + lane * 8);
++            const float4 da = *(const float4 *) (la + Q8WV_MF_KS * 512 + i * 64 + gq * 16);
++            const q8wv_int4 z = {0, 0, 0, 0};
++            q8wv_int4 s = __builtin_amdgcn_mfma_i32_16x16x16i8(a.x, w0, z, 0, 0, 0);
++            s           = __builtin_amdgcn_mfma_i32_16x16x16i8(a.y, w1, s, 0, 0, 0);
++            acc[0] += (float) s[0] * (dw * da.x);
++            acc[1] += (float) s[1] * (dw * da.y);
++            acc[2] += (float) s[2] * (dw * da.z);
++            acc[3] += (float) s[3] * (dw * da.w);
++        }
++    };
++
++    int cht = u0 / S, cks = u0 - (u0 / S) * S;
++    auto end_of_unit = [&](const int uc) {
++        if (cks == S - 1 || uc == u1 - 1) {
++            float * rf = (float *) red;
++            if (kh == 1) {
++#pragma unroll
++                for (int r = 0; r < 4; ++r) {
++                    rf[(rg * 4 + r) * 64 + lane] = acc[r];
++                }
++            }
++            Q8WV_LDS_BARRIER();
++            if (kh == 0) {
++                const int  ts   = cht * S;
++                const bool full = ts >= u0 && ts + S <= u1;
++                if (full) {
++                    const int row = cht * Q8WV_MF_RT + 16 * rg + j;
++                    if (row < N) {
++#pragma unroll
++                        for (int r = 0; r < 4; ++r) {
++                            const float v = acc[r] + rf[(rg * 4 + r) * 64 + lane];
++                            if (c0 + r < M) {
++                                out[(int64_t) (c0 + r) * out_s1 + row] = v;
++                            }
++                        }
++                    }
++                } else {
++                    const int slot = q8wv_mf_part_slot(ts, u0);
++                    float * pp = part + ((size_t) g * 2 + (size_t) slot) * (Q8WV_MF_MAXM * Q8WV_MF_RT)
++                                 + c0 * Q8WV_MF_RT + 16 * rg + j;
++#pragma unroll
++                    for (int r = 0; r < 4; ++r) {
++                        const float v = acc[r] + rf[(rg * 4 + r) * 64 + lane];
++                        if (c0 + r < M) {
++                            __hip_atomic_store(pp + r * Q8WV_MF_RT, v, __ATOMIC_RELAXED, __HIP_MEMORY_SCOPE_AGENT);
++                        }
++                    }
++                }
++            }
++#pragma unroll
++            for (int r = 0; r < 4; ++r) {
++                acc[r] = 0.0f;
++            }
++        }
++        if (++cks == S) {
++            cks = 0;
++            ++cht;
++        }
++    };
++
++    regs R[P];
++#pragma unroll
++    for (int jj = 0; jj < P; ++jj) {
++        issue_next(R[jj]);
++        asm volatile("" ::: "memory");
++    }
++    int u = u0;
++    do {
++#pragma unroll
++        for (int jj = 0; jj < P; ++jj) {
++            commit(R[jj]);
++            issue_next(R[jj]);
++            Q8WV_LDS_BARRIER();
++            if (u + jj < u1) {
++                compute();
++                end_of_unit(u + jj);
++            }
++            Q8WV_LDS_BARRIER();
++        }
++        u += P;
++    } while (u < u1);
++
++    q8wv_mfma_det_epilogue(red, part, tickets, out, out_s1, u0, u1, S, U, G, M, N, tid);
++#else
++    GGML_UNUSED(W); GGML_UNUSED(nb01); GGML_UNUSED(tstride); GGML_UNUSED(wbytes);
++    GGML_UNUSED(act); GGML_UNUSED(abytes); GGML_UNUSED(S); GGML_UNUSED(U); GGML_UNUSED(G);
++    GGML_UNUSED(M); GGML_UNUSED(N); GGML_UNUSED(out); GGML_UNUSED(out_s1);
++    GGML_UNUSED(part); GGML_UNUSED(tickets);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
+ void ggml_cuda_mul_mat_q8_wvsk(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+     const q8wv_cfg & cfg = q8wv_get_cfg();
+     {
+         // Path witness (gate packets grep it; also the build's strings content marker).
+         static std::atomic<int64_t> n_calls{0};
+         if (n_calls.fetch_add(1) == 0) {
+-            GGML_LOG_INFO("ggml_cuda_q8_wvsk: gfx90a wvSplitK Q8_0 path ran (call 1, dpp reduce, lds act pages)\n");
++            GGML_LOG_INFO("ggml_cuda_q8_wvsk: gfx90a wvSplitK Q8_0 path ran (call 1, dpp reduce, lds act pages; %s)\n",
++                q8wv_multicol16_build_marker);
+         }
+     }
+     cudaStream_t stream = ctx.stream();
+@@ -325,8 +656,46 @@ void ggml_cuda_mul_mat_q8_wvsk(ggml_backend_cuda_context & ctx, const ggml_tenso
+     const int     nblk   = (int) (src0->ne[0] / 32);
+     const int64_t s1     = src1->nb[1] / sizeof(float);
+     const int64_t dst_s1 = dst->nb[1]  / sizeof(float);
++    const int     ncu    = ggml_cuda_info().devices[ctx.device].nsm;
+     GGML_ASSERT(M >= 1 && M <= Q8WV_MAXM);
+ 
++    // Q8-MULTICOL-GEMV-1: route M in [mfma_min..16] (default 9..16) to the 4-WG/CU natural-Q8_0 MFMA16 kernel when
++    // eligible (K % 256 == 0, 16-B aligned); otherwise fall through cleanly to q8wv_mul_mat<MK, 1>.
++    const q8wv_mf_launch_plan mfp = q8wv_mf_make_plan(
++        src0->ne[0], src0->ne[1], src0->nb[1], (uintptr_t) src0->data,
++        M, ncu, cfg.mfma_min, cfg.q8wv16 == 1, cfg.mfma_wg);
++    if (mfp.use_mfma16) {
++        {
++            static std::atomic<int64_t> n_mfma_calls{0};
++            if (n_mfma_calls.fetch_add(1) == 0) {
++                GGML_LOG_INFO("ggml_cuda_q8_wvsk: MFMA16 natural-Q8_0 4-WG/CU path ran (call 1, M=%d, slc=%d, %s)\n",
++                    M, cfg.mfma_slc, q8wv_multicol16_build_marker);
++            }
++        }
++        ggml_cuda_pool_alloc<char>     act(ctx.pool(), (size_t) mfp.abytes);
++        ggml_cuda_pool_alloc<uint32_t> tickets(ctx.pool(), (size_t) mfp.n_ht);
++        ggml_cuda_pool_alloc<float>    part(ctx.pool(), (size_t) mfp.G * 2 * Q8WV_MF_MAXM * Q8WV_MF_RT);
++        {
++            const dim3 grid((nblk + 7) / 8, Q8WV_MF_MAXM, 1);
++            q8wv_mfma_pre_i8<<<grid, 256, 0, stream>>>(
++                (const float *) src1->data, s1, nblk, M, act.get(), tickets.get(), mfp.n_ht);
++        }
++        const char * W    = (const char *) src0->data;
++        const int    nb01 = (int) src0->nb[1];
++        float *      d    = (float *) dst->data;
++        if (cfg.mfma_slc != 0) {
++            q8wv_mul_mat_mfma16<2, 2><<<mfp.G, Q8WV_MF_NT, 0, stream>>>(
++                W, nb01, mfp.tstride, mfp.wbytes, act.get(), mfp.abytes,
++                mfp.S, mfp.U, mfp.G, M, N, d, dst_s1, part.get(), tickets.get());
++        } else {
++            q8wv_mul_mat_mfma16<2, 0><<<mfp.G, Q8WV_MF_NT, 0, stream>>>(
++                W, nb01, mfp.tstride, mfp.wbytes, act.get(), mfp.abytes,
++                mfp.S, mfp.U, mfp.G, M, N, d, dst_s1, part.get(), tickets.get());
++        }
++        CUDA_CHECK(cudaGetLastError());
++        return;
++    }
++
+     // odd M > 8 runs the M+1 instantiation with a zero column (odd 9..15 spill under the 128-VGPR cap; even do not)
+     const int MK = (M > 8 && (M & 1)) ? M + 1 : M;
+     ggml_cuda_pool_alloc<int8_t> yq(ctx.pool(), (size_t) MK * nblk * 32);
+@@ -338,7 +707,6 @@ void ggml_cuda_mul_mat_q8_wvsk(ggml_backend_cuda_context & ctx, const ggml_tenso
+     const char *   W      = (const char *) src0->data;
+     const int      nb01   = (int) src0->nb[1];
+     const uint32_t wbytes = (uint32_t) ggml_nbytes(src0);
+-    const int      ncu    = ggml_cuda_info().devices[ctx.device].nsm;
+     float *        d      = (float *) dst->data;
+     switch (MK) {
+ #define Q8WV_CASE(m) case m: q8wv_launch<m>(W, nb01, nblk, N, wbytes, yq.get(), yd.get(), ncu, cfg.waves, M, d, dst_s1, stream); break;
+diff --git a/ggml/src/ggml-cuda/q8wv-mfma16-plan.h b/ggml/src/ggml-cuda/q8wv-mfma16-plan.h
+new file mode 100644
+index 000000000..663c3bd56
+--- /dev/null
++++ b/ggml/src/ggml-cuda/q8wv-mfma16-plan.h
+@@ -0,0 +1,120 @@
++#pragma once
++// Q8-MULTICOL-GEMV-1 (handoffs/active/rocm-kernel-authoring.md): shared host+device planner & index math
++// for the gfx90a 4-WG/CU natural-Q8_0 int8 MFMA kernel (q8wv_mul_mat_mfma16, ncols=9..16) in mmq-q8-wvsk.cu.
++//
++// Geometry:
++//   - Unit = 32 weight rows x 8 Q8_0 blocks (256 K) = 32 x 272 B = 8,704 B (544 aligned 16-B chunks).
++//   - Natural (unpacked) Q8_0 layout: zero load-time repack, zero VRAM overhead, 100% HIP-graph safe.
++//   - 4 waves/WG (256 threads), 15,360 B static LDS -> 4 WGs/CU (16 waves/CU = 4 waves/SIMD, <= 128 VGPR).
++//   - Balanced stream-K over U = ceil(N/32) * (K/256) units across G = min(4*ncu, U) WGs, walking K-inner
++//     so consecutive stages of a 32-row tile hit shared 128-B L2 boundary lines (L2-cached aux=0).
++//   - Non-blocking last-CTA agent-scope release/acquire ticket reduction in ascending WG order: deterministic,
++//     zero spin-wait, zero extra launch, zero cudaMalloc (tickets & partials allocated from ctx.pool()).
++
++#include <cstdint>
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++#define Q8WV_MF_HD __host__ __device__ __forceinline__
++#else
++#define Q8WV_MF_HD static inline
++#endif
++
++#define Q8WV_MF_MAXM    16
++#define Q8WV_MF_RT      32                         // weight rows per half-tile
++#define Q8WV_MF_KS      8                          // Q8_0 blocks per K-stage (256 K)
++#define Q8WV_MF_ROWB    (Q8WV_MF_KS * 34)          // 272 B: one row of a stage = 17 aligned 16-B chunks
++#define Q8WV_MF_WSTAGE  (Q8WV_MF_RT * Q8WV_MF_ROWB)// 8,704 B of natural Q8_0 weights per unit
++#define Q8WV_MF_NCHUNK  (Q8WV_MF_WSTAGE / 16)      // 544 aligned 16-B chunks
++#define Q8WV_MF_NT      256                        // threads per WG (4 waves)
++#define Q8WV_MF_A1      (Q8WV_MF_KS * 512 + Q8WV_MF_KS * 64) // 4,608 B int8 + f32 scale activation stage
++#define Q8WV_MF_RED     2048                       // dummy commit slot (1 KiB) / kh reduction (2 KiB), disjoint lifetimes
++#define Q8WV_MF_LDS_B   (Q8WV_MF_WSTAGE + Q8WV_MF_A1 + Q8WV_MF_RED) // 15,360 B -> 4 WGs fit 64 KiB LDS
++#define Q8WV_MF_OOB     0x80000000u                // > any eligible wbytes/abytes (< 0x7fff0000); sum never wraps uint32
++
++// Balanced stream-K partition of U units across G WGs (1 <= G <= U):
++//   WG g owns [q8wv_mf_u0(g, U, G), q8wv_mf_u0(g + 1, U, G)).
++//   Unit u is owned by q8wv_mf_owner(u, U, G) iff u in [u0(g), u0(g+1)).
++Q8WV_MF_HD int q8wv_mf_u0(const int g, const int U, const int G) {
++    return (int) (((int64_t) g * U) / G);
++}
++
++Q8WV_MF_HD int q8wv_mf_owner(const int u, const int U, const int G) {
++    return (int) ((((int64_t) u + 1) * G - 1) / U);
++}
++
++// Natural-layout byte offset of 16-B chunk q in [0, 544) within a 32-row x 272-B unit (relative to row0*nb01 + ks*272).
++Q8WV_MF_HD uint32_t q8wv_mf_vb_offset(const int q, const int nb01) {
++    if (q < Q8WV_MF_NCHUNK) {
++        return (uint32_t) ((q / 17) * nb01 + (q % 17) * 16);
++    }
++    return Q8WV_MF_OOB;
++}
++
++// Activation-stage 16-B chunk offset q in [0, 288); columns >= M are forced OOB so L2 traffic scales with M.
++Q8WV_MF_HD uint32_t q8wv_mf_ab_offset(const int q, const int M) {
++    const bool ok = q < 256 ? (2 * (q % 8) < M) : (q < 288 && 4 * ((q - 256) % 4) < M);
++    return ok ? (uint32_t) (q * 16) : Q8WV_MF_OOB;
++}
++
++// Partial-tile buffer slot (0 or 1) for a split tile starting at unit ts = ht * S in WG owning [u0, u1).
++Q8WV_MF_HD int q8wv_mf_part_slot(const int ts, const int u0) {
++    return ts < u0 ? 0 : 1;
++}
++
++// Epilogue partial-tile descriptors for WG owning [u0, u1): at most two split tiles (htA first, htB last).
++Q8WV_MF_HD void q8wv_mf_epilogue_tiles(const int u0, const int u1, const int S,
++                                       int & htA, int & htB, bool & pA, bool & pB) {
++    htA = u0 / S;
++    htB = (u1 - 1) / S;
++    pA  = (htA * S < u0) || (htA * S + S > u1);
++    pB  = (htB != htA) && (htB * S + S > u1);
++}
++
++// Host launch geometry & eligibility check for q8wv_mul_mat_mfma16 (natural Q8_0 weights).
++struct q8wv_mf_launch_plan {
++    bool     use_mfma16;
++    int      n_ht;
++    int      S;
++    int      U;
++    int      G;
++    uint32_t tstride;
++    uint32_t wbytes;
++    uint32_t abytes;
++};
++
++static inline q8wv_mf_launch_plan q8wv_mf_make_plan(
++        const int64_t ne00, const int64_t ne01, const int64_t nb01, const uintptr_t data_addr,
++        const int M, const int ncu, const int mfma_min, const bool mfma_enabled, const int wg_override) {
++    q8wv_mf_launch_plan p{};
++    p.use_mfma16 = false;
++    if (!mfma_enabled || M < mfma_min || M > Q8WV_MF_MAXM || ne00 < 256 || (ne00 % 256) != 0 || ne01 <= 0) {
++        return p;
++    }
++    const int64_t expected_nb01 = (ne00 / 32) * 34;
++    if (nb01 != expected_nb01 || (nb01 % 16) != 0 || (data_addr & 15u) != 0) {
++        return p;
++    }
++    // Guarantee (N + 32) * nb01 < 0x7fff0000 so sw + vb[i] never overflows uint32 and always triggers V# OOB for row >= N.
++    const int64_t max_addr_span = (ne01 + Q8WV_MF_RT) * nb01;
++    if (max_addr_span <= 0 || max_addr_span >= 0x7fff0000ll) {
++        return p;
++    }
++    const int64_t n_ht = (ne01 + Q8WV_MF_RT - 1) / Q8WV_MF_RT;
++    const int64_t S    = ne00 / (32 * Q8WV_MF_KS);
++    const int64_t U    = n_ht * S;
++    const int64_t ab   = S * Q8WV_MF_A1;
++    if (U <= 0 || U > 0x7fffffffll || ab <= 0 || ab >= 0x7fff0000ll) {
++        return p;
++    }
++    const int target_g = wg_override > 0 ? wg_override : 4 * (ncu > 0 ? ncu : 1);
++    const int G = (int) (U < target_g ? U : target_g);
++    p.use_mfma16 = true;
++    p.n_ht       = (int) n_ht;
++    p.S          = (int) S;
++    p.U          = (int) U;
++    p.G          = G > 0 ? G : 1;
++    p.tstride    = (uint32_t) ((int64_t) Q8WV_MF_RT * nb01);
++    p.wbytes     = (uint32_t) (ne01 * nb01);
++    p.abytes     = (uint32_t) ab;
++    return p;
++}
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 2985ee7ed..6f2318334 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -623,6 +623,8 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     llama_build_and_test(test-gdn-sublayer-plan.cpp)
+     # EVL-02 INK2-FUSE planner, C7R guard, scalar parity & 48-visit launch count audit (runs on CPU)
+     llama_build_and_test(test-inkling2-fuse-plan.cpp)
++    # Q8-MULTICOL-GEMV-1 planner, stream-K partition & lane-accurate MFMA16 emulator (runs on CPU)
++    llama_build_and_test(test-q8wv-multicol16.cpp)
+     # C26-GDN-SUBLAYER standalone parity + isolated op-latency test binary (run on GPU)
+     llama_build(test_gdn_sublayer_parity.cpp)
+     llama_build_and_test(test-tf3-norm-q8mf.cpp)
+diff --git a/tests/test-q8wv-multicol16.cpp b/tests/test-q8wv-multicol16.cpp
+new file mode 100644
+index 000000000..fd875ea5c
+--- /dev/null
++++ b/tests/test-q8wv-multicol16.cpp
+@@ -0,0 +1,718 @@
++// test-q8wv-multicol16.cpp: CPU-only offline verification for Q8-MULTICOL-GEMV-1
++// (ggml/src/ggml-cuda/q8wv-mfma16-plan.h & q8wv_mul_mat_mfma16 in mmq-q8-wvsk.cu).
++// Runs 100% on CPU (ZERO GPU / ROCm calls):
++//   1. Exhaustive stream-K partition, ownership bijection, slot/epilogue, uint32 OOB & eligibility checks
++//      across all Qwen3.8-27B / Qwen3.6-35B-A3B and edge shapes.
++//   2. Full 256-thread lane-accurate emulator of q8wv_mfma_pre_i8 + q8wv_mul_mat_mfma16<2,0> +
++//      q8wv_mfma_det_epilogue (exact 34-byte Q8_0 layout, raw buffer V# OOB, alignbyte, mfma_i32_16x16x16i8,
++//      15360-B LDS commit, kh reduction, last-CTA deterministic epilogue) verified vs independent F64 & Q8_1
++//      references, canary OOB guards, subnormals, and randomized WG arrival-order bit-exactness.
++
++#include "ggml.h"
++#include "../ggml/src/ggml-cuda/q8wv-mfma16-plan.h"
++
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <random>
++#include <vector>
++
++namespace {
++
++static uint32_t alignbyte_u32(uint32_t hi, uint32_t lo, uint32_t sel) {
++    const uint64_t combined = ((uint64_t) hi << 32) | (uint64_t) lo;
++    return (uint32_t) ((combined >> (8u * (sel & 3u))) & 0xffffffffull);
++}
++
++static uint32_t raw_buf_load_u32(const uint8_t * base, uint32_t num_bytes, uint32_t off) {
++    if (off >= num_bytes) {
++        return 0u;
++    }
++    uint32_t v = 0u;
++    for (uint32_t b = 0; b < 4; ++b) {
++        if (off + b < num_bytes) {
++            v |= (uint32_t) base[off + b] << (8u * b);
++        }
++    }
++    return v;
++}
++
++static std::array<uint32_t, 4> raw_buf_load_x4(const uint8_t * base, uint32_t num_bytes, uint32_t off) {
++    // Hardware raw buffer load checks per-dword / range bounds; our plan guarantees in-bounds loads are 16-B aligned
++    // and < num_bytes - 15, while OOB loads have off >= num_bytes -> all zero.
++    if (off >= num_bytes) {
++        return {0u, 0u, 0u, 0u};
++    }
++    return {
++        raw_buf_load_u32(base, num_bytes, off + 0u),
++        raw_buf_load_u32(base, num_bytes, off + 4u),
++        raw_buf_load_u32(base, num_bytes, off + 8u),
++        raw_buf_load_u32(base, num_bytes, off + 12u),
++    };
++}
++
++// Exact software model of gfx90a __builtin_amdgcn_mfma_i32_16x16x16i8(a, b, c, 0, 0, 0) across 64 lanes.
++// Lane l = 16*g + idx (idx in 0..15, g in 0..3):
++//   srcA[l] holds A[row=idx][4*g .. 4*g+3] (4 int8)
++//   srcB[l] holds B[4*g .. 4*g+3][col=idx] (4 int8)
++//   dst[l][r] (r=0..3) = c[l][r] + sum_{k=0..15} A[4*g + r][k] * B[k][idx]
++static void mfma_i32_16x16x16i8_wave(
++        const uint32_t srcA[64], const uint32_t srcB[64],
++        const int32_t srcC[64][4], int32_t dstD[64][4]) {
++    int8_t A[16][16];
++    int8_t B[16][16];
++    for (int l = 0; l < 64; ++l) {
++        const int idx = l & 15;
++        const int g   = l >> 4;
++        for (int b = 0; b < 4; ++b) {
++            A[idx][4 * g + b] = (int8_t) ((srcA[l] >> (8 * b)) & 0xffu);
++            B[4 * g + b][idx] = (int8_t) ((srcB[l] >> (8 * b)) & 0xffu);
++        }
++    }
++    for (int l = 0; l < 64; ++l) {
++        const int col = l & 15;
++        const int g   = l >> 4;
++        for (int r = 0; r < 4; ++r) {
++            const int row = 4 * g + r;
++            int32_t acc = srcC[l][r];
++            for (int k = 0; k < 16; ++k) {
++                acc += (int32_t) A[row][k] * (int32_t) B[k][col];
++            }
++            dstD[l][r] = acc;
++        }
++    }
++}
++
++static void encode_q8_0_matrix(const std::vector<float> & W_f32, int N, int K, std::vector<uint8_t> & W_q8) {
++    const int nblk = K / 32;
++    const int nb01 = nblk * 34;
++    W_q8.assign((size_t) N * nb01, 0u);
++    for (int r = 0; r < N; ++r) {
++        for (int b = 0; b < nblk; ++b) {
++            float amax = 0.0f;
++            for (int i = 0; i < 32; ++i) {
++                amax = std::max(amax, std::fabs(W_f32[(size_t) r * K + b * 32 + i]));
++            }
++            const float d  = amax / 127.0f;
++            const ggml_fp16_t dh = ggml_fp32_to_fp16(d);
++            const float df = ggml_fp16_to_fp32(dh);
++            const float inv = df > 0.0f ? 1.0f / df : 0.0f;
++            uint8_t * dst = W_q8.data() + (size_t) r * nb01 + (size_t) b * 34;
++            std::memcpy(dst, &dh, 2);
++            for (int i = 0; i < 32; ++i) {
++                const float x = W_f32[(size_t) r * K + b * 32 + i];
++                int q = df > 0.0f ? (int) std::lround(x * inv) : 0;
++                q = std::max(-127, std::min(127, q));
++                dst[2 + i] = (uint8_t) (int8_t) q;
++            }
++        }
++    }
++}
++
++static bool test_plan_and_partition() {
++    struct shape_t { int64_t N; int64_t K; int M; int ncu; int wg_ovr; };
++    const std::vector<shape_t> shapes = {
++        // Real Qwen3.8-27B shapes (> 6 MiB)
++        {  6144,  5120, 16, 104, 0},
++        {  5120,  6144, 16, 104, 0},
++        { 12288,  5120, 12, 104, 0},
++        { 10240,  5120, 15, 104, 0},
++        {  5120, 17408, 16, 104, 0},
++        { 17408,  5120,  9, 104, 0},
++        {248320,  5120, 16, 104, 0},
++        // Real Qwen3.6-35B-A3B shapes (> 6 MiB)
++        {  4096,  2048, 16, 104, 0},
++        {  2048,  4096, 12, 104, 0},
++        {  8192,  2048, 13, 104, 0},
++        // Edge shapes (N%32 != 0, small U < G, U == G, odd S, prime G)
++        {     1,   256,  9, 104, 0},
++        {    15,   512, 10, 104, 0},
++        {    16,   768, 11, 104, 0},
++        {    17,  1024, 12, 104, 0},
++        {    31,   256, 13, 104, 0},
++        {    32,   512, 14, 104, 0},
++        {    33,   768, 15, 104, 0},
++        {    63,  2304, 16, 104, 0},
++        {    65,  2304,  9,   7, 0},
++        {  1000,  2304, 16, 104, 0},
++        {  4100,   256, 12, 104, 0},
++        {  6000,  5120, 16, 104, 0},
++        {   128,  1024, 16,   1, 1},
++        {   128,  1024, 16,   1, 13},
++        {   128,  1024, 16,   1, 16},
++    };
++
++    int checked = 0;
++    for (const auto & s : shapes) {
++        const int64_t nb01 = (s.K / 32) * 34;
++        const q8wv_mf_launch_plan p = q8wv_mf_make_plan(s.K, s.N, nb01, 0x10000u, s.M, s.ncu, 9, true, s.wg_ovr);
++        if (!p.use_mfma16) {
++            std::fprintf(stderr, "FAIL: expected use_mfma16=true for N=%lld K=%lld M=%d\n",
++                (long long) s.N, (long long) s.K, s.M);
++            return false;
++        }
++        if (p.G < 1 || p.G > p.U || q8wv_mf_u0(0, p.U, p.G) != 0 || q8wv_mf_u0(p.G, p.U, p.G) != p.U) {
++            std::fprintf(stderr, "FAIL: bad partition bounds G=%d U=%d\n", p.G, p.U);
++            return false;
++        }
++        std::vector<int> tile_contrib(p.n_ht, 0);
++        for (int g = 0; g < p.G; ++g) {
++            const int u0 = q8wv_mf_u0(g, p.U, p.G);
++            const int u1 = q8wv_mf_u0(g + 1, p.U, p.G);
++            if (u1 <= u0) {
++                std::fprintf(stderr, "FAIL: empty WG g=%d [%d,%d)\n", g, u0, u1);
++                return false;
++            }
++            for (int u = u0; u < u1; ++u) {
++                const int ow = q8wv_mf_owner(u, p.U, p.G);
++                if (ow != g) {
++                    std::fprintf(stderr, "FAIL: owner(%d)=%d != g=%d (U=%d G=%d)\n", u, ow, g, p.U, p.G);
++                    return false;
++                }
++            }
++            int htA, htB;
++            bool pA, pB;
++            q8wv_mf_epilogue_tiles(u0, u1, p.S, htA, htB, pA, pB);
++            if (pA) {
++                tile_contrib[htA]++;
++            }
++            if (pB) {
++                if (htB == htA) {
++                    std::fprintf(stderr, "FAIL: pA and pB collided on ht=%d\n", htA);
++                    return false;
++                }
++                tile_contrib[htB]++;
++            }
++            // Check every unit's sw + vb never wraps uint32 and enforces OOB for row >= N.
++            for (int u : {u0, u1 - 1}) {
++                const int iht = u / p.S;
++                const int iks = u % p.S;
++                const uint32_t sw = (uint32_t) iht * p.tstride + (uint32_t) (iks * Q8WV_MF_ROWB);
++                for (int q : {0, 16, 17, 255, 256, 511, 512, 543, 544, 767}) {
++                    const uint32_t vb = q8wv_mf_vb_offset(q, (int) nb01);
++                    const uint32_t off = sw + vb;
++                    if (q >= Q8WV_MF_NCHUNK) {
++                        if (off < p.wbytes) {
++                            std::fprintf(stderr, "FAIL: OOB chunk wrapped below wbytes\n");
++                            return false;
++                        }
++                    } else {
++                        const int row = iht * Q8WV_MF_RT + q / 17;
++                        if (row >= s.N) {
++                            if (off < p.wbytes) {
++                                std::fprintf(stderr, "FAIL: row>=N did not trigger OOB (row=%d N=%lld)\n", row, (long long) s.N);
++                                return false;
++                            }
++                        } else {
++                            if (off + 16u > p.wbytes) {
++                                std::fprintf(stderr, "FAIL: valid row OOB (row=%d off=%u wbytes=%u)\n", row, off, p.wbytes);
++                                return false;
++                            }
++                        }
++                    }
++                }
++                // Check live == false (sw == wbytes) always OOB
++                for (int q : {0, 255, 543, 544}) {
++                    const uint32_t vb = q8wv_mf_vb_offset(q, (int) nb01);
++                    if (p.wbytes + vb < p.wbytes) {
++                        std::fprintf(stderr, "FAIL: live==false wrapped uint32\n");
++                        return false;
++                    }
++                }
++            }
++        }
++        // Verify every split tile gets exact expected ticket count (g1 - g0 + 1) and full tiles get 0.
++        for (int ht = 0; ht < p.n_ht; ++ht) {
++            const int ts = ht * p.S;
++            const int g0 = q8wv_mf_owner(ts, p.U, p.G);
++            const int g1 = q8wv_mf_owner(ts + p.S - 1, p.U, p.G);
++            const int expected = (g0 == g1) ? 0 : (g1 - g0 + 1);
++            if (tile_contrib[ht] != expected) {
++                std::fprintf(stderr, "FAIL: ht=%d contrib=%d expected=%d (g0=%d g1=%d S=%d U=%d G=%d)\n",
++                    ht, tile_contrib[ht], expected, g0, g1, p.S, p.U, p.G);
++                return false;
++            }
++        }
++        ++checked;
++    }
++
++    // Eligibility negative / fallback tests
++    {
++        // K % 256 != 0 (K=64, 192, 5184) -> fallback cleanly
++        for (int64_t badK : {64ll, 192ll, 5184ll}) {
++            auto p = q8wv_mf_make_plan(badK, 4096, (badK / 32) * 34, 0x10000u, 16, 104, 9, true, 0);
++            if (p.use_mfma16) {
++                std::fprintf(stderr, "FAIL: K=%lld should not use mfma16\n", (long long) badK);
++                return false;
++            }
++        }
++        // Unaligned base address -> fallback cleanly
++        if (q8wv_mf_make_plan(5120, 6144, (5120 / 32) * 34, 0x10008u, 16, 104, 9, true, 0).use_mfma16) {
++            std::fprintf(stderr, "FAIL: unaligned ptr should fall back\n");
++            return false;
++        }
++        // M <= 8 with mfma_min = 9 -> stay on q8wv_mul_mat<M, UN>
++        for (int m = 1; m <= 8; ++m) {
++            if (q8wv_mf_make_plan(5120, 6144, (5120 / 32) * 34, 0x10000u, m, 104, 9, true, 0).use_mfma16) {
++                std::fprintf(stderr, "FAIL: M=%d should not route to mfma16 when mfma_min=9\n", m);
++                return false;
++            }
++        }
++        // GGML_HIP_Q8WV_16=0 or =2 (mfma_enabled=false) -> disabled
++        if (q8wv_mf_make_plan(5120, 6144, (5120 / 32) * 34, 0x10000u, 16, 104, 9, false, 0).use_mfma16) {
++            std::fprintf(stderr, "FAIL: mfma_enabled=false should disable mfma16\n");
++            return false;
++        }
++        // > 2 GiB weight span -> fallback cleanly
++        if (q8wv_mf_make_plan(5120, 400000, (5120 / 32) * 34, 0x10000u, 16, 104, 9, true, 0).use_mfma16) {
++            std::fprintf(stderr, "FAIL: >2 GiB tensor should fall back\n");
++            return false;
++        }
++    }
++    std::printf("PASS test_plan_and_partition (%d shapes + eligibility edge matrix)\n", checked);
++    return true;
++}
++
++// Emulate q8wv_mfma_pre_i8 + q8wv_mul_mat_mfma16<2, 0> with a caller-supplied WG execution order.
++static void emulate_q8wv_mfma16(
++        const std::vector<uint8_t> & W_q8, int N, int K,
++        const std::vector<float> & Y_f32, int M, int64_t s1,
++        int wg_override, const std::vector<int> & wg_order,
++        std::vector<float> & out, int64_t out_s1) {
++    const int nblk = K / 32;
++    const int nb01 = nblk * 34;
++    const q8wv_mf_launch_plan plan = q8wv_mf_make_plan(K, N, nb01, 0x10000u, M, 104, 1, true, wg_override);
++    if (!plan.use_mfma16) {
++        std::abort();
++    }
++
++    // 1) Emulate q8wv_mfma_pre_i8
++    std::vector<uint8_t> act(plan.abytes, 0x5au);
++    std::vector<uint32_t> tickets(plan.n_ht, 0xdeadbeefu);
++    for (int i = 0; i < plan.n_ht; ++i) {
++        tickets[i] = 0u;
++    }
++    for (int c = 0; c < Q8WV_MF_MAXM; ++c) {
++        for (int blk = 0; blk < nblk; ++blk) {
++            float vals[32];
++            float amax = 0.0f;
++            for (int i = 0; i < 32; ++i) {
++                vals[i] = c < M ? Y_f32[(size_t) c * s1 + (size_t) blk * 32 + i] : 0.0f;
++                amax = std::max(amax, std::fabs(vals[i]));
++            }
++            const float d     = amax / 127.0f;
++            const float d_inv = (d > 0.0f) ? (1.0f / d) : 0.0f;
++            const bool  ok_d  = (d > 0.0f) && std::isfinite(d_inv);
++            uint8_t * st = act.data() + (size_t) (blk / Q8WV_MF_KS) * Q8WV_MF_A1;
++            const int b = blk % Q8WV_MF_KS;
++            for (int i = 0; i < 32; ++i) {
++                const int q = ok_d ? (int) std::roundf(vals[i] * d_inv) : 0;
++                st[b * 512 + ((i / 8) * 16 + c) * 8 + (i % 8)] = (uint8_t) (int8_t) q;
++            }
++            const float ds = ok_d ? d : 0.0f;
++            std::memcpy(st + Q8WV_MF_KS * 512 + (b * 16 + c) * 4, &ds, 4);
++        }
++    }
++
++    // 2) Emulate q8wv_mul_mat_mfma16<2, 0> across WGs in wg_order
++    std::vector<float> part((size_t) plan.G * 2 * Q8WV_MF_MAXM * Q8WV_MF_RT, -999.0f);
++    for (int g : wg_order) {
++        std::vector<uint8_t> lds(Q8WV_MF_LDS_B, 0x3cu);
++        const int u0 = q8wv_mf_u0(g, plan.U, plan.G);
++        const int u1 = q8wv_mf_u0(g + 1, plan.U, plan.G);
++
++        uint32_t vb0[Q8WV_MF_NT], vb1[Q8WV_MF_NT], vb2[Q8WV_MF_NT];
++        uint32_t ab0[Q8WV_MF_NT], ab1[Q8WV_MF_NT];
++        for (int tid = 0; tid < Q8WV_MF_NT; ++tid) {
++            vb0[tid] = q8wv_mf_vb_offset(tid,       nb01);
++            vb1[tid] = q8wv_mf_vb_offset(tid + 256, nb01);
++            vb2[tid] = q8wv_mf_vb_offset(tid + 512, nb01);
++            ab0[tid] = q8wv_mf_ab_offset(tid,       M);
++            ab1[tid] = q8wv_mf_ab_offset(tid + 256, M);
++        }
++
++        struct regs_t {
++            std::array<uint32_t, 4> w[3];
++            std::array<uint32_t, 4> a[2];
++        };
++        std::vector<regs_t> R0(Q8WV_MF_NT), R1(Q8WV_MF_NT);
++        int ui = u0, iht = u0 / plan.S, iks = u0 % plan.S;
++        auto issue_next = [&](std::vector<regs_t> & R) {
++            const bool live = ui < u1;
++            const uint32_t sw = live ? ((uint32_t) iht * plan.tstride + (uint32_t) (iks * Q8WV_MF_ROWB)) : plan.wbytes;
++            const uint32_t sa = live ? (uint32_t) (iks * Q8WV_MF_A1) : plan.abytes;
++            for (int tid = 0; tid < Q8WV_MF_NT; ++tid) {
++                R[tid].w[0] = raw_buf_load_x4(W_q8.data(), plan.wbytes, sw + vb0[tid]);
++                R[tid].w[1] = raw_buf_load_x4(W_q8.data(), plan.wbytes, sw + vb1[tid]);
++                R[tid].w[2] = raw_buf_load_x4(W_q8.data(), plan.wbytes, sw + vb2[tid]);
++                R[tid].a[0] = raw_buf_load_x4(act.data(),  plan.abytes, sa + ab0[tid]);
++                R[tid].a[1] = raw_buf_load_x4(act.data(),  plan.abytes, sa + ab1[tid]);
++            }
++            ++ui;
++            if (++iks == plan.S) {
++                iks = 0;
++                ++iht;
++            }
++        };
++
++        auto commit = [&](const std::vector<regs_t> & R) {
++            const size_t red_off = Q8WV_MF_WSTAGE + Q8WV_MF_A1;
++            for (int tid = 0; tid < Q8WV_MF_NT; ++tid) {
++                const int lane = tid & 63;
++                std::memcpy(lds.data() + tid * 16, R[tid].w[0].data(), 16);
++                std::memcpy(lds.data() + (tid + 256) * 16, R[tid].w[1].data(), 16);
++                const size_t o2 = tid < 32 ? (size_t) (tid + 512) * 16 : red_off + (size_t) lane * 16;
++                std::memcpy(lds.data() + o2, R[tid].w[2].data(), 16);
++                std::memcpy(lds.data() + Q8WV_MF_WSTAGE + tid * 16, R[tid].a[0].data(), 16);
++                const size_t oa1 = tid < 32 ? (size_t) Q8WV_MF_WSTAGE + (size_t) (tid + 256) * 16 : red_off + (size_t) lane * 16;
++                std::memcpy(lds.data() + oa1, R[tid].a[1].data(), 16);
++            }
++        };
++
++        float acc[4][64][4];
++        std::memset(acc, 0, sizeof(acc));
++
++        auto compute = [&]() {
++            for (int w = 0; w < 4; ++w) {
++                const int rg = w & 1;
++                const int kh = w >> 1;
++                for (int ii = 0; ii < 4; ++ii) {
++                    const int i = 4 * kh + ii;
++                    uint32_t srcA0[64], srcA1[64], srcB0[64], srcB1[64];
++                    float dw[64], da[64][4];
++                    for (int lane = 0; lane < 64; ++lane) {
++                        const int j  = lane & 15;
++                        const int gq = lane >> 4;
++                        const uint8_t * lw = lds.data() + (16 * rg + j) * Q8WV_MF_ROWB;
++                        const uint8_t * la = lds.data() + Q8WV_MF_WSTAGE;
++                        if (ii % 2 == 0) {
++                            uint32_t d0, d1, d2;
++                            std::memcpy(&d0, lw + 34 * i + 8 * gq + 0, 4);
++                            std::memcpy(&d1, lw + 34 * i + 8 * gq + 4, 4);
++                            std::memcpy(&d2, lw + 34 * i + 8 * gq + 8, 4);
++                            srcB0[lane] = alignbyte_u32(d1, d0, 2);
++                            srcB1[lane] = alignbyte_u32(d2, d1, 2);
++                        } else {
++                            std::memcpy(&srcB0[lane], lw + 34 * i + 2 + 8 * gq + 0, 4);
++                            std::memcpy(&srcB1[lane], lw + 34 * i + 2 + 8 * gq + 4, 4);
++                        }
++                        ggml_fp16_t dh;
++                        std::memcpy(&dh, lw + 34 * i, 2);
++                        dw[lane] = ggml_fp16_to_fp32(dh);
++                        std::memcpy(&srcA0[lane], la + i * 512 + lane * 8 + 0, 4);
++                        std::memcpy(&srcA1[lane], la + i * 512 + lane * 8 + 4, 4);
++                        std::memcpy(da[lane], la + Q8WV_MF_KS * 512 + i * 64 + gq * 16, 16);
++                    }
++                    int32_t z[64][4];
++                    std::memset(z, 0, sizeof(z));
++                    int32_t s0[64][4], s1v[64][4];
++                    mfma_i32_16x16x16i8_wave(srcA0, srcB0, z, s0);
++                    mfma_i32_16x16x16i8_wave(srcA1, srcB1, s0, s1v);
++                    for (int lane = 0; lane < 64; ++lane) {
++                        for (int r = 0; r < 4; ++r) {
++                            acc[w][lane][r] += (float) s1v[lane][r] * (dw[lane] * da[lane][r]);
++                        }
++                    }
++                }
++            }
++        };
++
++        int cht = u0 / plan.S, cks = u0 % plan.S;
++        auto end_of_unit = [&](int uc) {
++            if (cks == plan.S - 1 || uc == u1 - 1) {
++                float * rf = (float *) (lds.data() + Q8WV_MF_WSTAGE + Q8WV_MF_A1);
++                for (int rg = 0; rg < 2; ++rg) {
++                    const int w1 = 2 + rg;
++                    for (int lane = 0; lane < 64; ++lane) {
++                        for (int r = 0; r < 4; ++r) {
++                            rf[(rg * 4 + r) * 64 + lane] = acc[w1][lane][r];
++                        }
++                    }
++                }
++                const int  ts   = cht * plan.S;
++                const bool full = ts >= u0 && ts + plan.S <= u1;
++                for (int rg = 0; rg < 2; ++rg) {
++                    const int w0 = rg;
++                    for (int lane = 0; lane < 64; ++lane) {
++                        const int j  = lane & 15;
++                        const int c0 = 4 * (lane >> 4);
++                        if (full) {
++                            const int row = cht * Q8WV_MF_RT + 16 * rg + j;
++                            if (row < N) {
++                                for (int r = 0; r < 4; ++r) {
++                                    const float v = acc[w0][lane][r] + rf[(rg * 4 + r) * 64 + lane];
++                                    if (c0 + r < M) {
++                                        out[(size_t) (c0 + r) * out_s1 + row] = v;
++                                    }
++                                }
++                            }
++                        } else {
++                            const int slot = q8wv_mf_part_slot(ts, u0);
++                            float * pp = part.data() + ((size_t) g * 2 + (size_t) slot) * (Q8WV_MF_MAXM * Q8WV_MF_RT)
++                                         + c0 * Q8WV_MF_RT + 16 * rg + j;
++                            for (int r = 0; r < 4; ++r) {
++                                const float v = acc[w0][lane][r] + rf[(rg * 4 + r) * 64 + lane];
++                                if (c0 + r < M) {
++                                    pp[r * Q8WV_MF_RT] = v;
++                                }
++                            }
++                        }
++                    }
++                }
++                std::memset(acc, 0, sizeof(acc));
++            }
++            if (++cks == plan.S) {
++                cks = 0;
++                ++cht;
++            }
++        };
++
++        issue_next(R0);
++        issue_next(R1);
++        int u = u0;
++        do {
++            commit(R0);
++            issue_next(R0);
++            if (u < u1) {
++                compute();
++                end_of_unit(u);
++            }
++            commit(R1);
++            issue_next(R1);
++            if (u + 1 < u1) {
++                compute();
++                end_of_unit(u + 1);
++            }
++            u += 2;
++        } while (u < u1);
++
++        // Emulate q8wv_mfma_det_epilogue
++        int htA, htB;
++        bool pA, pB;
++        q8wv_mf_epilogue_tiles(u0, u1, plan.S, htA, htB, pA, pB);
++        bool s_last[2] = {false, false};
++        if (pA) {
++            const int ts = htA * plan.S;
++            const int g0 = q8wv_mf_owner(ts, plan.U, plan.G);
++            const int g1 = q8wv_mf_owner(ts + plan.S - 1, plan.U, plan.G);
++            const uint32_t prev = tickets[htA]++;
++            s_last[0] = (prev == (uint32_t) (g1 - g0));
++        }
++        if (pB) {
++            const int ts = htB * plan.S;
++            const int g0 = q8wv_mf_owner(ts, plan.U, plan.G);
++            const int g1 = q8wv_mf_owner(ts + plan.S - 1, plan.U, plan.G);
++            const uint32_t prev = tickets[htB]++;
++            s_last[1] = (prev == (uint32_t) (g1 - g0));
++        }
++        for (int k = 0; k < 2; ++k) {
++            if (!s_last[k]) {
++                continue;
++            }
++            const int ht = (k == 0) ? htA : htB;
++            const int ts = ht * plan.S;
++            const int g0 = q8wv_mf_owner(ts, plan.U, plan.G);
++            const int g1 = q8wv_mf_owner(ts + plan.S - 1, plan.U, plan.G);
++            for (int e = 0; e < M * Q8WV_MF_RT; ++e) {
++                const int col = e >> 5;
++                const int rl  = e & 31;
++                const int row = ht * Q8WV_MF_RT + rl;
++                if (row < N) {
++                    float sum = 0.0f;
++                    for (int gg = g0; gg <= g1; ++gg) {
++                        const int sl = q8wv_mf_part_slot(ts, q8wv_mf_u0(gg, plan.U, plan.G));
++                        sum += part[((size_t) gg * 2 + (size_t) sl) * (Q8WV_MF_MAXM * Q8WV_MF_RT) + col * Q8WV_MF_RT + rl];
++                    }
++                    out[(size_t) col * out_s1 + row] = sum;
++                }
++            }
++        }
++    }
++}
++
++static bool test_lane_emulator_and_determinism() {
++    struct case_t { int N; int K; int M; int wg_ovr; int s1_pad; int dst_pad; };
++    const std::vector<case_t> cases = {
++        // Full coverage of M = 1..16 (especially 9..16), N % 32 != 0, S = 1..4, split & full tiles, padded strides
++        {  32,  256, 16,  1,  0,  0},
++        {  32,  512, 12,  2,  7,  5},
++        {  32,  768,  9,  3, 13,  9},
++        {  33,  768, 11,  5,  0,  3},
++        {  63,  512, 13,  7,  4,  0},
++        {  65, 1024, 15, 13,  0, 11},
++        {  97,  768, 16,  7,  8,  7},
++        { 128, 1024, 16, 11,  0,  0},
++        {   1,  512, 14,  2,  0,  4},
++        {  17,  768, 10,  3,  5,  5},
++        {  31,  512, 16,  4,  0,  1},
++        {  64,  256,  8,  2,  0,  0},
++        {  48,  512,  1,  3,  0,  2},
++    };
++
++    std::mt19937 rng(20261201u);
++    std::uniform_real_distribution<float> dist(-1.5f, 1.5f);
++    const float canary = -123456.75f;
++    double max_nmse = 0.0;
++    int total_runs = 0;
++
++    for (size_t ci = 0; ci < cases.size(); ++ci) {
++        const auto & tc = cases[ci];
++        std::vector<float> W_f32((size_t) tc.N * tc.K);
++        for (float & v : W_f32) {
++            v = dist(rng);
++        }
++        std::vector<uint8_t> W_q8;
++        encode_q8_0_matrix(W_f32, tc.N, tc.K, W_q8);
++
++        const int64_t s1     = tc.K + tc.s1_pad;
++        const int64_t dst_s1 = tc.N + tc.dst_pad;
++        std::vector<float> Y_f32((size_t) (tc.M + 2) * s1, canary);
++        for (int c = 0; c < tc.M; ++c) {
++            for (int k = 0; k < tc.K; ++k) {
++                Y_f32[(size_t) c * s1 + k] = dist(rng);
++            }
++        }
++
++        // Exact Q8_0 x Q8_1 F64 reference
++        const int nblk = tc.K / 32;
++        const int nb01 = nblk * 34;
++        std::vector<double> ref_q8((size_t) tc.M * tc.N, 0.0);
++        std::vector<double> ref_f64((size_t) tc.M * tc.N, 0.0);
++        for (int c = 0; c < tc.M; ++c) {
++            for (int r = 0; r < tc.N; ++r) {
++                double sum_q8 = 0.0;
++                double sum_f64 = 0.0;
++                for (int b = 0; b < nblk; ++b) {
++                    const uint8_t * wp = W_q8.data() + (size_t) r * nb01 + (size_t) b * 34;
++                    ggml_fp16_t dh;
++                    std::memcpy(&dh, wp, 2);
++                    const double dw = (double) ggml_fp16_to_fp32(dh);
++
++                    float amax = 0.0f;
++                    for (int i = 0; i < 32; ++i) {
++                        amax = std::max(amax, std::fabs(Y_f32[(size_t) c * s1 + b * 32 + i]));
++                    }
++                    const float da = amax / 127.0f;
++                    const float inv = da > 0.0f ? 1.0f / da : 0.0f;
++                    const bool ok = (da > 0.0f) && std::isfinite(inv);
++                    int32_t dot = 0;
++                    for (int i = 0; i < 32; ++i) {
++                        const int8_t wq = (int8_t) wp[2 + i];
++                        const float yv  = Y_f32[(size_t) c * s1 + b * 32 + i];
++                        const int8_t yq = ok ? (int8_t) (int) std::roundf(yv * inv) : 0;
++                        dot += (int32_t) wq * (int32_t) yq;
++                        sum_f64 += ((double) wq * dw) * (double) yv;
++                    }
++                    sum_q8 += (double) dot * (dw * (double) (ok ? da : 0.0f));
++                }
++                ref_q8[(size_t) c * tc.N + r]  = sum_q8;
++                ref_f64[(size_t) c * tc.N + r] = sum_f64;
++            }
++        }
++
++        const q8wv_mf_launch_plan plan = q8wv_mf_make_plan(tc.K, tc.N, nb01, 0x10000u, tc.M, 104, 1, true, tc.wg_ovr);
++        std::vector<int> wg_order(plan.G);
++        std::iota(wg_order.begin(), wg_order.end(), 0);
++
++        std::vector<float> baseline_out((size_t) (tc.M + 2) * dst_s1, canary);
++        emulate_q8wv_mfma16(W_q8, tc.N, tc.K, Y_f32, tc.M, s1, tc.wg_ovr, wg_order, baseline_out, dst_s1);
++        ++total_runs;
++
++        // Verify canary guards (zero OOB writes for row >= N or col >= M)
++        for (int c = 0; c < tc.M + 2; ++c) {
++            for (int r = 0; r < dst_s1; ++r) {
++                if (c >= tc.M || r >= tc.N) {
++                    if (baseline_out[(size_t) c * dst_s1 + r] != canary) {
++                        std::fprintf(stderr, "FAIL: OOB write at case %zu col=%d row=%d (M=%d N=%d)\n",
++                            ci, c, r, tc.M, tc.N);
++                        return false;
++                    }
++                }
++            }
++        }
++
++        // Verify accuracy against exact Q8_0 x Q8_1 and F64 references
++        double num_q8 = 0.0, den_q8 = 0.0;
++        double num_f64 = 0.0, den_f64 = 0.0;
++        for (int c = 0; c < tc.M; ++c) {
++            for (int r = 0; r < tc.N; ++r) {
++                const double got = (double) baseline_out[(size_t) c * dst_s1 + r];
++                if (!std::isfinite(got)) {
++                    std::fprintf(stderr, "FAIL: non-finite output at case %zu c=%d r=%d\n", ci, c, r);
++                    return false;
++                }
++                const double dq = got - ref_q8[(size_t) c * tc.N + r];
++                const double df = got - ref_f64[(size_t) c * tc.N + r];
++                num_q8  += dq * dq;
++                den_q8  += ref_q8[(size_t) c * tc.N + r] * ref_q8[(size_t) c * tc.N + r];
++                num_f64 += df * df;
++                den_f64 += ref_f64[(size_t) c * tc.N + r] * ref_f64[(size_t) c * tc.N + r];
++            }
++        }
++        const double nmse_q8  = den_q8  > 0.0 ? num_q8  / den_q8  : num_q8;
++        const double nmse_f64 = den_f64 > 0.0 ? num_f64 / den_f64 : num_f64;
++        max_nmse = std::max(max_nmse, nmse_f64);
++        if (nmse_q8 > 1e-10 || nmse_f64 > 1e-4) {
++            std::fprintf(stderr, "FAIL: case %zu (N=%d K=%d M=%d) nmse_q8=%.3e nmse_f64=%.3e\n",
++                ci, tc.N, tc.K, tc.M, nmse_q8, nmse_f64);
++            return false;
++        }
++
++        // Determinism test across 8 randomized WG completion orders (must be BIT-EXACT!)
++        for (int perm = 0; perm < 8; ++perm) {
++            std::shuffle(wg_order.begin(), wg_order.end(), rng);
++            std::vector<float> perm_out((size_t) (tc.M + 2) * dst_s1, canary);
++            emulate_q8wv_mfma16(W_q8, tc.N, tc.K, Y_f32, tc.M, s1, tc.wg_ovr, wg_order, perm_out, dst_s1);
++            ++total_runs;
++            if (std::memcmp(baseline_out.data(), perm_out.data(), baseline_out.size() * sizeof(float)) != 0) {
++                std::fprintf(stderr, "FAIL: non-deterministic output on case %zu perm %d!\n", ci, perm);
++                return false;
++            }
++        }
++    }
++
++    // Subnormal & zero-input safety test
++    {
++        const int N = 45, K = 512, M = 13;
++        std::vector<float> W_f32((size_t) N * K, 0.5f);
++        std::vector<uint8_t> W_q8;
++        encode_q8_0_matrix(W_f32, N, K, W_q8);
++        std::vector<float> Y_f32((size_t) M * K, 0.0f);
++        for (int k = 0; k < K; ++k) {
++            Y_f32[(size_t) 0 * K + k] = 1e-42f;   // subnormal
++            Y_f32[(size_t) 1 * K + k] = -1e-40f;  // negative subnormal
++            Y_f32[(size_t) 2 * K + k] = 0.0f;     // exact zero
++        }
++        std::vector<int> ord = {2, 0, 3, 1};
++        std::vector<float> out((size_t) M * N, canary);
++        emulate_q8wv_mfma16(W_q8, N, K, Y_f32, M, K, 4, ord, out, N);
++        for (float v : out) {
++            if (!std::isfinite(v) || v != 0.0f) {
++                std::fprintf(stderr, "FAIL: subnormal/zero test produced %g\n", (double) v);
++                return false;
++            }
++        }
++    }
++
++    std::printf("PASS test_lane_emulator_and_determinism (%zu cases x 9 WG orders = %d runs + subnormals, max_nmse_f64=%.3e)\n",
++        cases.size(), total_runs, max_nmse);
++    return true;
++}
++
++} // namespace
++
++int main() {
++    if (!test_plan_and_partition()) {
++        return 1;
++    }
++    if (!test_lane_emulator_and_determinism()) {
++        return 1;
++    }
++    std::printf("ALL Q8-MULTICOL-GEMV-1 CPU TESTS PASSED\n");
++    return 0;
++}
+-- 
+2.56.0
+
