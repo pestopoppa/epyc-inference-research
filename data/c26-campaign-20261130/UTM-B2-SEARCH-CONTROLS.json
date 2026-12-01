@@ -1,0 +1,169 @@
+{
+  "schema": "epyc.utm_b2_search_controls.v1",
+  "task_id": "UTM-B2-SEARCH-CONTROLS",
+  "handoff_row": "EVL-10",
+  "handoff_path": "handoffs/active/memory-program.md",
+  "handoff_lines": "285-288",
+  "intake_refs": [
+    "intake-2737#record",
+    "intake-2743#record"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T03:42:48Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "d216cdead67724f695b63b58cb0451e751468fa0",
+  "feature_flag_gating": {
+    "existing_gate": "trace_navigation_tools",
+    "cross_session_gate": "trace_navigation_cross_session",
+    "default_test": false,
+    "default_prod": false,
+    "controls_opt_in": "All new ms.search and ms.expand parameters default to off/unset so default calls execute the unchanged fast-path with zero extra queries, zero state mutation, and byte-identical JSON output.",
+    "reset_directive_compliant": true
+  },
+  "controls": {
+    "ms.search": {
+      "required_parameters": [
+        "text"
+      ],
+      "existing_optional_parameters": {
+        "session_id": "",
+        "scope": "session"
+      },
+      "added_optional_parameters": {
+        "from_ts": {
+          "type": "str | None",
+          "default": null,
+          "semantics": "Inclusive lower ISO-8601 UTC timestamp bound applied in SQL WHERE before FTS5 bm25 scoring, ranking, and LIMIT/OFFSET (normalizes Z and numeric tz offsets to canonical +00:00)."
+        },
+        "to_ts": {
+          "type": "str | None",
+          "default": null,
+          "semantics": "Inclusive upper ISO-8601 UTC timestamp bound applied in SQL WHERE before FTS5 bm25 scoring, ranking, and LIMIT/OFFSET."
+        },
+        "exclude_seen_sessions": {
+          "type": "bool",
+          "default": false,
+          "semantics": "Opt-in stateful exclusion using a per-server/per-REPL WeakKeyDictionary seen-sessions set (cleared via reset_seen_sessions(handle) and inspected via get_seen_sessions(handle)). Default False is strictly stateless (never reads or mutates the set). Applied in SQL WHERE before scoring/ranking; count_only never mutates seen_sessions."
+        },
+        "count_only": {
+          "type": "bool",
+          "default": false,
+          "semantics": "Returns ONLY a bare Python int (JSON integer literal, e.g. '25' or '0') counting all matching rows (or distinct sessions when combined with group_by_session=True) via SQL COUNT(*), never capped by limit/offset and never leaking unauthorized cross-session counts."
+        },
+        "group_by_session": {
+          "type": "bool",
+          "default": false,
+          "semantics": "Returns {'scope': ..., 'groups': [{'session_id': ..., 'count': int, 'records': [...]}]} as a ranked list ordered by each session's top bm25 hit (preserved across sort_keys=True JSON serialization), with group-level limit/offset pagination."
+        },
+        "limit": {
+          "type": "int | None",
+          "default": null,
+          "semantics": "Positive integer page size (defaults to 20 when None); invalid values fail closed."
+        },
+        "offset": {
+          "type": "int",
+          "default": 0,
+          "semantics": "Non-negative integer pagination offset backed by strict deterministic total-order tie-breakers: (bm25 ASC, ts_utc DESC, id DESC) for relevance and (ts_utc DESC, id DESC) for recency."
+        },
+        "snippet_max_chars": {
+          "type": "int | None",
+          "default": null,
+          "semantics": "Positive integer clip applied after FTS matching/ranking to summary and detail_json on copied records (len <= snippet_max_chars; '...' suffix when truncated and max_chars > 3)."
+        }
+      },
+      "helpers": [
+        "src.trace.mcp_tools.get_seen_sessions(server)",
+        "src.trace.mcp_tools.reset_seen_sessions(server)",
+        "src.repl_environment.trace_navigation_tools.get_seen_sessions(env)",
+        "src.repl_environment.trace_navigation_tools.reset_seen_sessions(env)"
+      ]
+    },
+    "ms.expand": {
+      "required_parameters": [
+        "event_ids"
+      ],
+      "existing_optional_parameters": {
+        "session_id": "",
+        "scope": "session"
+      },
+      "added_optional_parameters": {
+        "window": {
+          "type": "int",
+          "default": 0,
+          "semantics": "Non-negative integer N expanding each resolved event with up to N preceding and N following events of the SAME session in chronological (ts_utc, id) order, strictly clipped at session boundaries with zero cross-session leakage (foreign seeds filtered before neighbour lookup; NULL-session rows never pull neighbours; overlapping windows deduplicated in first-seen order)."
+        }
+      }
+    }
+  },
+  "golden_output_parity": {
+    "captured_before_edits": true,
+    "ms_search_default_prechange_sha256": "1489ae4f692e04e383a23d7c79e073069ad5d9bf0e8e4ec27f65f259c0d1b128",
+    "ms_search_default_postchange_sha256": "1489ae4f692e04e383a23d7c79e073069ad5d9bf0e8e4ec27f65f259c0d1b128",
+    "ms_search_explicit_defaults_postchange_sha256": "1489ae4f692e04e383a23d7c79e073069ad5d9bf0e8e4ec27f65f259c0d1b128",
+    "ms_expand_default_prechange_sha256": "eff253b8067340512d6e98d810e37664f9bf5e5db89345671cf06866a1e97d00",
+    "ms_expand_default_postchange_sha256": "eff253b8067340512d6e98d810e37664f9bf5e5db89345671cf06866a1e97d00",
+    "ms_expand_explicit_window0_postchange_sha256": "eff253b8067340512d6e98d810e37664f9bf5e5db89345671cf06866a1e97d00",
+    "byte_identical": true
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_trace_search_controls.py",
+      "sha256": "6f9ab9233c7bd3c3ff4dbfe47799c252320cda6d2a33048530f96a89d6252ef4"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/query.py",
+      "sha256": "28ebc11b56543d61db94fb6ccc53bed8dc702b6f709973e3bf456e0ac61ac991"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/navigation.py",
+      "sha256": "5ebd1f2e6675090fbc3de14fab48701f37d099b372d0928817221a6a1c07b13f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/scoped.py",
+      "sha256": "de9bcceb4ab8a3957dcc8e1eabd95b372f26f4601a0720c9bb8b2252cd89ecd2"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/mcp_tools.py",
+      "sha256": "be78b3f373d4e7914b8c6d4d8c1249a625a321affba27287a6e6ae0bd4155674"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/trace_navigation_tools.py",
+      "sha256": "e831513b65e16b64eeceb189888916267b071d96cccaf5f1c3f6ea48be01dd10"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/context.py",
+      "sha256": "18e195077b3604d1a24a7ce8388f0e48a39b809db6ba0a9985832730ce22f207"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/trace/query.py src/trace/navigation.py src/trace/scoped.py src/trace/mcp_tools.py src/repl_environment/trace_navigation_tools.py src/repl_environment/context.py tests/unit/test_trace_search_controls.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_clean_suites": {
+      "command": ".venv/bin/pytest tests/unit/test_trace_mcp_tools.py tests/unit/test_trace_navigation.py tests/unit/test_trace_navigation_repl.py tests/unit/test_trace_query_order.py tests/unit/test_trace_search_controls.py tests/unit/test_trace_store.py tests/unit/test_trace_cli.py tests/unit/test_trace_pairing_keys.py tests/unit/test_trace_utm_p1a_review_producer.py tests/unit/test_axa2_teleport_policy_trace.py tests/unit/test_raw_trace_publish_preflight.py tests/unit/test_repl_trace_capture.py tests/unit/test_ufh14_trace_integrity.py tests/unit/test_sag_citator_and_expansion.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_grep_history.py tests/unit/test_verbatim_with_compaction.py -q",
+      "exit_code": 0,
+      "passed": 256,
+      "failed": 0,
+      "new_tests_passed": 29,
+      "duration_seconds": 58.82
+    },
+    "pytest_glob_note": {
+      "suite": "tests/unit/test_trace_utm_p1a2_second_producer.py",
+      "sync_passed": 5,
+      "async_env_errors": 3,
+      "reason": "Pre-existing @pytest.mark.asyncio tests require pytest-asyncio plugin, which is not installed in .venv; untouched and unrelated to UTM-B2."
+    }
+  }
+}
