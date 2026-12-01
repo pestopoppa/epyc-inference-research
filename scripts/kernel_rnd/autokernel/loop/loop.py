@@ -37,11 +37,13 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
 from . import belief_context, bench, gates, history_fields, integrity, reflexion, runtime_identity
-from . import gate_wrappers, same_state_stop
+from . import gate_wrappers, inbox_freshness, same_state_stop
 # re-exported: moved verbatim to critic_provenance.py
 from .critic_provenance import (  # noqa: F401
     Critic, Hypothesis, Review, _critic_provenance,
 )
+
+REMEASURE_STALE_CEILING = "remeasure_stale_ceiling"
 
 HYPOTHESIS_ROUNDS = 3
 PATCH_ROUNDS = 2
@@ -576,6 +578,8 @@ class Outcome:
     belief_refusal: dict | None = None
     # `planner_same_state_skip` only: the lane, state key and prior abstention id.
     planner_same_state: dict | None = None
+    # `remeasure_stale_ceiling` only: stale seeded inbox ceilings cited by abstention.
+    remeasure_stale_ceiling: dict | None = None
     # AK-PM-17: optional declaration (expected_outcome, lessons, avoid_patterns,
     # try_patterns) for `reflexion.build`; None means nothing was declared.
     reflexion_declared: dict | None = None
@@ -644,6 +648,8 @@ class Outcome:
                 row[key] = getattr(self, key)
         if self.planner_same_state is not None:
             row["planner_same_state"] = dict(self.planner_same_state)
+        if self.remeasure_stale_ceiling is not None:
+            row["remeasure_stale_ceiling"] = dict(self.remeasure_stale_ceiling)
         if self.belief_mode is not None:
             row["belief_mode"] = self.belief_mode
             row["belief_refusal"] = dict(self.belief_refusal or {})
@@ -1214,6 +1220,11 @@ def iterate(*, planner: Planner, critic: Critic,
         # Raised outside the four formation calls (a wrapper planner): still a stop.
         return observed(Outcome("stopped_mid_formation", getattr(exc, "hypothesis", None),
                                 [STOPPED_MID_FORMATION, str(exc)]))
+    except inbox_freshness.RemeasureStaleCeiling as exc:
+        # Stale seeded inbox ceiling cited on repeated abstention (DS41-W-23):
+        # route cleanly to typed REMEASURE_STALE_CEILING instead of re-abstaining.
+        return observed(Outcome(REMEASURE_STALE_CEILING, None, [str(exc)],
+                                remeasure_stale_ceiling=exc.to_dict()))
     except same_state_stop.PlannerSameStateSkip as exc:
         # No planner call was made: its last abstention saw this exact state
         # (`same_state_stop`). Typed, so the run parks instead of re-asking.
@@ -2263,4 +2274,5 @@ __all__ = ["NoOpBuild", "AUTHORING_FAILED", "AUTHORING_HARNESS_FAILURE", "AUTHOR
            "scope_rules_fingerprint",
            "RESUME_REJECTED", "STOPPED_AFTER_DISPOSALS", "gate_rules_fingerprint", "Abstain", "ActorStopped", "ActorTransient", "AuthorReportMissing", "REPORT_SOURCE_LANE_DIFF", "ConfirmVetoed", "InteractionRegression", "TailRefused", "HandedOff", "HANDED_OFF", "RunAborted", "MeasurementInvalid", "MeasurementFailed", "Critic",
            "HYPOTHESIS_ROUNDS", "Hypothesis", "Outcome", "PATCH_ROUNDS",
+           "REMEASURE_STALE_CEILING",
            "Planner", "Review", "STOPPED_MID_FORMATION", "iterate"]

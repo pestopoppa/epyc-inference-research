@@ -36,7 +36,9 @@ import os
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
+
+from . import inbox_freshness
 
 PLANNER_SAME_STATE_SKIP = "planner_same_state_skip"
 from .provider_breaker import SAME_STATE_PARKED  # noqa: E402 -- one spelling
@@ -46,8 +48,9 @@ ENV = "AK_PLANNER_SAME_STATE_SKIP_AFTER"
 
 #: Row statuses an abstention (or a non-answer) appends without changing what the
 #: planner knows about the kernel. Everything else is state.
-_SELF_STATUSES = frozenset({"abstained", PLANNER_SAME_STATE_SKIP, "planner_transient",
-                            "stopped_mid_formation", "lane_error"})
+_SELF_STATUSES = frozenset({"abstained", PLANNER_SAME_STATE_SKIP,
+                            inbox_freshness.REMEASURE_STALE_CEILING,
+                            "planner_transient", "stopped_mid_formation", "lane_error"})
 #: Context keys derived only from recent outcomes (incl. the abstentions themselves)
 #: or rebuilt per round inside one iteration.
 _VOLATILE_CONTEXT = frozenset({"loop_health_alarm", "prior_hypothesis_rejections"})
@@ -161,6 +164,7 @@ class SameStateGuard:
         self.last_skip: dict[str, Any] | None = None
         self.epoch = 0
         self._last: dict[str, dict[str, Any]] = {}
+        self._stale_by_lane: dict[str, dict[str, dict[str, Any]]] = {}
         self._parked: dict[str, tuple[float, str]] = {}
         self._waits: dict[str, dict[str, float]] = {}
         self._lock = threading.Lock()
@@ -208,16 +212,69 @@ class SameStateGuard:
                 row["seconds"] = round(row["seconds"] + time.monotonic() - start, 3)
         return woke and not (should_stop is not None and should_stop())
 
-    def note_answer(self, lane: str, key: str | None, abstained: bool) -> None:
-        """Fold one planner answer: an abstention records (or repeats) its key."""
+    def note_answer(
+        self,
+        lane: str,
+        key: str | None,
+        abstained: bool,
+        *,
+        stale_ceilings: Iterable[Mapping[str, Any]] = (),
+    ) -> None:
+        """Fold one planner answer: an abstention records (or repeats) its key and any cited stale ceilings."""
+        stale_tuple = tuple(dict(item) for item in stale_ceilings)
         with self._lock:
-            if not abstained or key is None:
+            if not abstained:
                 self._last.pop(lane, None)
+                self._stale_by_lane.pop(lane, None)
+                return
+            if stale_tuple:
+                lane_stale = self._stale_by_lane.setdefault(lane, {})
+                for item in stale_tuple:
+                    gk = item.get("ground_key")
+                    if isinstance(gk, str) and gk:
+                        lane_stale[gk] = dict(item)
+            if key is None:
                 return
             last = self._last.get(lane)
             repeats = last["repeats"] + 1 if last is not None and last["key"] == key else 1
-            self._last[lane] = {"key": key, "repeats": repeats, "abstention_id": None,
-                                "pending": True}
+            self._last[lane] = {
+                "key": key,
+                "repeats": repeats,
+                "abstention_id": None,
+                "pending": True,
+                "stale_ceilings": stale_tuple,
+            }
+
+    def pending_stale_ceilings(
+        self, lane: str, key: str | None
+    ) -> tuple[tuple[dict[str, Any], ...], str | None]:
+        """Return prior stale ceilings cited on `key` (or on `lane` if `key` is None)."""
+        with self._lock:
+            last = self._last.get(lane)
+            if key is not None and last is not None and last["key"] == key:
+                stale = last.get("stale_ceilings") or ()
+                return tuple(dict(item) for item in stale), last.get("abstention_id")
+            return (), None
+
+    def has_prior_stale_ground(
+        self, lane: str, cited_stale: Iterable[Mapping[str, Any]]
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Return cited stale ceilings that already drove a prior abstention on `lane`."""
+        with self._lock:
+            prior_map = self._stale_by_lane.get(lane) or {}
+            overlap = [
+                dict(item) for item in cited_stale
+                if isinstance(item.get("ground_key"), str) and item["ground_key"] in prior_map
+            ]
+            last = self._last.get(lane)
+            return overlap, (last.get("abstention_id") if last else None)
+
+    def clear_stale_ceilings(self, lane: str) -> None:
+        """Clear remembered stale-ceiling grounds for `lane` after inbox re-measurement."""
+        with self._lock:
+            self._stale_by_lane.pop(lane, None)
+            if lane in self._last:
+                self._last[lane]["stale_ceilings"] = ()
 
     def observe(self, outcome: Any) -> bool:
         """Fold one RECORDED outcome; True exactly when this observation trips.
@@ -263,10 +320,12 @@ class GuardedPlanner:
     the key recomputed, so the planner is asked only if the state really changed."""
 
     def __init__(self, inner: Any, guard: SameStateGuard, *, workspace: Path | str,
-                 lane: str, should_stop=None, refresh_context=None) -> None:
+                 lane: str, should_stop=None, refresh_context=None,
+                 inbox_dir: Path | str | None = None, host_config: Any = None) -> None:
         self._inner, self._guard = inner, guard
         self._workspace, self._lane = workspace, lane
         self._should_stop, self._refresh = should_stop, refresh_context
+        self._inbox_dir, self._host_config = inbox_dir, host_config
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
@@ -281,8 +340,27 @@ class GuardedPlanner:
     def propose(self, context: Mapping[str, Any]):
         from .loop import Abstain
         key = None
+        effective_cfg = inbox_freshness.resolve_host_config(
+            inbox_dir=self._inbox_dir, context=context, host_config=self._host_config
+        )
         while self._guard.enabled:
             key = self._key(context)
+            pending_stale, prior_id = self._guard.pending_stale_ceilings(self._lane, key)
+            if pending_stale:
+                remaining = inbox_freshness.still_stale(
+                    pending_stale,
+                    inbox_dir=self._inbox_dir,
+                    context=context,
+                    host_config=effective_cfg,
+                )
+                if remaining:
+                    raise inbox_freshness.RemeasureStaleCeiling(
+                        lane=self._lane,
+                        stale_ceilings=remaining,
+                        host_config=effective_cfg,
+                        prior_abstention_id=prior_id,
+                    )
+                self._guard.clear_stale_ceilings(self._lane)
             try:
                 self._guard.check(self._lane, key)
                 break
@@ -291,8 +369,28 @@ class GuardedPlanner:
                     raise
             if self._refresh is not None and isinstance(context, dict):
                 context.update(self._refresh())
+                effective_cfg = inbox_freshness.resolve_host_config(
+                    inbox_dir=self._inbox_dir, context=context, host_config=self._host_config
+                )
         result = self._inner.propose(context)
-        self._guard.note_answer(self._lane, key, isinstance(result, Abstain))
+        if isinstance(result, Abstain):
+            cited_stale = inbox_freshness.check_abstention_against_inbox(
+                result,
+                inbox_dir=self._inbox_dir,
+                context=context,
+                host_config=effective_cfg,
+            )
+            overlap, prior_id = self._guard.has_prior_stale_ground(self._lane, cited_stale)
+            if overlap:
+                raise inbox_freshness.RemeasureStaleCeiling(
+                    lane=self._lane,
+                    stale_ceilings=overlap,
+                    host_config=effective_cfg,
+                    prior_abstention_id=prior_id,
+                )
+            self._guard.note_answer(self._lane, key, True, stale_ceilings=cited_stale)
+        else:
+            self._guard.note_answer(self._lane, key, False)
         return result
 
 

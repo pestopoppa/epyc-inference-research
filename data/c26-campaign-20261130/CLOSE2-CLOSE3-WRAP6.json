@@ -1,0 +1,79 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_ids": ["CLOSE-2", "CLOSE-3", "WRAP-6"],
+  "handoff": "handoffs/active/cpu-decode-roofline-program.md",
+  "handoff_lines": {"CLOSE-2": 216, "CLOSE-3": 233, "WRAP-6": 254},
+  "timestamp_utc": "2026-12-01T11:34:03Z",
+  "status": "complete",
+  "deliverables": {
+    "CLOSE-2": {
+      "summary": "Landed the three structural vacuous-instrument guards alongside scripts/utils/foreign_load.py and scripts/kernel_rnd/fold_gate/fold_gate.py with unit and mutation tests.",
+      "files_created": [
+        "/workspace/repos/epyc-inference-research/scripts/utils/vacuous_instrument_guards.py",
+        "/workspace/repos/epyc-inference-research/tests/test_close2_vacuous_instrument_guards.py"
+      ],
+      "files_modified": [
+        "/workspace/repos/epyc-inference-research/scripts/utils/foreign_load.py",
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/fold_gate/fold_gate.py"
+      ],
+      "guards": {
+        "guard_a_contention_screen": "evaluate_contention_screen() and validate_contention_verdict() enforce explicit 'CPU-occupancy-only' labeling when DRAM bandwidth is not sampled (cannot emit generic UNCONTENDED/PASS), and foreign_load.sample_once() / main() metadata emit screen_scope='CPU-occupancy-only', dram_bandwidth_sampled=false.",
+        "guard_b_proc_death_check": "inspect_proc_pid(), is_process_dead(), and is_process_alive() read /proc/<pid> existence and /proc/<pid>/stat state (handling missing/gone, zombie Z, race-vanish, and permission-restricted directories cleanly without invoking ps -p), plus assert_no_ps_p_death_check().",
+        "guard_c_fold_and_screened_gates": "assert_nonzero_ok_count(), parse_fold_verdict(), screened(), compute_aa_gate() (<2 usable arms -> AA_GATE=INVALID), compute_permutation_gate() (empty side -> PERM=INVALID), and fold_gate.run() zero-library guard ((b) INVALID instead of PASS when 0 libraries inspected); all stats refuse unscreened inputs or screen-rejected arms."
+      }
+    },
+    "CLOSE-3": {
+      "summary": "Updated Process Management in /workspace/CLAUDE.md (symlinked by /workspace/AGENTS.md -> CLAUDE.md) so /proc/<pid> existence is authoritative for verifying process death, replacing ps -p and noting the 2026-09-08 four-live-processes false negatives.",
+      "files_modified": [
+        "/workspace/CLAUDE.md"
+      ],
+      "symlink_verified": {
+        "path": "/workspace/AGENTS.md",
+        "target": "CLAUDE.md"
+      }
+    },
+    "WRAP-6": {
+      "summary": "Documented the three cross-campaign operational rules in /workspace/docs/guides/agent-workflows/cross-campaign-ops-rules.md and indexed the guide in /workspace/docs/guides/agent-workflows/INDEX.md.",
+      "files_created": [
+        "/workspace/docs/guides/agent-workflows/cross-campaign-ops-rules.md"
+      ],
+      "files_modified": [
+        "/workspace/docs/guides/agent-workflows/INDEX.md"
+      ],
+      "rules": [
+        "(a) Digest the OBJECTS (.o), never the linked .so (compiler byte-reproducible: 0 of 379 objects differed; linker is not: one commit produced four libggml-hip.so digests).",
+        "(b) Queue, never poll for bench regions (region-lock run --timeout-s 0 fair queue; polling can starve behind a holder that releases and re-takes).",
+        "(c) Ref coverage for clone backups (git bundle create ... --all + ref count check against git for-each-ref | wc -l; --branches missed all 31 unique refs on 2026-09-08)."
+      ]
+    }
+  },
+  "verification": {
+    "pytest_close2": {
+      "command": "pytest -q tests/test_close2_vacuous_instrument_guards.py",
+      "cwd": "/workspace/repos/epyc-inference-research",
+      "mode": "serial_single_process",
+      "passed": 16,
+      "failed": 0,
+      "duration_s": 0.05
+    },
+    "pytest_wired_suites": {
+      "command": "pytest -q scripts/utils/test_foreign_load.py scripts/kernel_rnd/fold_gate/test_fold_gate.py scripts/kernel_rnd/autokernel/loop/test_foreign_residency.py",
+      "cwd": "/workspace/repos/epyc-inference-research",
+      "mode": "serial_single_process",
+      "passed": 36,
+      "failed": 0,
+      "duration_s": 6.63
+    },
+    "ruff_check": {
+      "command": "ruff check scripts/utils/vacuous_instrument_guards.py scripts/utils/foreign_load.py tests/test_close2_vacuous_instrument_guards.py",
+      "cwd": "/workspace/repos/epyc-inference-research",
+      "exit_code": 0
+    },
+    "agent_hygiene_lint": {
+      "command": "python3 /workspace/scripts/checks/agent_hygiene_lint.py /workspace/repos/epyc-inference-research/scripts/utils/vacuous_instrument_guards.py /workspace/repos/epyc-inference-research/scripts/utils/foreign_load.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/fold_gate/fold_gate.py /workspace/repos/epyc-inference-research/tests/test_close2_vacuous_instrument_guards.py",
+      "findings": 0,
+      "exit_code": 0
+    }
+  },
+  "git_commit_performed": false
+}

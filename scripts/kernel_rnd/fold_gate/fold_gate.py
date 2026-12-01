@@ -214,8 +214,15 @@ def run(a, out=print, *, record_json=None):
                              'candidate_target_exists': target_exists, 'verdict_class': status})
     out(f"(b) byte-identical={cnt['same']} explained={cnt['explained']} explained-path={cnt['path']} explained-ui={cnt['ui']} expected={cnt['expected']} "
         f"unexplained/code-diff/missing={cnt['bad']}")
-    out('(b) PASS' if cnt['bad'] == 0 else '(b) FAIL')
-    passed = cnt['bad'] == 0
+    inspected_ok = cnt['same'] + cnt['explained'] + cnt['path'] + cnt['ui'] + cnt['expected']
+    if len(library_rows) == 0 or (cnt['bad'] == 0 and inspected_ok == 0):
+        out('(b) INVALID (vacuous: 0 libraries inspected)')
+        passed = False
+        gate_verdict = 'INVALID'
+    else:
+        passed = cnt['bad'] == 0
+        gate_verdict = 'PASS' if passed else 'FAIL'
+        out('(b) PASS' if passed else '(b) FAIL')
     if record_json:
         exceptions = []
         for row in library_rows:
@@ -231,7 +238,7 @@ def run(a, out=print, *, record_json=None):
                                     'base': record_base, 'candidate': record_candidate,
                                     'libraries': library_rows, 'symlinks': symlink_rows,
                                     'exceptions': exceptions,
-                                    'gate_verdict': 'PASS' if passed else 'FAIL'})
+                                    'gate_verdict': gate_verdict})
     return passed
 
 

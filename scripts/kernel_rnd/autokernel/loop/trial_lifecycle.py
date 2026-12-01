@@ -146,6 +146,7 @@ class OutcomeStatus(str, Enum):
     STOPPED_BEFORE_RESCHEDULE = "stopped_before_reschedule"
     PLANNER_TRANSIENT = "planner_transient"
     PLANNER_SAME_STATE_SKIP = "planner_same_state_skip"
+    REMEASURE_STALE_CEILING = "remeasure_stale_ceiling"
     BELIEF_REFUSED = "belief_refused"
     LANE_ERROR = "lane_error"
     RUN_ABORTED = "run_aborted"

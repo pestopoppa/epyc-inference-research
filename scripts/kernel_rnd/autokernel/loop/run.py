@@ -1681,11 +1681,24 @@ def _select_source_floor(store: Path, recipe, launch, *, frozen_requests, instru
     # fresh A/A launches after every source keep.  serving.compare revalidates the
     # complete frame against both treatment arms before admitting the floor.
     if reading.floor_pct is None and matched and cor_build is not None:
-        _cor_store, cor_reading = _load_source_floor(
-            store, recipe, _cpu_arm(launch, cor_build), frozen_requests=frozen_requests,
-            instrument=instrument, pairs=pairs, dynamic=dynamic)
-        if cor_reading.floor_pct is not None:
-            reading = cor_reading
+        cor_reading = None
+        try:
+            cor_arm = _cpu_arm(launch, cor_build)
+            _cor_store, cor_reading = _load_source_floor(
+                store, recipe, cor_arm, frozen_requests=frozen_requests,
+                instrument=instrument, pairs=pairs, dynamic=dynamic)
+        except (OSError, ValueError, serving.ServingFloorMismatch,
+                serving.FloorUnitMismatch, serving.RecipeError) as exc:
+            print(f"serving   COR floor unavailable ({type(exc).__name__}: {exc}); "
+                  "not reusing COR floor")
+            cor_reading = None
+        if cor_reading is not None and cor_reading.floor_pct is not None and cor_reading.verified:
+            try:
+                if _gate_floor(cor_reading)[0] is not None:
+                    reading = cor_reading
+            except (serving.FloorUnitMismatch, serving.ServingFloorMismatch, ValueError) as exc:
+                print(f"serving   COR floor ineligible ({type(exc).__name__}: {exc}); "
+                      "not reusing COR floor")
     if reading.floor_pct is None and matched and _FLOOR_REGISTRY is not None:
         # Execution-equivalence registry (off unless --floor-registry): a floor calibrated on a
         # byte-equivalent build (same source tree minus tests/docs, CMake recipe, compiler) within
@@ -5342,7 +5355,8 @@ def _run_pooled(*, set_runtime_selection,
         ordinary = same_state_stop.GuardedPlanner(ordinary, same_state(),
                                                   workspace=worker.worktree, lane=worker.name,
                                                   should_stop=should_stop(),
-                                                  refresh_context=build_context())
+                                                  refresh_context=build_context(),
+                                                  inbox_dir=args().store / "inbox")
         planner = (runtime_recovery.PendingPlanner(ordinary, pending_slot)
                    if pending_pair is not None else ordinary)
         if runtime_arm_declaration() is not None and (runtime_enabled() or runtime_keep_grade()):
@@ -5942,20 +5956,28 @@ def _promote_anchor(*, set_runtime_selection,
 
 def _ensure_source_floor(anchor_recipe, a_build, *, apply_source_floor,
         source_floor_refresh, args, serving_recipe, frozen_requests, current_anchor_commit, measured_serving_calibrate, source_instrument, direct_launch,
-        runtime_preparation) -> None:
+        runtime_preparation, cor_build=lambda: None) -> None:
     if not source_floor_refresh()[0]:
         return
     # Resolve the newly retained anchor's floor before either candidate arm
     # can launch. A different executable/DSO identity gets a distinct
     # immutable artifact even when recipe and requests are unchanged.
+    # DS41-C50 (DS41-W-24): pass the protected COR build so an in-run keep
+    # reuses the COR arm's verified matched floor just like startup (4598cb87),
+    # avoiding unnecessary 48-launch recalibrations while failing closed into
+    # recalibration when the COR floor is absent, invalid, or mismatched.
     # DS41-C69 (operator 2026-09-28): before paying 48 launches, carry the
     # lineage floor under the SAME runtime recipe hash when the promoted
     # anchor's own anchor-guard A/A (recorded by `verify_anchor` at this
     # keep) sits inside it. Read-only; never written under this identity.
+    cor_state = cor_build() if cor_build is not None else None
+    resolved_cor_build = (cor_state[0] if isinstance(cor_state, (list, tuple)) and cor_state
+                          else cor_state if isinstance(cor_state, (str, Path))
+                          else getattr(args(), "cor_build", None))
     floor_store, reading, carry = _select_source_floor(
         args().store, serving_recipe(), anchor_recipe,
         frozen_requests=frozen_requests(), instrument=args().serving_instrument,
-        pairs=args().serving_pairs, dynamic=True,
+        pairs=args().serving_pairs, cor_build=resolved_cor_build, dynamic=True,
         anchor_commits=(current_anchor_commit()[0],),
         carry_forward=args().floor_carry_forward)
     if reading.floor_pct is None:
@@ -7602,7 +7624,7 @@ def _main(argv: list[str] | None = None) -> int:
             source_floor_refresh=lambda: source_floor_refresh, args=lambda: args, serving_recipe=lambda: serving_recipe, frozen_requests=lambda: frozen_requests,
             current_anchor_commit=lambda: current_anchor_commit, measured_serving_calibrate=lambda: measured_serving_calibrate,
             source_instrument=lambda: source_instrument, direct_launch=lambda: direct_launch,
-            runtime_preparation=lambda: runtime_preparation)
+            runtime_preparation=lambda: runtime_preparation, cor_build=lambda: cor_build)
 
     def keep_grade_runtime_compare(pair):
         return _keep_grade_runtime_compare(pair,

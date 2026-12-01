@@ -161,7 +161,8 @@ def sample_once(prev, dt, bench_logical, own_pids, min_pct=2.0, proc="/proc"):
                         allowed=allowed, on_bench_core=last_cpu in bench_logical))
     top.sort(key=lambda r: -r["pct"])
     return dict(foreign_pct=round(total, 1), server_pct=round(own, 1),
-                n_foreign=len(top), top=top[:8]), cur
+                n_foreign=len(top), top=top[:8],
+                screen_scope="CPU-occupancy-only", dram_bandwidth_sampled=False), cur
 
 
 def main(argv=None):
@@ -181,7 +182,9 @@ def main(argv=None):
     with open(args.out, "a") as fh:
         fh.write(json.dumps(dict(meta="bench_logical_cpus", label=args.label,
                                  n=len(bench_logical), lo=min(bench_logical),
-                                 hi=max(bench_logical))) + "\n")
+                                 hi=max(bench_logical),
+                                 screen_scope="CPU-occupancy-only",
+                                 dram_bandwidth_sampled=False)) + "\n")
 
     prev, tprev = _snapshot(), time.time()
     while True:
