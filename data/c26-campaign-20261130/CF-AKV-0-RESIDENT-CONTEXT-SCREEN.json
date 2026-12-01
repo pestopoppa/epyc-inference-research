@@ -1,0 +1,675 @@
+{
+  "claim_refs": [
+    "intake-2590#record",
+    "intake-2596#record"
+  ],
+  "cohorts": {
+    "auxiliary_agent_transcripts": {
+      "by_source_kind": {
+        "claude_code": {
+          "all_episodes": {
+            "cumulative_token_turns": {
+              "block_shares_observed": {
+                "assistant_reasoning": 0.127534,
+                "fresh_tool_result": 0.002398,
+                "stale_tool_result": 0.282032,
+                "system_prefix": 0.02552,
+                "tool_call": 0.292908,
+                "user_prompt": 0.269608
+              },
+              "effective_resident_token_turns": 16520133254,
+              "stale_tool_token_turns": 1560115156,
+              "stale_tool_token_turns_share": 0.282032,
+              "total_resident_token_turns": 5531702384,
+              "usage_calibrated_token_turns_stale_share": 0.094437
+            },
+            "decode_steps_above_threshold": {
+              "decode_output_tokens_ge_threshold": 22917689,
+              "decode_output_tokens_ge_threshold_share": 0.998935,
+              "decode_output_tokens_total": 22942112,
+              "decode_steps_ge_threshold": 39054,
+              "decode_steps_ge_threshold_share": 0.998134,
+              "decode_steps_total": 39127,
+              "threshold_tokens": 49152
+            },
+            "episode_count": 152,
+            "episodes_with_reported_prompt_tokens": 152,
+            "final_resident_block_shares_observed": {
+              "assistant_reasoning": 0.12536,
+              "fresh_tool_result": 0.002042,
+              "stale_tool_result": 0.27558,
+              "system_prefix": 0.01629,
+              "tool_call": 0.295575,
+              "user_prompt": 0.285153
+            },
+            "stale_tool_result_share": {
+              "observed_blocks": {
+                "max": 0.901513,
+                "mean": 0.245395,
+                "median": 0.255467,
+                "p75": 0.347112,
+                "p90": 0.426282,
+                "token_weighted_aggregate": 0.27558
+              },
+              "usage_calibrated": {
+                "max": 0.25436,
+                "mean": 0.083749,
+                "median": 0.095368,
+                "p75": 0.120359,
+                "p90": 0.146399,
+                "token_weighted_aggregate": 0.099498
+              }
+            },
+            "token_unit": "est_tokens_chars_div4",
+            "total_turns": 39127
+          },
+          "long_loops": {
+            "cumulative_token_turns": {
+              "block_shares_observed": {
+                "assistant_reasoning": 0.127535,
+                "fresh_tool_result": 0.002396,
+                "stale_tool_result": 0.282034,
+                "system_prefix": 0.025518,
+                "tool_call": 0.29291,
+                "user_prompt": 0.269607
+              },
+              "effective_resident_token_turns": 16518028474,
+              "stale_tool_token_turns": 1560115148,
+              "stale_tool_token_turns_share": 0.282034,
+              "total_resident_token_turns": 5531661244,
+              "usage_calibrated_token_turns_stale_share": 0.094449
+            },
+            "decode_steps_above_threshold": {
+              "decode_output_tokens_ge_threshold": 22916568,
+              "decode_output_tokens_ge_threshold_share": 1.0,
+              "decode_output_tokens_total": 22916568,
+              "decode_steps_ge_threshold": 39050,
+              "decode_steps_ge_threshold_share": 0.99959,
+              "decode_steps_total": 39066,
+              "threshold_tokens": 49152
+            },
+            "episode_count": 121,
+            "episodes_with_reported_prompt_tokens": 121,
+            "final_resident_block_shares_observed": {
+              "assistant_reasoning": 0.125476,
+              "fresh_tool_result": 0.001587,
+              "stale_tool_result": 0.275839,
+              "system_prefix": 0.016196,
+              "tool_call": 0.295804,
+              "user_prompt": 0.285097
+            },
+            "stale_tool_result_share": {
+              "observed_blocks": {
+                "max": 0.901513,
+                "mean": 0.308246,
+                "median": 0.287532,
+                "p75": 0.372557,
+                "p90": 0.451439,
+                "token_weighted_aggregate": 0.275839
+              },
+              "usage_calibrated": {
+                "max": 0.25436,
+                "mean": 0.105205,
+                "median": 0.101288,
+                "p75": 0.123904,
+                "p90": 0.149109,
+                "token_weighted_aggregate": 0.101051
+              }
+            },
+            "token_unit": "est_tokens_chars_div4",
+            "total_turns": 39066
+          }
+        },
+        "codex": {
+          "all_episodes": {
+            "cumulative_token_turns": {
+              "block_shares_observed": {
+                "assistant_reasoning": 0.027893,
+                "fresh_tool_result": 0.009632,
+                "stale_tool_result": 0.549843,
+                "system_prefix": 0.204356,
+                "tool_call": 0.161506,
+                "user_prompt": 0.046771
+              },
+              "effective_resident_token_turns": 31361841315,
+              "stale_tool_token_turns": 13472696155,
+              "stale_tool_token_turns_share": 0.549843,
+              "total_resident_token_turns": 24502825839,
+              "usage_calibrated_token_turns_stale_share": 0.429589
+            },
+            "decode_steps_above_threshold": {
+              "decode_output_tokens_ge_threshold": 54006185,
+              "decode_output_tokens_ge_threshold_share": 0.95121,
+              "decode_output_tokens_total": 56776273,
+              "decode_steps_ge_threshold": 158453,
+              "decode_steps_ge_threshold_share": 0.925738,
+              "decode_steps_total": 171164,
+              "threshold_tokens": 49152
+            },
+            "episode_count": 1735,
+            "episodes_with_reported_prompt_tokens": 1735,
+            "final_resident_block_shares_observed": {
+              "assistant_reasoning": 0.015102,
+              "fresh_tool_result": 0.005487,
+              "stale_tool_result": 0.565765,
+              "system_prefix": 0.193008,
+              "tool_call": 0.145374,
+              "user_prompt": 0.075263
+            },
+            "stale_tool_result_share": {
+              "observed_blocks": {
+                "max": 0.825825,
+                "mean": 0.49801,
+                "median": 0.52966,
+                "p75": 0.627927,
+                "p90": 0.677966,
+                "token_weighted_aggregate": 0.565765
+              },
+              "usage_calibrated": {
+                "max": 0.752573,
+                "mean": 0.429766,
+                "median": 0.448185,
+                "p75": 0.531666,
+                "p90": 0.5938,
+                "token_weighted_aggregate": 0.443679
+              }
+            },
+            "token_unit": "est_tokens_chars_div4",
+            "total_turns": 171164
+          },
+          "long_loops": {
+            "cumulative_token_turns": {
+              "block_shares_observed": {
+                "assistant_reasoning": 0.027903,
+                "fresh_tool_result": 0.009599,
+                "stale_tool_result": 0.550024,
+                "system_prefix": 0.204175,
+                "tool_call": 0.161565,
+                "user_prompt": 0.046734
+              },
+              "effective_resident_token_turns": 31351698667,
+              "stale_tool_token_turns": 13471965552,
+              "stale_tool_token_turns_share": 0.550024,
+              "total_resident_token_turns": 24493404813,
+              "usage_calibrated_token_turns_stale_share": 0.429704
+            },
+            "decode_steps_above_threshold": {
+              "decode_output_tokens_ge_threshold": 54001812,
+              "decode_output_tokens_ge_threshold_share": 0.952107,
+              "decode_output_tokens_total": 56718192,
+              "decode_steps_ge_threshold": 158435,
+              "decode_steps_ge_threshold_share": 0.927339,
+              "decode_steps_total": 170849,
+              "threshold_tokens": 49152
+            },
+            "episode_count": 1621,
+            "episodes_with_reported_prompt_tokens": 1621,
+            "final_resident_block_shares_observed": {
+              "assistant_reasoning": 0.015315,
+              "fresh_tool_result": 0.004941,
+              "stale_tool_result": 0.572525,
+              "system_prefix": 0.184971,
+              "tool_call": 0.147386,
+              "user_prompt": 0.074862
+            },
+            "stale_tool_result_share": {
+              "observed_blocks": {
+                "max": 0.825825,
+                "mean": 0.52788,
+                "median": 0.547954,
+                "p75": 0.634854,
+                "p90": 0.680363,
+                "token_weighted_aggregate": 0.572525
+              },
+              "usage_calibrated": {
+                "max": 0.752573,
+                "mean": 0.454818,
+                "median": 0.457776,
+                "p75": 0.537154,
+                "p90": 0.595756,
+                "token_weighted_aggregate": 0.448646
+              }
+            },
+            "token_unit": "est_tokens_chars_div4",
+            "total_turns": 170849
+          }
+        }
+      },
+      "pooled": {
+        "all_episodes": {
+          "cumulative_token_turns": {
+            "block_shares_observed": {
+              "assistant_reasoning": 0.046244,
+              "fresh_tool_result": 0.0083,
+              "stale_tool_result": 0.500518,
+              "system_prefix": 0.171418,
+              "tool_call": 0.185707,
+              "user_prompt": 0.087813
+            },
+            "effective_resident_token_turns": 47881974569,
+            "stale_tool_token_turns": 15032811311,
+            "stale_tool_token_turns_share": 0.500518,
+            "total_resident_token_turns": 30034528223,
+            "usage_calibrated_token_turns_stale_share": 0.313956
+          },
+          "decode_steps_above_threshold": {
+            "decode_output_tokens_ge_threshold": 76923874,
+            "decode_output_tokens_ge_threshold_share": 0.964945,
+            "decode_output_tokens_total": 79718385,
+            "decode_steps_ge_threshold": 197507,
+            "decode_steps_ge_threshold_share": 0.939208,
+            "decode_steps_total": 210291,
+            "threshold_tokens": 49152
+          },
+          "episode_count": 1887,
+          "episodes_with_reported_prompt_tokens": 1887,
+          "final_resident_block_shares_observed": {
+            "assistant_reasoning": 0.026534,
+            "fresh_tool_result": 0.00513,
+            "stale_tool_result": 0.535678,
+            "system_prefix": 0.174686,
+            "tool_call": 0.160947,
+            "user_prompt": 0.097025
+          },
+          "stale_tool_result_share": {
+            "observed_blocks": {
+              "max": 0.901513,
+              "mean": 0.477661,
+              "median": 0.515228,
+              "p75": 0.620907,
+              "p90": 0.673359,
+              "token_weighted_aggregate": 0.535678
+            },
+            "usage_calibrated": {
+              "max": 0.752573,
+              "mean": 0.401894,
+              "median": 0.436038,
+              "p75": 0.521986,
+              "p90": 0.589056,
+              "token_weighted_aggregate": 0.374568
+            }
+          },
+          "token_unit": "est_tokens_chars_div4",
+          "total_turns": 210291
+        },
+        "long_loops": {
+          "cumulative_token_turns": {
+            "block_shares_observed": {
+              "assistant_reasoning": 0.046259,
+              "fresh_tool_result": 0.008272,
+              "stale_tool_result": 0.500651,
+              "system_prefix": 0.171261,
+              "tool_call": 0.185763,
+              "user_prompt": 0.087795
+            },
+            "effective_resident_token_turns": 47869727141,
+            "stale_tool_token_turns": 15032080700,
+            "stale_tool_token_turns_share": 0.500651,
+            "total_resident_token_turns": 30025066057,
+            "usage_calibrated_token_turns_stale_share": 0.314021
+          },
+          "decode_steps_above_threshold": {
+            "decode_output_tokens_ge_threshold": 76918380,
+            "decode_output_tokens_ge_threshold_share": 0.96589,
+            "decode_output_tokens_total": 79634760,
+            "decode_steps_ge_threshold": 197485,
+            "decode_steps_ge_threshold_share": 0.940786,
+            "decode_steps_total": 209915,
+            "threshold_tokens": 49152
+          },
+          "episode_count": 1742,
+          "episodes_with_reported_prompt_tokens": 1742,
+          "final_resident_block_shares_observed": {
+            "assistant_reasoning": 0.026879,
+            "fresh_tool_result": 0.004589,
+            "stale_tool_result": 0.54138,
+            "system_prefix": 0.167253,
+            "tool_call": 0.162967,
+            "user_prompt": 0.096932
+          },
+          "stale_tool_result_share": {
+            "observed_blocks": {
+              "max": 0.901513,
+              "mean": 0.512624,
+              "median": 0.529659,
+              "p75": 0.628003,
+              "p90": 0.677981,
+              "token_weighted_aggregate": 0.54138
+            },
+            "usage_calibrated": {
+              "max": 0.752573,
+              "mean": 0.430533,
+              "median": 0.447559,
+              "p75": 0.531503,
+              "p90": 0.593673,
+              "token_weighted_aggregate": 0.378929
+            }
+          },
+          "token_unit": "est_tokens_chars_div4",
+          "total_turns": 209915
+        }
+      },
+      "scan_stats": {
+        "claude_code": {
+          "bad_lines": 0,
+          "episodes": 152,
+          "files": 43,
+          "records": 368541
+        },
+        "codex": {
+          "bad_lines": 0,
+          "episodes": 1735,
+          "files": 1406,
+          "records": 1447365
+        }
+      }
+    },
+    "orchestrator_native": {
+      "all_episodes": {
+        "cumulative_token_turns": {
+          "block_shares_observed": {
+            "assistant_reasoning": null,
+            "fresh_tool_result": null,
+            "stale_tool_result": null,
+            "system_prefix": null,
+            "tool_call": null,
+            "user_prompt": null
+          },
+          "effective_resident_token_turns": 0,
+          "stale_tool_token_turns": 0,
+          "stale_tool_token_turns_share": null,
+          "total_resident_token_turns": 0,
+          "usage_calibrated_token_turns_stale_share": null
+        },
+        "decode_steps_above_threshold": {
+          "decode_output_tokens_ge_threshold": 0,
+          "decode_output_tokens_ge_threshold_share": null,
+          "decode_output_tokens_total": 0,
+          "decode_steps_ge_threshold": 0,
+          "decode_steps_ge_threshold_share": null,
+          "decode_steps_total": 0,
+          "threshold_tokens": 49152
+        },
+        "episode_count": 0,
+        "episodes_with_reported_prompt_tokens": 0,
+        "final_resident_block_shares_observed": {
+          "assistant_reasoning": null,
+          "fresh_tool_result": null,
+          "stale_tool_result": null,
+          "system_prefix": null,
+          "tool_call": null,
+          "user_prompt": null
+        },
+        "stale_tool_result_share": {
+          "observed_blocks": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "p75": null,
+            "p90": null,
+            "token_weighted_aggregate": null
+          },
+          "usage_calibrated": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "p75": null,
+            "p90": null,
+            "token_weighted_aggregate": null
+          }
+        },
+        "token_unit": "est_tokens_chars_div4",
+        "total_turns": 0
+      },
+      "long_loops": {
+        "cumulative_token_turns": {
+          "block_shares_observed": {
+            "assistant_reasoning": null,
+            "fresh_tool_result": null,
+            "stale_tool_result": null,
+            "system_prefix": null,
+            "tool_call": null,
+            "user_prompt": null
+          },
+          "effective_resident_token_turns": 0,
+          "stale_tool_token_turns": 0,
+          "stale_tool_token_turns_share": null,
+          "total_resident_token_turns": 0,
+          "usage_calibrated_token_turns_stale_share": null
+        },
+        "decode_steps_above_threshold": {
+          "decode_output_tokens_ge_threshold": 0,
+          "decode_output_tokens_ge_threshold_share": null,
+          "decode_output_tokens_total": 0,
+          "decode_steps_ge_threshold": 0,
+          "decode_steps_ge_threshold_share": null,
+          "decode_steps_total": 0,
+          "threshold_tokens": 49152
+        },
+        "episode_count": 0,
+        "episodes_with_reported_prompt_tokens": 0,
+        "final_resident_block_shares_observed": {
+          "assistant_reasoning": null,
+          "fresh_tool_result": null,
+          "stale_tool_result": null,
+          "system_prefix": null,
+          "tool_call": null,
+          "user_prompt": null
+        },
+        "stale_tool_result_share": {
+          "observed_blocks": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "p75": null,
+            "p90": null,
+            "token_weighted_aggregate": null
+          },
+          "usage_calibrated": {
+            "max": null,
+            "mean": null,
+            "median": null,
+            "p75": null,
+            "p90": null,
+            "token_weighted_aggregate": null
+          }
+        },
+        "token_unit": "est_tokens_chars_div4",
+        "total_turns": 0
+      }
+    }
+  },
+  "gate_readout": {
+    "auxiliary_agent_readout": {
+      "by_source_kind": {
+        "claude_code": {
+          "decode_steps_ge_threshold_share": 0.99959,
+          "long_loop_count": 121,
+          "meets_ge48k_threshold": true,
+          "meets_stale_threshold_observed": false,
+          "meets_stale_threshold_usage_calibrated": false,
+          "signal": "DROP",
+          "stale_share_observed_median": 0.287532,
+          "stale_share_usage_calibrated_median": 0.101288,
+          "would_trigger_probe_observed": false,
+          "would_trigger_probe_usage_calibrated": false
+        },
+        "codex": {
+          "decode_steps_ge_threshold_share": 0.927339,
+          "long_loop_count": 1621,
+          "meets_ge48k_threshold": true,
+          "meets_stale_threshold_observed": true,
+          "meets_stale_threshold_usage_calibrated": true,
+          "signal": "GO",
+          "stale_share_observed_median": 0.547954,
+          "stale_share_usage_calibrated_median": 0.457776,
+          "would_trigger_probe_observed": true,
+          "would_trigger_probe_usage_calibrated": true
+        }
+      },
+      "conflated_with_orchestrator": false,
+      "note": "Auxiliary Claude Code and Codex agent-loop transcripts are non-orchestrator developer harnesses reported solely as external behavioral context.",
+      "pooled": {
+        "decode_steps_ge_threshold_share": 0.940786,
+        "long_loop_count": 1742,
+        "meets_ge48k_threshold": true,
+        "meets_stale_threshold_observed": true,
+        "meets_stale_threshold_usage_calibrated": true,
+        "signal": "GO",
+        "stale_share_observed_median": 0.529659,
+        "stale_share_usage_calibrated_median": 0.447559,
+        "would_trigger_probe_observed": true,
+        "would_trigger_probe_usage_calibrated": true
+      }
+    },
+    "orchestrator_gate": {
+      "decode_steps_ge_threshold_share": null,
+      "long_loop_count": 0,
+      "meets_ge48k_threshold": null,
+      "meets_stale_threshold_observed": null,
+      "meets_stale_threshold_usage_calibrated": null,
+      "reason": "Zero eligible orchestrator REPL long loops with per-turn tool-result attribution exist on disk (live trajectory_artifact with toc_supersede_repl_log has zero emitted trajectories; dryrun trajectories have max_turns<=5 and zero repl_tool_use/repl_tool_result events; serving_calls/eval/bep lack per-turn tool-response block breakdown).",
+      "signal": "INSUFFICIENT_DATA",
+      "stale_share_observed_median": null,
+      "stale_share_usage_calibrated_median": null,
+      "status": "INSUFFICIENT_ORCHESTRATOR_DATA",
+      "would_trigger_probe_observed": false,
+      "would_trigger_probe_usage_calibrated": false
+    },
+    "thresholds": {
+      "decode_steps_above_48k_min": 0.2,
+      "stale_tool_result_median_min": 0.4
+    }
+  },
+  "generated_utc": "2026-12-01T18:49:09Z",
+  "gpu_touches": 0,
+  "handoff": "handoffs/active/context-and-token-economy.md:87",
+  "orchestrator_inventory": {
+    "bep_sandbox": {
+      "files": 62,
+      "gap_reason": "BEP traces omit tool-output text and full prompt (CF-AB-3/2026-11-01 audit).",
+      "has_per_turn_tool_result_attribution": false,
+      "turns": 384
+    },
+    "eval_summaries": {
+      "files": 186,
+      "gap_reason": "Eval summaries store per-question totals only, not per-turn tool-result ages.",
+      "has_per_turn_tool_result_attribution": false,
+      "prompt_tokens_ge_threshold": 0,
+      "role_results": 19677,
+      "turns_ge_min_turns": 30,
+      "with_prompt_tokens": 1115
+    },
+    "inference_tap": {
+      "events": 290555,
+      "gap_reason": "Raw HTTP prompt capture without REPL turn-age block attribution.",
+      "has_per_turn_tool_result_attribution": false,
+      "path": "<raid0_llm_tmp>/inference_tap_events.jsonl",
+      "present": true,
+      "prompt_len_ge_threshold_chars_est": 51,
+      "prompt_truncated_rows": 393,
+      "rows_with_prompt_len": 3105,
+      "unique_tasks_ge_threshold_chars_est": 0
+    },
+    "progress_and_audit_logs": {
+      "gap_reason": "Lifecycle/routing/standalone-tool logs without multi-turn resident context.",
+      "has_per_turn_tool_result_attribution": false,
+      "orchestrator_progress_files": 126,
+      "planner_archive_present": true,
+      "tool_call_audit_present": true,
+      "workspace_progress_files": 18
+    },
+    "serving_calls": {
+      "private": {
+        "bad_lines": 0,
+        "decode_steps_ge_threshold": 0,
+        "decode_steps_ge_threshold_share": 0.0,
+        "decode_steps_with_tokens": 26,
+        "gap_reason": "aggregate HTTP call ledger only; no per-turn surviving tool-response tokens",
+        "has_per_turn_tool_result_attribution": false,
+        "max_prompt_chars": 301,
+        "max_prompt_tokens": 16,
+        "path": "epyc-orchestrator/logs/serving_calls/serving_calls.private.jsonl",
+        "present": true,
+        "records": 119,
+        "records_with_prompt_tokens": 26,
+        "roles": {
+          "architect_critic": 81,
+          "frontdoor": 38
+        }
+      },
+      "public": {
+        "bad_lines": 0,
+        "decode_steps_ge_threshold": 0,
+        "decode_steps_ge_threshold_share": 0.0,
+        "decode_steps_with_tokens": 171,
+        "gap_reason": "aggregate HTTP call ledger only; no per-turn surviving tool-response tokens",
+        "has_per_turn_tool_result_attribution": false,
+        "max_prompt_chars": 78076,
+        "max_prompt_tokens": 2919,
+        "path": "epyc-orchestrator/logs/serving_calls/serving_calls.jsonl",
+        "present": true,
+        "records": 216,
+        "records_with_prompt_tokens": 173,
+        "roles": {
+          "architect_critic": 11,
+          "architect_general": 12,
+          "coder_escalation": 41,
+          "frontdoor": 88,
+          "worker_fast": 60,
+          "worker_general": 4
+        }
+      }
+    },
+    "trajectory_artifact_dryrun": {
+      "bad_lines": 0,
+      "files_discovered": 23,
+      "files_ge_48k_tokens": 0,
+      "files_ge_min_turns": 0,
+      "files_gt_16k_tokens": 0,
+      "files_with_bad_lines": 0,
+      "files_with_repl_tool_text": 0,
+      "files_without_repl_tool_text": 23,
+      "max_prompt_chars": 17856,
+      "max_prompt_tokens": 7253,
+      "max_turns_per_file": 5,
+      "observable_episodes_found": 0,
+      "path": "<raid0_llm_tmp>/compute-flags/dryrun",
+      "scope_note": "Dryrun trajectory artifacts only; none emit repl_tool_use/repl_tool_result text.",
+      "turns_total": 35
+    },
+    "trajectory_artifact_live": {
+      "bad_lines": 0,
+      "files_discovered": 0,
+      "files_ge_48k_tokens": 0,
+      "files_ge_min_turns": 0,
+      "files_gt_16k_tokens": 0,
+      "files_with_bad_lines": 0,
+      "files_with_repl_tool_text": 0,
+      "files_without_repl_tool_text": 0,
+      "max_prompt_chars": 0,
+      "max_prompt_tokens": 0,
+      "max_turns_per_file": 0,
+      "path": null,
+      "turns_total": 0
+    }
+  },
+  "parameters": {
+    "block_kinds": [
+      "system_prefix",
+      "user_prompt",
+      "assistant_reasoning",
+      "tool_call",
+      "fresh_tool_result",
+      "stale_tool_result"
+    ],
+    "chars_per_token_proxy": 4,
+    "context_threshold_tokens": 49152,
+    "min_long_loop_final_tokens": 16384,
+    "min_long_loop_turns": 8,
+    "stale_age": 2
+  },
+  "schema": "epyc.cf_akv0_resident_context_screen.v1",
+  "task_id": "CF-AKV-0",
+  "zero_inference": true
+}
