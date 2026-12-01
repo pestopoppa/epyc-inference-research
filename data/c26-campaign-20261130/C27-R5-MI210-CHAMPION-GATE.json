@@ -1,0 +1,304 @@
+{
+  "schema": "epyc.c27r5.mi210_champion_gate.v1",
+  "timestamp_utc": "2026-12-01T17:51:11Z",
+  "commit": "0x857d70ad1",
+  "llama_version": 10855,
+  "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "stage1_tbo_rocm0": {
+    "SUM_ROWS": {
+      "rc": 0,
+      "passed": 4,
+      "total": 4
+    },
+    "SOFT_MAX": {
+      "rc": 0,
+      "passed": 212,
+      "total": 212
+    },
+    "FLASH_ATTN_EXT": {
+      "rc": 0,
+      "passed": 3446,
+      "total": 3446
+    },
+    "MUL_MAT": {
+      "rc": 0,
+      "passed": 1699,
+      "total": 1699
+    },
+    "MUL_MAT_ID": {
+      "rc": 0,
+      "passed": 854,
+      "total": 854
+    },
+    "MMVF_I64_ROCM0": {
+      "rc": 0,
+      "passed": 3,
+      "total": 3,
+      "tail": [
+        "ggml_cuda_init: found 1 ROCm devices (Total VRAM: 65520 MiB):",
+        "  Device 0: AMD Instinct MI210, gfx90a:sramecc+:xnack- (0x90a), VMM: no, Wave Size: 64, VRAM: 65520 MiB",
+        "ggml_cuda_install_gemm_down_override: GGML_HIP_GEMM_DOWN_TILE rocBLAS override installed (27B down MT160x256x64)",
+        "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+        "ggml_cuda_h20: vectorized q8_0->f16 src0 convert ran",
+        "ggml_cuda_h20: vectorized f32->f16 src1 convert ran"
+      ]
+    },
+    "total_core_passed": 6215,
+    "total_core_cases": 6215
+  },
+  "stage2_q8_hybrid_m1_mf6": {
+    "c27r4_order_m1_before_mf_0": {
+      "pp2": 45.889698,
+      "pp4": 93.932693,
+      "pp8": 174.255555,
+      "pp12": 239.89224,
+      "pp16": 295.626461,
+      "tg128": 33.116437
+    },
+    "c27r5_hybrid_m1_before_mf_1": {
+      "pp2": 45.265866,
+      "pp4": 92.623833,
+      "pp8": 174.134461,
+      "pp12": 238.582286,
+      "pp16": 307.545568,
+      "tg128": 33.521512
+    },
+    "c27r5_bare_mf_0": {
+      "pp2": 45.486769,
+      "pp4": 92.560065,
+      "pp8": 171.562997,
+      "pp12": 239.379447,
+      "pp16": 304.11524,
+      "tg128": 33.027307
+    },
+    "tg128_lift_vs_c27r4_order_pct": 1.223184,
+    "pp16_lift_vs_c27r4_order_pct": 4.031813
+  },
+  "stage3_27b_served": {
+    "np1_df2": {
+      "med_tg_tps": 63.89,
+      "peak_tg_tps": 64.07,
+      "mean_acc": 0.3429,
+      "sha12": "0xfb95ae4e21e4"
+    },
+    "np4_kvq8_262k": {
+      "agg_tps": 93.19,
+      "sum_slot_tps": 103.64,
+      "mean_acc_rate": 0.358544,
+      "vram_gib": 46.78,
+      "slots_n_rs_refused_rollbacks": [
+        {
+          "id": 0,
+          "n_rs_refused_rollbacks": 0
+        },
+        {
+          "id": 1,
+          "n_rs_refused_rollbacks": 0
+        },
+        {
+          "id": 2,
+          "n_rs_refused_rollbacks": 0
+        },
+        {
+          "id": 3,
+          "n_rs_refused_rollbacks": 0
+        }
+      ]
+    }
+  },
+  "stage4_ink2_served": {
+    "np1_dspark": {
+      "med_tg_tps": 88.75,
+      "peak_tg_tps": 90.64,
+      "mean_acc": 0.359,
+      "vram_gib": 17.61
+    },
+    "np4_dspark": {
+      "agg_tps": 113.12,
+      "sum_slot_tps": 132.32,
+      "mean_acc_rate": 0.4308,
+      "vram_gib": 19.39
+    },
+    "np64_plain_wpr1": {
+      "agg_tps": 379.33,
+      "sum_slot_tps": 405.27,
+      "vram_gib": 18.83
+    }
+  },
+  "stage5_abba_nonregression": {
+    "ink2_iq3s_c27r4_vs_c27r5": {
+      "arms": {
+        "r4_a1": {
+          "pp512": 1171.88022,
+          "pp2048": 1071.971879,
+          "tg128": 74.774505
+        },
+        "r5_b1": {
+          "pp512": 1178.089814,
+          "pp2048": 1064.434881,
+          "tg128": 74.831592
+        },
+        "r5_b2": {
+          "pp512": 1164.360307,
+          "pp2048": 1072.410951,
+          "tg128": 74.869943
+        },
+        "r4_a2": {
+          "pp512": 1173.810287,
+          "pp2048": 1078.222287,
+          "tg128": 74.65759
+        }
+      },
+      "mean_r4": {
+        "pp512": 1172.845254,
+        "pp2048": 1075.097083,
+        "tg128": 74.716048
+      },
+      "mean_r5": {
+        "pp512": 1171.22506,
+        "pp2048": 1068.422916,
+        "tg128": 74.850768
+      },
+      "ratio_r5_over_r4": {
+        "pp512": 0.998619,
+        "pp2048": 0.993792,
+        "tg128": 1.001803
+      },
+      "passes_ge_0_99x": true
+    },
+    "q27b_q8_c27r4_vs_c27r5": {
+      "arms": {
+        "r4_a1": {
+          "pp8": 163.450343,
+          "pp16": 309.319318,
+          "pp512": 946.096618,
+          "tg128": 33.264608
+        },
+        "r5_b1": {
+          "pp8": 158.322386,
+          "pp16": 312.402001,
+          "pp512": 972.103743,
+          "tg128": 32.637152
+        },
+        "r5_b2": {
+          "pp8": 167.531872,
+          "pp16": 311.752782,
+          "pp512": 971.291795,
+          "tg128": 33.089441
+        },
+        "r4_a2": {
+          "pp8": 162.637354,
+          "pp16": 306.981408,
+          "pp512": 969.796314,
+          "tg128": 32.681413
+        }
+      },
+      "mean_r4": {
+        "pp8": 163.043848,
+        "pp16": 308.150363,
+        "pp512": 957.946466,
+        "tg128": 32.973011
+      },
+      "mean_r5": {
+        "pp8": 162.927129,
+        "pp16": 312.077391,
+        "pp512": 971.697769,
+        "tg128": 32.863297
+      },
+      "ratio_r5_over_r4": {
+        "pp8": 0.999284,
+        "pp16": 1.012744,
+        "pp512": 1.014355,
+        "tg128": 0.996673
+      },
+      "passes_ge_0_99x": true
+    }
+  },
+  "stage6_q38fn_hybrid_c27r5": {
+    "mtp": {
+      "d1k": {
+        "wall_s": 4.517823,
+        "prompt_n": 1352,
+        "pp_tps": 671.457923,
+        "predicted_n": 128,
+        "tg_tps": 52.48343,
+        "acc_rate": 0.954023,
+        "sha12": "0x0e4db0606411",
+        "vram_gib": 61.0481
+      },
+      "d16k": {
+        "wall_s": 28.970023,
+        "prompt_n": 22073,
+        "pp_tps": 847.800639,
+        "predicted_n": 128,
+        "tg_tps": 45.136061,
+        "acc_rate": 0.939024,
+        "sha12": "0xc26a81d77053",
+        "vram_gib": 61.053505
+      },
+      "d32k": {
+        "wall_s": 55.739182,
+        "prompt_n": 44238,
+        "pp_tps": 836.333323,
+        "predicted_n": 128,
+        "tg_tps": 45.446363,
+        "acc_rate": 0.934066,
+        "sha12": "0xa5346eb76df3",
+        "vram_gib": 61.055489
+      },
+      "d45k": {
+        "wall_s": 77.08784,
+        "prompt_n": 60813,
+        "pp_tps": 824.560813,
+        "predicted_n": 128,
+        "tg_tps": 38.764597,
+        "acc_rate": 0.891304,
+        "sha12": "0xf303ff7fb2c8",
+        "vram_gib": 61.05547
+      }
+    },
+    "df2_q8": {
+      "d1k": {
+        "wall_s": 5.333879,
+        "prompt_n": 1352,
+        "pp_tps": 532.40944,
+        "predicted_n": 128,
+        "tg_tps": 46.854833,
+        "acc_rate": 0.402597,
+        "sha12": "0x09abe8d70893",
+        "vram_gib": 61.02557
+      },
+      "d16k": {
+        "wall_s": 29.42979,
+        "prompt_n": 22073,
+        "pp_tps": 835.787787,
+        "predicted_n": 128,
+        "tg_tps": 44.409395,
+        "acc_rate": 0.424107,
+        "sha12": "0x6c48fff76c6c",
+        "vram_gib": 61.057175
+      },
+      "d32k": {
+        "wall_s": 57.771031,
+        "prompt_n": 44238,
+        "pp_tps": 822.599297,
+        "predicted_n": 128,
+        "tg_tps": 32.293508,
+        "acc_rate": 0.304965,
+        "sha12": "0x52f7f5cc7c55",
+        "vram_gib": 61.059082
+      },
+      "d45k": {
+        "wall_s": 78.340131,
+        "prompt_n": 60813,
+        "pp_tps": 815.00072,
+        "predicted_n": 128,
+        "tg_tps": 34.762356,
+        "acc_rate": 0.350195,
+        "sha12": "0x70091e7818f5",
+        "vram_gib": 61.059044
+      }
+    }
+  },
+  "verdict": "PASS_UNIFIED_C27R5_MI210_CHAMPION_GATE"
+}
