@@ -1,0 +1,225 @@
+{
+  "schema": "epyc.ri25a_delegation_capture.receipt.v1",
+  "task_id": "RI-25a",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_lines": "608-611",
+  "intake_refs": [
+    "intake-2565#record"
+  ],
+  "bounded_screen_capsule": "artifacts/analysis/ri25-delegation-screen-20261101/README.md",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T06:10:40Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "d3bc9798d3bac37c002438f8f46009309eb817ea",
+  "scope_note": "RI-25a capture seam, default-off feature flag, companion RI-25 deterministic replay reader, and unit/regression verification complete with zero inference. Live stack traffic accrual and post-capture counterfactual repeat evaluation for parent RI-25 remain pending stack run.",
+  "feature_flag": {
+    "name": "ri25_delegation_record_capture",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_RI25_DELEGATION_RECORD_CAPTURE",
+      "ORCHESTRATOR_FEATURE_RI25_DELEGATION_RECORD_CAPTURE"
+    ],
+    "path_override_env_var": "ORCHESTRATOR_RI25_DELEGATION_RECORDS_PATH",
+    "default_records_rel_path": "logs/delegation_records/delegation_records.jsonl",
+    "runtime_flags_spec_entry": "ri25_delegation_record_capture: baseline",
+    "flag_off_parity": "Early no-op return before tracker allocation or filesystem access; zero files/dirs created, zero _delegations artifact schema changes, and byte-identical prompts/answers forwarded to llm_primitives.llm_call."
+  },
+  "record_schema_summary": {
+    "schema": "epyc.ri25.delegation_record.v1",
+    "record_types": [
+      "delegation_call",
+      "caller_followup"
+    ],
+    "handoff_cap_chars": 4000,
+    "delegation_call_fields": [
+      "schema",
+      "record_type",
+      "record_id",
+      "timestamp_utc",
+      "session_id",
+      "task_id",
+      "turn_index",
+      "call_seq_in_session",
+      "caller_role",
+      "target_role",
+      "target_role_raw",
+      "strategy",
+      "model_id",
+      "reason",
+      "persona",
+      "parallel",
+      "parallel_group_id",
+      "parallel_item_index",
+      "handoff_cap_chars",
+      "context_full_chars",
+      "context_delivered_chars",
+      "handoff_truncated",
+      "handoff_cap_utilization",
+      "context_retained_fraction",
+      "context_full_sha256",
+      "context_delivered_sha256",
+      "brief_text",
+      "brief_chars",
+      "brief_sha256",
+      "input_full_chars",
+      "input_delivered_chars",
+      "input_full_sha256",
+      "input_delivered_sha256",
+      "input_text",
+      "answer_text",
+      "answer_chars",
+      "answer_sha256",
+      "outcome",
+      "error",
+      "elapsed_sec",
+      "schema_validation",
+      "schema_valid",
+      "schema_attempts",
+      "schema_retry_count",
+      "parent_call_id",
+      "previous_call_id_for_role",
+      "caller_followup_event"
+    ],
+    "caller_followup_event_kinds": [
+      "reask_same_role",
+      "repeat_same_role",
+      "reask_cross_role",
+      "chain_next_role",
+      "caller_escalated_after_delegate",
+      "caller_final_after_delegate"
+    ],
+    "wired_sites": [
+      "src/repl_environment/routing.py::_RoutingMixin._delegate (forwards target_role_raw)",
+      "src/repl_environment/routing.py::_RoutingMixin._delegate_single (success, schema_invalid, and exception paths)",
+      "src/repl_environment/routing.py::_RoutingMixin._delegate_parallel & _delegate_single_item (shared parallel_group_id, non-sibling linkage)",
+      "src/repl_environment/routing.py::_RoutingMixin._escalate (caller_escalated_after_delegate follow-up linkage)",
+      "src/repl_environment/context.py::_ContextMixin._final & _final_var (caller_final_after_delegate follow-up linkage)"
+    ]
+  },
+  "replay_reader_summary": {
+    "script": "scripts/analysis/ri25_delegation_replay.py",
+    "output_schema": "epyc.ri25.delegation_replay.v1",
+    "core_ri25_roles": [
+      "worker_math",
+      "worker_general",
+      "worker_summarize"
+    ],
+    "per_role_metrics": [
+      "n_calls",
+      "truncation_rate",
+      "mean_delivered_fraction_of_4000_cap",
+      "mean_context_retained_fraction",
+      "mean_input_delivered_ratio",
+      "role_context_need_rate",
+      "role_context_signal_counts",
+      "caller_reask_rate",
+      "n_calls_reasked",
+      "n_reask_events",
+      "reask_linkages",
+      "fold_candidate_status",
+      "counterfactual_repeat_eval_required"
+    ],
+    "zero_record_policy": "Reports null rates and fold_candidate_status=UNKNOWN with fold_signal_reasons=[zero_records_observed]; never fabricates metrics or fold claims.",
+    "integrity_checks": [
+      "schema_and_field_types",
+      "strategy_matches_delegate_target_role",
+      "input_and_answer_length_and_sha256_consistency",
+      "handoff_cap_and_truncation_boolean_consistency",
+      "per_session_monotonic_call_seq_in_session",
+      "non_dangling_parent_call_id_previous_role_call_id_and_followup_links"
+    ]
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/orchestration/delegation_records.py",
+      "bytes": 24251,
+      "sha256": "86dd73fd01aa36bd7c2e2b776a4d700a9fe09b11cec0998c11ccf976e5c84a81"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/analysis/ri25_delegation_replay.py",
+      "bytes": 29318,
+      "sha256": "68c789af30e93d9195e1f10a89da37172a0ba56dddb3e5b79324bbbe97724c02"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ri25_delegation_capture.py",
+      "bytes": 27394,
+      "sha256": "bb591f8cb639be6dc9303237820e230ca88a7131fbd7b24ca69799d5c7e577b0"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "bytes": 112666,
+      "sha256": "d2ea48f11f8157bd148ceac20b499fd9deba56cde97c2aa4725947f6bba2bb10"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "bytes": 9946,
+      "sha256": "2e147f18c08d47960b7db38d18cfbfc2923ec6eb88395efefb5f39757f4df86c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/routing.py",
+      "bytes": 43462,
+      "sha256": "83d83f7272834f18dc467edce3abcd0d0898ca55ae786bd678a62eeb8d047663"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/context.py",
+      "bytes": 51535,
+      "sha256": "aed7c3eacfc8938ecdbe01e43525dc82034302ecfdc2d4f2cfd0e0dfffe61933"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/features.py src/orchestration/delegation_records.py src/repl_environment/routing.py src/repl_environment/context.py scripts/analysis/ri25_delegation_replay.py tests/unit/test_ri25_delegation_capture.py",
+      "exit_code": 0,
+      "files_checked": 6,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "runtime_flags_drift_coverage": {
+      "missing_from_spec": [],
+      "unknown_in_spec": [],
+      "read_in_code_but_unregistered": []
+    },
+    "pytest_new_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_ri25_delegation_capture.py",
+      "exit_code": 0,
+      "passed": 12,
+      "failed": 0
+    },
+    "pytest_targeted_suites": {
+      "batch_1_command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -v tests/unit/test_ri25_delegation_capture.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_repl_routing.py tests/unit/test_repl_context.py tests/unit/test_repl_final_schema_validation.py tests/unit/test_repl_recall_telemetry.py tests/unit/test_rtg_ask_telemetry.py",
+      "batch_1_passed": 163,
+      "batch_1_failed": 0,
+      "batch_2_command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_repl_environment.py tests/unit/test_td21_4_delegation_decision_repair.py tests/unit/test_toc_supersede_repl_log.py",
+      "batch_2_passed": 172,
+      "batch_2_failed": 0,
+      "total_suites": 11,
+      "total_passed": 335,
+      "total_failed": 0
+    },
+    "cli_help_check": {
+      "command": ".venv/bin/python scripts/analysis/ri25_delegation_replay.py --help",
+      "exit_code": 0
+    }
+  },
+  "hygiene_checks": {
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "0db62b3b7b97264c548270e5452fa89205508901510d05687afe41a52002522e",
+    "handoffs_active_untouched": true,
+    "sha256sums_untouched": true,
+    "coordination_untouched_by_task": true,
+    "live_delegation_logs_created": false,
+    "no_git_commit_executed": true
+  }
+}
