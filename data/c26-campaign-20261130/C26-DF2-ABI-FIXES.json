@@ -1,0 +1,185 @@
+{
+  "schema": "epyc.c26_df2_abi_fixes.v1",
+  "task_id": "C26-DF2-ABI-FIXES",
+  "source_audit": {
+    "task_id": "DF2-TARGET-KV-CONTRACT",
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/DF2-TARGET-KV-CONTRACT.json",
+    "base_commit": "ce91b69d29330832656eed11601d61fab54f571a",
+    "base_short_commit": "ce91b69d2"
+  },
+  "verified_at_utc": "2026-12-01T02:25:21Z",
+  "execution_constraints": {
+    "gpu_execution": false,
+    "ggml_hip": "OFF",
+    "ggml_cuda": "OFF",
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "frozen_v10_untouched": true,
+    "c24_tier1_src_untouched": true
+  },
+  "worktree": {
+    "source_path": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-src",
+    "build_path": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-build",
+    "branch": "c26-df2-abi-fixes",
+    "head_commit": "dd2e30144bfb2788137c113041e07a3b856034ac",
+    "head_short_commit": "dd2e30144",
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c26_df2_abi_3fixes.patch",
+    "patch_sha256": "b7e3ac18a48b0912e04fafd370a41d5bb984bc3ec64e7227da218f9bc0ed8e72",
+    "patch_bytes": 75222,
+    "patch_lines": 1717,
+    "patch_reverse_apply_check": "OK"
+  },
+  "commits": [
+    {
+      "bug_id": "C26-ABI-BUG-1",
+      "commit": "80d8fccaeb6a95a2d2e2e3c4bc60431137cffae1",
+      "short_commit": "80d8fccae",
+      "subject": "fix(qwen35): latch final Euler loop pass in t_layer_inp (C26-ABI-BUG-1)",
+      "target_file": "src/models/qwen35.cpp",
+      "target_lines": "384-386",
+      "fix_summary": "Replaced pass-0 guard `if (res->t_layer_inp[il] == nullptr)` with unconditional `res->t_layer_inp[il] = layer_in;` in `llama_model_qwen35::graph::run_layer` so multi-pass Euler loops (BLOCK and LAYER modes) export the final pass (k = K - 1) hidden state.",
+      "unit_test": {
+        "source": "tests/test-qwen35-euler-layer-inp.cpp",
+        "binary": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-build/bin/test-qwen35-euler-layer-inp",
+        "binary_sha256": "16bae26a373c52217255502c70ca2835fc73a946f2c72b4e5b136c92044158f2",
+        "before_fix": {
+          "exit_code": 1,
+          "failures": 8,
+          "evidence": {
+            "block_il1_diff_vs_pass0": 0.0,
+            "block_il1_diff_vs_final_pass": 0.133386,
+            "block_il2_diff_vs_pass0": 0.0,
+            "block_il2_diff_vs_final_pass": 0.136367,
+            "layer_il1_diff_vs_pass0": 0.0,
+            "layer_il1_diff_vs_final_pass": 0.04292,
+            "layer_il2_diff_vs_pass0": 0.0,
+            "layer_il2_diff_vs_final_pass": 0.103662
+          }
+        },
+        "after_fix": {
+          "exit_code": 0,
+          "failures": 0,
+          "evidence": {
+            "block_il1_diff_vs_pass0": 0.133386,
+            "block_il1_diff_vs_final_pass": 0.0,
+            "block_il2_diff_vs_pass0": 0.136367,
+            "block_il2_diff_vs_final_pass": 0.0,
+            "layer_il1_diff_vs_pass0": 0.04292,
+            "layer_il1_diff_vs_final_pass": 0.0,
+            "layer_il2_diff_vs_pass0": 0.103662,
+            "layer_il2_diff_vs_final_pass": 0.0
+          }
+        }
+      }
+    },
+    {
+      "bug_id": "C26-ABI-BUG-2",
+      "commit": "6c4e74a1985358cc24064fffeb7528bd353cb231",
+      "short_commit": "6c4e74a19",
+      "subject": "fix(memory): enforce sequential equal split in hybrid-iswa when n_rs_seq > 0 (C26-ABI-BUG-2)",
+      "target_file": "src/llama-memory-hybrid-iswa.cpp",
+      "target_lines": "89",
+      "fix_summary": "Changed `balloc.split_equal(n_ubatch, !unified, ...)` to `balloc.split_equal(n_ubatch, !unified || n_rs_seq > 0, ...)` matching `llama_memory_hybrid.cpp:92` and `llama_memory_hybrid_idx.cpp:172` (C8-NP4-GARBAGE).",
+      "unit_test": {
+        "source": "tests/test-hybrid-iswa-rs-split.cpp",
+        "binary": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-build/bin/test-hybrid-iswa-rs-split",
+        "binary_sha256": "adc0bfb887f5a9b66395c9cdc395b6250dddc95e8e3b0d5d1bc38ce4f54931da",
+        "before_fix": {
+          "exit_code": 1,
+          "failures": 4,
+          "evidence": {
+            "unified_rs4_noncontig_0_2_ubatches": 1,
+            "all_sequential": false,
+            "seq1_rollback_after_0_2_batch": "REFUSED",
+            "seq1_pos_max_after_rollback": 4,
+            "unified_rs0_control_ubatches": 1
+          }
+        },
+        "after_fix": {
+          "exit_code": 0,
+          "failures": 0,
+          "evidence": {
+            "unified_rs4_noncontig_0_2_ubatches": 2,
+            "all_sequential": true,
+            "seq1_rollback_after_0_2_batch": "OK",
+            "seq1_pos_max_after_rollback": 1,
+            "unified_rs0_control_ubatches": 1
+          }
+        }
+      }
+    },
+    {
+      "bug_id": "C26-ABI-BUG-3",
+      "commit": "dd2e30144bfb2788137c113041e07a3b856034ac",
+      "short_commit": "dd2e30144",
+      "subject": "fix(speculative): route HC target n_layer DFlash tap to t_layer_inp (C26-ABI-BUG-3)",
+      "target_file": "common/speculative.cpp",
+      "target_lines": "1319-1324, 1534-1551, 1669-1671, 1775-1777",
+      "fix_summary": "Added `use_nextn_for_last_layer = (llama_model_n_embd_out(model_tgt) == n_embd_tgt)` and `use_nextn_for_target_layer(target_layer_id)` in `common_speculative_impl_draft_dflash`, routing `target_layer_id == n_layer_tgt` to `t_layer_inp[n_layer]` (1-stream HC mean) on multi-stream HC targets (`deepseek4`, `deepseek41`, `qwen4exp`) while preserving `t_h_nextn` routing for 1-stream targets (`laguna`, etc.) across init and both `process()` paths.",
+      "unit_test": {
+        "source": "tests/test-dflash-hc-last-layer.cpp",
+        "binary": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-build/bin/test-dflash-hc-last-layer",
+        "binary_sha256": "23b0db0c283d98b2744d533d79552c24b752034adf497c41cb24d1b8add73b27",
+        "before_fix": {
+          "exit_code": 1,
+          "failures": 6,
+          "evidence": {
+            "qwen4exp_init_layer_inp_2": false,
+            "qwen4exp_init_embeddings_nextn": true,
+            "qwen4exp_dflash_slice1_max_abs_err_vs_hc_mean": 0.396943,
+            "qwen4exp_dspark41_batched_slice1_max_abs_err_vs_hc_mean": 0.337029,
+            "laguna_1stream_control_max_abs_err": 0.0
+          }
+        },
+        "after_fix": {
+          "exit_code": 0,
+          "failures": 0,
+          "evidence": {
+            "qwen4exp_init_layer_inp_2": true,
+            "qwen4exp_init_embeddings_nextn": false,
+            "qwen4exp_dflash_slice0_max_abs_err": 0.0,
+            "qwen4exp_dflash_slice1_max_abs_err_vs_hc_mean": 0.0,
+            "qwen4exp_dspark41_batched_slice1_max_abs_err_vs_hc_mean": 0.0,
+            "laguna_1stream_control_init_layer_inp_2": false,
+            "laguna_1stream_control_init_embeddings_nextn": true,
+            "laguna_1stream_control_max_abs_err": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "binary_freshness_and_linkage": {
+    "embedded_commit_in_libllama_common_so_0": "dd2e30144",
+    "embedded_commit_in_libggml_base_so_0": "dd2e30144",
+    "libllama_so_0_sha256": "0f60cb070e57fce725e486fc816353653775dd1d16c4f868c27f03456c40dd0e",
+    "libllama_common_so_0_sha256": "16bde46d69874e0c8ca1955e2df081818738d2b8ea815b5e5a79d593bb58ea0a",
+    "verify_ggml_linkage": {
+      "script": "repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh",
+      "expect_tree": "/mnt/raid0/llm/tmp/c26-df2-abi-fix-build",
+      "results": {
+        "test-qwen35-euler-layer-inp": "PASS",
+        "test-hybrid-iswa-rs-split": "PASS",
+        "test-dflash-hc-last-layer": "PASS"
+      }
+    }
+  },
+  "ctest_summary": {
+    "command": "taskset -c 16-23 ctest --test-dir /mnt/raid0/llm/tmp/c26-df2-abi-fix-build --output-on-failure -R \"^(test-qwen35-euler-layer-inp|test-hybrid-iswa-rs-split|test-dflash-hc-last-layer|test-inkling2-schema|test-dsv41-dspark-width|test-dsv41-dspark-rollback|test-dflash-dev-select|test-batch-alloc|test-qwen4exp-fused-rope)$\" -j 4",
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "wall_sec": 0.26,
+    "tests": [
+      { "name": "test-qwen35-euler-layer-inp", "status": "PASSED", "sec": 0.02 },
+      { "name": "test-hybrid-iswa-rs-split", "status": "PASSED", "sec": 0.01 },
+      { "name": "test-dflash-hc-last-layer", "status": "PASSED", "sec": 0.03 },
+      { "name": "test-inkling2-schema", "status": "PASSED", "sec": 0.05 },
+      { "name": "test-dsv41-dspark-width", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-dsv41-dspark-rollback", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-dflash-dev-select", "status": "PASSED", "sec": 0.04 },
+      { "name": "test-batch-alloc", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-qwen4exp-fused-rope", "status": "PASSED", "sec": 0.25 }
+    ]
+  },
+  "verdict": "PASS"
+}
