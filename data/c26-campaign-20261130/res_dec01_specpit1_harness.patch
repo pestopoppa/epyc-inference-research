@@ -1,0 +1,1649 @@
+From ab79dc238a789cd87073bfa083ede6d999e56973 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:35:10 +0000
+Subject: [PATCH] fix(dist_gate): preserve SPEC-PIT.1 float64 precision, tail
+ support, OFF-arm guard, and add live/replay runner
+
+---
+ .../dist_gate/run_spec_pit1_gate.py           | 891 ++++++++++++++++++
+ .../kernel_rnd/dist_gate/spec_dist_gate.py    | 187 +++-
+ .../dist_gate/test_spec_dist_gate.py          | 120 ++-
+ tests/test_run_spec_pit1_gate.py              | 356 +++++++
+ 4 files changed, 1533 insertions(+), 21 deletions(-)
+ create mode 100644 scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py
+ create mode 100644 tests/test_run_spec_pit1_gate.py
+
+diff --git a/scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py b/scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py
+new file mode 100644
+index 000000000..021d37431
+--- /dev/null
++++ b/scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py
+@@ -0,0 +1,891 @@
++#!/usr/bin/env python3
++"""Reusable SPEC-PIT.1 distribution-gate runner and offline replay evaluator.
++
++Supports:
++  * ``--dry-run``     -- validates points, prompts, request payloads, and gate self-tests without
++                         touching any server or benchmark.
++  * ``--replay-dir``  -- replays an existing ``results.jsonl`` run directory at full IEEE-754 float
++                         precision through interim and final ``spec_dist_gate`` checks.
++  * Live HTTP mode    -- runs ABBA blocks against running ``llama-server`` OFF/ON HTTP endpoints with
++                         ``pit_probs=true`` and ``post_sampling_probs=true``, full-precision JSONL
++                         checkpoints, interim OFF-arm out-of-support guard, and final gate verdict.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import math
++import os
++import random
++import sys
++import time
++import urllib.error
++import urllib.request
++from pathlib import Path
++from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
++
++if __package__:
++    from . import spec_dist_gate as G
++else:
++    _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
++    if _THIS_DIR not in sys.path:
++        sys.path.insert(0, _THIS_DIR)
++    import spec_dist_gate as G
++
++CANONICAL_POINTS: Dict[str, Tuple[float, float]] = {
++    "t1p100": (1.0, 1.0),
++    "t1p095": (1.0, 0.95),
++    "t4p095": (4.0, 0.95),
++}
++
++DEFAULT_N_TRAJECTORIES = 128
++DEFAULT_N_TOKENS = 1024
++DEFAULT_BLOCK_SIZE = 16
++DEFAULT_INTERIM_TRAJECTORIES = 64
++DEFAULT_BASE_SEED = 91000
++DEFAULT_TOP_LOGPROBS = 20
++
++BUILTIN_PROMPTS: List[Dict[str, str]] = [
++    {"id": f"builtin-{i}", "prompt": text}
++    for i, text in enumerate(
++        (
++            "Write a Python function to merge two sorted lists in linear time.",
++            "Explain the difference between a mutex and a semaphore in systems programming.",
++            "Implement binary search returning the leftmost insertion index in Python.",
++            "Summarize how rotary positional embeddings encode relative token distance.",
++            "Write a SQL query to find the second highest distinct salary in a table.",
++            "Explain why floating-point addition is not associative with a concrete example.",
++            "Implement an LRU cache using a doubly linked list and hash map in Python.",
++            "Describe how speculative decoding preserves the target token distribution.",
++            "Write a regular expression and Python helper to validate IPv4 addresses.",
++            "Explain NUMA memory bandwidth effects on multi-socket CPU inference.",
++            "Implement topological sort using Kahn's algorithm and detect cycles.",
++            "Describe how top-p nucleus sampling truncates the candidate distribution.",
++            "Write a Python function to compute the Levenshtein edit distance with O(min(m,n)) space.",
++            "Explain why Kolmogorov-Smirnov tests on randomized PIT detect sampling bias.",
++            "Write a concise Python parser for JSONL logs that skips truncated trailing lines.",
++        )
++    )
++]
++
++
++def utc_now() -> str:
++    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
++
++
++def resolve_point(
++    point: Optional[str] = None,
++    temperature: Optional[float] = None,
++    top_p: Optional[float] = None,
++    *,
++    allow_custom: bool = False,
++) -> Tuple[str, float, float]:
++    """Resolve and validate a SPEC-PIT.1 ``(name, temperature, top_p)`` point."""
++    if point is not None:
++        if point not in CANONICAL_POINTS:
++            raise ValueError(
++                f"unknown point {point!r}; expected one of {sorted(CANONICAL_POINTS)}"
++            )
++        pt_t, pt_p = CANONICAL_POINTS[point]
++        if temperature is not None and not math.isclose(temperature, pt_t, rel_tol=0.0, abs_tol=1e-9):
++            raise ValueError(f"--temperature {temperature} conflicts with point {point} (T={pt_t})")
++        if top_p is not None and not math.isclose(top_p, pt_p, rel_tol=0.0, abs_tol=1e-9):
++            raise ValueError(f"--top-p {top_p} conflicts with point {point} (top_p={pt_p})")
++        return point, pt_t, pt_p
++
++    if temperature is None and top_p is None:
++        return "t1p100", *CANONICAL_POINTS["t1p100"]
++
++    t_val = 1.0 if temperature is None else float(temperature)
++    p_val = 1.0 if top_p is None else float(top_p)
++    if not math.isfinite(t_val) or t_val <= 0.0:
++        raise ValueError(f"temperature must be finite and > 0 for SPEC-PIT.1, got {t_val!r}")
++    if not math.isfinite(p_val) or not (0.0 < p_val <= 1.0):
++        raise ValueError(f"top_p must be finite in (0, 1], got {p_val!r}")
++
++    for name, (ct, cp) in CANONICAL_POINTS.items():
++        if math.isclose(t_val, ct, rel_tol=0.0, abs_tol=1e-9) and math.isclose(
++            p_val, cp, rel_tol=0.0, abs_tol=1e-9
++        ):
++            return name, ct, cp
++
++    if not allow_custom:
++        raise ValueError(
++            f"(T={t_val}, top_p={p_val}) is not one of the 3 canonical SPEC-PIT.1 points "
++            f"{list(CANONICAL_POINTS.values())}; pass --allow-custom-point to override"
++        )
++    return f"custom_t{t_val:g}_p{p_val:g}", t_val, p_val
++
++
++def resolve_points(
++    point: Optional[str] = None,
++    temperature: Optional[float] = None,
++    top_p: Optional[float] = None,
++    *,
++    allow_custom: bool = False,
++) -> List[Tuple[str, float, float]]:
++    """Resolve either a single point or ``point='all'`` into a list of ``(name, T, top_p)``."""
++    if point == "all":
++        if temperature is not None or top_p is not None:
++            raise ValueError("--temperature and --top-p cannot be combined with --point all")
++        return [(name, t, p) for name, (t, p) in CANONICAL_POINTS.items()]
++    return [resolve_point(point, temperature, top_p, allow_custom=allow_custom)]
++
++
++def load_prompts(prompts_path: Optional[Path]) -> Tuple[List[Dict[str, str]], str]:
++    """Load prompts from JSON (CAFE-1 dict or list) or fall back to built-in prompts."""
++    if prompts_path is None:
++        return list(BUILTIN_PROMPTS), "builtin"
++    raw = json.loads(prompts_path.read_text(encoding="utf-8"))
++    items = raw["prompts"] if isinstance(raw, dict) and "prompts" in raw else raw
++    if not isinstance(items, list) or not items:
++        raise ValueError(f"prompts file {prompts_path} contains no prompts")
++    out: List[Dict[str, str]] = []
++    for idx, item in enumerate(items):
++        if isinstance(item, str):
++            out.append({"id": f"prompt-{idx}", "prompt": item})
++        elif isinstance(item, Mapping) and isinstance(item.get("prompt"), str):
++            out.append({"id": str(item.get("id", f"prompt-{idx}")), "prompt": item["prompt"]})
++        else:
++            raise ValueError(f"invalid prompt entry at index {idx} in {prompts_path}")
++    return out, str(prompts_path)
++
++
++def write_json_atomic(path: Path, data: Mapping[str, Any]) -> None:
++    """Atomically write JSON with flush + fsync + replace."""
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_name(f".{path.name}.tmp")
++    with tmp.open("w", encoding="utf-8") as fh:
++        json.dump(data, fh, indent=2, sort_keys=True)
++        fh.write("\n")
++        fh.flush()
++        os.fsync(fh.fileno())
++    os.replace(tmp, path)
++
++
++def append_jsonl_record(path: Path, entry: Mapping[str, Any]) -> None:
++    """Append one JSONL record at full IEEE-754 float precision and fsync."""
++    path.parent.mkdir(parents=True, exist_ok=True)
++    with path.open("a", encoding="utf-8") as fh:
++        fh.write(json.dumps(entry, separators=(",", ":")) + "\n")
++        fh.flush()
++        os.fsync(fh.fileno())
++
++
++def parse_completion_tokens(
++    tokens: Sequence[Mapping[str, Any]],
++    *,
++    rank_cap: int = G.THRESHOLDS["rank_cap"],
++) -> Tuple[List[List[Any]], int]:
++    """Extract ``[pit_less, pit_tie, rank, prob]`` at full IEEE-754 float64 precision.
++
++    Never rounds ``pit_less``, ``pit_tie``, or ``prob``.
++    Returns ``(records, missing_pit_count)``.
++    """
++    recs: List[List[Any]] = []
++    missing = 0
++    for tok in tokens:
++        if "pit_less" not in tok or "pit_tie" not in tok:
++            missing += 1
++            continue
++        less_raw, tie_raw = tok["pit_less"], tok["pit_tie"]
++        if less_raw is None or tie_raw is None:
++            missing += 1
++            continue
++        top_entries = tok.get("top_probs") or tok.get("top_logprobs") or []
++        tok_id = tok.get("id")
++        ids = [entry.get("id") for entry in top_entries if isinstance(entry, Mapping)]
++        rank = ids.index(tok_id) if tok_id is not None and tok_id in ids else rank_cap
++        prob_raw = tok.get("prob")
++        prob_val = None if prob_raw is None else float(prob_raw)
++        recs.append([float(less_raw), float(tie_raw), min(rank, rank_cap), prob_val])
++    return recs, missing
++
++
++def raw_record_to_gate_record(raw: Any) -> Dict[str, Any]:
++    """Convert a JSONL token record (list or dict) to a ``spec_dist_gate`` record dict."""
++    if isinstance(raw, Mapping):
++        rec: Dict[str, Any] = {
++            "pit_less": float(raw["pit_less"]),
++            "pit_tie": float(raw["pit_tie"]),
++            "rank": int(raw.get("rank", G.THRESHOLDS["rank_cap"])),
++        }
++        if raw.get("prob") is not None:
++            rec["prob"] = float(raw["prob"])
++        if raw.get("is_out_of_support") is not None:
++            rec["is_out_of_support"] = bool(raw["is_out_of_support"])
++        if "key" in raw:
++            rec["key"] = raw["key"]
++        return rec
++    if isinstance(raw, (list, tuple)) and len(raw) >= 3:
++        rec = {
++            "pit_less": float(raw[0]),
++            "pit_tie": float(raw[1]),
++            "rank": int(raw[2]),
++        }
++        if len(raw) >= 4 and raw[3] is not None:
++            rec["prob"] = float(raw[3])
++        return rec
++    raise ValueError(f"unsupported token record shape: {raw!r}")
++
++
++def load_done_trajectories(results_jsonl: Path) -> Dict[str, Dict[str, Any]]:
++    """Load completed ``DONE`` trajectories from JSONL, ignoring truncated trailing lines."""
++    done: Dict[str, Dict[str, Any]] = {}
++    if not results_jsonl.is_file():
++        return done
++    with results_jsonl.open("r", encoding="utf-8") as fh:
++        for line in fh:
++            text = line.strip()
++            if not text:
++                continue
++            try:
++                row = json.loads(text)
++            except ValueError:
++                continue
++            if not isinstance(row, dict) or row.get("status") != "DONE":
++                continue
++            unit_id = str(row.get("unit_id") or f"{row.get('arm')}-{row.get('traj')}")
++            done[unit_id] = row
++    return done
++
++
++def trajectories_to_requests(
++    done: Mapping[str, Mapping[str, Any]],
++    arm: str,
++    *,
++    limit: Optional[int] = None,
++) -> List[List[Dict[str, Any]]]:
++    """Convert stored trajectories for ``arm`` into sorted gate request lists."""
++    units = sorted(
++        (u for u in done.values() if u.get("arm") == arm),
++        key=lambda u: int(u.get("traj", 0)),
++    )
++    if limit is not None:
++        units = units[:limit]
++    return [[raw_record_to_gate_record(r) for r in u.get("recs", ())] for u in units]
++
++
++def summarize_arms(done: Mapping[str, Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
++    """Compute per-arm trajectory, throughput, draft-acceptance, and tail-support summaries."""
++    summary: Dict[str, Dict[str, Any]] = {}
++    for arm in ("OFF", "ON"):
++        units = [u for u in done.values() if u.get("arm") == arm]
++        pred_n = sum(int(u.get("predicted_n") or len(u.get("recs") or ())) for u in units)
++        pred_ms = sum(float(u.get("predicted_ms") or 0.0) for u in units)
++        tail_count = 0
++        for u in units:
++            for raw in u.get("recs") or ():
++                if G.is_tail_support(raw_record_to_gate_record(raw)):
++                    tail_count += 1
++        summary[arm] = {
++            "trajectories": len(units),
++            "tokens": pred_n,
++            "tok_s": round(pred_n / pred_ms * 1000.0, 3) if pred_ms > 0.0 else None,
++            "draft_n": sum(int(u.get("draft_n") or 0) for u in units),
++            "draft_accepted": sum(int(u.get("draft_n_accepted") or 0) for u in units),
++            "tail_support_tokens": tail_count,
++        }
++    return summary
++
++
++def build_chat_request_payload(
++    prompt: str,
++    *,
++    temperature: float,
++    top_p: float,
++    max_tokens: int,
++    seed: int,
++    top_k: int = 0,
++    min_p: float = 0.0,
++    top_logprobs: int = DEFAULT_TOP_LOGPROBS,
++) -> Dict[str, Any]:
++    """Build a llama-server ``/v1/chat/completions`` request payload requesting PIT fields."""
++    return {
++        "messages": [{"role": "user", "content": prompt}],
++        "max_tokens": max_tokens,
++        "temperature": temperature,
++        "top_k": top_k,
++        "top_p": top_p,
++        "min_p": min_p,
++        "seed": seed,
++        "ignore_eos": True,
++        "cache_prompt": False,
++        "stream": False,
++        "logprobs": True,
++        "top_logprobs": top_logprobs,
++        "post_sampling_probs": True,
++        "pit_probs": True,
++        "chat_template_kwargs": {"enable_thinking": False},
++    }
++
++
++def check_server_health(base_url: str, *, timeout_s: float = 5.0) -> Tuple[bool, str]:
++    """Probe ``<base_url>/health`` without spawning or mutating any server process."""
++    url = base_url.rstrip("/") + "/health"
++    req = urllib.request.Request(url, method="GET")
++    try:
++        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
++            body = resp.read().decode("utf-8", errors="replace")
++            return 200 <= resp.status < 300, body[:200]
++    except (urllib.error.URLError, TimeoutError, OSError) as exc:
++        return False, str(exc)[:200]
++
++
++def request_trajectory(
++    base_url: str,
++    prompt: str,
++    *,
++    temperature: float,
++    top_p: float,
++    max_tokens: int,
++    seed: int,
++    timeout_s: float = 7200.0,
++) -> Dict[str, Any]:
++    """Execute one HTTP ``/v1/chat/completions`` request and extract full-precision PIT records."""
++    payload = build_chat_request_payload(
++        prompt,
++        temperature=temperature,
++        top_p=top_p,
++        max_tokens=max_tokens,
++        seed=seed,
++    )
++    url = base_url.rstrip("/") + "/v1/chat/completions"
++    req = urllib.request.Request(
++        url,
++        data=json.dumps(payload).encode("utf-8"),
++        headers={"Content-Type": "application/json"},
++        method="POST",
++    )
++    t0 = time.monotonic()
++    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
++        body = json.loads(resp.read().decode("utf-8"))
++    wall_s = round(time.monotonic() - t0, 3)
++    timings = body.get("timings") or {}
++    choices = body.get("choices") or [{}]
++    toks = ((choices[0].get("logprobs") or {}).get("content")) or []
++    recs, missing = parse_completion_tokens(toks)
++    return {
++        "wall_s": wall_s,
++        "predicted_n": timings.get("predicted_n"),
++        "predicted_ms": timings.get("predicted_ms"),
++        "draft_n": timings.get("draft_n"),
++        "draft_n_accepted": timings.get("draft_n_accepted"),
++        "n_tok_records": len(toks),
++        "missing_pit": missing,
++        "recs": recs,
++    }
++
++
++def _gate_thresholds(
++    *,
++    min_tokens: Optional[int] = None,
++    min_requests: Optional[int] = None,
++    n_perm: Optional[int] = None,
++) -> Dict[str, Any]:
++    th = dict(G.THRESHOLDS)
++    if min_tokens is not None:
++        th["min_tokens"] = int(min_tokens)
++    if min_requests is not None:
++        th["min_requests"] = int(min_requests)
++    if n_perm is not None:
++        th["n_perm"] = int(n_perm)
++    return th
++
++
++def self_check() -> Dict[str, Any]:
++    """Run deterministic in-memory checks covering precision, tail support, OOS, and OFF guard."""
++    rng = random.Random(17)
++    base_reqs = [
++        [{"pit_less": rng.random(), "pit_tie": 1e-12, "rank": 0, "prob": 1e-12} for _ in range(250)]
++        for _ in range(8)
++    ]
++    # Preserve full float64 precision through JSON round-trip.
++    roundtripped = json.loads(json.dumps(base_reqs[0][0]))
++    precision_ok = roundtripped["pit_tie"] == 1e-12
++
++    pass_res = G.gate(base_reqs, base_reqs, thresholds={"n_perm": 200})
++
++    tail_reqs = [[dict(r) for r in q] for q in base_reqs]
++    tail_reqs[0][0] = {"pit_less": 3.485e-5, "pit_tie": 0.0, "rank": 20}
++    tail_res = G.gate(tail_reqs, base_reqs, thresholds={"n_perm": 200})
++
++    on_oos_reqs = [[dict(r) for r in q] for q in base_reqs]
++    on_oos_reqs[0][0] = {"pit_less": 0.0, "pit_tie": 0.0, "rank": 20, "prob": 0.0}
++    on_oos_res = G.gate(on_oos_reqs, base_reqs, thresholds={"n_perm": 200})
++
++    off_oos_reqs = [[dict(r) for r in q] for q in base_reqs]
++    off_oos_reqs[0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20}
++    off_guard_final = G.gate(on_oos_reqs, off_oos_reqs, thresholds={"n_perm": 200})
++    off_guard_interim = G.interim_gate(on_oos_reqs, off_oos_reqs)
++
++    checks = {
++        "precision_1e12_roundtrip": precision_ok,
++        "tiny_tie_passes": pass_res["verdict"] == "PASS",
++        "tail_support_passes": tail_res["verdict"] == "PASS" and tail_res["tail_support"] == 1,
++        "genuine_oos_fails": on_oos_res["verdict"] == "FAIL" and on_oos_res["out_of_support"] == 1,
++        "off_arm_guard_final_inconclusive": (
++            off_guard_final["verdict"] == "INCONCLUSIVE"
++            and off_guard_final.get("inconclusive_reason") == "off_arm_out_of_support"
++        ),
++        "off_arm_guard_interim_inconclusive": (
++            off_guard_interim["verdict"] == "INCONCLUSIVE"
++            and off_guard_interim.get("reason") == "off_arm_out_of_support"
++        ),
++    }
++    return {"ok": all(checks.values()), "checks": checks}
++
++
++def _find_replay_jsonl(replay_dir: Path) -> Path:
++    for candidate in (replay_dir / "results.jsonl", replay_dir / "out" / "results.jsonl"):
++        if candidate.is_file():
++            return candidate
++    raise FileNotFoundError(f"no results.jsonl found under {replay_dir} or {replay_dir / 'out'}")
++
++
++def _load_replay_point(
++    replay_dir: Path,
++    point: Optional[str],
++    temperature: Optional[float],
++    top_p: Optional[float],
++    *,
++    allow_custom_point: bool,
++) -> Tuple[str, float, float]:
++    point_json = replay_dir / "point.json"
++    if point is None and temperature is None and top_p is None and point_json.is_file():
++        data = json.loads(point_json.read_text(encoding="utf-8"))
++        return resolve_point(
++            None,
++            float(data["T"]),
++            float(data["top_p"]),
++            allow_custom=allow_custom_point,
++        )
++    return resolve_point(point, temperature, top_p, allow_custom=allow_custom_point)
++
++
++def evaluate_replay_dir(
++    replay_dir: Path,
++    *,
++    point: Optional[str] = None,
++    temperature: Optional[float] = None,
++    top_p: Optional[float] = None,
++    allow_custom_point: bool = False,
++    interim_trajectories: int = DEFAULT_INTERIM_TRAJECTORIES,
++    min_tokens: Optional[int] = None,
++    min_requests: Optional[int] = None,
++    n_perm: Optional[int] = None,
++    seed: int = 12345,
++    out_dir: Optional[Path] = None,
++) -> Dict[str, Any]:
++    """Replay an existing run directory through interim and final SPEC-PIT.1 gates."""
++    pt_name, t_val, p_val = _load_replay_point(
++        replay_dir, point, temperature, top_p, allow_custom_point=allow_custom_point
++    )
++    jsonl_path = _find_replay_jsonl(replay_dir)
++    done = load_done_trajectories(jsonl_path)
++    th = _gate_thresholds(min_tokens=min_tokens, min_requests=min_requests, n_perm=n_perm)
++
++    off_reqs = trajectories_to_requests(done, "OFF")
++    on_reqs = trajectories_to_requests(done, "ON")
++    interim: Optional[Dict[str, Any]] = None
++    if len(on_reqs) >= interim_trajectories and len(off_reqs) >= interim_trajectories:
++        interim = G.interim_gate(
++            on_reqs[:interim_trajectories],
++            ref=off_reqs[:interim_trajectories],
++            thresholds=th,
++            seed=seed,
++        )
++
++    final_gate = G.gate(on_reqs, ref=off_reqs, thresholds=th, seed=seed)
++    off_alone = G.gate(off_reqs, thresholds=th, seed=seed + 1)
++    report: Dict[str, Any] = {
++        "mode": "replay",
++        "at": utc_now(),
++        "replay_dir": str(replay_dir),
++        "results_jsonl": str(jsonl_path),
++        "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++        "summary": summarize_arms(done),
++        "interim": interim,
++        "gate_on_vs_off": final_gate,
++        "off_alone": {
++            k: off_alone[k]
++            for k in ("verdict", "ks_p", "ks_d", "n_tokens", "out_of_support", "tail_support")
++        },
++        "verdict": final_gate["verdict"],
++    }
++    if out_dir is not None:
++        write_json_atomic(out_dir / "gate.json", report)
++        write_json_atomic(
++            out_dir / "RESULT.json",
++            {
++                "mode": "replay",
++                "at": report["at"],
++                "point": report["point"],
++                "verdict": report["verdict"],
++                "summary": report["summary"],
++                "interim": interim,
++                "gate_on_vs_off": final_gate,
++                "off_alone": report["off_alone"],
++            },
++        )
++    return report
++
++
++def run_dry_run(
++    *,
++    point: Optional[str] = None,
++    temperature: Optional[float] = None,
++    top_p: Optional[float] = None,
++    allow_custom_point: bool = False,
++    prompts_path: Optional[Path] = None,
++    n_trajectories: int = DEFAULT_N_TRAJECTORIES,
++    n_tokens: int = DEFAULT_N_TOKENS,
++    block_size: int = DEFAULT_BLOCK_SIZE,
++    interim_trajectories: int = DEFAULT_INTERIM_TRAJECTORIES,
++    base_seed: int = DEFAULT_BASE_SEED,
++    out_dir: Optional[Path] = None,
++) -> Dict[str, Any]:
++    """Validate point(s), prompts, payload schema, and gate self-checks without inference."""
++    points = resolve_points(point, temperature, top_p, allow_custom=allow_custom_point)
++    prompts, prompts_source = load_prompts(prompts_path)
++    selftest = self_check()
++    sample_payloads = {
++        name: build_chat_request_payload(
++            prompts[0]["prompt"],
++            temperature=t_val,
++            top_p=p_val,
++            max_tokens=n_tokens,
++            seed=base_seed,
++        )
++        for name, t_val, p_val in points
++    }
++    plan = {
++        "mode": "dry_run",
++        "at": utc_now(),
++        "ok": selftest["ok"],
++        "selftest": selftest,
++        "points": [{"name": n, "T": t, "top_p": p} for n, t, p in points],
++        "prompts_count": len(prompts),
++        "prompts_source": prompts_source,
++        "schedule": {
++            "n_trajectories_per_arm": n_trajectories,
++            "n_tokens_per_trajectory": n_tokens,
++            "block_size": block_size,
++            "interim_trajectories": interim_trajectories,
++            "base_seed": base_seed,
++            "visit_order": "ABBA",
++        },
++        "out_dir": str(out_dir) if out_dir is not None else None,
++        "sample_payloads": sample_payloads,
++    }
++    if not selftest["ok"]:
++        raise RuntimeError(f"SPEC-PIT.1 self_check failed: {selftest}")
++    return plan
++
++
++def run_live_http(
++    *,
++    off_url: str,
++    on_url: str,
++    out_dir: Path,
++    point: Optional[str] = None,
++    temperature: Optional[float] = None,
++    top_p: Optional[float] = None,
++    allow_custom_point: bool = False,
++    prompts_path: Optional[Path] = None,
++    n_trajectories: int = DEFAULT_N_TRAJECTORIES,
++    n_tokens: int = DEFAULT_N_TOKENS,
++    block_size: int = DEFAULT_BLOCK_SIZE,
++    interim_trajectories: int = DEFAULT_INTERIM_TRAJECTORIES,
++    base_seed: int = DEFAULT_BASE_SEED,
++    min_tokens: Optional[int] = None,
++    min_requests: Optional[int] = None,
++    n_perm: Optional[int] = None,
++    seed: int = 12345,
++    request_timeout_s: float = 7200.0,
++) -> Dict[str, Any]:
++    """Execute SPEC-PIT.1 ABBA trajectories over HTTP against running OFF and ON servers."""
++    if n_trajectories <= 0 or n_tokens <= 0 or block_size <= 0:
++        raise ValueError("n_trajectories, n_tokens, and block_size must be positive")
++    pt_name, t_val, p_val = resolve_point(
++        point, temperature, top_p, allow_custom=allow_custom_point
++    )
++    prompts, prompts_source = load_prompts(prompts_path)
++    selftest = self_check()
++    if not selftest["ok"]:
++        raise RuntimeError(f"SPEC-PIT.1 self_check failed: {selftest}")
++
++    for arm_name, url in (("OFF", off_url), ("ON", on_url)):
++        healthy, msg = check_server_health(url)
++        if not healthy:
++            result = {
++                "mode": "live_http",
++                "at": utc_now(),
++                "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++                "verdict": "FUTILITY_HARNESS_SERVER",
++                "reason": f"{arm_name} health check failed: {msg}",
++            }
++            write_json_atomic(out_dir / "RESULT.json", result)
++            return result
++
++    out_dir.mkdir(parents=True, exist_ok=True)
++    results_jsonl = out_dir / "results.jsonl"
++    done = load_done_trajectories(results_jsonl)
++    th = _gate_thresholds(min_tokens=min_tokens, min_requests=min_requests, n_perm=n_perm)
++    arm_urls = {"OFF": off_url, "ON": on_url}
++    looked = False
++
++    n_blocks = (n_trajectories + block_size - 1) // block_size
++    for block_idx in range(n_blocks):
++        start = block_idx * block_size
++        end = min(n_trajectories, start + block_size)
++        idxs = list(range(start, end))
++        arm_order = ("OFF", "ON") if block_idx % 2 == 0 else ("ON", "OFF")
++        for arm in arm_order:
++            for traj_idx in idxs:
++                unit_id = f"{arm}-{traj_idx}"
++                if unit_id in done:
++                    continue
++                p_item = prompts[traj_idx % len(prompts)]
++                try:
++                    resp = request_trajectory(
++                        arm_urls[arm],
++                        p_item["prompt"],
++                        temperature=t_val,
++                        top_p=p_val,
++                        max_tokens=n_tokens,
++                        seed=base_seed + traj_idx,
++                        timeout_s=request_timeout_s,
++                    )
++                except Exception as exc:  # noqa: BLE001
++                    result = {
++                        "mode": "live_http",
++                        "at": utc_now(),
++                        "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++                        "verdict": "FUTILITY_HARNESS_SERVER",
++                        "reason": f"{unit_id} request failed: {str(exc)[:300]}",
++                        "summary": summarize_arms(done),
++                    }
++                    write_json_atomic(out_dir / "RESULT.json", result)
++                    return result
++
++                if resp["missing_pit"] > 0:
++                    result = {
++                        "mode": "live_http",
++                        "at": utc_now(),
++                        "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++                        "verdict": "FUTILITY_HARNESS_FIELDS",
++                        "reason": f"{unit_id} missing pit_less/pit_tie in {resp['missing_pit']} token(s)",
++                        "summary": summarize_arms(done),
++                    }
++                    write_json_atomic(out_dir / "RESULT.json", result)
++                    return result
++
++                if resp["predicted_n"] != n_tokens or len(resp["recs"]) != n_tokens:
++                    result = {
++                        "mode": "live_http",
++                        "at": utc_now(),
++                        "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++                        "verdict": "FUTILITY_HARNESS_SHORT_TRAJECTORY",
++                        "reason": (
++                            f"{unit_id} expected {n_tokens} tokens, got "
++                            f"predicted_n={resp['predicted_n']} recs={len(resp['recs'])}"
++                        ),
++                        "summary": summarize_arms(done),
++                    }
++                    write_json_atomic(out_dir / "RESULT.json", result)
++                    return result
++
++                entry = {
++                    "unit_id": unit_id,
++                    "arm": arm,
++                    "traj": traj_idx,
++                    "prompt": p_item["id"],
++                    "seed": base_seed + traj_idx,
++                    "status": "DONE",
++                    "at": utc_now(),
++                    **resp,
++                }
++                append_jsonl_record(results_jsonl, entry)
++                done[unit_id] = entry
++
++        n_on = sum(1 for u in done.values() if u.get("arm") == "ON")
++        n_off = sum(1 for u in done.values() if u.get("arm") == "OFF")
++        if not looked and interim_trajectories > 0 and n_on >= interim_trajectories and n_off >= interim_trajectories:
++            looked = True
++            interim = G.interim_gate(
++                trajectories_to_requests(done, "ON"),
++                ref=trajectories_to_requests(done, "OFF"),
++                thresholds=th,
++                seed=seed,
++            )
++            interim_record = {"at": utc_now(), "n_on": n_on, "n_off": n_off, **interim}
++            write_json_atomic(out_dir / "interim.json", interim_record)
++            if interim["verdict"] in ("INCONCLUSIVE", "FAIL"):
++                result = {
++                    "mode": "live_http",
++                    "at": utc_now(),
++                    "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++                    "prompts_source": prompts_source,
++                    "verdict": interim["verdict"],
++                    "reason": (
++                        interim["reason"]
++                        if interim["verdict"] == "INCONCLUSIVE"
++                        else "INTERIM_FUTILITY"
++                    ),
++                    "interim": interim_record,
++                    "summary": summarize_arms(done),
++                }
++                write_json_atomic(out_dir / "RESULT.json", result)
++                return result
++
++    on_reqs = trajectories_to_requests(done, "ON")
++    off_reqs = trajectories_to_requests(done, "OFF")
++    final_gate = G.gate(on_reqs, ref=off_reqs, thresholds=th, seed=seed)
++    off_alone = G.gate(off_reqs, thresholds=th, seed=seed + 1)
++    gate_report = {
++        "mode": "live_http",
++        "at": utc_now(),
++        "point": {"name": pt_name, "T": t_val, "top_p": p_val},
++        "prompts_source": prompts_source,
++        "summary": summarize_arms(done),
++        "gate_on_vs_off": final_gate,
++        "off_alone": {
++            k: off_alone[k]
++            for k in ("verdict", "ks_p", "ks_d", "n_tokens", "out_of_support", "tail_support")
++        },
++        "verdict": final_gate["verdict"],
++    }
++    write_json_atomic(out_dir / "gate.json", gate_report)
++    write_json_atomic(out_dir / "RESULT.json", gate_report)
++    return gate_report
++
++
++def build_arg_parser() -> argparse.ArgumentParser:
++    parser = argparse.ArgumentParser(
++        description="SPEC-PIT.1 distribution-gate runner and full-precision replay harness."
++    )
++    mode = parser.add_mutually_exclusive_group(required=True)
++    mode.add_argument(
++        "--dry-run",
++        action="store_true",
++        help="Validate points, prompts, payloads, and gate self-checks without inference.",
++    )
++    mode.add_argument(
++        "--replay-dir",
++        type=Path,
++        help="Replay an existing SPEC-PIT.1 run directory (results.jsonl) without a server.",
++    )
++    mode.add_argument(
++        "--live",
++        action="store_true",
++        help="Run live ABBA trajectories against running OFF and ON llama-server HTTP endpoints.",
++    )
++
++    parser.add_argument(
++        "--point",
++        choices=[*sorted(CANONICAL_POINTS), "all"],
++        default=None,
++        help="Canonical (T, top_p) point: t1p100=(1.0,1.0), t1p095=(1.0,0.95), t4p095=(4.0,0.95), or all (dry-run).",
++    )
++    parser.add_argument("--temperature", type=float, default=None, help="Sampling temperature T > 0.")
++    parser.add_argument("--top-p", type=float, default=None, help="Nucleus top_p in (0, 1].")
++    parser.add_argument(
++        "--allow-custom-point",
++        action="store_true",
++        help="Allow (T, top_p) outside the 3 canonical SPEC-PIT.1 points.",
++    )
++    parser.add_argument("--prompts", type=Path, default=None, help="Path to prompts JSON file.")
++    parser.add_argument("--off-url", type=str, default=None, help="Speculation-off reference server URL.")
++    parser.add_argument("--on-url", type=str, default=None, help="Speculation-on candidate server URL.")
++    parser.add_argument(
++        "--out-dir",
++        type=Path,
++        default=None,
++        help="Output directory for JSONL checkpoints, interim.json, gate.json, and RESULT.json.",
++    )
++    parser.add_argument("--n-trajectories", type=int, default=DEFAULT_N_TRAJECTORIES)
++    parser.add_argument("--n-tokens", type=int, default=DEFAULT_N_TOKENS)
++    parser.add_argument("--block-size", type=int, default=DEFAULT_BLOCK_SIZE)
++    parser.add_argument("--interim-trajectories", type=int, default=DEFAULT_INTERIM_TRAJECTORIES)
++    parser.add_argument("--base-seed", type=int, default=DEFAULT_BASE_SEED)
++    parser.add_argument("--min-tokens", type=int, default=None)
++    parser.add_argument("--min-requests", type=int, default=None)
++    parser.add_argument("--n-perm", type=int, default=None)
++    parser.add_argument("--seed", type=int, default=12345)
++    parser.add_argument("--request-timeout-s", type=float, default=7200.0)
++    return parser
++
++
++def main(argv: Optional[Sequence[str]] = None) -> int:
++    parser = build_arg_parser()
++    args = parser.parse_args(argv)
++    if args.dry_run:
++        out = run_dry_run(
++            point=args.point,
++            temperature=args.temperature,
++            top_p=args.top_p,
++            allow_custom_point=args.allow_custom_point,
++            prompts_path=args.prompts,
++            n_trajectories=args.n_trajectories,
++            n_tokens=args.n_tokens,
++            block_size=args.block_size,
++            interim_trajectories=args.interim_trajectories,
++            base_seed=args.base_seed,
++            out_dir=args.out_dir,
++        )
++        print(json.dumps(out, indent=2, sort_keys=True))
++        return 0
++
++    if args.replay_dir is not None:
++        if args.point == "all":
++            parser.error("--point all is only valid with --dry-run")
++        out = evaluate_replay_dir(
++            args.replay_dir,
++            point=args.point,
++            temperature=args.temperature,
++            top_p=args.top_p,
++            allow_custom_point=args.allow_custom_point,
++            interim_trajectories=args.interim_trajectories,
++            min_tokens=args.min_tokens,
++            min_requests=args.min_requests,
++            n_perm=args.n_perm,
++            seed=args.seed,
++            out_dir=args.out_dir,
++        )
++        print(json.dumps(out, indent=2, sort_keys=True))
++        return 0
++
++    if args.point == "all":
++        parser.error("--point all is only valid with --dry-run")
++    if not args.off_url or not args.on_url:
++        parser.error("--live requires both --off-url and --on-url")
++    if args.out_dir is None:
++        parser.error("--live requires --out-dir for JSONL checkpoints and RESULT.json")
++
++    out = run_live_http(
++        off_url=args.off_url,
++        on_url=args.on_url,
++        out_dir=args.out_dir,
++        point=args.point,
++        temperature=args.temperature,
++        top_p=args.top_p,
++        allow_custom_point=args.allow_custom_point,
++        prompts_path=args.prompts,
++        n_trajectories=args.n_trajectories,
++        n_tokens=args.n_tokens,
++        block_size=args.block_size,
++        interim_trajectories=args.interim_trajectories,
++        base_seed=args.base_seed,
++        min_tokens=args.min_tokens,
++        min_requests=args.min_requests,
++        n_perm=args.n_perm,
++        seed=args.seed,
++        request_timeout_s=args.request_timeout_s,
++    )
++    print(json.dumps(out, indent=2, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/kernel_rnd/dist_gate/spec_dist_gate.py b/scripts/kernel_rnd/dist_gate/spec_dist_gate.py
+index 781d867b9..063ecd2de 100644
+--- a/scripts/kernel_rnd/dist_gate/spec_dist_gate.py
++++ b/scripts/kernel_rnd/dist_gate/spec_dist_gate.py
+@@ -40,9 +40,10 @@ Record format used by the gate (one per emitted token), either
+ ``probs`` must already be the post-sampler target distribution (use ``post_sampler_probs`` on raw
+ logits or pre-sampler probabilities), or, from a server that computed the masses itself (llama-server
+ ``pit_probs``, fork eea10be26):
+-  {"pit_less": float, "pit_tie": float, "rank": int, "key": ... (optional)}
+-where pit_less / pit_tie are the post-chain mass strictly below / tied with the sampled token over the
+-full candidate set (-1 or absent = out of support) and rank is its 0-based rank (rank_cap = other).
++  {"pit_less": float, "pit_tie": float, "rank": int, "prob": float (optional), "is_out_of_support": bool (optional), "key": ... (optional)}
++where pit_less / pit_tie are full IEEE-754 float64 post-chain masses strictly below / tied with the sampled token over the
++full candidate set (-1 or absent = out of support; pit_tie == 0 with pit_less > 0 and no explicit out-of-support
++indicator is treated as tail support with u = pit_less clamped to [0.0, 1.0)) and rank is its 0-based rank (rank_cap = other).
+ A request is a list of records.
+ """
+ from __future__ import annotations
+@@ -138,13 +139,63 @@ def ks_uniform(u: Sequence[float]) -> Tuple[float, float]:
+ 
+ 
+ # ----------------------------------------------------------------------------------------- rank chi-square
++INTERIM_KS_FAIL_P = 1e-7  # futility-only interim KS threshold (64 trajectories per arm)
++
++
++def _clamp_unit_open(u: float) -> float:
++    """Clamp a PIT value into [0.0, 1.0)."""
++    return max(0.0, min(math.nextafter(1.0, 0.0), float(u)))
++
++
++def _record_is_out_of_support(r: Record) -> bool:
++    """True when a PIT-mass record signals genuine out-of-support."""
++    if r.get("is_out_of_support") is True:
++        return True
++    if "prob" in r and r["prob"] is not None:
++        prob = r["prob"]
++        if isinstance(prob, bool):
++            return True
++        prob_f = float(prob)
++        if not math.isfinite(prob_f) or prob_f <= 0.0:
++            return True
++    less, tie = r.get("pit_less"), r.get("pit_tie")
++    if less is None or tie is None or isinstance(less, bool) or isinstance(tie, bool):
++        return True
++    less_f, tie_f = float(less), float(tie)
++    if not (math.isfinite(less_f) and math.isfinite(tie_f)):
++        return True
++    if less_f < 0.0 or tie_f < 0.0:
++        return True
++    if tie_f == 0.0 and less_f <= 0.0:
++        return True
++    return False
++
++
++def is_tail_support(r: Record) -> bool:
++    """True when a PIT-mass record has pit_tie == 0.0 and pit_less > 0.0 without explicit out-of-support."""
++    if "pit_less" not in r or _record_is_out_of_support(r):
++        return False
++    return float(r["pit_tie"]) == 0.0 and float(r["pit_less"]) > 0.0
++
++
+ def record_pit(r: Record, rng: random.Random) -> Optional[float]:
+-    """PIT of one record: server-computed masses when present, else from the probs dict."""
++    """PIT of one record: server-computed masses when present, else from the probs dict.
++
++    Preserves full IEEE-754 float64 precision for ``pit_less`` and ``pit_tie``.
++    When ``pit_tie == 0.0`` and ``pit_less > 0.0`` (tail support where tiny tie mass underflowed or
++    rounded to 0.0) and neither ``is_out_of_support=True`` nor ``prob <= 0.0`` is set, treats the
++    record as valid tail support with ``u = pit_less`` clamped to ``[0.0, 1.0)``.
++    Genuine out-of-support tokens (``pit_tie <= 0.0 and pit_less <= 0.0``, negative sentinels,
++    ``is_out_of_support=True``, or unrounded ``prob <= 0.0``) return ``None``.
++    """
+     if "pit_less" in r:
+-        less, tie = r["pit_less"], r["pit_tie"]
+-        if less is None or tie is None or less < 0 or not tie > 0:
++        if _record_is_out_of_support(r):
+             return None
+-        return min(1.0, less + rng.random() * tie)
++        less_f = float(r["pit_less"])
++        tie_f = float(r["pit_tie"])
++        if tie_f == 0.0:
++            return _clamp_unit_open(less_f)
++        return _clamp_unit_open(less_f + rng.random() * tie_f)
+     return randomized_pit(r["probs"], r["token"], rng)
+ 
+ 
+@@ -295,11 +346,13 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
+          thresholds: Optional[Mapping] = None, seed: int = 12345) -> dict:
+     """SPEC-PIT.1 verdict for one arm.
+ 
+-    FAIL         any sampled token out of target support; or arm KS p <= ks_fail_p; or (with ``ref``)
+-                 selection-matched request-level permutation chi-square p < chi2_fail_p.
+-    INCONCLUSIVE arm has < min_tokens PIT values; or the reference arm fails its own KS (instrument or
+-                 capture broken: the calibration arm must pass); or chi-square requested but either arm
+-                 has < min_requests requests after matching.
++    FAIL         any sampled token out of target support (when ``ref`` itself has zero out-of-support
++                 tokens); or arm KS p <= ks_fail_p; or (with ``ref``) selection-matched request-level
++                 permutation chi-square p < chi2_fail_p.
++    INCONCLUSIVE arm has < min_tokens PIT values; or the reference arm has any out-of-support tokens
++                 (``off_arm_out_of_support``) or fails its own KS (instrument or capture broken: the
++                 calibration arm must pass); or chi-square requested but either arm has < min_requests
++                 requests after matching.
+     PASS         otherwise.
+ 
+     ``ref`` is the speculation-off / p-min-0 reference arm, sampled under the same sampler config.
+@@ -312,23 +365,46 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
+     out: dict = {"thresholds": th, "reasons": []}
+     u, oos = pit_values(arm, seed)
+     out["n_tokens"], out["out_of_support"] = len(u), oos
++    out["tail_support"] = sum(1 for q in arm for r in q if is_tail_support(r))
+     out["ks_p"], out["ks_d"] = ks_uniform(u)
+     fail = inconclusive = False
++
++    ref_oos = 0
++    if ref is not None:
++        ur, ref_oos = pit_values(ref, seed + 1)
++        out["ref_n_tokens"] = len(ur)
++        out["ref_out_of_support"] = ref_oos
++        out["ref_tail_support"] = sum(1 for q in ref for r in q if is_tail_support(r))
++        out["ref_ks_p"] = ks_uniform(ur)[0]
++        if ref_oos:
++            inconclusive = True
++            out["inconclusive_reason"] = "off_arm_out_of_support"
++            out["reasons"].append(
++                f"off_arm_out_of_support: reference arm has {ref_oos} token(s) outside target support"
++            )
++        if len(ur) >= th["min_tokens"] and out["ref_ks_p"] <= th["ks_fail_p"]:
++            inconclusive = True
++            out["reasons"].append(f"reference arm fails its own KS (p {out['ref_ks_p']:.3g}): instrument not calibrated")
++
+     if oos:
+-        fail = True
+-        out["reasons"].append(f"{oos} sampled token(s) outside target support")
++        if ref is not None and ref_oos > 0:
++            inconclusive = True
++            out["inconclusive_reason"] = "off_arm_out_of_support"
++            out["reasons"].append(
++                f"off_arm_out_of_support: {oos} arm token(s) and {ref_oos} reference token(s) outside target support"
++            )
++        else:
++            fail = True
++            out["reasons"].append(f"{oos} sampled token(s) outside target support")
++
+     if len(u) < th["min_tokens"]:
+         inconclusive = True
+         out["reasons"].append(f"n_tokens {len(u)} < min_tokens {th['min_tokens']}")
+     elif out["ks_p"] <= th["ks_fail_p"]:
+         fail = True
+         out["reasons"].append(f"KS p {out['ks_p']:.3g} <= {th['ks_fail_p']}")
++
+     if ref is not None:
+-        ur, _ = pit_values(ref, seed + 1)
+-        out["ref_ks_p"] = ks_uniform(ur)[0]
+-        if len(ur) >= th["min_tokens"] and out["ref_ks_p"] <= th["ks_fail_p"]:
+-            inconclusive = True
+-            out["reasons"].append(f"reference arm fails its own KS (p {out['ref_ks_p']:.3g}): instrument not calibrated")
+         r_m, a_m = ref, arm
+         if match_keys:
+             r_m, a_m = match_by_key(ref, arm)
+@@ -348,7 +424,78 @@ def gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
+             if out["chi2_perm_p"] < th["chi2_fail_p"]:
+                 fail = True
+                 out["reasons"].append(f"rank chi2 permutation p {out['chi2_perm_p']:.3g} < {th['chi2_fail_p']}")
+-    out["verdict"] = "FAIL" if fail else ("INCONCLUSIVE" if inconclusive else "PASS")
++
++    if ref is not None and ref_oos > 0:
++        out["verdict"] = "INCONCLUSIVE"
++    else:
++        out["verdict"] = "FAIL" if fail else ("INCONCLUSIVE" if inconclusive else "PASS")
++    return out
++
++
++def interim_gate(arm: Sequence[Request], ref: Optional[Sequence[Request]] = None, *,
++                 thresholds: Optional[Mapping] = None,
++                 interim_ks_fail_p: float = INTERIM_KS_FAIL_P,
++                 seed: int = 12345) -> dict:
++    """SPEC-PIT.1 interim futility evaluation (typically at 64 trajectories per arm).
++
++    INCONCLUSIVE  reference arm (OFF) has out-of-support records (``off_arm_out_of_support``) or
++                  fails its own KS calibration check (``off_arm_ks_uncalibrated``). Prevents falsely
++                  blaming the speculative ON arm as FAIL when the OFF reference arm also trips support.
++    FAIL          arm (ON) has out-of-support records (while OFF is clean or absent), or arm has
++                  >= min_tokens and KS p <= interim_ks_fail_p.
++    CONTINUE      no interim futility or calibration fault triggered.
++    """
++    th = dict(THRESHOLDS)
++    if thresholds:
++        th.update(thresholds)
++    u, oos = pit_values(arm, seed)
++    ks_p, ks_d = ks_uniform(u)
++    out: dict = {
++        "n_tokens": len(u),
++        "out_of_support": oos,
++        "tail_support": sum(1 for q in arm for r in q if is_tail_support(r)),
++        "ks_p": ks_p,
++        "ks_d": ks_d,
++        "interim_ks_fail_p": interim_ks_fail_p,
++        "reasons": [],
++    }
++    if ref is not None:
++        ur, ref_oos = pit_values(ref, seed + 1)
++        ref_ks_p, ref_ks_d = ks_uniform(ur)
++        out["ref_n_tokens"] = len(ur)
++        out["ref_out_of_support"] = ref_oos
++        out["ref_tail_support"] = sum(1 for q in ref for r in q if is_tail_support(r))
++        out["ref_ks_p"] = ref_ks_p
++        out["ref_ks_d"] = ref_ks_d
++        if ref_oos > 0:
++            out["verdict"] = "INCONCLUSIVE"
++            out["reason"] = "off_arm_out_of_support"
++            out["reasons"].append(
++                f"off_arm_out_of_support: reference arm has {ref_oos} token(s) outside target support"
++                + (f" (arm also has {oos})" if oos else "")
++            )
++            return out
++        if len(ur) >= th["min_tokens"] and ref_ks_p <= th["ks_fail_p"]:
++            out["verdict"] = "INCONCLUSIVE"
++            out["reason"] = "off_arm_ks_uncalibrated"
++            out["reasons"].append(
++                f"off_arm_ks_uncalibrated: reference arm KS p {ref_ks_p:.3g} <= {th['ks_fail_p']}"
++            )
++            return out
++
++    if oos > 0:
++        out["verdict"] = "FAIL"
++        out["reason"] = "interim_out_of_support"
++        out["reasons"].append(f"{oos} sampled token(s) outside target support")
++        return out
++    if len(u) >= th["min_tokens"] and ks_p <= interim_ks_fail_p:
++        out["verdict"] = "FAIL"
++        out["reason"] = "interim_ks_futility"
++        out["reasons"].append(f"interim KS p {ks_p:.3g} <= {interim_ks_fail_p}")
++        return out
++
++    out["verdict"] = "CONTINUE"
++    out["reason"] = None
+     return out
+ 
+ 
+diff --git a/scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py b/scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py
+index dd10694bf..31a0839ee 100644
+--- a/scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py
++++ b/scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py
+@@ -1,5 +1,4 @@
+ """Tests for spec_dist_gate. Run: python3 -m pytest scripts/kernel_rnd/dist_gate -q  (CPU, seconds)."""
+-import math
+ import os
+ import random
+ import sys
+@@ -220,3 +219,122 @@ def test_identity_replica_gate_floor_and_margins():
+                                    margins={k: 0.0 for k in range(64)})["verdict"] == "FAIL"
+     # floor 0 (deterministic regime): any divergence is a defect candidate
+     assert g.identity_replica_gate(noisy, [_launch()] * 3, margins={5: 0.01})["verdict"] == "FAIL"
++
++
++def _uniform_server_reqs(n_req=16, n_tok=200, seed=10, tie=1e-12):
++    rng = random.Random(seed)
++    return [
++        [{"pit_less": rng.random(), "pit_tie": tie, "rank": 0, "prob": tie} for _ in range(n_tok)]
++        for _ in range(n_req)
++    ]
++
++
++def test_full_precision_tiny_pit_tie_accepted():
++    rng = random.Random(42)
++    rec = {"pit_less": 0.25, "pit_tie": 1e-12, "rank": 20, "prob": 1e-12}
++    u = g.record_pit(rec, rng)
++    assert u is not None
++    assert 0.25 <= u < 0.25 + 1e-12
++    assert not g.is_tail_support(rec)
++
++    arm = _uniform_server_reqs(seed=11, tie=1e-12)
++    ref = _uniform_server_reqs(seed=12, tie=1e-12)
++    res = g.gate(arm, ref, thresholds={"n_perm": 200})
++    assert res["verdict"] == "PASS"
++    assert res["out_of_support"] == 0
++    assert res["tail_support"] == 0
++
++
++def test_tail_support_zero_tie_positive_less_accepted():
++    rng = random.Random(99)
++    tail_rec = {"pit_less": 3.485e-5, "pit_tie": 0.0, "rank": 20}
++    assert g.is_tail_support(tail_rec)
++    assert g.record_pit(tail_rec, rng) == pytest.approx(3.485e-5)
++
++    # pit_less == 1.0 with pit_tie == 0.0 must clamp strictly into [0.0, 1.0)
++    top_tail = {"pit_less": 1.0, "pit_tie": 0.0, "rank": 0, "prob": 1e-30}
++    u_top = g.record_pit(top_tail, rng)
++    assert u_top is not None and 0.0 <= u_top < 1.0
++
++    arm = _uniform_server_reqs(seed=21, tie=1e-12)
++    ref = _uniform_server_reqs(seed=22, tie=1e-12)
++    arm[0][0] = {"pit_less": 3.485e-5, "pit_tie": 0.0, "rank": 20}
++    arm[1][1] = {"pit_less": 8.5e-7, "pit_tie": 0.0, "rank": 20, "prob": 1e-25}
++    ref[0][0] = {"pit_less": 1.2468e-4, "pit_tie": 0.0, "rank": 20}
++    res = g.gate(arm, ref, thresholds={"n_perm": 200})
++    assert res["verdict"] == "PASS"
++    assert res["out_of_support"] == 0
++    assert res["ref_out_of_support"] == 0
++    assert res["tail_support"] == 2
++    assert res["ref_tail_support"] == 1
++
++
++@pytest.mark.parametrize(
++    "bad_rec",
++    [
++        {"pit_less": 0.0, "pit_tie": 0.0, "rank": 20},
++        {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20},
++        {"pit_less": 0.4, "pit_tie": 0.0, "prob": 0.0, "rank": 20},
++        {"pit_less": 0.4, "pit_tie": 1e-4, "is_out_of_support": True, "rank": 20},
++    ],
++)
++def test_genuine_out_of_support_still_fails(bad_rec):
++    assert g.record_pit(bad_rec, random.Random(0)) is None
++    assert not g.is_tail_support(bad_rec)
++    arm = _uniform_server_reqs(seed=31)
++    ref = _uniform_server_reqs(seed=32)
++    arm[0][0] = dict(bad_rec)
++
++    final_res = g.gate(arm, ref, thresholds={"n_perm": 200})
++    assert final_res["verdict"] == "FAIL"
++    assert final_res["out_of_support"] == 1
++
++    interim_res = g.interim_gate(arm, ref)
++    assert interim_res["verdict"] == "FAIL"
++    assert interim_res["reason"] == "interim_out_of_support"
++
++
++def test_off_arm_out_of_support_triggers_inconclusive_at_interim_and_final():
++    arm_oos = _uniform_server_reqs(seed=41)
++    arm_clean = _uniform_server_reqs(seed=41)
++    ref_oos = _uniform_server_reqs(seed=42)
++    arm_oos[0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20}
++    ref_oos[0][0] = {"pit_less": 0.0, "pit_tie": 0.0, "rank": 20}
++
++    # Both ON and OFF out of support -> INCONCLUSIVE (off_arm_out_of_support), never FAIL on ON.
++    interim_both = g.interim_gate(arm_oos, ref_oos)
++    assert interim_both["verdict"] == "INCONCLUSIVE"
++    assert interim_both["reason"] == "off_arm_out_of_support"
++    final_both = g.gate(arm_oos, ref_oos, thresholds={"n_perm": 200})
++    assert final_both["verdict"] == "INCONCLUSIVE"
++    assert final_both["inconclusive_reason"] == "off_arm_out_of_support"
++    assert any("off_arm_out_of_support" in msg for msg in final_both["reasons"])
++
++    # Only OFF out of support -> also INCONCLUSIVE (off_arm_out_of_support).
++    assert g.interim_gate(arm_clean, ref_oos)["verdict"] == "INCONCLUSIVE"
++    assert g.gate(arm_clean, ref_oos, thresholds={"n_perm": 200})["verdict"] == "INCONCLUSIVE"
++
++
++def test_synthetic_r2_tail_replay_passes():
++    # Synthetic replica of the 128-trajectory (64 OFF + 64 ON) r2 fixture with
++    # 3 ON and 2 OFF rank-20 tail records rounded to pit_tie == 0.0, pit_less in 1e-6..1e-4.
++    on_reqs = _uniform_server_reqs(n_req=64, n_tok=128, seed=101, tie=1e-8)
++    off_reqs = _uniform_server_reqs(n_req=64, n_tok=128, seed=102, tie=1e-8)
++    for idx, less in ((3, 3.485e-5), (11, 8.5e-7), (12, 1.062e-5)):
++        on_reqs[idx][0] = {"pit_less": less, "pit_tie": 0.0, "rank": 20}
++    for idx, less in ((41, 1.2468e-4), (55, 4.839e-5)):
++        off_reqs[idx][0] = {"pit_less": less, "pit_tie": 0.0, "rank": 20}
++
++    interim = g.interim_gate(on_reqs, off_reqs)
++    assert interim["verdict"] == "CONTINUE"
++    assert interim["out_of_support"] == 0
++    assert interim["ref_out_of_support"] == 0
++    assert interim["tail_support"] == 3
++    assert interim["ref_tail_support"] == 2
++
++    final = g.gate(on_reqs, off_reqs, thresholds={"n_perm": 200})
++    assert final["verdict"] == "PASS"
++    assert final["out_of_support"] == 0
++    assert final["ref_out_of_support"] == 0
++    assert final["tail_support"] == 3
++    assert final["ref_tail_support"] == 2
+diff --git a/tests/test_run_spec_pit1_gate.py b/tests/test_run_spec_pit1_gate.py
+new file mode 100644
+index 000000000..f8fa8ec97
+--- /dev/null
++++ b/tests/test_run_spec_pit1_gate.py
+@@ -0,0 +1,356 @@
++"""Unit tests for scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py."""
++from __future__ import annotations
++
++import contextlib
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++import json
++from pathlib import Path
++import random
++import sys
++import threading
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[1]
++DIST_GATE_DIR = REPO_ROOT / "scripts" / "kernel_rnd" / "dist_gate"
++if str(DIST_GATE_DIR) not in sys.path:
++    sys.path.insert(0, str(DIST_GATE_DIR))
++
++import run_spec_pit1_gate as runner  # noqa: E402
++
++
++@contextlib.contextmanager
++def _mock_llama_server(handler_fn):
++    """Serve mock HTTP /health and /v1/chat/completions endpoints without launching llama-server."""
++
++    class Handler(BaseHTTPRequestHandler):
++        def log_message(self, format, *args):  # noqa: A002
++            return
++
++        def do_GET(self):
++            if self.path == "/health":
++                body = b'{"status":"ok"}'
++                self.send_response(200)
++                self.send_header("Content-Type", "application/json")
++                self.send_header("Content-Length", str(len(body)))
++                self.end_headers()
++                self.wfile.write(body)
++                return
++            self.send_response(404)
++            self.end_headers()
++
++        def do_POST(self):
++            length = int(self.headers.get("Content-Length", "0"))
++            payload = json.loads(self.rfile.read(length).decode("utf-8"))
++            resp = handler_fn(payload)
++            body = json.dumps(resp).encode("utf-8")
++            self.send_response(200)
++            self.send_header("Content-Type", "application/json")
++            self.send_header("Content-Length", str(len(body)))
++            self.end_headers()
++            self.wfile.write(body)
++
++    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
++    thread = threading.Thread(target=server.serve_forever, daemon=True)
++    thread.start()
++    try:
++        host, port = server.server_address
++        yield f"http://{host}:{port}"
++    finally:
++        server.shutdown()
++        server.server_close()
++        thread.join(timeout=5)
++
++
++def test_resolve_canonical_points_and_validation():
++    assert runner.resolve_point("t1p100") == ("t1p100", 1.0, 1.0)
++    assert runner.resolve_point("t1p095") == ("t1p095", 1.0, 0.95)
++    assert runner.resolve_point("t4p095") == ("t4p095", 4.0, 0.95)
++    assert runner.resolve_point(None, 4.0, 0.95) == ("t4p095", 4.0, 0.95)
++    assert len(runner.resolve_points("all")) == 3
++
++    with pytest.raises(ValueError):
++        runner.resolve_point(None, 2.0, 0.95)
++    with pytest.raises(ValueError):
++        runner.resolve_point("t1p100", temperature=4.0)
++    assert runner.resolve_point(None, 2.0, 0.9, allow_custom=True)[1:] == (2.0, 0.9)
++
++
++def test_parse_completion_tokens_preserves_full_precision():
++    toks = [
++        {
++            "id": 77,
++            "pit_less": 0.123456789012345,
++            "pit_tie": 3.2e-12,
++            "prob": 3.2e-12,
++            "top_probs": [{"id": 1}, {"id": 77}],
++        },
++        {
++            "id": 999,
++            "pit_less": 3.485e-5,
++            "pit_tie": 0.0,
++            "prob": 1e-25,
++            "top_probs": [{"id": 1}],
++        },
++        {
++            "id": 1000,
++            "pit_less": 0.4,
++            "pit_tie": 0.0,
++            "prob": 0.0,
++            "top_probs": [{"id": 1}],
++        },
++    ]
++    recs, missing = runner.parse_completion_tokens(toks)
++    assert missing == 0
++    assert recs[0] == [0.123456789012345, 3.2e-12, 1, 3.2e-12]
++    assert recs[1] == [3.485e-5, 0.0, 20, 1e-25]
++    assert recs[2] == [0.4, 0.0, 20, 0.0]
++
++    # Round-trip through JSONL preserves exact float64 values.
++    roundtripped = [json.loads(json.dumps(r)) for r in recs]
++    assert roundtripped == recs
++
++
++def test_cli_dry_run_all_points(capsys):
++    rc = runner.main(["--dry-run", "--point", "all"])
++    assert rc == 0
++    out = json.loads(capsys.readouterr().out)
++    assert out["mode"] == "dry_run"
++    assert out["ok"] is True
++    assert [(p["T"], p["top_p"]) for p in out["points"]] == [
++        (1.0, 1.0),
++        (1.0, 0.95),
++        (4.0, 0.95),
++    ]
++    assert out["sample_payloads"]["t4p095"]["pit_probs"] is True
++    assert out["sample_payloads"]["t4p095"]["post_sampling_probs"] is True
++
++
++def test_replay_dir_synthetic_r2_fixture_passes(tmp_path: Path, capsys):
++    replay_dir = tmp_path / "r2_fixture"
++    out_subdir = replay_dir / "out"
++    out_subdir.mkdir(parents=True)
++    (replay_dir / "point.json").write_text(json.dumps({"T": 1.0, "top_p": 1.0}), encoding="utf-8")
++
++    rng = random.Random(2026)
++    jsonl = out_subdir / "results.jsonl"
++    with jsonl.open("w", encoding="utf-8") as fh:
++        for arm in ("OFF", "ON"):
++            for traj in range(64):
++                recs = [[rng.random(), 1e-8, 0] for _ in range(128)]
++                if arm == "ON" and traj in (3, 11, 12):
++                    recs[0] = [3.485e-5, 0.0, 20]
++                if arm == "OFF" and traj in (41, 55):
++                    recs[0] = [1.2468e-4, 0.0, 20]
++                row = {
++                    "unit_id": f"{arm}-{traj}",
++                    "arm": arm,
++                    "traj": traj,
++                    "prompt": f"code-{traj % 15}",
++                    "seed": 91000 + traj,
++                    "status": "DONE",
++                    "predicted_n": 128,
++                    "predicted_ms": 8000.0,
++                    "recs": recs,
++                }
++                fh.write(json.dumps(row) + "\n")
++
++    eval_out = tmp_path / "eval_out"
++    rc = runner.main(
++        [
++            "--replay-dir",
++            str(replay_dir),
++            "--interim-trajectories",
++            "64",
++            "--n-perm",
++            "200",
++            "--out-dir",
++            str(eval_out),
++        ]
++    )
++    assert rc == 0
++    rep = json.loads(capsys.readouterr().out)
++    assert rep["verdict"] == "PASS"
++    assert rep["interim"]["verdict"] == "CONTINUE"
++    assert rep["gate_on_vs_off"]["out_of_support"] == 0
++    assert rep["gate_on_vs_off"]["ref_out_of_support"] == 0
++    assert rep["gate_on_vs_off"]["tail_support"] == 3
++    assert rep["gate_on_vs_off"]["ref_tail_support"] == 2
++    assert (eval_out / "gate.json").is_file()
++    assert (eval_out / "RESULT.json").is_file()
++    assert not (replay_dir / "gate.json").exists()
++
++
++def _make_mock_handler(arm: str, *, oos_on_traj: int | None = None, drop_pit: bool = False):
++    def handle(payload):
++        assert payload["pit_probs"] is True
++        assert payload["post_sampling_probs"] is True
++        ntok = int(payload["max_tokens"])
++        seed = int(payload["seed"])
++        rng = random.Random((1 if arm == "ON" else 2) * 100000 + seed)
++        content = []
++        for idx in range(ntok):
++            if drop_pit:
++                content.append({"id": idx, "top_probs": [{"id": idx}]})
++                continue
++            if oos_on_traj is not None and seed == 91000 + oos_on_traj and idx == 0:
++                content.append(
++                    {
++                        "id": 999,
++                        "pit_less": 0.4,
++                        "pit_tie": 0.0,
++                        "prob": 0.0,
++                        "top_probs": [{"id": 1}],
++                    }
++                )
++            elif idx == 1 and seed == 91000:
++                content.append(
++                    {
++                        "id": 888,
++                        "pit_less": 1e-5,
++                        "pit_tie": 0.0,
++                        "prob": 1e-25,
++                        "top_probs": [{"id": 1}],
++                    }
++                )
++            else:
++                content.append(
++                    {
++                        "id": 0,
++                        "pit_less": rng.random(),
++                        "pit_tie": 3.2e-12,
++                        "prob": 3.2e-12,
++                        "top_probs": [{"id": 0}],
++                    }
++                )
++        return {
++            "timings": {
++                "predicted_n": ntok,
++                "predicted_ms": 1000.0,
++                "draft_n": 10 if arm == "ON" else 0,
++                "draft_n_accepted": 5 if arm == "ON" else 0,
++            },
++            "choices": [{"logprobs": {"content": content}}],
++        }
++
++    return handle
++
++
++def test_live_http_checkpoint_resume_and_pass(tmp_path: Path):
++    out_dir = tmp_path / "live_pass"
++    out_dir.mkdir()
++    # Pre-seed one valid trajectory and a corrupt trailing partial line (simulates crash recovery).
++    seed_rng = random.Random(200000 + 91000)
++    pre_recs = [[seed_rng.random(), 3.2e-12, 0, 3.2e-12] for _ in range(250)]
++    pre_row = {
++        "unit_id": "OFF-0",
++        "arm": "OFF",
++        "traj": 0,
++        "prompt": "builtin-0",
++        "seed": 91000,
++        "status": "DONE",
++        "predicted_n": 250,
++        "predicted_ms": 1000.0,
++        "recs": pre_recs,
++    }
++    (out_dir / "results.jsonl").write_text(json.dumps(pre_row) + "\n{partial-line\n", encoding="utf-8")
++
++    off_calls = 0
++
++    def off_handler(payload):
++        nonlocal off_calls
++        off_calls += 1
++        return _make_mock_handler("OFF")(payload)
++
++    with _mock_llama_server(off_handler) as off_url, _mock_llama_server(
++        _make_mock_handler("ON")
++    ) as on_url:
++        res = runner.run_live_http(
++            off_url=off_url,
++            on_url=on_url,
++            out_dir=out_dir,
++            point="t1p095",
++            n_trajectories=10,
++            n_tokens=250,
++            block_size=4,
++            interim_trajectories=8,
++            min_tokens=2000,
++            min_requests=8,
++            n_perm=200,
++        )
++
++    assert res["verdict"] == "PASS"
++    assert off_calls == 9  # OFF-0 was resumed from checkpoint
++    assert res["gate_on_vs_off"]["out_of_support"] == 0
++    assert res["gate_on_vs_off"]["tail_support"] == 1
++    assert res["gate_on_vs_off"]["ref_tail_support"] == 0  # OFF-0 resumed without tail
++    assert (out_dir / "interim.json").is_file()
++    assert (out_dir / "gate.json").is_file()
++    assert (out_dir / "RESULT.json").is_file()
++
++    # Check full precision persisted in results.jsonl.
++    done = runner.load_done_trajectories(out_dir / "results.jsonl")
++    assert len(done) == 20
++    assert done["ON-1"]["recs"][0][1] == 3.2e-12
++
++
++def test_live_http_interim_off_arm_guard_and_fail_modes(tmp_path: Path):
++    # 1. Both ON and OFF emit out-of-support -> INCONCLUSIVE (off_arm_out_of_support) at interim.
++    both_dir = tmp_path / "both_oos"
++    with _mock_llama_server(_make_mock_handler("OFF", oos_on_traj=0)) as off_url, _mock_llama_server(
++        _make_mock_handler("ON", oos_on_traj=0)
++    ) as on_url:
++        res = runner.run_live_http(
++            off_url=off_url,
++            on_url=on_url,
++            out_dir=both_dir,
++            point="t4p095",
++            n_trajectories=16,
++            n_tokens=250,
++            block_size=8,
++            interim_trajectories=8,
++            min_tokens=2000,
++            min_requests=8,
++            n_perm=200,
++        )
++    assert res["verdict"] == "INCONCLUSIVE"
++    assert res["reason"] == "off_arm_out_of_support"
++    assert res["summary"]["ON"]["trajectories"] == 8  # stopped early at interim
++
++    # 2. Only ON emits genuine out-of-support (prob=0.0) -> FAIL (INTERIM_FUTILITY).
++    on_only_dir = tmp_path / "on_oos"
++    with _mock_llama_server(_make_mock_handler("OFF")) as off_url, _mock_llama_server(
++        _make_mock_handler("ON", oos_on_traj=0)
++    ) as on_url:
++        res_fail = runner.run_live_http(
++            off_url=off_url,
++            on_url=on_url,
++            out_dir=on_only_dir,
++            point="t1p100",
++            n_trajectories=16,
++            n_tokens=250,
++            block_size=8,
++            interim_trajectories=8,
++            min_tokens=2000,
++            min_requests=8,
++            n_perm=200,
++        )
++    assert res_fail["verdict"] == "FAIL"
++    assert res_fail["reason"] == "INTERIM_FUTILITY"
++
++    # 3. Missing pit_less -> fail-closed FUTILITY_HARNESS_FIELDS.
++    fields_dir = tmp_path / "missing_fields"
++    with _mock_llama_server(_make_mock_handler("OFF", drop_pit=True)) as off_url, _mock_llama_server(
++        _make_mock_handler("ON")
++    ) as on_url:
++        res_fields = runner.run_live_http(
++            off_url=off_url,
++            on_url=on_url,
++            out_dir=fields_dir,
++            point="t1p100",
++            n_trajectories=4,
++            n_tokens=16,
++            block_size=4,
++            interim_trajectories=4,
++        )
++    assert res_fields["verdict"] == "FUTILITY_HARNESS_FIELDS"
+-- 
+2.56.0
+

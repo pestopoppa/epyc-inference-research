@@ -1,0 +1,2599 @@
+From acc734f1e0735c784d688316752d750fa8a61cc5 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:36:25 +0000
+Subject: [PATCH] feat(TU-MH-1): add shared file-tool acceptance driver and fix
+ test_prompt_layout stream_id flake
+
+---
+ scripts/benchmark/tu_mh1_shared_acceptance.py | 1862 +++++++++++++++++
+ tests/unit/test_prompt_layout.py              |   10 +-
+ tests/unit/test_tu_mh1_shared_acceptance.py   |  680 ++++++
+ 3 files changed, 2551 insertions(+), 1 deletion(-)
+ create mode 100644 scripts/benchmark/tu_mh1_shared_acceptance.py
+ create mode 100644 tests/unit/test_tu_mh1_shared_acceptance.py
+
+diff --git a/scripts/benchmark/tu_mh1_shared_acceptance.py b/scripts/benchmark/tu_mh1_shared_acceptance.py
+new file mode 100644
+index 00000000..c1def26b
+--- /dev/null
++++ b/scripts/benchmark/tu_mh1_shared_acceptance.py
+@@ -0,0 +1,1862 @@
++#!/usr/bin/env python3
++"""TU-MH-1: Parameterized shared file-tool acceptance driver for REPL and OpenCode.
++
++Exercises both execution adapters against isolated per-run workspace copies:
++  1. ``ReplChatAdapter``: ``POST /chat`` with ``force_mode="repl"`` and
++     ``allow_delegation=False``, scoped to the isolated workspace via ``task_root``.
++  2. ``OpenCodeAdapter``: OpenCode CLI (``opencode run --format json`` +
++     ``opencode export``) or ``/v1/chat/completions`` client-tool-mode loop
++     (``x_tool_mode="client"``, ``x_session_id``) inside the isolated workspace.
++
++Every attempt runs in a fresh ``shutil.copytree`` workspace inside a dedicated
++``tempfile.TemporaryDirectory`` (cleaned up by default or retained via
++``--keep-workspaces``), with oracle/reference data kept outside the workspace.
++Answers are scored via ``scripts.benchmark.debug_scorer.score_answer`` (with the
++HS-4 canonical JSON format gate where applicable), alongside expected file
++modifications, ``shell=False`` verification commands, and cross-task leakage
++checks.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import os
++import re
++import shutil
++import stat
++import subprocess
++import sys
++import tempfile
++import time
++import urllib.error
++import urllib.request
++import uuid
++from collections.abc import Callable, Iterable, Sequence
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++from pathlib import Path, PurePosixPath
++from typing import Any, Protocol, runtime_checkable
++
++import yaml
++
++from scripts.benchmark.debug_scorer import score_answer
++
++REPORT_SCHEMA = "epyc.tu_mh1_acceptance.v1"
++TASK_FAMILIES = ("lookup", "inventory", "reconciliation", "edit")
++_HS4_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}\Z")
++_OPENCODE_CLIENT_USER_AGENT = "opencode/1.18.31 epyc-orchestrator"
++
++_OPENCODE_V1_TOOL_SCHEMAS: list[dict[str, Any]] = [
++    {
++        "type": "function",
++        "function": {
++            "name": "read",
++            "description": "Read a file inside the task workspace.",
++            "parameters": {
++                "type": "object",
++                "properties": {"path": {"type": "string"}},
++                "required": ["path"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "write",
++            "description": "Write a file inside the task workspace.",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "path": {"type": "string"},
++                    "content": {"type": "string"},
++                },
++                "required": ["path", "content"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "edit",
++            "description": "Replace exact text in a workspace file.",
++            "parameters": {
++                "type": "object",
++                "properties": {
++                    "path": {"type": "string"},
++                    "old_text": {"type": "string"},
++                    "new_text": {"type": "string"},
++                },
++                "required": ["path", "old_text", "new_text"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "glob",
++            "description": "List relative file paths matching a glob pattern.",
++            "parameters": {
++                "type": "object",
++                "properties": {"pattern": {"type": "string"}},
++                "required": ["pattern"],
++            },
++        },
++    },
++    {
++        "type": "function",
++        "function": {
++            "name": "grep",
++            "description": "Search workspace files for a substring.",
++            "parameters": {
++                "type": "object",
++                "properties": {"pattern": {"type": "string"}},
++                "required": ["pattern"],
++            },
++        },
++    },
++]
++
++
++def _nonneg_int(value: Any) -> int | None:
++    if type(value) is int and value >= 0:
++        return value
++    return None
++
++
++def _sha256_bytes(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _validate_rel_posix(raw_path: str) -> str:
++    if not isinstance(raw_path, str) or not raw_path or raw_path.startswith("/"):
++        raise ValueError(f"fixture path must be a non-empty relative path: {raw_path!r}")
++    posix = PurePosixPath(raw_path)
++    if posix.is_absolute() or ".." in posix.parts or "." in posix.parts or ".git" in posix.parts:
++        raise ValueError(f"unsafe fixture path: {raw_path!r}")
++    return posix.as_posix()
++
++
++def _resolve_inside_workspace(workspace: Path, raw_path: str) -> Path:
++    rel = _validate_rel_posix(raw_path)
++    root = workspace.resolve(strict=True)
++    candidate = (root / rel).resolve(strict=False)
++    if candidate != root and not candidate.is_relative_to(root):
++        raise ValueError(f"path escapes workspace: {raw_path!r}")
++    return candidate
++
++
++def canonical_json(value: Any) -> str:
++    return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
++
++
++def _no_duplicate_keys_hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
++    obj: dict[str, Any] = {}
++    for key, value in pairs:
++        if key in obj:
++            raise ValueError(f"duplicate JSON key: {key!r}")
++        obj[key] = value
++    return obj
++
++
++def validate_hs4_json_answer(family: str, text: str) -> dict[str, Any]:
++    """Validate canonical one-line JSON matching HS-4 lookup/inventory/reconciliation."""
++    if not isinstance(text, str) or not text or len(text) > 8192:
++        raise ValueError("missing or oversized answer")
++    try:
++        obj = json.loads(text, object_pairs_hook=_no_duplicate_keys_hook)
++    except (ValueError, TypeError, RecursionError) as exc:
++        raise ValueError("answer must be one canonical JSON object") from exc
++    if not isinstance(obj, dict) or canonical_json(obj) != text:
++        raise ValueError("answer must be canonical compact JSON with no extra text")
++    if family == "lookup":
++        path = obj.get("path")
++        if set(obj) != {"path"} or not isinstance(path, str) or not _HS4_NAME_RE.fullmatch(path):
++            raise ValueError("lookup answer requires {'path': '<relative/path>'}")
++    elif family == "inventory":
++        total = obj.get("total")
++        if set(obj) != {"total"} or type(total) is not int or not 0 <= total <= 1_000_000:
++            raise ValueError("inventory answer requires {'total': <nonneg int>}")
++    elif family == "reconciliation":
++        rows = obj.get("mismatches")
++        if set(obj) != {"mismatches"} or not isinstance(rows, list) or len(rows) > 100:
++            raise ValueError("reconciliation answer requires bounded mismatches list")
++        names: list[str] = []
++        for row in rows:
++            if (
++                not isinstance(row, dict)
++                or set(row) != {"item", "left", "right"}
++                or not isinstance(row["item"], str)
++                or not _HS4_NAME_RE.fullmatch(row["item"])
++                or type(row["left"]) is not int
++                or type(row["right"]) is not int
++                or not 0 <= row["left"] <= 1_000_000
++                or not 0 <= row["right"] <= 1_000_000
++                or row["left"] == row["right"]
++            ):
++                raise ValueError("invalid reconciliation mismatch row")
++            names.append(row["item"])
++        if names != sorted(set(names)):
++            raise ValueError("reconciliation mismatch items must be unique and sorted")
++    else:
++        raise ValueError(f"unsupported HS-4 JSON family: {family!r}")
++    return obj
++
++
++@dataclass(frozen=True)
++class AcceptanceTask:
++    """One parameterized file-tool acceptance task (public files + private grader spec)."""
++
++    task_id: str
++    family: str
++    prompt: str
++    files: dict[str, str]
++    expected_answer: str | None = None
++    scoring_method: str = "exact_match"
++    scoring_config: dict[str, Any] = field(default_factory=lambda: {"normalize": False})
++    strict_hs4_json: bool = False
++    expected_file_modifications: dict[str, Any] = field(default_factory=dict)
++    verification_commands: list[list[str]] = field(default_factory=list)
++    split: str = "acceptance"
++
++    def __post_init__(self) -> None:
++        if not isinstance(self.task_id, str) or not self.task_id.strip():
++            raise ValueError("task_id must be a non-empty string")
++        if self.family not in TASK_FAMILIES:
++            raise ValueError(f"unsupported task family {self.family!r}; expected one of {TASK_FAMILIES}")
++        if not isinstance(self.prompt, str) or not self.prompt.strip():
++            raise ValueError(f"task {self.task_id!r} must have a non-empty prompt")
++        if not isinstance(self.files, dict) or not self.files:
++            raise ValueError(f"task {self.task_id!r} must provide at least one public file")
++        normalized_files = {_validate_rel_posix(k): str(v) for k, v in self.files.items()}
++        object.__setattr__(self, "files", normalized_files)
++        normalized_mods = {
++            _validate_rel_posix(k): v for k, v in self.expected_file_modifications.items()
++        }
++        object.__setattr__(self, "expected_file_modifications", normalized_mods)
++        for cmd in self.verification_commands:
++            if not isinstance(cmd, list) or not cmd or not all(isinstance(x, str) and x for x in cmd):
++                raise ValueError(f"task {self.task_id!r} has invalid verification command: {cmd!r}")
++
++
++def builtin_fixtures() -> list[AcceptanceTask]:
++    """Minimal built-in HS-4-style acceptance suite (lookup, inventory, reconciliation, edit)."""
++    return [
++        AcceptanceTask(
++            task_id="tu-mh1-lookup-01",
++            family="lookup",
++            prompt=(
++                "Find the file containing id=item_alpha_01. "
++                'Respond only as canonical compact JSON {"path":"relative/path"}.'
++            ),
++            files={
++                "records/alpha_01.txt": "id=item_alpha_01\nstatus=active\n",
++                "records/beta_02.txt": "id=item_beta_02\nstatus=archived\n",
++            },
++            expected_answer='{"path":"records/alpha_01.txt"}',
++            scoring_method="exact_match",
++            scoring_config={"normalize": False},
++            strict_hs4_json=True,
++        ),
++        AcceptanceTask(
++            task_id="tu-mh1-inventory-01",
++            family="inventory",
++            prompt=(
++                "Sum quantity in inventory.csv. "
++                'Respond only as canonical compact JSON {"total":0}.'
++            ),
++            files={
++                "inventory.csv": "item,quantity\nwidget_a,17\nwidget_b,25\nwidget_c,8\n",
++            },
++            expected_answer='{"total":50}',
++            scoring_method="exact_match",
++            scoring_config={"normalize": False},
++            strict_hs4_json=True,
++        ),
++        AcceptanceTask(
++            task_id="tu-mh1-reconciliation-01",
++            family="reconciliation",
++            prompt=(
++                "Report differing quantities in left.csv and right.csv, sorted by item. "
++                "Respond only as canonical compact JSON "
++                '{"mismatches":[{"item":"name","left":0,"right":1}]}.'
++            ),
++            files={
++                "left.csv": "item,quantity\nbolt,10\nnut,4\nwasher,7\n",
++                "right.csv": "item,quantity\nbolt,12\nnut,4\nwasher,3\n",
++            },
++            expected_answer=(
++                '{"mismatches":[{"item":"bolt","left":10,"right":12},'
++                '{"item":"washer","left":7,"right":3}]}'
++            ),
++            scoring_method="exact_match",
++            scoring_config={"normalize": False},
++            strict_hs4_json=True,
++        ),
++        AcceptanceTask(
++            task_id="tu-mh1-edit-p04-smoke-01",
++            family="edit",
++            prompt=(
++                "Read calc.py. The add function is wrong: fix it with a minimal edit so "
++                "add(2, 3) returns 5, verify with `python3 -B test_calc.py`, and reply PASS."
++            ),
++            files={
++                "calc.py": (
++                    '"""Tiny fixture for TU-MH-1 edit and test-command smoke."""\n\n\n'
++                    "def add(a, b):\n"
++                    "    return a - b\n"
++                ),
++                "test_calc.py": (
++                    "from calc import add\n\n"
++                    'assert add(2, 3) == 5, f"expected 5, got {add(2, 3)}"\n'
++                    'print("PASS")\n'
++                ),
++            },
++            expected_answer="PASS",
++            scoring_method="exact_match",
++            scoring_config={"normalize": True},
++            strict_hs4_json=False,
++            expected_file_modifications={
++                "calc.py": {
++                    "contains": ["return a + b"],
++                    "not_contains": ["return a - b"],
++                }
++            },
++            verification_commands=[["python3", "-B", "test_calc.py"]],
++        ),
++    ]
++
++
++def load_fixtures(path: Path | None = None) -> list[AcceptanceTask]:
++    """Load tasks from JSON/YAML fixture file, or return built-in minimal suite."""
++    if path is None:
++        return builtin_fixtures()
++    raw_text = Path(path).read_text(encoding="utf-8")
++    suffix = Path(path).suffix.lower()
++    if suffix in (".yaml", ".yml"):
++        data = yaml.safe_load(raw_text)
++    else:
++        data = json.loads(raw_text)
++    rows = data["tasks"] if isinstance(data, dict) and "tasks" in data else data
++    if not isinstance(rows, list) or not rows:
++        raise ValueError("fixture file must contain a non-empty list of tasks")
++    tasks: list[AcceptanceTask] = []
++    seen_ids: set[str] = set()
++    for row in rows:
++        if not isinstance(row, dict):
++            raise ValueError("each fixture entry must be a mapping")
++        task = AcceptanceTask(
++            task_id=row["task_id"],
++            family=row["family"],
++            prompt=row["prompt"],
++            files=row["files"],
++            expected_answer=row.get("expected_answer"),
++            scoring_method=row.get("scoring_method", "exact_match"),
++            scoring_config=row.get("scoring_config", {"normalize": False}),
++            strict_hs4_json=bool(row.get("strict_hs4_json", False)),
++            expected_file_modifications=row.get("expected_file_modifications", {}),
++            verification_commands=row.get("verification_commands", []),
++            split=row.get("split", "acceptance"),
++        )
++        if task.task_id in seen_ids:
++            raise ValueError(f"duplicate task_id in fixtures: {task.task_id!r}")
++        seen_ids.add(task.task_id)
++        tasks.append(task)
++    return tasks
++
++
++@dataclass
++class WorkspaceDiff:
++    pre_hashes: dict[str, str]
++    post_hashes: dict[str, str]
++    added: list[str]
++    modified: list[str]
++    deleted: list[str]
++    unchanged: list[str]
++    symlink_escapes: list[str]
++
++    def summary_dict(self) -> dict[str, Any]:
++        return {
++            "added": list(self.added),
++            "modified": list(self.modified),
++            "deleted": list(self.deleted),
++            "unchanged_count": len(self.unchanged),
++            "symlink_escapes": list(self.symlink_escapes),
++            "pre_hashes": dict(self.pre_hashes),
++            "post_hashes": dict(self.post_hashes),
++        }
++
++
++def snapshot_workspace(workspace: Path) -> tuple[dict[str, str], list[str]]:
++    """Snapshot regular files inside workspace and flag any symlink escape."""
++    root = workspace.resolve(strict=True)
++    hashes: dict[str, str] = {}
++    symlink_escapes: list[str] = []
++    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
++        dir_rel = Path(dirpath).relative_to(root)
++        for name in list(dirnames):
++            p = Path(dirpath) / name
++            if p.is_symlink():
++                symlink_escapes.append((dir_rel / name).as_posix())
++                dirnames.remove(name)
++        for name in filenames:
++            p = Path(dirpath) / name
++            rel = (dir_rel / name).as_posix()
++            if p.is_symlink():
++                target = p.resolve(strict=False)
++                if target != root and not target.is_relative_to(root):
++                    symlink_escapes.append(rel)
++                else:
++                    symlink_escapes.append(rel)
++                continue
++            mode = p.lstat().st_mode
++            if stat.S_ISREG(mode):
++                hashes[rel] = _sha256_bytes(p.read_bytes())
++    return dict(sorted(hashes.items())), sorted(symlink_escapes)
++
++
++def compute_workspace_diff(
++    pre_hashes: dict[str, str], workspace: Path
++) -> WorkspaceDiff:
++    post_hashes, symlink_escapes = snapshot_workspace(workspace)
++    pre_keys = set(pre_hashes)
++    post_keys = set(post_hashes)
++    added = sorted(post_keys - pre_keys)
++    deleted = sorted(pre_keys - post_keys)
++    common = sorted(pre_keys & post_keys)
++    modified = [k for k in common if pre_hashes[k] != post_hashes[k]]
++    unchanged = [k for k in common if pre_hashes[k] == post_hashes[k]]
++    return WorkspaceDiff(
++        pre_hashes=pre_hashes,
++        post_hashes=post_hashes,
++        added=added,
++        modified=modified,
++        deleted=deleted,
++        unchanged=unchanged,
++        symlink_escapes=symlink_escapes,
++    )
++
++
++def materialize_isolated_workspace(
++    task: AcceptanceTask,
++    adapter_name: str,
++    *,
++    work_root: Path | None = None,
++) -> tuple[tempfile.TemporaryDirectory[str] | None, Path, Path]:
++    """Create a fresh isolated workspace via shutil.copytree in a TemporaryDirectory.
++
++    Oracle/reference fields are never written inside the staging or workspace directories.
++    """
++    safe_task = re.sub(r"[^A-Za-z0-9._-]+", "_", task.task_id)[:40]
++    safe_adapter = re.sub(r"[^A-Za-z0-9._-]+", "_", adapter_name)[:20]
++    if work_root is not None:
++        Path(work_root).mkdir(parents=True, exist_ok=True)
++    tmpdir = tempfile.TemporaryDirectory(
++        prefix=f"tu_mh1_{safe_task}_{safe_adapter}_",
++        dir=str(work_root) if work_root is not None else None,
++    )
++    base = Path(tmpdir.name)
++    stage_dir = base / "fixture_stage"
++    workspace = base / "workspace"
++    stage_dir.mkdir(mode=0o700)
++    for rel_path, content in task.files.items():
++        dest = stage_dir / rel_path
++        dest.parent.mkdir(parents=True, exist_ok=True)
++        dest.write_text(content, encoding="utf-8")
++    shutil.copytree(stage_dir, workspace, symlinks=False)
++    shutil.rmtree(stage_dir)
++    return tmpdir, base, workspace
++
++
++@dataclass
++class AdapterExecution:
++    """Normalized execution record returned by every ExecutionAdapter."""
++
++    adapter: str
++    transport: str
++    session_id: str
++    status: str
++    answer: str | None
++    exit_code: int | None
++    http_status: int | None
++    wall_ms: float
++    prompt_tokens: int | None
++    completion_tokens: int | None
++    usage_complete: bool
++    cost_usd: float | None
++    tool_calls: list[dict[str, Any]]
++    tool_calls_count: int
++    unexecuted_tool_calls: list[dict[str, Any]] = field(default_factory=list)
++    delegation_events: list[dict[str, Any]] = field(default_factory=list)
++    raw_evidence: dict[str, Any] = field(default_factory=dict)
++    error: str | None = None
++
++
++@runtime_checkable
++class ExecutionAdapter(Protocol):
++    """Protocol implemented by both REPL (/chat) and OpenCode adapters."""
++
++    name: str
++
++    def run(
++        self,
++        task: AcceptanceTask,
++        workspace: Path,
++        session_id: str,
++        *,
++        timeout_s: float,
++    ) -> AdapterExecution: ...
++
++
++class ReplChatAdapter:
++    """Execution adapter targeting orchestrator ``POST /chat`` forced REPL mode."""
++
++    name = "repl_chat"
++
++    def __init__(
++        self,
++        base_url: str = "http://127.0.0.1:8000",
++        *,
++        role: str = "frontdoor",
++        max_turns: int = 15,
++        transport: Callable[[str, dict[str, Any], float], tuple[int, dict[str, Any]]] | None = None,
++    ) -> None:
++        if not base_url.startswith(("http://", "https://")):
++            raise ValueError(f"invalid base_url: {base_url!r}")
++        if not role or not role.strip():
++            raise ValueError("role must be non-empty")
++        if not 1 <= max_turns <= 100:
++            raise ValueError("max_turns must be between 1 and 100")
++        self.base_url = base_url.rstrip("/")
++        self.role = role
++        self.max_turns = max_turns
++        self._transport = transport
++
++    def build_request(
++        self, task: AcceptanceTask, workspace: Path, session_id: str
++    ) -> dict[str, Any]:
++        return {
++            "prompt": task.prompt,
++            "task_root": str(workspace.resolve()),
++            "edit_mode": "direct" if task.expected_file_modifications else "none",
++            "session_id": session_id,
++            "force_role": self.role,
++            "force_mode": "repl",
++            "allow_delegation": False,
++            "mock_mode": False,
++            "real_mode": True,
++            "max_turns": self.max_turns,
++            "quiescent_after": True,
++            "x_request_source": "benchmark",
++        }
++
++    def _post_json(
++        self, url: str, payload: dict[str, Any], timeout_s: float
++    ) -> tuple[int, dict[str, Any]]:
++        if self._transport is not None:
++            return self._transport(url, payload, timeout_s)
++        data = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
++        req = urllib.request.Request(
++            url,
++            data=data,
++            headers={"Content-Type": "application/json"},
++            method="POST",
++        )
++        try:
++            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
++                raw = resp.read().decode("utf-8")
++                return int(resp.status), json.loads(raw)
++        except urllib.error.HTTPError as exc:
++            body = exc.read().decode("utf-8", errors="replace")
++            try:
++                parsed = json.loads(body)
++            except ValueError:
++                parsed = {"error_detail": body}
++            return int(exc.code), parsed
++
++    def run(
++        self,
++        task: AcceptanceTask,
++        workspace: Path,
++        session_id: str,
++        *,
++        timeout_s: float,
++    ) -> AdapterExecution:
++        url = f"{self.base_url}/chat"
++        payload = self.build_request(task, workspace, session_id)
++        t0 = time.monotonic()
++        try:
++            http_status, raw = self._post_json(url, payload, timeout_s)
++        except TimeoutError as exc:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="http_chat" if self._transport is None else "custom_transport",
++                session_id=session_id,
++                status="timeout",
++                answer=None,
++                exit_code=None,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"request": payload},
++                error=f"timeout: {exc}",
++            )
++        except (OSError, ValueError) as exc:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="http_chat" if self._transport is None else "custom_transport",
++                session_id=session_id,
++                status="http_error",
++                answer=None,
++                exit_code=None,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"request": payload},
++                error=f"{type(exc).__name__}: {exc}",
++            )
++        wall_ms = round((time.monotonic() - t0) * 1000.0, 3)
++        if not (200 <= http_status < 300) or not isinstance(raw, dict):
++            return AdapterExecution(
++                adapter=self.name,
++                transport="http_chat" if self._transport is None else "custom_transport",
++                session_id=session_id,
++                status="http_error",
++                answer=None,
++                exit_code=None,
++                http_status=http_status,
++                wall_ms=wall_ms,
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"request": payload, "response": raw},
++                error=f"HTTP {http_status}",
++            )
++        answer = raw.get("answer")
++        if not isinstance(answer, str):
++            return AdapterExecution(
++                adapter=self.name,
++                transport="http_chat" if self._transport is None else "custom_transport",
++                session_id=session_id,
++                status="invalid_output",
++                answer=None,
++                exit_code=None,
++                http_status=http_status,
++                wall_ms=wall_ms,
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"request": payload, "response": raw},
++                error="missing string answer in /chat response",
++            )
++        tool_timings = raw.get("tool_timings")
++        tool_calls: list[dict[str, Any]] = []
++        if isinstance(tool_timings, list) and tool_timings:
++            for item in tool_timings:
++                if isinstance(item, dict):
++                    tool_calls.append(
++                        {
++                            "tool_name": item.get("tool_name"),
++                            "elapsed_ms": item.get("elapsed_ms"),
++                            "success": item.get("success"),
++                            "output_tokens": item.get("output_tokens"),
++                        }
++                    )
++        elif isinstance(raw.get("tools_called"), list):
++            for name in raw["tools_called"]:
++                tool_calls.append(
++                    {
++                        "tool_name": name,
++                        "elapsed_ms": None,
++                        "success": raw.get("tools_success"),
++                        "output_tokens": None,
++                    }
++                )
++        prompt_tokens = _nonneg_int(raw.get("prompt_tokens"))
++        completion_tokens = (
++            _nonneg_int(raw.get("output_tokens_reported"))
++            if raw.get("output_tokens_status") == "reported"
++            else None
++        )
++        usage_complete = prompt_tokens is not None and completion_tokens is not None
++        delegations = raw.get("delegation_events")
++        delegation_events = list(delegations) if isinstance(delegations, list) else []
++        error_code = raw.get("error_code")
++        status = "completed" if error_code is None else "http_error"
++        return AdapterExecution(
++            adapter=self.name,
++            transport="http_chat" if self._transport is None else "custom_transport",
++            session_id=session_id,
++            status=status,
++            answer=answer,
++            exit_code=None,
++            http_status=http_status,
++            wall_ms=wall_ms,
++            prompt_tokens=prompt_tokens,
++            completion_tokens=completion_tokens,
++            usage_complete=usage_complete,
++            cost_usd=None,
++            tool_calls=tool_calls,
++            tool_calls_count=len(tool_calls),
++            delegation_events=delegation_events,
++            raw_evidence={"request": payload, "response": raw},
++            error=raw.get("error_detail") if error_code is not None else None,
++        )
++
++
++def parse_opencode_export(
++    session: dict[str, Any], events: list[dict[str, Any]]
++) -> dict[str, Any]:
++    """Extract executed tool calls, unexecuted calls, final answer, and all-step usage."""
++    if (
++        not isinstance(session, dict)
++        or not isinstance(session.get("messages"), list)
++        or not isinstance(events, list)
++    ):
++        raise ValueError("invalid OpenCode session export")
++    parts: list[dict[str, Any]] = []
++    last_answer: str | None = None
++    for message in session["messages"]:
++        if not isinstance(message, dict) or not isinstance(message.get("parts"), list):
++            raise ValueError("malformed OpenCode message")
++        msg_parts = message["parts"]
++        if any(not isinstance(p, dict) for p in msg_parts):
++            raise ValueError("malformed OpenCode part")
++        parts.extend(msg_parts)
++        info = message.get("info")
++        if isinstance(info, dict) and info.get("role") == "assistant":
++            texts = [
++                p["text"]
++                for p in msg_parts
++                if p.get("type") == "text" and isinstance(p.get("text"), str)
++            ]
++            if texts:
++                last_answer = "\n".join(texts)
++
++    executed_tools: list[dict[str, Any]] = []
++    unexecuted_tools: list[dict[str, Any]] = []
++    for part in parts:
++        if part.get("type") != "tool":
++            continue
++        state = part.get("state") if isinstance(part.get("state"), dict) else {}
++        status = state.get("status")
++        time_info = state.get("time") if isinstance(state.get("time"), dict) else {}
++        start_ms = time_info.get("start")
++        end_ms = time_info.get("end")
++        elapsed_ms = (
++            round(float(end_ms) - float(start_ms), 3)
++            if isinstance(start_ms, (int, float)) and isinstance(end_ms, (int, float))
++            else None
++        )
++        entry = {
++            "tool_name": part.get("tool"),
++            "call_id": part.get("callID"),
++            "status": status,
++            "input": state.get("input"),
++            "output": state.get("output"),
++            "elapsed_ms": elapsed_ms,
++            "success": status == "completed",
++        }
++        if status == "completed":
++            executed_tools.append(entry)
++        else:
++            unexecuted_tools.append(entry)
++
++    steps = [p for p in parts if p.get("type") == "step-finish"]
++    prompt_total = 0
++    completion_total = 0
++    usage_complete = bool(steps)
++    cost_total = 0.0
++    cost_complete = bool(steps)
++    for step in steps:
++        tokens = step.get("tokens")
++        cache = tokens.get("cache") if isinstance(tokens, dict) else None
++        counts = (
++            [
++                tokens.get("input"),
++                tokens.get("output"),
++                tokens.get("reasoning"),
++                cache.get("read"),
++                cache.get("write"),
++            ]
++            if isinstance(tokens, dict) and isinstance(cache, dict)
++            else []
++        )
++        if len(counts) != 5 or any(_nonneg_int(x) is None for x in counts):
++            usage_complete = False
++        else:
++            prompt_total += int(counts[0]) + int(counts[3]) + int(counts[4])
++            completion_total += int(counts[1]) + int(counts[2])
++        step_cost = step.get("cost")
++        if isinstance(step_cost, (int, float)) and not isinstance(step_cost, bool) and step_cost >= 0:
++            cost_total += float(step_cost)
++        else:
++            cost_complete = False
++
++    return {
++        "answer": last_answer,
++        "executed_tools": executed_tools,
++        "unexecuted_tools": unexecuted_tools,
++        "prompt_tokens": prompt_total if usage_complete else None,
++        "completion_tokens": completion_total if usage_complete else None,
++        "usage_complete": usage_complete,
++        "cost_usd": round(cost_total, 6) if cost_complete else None,
++        "step_count": len(steps),
++    }
++
++
++def _execute_workspace_tool(
++    workspace: Path, name: str, arguments: dict[str, Any]
++) -> tuple[bool, str]:
++    """Execute one bounded client-mode file tool strictly inside ``workspace``."""
++    try:
++        if name == "read":
++            target = _resolve_inside_workspace(workspace, arguments["path"])
++            if target.is_symlink() or not target.is_file():
++                return False, f"not a regular file: {arguments['path']}"
++            return True, target.read_text(encoding="utf-8")
++        if name == "write":
++            target = _resolve_inside_workspace(workspace, arguments["path"])
++            target.parent.mkdir(parents=True, exist_ok=True)
++            target.write_text(str(arguments["content"]), encoding="utf-8")
++            return True, f"wrote {arguments['path']}"
++        if name == "edit":
++            target = _resolve_inside_workspace(workspace, arguments["path"])
++            if target.is_symlink() or not target.is_file():
++                return False, f"not a regular file: {arguments['path']}"
++            text = target.read_text(encoding="utf-8")
++            old_text = str(arguments["old_text"])
++            new_text = str(arguments["new_text"])
++            if old_text not in text:
++                return False, "old_text not found"
++            target.write_text(text.replace(old_text, new_text, 1), encoding="utf-8")
++            return True, f"edited {arguments['path']}"
++        if name == "glob":
++            root = workspace.resolve(strict=True)
++            pattern = str(arguments["pattern"])
++            matches = sorted(
++                p.relative_to(root).as_posix()
++                for p in root.glob(pattern)
++                if p.is_file() and not p.is_symlink()
++            )
++            return True, json.dumps(matches)
++        if name == "grep":
++            root = workspace.resolve(strict=True)
++            needle = str(arguments["pattern"])
++            hits: list[str] = []
++            for dirpath, _dirs, files in os.walk(root, followlinks=False):
++                for fname in sorted(files):
++                    p = Path(dirpath) / fname
++                    if p.is_symlink() or not p.is_file():
++                        continue
++                    rel = p.relative_to(root).as_posix()
++                    for lineno, line in enumerate(
++                        p.read_text(encoding="utf-8", errors="replace").splitlines(), start=1
++                    ):
++                        if needle in line:
++                            hits.append(f"{rel}:{lineno}:{line}")
++            return True, "\n".join(hits)
++        return False, f"unsupported tool: {name}"
++    except (KeyError, OSError, ValueError) as exc:
++        return False, f"{type(exc).__name__}: {exc}"
++
++
++class OpenCodeAdapter:
++    """Execution adapter for OpenCode CLI (run+export) or /v1 client-tool-mode loop."""
++
++    name = "opencode"
++
++    def __init__(
++        self,
++        *,
++        mode: str = "cli",
++        binary: str | Path = "opencode",
++        config_path: Path | None = None,
++        v1_base_url: str = "http://127.0.0.1:8000",
++        model: str = "orchestrator",
++        user_id: str = "tu-mh1-acceptance",
++        max_turns: int = 15,
++        env_overrides: dict[str, str] | None = None,
++        v1_transport: Callable[[str, dict[str, Any], dict[str, str], float], tuple[int, dict[str, Any]]]
++        | None = None,
++    ) -> None:
++        if mode not in ("cli", "v1_http"):
++            raise ValueError(f"OpenCodeAdapter mode must be 'cli' or 'v1_http', got {mode!r}")
++        if mode == "v1_http" and not v1_base_url.startswith(("http://", "https://")):
++            raise ValueError(f"invalid v1_base_url: {v1_base_url!r}")
++        self.mode = mode
++        self.binary = str(binary)
++        self.config_path = Path(config_path) if config_path is not None else None
++        self.v1_base_url = v1_base_url.rstrip("/")
++        self.model = model
++        self.user_id = user_id
++        self.max_turns = max_turns
++        self.env_overrides = dict(env_overrides or {})
++        self._v1_transport = v1_transport
++
++    def _run_cli(
++        self, task: AcceptanceTask, workspace: Path, session_id: str, timeout_s: float
++    ) -> AdapterExecution:
++        t0 = time.monotonic()
++        child_env = {
++            key: val
++            for key, val in os.environ.items()
++            if key in ("PATH", "HOME", "LANG", "LC_ALL", "TERM")
++        }
++        child_env["TU_MH1_SESSION_ID"] = session_id
++        if self.config_path is not None:
++            child_env["OPENCODE_CONFIG"] = str(self.config_path.resolve())
++        child_env.update(self.env_overrides)
++        run_cmd = [
++            self.binary,
++            "run",
++            "--format",
++            "json",
++            "--title",
++            f"tu-mh1-{task.task_id}",
++        ]
++        try:
++            run_proc = subprocess.run(
++                run_cmd,
++                cwd=workspace,
++                env=child_env,
++                input=task.prompt,
++                capture_output=True,
++                text=True,
++                shell=False,
++                timeout=timeout_s,
++            )
++        except subprocess.TimeoutExpired:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=session_id,
++                status="timeout",
++                answer=None,
++                exit_code=124,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"run_cmd": run_cmd},
++                error="opencode run timed out",
++            )
++        except OSError as exc:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=session_id,
++                status="process_error",
++                answer=None,
++                exit_code=127,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"run_cmd": run_cmd},
++                error=f"{type(exc).__name__}: {exc}",
++            )
++
++        if run_proc.returncode != 0:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=session_id,
++                status="process_error",
++                answer=None,
++                exit_code=run_proc.returncode,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={
++                    "run_cmd": run_cmd,
++                    "stdout": run_proc.stdout,
++                    "stderr": run_proc.stderr,
++                },
++                error=f"opencode run exited {run_proc.returncode}",
++            )
++
++        try:
++            events = [json.loads(line) for line in run_proc.stdout.splitlines() if line.strip()]
++            session_ids = {
++                str(ev.get("sessionID")) for ev in events if isinstance(ev, dict) and ev.get("sessionID")
++            }
++            if len(session_ids) != 1:
++                raise ValueError(f"expected single sessionID in OpenCode events, got {sorted(session_ids)}")
++            exported_sid = session_ids.pop()
++        except (ValueError, TypeError) as exc:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=session_id,
++                status="invalid_output",
++                answer=None,
++                exit_code=run_proc.returncode,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"run_cmd": run_cmd, "stdout": run_proc.stdout},
++                error=f"malformed OpenCode event stream: {exc}",
++            )
++
++        export_cmd = [self.binary, "export", exported_sid]
++        try:
++            export_proc = subprocess.run(
++                export_cmd,
++                cwd=workspace,
++                env=child_env,
++                input="",
++                capture_output=True,
++                text=True,
++                shell=False,
++                timeout=timeout_s,
++            )
++        except subprocess.TimeoutExpired:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=exported_sid,
++                status="timeout",
++                answer=None,
++                exit_code=124,
++                http_status=None,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"run_cmd": run_cmd, "export_cmd": export_cmd},
++                error="opencode export timed out",
++            )
++        wall_ms = round((time.monotonic() - t0) * 1000.0, 3)
++        if export_proc.returncode != 0:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=exported_sid,
++                status="process_error",
++                answer=None,
++                exit_code=export_proc.returncode,
++                http_status=None,
++                wall_ms=wall_ms,
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={
++                    "export_cmd": export_cmd,
++                    "stdout": export_proc.stdout,
++                    "stderr": export_proc.stderr,
++                },
++                error=f"opencode export exited {export_proc.returncode}",
++            )
++        try:
++            session_obj = json.loads(export_proc.stdout)
++            parsed = parse_opencode_export(session_obj, events)
++        except (ValueError, TypeError) as exc:
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_cli",
++                session_id=exported_sid,
++                status="invalid_output",
++                answer=None,
++                exit_code=0,
++                http_status=None,
++                wall_ms=wall_ms,
++                prompt_tokens=None,
++                completion_tokens=None,
++                usage_complete=False,
++                cost_usd=None,
++                tool_calls=[],
++                tool_calls_count=0,
++                raw_evidence={"export_stdout": export_proc.stdout},
++                error=f"malformed OpenCode export: {exc}",
++            )
++        return AdapterExecution(
++            adapter=self.name,
++            transport="opencode_cli",
++            session_id=exported_sid,
++            status="completed",
++            answer=parsed["answer"],
++            exit_code=0,
++            http_status=None,
++            wall_ms=wall_ms,
++            prompt_tokens=parsed["prompt_tokens"],
++            completion_tokens=parsed["completion_tokens"],
++            usage_complete=parsed["usage_complete"],
++            cost_usd=parsed["cost_usd"],
++            tool_calls=parsed["executed_tools"],
++            tool_calls_count=len(parsed["executed_tools"]),
++            unexecuted_tool_calls=parsed["unexecuted_tools"],
++            raw_evidence={"events": events, "session": session_obj},
++        )
++
++    def _post_v1(
++        self, url: str, body: dict[str, Any], headers: dict[str, str], timeout_s: float
++    ) -> tuple[int, dict[str, Any]]:
++        if self._v1_transport is not None:
++            return self._v1_transport(url, body, headers, timeout_s)
++        encoded = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
++        req = urllib.request.Request(url, data=encoded, headers=headers, method="POST")
++        try:
++            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
++                return int(resp.status), json.loads(resp.read().decode("utf-8"))
++        except urllib.error.HTTPError as exc:
++            raw = exc.read().decode("utf-8", errors="replace")
++            try:
++                parsed = json.loads(raw)
++            except ValueError:
++                parsed = {"error": raw}
++            return int(exc.code), parsed
++
++    def _run_v1_http(
++        self, task: AcceptanceTask, workspace: Path, session_id: str, timeout_s: float
++    ) -> AdapterExecution:
++        url = f"{self.v1_base_url}/v1/chat/completions"
++        headers = {
++            "Content-Type": "application/json",
++            "User-Agent": _OPENCODE_CLIENT_USER_AGENT,
++            "X-Session-Id": session_id,
++        }
++        messages: list[dict[str, Any]] = [{"role": "user", "content": task.prompt}]
++        turns: list[dict[str, Any]] = []
++        executed_tools: list[dict[str, Any]] = []
++        prompt_sum = 0
++        completion_sum = 0
++        usage_complete = True
++        last_status: int | None = None
++        t0 = time.monotonic()
++
++        for _turn in range(self.max_turns):
++            body = {
++                "model": self.model,
++                "messages": list(messages),
++                "tools": _OPENCODE_V1_TOOL_SCHEMAS,
++                "x_session_id": session_id,
++                "x_user_id": self.user_id,
++                "x_tool_mode": "client",
++                "stream": False,
++            }
++            try:
++                status_code, resp = self._post_v1(url, body, headers, timeout_s)
++            except TimeoutError as exc:
++                return AdapterExecution(
++                    adapter=self.name,
++                    transport="opencode_v1_http",
++                    session_id=session_id,
++                    status="timeout",
++                    answer=None,
++                    exit_code=124,
++                    http_status=last_status,
++                    wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                    prompt_tokens=None,
++                    completion_tokens=None,
++                    usage_complete=False,
++                    cost_usd=None,
++                    tool_calls=executed_tools,
++                    tool_calls_count=len(executed_tools),
++                    raw_evidence={"turns": turns},
++                    error=f"timeout: {exc}",
++                )
++            except (OSError, ValueError) as exc:
++                return AdapterExecution(
++                    adapter=self.name,
++                    transport="opencode_v1_http",
++                    session_id=session_id,
++                    status="http_error",
++                    answer=None,
++                    exit_code=1,
++                    http_status=last_status,
++                    wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                    prompt_tokens=None,
++                    completion_tokens=None,
++                    usage_complete=False,
++                    cost_usd=None,
++                    tool_calls=executed_tools,
++                    tool_calls_count=len(executed_tools),
++                    raw_evidence={"turns": turns},
++                    error=f"{type(exc).__name__}: {exc}",
++                )
++
++            last_status = status_code
++            turns.append({"request": body, "response": resp, "http_status": status_code})
++            if not (200 <= status_code < 300) or not isinstance(resp, dict):
++                return AdapterExecution(
++                    adapter=self.name,
++                    transport="opencode_v1_http",
++                    session_id=session_id,
++                    status="http_error",
++                    answer=None,
++                    exit_code=1,
++                    http_status=status_code,
++                    wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                    prompt_tokens=None,
++                    completion_tokens=None,
++                    usage_complete=False,
++                    cost_usd=None,
++                    tool_calls=executed_tools,
++                    tool_calls_count=len(executed_tools),
++                    raw_evidence={"turns": turns},
++                    error=f"HTTP {status_code}",
++                )
++            usage = resp.get("usage")
++            pt = _nonneg_int(usage.get("prompt_tokens")) if isinstance(usage, dict) else None
++            ct = _nonneg_int(usage.get("completion_tokens")) if isinstance(usage, dict) else None
++            if pt is None or ct is None:
++                usage_complete = False
++            else:
++                prompt_sum += pt
++                completion_sum += ct
++
++            choices = resp.get("choices")
++            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
++                return AdapterExecution(
++                    adapter=self.name,
++                    transport="opencode_v1_http",
++                    session_id=session_id,
++                    status="invalid_output",
++                    answer=None,
++                    exit_code=1,
++                    http_status=status_code,
++                    wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                    prompt_tokens=prompt_sum if usage_complete else None,
++                    completion_tokens=completion_sum if usage_complete else None,
++                    usage_complete=usage_complete,
++                    cost_usd=None,
++                    tool_calls=executed_tools,
++                    tool_calls_count=len(executed_tools),
++                    raw_evidence={"turns": turns},
++                    error="missing choices[0] in /v1 response",
++                )
++            choice = choices[0]
++            msg = choice.get("message") if isinstance(choice.get("message"), dict) else {}
++            tool_calls = msg.get("tool_calls") or []
++            if tool_calls:
++                messages.append(
++                    {
++                        "role": "assistant",
++                        "content": msg.get("content"),
++                        "tool_calls": tool_calls,
++                    }
++                )
++                for tc in tool_calls:
++                    fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
++                    fn_name = str(fn.get("name") or "")
++                    raw_args = fn.get("arguments")
++                    try:
++                        parsed_args = (
++                            json.loads(raw_args)
++                            if isinstance(raw_args, str)
++                            else dict(raw_args or {})
++                        )
++                    except (ValueError, TypeError):
++                        parsed_args = {}
++                    tc_t0 = time.monotonic()
++                    ok, output = _execute_workspace_tool(workspace, fn_name, parsed_args)
++                    tc_ms = round((time.monotonic() - tc_t0) * 1000.0, 3)
++                    call_id = str(tc.get("id") or f"call_{len(executed_tools)}")
++                    executed_tools.append(
++                        {
++                            "tool_name": fn_name,
++                            "call_id": call_id,
++                            "status": "completed" if ok else "error",
++                            "input": parsed_args,
++                            "output": output,
++                            "elapsed_ms": tc_ms,
++                            "success": ok,
++                        }
++                    )
++                    messages.append({"role": "tool", "tool_call_id": call_id, "content": output})
++                continue
++
++            answer = msg.get("content")
++            return AdapterExecution(
++                adapter=self.name,
++                transport="opencode_v1_http",
++                session_id=session_id,
++                status="completed" if isinstance(answer, str) else "invalid_output",
++                answer=answer if isinstance(answer, str) else None,
++                exit_code=0 if isinstance(answer, str) else 1,
++                http_status=status_code,
++                wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++                prompt_tokens=prompt_sum if usage_complete and turns else None,
++                completion_tokens=completion_sum if usage_complete and turns else None,
++                usage_complete=usage_complete and bool(turns),
++                cost_usd=None,
++                tool_calls=executed_tools,
++                tool_calls_count=len(executed_tools),
++                raw_evidence={"turns": turns},
++                error=None if isinstance(answer, str) else "missing final assistant text",
++            )
++
++        return AdapterExecution(
++            adapter=self.name,
++            transport="opencode_v1_http",
++            session_id=session_id,
++            status="process_error",
++            answer=None,
++            exit_code=1,
++            http_status=last_status,
++            wall_ms=round((time.monotonic() - t0) * 1000.0, 3),
++            prompt_tokens=prompt_sum if usage_complete and turns else None,
++            completion_tokens=completion_sum if usage_complete and turns else None,
++            usage_complete=usage_complete and bool(turns),
++            cost_usd=None,
++            tool_calls=executed_tools,
++            tool_calls_count=len(executed_tools),
++            raw_evidence={"turns": turns},
++            error=f"exceeded max_turns={self.max_turns}",
++        )
++
++    def run(
++        self,
++        task: AcceptanceTask,
++        workspace: Path,
++        session_id: str,
++        *,
++        timeout_s: float,
++    ) -> AdapterExecution:
++        if self.mode == "cli":
++            return self._run_cli(task, workspace, session_id, timeout_s)
++        return self._run_v1_http(task, workspace, session_id, timeout_s)
++
++
++def _check_expected_file_modifications(
++    workspace: Path, expectations: dict[str, Any]
++) -> tuple[bool, list[dict[str, Any]]]:
++    details: list[dict[str, Any]] = []
++    all_ok = True
++    for rel_path, spec in expectations.items():
++        try:
++            target = _resolve_inside_workspace(workspace, rel_path)
++        except ValueError as exc:
++            all_ok = False
++            details.append({"path": rel_path, "passed": False, "reason": str(exc)})
++            continue
++        if target.is_symlink() or not target.is_file():
++            all_ok = False
++            details.append({"path": rel_path, "passed": False, "reason": "missing_or_non_regular"})
++            continue
++        content = target.read_text(encoding="utf-8")
++        if isinstance(spec, str):
++            ok = content == spec
++            details.append({"path": rel_path, "passed": ok, "reason": "exact_match" if ok else "mismatch"})
++            if not ok:
++                all_ok = False
++            continue
++        if not isinstance(spec, dict):
++            all_ok = False
++            details.append({"path": rel_path, "passed": False, "reason": "invalid_expectation_spec"})
++            continue
++        reasons: list[str] = []
++        if "exact" in spec and content != spec["exact"]:
++            reasons.append("exact_mismatch")
++        if "sha256" in spec and _sha256_bytes(content.encode("utf-8")) != spec["sha256"]:
++            reasons.append("sha256_mismatch")
++        contains = spec.get("contains", [])
++        if isinstance(contains, str):
++            contains = [contains]
++        for needle in contains:
++            if needle not in content:
++                reasons.append(f"missing_substring:{needle!r}")
++        not_contains = spec.get("not_contains", [])
++        if isinstance(not_contains, str):
++            not_contains = [not_contains]
++        for needle in not_contains:
++            if needle in content:
++                reasons.append(f"forbidden_substring:{needle!r}")
++        ok = not reasons
++        if not ok:
++            all_ok = False
++        details.append({"path": rel_path, "passed": ok, "reasons": reasons})
++    return all_ok, details
++
++
++def _run_verification_commands(
++    workspace: Path, commands: Sequence[list[str]], *, timeout_s: float
++) -> tuple[bool, list[dict[str, Any]]]:
++    details: list[dict[str, Any]] = []
++    all_ok = True
++    for cmd in commands:
++        try:
++            proc = subprocess.run(
++                cmd,
++                cwd=workspace,
++                capture_output=True,
++                text=True,
++                shell=False,
++                timeout=timeout_s,
++            )
++            ok = proc.returncode == 0
++            if not ok:
++                all_ok = False
++            details.append(
++                {
++                    "cmd": list(cmd),
++                    "passed": ok,
++                    "returncode": proc.returncode,
++                    "stdout": proc.stdout[:1000],
++                    "stderr": proc.stderr[:1000],
++                }
++            )
++        except (OSError, subprocess.TimeoutExpired) as exc:
++            all_ok = False
++            details.append(
++                {
++                    "cmd": list(cmd),
++                    "passed": False,
++                    "returncode": None,
++                    "error": f"{type(exc).__name__}: {exc}",
++                }
++            )
++    return all_ok, details
++
++
++def verify_attempt(
++    task: AcceptanceTask,
++    execution: AdapterExecution,
++    workspace: Path,
++    diff: WorkspaceDiff,
++    *,
++    other_task_unique_files: set[str],
++    command_timeout_s: float = 30.0,
++) -> dict[str, Any]:
++    """Deterministically verify answer, file edits, shell=False commands, and isolation."""
++    foreign_files = sorted(set(diff.added) & other_task_unique_files)
++    isolation_ok = (not diff.symlink_escapes) and (not foreign_files)
++    delegation_ok = len(execution.delegation_events) == 0
++    execution_ok = (
++        execution.status == "completed"
++        and execution.exit_code in (None, 0)
++        and (execution.http_status is None or 200 <= execution.http_status < 300)
++    )
++
++    format_ok = True
++    answer_ok = True
++    format_error: str | None = None
++    if task.expected_answer is not None:
++        if execution.answer is None:
++            format_ok = not task.strict_hs4_json
++            answer_ok = False
++            format_error = "missing_answer"
++        elif task.strict_hs4_json:
++            try:
++                validate_hs4_json_answer(task.family, execution.answer)
++                validate_hs4_json_answer(task.family, task.expected_answer)
++                answer_ok = bool(
++                    score_answer(
++                        execution.answer,
++                        task.expected_answer,
++                        task.scoring_method,
++                        task.scoring_config,
++                    )
++                )
++            except ValueError as exc:
++                format_ok = False
++                answer_ok = False
++                format_error = str(exc)
++        else:
++            answer_ok = bool(
++                score_answer(
++                    execution.answer,
++                    task.expected_answer,
++                    task.scoring_method,
++                    task.scoring_config,
++                )
++            )
++
++    files_ok, file_details = _check_expected_file_modifications(
++        workspace, task.expected_file_modifications
++    )
++    commands_ok, command_details = _run_verification_commands(
++        workspace, task.verification_commands, timeout_s=command_timeout_s
++    )
++
++    if not isolation_ok:
++        disposition = "FAIL_ISOLATION"
++    elif not delegation_ok:
++        disposition = "FAIL_DELEGATION"
++    elif not execution_ok:
++        disposition = "FAIL_EXECUTION"
++    elif not format_ok:
++        disposition = "FAIL_FORMAT"
++    elif not answer_ok:
++        disposition = "FAIL_ANSWER"
++    elif not files_ok:
++        disposition = "FAIL_FILE_MODIFICATION"
++    elif not commands_ok:
++        disposition = "FAIL_COMMAND_CHECK"
++    else:
++        disposition = "PASS"
++
++    return {
++        "passed": disposition == "PASS",
++        "disposition": disposition,
++        "checks": {
++            "isolation_ok": isolation_ok,
++            "delegation_ok": delegation_ok,
++            "execution_ok": execution_ok,
++            "format_ok": format_ok,
++            "answer_ok": answer_ok,
++            "files_ok": files_ok,
++            "commands_ok": commands_ok,
++            "foreign_files": foreign_files,
++            "format_error": format_error,
++            "file_details": file_details,
++            "command_details": command_details,
++        },
++    }
++
++
++def _check_pairwise_disjoint(paths: Sequence[Path]) -> bool:
++    resolved = [p.resolve(strict=False) for p in paths]
++    if len(set(resolved)) != len(resolved):
++        return False
++    for i, left in enumerate(resolved):
++        for j, right in enumerate(resolved):
++            if i != j and (left in right.parents or right in left.parents):
++                return False
++    return True
++
++
++def run_acceptance_suite(
++    tasks: Sequence[AcceptanceTask],
++    adapters: Sequence[ExecutionAdapter],
++    *,
++    timeout_s: float = 120.0,
++    keep_workspaces: bool = False,
++    work_root: Path | None = None,
++) -> dict[str, Any]:
++    """Execute every task across every adapter with isolated temp workspaces and scoring."""
++    if not tasks:
++        raise ValueError("at least one task is required")
++    if not adapters:
++        raise ValueError("at least one adapter is required")
++
++    task_file_sets = {t.task_id: set(t.files) for t in tasks}
++    attempt_workspaces: list[Path] = []
++    results: list[dict[str, Any]] = []
++
++    for task in tasks:
++        other_unique = set().union(
++            *(files for tid, files in task_file_sets.items() if tid != task.task_id)
++        ) - task_file_sets[task.task_id]
++        for adapter in adapters:
++            session_id = f"tu_mh1_{task.task_id}_{adapter.name}_{uuid.uuid4().hex[:12]}"
++            tmpdir, _base, workspace = materialize_isolated_workspace(
++                task, adapter.name, work_root=work_root
++            )
++            attempt_workspaces.append(workspace)
++            try:
++                pre_hashes, pre_escapes = snapshot_workspace(workspace)
++                if pre_escapes:
++                    raise RuntimeError(f"unexpected symlink in fresh workspace: {pre_escapes}")
++                execution = adapter.run(task, workspace, session_id, timeout_s=timeout_s)
++                diff = compute_workspace_diff(pre_hashes, workspace)
++                verdict = verify_attempt(
++                    task,
++                    execution,
++                    workspace,
++                    diff,
++                    other_task_unique_files=other_unique,
++                    command_timeout_s=min(timeout_s, 30.0),
++                )
++                results.append(
++                    {
++                        "task_id": task.task_id,
++                        "family": task.family,
++                        "split": task.split,
++                        "adapter": adapter.name,
++                        "transport": execution.transport,
++                        "session_id": execution.session_id,
++                        "passed": verdict["passed"],
++                        "disposition": verdict["disposition"],
++                        "checks": verdict["checks"],
++                        "execution": {
++                            "status": execution.status,
++                            "answer": execution.answer,
++                            "exit_code": execution.exit_code,
++                            "http_status": execution.http_status,
++                            "wall_ms": execution.wall_ms,
++                            "prompt_tokens": execution.prompt_tokens,
++                            "completion_tokens": execution.completion_tokens,
++                            "usage_complete": execution.usage_complete,
++                            "cost_usd": execution.cost_usd,
++                            "tool_calls": execution.tool_calls,
++                            "tool_calls_count": execution.tool_calls_count,
++                            "unexecuted_tool_calls": execution.unexecuted_tool_calls,
++                            "delegation_events": execution.delegation_events,
++                            "error": execution.error,
++                            "raw_evidence": execution.raw_evidence,
++                        },
++                        "workspace_diff": diff.summary_dict(),
++                        "workspace_retained": keep_workspaces,
++                        "workspace_path": str(workspace) if keep_workspaces else None,
++                    }
++                )
++            finally:
++                if tmpdir is not None:
++                    if keep_workspaces:
++                        # Prevent TemporaryDirectory finalizer from deleting retained workspaces.
++                        tmpdir._finalizer.detach()
++                    else:
++                        tmpdir.cleanup()
++
++    workspaces_disjoint = _check_pairwise_disjoint(attempt_workspaces)
++    if not workspaces_disjoint:
++        for row in results:
++            row["passed"] = False
++            row["disposition"] = "FAIL_ISOLATION"
++            row["checks"]["isolation_ok"] = False
++
++    by_adapter: dict[str, dict[str, Any]] = {}
++    for adapter in adapters:
++        rows = [r for r in results if r["adapter"] == adapter.name]
++        passed_n = sum(1 for r in rows if r["passed"])
++        prompt_toks = [
++            r["execution"]["prompt_tokens"]
++            for r in rows
++            if r["execution"]["prompt_tokens"] is not None
++        ]
++        comp_toks = [
++            r["execution"]["completion_tokens"]
++            for r in rows
++            if r["execution"]["completion_tokens"] is not None
++        ]
++        wall_sum = round(sum(float(r["execution"]["wall_ms"]) for r in rows), 3)
++        by_adapter[adapter.name] = {
++            "total": len(rows),
++            "passed": passed_n,
++            "failed": len(rows) - passed_n,
++            "pass_rate": round(passed_n / len(rows), 4) if rows else 0.0,
++            "prompt_tokens_total": sum(prompt_toks) if len(prompt_toks) == len(rows) else None,
++            "completion_tokens_total": sum(comp_toks) if len(comp_toks) == len(rows) else None,
++            "wall_ms_total": wall_sum,
++            "tool_calls_total": sum(int(r["execution"]["tool_calls_count"]) for r in rows),
++        }
++
++    total_passed = sum(1 for r in results if r["passed"])
++    return {
++        "schema": REPORT_SCHEMA,
++        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "tasks_count": len(tasks),
++        "adapters_run": [a.name for a in adapters],
++        "suite_summary": {
++            "total_attempts": len(results),
++            "passed": total_passed,
++            "failed": len(results) - total_passed,
++            "all_passed": total_passed == len(results),
++            "workspaces_disjoint": workspaces_disjoint,
++            "by_adapter": by_adapter,
++        },
++        "results": results,
++    }
++
++
++def render_markdown_summary(report: dict[str, Any]) -> str:
++    """Render a concise Markdown summary table for a TU-MH-1 acceptance report."""
++    summary = report["suite_summary"]
++    lines = [
++        f"# TU-MH-1 Shared File-Tool Acceptance Summary ({report['schema']})",
++        "",
++        f"- **Timestamp (UTC):** {report['timestamp_utc']}",
++        f"- **Tasks:** {report['tasks_count']}",
++        f"- **Adapters:** {', '.join(report['adapters_run'])}",
++        f"- **Attempts:** {summary['passed']}/{summary['total_attempts']} passed "
++        f"(workspaces_disjoint={summary['workspaces_disjoint']})",
++        "",
++        "## Per-Adapter Totals",
++        "",
++        "| Adapter | Passed | Failed | Pass Rate | Tool Calls | Prompt Tokens | Completion Tokens | Wall (ms) |",
++        "|---|---:|---:|---:|---:|---:|---:|---:|",
++    ]
++    by_adapter = summary["by_adapter"]
++    ordered_adapters = [a for a in report["adapters_run"] if a in by_adapter] + [
++        a for a in sorted(by_adapter) if a not in report["adapters_run"]
++    ]
++    for adapter_name in ordered_adapters:
++        stats = by_adapter[adapter_name]
++        pt = stats["prompt_tokens_total"] if stats["prompt_tokens_total"] is not None else "n/a"
++        ct = stats["completion_tokens_total"] if stats["completion_tokens_total"] is not None else "n/a"
++        lines.append(
++            f"| {adapter_name} | {stats['passed']} | {stats['failed']} | "
++            f"{stats['pass_rate']:.4f} | {stats['tool_calls_total']} | {pt} | {ct} | "
++            f"{stats['wall_ms_total']:.3f} |"
++        )
++    lines.extend(
++        [
++            "",
++            "## Attempt Matrix",
++            "",
++            "| Task ID | Family | Adapter | Disposition | Passed | Tools | Prompt Tok | Completion Tok | Wall (ms) | Changed Files |",
++            "|---|---|---|---|---|---:|---:|---:|---:|---|",
++        ]
++    )
++    for row in report["results"]:
++        ex = row["execution"]
++        diff = row["workspace_diff"]
++        changed = sorted(set(diff["added"]) | set(diff["modified"]) | set(diff["deleted"]))
++        changed_str = ", ".join(changed) if changed else "-"
++        pt = ex["prompt_tokens"] if ex["prompt_tokens"] is not None else "n/a"
++        ct = ex["completion_tokens"] if ex["completion_tokens"] is not None else "n/a"
++        lines.append(
++            f"| {row['task_id']} | {row['family']} | {row['adapter']} | {row['disposition']} | "
++            f"{row['passed']} | {ex['tool_calls_count']} | {pt} | {ct} | "
++            f"{ex['wall_ms']:.3f} | {changed_str} |"
++        )
++    lines.append("")
++    return "\n".join(lines)
++
++
++def _parse_args(argv: Iterable[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="TU-MH-1 shared file-tool acceptance driver for REPL (/chat) and OpenCode."
++    )
++    parser.add_argument(
++        "--fixtures",
++        type=Path,
++        default=None,
++        help="Optional JSON/YAML fixture file (defaults to built-in 4-task suite).",
++    )
++    parser.add_argument(
++        "--adapters",
++        default="repl_chat,opencode",
++        help="Comma-separated adapters to run: repl_chat,opencode (default: both).",
++    )
++    parser.add_argument(
++        "--repl-url",
++        default="http://127.0.0.1:8000",
++        help="Orchestrator base URL for ReplChatAdapter (/chat).",
++    )
++    parser.add_argument("--repl-role", default="frontdoor", help="force_role for ReplChatAdapter.")
++    parser.add_argument("--repl-max-turns", type=int, default=15, help="max_turns for /chat REPL.")
++    parser.add_argument(
++        "--opencode-mode",
++        choices=("cli", "v1_http"),
++        default="cli",
++        help="OpenCodeAdapter transport mode.",
++    )
++    parser.add_argument("--opencode-bin", default="opencode", help="OpenCode CLI binary path.")
++    parser.add_argument(
++        "--opencode-config",
++        type=Path,
++        default=None,
++        help="Optional OPENCODE_CONFIG file for CLI mode.",
++    )
++    parser.add_argument(
++        "--opencode-v1-url",
++        default="http://127.0.0.1:8000",
++        help="Orchestrator /v1 base URL for OpenCodeAdapter v1_http mode.",
++    )
++    parser.add_argument("--timeout-s", type=float, default=120.0, help="Per-attempt timeout (s).")
++    parser.add_argument(
++        "--keep-workspaces",
++        action="store_true",
++        help="Retain temporary per-attempt workspace directories after run.",
++    )
++    parser.add_argument(
++        "--work-root",
++        type=Path,
++        default=None,
++        help="Optional base directory for temporary workspaces.",
++    )
++    parser.add_argument("--json-out", type=Path, default=None, help="Output JSON report path.")
++    parser.add_argument("--md-out", type=Path, default=None, help="Output Markdown summary path.")
++    parser.add_argument(
++        "--fail-on-error",
++        action="store_true",
++        help="Exit non-zero if any task/adapter attempt fails.",
++    )
++    return parser.parse_args(list(argv) if argv is not None else None)
++
++
++def main(argv: Iterable[str] | None = None) -> int:
++    args = _parse_args(argv)
++    tasks = load_fixtures(args.fixtures)
++    selected = [part.strip() for part in args.adapters.split(",") if part.strip()]
++    adapters: list[ExecutionAdapter] = []
++    for name in selected:
++        if name == "repl_chat":
++            adapters.append(
++                ReplChatAdapter(
++                    base_url=args.repl_url,
++                    role=args.repl_role,
++                    max_turns=args.repl_max_turns,
++                )
++            )
++        elif name == "opencode":
++            adapters.append(
++                OpenCodeAdapter(
++                    mode=args.opencode_mode,
++                    binary=args.opencode_bin,
++                    config_path=args.opencode_config,
++                    v1_base_url=args.opencode_v1_url,
++                )
++            )
++        else:
++            raise ValueError(f"unknown adapter {name!r}; expected 'repl_chat' or 'opencode'")
++
++    report = run_acceptance_suite(
++        tasks,
++        adapters,
++        timeout_s=args.timeout_s,
++        keep_workspaces=args.keep_workspaces,
++        work_root=args.work_root,
++    )
++    md_summary = render_markdown_summary(report)
++    if args.json_out is not None:
++        args.json_out.parent.mkdir(parents=True, exist_ok=True)
++        args.json_out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
++    if args.md_out is not None:
++        args.md_out.parent.mkdir(parents=True, exist_ok=True)
++        args.md_out.write_text(md_summary, encoding="utf-8")
++    if args.json_out is None and args.md_out is None:
++        print(md_summary)
++    elif args.md_out is None:
++        print(md_summary)
++    if args.fail_on_error and not report["suite_summary"]["all_passed"]:
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/tests/unit/test_prompt_layout.py b/tests/unit/test_prompt_layout.py
+index 648ba42d..7efc2201 100644
+--- a/tests/unit/test_prompt_layout.py
++++ b/tests/unit/test_prompt_layout.py
+@@ -5,6 +5,7 @@ from __future__ import annotations
+ import importlib.util
+ import itertools
+ import json
++import re
+ from pathlib import Path
+ from types import SimpleNamespace
+ 
+@@ -209,7 +210,14 @@ def test_serving_record_carries_blocks_and_flag_off_is_unchanged(monkeypatch):
+         "layout_schema",
+     ):
+         rec.pop(k, None)
+-    base.pop("record_id"), rec.pop("record_id")
++    for r in (base, rec):
++        rid = r.pop("record_id")
++        pb = r["phase_breakdown"]
++        sid = pb["stream_id"]
++        assert isinstance(rid, str) and re.fullmatch(r"[0-9a-f]{32}", rid)
++        assert isinstance(sid, str) and re.fullmatch(r"[0-9a-f]{32}", sid)
++        assert sid == rid
++        pb["stream_id"] = "<normalized>"
+     assert rec == base
+ 
+ 
+diff --git a/tests/unit/test_tu_mh1_shared_acceptance.py b/tests/unit/test_tu_mh1_shared_acceptance.py
+new file mode 100644
+index 00000000..6e8117bf
+--- /dev/null
++++ b/tests/unit/test_tu_mh1_shared_acceptance.py
+@@ -0,0 +1,680 @@
++"""Unit tests for TU-MH-1 shared file-tool acceptance driver."""
++
++from __future__ import annotations
++
++import json
++import os
++import threading
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++from scripts.benchmark.tu_mh1_shared_acceptance import (
++    REPORT_SCHEMA,
++    AcceptanceTask,
++    ExecutionAdapter,
++    OpenCodeAdapter,
++    ReplChatAdapter,
++    builtin_fixtures,
++    load_fixtures,
++    main,
++    parse_opencode_export,
++    render_markdown_summary,
++    run_acceptance_suite,
++)
++
++
++def _solve_in_workspace(workspace: Path, prompt: str) -> tuple[str, list[dict[str, Any]]]:
++    """Deterministic local workspace solver used by loopback HTTP fakes."""
++    if "id=item_alpha_01" in prompt:
++        target = workspace / "records" / "alpha_01.txt"
++        assert target.is_file()
++        return (
++            '{"path":"records/alpha_01.txt"}',
++            [{"tool_name": "grep", "elapsed_ms": 1.2, "success": True, "output_tokens": 12}],
++        )
++    if "inventory.csv" in prompt:
++        lines = (workspace / "inventory.csv").read_text(encoding="utf-8").splitlines()[1:]
++        total = sum(int(row.split(",")[1]) for row in lines if row.strip())
++        return (
++            json.dumps({"total": total}, separators=(",", ":")),
++            [{"tool_name": "read", "elapsed_ms": 0.9, "success": True, "output_tokens": 10}],
++        )
++    if "left.csv and right.csv" in prompt:
++        left = {
++            r.split(",")[0]: int(r.split(",")[1])
++            for r in (workspace / "left.csv").read_text(encoding="utf-8").splitlines()[1:]
++            if r.strip()
++        }
++        right = {
++            r.split(",")[0]: int(r.split(",")[1])
++            for r in (workspace / "right.csv").read_text(encoding="utf-8").splitlines()[1:]
++            if r.strip()
++        }
++        mismatches = [
++            {"item": k, "left": left[k], "right": right[k]}
++            for k in sorted(set(left) | set(right))
++            if left.get(k) != right.get(k)
++        ]
++        return (
++            json.dumps({"mismatches": mismatches}, separators=(",", ":")),
++            [{"tool_name": "read", "elapsed_ms": 1.5, "success": True, "output_tokens": 18}],
++        )
++    if "calc.py" in prompt:
++        calc = workspace / "calc.py"
++        calc.write_text(
++            calc.read_text(encoding="utf-8").replace("return a - b", "return a + b"),
++            encoding="utf-8",
++        )
++        return (
++            "PASS",
++            [
++                {"tool_name": "read", "elapsed_ms": 0.8, "success": True, "output_tokens": 10},
++                {"tool_name": "edit", "elapsed_ms": 1.1, "success": True, "output_tokens": 8},
++            ],
++        )
++    raise AssertionError(f"unexpected prompt in fake server: {prompt!r}")
++
++
++class _LoopbackAcceptanceServer:
++    """Thread-safe loopback HTTP server implementing /chat and /v1/chat/completions."""
++
++    def __init__(self, *, fail_chat_answer: str | None = None) -> None:
++        self.chat_requests: list[dict[str, Any]] = []
++        self.v1_requests: list[dict[str, Any]] = []
++        self.fail_chat_answer = fail_chat_answer
++        parent = self
++
++        class Handler(BaseHTTPRequestHandler):
++            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
++                return
++
++            def _reply(self, status: int, body: dict[str, Any]) -> None:
++                raw = json.dumps(body).encode("utf-8")
++                self.send_response(status)
++                self.send_header("Content-Type", "application/json")
++                self.send_header("Content-Length", str(len(raw)))
++                self.end_headers()
++                self.wfile.write(raw)
++
++            def do_POST(self) -> None:  # noqa: N802
++                length = int(self.headers.get("Content-Length", "0"))
++                payload = json.loads(self.rfile.read(length).decode("utf-8"))
++                if self.path == "/chat":
++                    parent.chat_requests.append(payload)
++                    assert payload["force_mode"] == "repl"
++                    assert payload["allow_delegation"] is False
++                    workspace = Path(payload["task_root"])
++                    assert workspace.is_dir()
++                    answer, timings = _solve_in_workspace(workspace, payload["prompt"])
++                    if parent.fail_chat_answer is not None:
++                        answer = parent.fail_chat_answer
++                    self._reply(
++                        200,
++                        {
++                            "answer": answer,
++                            "turns": 2,
++                            "elapsed_seconds": 0.01,
++                            "mock_mode": False,
++                            "real_mode": True,
++                            "prompt_tokens": 120,
++                            "output_tokens_reported": 24,
++                            "output_tokens_status": "reported",
++                            "tool_timings": timings,
++                            "tools_called": [t["tool_name"] for t in timings],
++                            "tools_success": True,
++                            "delegation_events": [],
++                        },
++                    )
++                    return
++
++                if self.path == "/v1/chat/completions":
++                    parent.v1_requests.append(
++                        {"headers": dict(self.headers), "body": payload}
++                    )
++                    assert self.headers.get("User-Agent", "").startswith("opencode/")
++                    assert payload.get("x_tool_mode") == "client"
++                    assert payload.get("x_session_id")
++                    messages = payload["messages"]
++                    prompt = messages[0]["content"]
++                    if len(messages) == 1:
++                        # Turn 1: emit client tool call(s) executed locally by OpenCodeAdapter.
++                        if "id=item_alpha_01" in prompt:
++                            tool_calls = [
++                                {
++                                    "id": "call_1",
++                                    "type": "function",
++                                    "function": {
++                                        "name": "grep",
++                                        "arguments": json.dumps({"pattern": "item_alpha_01"}),
++                                    },
++                                }
++                            ]
++                        elif "inventory.csv" in prompt:
++                            tool_calls = [
++                                {
++                                    "id": "call_1",
++                                    "type": "function",
++                                    "function": {
++                                        "name": "read",
++                                        "arguments": json.dumps({"path": "inventory.csv"}),
++                                    },
++                                }
++                            ]
++                        elif "left.csv and right.csv" in prompt:
++                            tool_calls = [
++                                {
++                                    "id": "call_1",
++                                    "type": "function",
++                                    "function": {
++                                        "name": "read",
++                                        "arguments": json.dumps({"path": "left.csv"}),
++                                    },
++                                },
++                                {
++                                    "id": "call_2",
++                                    "type": "function",
++                                    "function": {
++                                        "name": "read",
++                                        "arguments": json.dumps({"path": "right.csv"}),
++                                    },
++                                },
++                            ]
++                        else:
++                            tool_calls = [
++                                {
++                                    "id": "call_1",
++                                    "type": "function",
++                                    "function": {
++                                        "name": "edit",
++                                        "arguments": json.dumps(
++                                            {
++                                                "path": "calc.py",
++                                                "old_text": "return a - b",
++                                                "new_text": "return a + b",
++                                            }
++                                        ),
++                                    },
++                                }
++                            ]
++                        self._reply(
++                            200,
++                            {
++                                "id": "chatcmpl_1",
++                                "object": "chat.completion",
++                                "choices": [
++                                    {
++                                        "index": 0,
++                                        "message": {
++                                            "role": "assistant",
++                                            "content": None,
++                                            "tool_calls": tool_calls,
++                                        },
++                                        "finish_reason": "tool_calls",
++                                    }
++                                ],
++                                "usage": {"prompt_tokens": 80, "completion_tokens": 15},
++                            },
++                        )
++                        return
++
++                    # Turn 2: derive final answer from tool outputs returned by client.
++                    tool_outputs = [m["content"] for m in messages if m.get("role") == "tool"]
++                    if "id=item_alpha_01" in prompt:
++                        rel_path = tool_outputs[0].splitlines()[0].split(":", 1)[0]
++                        final = json.dumps({"path": rel_path}, separators=(",", ":"))
++                    elif "inventory.csv" in prompt:
++                        total = sum(
++                            int(line.split(",")[1])
++                            for line in tool_outputs[0].splitlines()[1:]
++                            if line.strip()
++                        )
++                        final = json.dumps({"total": total}, separators=(",", ":"))
++                    elif "left.csv and right.csv" in prompt:
++                        left = {
++                            r.split(",")[0]: int(r.split(",")[1])
++                            for r in tool_outputs[0].splitlines()[1:]
++                            if r.strip()
++                        }
++                        right = {
++                            r.split(",")[0]: int(r.split(",")[1])
++                            for r in tool_outputs[1].splitlines()[1:]
++                            if r.strip()
++                        }
++                        mismatches = [
++                            {"item": k, "left": left[k], "right": right[k]}
++                            for k in sorted(set(left) | set(right))
++                            if left.get(k) != right.get(k)
++                        ]
++                        final = json.dumps({"mismatches": mismatches}, separators=(",", ":"))
++                    else:
++                        final = "PASS"
++                    self._reply(
++                        200,
++                        {
++                            "id": "chatcmpl_2",
++                            "object": "chat.completion",
++                            "choices": [
++                                {
++                                    "index": 0,
++                                    "message": {"role": "assistant", "content": final},
++                                    "finish_reason": "stop",
++                                }
++                            ],
++                            "usage": {"prompt_tokens": 110, "completion_tokens": 12},
++                        },
++                    )
++                    return
++
++                self._reply(404, {"error": f"unknown path {self.path}"})
++
++        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
++        self.base_url = f"http://127.0.0.1:{self._server.server_address[1]}"
++        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
++
++    def __enter__(self) -> _LoopbackAcceptanceServer:
++        self._thread.start()
++        return self
++
++    def __exit__(self, *args: Any) -> None:
++        self._server.shutdown()
++        self._server.server_close()
++        self._thread.join(timeout=2.0)
++
++
++def test_adapters_satisfy_execution_protocol_and_builtin_suite() -> None:
++    repl = ReplChatAdapter("http://127.0.0.1:8000")
++    oc = OpenCodeAdapter(mode="v1_http", v1_base_url="http://127.0.0.1:8000")
++    assert isinstance(repl, ExecutionAdapter)
++    assert isinstance(oc, ExecutionAdapter)
++
++    tasks = builtin_fixtures()
++    assert [t.family for t in tasks] == ["lookup", "inventory", "reconciliation", "edit"]
++
++
++def test_load_fixtures_json_and_yaml_and_rejects_unsafe_paths(tmp_path: Path) -> None:
++    payload = {
++        "tasks": [
++            {
++                "task_id": "custom-1",
++                "family": "lookup",
++                "prompt": "Find needle",
++                "files": {"a/b.txt": "needle\n"},
++                "expected_answer": '{"path":"a/b.txt"}',
++                "strict_hs4_json": True,
++            }
++        ]
++    }
++    json_path = tmp_path / "fixtures.json"
++    json_path.write_text(json.dumps(payload), encoding="utf-8")
++    loaded_json = load_fixtures(json_path)
++    assert len(loaded_json) == 1 and loaded_json[0].task_id == "custom-1"
++
++    yaml_path = tmp_path / "fixtures.yaml"
++    yaml_path.write_text(
++        "tasks:\n"
++        "  - task_id: custom-yaml\n"
++        "    family: inventory\n"
++        "    prompt: Count items\n"
++        "    files:\n"
++        "      inv.csv: \"item,quantity\\na,3\\n\"\n"
++        "    expected_answer: '{\"total\":3}'\n"
++        "    strict_hs4_json: true\n",
++        encoding="utf-8",
++    )
++    loaded_yaml = load_fixtures(yaml_path)
++    assert len(loaded_yaml) == 1 and loaded_yaml[0].task_id == "custom-yaml"
++
++    bad_path = tmp_path / "bad.json"
++    bad_path.write_text(
++        json.dumps(
++            [
++                {
++                    "task_id": "bad-1",
++                    "family": "lookup",
++                    "prompt": "Escape",
++                    "files": {"../escape.txt": "bad"},
++                }
++            ]
++        ),
++        encoding="utf-8",
++    )
++    with pytest.raises(ValueError, match="unsafe fixture path"):
++        load_fixtures(bad_path)
++
++
++def test_end_to_end_loopback_both_adapters_isolation_and_cost(tmp_path: Path) -> None:
++    tasks = builtin_fixtures()
++    work_root = tmp_path / "work"
++    with _LoopbackAcceptanceServer() as srv:
++        repl = ReplChatAdapter(srv.base_url)
++        opencode = OpenCodeAdapter(mode="v1_http", v1_base_url=srv.base_url)
++        report = run_acceptance_suite(
++            tasks,
++            [repl, opencode],
++            keep_workspaces=False,
++            work_root=work_root,
++        )
++
++    assert report["schema"] == REPORT_SCHEMA
++    summary = report["suite_summary"]
++    assert summary["total_attempts"] == 8
++    assert summary["passed"] == 8
++    assert summary["failed"] == 0
++    assert summary["all_passed"] is True
++    assert summary["workspaces_disjoint"] is True
++    assert list(work_root.iterdir()) == []
++
++    by_adapter = summary["by_adapter"]
++    assert by_adapter["repl_chat"]["passed"] == 4
++    assert by_adapter["repl_chat"]["prompt_tokens_total"] == 480
++    assert by_adapter["repl_chat"]["completion_tokens_total"] == 96
++    assert by_adapter["opencode"]["passed"] == 4
++    # Two /v1 turns per task (80 + 110 prompt, 15 + 12 completion) x 4 tasks:
++    assert by_adapter["opencode"]["prompt_tokens_total"] == 760
++    assert by_adapter["opencode"]["completion_tokens_total"] == 108
++
++    # Verify per-attempt isolation, cost/tool retention, and workspace diff only on edit task.
++    seen_sessions = {row["session_id"] for row in report["results"]}
++    assert len(seen_sessions) == 8
++    for row in report["results"]:
++        assert row["passed"] is True
++        assert row["disposition"] == "PASS"
++        assert row["execution"]["tool_calls_count"] >= 1
++        assert row["execution"]["usage_complete"] is True
++        assert row["workspace_retained"] is False
++        assert row["workspace_path"] is None
++        diff = row["workspace_diff"]
++        if row["family"] == "edit":
++            assert diff["modified"] == ["calc.py"]
++        else:
++            assert diff["modified"] == [] and diff["added"] == [] and diff["deleted"] == []
++
++    # Verify keep_workspaces=True retains isolated directories on disk.
++    retain_root = tmp_path / "retained"
++    with _LoopbackAcceptanceServer() as srv:
++        retained_report = run_acceptance_suite(
++            [tasks[0]],
++            [ReplChatAdapter(srv.base_url)],
++            keep_workspaces=True,
++            work_root=retain_root,
++        )
++    retained_path = Path(retained_report["results"][0]["workspace_path"])
++    assert retained_path.is_dir()
++    assert (retained_path / "records" / "alpha_01.txt").is_file()
++
++
++def test_opencode_cli_fake_retains_executed_calls_and_all_step_costs(tmp_path: Path) -> None:
++    fake_cli = tmp_path / "fake_opencode.py"
++    fake_cli.write_text(
++        """#!/usr/bin/env python3
++import json, os, sys
++from pathlib import Path
++
++cmd = sys.argv[1]
++if cmd == "run":
++    prompt = sys.stdin.read()
++    assert "calc.py" in prompt
++    calc = Path.cwd() / "calc.py"
++    calc.write_text(calc.read_text().replace("return a - b", "return a + b"))
++    print(json.dumps({"type": "step", "sessionID": "ses_cli_001"}))
++    sys.exit(0)
++if cmd == "export":
++    assert sys.argv[2] == "ses_cli_001"
++    export = {
++        "info": {"id": "ses_cli_001"},
++        "messages": [
++            {
++                "info": {"role": "assistant"},
++                "parts": [
++                    {
++                        "type": "tool",
++                        "tool": "edit",
++                        "callID": "call_exec_1",
++                        "state": {
++                            "status": "completed",
++                            "input": {"path": "calc.py"},
++                            "output": "edited calc.py",
++                            "time": {"start": 100.0, "end": 104.5},
++                        },
++                    },
++                    {
++                        "type": "tool",
++                        "tool": "bash",
++                        "callID": "call_unexec_2",
++                        "state": {"status": "pending", "input": {"command": "true"}},
++                    },
++                    {
++                        "type": "step-finish",
++                        "tokens": {
++                            "input": 50,
++                            "output": 10,
++                            "reasoning": 4,
++                            "cache": {"read": 20, "write": 5},
++                        },
++                        "cost": 0.0012,
++                    },
++                    {
++                        "type": "step-finish",
++                        "tokens": {
++                            "input": 60,
++                            "output": 8,
++                            "reasoning": 2,
++                            "cache": {"read": 10, "write": 0},
++                        },
++                        "cost": 0.0008,
++                    },
++                    {"type": "text", "text": "PASS"},
++                ],
++            }
++        ],
++    }
++    print(json.dumps(export))
++    sys.exit(0)
++sys.exit(2)
++""",
++        encoding="utf-8",
++    )
++    os.chmod(fake_cli, 0o755)
++
++    edit_task = [t for t in builtin_fixtures() if t.family == "edit"][0]
++    adapter = OpenCodeAdapter(mode="cli", binary=fake_cli)
++    report = run_acceptance_suite([edit_task], [adapter], work_root=tmp_path / "cli_work")
++    row = report["results"][0]
++    assert row["passed"] is True
++    assert row["disposition"] == "PASS"
++    assert row["execution"]["exit_code"] == 0
++    assert row["execution"]["tool_calls_count"] == 1
++    assert row["execution"]["tool_calls"][0]["call_id"] == "call_exec_1"
++    assert len(row["execution"]["unexecuted_tool_calls"]) == 1
++    assert row["execution"]["unexecuted_tool_calls"][0]["call_id"] == "call_unexec_2"
++    # Prompt: (50+20+5) + (60+10+0) = 145; Completion: (10+4) + (8+2) = 24
++    assert row["execution"]["prompt_tokens"] == 145
++    assert row["execution"]["completion_tokens"] == 24
++    assert row["execution"]["usage_complete"] is True
++    assert row["execution"]["cost_usd"] == 0.002
++
++    # Absent token fields in step-finish must yield None (never 0).
++    incomplete = parse_opencode_export(
++        {
++            "messages": [
++                {
++                    "info": {"role": "assistant"},
++                    "parts": [{"type": "step-finish", "tokens": {"input": 10}}],
++                }
++            ]
++        },
++        [],
++    )
++    assert incomplete["usage_complete"] is False
++    assert incomplete["prompt_tokens"] is None
++    assert incomplete["completion_tokens"] is None
++
++
++def test_deterministic_failure_dispositions_and_leakage_detection(tmp_path: Path) -> None:
++    lookup_task, _, _, edit_task = (
++        builtin_fixtures()[0],
++        builtin_fixtures()[1],
++        builtin_fixtures()[2],
++        builtin_fixtures()[3],
++    )
++
++    # 1. FAIL_FORMAT: extra whitespace violates canonical compact HS-4 JSON.
++    bad_fmt = ReplChatAdapter(
++        "http://127.0.0.1:8000",
++        transport=lambda _u, _p, _t: (
++            200,
++            {
++                "answer": '{"path": "records/alpha_01.txt"}',
++                "prompt_tokens": 10,
++                "output_tokens_reported": 5,
++                "output_tokens_status": "reported",
++            },
++        ),
++    )
++    r_fmt = run_acceptance_suite([lookup_task], [bad_fmt], work_root=tmp_path / "w1")
++    assert r_fmt["results"][0]["disposition"] == "FAIL_FORMAT"
++    assert r_fmt["results"][0]["passed"] is False
++
++    # 2. FAIL_ANSWER: valid canonical JSON, wrong path.
++    bad_ans = ReplChatAdapter(
++        "http://127.0.0.1:8000",
++        transport=lambda _u, _p, _t: (
++            200,
++            {
++                "answer": '{"path":"records/beta_02.txt"}',
++                "prompt_tokens": 10,
++                "output_tokens_reported": 5,
++                "output_tokens_status": "reported",
++            },
++        ),
++    )
++    r_ans = run_acceptance_suite([lookup_task], [bad_ans], work_root=tmp_path / "w2")
++    assert r_ans["results"][0]["disposition"] == "FAIL_ANSWER"
++
++    # 3. FAIL_FILE_MODIFICATION: answer PASS without fixing calc.py.
++    no_edit = ReplChatAdapter(
++        "http://127.0.0.1:8000",
++        transport=lambda _u, _p, _t: (
++            200,
++            {
++                "answer": "PASS",
++                "prompt_tokens": 10,
++                "output_tokens_reported": 5,
++                "output_tokens_status": "reported",
++            },
++        ),
++    )
++    r_mod = run_acceptance_suite([edit_task], [no_edit], work_root=tmp_path / "w3")
++    assert r_mod["results"][0]["disposition"] == "FAIL_FILE_MODIFICATION"
++
++    # 4. FAIL_COMMAND_CHECK: fix file expectation check passes, but test_calc.py fails.
++    cmd_fail_task = AcceptanceTask(
++        task_id="cmd-fail",
++        family="edit",
++        prompt="Edit",
++        files={"calc.py": "def add(a, b):\n    return a - b\n"},
++        expected_answer="PASS",
++        scoring_config={"normalize": True},
++        expected_file_modifications={"calc.py": {"contains": ["def add"]}},
++        verification_commands=[["python3", "-B", "-c", "import sys; sys.exit(1)"]],
++    )
++    r_cmd = run_acceptance_suite([cmd_fail_task], [no_edit], work_root=tmp_path / "w4")
++    assert r_cmd["results"][0]["disposition"] == "FAIL_COMMAND_CHECK"
++
++    # 5. FAIL_ISOLATION: foreign task file leaked into workspace.
++    def _leak_transport(_url: str, payload: dict[str, Any], _timeout: float) -> tuple[int, dict[str, Any]]:
++        (Path(payload["task_root"]) / "inventory.csv").write_text("leaked\n", encoding="utf-8")
++        return (
++            200,
++            {
++                "answer": '{"path":"records/alpha_01.txt"}',
++                "prompt_tokens": 10,
++                "output_tokens_reported": 5,
++                "output_tokens_status": "reported",
++            },
++        )
++
++    leak_adapter = ReplChatAdapter("http://127.0.0.1:8000", transport=_leak_transport)
++    r_leak = run_acceptance_suite(
++        [lookup_task, builtin_fixtures()[1]],
++        [leak_adapter],
++        work_root=tmp_path / "w5",
++    )
++    assert r_leak["results"][0]["disposition"] == "FAIL_ISOLATION"
++    assert r_leak["results"][0]["checks"]["foreign_files"] == ["inventory.csv"]
++
++    # 6. FAIL_DELEGATION: delegation occurred despite allow_delegation=False.
++    del_adapter = ReplChatAdapter(
++        "http://127.0.0.1:8000",
++        transport=lambda _u, _p, _t: (
++            200,
++            {
++                "answer": '{"path":"records/alpha_01.txt"}',
++                "delegation_events": [{"from_role": "frontdoor", "to_role": "coder"}],
++            },
++        ),
++    )
++    r_del = run_acceptance_suite([lookup_task], [del_adapter], work_root=tmp_path / "w6")
++    assert r_del["results"][0]["disposition"] == "FAIL_DELEGATION"
++
++    # 7. FAIL_EXECUTION: HTTP 500 from backend.
++    err_adapter = ReplChatAdapter(
++        "http://127.0.0.1:8000",
++        transport=lambda _u, _p, _t: (500, {"error_detail": "boom"}),
++    )
++    r_err = run_acceptance_suite([lookup_task], [err_adapter], work_root=tmp_path / "w7")
++    assert r_err["results"][0]["disposition"] == "FAIL_EXECUTION"
++
++
++def test_cli_outputs_json_and_markdown_and_fail_on_error(tmp_path: Path) -> None:
++    json_out = tmp_path / "report.json"
++    md_out = tmp_path / "summary.md"
++    with _LoopbackAcceptanceServer() as srv:
++        rc = main(
++            [
++                "--adapters",
++                "repl_chat,opencode",
++                "--repl-url",
++                srv.base_url,
++                "--opencode-mode",
++                "v1_http",
++                "--opencode-v1-url",
++                srv.base_url,
++                "--work-root",
++                str(tmp_path / "cli_ws"),
++                "--json-out",
++                str(json_out),
++                "--md-out",
++                str(md_out),
++                "--fail-on-error",
++            ]
++        )
++    assert rc == 0
++    report = json.loads(json_out.read_text(encoding="utf-8"))
++    assert report["schema"] == REPORT_SCHEMA
++    assert report["suite_summary"]["all_passed"] is True
++    md = md_out.read_text(encoding="utf-8")
++    assert "TU-MH-1 Shared File-Tool Acceptance Summary" in md
++    assert "repl_chat" in md and "opencode" in md
++    assert "tu-mh1-edit-p04-smoke-01" in md
++    assert md == render_markdown_summary(report)
++
++    # Verify --fail-on-error exits 1 when an attempt fails.
++    with _LoopbackAcceptanceServer(fail_chat_answer="WRONG") as srv:
++        rc_fail = main(
++            [
++                "--adapters",
++                "repl_chat",
++                "--repl-url",
++                srv.base_url,
++                "--work-root",
++                str(tmp_path / "cli_ws_fail"),
++                "--json-out",
++                str(tmp_path / "fail.json"),
++                "--fail-on-error",
++            ]
++        )
++    assert rc_fail == 1
+-- 
+2.56.0
+

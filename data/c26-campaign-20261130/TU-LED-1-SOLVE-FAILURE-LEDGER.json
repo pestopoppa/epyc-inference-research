@@ -1,0 +1,433 @@
+{
+  "schema": "epyc.tu_led_1_solve_failure_ledger_receipt.v1",
+  "task_id": "TU-LED-1",
+  "handoff": "/workspace/handoffs/active/benchmark-suites.md",
+  "handoff_line": 689,
+  "timestamp_utc": "2026-12-01T18:35:45Z",
+  "observe_only": true,
+  "zero_gpu_zero_inference": true,
+  "worktree_branch": "feat/dec01-tu-led1-failure-ledger",
+  "base_commit_epyc_inference_research": "33a564aef",
+  "worktree_commit_sha": "f2fecd46f102665b5e9603dd59f9a89af125b7a4",
+  "artifacts": {
+    "module": "scripts/benchmark/solve_failure_ledger.py",
+    "module_sha256": "74e20c8041f875f44480760900651ec9bc1b4ff26087865970afe3dced9948f6",
+    "test_suite": "tests/test_solve_failure_ledger.py",
+    "test_suite_sha256": "9579505e95c7f9c9639a91bc4c9d68c7f34e58d5fa96f836cd72a8105e10e399",
+    "patch": "data/c26-campaign-20261130/res_dec01_tu_led1_failure_ledger.patch",
+    "patch_sha256": "4ea27d9a17aa9996fb6ea0fab4f3076c119970e3619b20a6e448e3f6f7cf62a6"
+  },
+  "recorded_artifact_replay": {
+    "source_artifact": "benchmarks/results/eval/3way_20260410_080518.jsonl",
+    "source_artifact_sha256": "07bd0edaf3bdbb1db84e71b3d6db279ad5f83d910f5c8b779c161ba4f61b131b",
+    "baseline_role": "frontdoor:direct",
+    "candidate_role": "frontdoor:repl",
+    "note": "Real 3-way eval JSONL lacks per-call tool schema validation outcomes, so first_try_valid_call_pct and repair_recovery_pct remain faithfully null/unmeasured.",
+    "summary": {
+      "paired_tasks": 99,
+      "unpaired_baseline_only": [],
+      "unpaired_candidate_only": [],
+      "gains": 14,
+      "give_backs": 25,
+      "net_gain": -11,
+      "unchanged_pass": 49,
+      "unchanged_fail": 11,
+      "gain_task_ids": [
+        "hotpot_bridge_5ae6dd745542996d980e7ca0",
+        "humaneval_HumanEval_19",
+        "gsm8k_00767",
+        "humaneval_HumanEval_7",
+        "hotpot_bridge_5ae0f5fc554299422ee9957c",
+        "gsm8k_00214",
+        "hotpot_bridge_5ae4aba25542995ad6573e12",
+        "gsm8k_00100",
+        "gpqa_Statistical Mechanics_0101",
+        "hotpot_bridge_5a7353b35542994cef4bc54f",
+        "gpqa_High-energy particle physics_0164",
+        "hotpot_bridge_5a808f3f5542992097ad2ffd",
+        "hotpot_bridge_5a8d7a8d55429941ae14dfc2",
+        "gpqa_Astrophysics_0283"
+      ],
+      "give_back_task_ids": [
+        "math500_Precalculus_00416",
+        "gpqa_Chemistry (general)_0413",
+        "math500_Algebra_00461",
+        "mmlu_business_ethics_00481",
+        "gsm8k_00161",
+        "mmlu_high_school_mathematics_04414",
+        "gsm8k_00633",
+        "hotpot_bridge_5a7326cd5542991f29ee2d11",
+        "mbpp_0022",
+        "mbpp_0042",
+        "gsm8k_00397",
+        "mmlu_professional_law_11847",
+        "mbpp_0267",
+        "gsm8k_00794",
+        "gpqa_Chemistry (general)_0252",
+        "mbpp_0432",
+        "gsm8k_00842",
+        "gpqa_Molecular Biology_0196",
+        "math500_Prealgebra_00098",
+        "mbpp_0147",
+        "gsm8k_00712",
+        "gpqa_Chemistry (general)_0148",
+        "mmlu_professional_law_11321",
+        "mbpp_0311",
+        "gsm8k_00888"
+      ],
+      "bucket_transitions": {
+        "failed_verification": {
+          "failed_verification": 6,
+          "other_error": 5,
+          "passed": 14
+        },
+        "passed": {
+          "failed_verification": 19,
+          "other_error": 6,
+          "passed": 49
+        }
+      },
+      "still_failing_tokens_baseline": 23750,
+      "still_failing_tokens_candidate": 10259,
+      "still_failing_tokens_delta": -13491,
+      "still_failing_tokens_by_bucket_baseline": {
+        "passed": 31114,
+        "ran_out_of_time": 0,
+        "failed_verification": 23750,
+        "no_valid_tool_call": 0,
+        "other_error": 0
+      },
+      "still_failing_tokens_by_bucket_candidate": {
+        "passed": 27828,
+        "ran_out_of_time": 0,
+        "failed_verification": 10259,
+        "no_valid_tool_call": 0,
+        "other_error": 0
+      },
+      "first_try_valid_call_pct_baseline": null,
+      "first_try_valid_call_pct_candidate": null,
+      "repair_recovery_pct_baseline": null,
+      "repair_recovery_pct_candidate": null,
+      "baseline_summary": {
+        "total_tasks": 99,
+        "passed_tasks": 74,
+        "failing_tasks": 25,
+        "pass_rate_pct": 74.7475,
+        "bucket_counts": {
+          "passed": 74,
+          "ran_out_of_time": 0,
+          "failed_verification": 25,
+          "no_valid_tool_call": 0,
+          "other_error": 0
+        },
+        "bucket_rates_pct": {
+          "passed": 74.7475,
+          "ran_out_of_time": 0.0,
+          "failed_verification": 25.2525,
+          "no_valid_tool_call": 0.0,
+          "other_error": 0.0
+        },
+        "first_try_valid_call_pct": null,
+        "first_try_valid_call_valid": 0,
+        "first_try_valid_call_measured": 0,
+        "first_try_valid_call_unmeasured": 99,
+        "repair_recovery_pct": null,
+        "repair_eligible_tasks": 0,
+        "repair_recovered_tasks": 0,
+        "repair_unmeasured_tasks": 0,
+        "tokens_spent_on_still_failing_tasks": 23750,
+        "tokens_spent_by_bucket": {
+          "passed": 31114,
+          "ran_out_of_time": 0,
+          "failed_verification": 23750,
+          "no_valid_tool_call": 0,
+          "other_error": 0
+        },
+        "tokens_spent_total": 54864
+      },
+      "candidate_summary": {
+        "total_tasks": 99,
+        "passed_tasks": 63,
+        "failing_tasks": 36,
+        "pass_rate_pct": 63.6364,
+        "bucket_counts": {
+          "passed": 63,
+          "ran_out_of_time": 0,
+          "failed_verification": 25,
+          "no_valid_tool_call": 0,
+          "other_error": 11
+        },
+        "bucket_rates_pct": {
+          "passed": 63.6364,
+          "ran_out_of_time": 0.0,
+          "failed_verification": 25.2525,
+          "no_valid_tool_call": 0.0,
+          "other_error": 11.1111
+        },
+        "first_try_valid_call_pct": null,
+        "first_try_valid_call_valid": 0,
+        "first_try_valid_call_measured": 0,
+        "first_try_valid_call_unmeasured": 99,
+        "repair_recovery_pct": null,
+        "repair_eligible_tasks": 0,
+        "repair_recovered_tasks": 0,
+        "repair_unmeasured_tasks": 0,
+        "tokens_spent_on_still_failing_tasks": 10259,
+        "tokens_spent_by_bucket": {
+          "passed": 27828,
+          "ran_out_of_time": 0,
+          "failed_verification": 10259,
+          "no_valid_tool_call": 0,
+          "other_error": 0
+        },
+        "tokens_spent_total": 38087
+      }
+    }
+  },
+  "tool_use_fixture_replay": {
+    "note": "Synthetic 6-task tool-use replay exercising all failure buckets, first-try tool validity, repair recovery, failing-task token cost, and non-cancelling gains+give-backs.",
+    "summary": {
+      "paired_tasks": 6,
+      "unpaired_baseline_only": [],
+      "unpaired_candidate_only": [],
+      "gains": 3,
+      "give_backs": 1,
+      "net_gain": 2,
+      "unchanged_pass": 1,
+      "unchanged_fail": 1,
+      "gain_task_ids": [
+        "tu_03",
+        "tu_04",
+        "tu_06"
+      ],
+      "give_back_task_ids": [
+        "tu_02"
+      ],
+      "bucket_transitions": {
+        "failed_verification": {
+          "failed_verification": 1
+        },
+        "no_valid_tool_call": {
+          "passed": 1
+        },
+        "other_error": {
+          "passed": 1
+        },
+        "passed": {
+          "passed": 1,
+          "ran_out_of_time": 1
+        },
+        "ran_out_of_time": {
+          "passed": 1
+        }
+      },
+      "still_failing_tokens_baseline": 1870,
+      "still_failing_tokens_candidate": 1200,
+      "still_failing_tokens_delta": -670,
+      "still_failing_tokens_by_bucket_baseline": {
+        "passed": 330,
+        "ran_out_of_time": 880,
+        "failed_verification": 310,
+        "no_valid_tool_call": 420,
+        "other_error": 260
+      },
+      "still_failing_tokens_by_bucket_candidate": {
+        "passed": 885,
+        "ran_out_of_time": 920,
+        "failed_verification": 280,
+        "no_valid_tool_call": 0,
+        "other_error": 0
+      },
+      "first_try_valid_call_pct_baseline": 60.0,
+      "first_try_valid_call_pct_candidate": 83.3333,
+      "repair_recovery_pct_baseline": 50.0,
+      "repair_recovery_pct_candidate": 100.0,
+      "baseline_summary": {
+        "total_tasks": 6,
+        "passed_tasks": 2,
+        "failing_tasks": 4,
+        "pass_rate_pct": 33.3333,
+        "bucket_counts": {
+          "passed": 2,
+          "ran_out_of_time": 1,
+          "failed_verification": 1,
+          "no_valid_tool_call": 1,
+          "other_error": 1
+        },
+        "bucket_rates_pct": {
+          "passed": 33.3333,
+          "ran_out_of_time": 16.6667,
+          "failed_verification": 16.6667,
+          "no_valid_tool_call": 16.6667,
+          "other_error": 16.6667
+        },
+        "first_try_valid_call_pct": 60.0,
+        "first_try_valid_call_valid": 3,
+        "first_try_valid_call_measured": 5,
+        "first_try_valid_call_unmeasured": 1,
+        "repair_recovery_pct": 50.0,
+        "repair_eligible_tasks": 2,
+        "repair_recovered_tasks": 1,
+        "repair_unmeasured_tasks": 0,
+        "tokens_spent_on_still_failing_tasks": 1870,
+        "tokens_spent_by_bucket": {
+          "passed": 330,
+          "ran_out_of_time": 880,
+          "failed_verification": 310,
+          "no_valid_tool_call": 420,
+          "other_error": 260
+        },
+        "tokens_spent_total": 2200
+      },
+      "candidate_summary": {
+        "total_tasks": 6,
+        "passed_tasks": 4,
+        "failing_tasks": 2,
+        "pass_rate_pct": 66.6667,
+        "bucket_counts": {
+          "passed": 4,
+          "ran_out_of_time": 1,
+          "failed_verification": 1,
+          "no_valid_tool_call": 0,
+          "other_error": 0
+        },
+        "bucket_rates_pct": {
+          "passed": 66.6667,
+          "ran_out_of_time": 16.6667,
+          "failed_verification": 16.6667,
+          "no_valid_tool_call": 0.0,
+          "other_error": 0.0
+        },
+        "first_try_valid_call_pct": 83.3333,
+        "first_try_valid_call_valid": 5,
+        "first_try_valid_call_measured": 6,
+        "first_try_valid_call_unmeasured": 0,
+        "repair_recovery_pct": 100.0,
+        "repair_eligible_tasks": 1,
+        "repair_recovered_tasks": 1,
+        "repair_unmeasured_tasks": 0,
+        "tokens_spent_on_still_failing_tasks": 1200,
+        "tokens_spent_by_bucket": {
+          "passed": 885,
+          "ran_out_of_time": 920,
+          "failed_verification": 280,
+          "no_valid_tool_call": 0,
+          "other_error": 0
+        },
+        "tokens_spent_total": 2085
+      }
+    },
+    "per_task_transitions": [
+      {
+        "task_id": "tu_01",
+        "seed": null,
+        "baseline_bucket": "passed",
+        "candidate_bucket": "passed",
+        "baseline_passed": true,
+        "candidate_passed": true,
+        "outcome_transition": "unchanged_pass",
+        "bucket_shifted": false,
+        "baseline_tokens_spent": 140,
+        "candidate_tokens_spent": 135,
+        "tokens_delta": -5,
+        "baseline_first_try_valid_call": true,
+        "candidate_first_try_valid_call": true,
+        "baseline_repair_recovered": null,
+        "candidate_repair_recovered": null
+      },
+      {
+        "task_id": "tu_02",
+        "seed": null,
+        "baseline_bucket": "passed",
+        "candidate_bucket": "ran_out_of_time",
+        "baseline_passed": true,
+        "candidate_passed": false,
+        "outcome_transition": "give_back",
+        "bucket_shifted": true,
+        "baseline_tokens_spent": 190,
+        "candidate_tokens_spent": 920,
+        "tokens_delta": 730,
+        "baseline_first_try_valid_call": true,
+        "candidate_first_try_valid_call": true,
+        "baseline_repair_recovered": null,
+        "candidate_repair_recovered": null
+      },
+      {
+        "task_id": "tu_03",
+        "seed": null,
+        "baseline_bucket": "no_valid_tool_call",
+        "candidate_bucket": "passed",
+        "baseline_passed": false,
+        "candidate_passed": true,
+        "outcome_transition": "gain",
+        "bucket_shifted": true,
+        "baseline_tokens_spent": 420,
+        "candidate_tokens_spent": 240,
+        "tokens_delta": -180,
+        "baseline_first_try_valid_call": false,
+        "candidate_first_try_valid_call": false,
+        "baseline_repair_recovered": false,
+        "candidate_repair_recovered": true
+      },
+      {
+        "task_id": "tu_04",
+        "seed": null,
+        "baseline_bucket": "ran_out_of_time",
+        "candidate_bucket": "passed",
+        "baseline_passed": false,
+        "candidate_passed": true,
+        "outcome_transition": "gain",
+        "bucket_shifted": true,
+        "baseline_tokens_spent": 880,
+        "candidate_tokens_spent": 350,
+        "tokens_delta": -530,
+        "baseline_first_try_valid_call": true,
+        "candidate_first_try_valid_call": true,
+        "baseline_repair_recovered": null,
+        "candidate_repair_recovered": null
+      },
+      {
+        "task_id": "tu_05",
+        "seed": null,
+        "baseline_bucket": "failed_verification",
+        "candidate_bucket": "failed_verification",
+        "baseline_passed": false,
+        "candidate_passed": false,
+        "outcome_transition": "unchanged_fail",
+        "bucket_shifted": false,
+        "baseline_tokens_spent": 310,
+        "candidate_tokens_spent": 280,
+        "tokens_delta": -30,
+        "baseline_first_try_valid_call": false,
+        "candidate_first_try_valid_call": true,
+        "baseline_repair_recovered": true,
+        "candidate_repair_recovered": null
+      },
+      {
+        "task_id": "tu_06",
+        "seed": null,
+        "baseline_bucket": "other_error",
+        "candidate_bucket": "passed",
+        "baseline_passed": false,
+        "candidate_passed": true,
+        "outcome_transition": "gain",
+        "bucket_shifted": true,
+        "baseline_tokens_spent": 260,
+        "candidate_tokens_spent": 160,
+        "tokens_delta": -100,
+        "baseline_first_try_valid_call": null,
+        "candidate_first_try_valid_call": true,
+        "baseline_repair_recovered": null,
+        "candidate_repair_recovered": null
+      }
+    ]
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check scripts/benchmark/solve_failure_ledger.py tests/test_solve_failure_ledger.py",
+    "ruff_result": "All checks passed!",
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_solve_failure_ledger.py",
+    "pytest_result": "9 passed in 0.18s",
+    "regrowth_guards_command": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guards_result": "0 guard violation(s)"
+  }
+}

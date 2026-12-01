@@ -1,0 +1,81 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "TUMH1-ACCEPTANCE-AND-LAYOUT-FIX",
+  "date_utc": "2026-12-01",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "task_class": "non-inference",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-tumh1-and-layout-fix-20261201",
+  "branch": "feat/dec01-tumh1-and-layout-fix",
+  "base_head_sha": "3e6fc6fcde5c141e5bd56820d14e180cf77b01ea",
+  "commit_sha": "acc734f1e0735c784d688316752d750fa8a61cc5",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_tumh1_and_layout_fix.patch",
+  "patch_sha256": "c3de10ad1a0c61a368ca9473cda2dc27b952232bc7fd5502ed98b5f85900c229",
+  "disjointness_untouched": [
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/routing/**"
+  ],
+  "deliverable_1_tu_mh1_shared_acceptance": {
+    "handoff": "handoffs/active/benchmark-suites.md:659",
+    "driver_path": "scripts/benchmark/tu_mh1_shared_acceptance.py",
+    "driver_sha256": "fa3f904b7734d5697b2df30c5f74bcb208447d85768df3bed2c971696b53d359",
+    "test_path": "tests/unit/test_tu_mh1_shared_acceptance.py",
+    "test_sha256": "540420e7315eca010cfb31d36134669ebc666fb8be6a9c783bc4a8924856d7ad",
+    "report_schema": "epyc.tu_mh1_acceptance.v1",
+    "builtin_tasks": [
+      "tu-mh1-lookup-01",
+      "tu-mh1-inventory-01",
+      "tu-mh1-reconciliation-01",
+      "tu-mh1-edit-p04-smoke-01"
+    ],
+    "adapters": [
+      "ReplChatAdapter (/chat forced REPL with allow_delegation=False, task_root isolation, tool_timings + prompt/output token accounting)",
+      "OpenCodeAdapter (cli run+export and v1_http /v1 client-tool-mode loop with executed-vs-unexecuted tool tracking and whole-session multi-step token/cost sums)"
+    ],
+    "isolation_and_scoring": [
+      "Per-attempt fresh workspace copy via shutil.copytree into dedicated tempfile.TemporaryDirectory (cleaned up by default or retained via --keep-workspaces)",
+      "Oracle/reference specs kept strictly out of workspace",
+      "HS-4 strict canonical JSON format gate + scripts.benchmark.debug_scorer.score_answer",
+      "Expected file modification verifier, shell=False verification commands, pairwise disjoint workspace check, symlink escape check, and cross-task leakage check"
+    ]
+  },
+  "deliverable_2_test_prompt_layout_fix": {
+    "test_path": "tests/unit/test_prompt_layout.py",
+    "test_sha256": "54899d3be04534047be8e30e23383f3082bc6d74507c92508322ad3dfea62324",
+    "failing_test": "tests/unit/test_prompt_layout.py::test_serving_record_carries_blocks_and_flag_off_is_unchanged",
+    "root_cause": "src/backends/serving_calls.py::build_record attaches phase_breakdown with stream_id=record['record_id'] (a random per-call 32-hex UUID), so popping only top-level record_id before asserting rec == base failed on phase_breakdown.stream_id.",
+    "fix": "Validated that both record_id and phase_breakdown.stream_id are 32-char lowercase hex strings and equal per record, popped record_id, and normalized phase_breakdown.stream_id before asserting deep equality."
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check scripts/benchmark/tu_mh1_shared_acceptance.py tests/unit/test_tu_mh1_shared_acceptance.py tests/unit/test_prompt_layout.py",
+    "ruff_errors": 0,
+    "pytest_combined_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_tu_mh1_shared_acceptance.py tests/unit/test_prompt_layout.py tests/unit/test_boundary_laundering_lint.py",
+    "pytest_combined_passed": 33,
+    "pytest_combined_failed": 0,
+    "pytest_combined_skipped": 0,
+    "pytest_combined_duration_s": 15.36,
+    "pytest_breakdown": {
+      "tests/unit/test_tu_mh1_shared_acceptance.py": {
+        "passed": 6,
+        "failed": 0,
+        "duration_s": 2.43
+      },
+      "tests/unit/test_prompt_layout.py": {
+        "passed": 19,
+        "failed": 0,
+        "duration_s": 0.43
+      },
+      "tests/unit/test_boundary_laundering_lint.py": {
+        "passed": 8,
+        "failed": 0
+      }
+    }
+  }
+}

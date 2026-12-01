@@ -1,0 +1,88 @@
+{
+  "receipt_id": "SPECPIT1-HARNESS-PRECISION-FIX",
+  "date_utc": "2026-12-01T18:35:30Z",
+  "handoff_source": "handoffs/active/speculative-decoding.md",
+  "box_id": "SPEC-PIT.1",
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "branch": "feat/dec01-specpit1-harness",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-specpit1-harness-20261201",
+  "base_commit_sha": "33a564aef",
+  "commit_sha": "ab79dc238a789cd87073bfa083ede6d999e56973",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_specpit1_harness.patch",
+  "patch_sha256": "bcf67cde9e599bf8766a9ae3ecebe3b2ce79639b45c65fed3ebdcaa6d0161d7f",
+  "touched_files": [
+    {
+      "path": "scripts/kernel_rnd/dist_gate/spec_dist_gate.py",
+      "sha256": "2b727af9d532b2551800ad01840f6cc90d31d7cbe556e5a086e95b771c28d49c"
+    },
+    {
+      "path": "scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py",
+      "sha256": "4b610b02cee04745792845b0f79bdcb32bb1078bac6f0992139bcf747c3e485f"
+    },
+    {
+      "path": "scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py",
+      "sha256": "b4653aabb6a27180bf0b35b945da4c62c216467ff3f3b0e89f3f254ee8426a2e"
+    },
+    {
+      "path": "tests/test_run_spec_pit1_gate.py",
+      "sha256": "ddfd043ec01a9ca5abfa9e7cf7bc3447753b55341773bebf1bc38ad7074eb2e0"
+    }
+  ],
+  "changes_summary": {
+    "full_float64_precision": "Preserves IEEE-754 float64 precision for pit_less, pit_tie, and prob without 8-decimal rounding in parse_completion_tokens and JSONL serialization.",
+    "tail_support_handling": "record_pit() treats pit_tie == 0.0 with pit_less > 0.0 (and no is_out_of_support=True or prob <= 0.0) as valid tail support with u = pit_less clamped to [0.0, 1.0); genuine out-of-support tokens (pit_tie <= 0.0 and pit_less <= 0.0, negative sentinel, is_out_of_support=True, or unrounded prob <= 0.0) still return None and fail the ON arm.",
+    "off_arm_out_of_support_guard": "Both spec_dist_gate.gate() and spec_dist_gate.interim_gate() inspect ref_out_of_support on the OFF reference arm and return INCONCLUSIVE (reason off_arm_out_of_support) instead of blaming ON with FAIL when OFF also emits out-of-support records.",
+    "standalone_runner": "Added scripts/kernel_rnd/dist_gate/run_spec_pit1_gate.py supporting --dry-run, --replay-dir, and --live HTTP ABBA execution across canonical (T, top_p) points {(1.0, 1.0), (1.0, 0.95), (4.0, 0.95)} with incremental JSONL checkpoints and interim/final gating."
+  },
+  "server_pit_flag_audit": {
+    "method": "read-only strings scan across bin/llama-server and bin/*.so*",
+    "c27_r5_store": {
+      "path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5",
+      "has_pit_probs_flag": false,
+      "matched_strings": [],
+      "finding": "C27-r5 (857d70ad1) does not contain pit_probs, pit_less, pit_tie, or sum_smaller_probs; executing live SPEC-PIT.1 requires forward-porting the pit_probs patch or using a store built from the specpit fork."
+    },
+    "bde40f1a2_specpit_probfix_store": {
+      "path": "/mnt/raid0/llm/kernels/builds/cpu-20261123-bde40f1a2-specpit-probfix",
+      "has_pit_probs_flag": true,
+      "matched_strings_file": "bin/libllama-server-impl.so",
+      "matched_strings": [
+        "pit_probs",
+        "pit_less",
+        "pit_tie"
+      ],
+      "finding": "Diagnostic flag pit_probs (default off) is present in bin/libllama-server-impl.so; with n_probs > 0 and post_sampling_probs it emits pit_less and pit_tie per token over the full post-chain candidate set."
+    }
+  },
+  "historical_r2_replay": {
+    "source_dir": "/mnt/raid0/llm/tmp/ak-specpit1-a3b-mtp-cpu-t1p100-20261123-r2",
+    "point": {
+      "name": "t1p100",
+      "T": 1.0,
+      "top_p": 1.0
+    },
+    "trajectories_off": 64,
+    "trajectories_on": 64,
+    "tokens_off": 65536,
+    "tokens_on": 65536,
+    "tail_support_on": 3,
+    "tail_support_off": 2,
+    "interim_verdict": "CONTINUE",
+    "final_verdict": "PASS",
+    "on_out_of_support": 0,
+    "off_out_of_support": 0,
+    "on_ks_p": 0.062834,
+    "on_ks_d": 0.005136,
+    "off_ks_p": 0.2278,
+    "chi2_stat": 450.349571,
+    "chi2_perm_p": 0.14043,
+    "note": "Replays the 128 stored trajectories (64 OFF + 64 ON) from r2; the 3 ON and 2 OFF rank-20 tail records (pit_tie=0.0, pit_less in 8.5e-7..1.2468e-4) are classified as tail_support rather than out_of_support. Full 128x2-arm run remains needed for final SPEC-PIT.1 closure."
+  },
+  "verification": {
+    "ruff_check": "All checks passed! (4 files)",
+    "hygiene_prose_to_lint": "0 finding(s) across 4 files",
+    "pytest_dist_gate_and_runner": "33 passed in 11.95s (27 in test_spec_dist_gate.py + 6 in test_run_spec_pit1_gate.py)",
+    "pytest_temperature_axis_4": "16 passed in 0.86s",
+    "check_regrowth_guards": "0 guard violation(s); autokernel/loop/ untouched"
+  }
+}
