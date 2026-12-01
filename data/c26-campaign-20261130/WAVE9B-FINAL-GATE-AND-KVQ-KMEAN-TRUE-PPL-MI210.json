@@ -1,0 +1,48 @@
+{
+  "schema": "epyc.wave9b.final_gate_and_kvq_kmean_true_ppl.mi210.v1",
+  "timestamp_utc": "2026-12-01T22:31:12Z",
+  "commit": "0x339922d77",
+  "kvq_kmean_true_ppl_ablation": {
+    "q8_0_ref": {
+      "rc": 0,
+      "ppl": 6.5262,
+      "stderr": 0.09097,
+      "wall_s": 79.647197,
+      "kmean_witness": []
+    },
+    "q4_0_vonly_no_kmean": {
+      "rc": 0,
+      "ppl": 6.5186,
+      "stderr": 0.09064,
+      "wall_s": 84.049634,
+      "kmean_witness": []
+    },
+    "q4_0_vonly_plus_kmean": {
+      "rc": 0,
+      "ppl": 6.6172,
+      "stderr": 0.09308,
+      "wall_s": 85.103338,
+      "kmean_witness": []
+    },
+    "q4_0_rot_kv_plus_kmean": {
+      "rc": 0,
+      "ppl": 6.568,
+      "stderr": 0.092,
+      "wall_s": 85.10976,
+      "kmean_witness": []
+    },
+    "delta_vonly_kmean_vs_nokmean": 0.0986,
+    "kmean_nonzero_effect": true
+  },
+  "ink2_32k_bare_w9b": {
+    "rc": 0,
+    "pp32768": 497.38,
+    "tg128": 56.26
+  },
+  "mmid_32x4_bare_w9b": {
+    "rc": 0,
+    "cases": [],
+    "n_cases": 0
+  },
+  "verdict": "PASS_WAVE9B_FINAL_GATE_AND_KVQ_KMEAN_TRUE_PPL_MI210"
+}
