@@ -1,0 +1,1592 @@
+From 0e9410d8803d1a0782a990444b452e2cb185f2bb Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:50:30 +0000
+Subject: [PATCH] feat(audit): add W-14 lineup, extra_recipes, and legacy
+ llama.cpp/ik_llama path auditor
+
+---
+ scripts/audit/audit_w14_lineup_and_paths.py | 1194 +++++++++++++++++++
+ tests/unit/test_w14_lineup_audit.py         |  370 ++++++
+ 2 files changed, 1564 insertions(+)
+ create mode 100644 scripts/audit/audit_w14_lineup_and_paths.py
+ create mode 100644 tests/unit/test_w14_lineup_audit.py
+
+diff --git a/scripts/audit/audit_w14_lineup_and_paths.py b/scripts/audit/audit_w14_lineup_and_paths.py
+new file mode 100644
+index 00000000..6ac24596
+--- /dev/null
++++ b/scripts/audit/audit_w14_lineup_and_paths.py
+@@ -0,0 +1,1194 @@
++#!/usr/bin/env python3
++"""W-14 Lineup, Registry & Legacy Path Audit (offline, deterministic).
++
++Audits an ``epyc-orchestrator`` checkout for every restart precondition in
++``handoffs/active/autopilot-program.md`` W-14 (and linked W-24):
++1. Literal ``llama.cpp/build/bin`` and ``llama.cpp/build-hip/bin`` across
++   ``src/``, ``scripts/``, and ``orchestration/`` (active runtime vs
++   historical/docs/tests).
++2. Deprecated ``ik_llama`` launcher text across ``src/``, ``scripts/``, and
++   ``orchestration/`` (active launcher vs dead/doc/comment/process-guard).
++3. Exact resolution status of ``worker_fast``, ``eval_batch_frontdoor``, and
++   ``embedder.extra_recipes`` across ``orchestration/model_registry.yaml``,
++   ``orchestration/launch_manifest.yaml``, ``orchestration/stack_topology.yaml``,
++   and launcher scripts (read-only AST/YAML inspection).
++
++Zero inference, zero live server calls, zero side-effect imports.
++"""
++
++from __future__ import annotations
++
++import argparse
++import ast
++import io
++import json
++import re
++import subprocess
++import sys
++import tokenize
++from pathlib import Path
++from typing import Any
++
++import yaml
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++
++LLAMA_BUILD_BIN_RE = re.compile(r"llama\.cpp/build(?:-hip)?/bin")
++IK_LLAMA_RE = re.compile(r"\bik_llama(?:\.cpp)?\b", re.IGNORECASE)
++
++_TMP_RE = re.compile(r"/tmp/")
++_LONG_DIGITS_RE = re.compile(r"\b\d{12,19}\b")
++_BELIEF_RE = re.compile(r"\[(?:no-)?belief:", re.IGNORECASE)
++
++_SCAN_ROOTS = ("src", "scripts", "orchestration")
++_SKIP_DIRS = frozenset(
++    {
++        "__pycache__",
++        ".git",
++        ".venv",
++        "repl_memory",
++        "autopilot_checkpoints",
++        "archived_backups",
++        "kuzu_db",
++        "node_modules",
++    }
++)
++_SKIP_SUFFIXES = frozenset(
++    {
++        ".jsonl",
++        ".gguf",
++        ".faiss",
++        ".bin",
++        ".png",
++        ".pdf",
++        ".db",
++        ".sqlite",
++        ".pyc",
++        ".so",
++        ".o",
++        ".a",
++        ".whl",
++        ".tar",
++        ".gz",
++        ".zip",
++    }
++)
++_MAX_SCAN_FILE_BYTES = 20 * 1024 * 1024
++
++_HISTORICAL_ORCH_PREFIXES = (
++    "orchestration/reports/",
++    "orchestration/lab_review_queue/",
++    "orchestration/attestation/",
++)
++_HISTORICAL_EXACT_PATHS = frozenset(
++    {
++        "orchestration/instrument_eras.yaml",
++        "orchestration/README.md",
++    }
++)
++_HISTORICAL_YAML_ANCESTOR_KEYS = frozenset(
++    {
++        "optimal_gpu_serving",
++        "observations",
++        "deprecated_models",
++        "kernel_audits",
++        "champion_kernel_profiles",
++        "challenger_under_evaluation",
++    }
++)
++_HISTORICAL_YAML_LEAF_KEYS = frozenset(
++    {
++        "notes",
++        "reason",
++        "evidence",
++        "description",
++        "qualification_note",
++        "gpu_spec_depth_sweep_observation",
++        "previous_model",
++        "previous_wiring",
++    }
++)
++_PROCESS_GUARD_MARKERS = (
++    "ps -eo",
++    "grep -e",
++    "llama_proc_pattern",
++    "foreign_comm_prefixes",
++    "_is_llama_binary_name",
++    "pgrep",
++    "pkill",
++)
++_AUDIT_DETECTOR_MARKERS = (
++    "_legacy_kernel_patterns",
++    "audit_journal_staleness",
++)
++
++
++def find_hygiene_violations(payload: Any) -> list[str]:
++    """Validate receipt hygiene: no /tmp/, no 12-19 digit tokens, floats <= 6 decimals, no belief tags."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for k, v in node.items():
++                _walk(v, f"{path}.{k}")
++        elif isinstance(node, list):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++        elif isinstance(node, float):
++            if round(node, 6) != node:
++                violations.append(f"float > 6 decimals at {path}: {node!r}")
++        elif isinstance(node, int) and not isinstance(node, bool):
++            if 10**11 <= abs(node) < 10**19:
++                violations.append(f"12-19 digit integer at {path}: {node}")
++        elif isinstance(node, str):
++            if _TMP_RE.search(node):
++                violations.append(f"forbidden /tmp/ path at {path}")
++            if _LONG_DIGITS_RE.search(node):
++                violations.append(f"12-19 digit token in string at {path}")
++            if _BELIEF_RE.search(node):
++                violations.append(f"Vidya belief tag at {path}")
++
++    _walk(payload, "$")
++    return violations
++
++
++def _sanitize_excerpt(line: str, max_len: int = 160) -> str:
++    """Produce a compact, hygiene-safe single-line excerpt for citations."""
++    text = " ".join(line.strip().split())
++    text = _TMP_RE.sub("<redacted_tmp>/", text)
++    text = _LONG_DIGITS_RE.sub("<redacted_digits>", text)
++    text = _BELIEF_RE.sub("[<redacted_belief>:", text)
++    if len(text) > max_len:
++        return text[: max_len - 3] + "..."
++    return text
++
++
++def _iter_audit_files(repo_root: Path) -> list[tuple[str, Path]]:
++    """Return sorted (rel_posix, abs_path) pairs under src/, scripts/, orchestration/."""
++    results: list[tuple[str, Path]] = []
++    for root_name in _SCAN_ROOTS:
++        root_dir = repo_root / root_name
++        if not root_dir.is_dir():
++            continue
++        for path in root_dir.rglob("*"):
++            if any(part in _SKIP_DIRS for part in path.parts):
++                continue
++            if not path.is_file():
++                continue
++            if ".bak" in path.name or path.suffix.lower() in _SKIP_SUFFIXES:
++                continue
++            try:
++                if path.stat().st_size > _MAX_SCAN_FILE_BYTES:
++                    continue
++            except OSError:
++                continue
++            rel = path.relative_to(repo_root).as_posix()
++            if rel == "scripts/audit/audit_w14_lineup_and_paths.py":
++                continue
++            results.append((rel, path))
++    results.sort(key=lambda item: item[0])
++    return results
++
++
++def _is_historical_file(rel_path: str) -> bool:
++    if rel_path in _HISTORICAL_EXACT_PATHS:
++        return True
++    if rel_path.startswith(_HISTORICAL_ORCH_PREFIXES):
++        return True
++    suffix = Path(rel_path).suffix.lower()
++    return suffix in {".md", ".txt", ".rst"}
++
++
++def _line_is_in_ranges(lineno: int, ranges: list[tuple[int, int]]) -> bool:
++    return any(start <= lineno <= end for start, end in ranges)
++
++
++def _python_context(text: str) -> dict[str, Any]:
++    """Extract docstring line ranges, benchmark fixture ranges, function scopes, and token spans."""
++    docstring_ranges: list[tuple[int, int]] = []
++    fixture_ranges: list[tuple[int, int]] = []
++    process_guard_func_ranges: list[tuple[int, int]] = []
++    try:
++        tree = ast.parse(text)
++        for node in ast.walk(tree):
++            if isinstance(
++                node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
++            ):
++                body = getattr(node, "body", None)
++                if body and isinstance(body[0], ast.Expr):
++                    val = body[0].value
++                    if isinstance(val, ast.Constant) and isinstance(val.value, str):
++                        start = body[0].lineno
++                        end = getattr(body[0], "end_lineno", start) or start
++                        docstring_ranges.append((start, end))
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
++                fname = node.name.lower()
++                if any(
++                    tok in fname
++                    for tok in ("llama_binary", "llama_process", "pid_on_port", "is_llama")
++                ):
++                    start = node.lineno
++                    end = getattr(node, "end_lineno", start) or start
++                    process_guard_func_ranges.append((start, end))
++            if isinstance(node, ast.Call):
++                func = node.func
++                func_name = (
++                    func.id
++                    if isinstance(func, ast.Name)
++                    else func.attr
++                    if isinstance(func, ast.Attribute)
++                    else None
++                )
++                if func_name in {"CriticCase", "PlantedFlaw", "DeletableTarget"}:
++                    start = node.lineno
++                    end = getattr(node, "end_lineno", start) or start
++                    fixture_ranges.append((start, end))
++    except SyntaxError:
++        pass
++
++    comment_spans: dict[int, list[tuple[int, int]]] = {}
++    string_spans: dict[int, list[tuple[int, int]]] = {}
++    try:
++        tokens = tokenize.generate_tokens(io.StringIO(text).readline)
++        for tok_type, _tok_val, (s_row, s_col), (e_row, e_col), _line in tokens:
++            if tok_type == tokenize.COMMENT:
++                comment_spans.setdefault(s_row, []).append((s_col, e_col))
++            elif tok_type == tokenize.STRING:
++                for row in range(s_row, e_row + 1):
++                    c0 = s_col if row == s_row else 0
++                    c1 = e_col if row == e_row else 10**9
++                    string_spans.setdefault(row, []).append((c0, c1))
++    except tokenize.TokenError:
++        pass
++
++    return {
++        "docstring_ranges": docstring_ranges,
++        "fixture_ranges": fixture_ranges,
++        "process_guard_func_ranges": process_guard_func_ranges,
++        "comment_spans": comment_spans,
++        "string_spans": string_spans,
++    }
++
++
++def _match_overlaps_spans(
++    match: re.Match[str], spans: list[tuple[int, int]]
++) -> bool:
++    m_start, m_end = match.start(), match.end()
++    return any(not (m_end <= s0 or m_start >= s1) for s0, s1 in spans)
++
++
++def _yaml_comment_col(line: str) -> int | None:
++    """Return column index of unquoted YAML `#` comment, or None."""
++    in_single = False
++    in_double = False
++    escaped = False
++    for idx, ch in enumerate(line):
++        if escaped:
++            escaped = False
++            continue
++        if in_double and ch == "\\":
++            escaped = True
++            continue
++        if ch == "'" and not in_double:
++            in_single = not in_single
++        elif ch == '"' and not in_single:
++            in_double = not in_double
++        elif ch == "#" and not in_single and not in_double:
++            if idx == 0 or line[idx - 1].isspace():
++                return idx
++    return None
++
++
++_YAML_KEY_RE = re.compile(r"^(\s*)(?:-\s+)?([A-Za-z0-9_.-]+)\s*:(?:\s*(.*))?$")
++
++
++def _yaml_key_paths_by_line(lines: list[str]) -> dict[int, str]:
++    """Compute approximate dotted YAML key path for each 1-based line number."""
++    paths: dict[int, str] = {}
++    stack: list[tuple[int, str]] = []
++    block_indent: int | None = None
++
++    for lineno, raw_line in enumerate(lines, 1):
++        c_col = _yaml_comment_col(raw_line)
++        code_part = raw_line if c_col is None else raw_line[:c_col]
++        stripped = code_part.strip()
++        if not stripped:
++            paths[lineno] = ".".join(k for _, k in stack)
++            continue
++
++        indent = len(code_part) - len(code_part.lstrip(" "))
++        if block_indent is not None:
++            if indent > block_indent:
++                paths[lineno] = ".".join(k for _, k in stack)
++                continue
++            block_indent = None
++
++        m = _YAML_KEY_RE.match(code_part)
++        if m:
++            key_indent = len(m.group(1))
++            key_name = m.group(2)
++            rest = (m.group(3) or "").strip()
++            while stack and stack[-1][0] >= key_indent:
++                stack.pop()
++            stack.append((key_indent, key_name))
++            paths[lineno] = ".".join(k for _, k in stack)
++            if rest in {"|", "|-", "|+", ">", ">-", ">+"}:
++                block_indent = key_indent
++        else:
++            while stack and stack[-1][0] >= indent and not stripped.startswith("-"):
++                stack.pop()
++            paths[lineno] = ".".join(k for _, k in stack)
++
++    return paths
++
++
++def _is_historical_yaml_path(key_path: str) -> bool:
++    if not key_path:
++        return False
++    parts = key_path.split(".")
++    if any(part in _HISTORICAL_YAML_ANCESTOR_KEYS for part in parts):
++        return True
++    return parts[-1] in _HISTORICAL_YAML_LEAF_KEYS
++
++
++def _classify_llama_build_bin_match(
++    *,
++    rel_path: str,
++    lineno: int,
++    line: str,
++    match: re.Match[str],
++    py_ctx: dict[str, Any] | None,
++    yaml_paths: dict[int, str] | None,
++) -> tuple[str, bool]:
++    """Return (classification, is_blocking) for a llama.cpp/build(-hip)?/bin match."""
++    if _is_historical_file(rel_path):
++        return "historical_artifact", False
++
++    suffix = Path(rel_path).suffix.lower()
++    if suffix == ".py" and py_ctx is not None:
++        if _match_overlaps_spans(match, py_ctx["comment_spans"].get(lineno, [])):
++            return "comment_or_doc", False
++        if _line_is_in_ranges(lineno, py_ctx["docstring_ranges"]):
++            return "comment_or_doc", False
++        if _line_is_in_ranges(lineno, py_ctx["fixture_ranges"]):
++            return "test_or_benchmark_fixture", False
++        return "active_runtime", True
++
++    if suffix == ".sh":
++        stripped = line.lstrip()
++        if stripped.startswith("#"):
++            return "comment_or_doc", False
++        return "active_runtime", True
++
++    if suffix in {".yaml", ".yml"}:
++        c_col = _yaml_comment_col(line)
++        if c_col is not None and match.start() >= c_col:
++            return "comment_or_doc", False
++        key_path = (yaml_paths or {}).get(lineno, "")
++        if _is_historical_yaml_path(key_path):
++            return "historical_measurement_record", False
++        if key_path == "runtime_defaults.binaries.base_dir":
++            return "active_runtime_config", True
++        return "active_runtime", True
++
++    return "active_runtime", True
++
++
++def _is_in_dead_ik_classifier_guard(line: str) -> bool:
++    lowered = line.lower()
++    return ("ik_llama" in lowered) and (
++        " in str(binary_dir)" in lowered
++        or " in binary_dir" in lowered
++        or " in name" in lowered
++    )
++
++
++def _classify_ik_llama_match(
++    *,
++    rel_path: str,
++    lineno: int,
++    line: str,
++    match: re.Match[str],
++    py_ctx: dict[str, Any] | None,
++    yaml_paths: dict[int, str] | None,
++) -> tuple[str, bool]:
++    """Return (classification, is_blocking) for an ik_llama match."""
++    if _is_historical_file(rel_path):
++        return "historical_or_docs", False
++
++    suffix = Path(rel_path).suffix.lower()
++    lowered = line.lower()
++
++    if suffix == ".py" and py_ctx is not None:
++        if _match_overlaps_spans(match, py_ctx["comment_spans"].get(lineno, [])):
++            return "comment_or_doc", False
++        if _line_is_in_ranges(lineno, py_ctx["docstring_ranges"]):
++            return "comment_or_doc", False
++        if _line_is_in_ranges(lineno, py_ctx["fixture_ranges"]):
++            return "test_or_benchmark_fixture", False
++        if any(marker in lowered for marker in _AUDIT_DETECTOR_MARKERS) or (
++            rel_path == "scripts/autopilot/audit_journal_staleness.py"
++        ):
++            return "audit_or_staleness_detector", False
++        if any(marker in lowered for marker in _PROCESS_GUARD_MARKERS) or _line_is_in_ranges(
++            lineno, py_ctx["process_guard_func_ranges"]
++        ):
++            return "process_guard_or_detection", False
++        if _is_in_dead_ik_classifier_guard(line):
++            return "dead_guard_or_classifier", False
++        return "active_launcher", True
++
++    if suffix == ".sh":
++        if line.lstrip().startswith("#"):
++            return "comment_or_doc", False
++        if any(marker in lowered for marker in _PROCESS_GUARD_MARKERS) or _line_is_in_ranges(
++            lineno, py_ctx["process_guard_func_ranges"]
++        ):
++            return "process_guard_or_detection", False
++        return "active_launcher", True
++
++    if suffix in {".yaml", ".yml"}:
++        c_col = _yaml_comment_col(line)
++        if c_col is not None and match.start() >= c_col:
++            return "comment_or_doc", False
++        key_path = (yaml_paths or {}).get(lineno, "")
++        if _is_historical_yaml_path(key_path):
++            return "historical_or_docs", False
++        return "active_launcher", True
++
++    return "active_launcher", True
++
++
++def _load_yaml_safe(path: Path) -> dict[str, Any]:
++    if not path.is_file():
++        return {}
++    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
++    return loaded if isinstance(loaded, dict) else {}
++
++
++def _find_yaml_path_line(
++    key_paths: dict[int, str],
++    lines: list[str],
++    target_path: str,
++) -> int | None:
++    """Locate 1-based line number of the YAML key whose dotted path equals ``target_path``."""
++    leaf = target_path.rsplit(".", 1)[-1]
++    leaf_re = re.compile(rf"^\s*(?:-\s+)?{re.escape(leaf)}\s*:")
++    for lineno, path in sorted(key_paths.items()):
++        if path == target_path:
++            raw_line = lines[lineno - 1]
++            c_col = _yaml_comment_col(raw_line)
++            code = raw_line if c_col is None else raw_line[:c_col]
++            if leaf_re.match(code):
++                return lineno
++    return None
++
++
++def _scan_orchestrator_stack_builders(stack_py: Path) -> dict[str, Any]:
++    """Read-only AST scan of orchestrator_stack.py for W-14 lineup builders."""
++    if not stack_py.is_file():
++        return {
++            "present": False,
++            "build_worker_fast_line": None,
++            "build_eval_batch_frontdoor_line": None,
++            "build_embedding_line": None,
++        }
++    text = stack_py.read_text(encoding="utf-8", errors="replace")
++    lines_map: dict[str, int | None] = {
++        "_build_worker_fast_command": None,
++        "_build_eval_batch_frontdoor_command": None,
++        "_build_embedding_command": None,
++    }
++    try:
++        tree = ast.parse(text)
++        for node in ast.walk(tree):
++            if isinstance(node, ast.FunctionDef) and node.name in lines_map:
++                lines_map[node.name] = node.lineno
++    except SyntaxError:
++        pass
++    return {
++        "present": True,
++        "build_worker_fast_line": lines_map["_build_worker_fast_command"],
++        "build_eval_batch_frontdoor_line": lines_map["_build_eval_batch_frontdoor_command"],
++        "build_embedding_line": lines_map["_build_embedding_command"],
++    }
++
++
++def _scan_runtime_requirements_overrides(
++    registry_data: dict[str, Any],
++    manifest_data: dict[str, Any],
++) -> list[dict[str, Any]]:
++    """Detect any runtime_requirements.binary_dir pointing at ik_llama."""
++    overrides: list[dict[str, Any]] = []
++    server_mode = registry_data.get("server_mode")
++    if isinstance(server_mode, dict):
++        for role_name, entry in sorted(server_mode.items()):
++            if not isinstance(entry, dict):
++                continue
++            rt = entry.get("runtime_requirements")
++            if isinstance(rt, dict) and rt.get("binary_dir"):
++                bdir = str(rt["binary_dir"])
++                overrides.append(
++                    {
++                        "source": "orchestration/model_registry.yaml",
++                        "section": f"server_mode.{role_name}.runtime_requirements.binary_dir",
++                        "binary_dir": bdir,
++                        "targets_ik_llama": bool(IK_LLAMA_RE.search(bdir)),
++                    }
++                )
++    role_meta = manifest_data.get("role_launch_meta")
++    if isinstance(role_meta, dict):
++        for role_name, entry in sorted(role_meta.items()):
++            if not isinstance(entry, dict):
++                continue
++            rt = entry.get("runtime_requirements")
++            if isinstance(rt, dict) and rt.get("binary_dir"):
++                bdir = str(rt["binary_dir"])
++                overrides.append(
++                    {
++                        "source": "orchestration/launch_manifest.yaml",
++                        "section": f"role_launch_meta.{role_name}.runtime_requirements.binary_dir",
++                        "binary_dir": bdir,
++                        "targets_ik_llama": bool(IK_LLAMA_RE.search(bdir)),
++                    }
++                )
++    return overrides
++
++
++def _audit_lineup_and_extra_recipes(repo_root: Path) -> dict[str, Any]:
++    """Inspect worker_fast, eval_batch_frontdoor, and embedder.extra_recipes."""
++    reg_path = repo_root / "orchestration" / "model_registry.yaml"
++    man_path = repo_root / "orchestration" / "launch_manifest.yaml"
++    topo_path = repo_root / "orchestration" / "stack_topology.yaml"
++    stack_py_path = repo_root / "scripts" / "server" / "orchestrator_stack.py"
++    stack_manifest_py_path = repo_root / "scripts" / "server" / "stack_manifest.py"
++
++    reg_data = _load_yaml_safe(reg_path)
++    man_data = _load_yaml_safe(man_path)
++    topo_data = _load_yaml_safe(topo_path)
++
++    reg_lines = reg_path.read_text(encoding="utf-8", errors="replace").splitlines() if reg_path.is_file() else []
++    man_lines = man_path.read_text(encoding="utf-8", errors="replace").splitlines() if man_path.is_file() else []
++    topo_lines = topo_path.read_text(encoding="utf-8", errors="replace").splitlines() if topo_path.is_file() else []
++
++    reg_key_paths = _yaml_key_paths_by_line(reg_lines)
++    man_key_paths = _yaml_key_paths_by_line(man_lines)
++    topo_key_paths = _yaml_key_paths_by_line(topo_lines)
++
++    stack_builders = _scan_orchestrator_stack_builders(stack_py_path)
++
++    roles_dict = reg_data.get("roles") if isinstance(reg_data.get("roles"), dict) else {}
++    server_mode_dict = reg_data.get("server_mode") if isinstance(reg_data.get("server_mode"), dict) else {}
++    runtime_defaults = reg_data.get("runtime_defaults") if isinstance(reg_data.get("runtime_defaults"), dict) else {}
++    timeouts = runtime_defaults.get("timeouts") if isinstance(runtime_defaults.get("timeouts"), dict) else {}
++    timeout_roles = timeouts.get("roles") if isinstance(timeouts.get("roles"), dict) else {}
++    worker_pool = reg_data.get("worker_pool") if isinstance(reg_data.get("worker_pool"), dict) else {}
++    worker_pool_workers = worker_pool.get("workers") if isinstance(worker_pool.get("workers"), dict) else {}
++
++    port_map = man_data.get("port_map") if isinstance(man_data.get("port_map"), dict) else {}
++    role_meta = man_data.get("role_launch_meta") if isinstance(man_data.get("role_launch_meta"), dict) else {}
++    models_sec = man_data.get("models") if isinstance(man_data.get("models"), dict) else {}
++    manifest_worker_pool = models_sec.get("worker_pool") if isinstance(models_sec.get("worker_pool"), dict) else {}
++    launch_shape = man_data.get("launch_shape") if isinstance(man_data.get("launch_shape"), dict) else {}
++    fallback_slots = launch_shape.get("fallback_slots") if isinstance(launch_shape.get("fallback_slots"), dict) else {}
++    context_tokens = launch_shape.get("context_tokens") if isinstance(launch_shape.get("context_tokens"), dict) else {}
++    embedding_sec = man_data.get("embedding") if isinstance(man_data.get("embedding"), dict) else {}
++
++    numa_config = topo_data.get("numa_config") if isinstance(topo_data.get("numa_config"), dict) else {}
++
++    # ---- 1. worker_fast ----
++    wf_citations: list[str] = []
++    wf_reg_role = "worker_fast" in roles_dict
++    wf_reg_sm = "worker_fast" in server_mode_dict
++    wf_reg_timeout = "worker_fast" in timeout_roles
++    wf_reg_wp_fast = "fast" in worker_pool_workers
++    wf_reg_wp_enabled = bool(worker_pool.get("enabled", False))
++    if wf_reg_timeout:
++        ln = _find_yaml_path_line(reg_key_paths, reg_lines, "runtime_defaults.timeouts.roles.worker_fast")
++        wf_citations.append(f"orchestration/model_registry.yaml:{ln or '?'}")
++    if wf_reg_wp_fast:
++        ln = _find_yaml_path_line(reg_key_paths, reg_lines, "worker_pool.workers.fast")
++        wf_citations.append(f"orchestration/model_registry.yaml:{ln or '?'}")
++
++    wf_man_port = port_map.get("worker_fast")
++    wf_man_meta = role_meta.get("worker_fast") if isinstance(role_meta.get("worker_fast"), dict) else None
++    wf_man_ctx = context_tokens.get("worker_fast")
++    wf_man_slots = fallback_slots.get("worker_pool_fast")
++    wf_man_model = manifest_worker_pool.get("fast")
++    for target_path, present in (
++        ("port_map.worker_fast", wf_man_port is not None),
++        ("role_launch_meta.worker_fast", wf_man_meta is not None),
++        ("launch_shape.context_tokens.worker_fast", wf_man_ctx is not None),
++        ("launch_shape.fallback_slots.worker_pool_fast", wf_man_slots is not None),
++        ("models.worker_pool.fast", wf_man_model is not None),
++    ):
++        if present:
++            ln = _find_yaml_path_line(man_key_paths, man_lines, target_path)
++            wf_citations.append(f"orchestration/launch_manifest.yaml:{ln or '?'}")
++    if stack_builders["build_worker_fast_line"] is not None:
++        wf_citations.append(
++            f"scripts/server/orchestrator_stack.py:{stack_builders['build_worker_fast_line']}"
++        )
++
++    wf_expected_down = bool(wf_man_meta and wf_man_meta.get("expected_down") is True)
++    wf_manifest_declared = any(
++        x is not None for x in (wf_man_port, wf_man_meta, wf_man_ctx)
++    )
++    if wf_expected_down:
++        wf_status = "RESOLVED_EXPECTED_DOWN"
++    elif not wf_manifest_declared and not wf_reg_role and not wf_reg_sm and not wf_reg_timeout and not wf_reg_wp_enabled:
++        wf_status = "RESOLVED_REMOVED"
++    else:
++        wf_status = "UNRESOLVED"
++
++    worker_fast_report = {
++        "status": wf_status,
++        "resolved": wf_status != "UNRESOLVED",
++        "expected_down": wf_expected_down,
++        "in_model_registry": {
++            "roles_entry": wf_reg_role,
++            "server_mode_entry": wf_reg_sm,
++            "runtime_defaults_timeout_s": timeout_roles.get("worker_fast"),
++            "worker_pool_enabled": wf_reg_wp_enabled,
++            "worker_pool_fast_present": wf_reg_wp_fast,
++        },
++        "in_launch_manifest": {
++            "port_map_port": wf_man_port,
++            "role_launch_meta": wf_man_meta,
++            "launch_shape_context_tokens": wf_man_ctx,
++            "launch_shape_fallback_slots": wf_man_slots,
++            "models_worker_pool_fast_present": wf_man_model is not None,
++        },
++        "in_orchestrator_stack": {
++            "builder_function": "_build_worker_fast_command",
++            "builder_line": stack_builders["build_worker_fast_line"],
++        },
++        "citations": sorted(set(wf_citations)),
++    }
++
++    # ---- 2. eval_batch_frontdoor ----
++    eb_citations: list[str] = []
++    eb_reg_role = "eval_batch_frontdoor" in roles_dict
++    eb_reg_sm = "eval_batch_frontdoor" in server_mode_dict
++    eb_man_port = port_map.get("eval_batch_frontdoor")
++    eb_man_meta = (
++        role_meta.get("eval_batch_frontdoor")
++        if isinstance(role_meta.get("eval_batch_frontdoor"), dict)
++        else None
++    )
++    eb_man_slots = fallback_slots.get("eval_batch_frontdoor")
++    eb_man_ctx = context_tokens.get("eval_batch_frontdoor")
++    eb_topo_entry = (
++        numa_config.get("eval_batch_frontdoor")
++        if isinstance(numa_config.get("eval_batch_frontdoor"), dict)
++        else None
++    )
++
++    for target_path, present in (
++        ("port_map.eval_batch_frontdoor", eb_man_port is not None),
++        ("role_launch_meta.eval_batch_frontdoor", eb_man_meta is not None),
++        ("launch_shape.fallback_slots.eval_batch_frontdoor", eb_man_slots is not None),
++        ("launch_shape.context_tokens.eval_batch_frontdoor", eb_man_ctx is not None),
++    ):
++        if present:
++            ln = _find_yaml_path_line(man_key_paths, man_lines, target_path)
++            eb_citations.append(f"orchestration/launch_manifest.yaml:{ln or '?'}")
++    if eb_topo_entry is not None:
++        ln = _find_yaml_path_line(topo_key_paths, topo_lines, "numa_config.eval_batch_frontdoor")
++        eb_citations.append(f"orchestration/stack_topology.yaml:{ln or '?'}")
++    if stack_builders["build_eval_batch_frontdoor_line"] is not None:
++        eb_citations.append(
++            f"scripts/server/orchestrator_stack.py:{stack_builders['build_eval_batch_frontdoor_line']}"
++        )
++
++    eb_expected_down = bool(eb_man_meta and eb_man_meta.get("expected_down") is True)
++    eb_declared = any(
++        x is not None for x in (eb_man_port, eb_man_meta, eb_man_slots, eb_man_ctx, eb_topo_entry)
++    )
++    if eb_expected_down:
++        eb_status = "RESOLVED_EXPECTED_DOWN"
++    elif not eb_declared and not eb_reg_role and not eb_reg_sm:
++        eb_status = "RESOLVED_REMOVED"
++    else:
++        eb_status = "UNRESOLVED"
++
++    eval_batch_report = {
++        "status": eb_status,
++        "resolved": eb_status != "UNRESOLVED",
++        "expected_down": eb_expected_down,
++        "in_model_registry": {
++            "roles_entry": eb_reg_role,
++            "server_mode_entry": eb_reg_sm,
++        },
++        "in_launch_manifest": {
++            "port_map_port": eb_man_port,
++            "role_launch_meta": eb_man_meta,
++            "launch_shape_fallback_slots": eb_man_slots,
++            "launch_shape_context_tokens": eb_man_ctx,
++        },
++        "in_stack_topology": {
++            "numa_config_present": eb_topo_entry is not None,
++        },
++        "in_orchestrator_stack": {
++            "builder_function": "_build_eval_batch_frontdoor_command",
++            "builder_line": stack_builders["build_eval_batch_frontdoor_line"],
++        },
++        "citations": sorted(set(eb_citations)),
++    }
++
++    # ---- 3. embedder.extra_recipes ----
++    extra_recipes = (
++        embedding_sec.get("extra_recipes")
++        if isinstance(embedding_sec.get("extra_recipes"), dict)
++        else {}
++    )
++    placement = (
++        embedding_sec.get("placement")
++        if isinstance(embedding_sec.get("placement"), dict)
++        else {}
++    )
++    pool_ports = (
++        embedding_sec.get("pool_ports")
++        if isinstance(embedding_sec.get("pool_ports"), list)
++        else []
++    )
++    repl_mem = (
++        runtime_defaults.get("repl_memory")
++        if isinstance(runtime_defaults.get("repl_memory"), dict)
++        else {}
++    )
++    repl_emb = (
++        repl_mem.get("embedding")
++        if isinstance(repl_mem.get("embedding"), dict)
++        else {}
++    )
++    consumed_urls = (
++        repl_emb.get("server_urls")
++        if isinstance(repl_emb.get("server_urls"), list)
++        else []
++    )
++    consumed_ports: set[int] = set()
++    for url in consumed_urls:
++        m = re.search(r":(\d+)(?:/|$)", str(url))
++        if m:
++            consumed_ports.add(int(m.group(1)))
++
++    # Map port -> role_launch_meta entry for embedding roles
++    emb_meta_by_port: dict[int, tuple[str, dict[str, Any]]] = {}
++    warm_extra_emb_roles: dict[str, dict[str, Any]] = {}
++    for role_name, meta in sorted(role_meta.items()):
++        if not isinstance(meta, dict):
++            continue
++        if meta.get("mode") == "embedding":
++            p = meta.get("port")
++            if isinstance(p, int):
++                emb_meta_by_port[p] = (role_name, meta)
++            if p not in pool_ports and p is not None:
++                warm_extra_emb_roles[role_name] = meta
++
++    extra_entries: list[dict[str, Any]] = []
++    emb_citations: list[str] = []
++    if extra_recipes:
++        ln = _find_yaml_path_line(man_key_paths, man_lines, "embedding.extra_recipes")
++        emb_citations.append(f"orchestration/launch_manifest.yaml:{ln or '?'}")
++
++    for raw_port, recipe in sorted(extra_recipes.items(), key=lambda item: str(item[0])):
++        port_int = int(raw_port)
++        recipe_dict = recipe if isinstance(recipe, dict) else {}
++        role_pair = emb_meta_by_port.get(port_int)
++        role_name = role_pair[0] if role_pair else None
++        meta_dict = role_pair[1] if role_pair else {}
++        has_placement = port_int in placement or str(port_int) in placement
++        in_registry_roles = bool(role_name and role_name in roles_dict)
++        in_repl_urls = port_int in consumed_ports
++        is_expected_down = bool(
++            recipe_dict.get("expected_down") is True
++            or meta_dict.get("expected_down") is True
++        )
++        port_ln = _find_yaml_path_line(
++            man_key_paths, man_lines, f"embedding.extra_recipes.{port_int}"
++        )
++        if port_ln is not None:
++            emb_citations.append(f"orchestration/launch_manifest.yaml:{port_ln}")
++        if role_name:
++            role_ln = _find_yaml_path_line(
++                man_key_paths, man_lines, f"role_launch_meta.{role_name}"
++            )
++            if role_ln is not None:
++                emb_citations.append(f"orchestration/launch_manifest.yaml:{role_ln}")
++
++        extra_entries.append(
++            {
++                "port": port_int,
++                "role_name": role_name,
++                "model_name": recipe_dict.get("model_name"),
++                "tier": meta_dict.get("tier"),
++                "placement_declared": has_placement,
++                "in_model_registry_roles": in_registry_roles,
++                "in_repl_memory_server_urls": in_repl_urls,
++                "expected_down": is_expected_down,
++            }
++        )
++
++    stack_manifest_merge_line: int | None = None
++    if stack_manifest_py_path.is_file():
++        sm_lines = stack_manifest_py_path.read_text(encoding="utf-8", errors="replace").splitlines()
++        for idx, sm_line in enumerate(sm_lines, 1):
++            if "extra_recipes" in sm_line and "_EMBEDDING" in sm_line:
++                stack_manifest_merge_line = idx
++                emb_citations.append(f"scripts/server/stack_manifest.py:{idx}")
++                break
++
++    if not extra_entries and not warm_extra_emb_roles:
++        emb_status = "RESOLVED_EMPTY"
++    elif extra_entries and all(e["expected_down"] for e in extra_entries):
++        emb_status = "RESOLVED_EXPECTED_DOWN"
++    elif extra_entries and all(
++        e["placement_declared"]
++        and (e["in_model_registry_roles"] or e["in_repl_memory_server_urls"])
++        for e in extra_entries
++    ):
++        emb_status = "RESOLVED_CONSUMED"
++    else:
++        emb_status = "UNRESOLVED"
++
++    embedder_report = {
++        "status": emb_status,
++        "resolved": emb_status != "UNRESOLVED",
++        "pool_ports": list(pool_ports),
++        "repl_memory_consumed_ports": sorted(consumed_ports),
++        "extra_recipes_count": len(extra_entries),
++        "extra_recipes": extra_entries,
++        "stack_manifest_merge_line": stack_manifest_merge_line,
++        "orchestrator_stack_builder_line": stack_builders["build_embedding_line"],
++        "citations": sorted(set(emb_citations)),
++    }
++
++    unresolved_items = [
++        name
++        for name, sub in (
++            ("worker_fast", worker_fast_report),
++            ("eval_batch_frontdoor", eval_batch_report),
++            ("embedder_extra_recipes", embedder_report),
++        )
++        if not sub["resolved"]
++    ]
++
++    return {
++        "summary": {
++            "unresolved_count": len(unresolved_items),
++            "unresolved_items": unresolved_items,
++            "worker_fast_status": wf_status,
++            "eval_batch_frontdoor_status": eb_status,
++            "embedder_extra_recipes_status": emb_status,
++        },
++        "details": {
++            "worker_fast": worker_fast_report,
++            "eval_batch_frontdoor": eval_batch_report,
++            "embedder_extra_recipes": embedder_report,
++        },
++        "runtime_requirements_binary_dir_overrides": _scan_runtime_requirements_overrides(
++            reg_data, man_data
++        ),
++    }
++
++
++def _git_head_sha(repo_root: Path) -> str | None:
++    if not (repo_root / ".git").exists():
++        return None
++    try:
++        proc = subprocess.run(
++            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
++            text=True,
++            capture_output=True,
++            timeout=5,
++        )
++        if proc.returncode == 0:
++            return proc.stdout.strip()
++    except (OSError, subprocess.SubprocessError):
++        pass
++    return None
++
++
++def audit_w14_repo(repo_root: Path | None = None) -> dict[str, Any]:
++    """Run deterministic offline W-14 audit against ``repo_root``."""
++    root = (repo_root or _REPO_ROOT).resolve()
++
++    build_bin_blocking: list[dict[str, Any]] = []
++    build_bin_non_blocking_code_reg: list[dict[str, Any]] = []
++    build_bin_historical_counts: dict[str, int] = {}
++    build_bin_historical_citations: list[str] = []
++    build_bin_class_counts: dict[str, int] = {}
++
++    ik_blocking: list[dict[str, Any]] = []
++    ik_non_blocking: list[dict[str, Any]] = []
++    ik_historical_counts: dict[str, int] = {}
++    ik_class_counts: dict[str, int] = {}
++
++    for rel_path, abs_path in _iter_audit_files(root):
++        try:
++            text = abs_path.read_text(encoding="utf-8")
++        except (OSError, UnicodeDecodeError):
++            continue
++
++        needs_build_bin = bool(LLAMA_BUILD_BIN_RE.search(text))
++        needs_ik = bool(IK_LLAMA_RE.search(text))
++        if not needs_build_bin and not needs_ik:
++            continue
++
++        lines = text.splitlines()
++        suffix = abs_path.suffix.lower()
++        historical = _is_historical_file(rel_path)
++
++        py_ctx = _python_context(text) if (not historical and suffix == ".py") else None
++        yaml_paths = (
++            _yaml_key_paths_by_line(lines)
++            if (not historical and suffix in {".yaml", ".yml"})
++            else None
++        )
++
++        for lineno, line in enumerate(lines, 1):
++            if needs_build_bin:
++                m_bb = LLAMA_BUILD_BIN_RE.search(line)
++                if m_bb is not None:
++                    cls, is_blocking = _classify_llama_build_bin_match(
++                        rel_path=rel_path,
++                        lineno=lineno,
++                        line=line,
++                        match=m_bb,
++                        py_ctx=py_ctx,
++                        yaml_paths=yaml_paths,
++                    )
++                    build_bin_class_counts[cls] = build_bin_class_counts.get(cls, 0) + 1
++                    variant = "hip_build_bin" if "build-hip" in m_bb.group(0) else "cpu_build_bin"
++                    if cls == "historical_artifact":
++                        build_bin_historical_counts[rel_path] = (
++                            build_bin_historical_counts.get(rel_path, 0) + 1
++                        )
++                        build_bin_historical_citations.append(f"{rel_path}:{lineno}")
++                    else:
++                        entry = {
++                            "location": f"{rel_path}:{lineno}",
++                            "file": rel_path,
++                            "line": lineno,
++                            "build_variant": variant,
++                            "classification": cls,
++                            "blocking": is_blocking,
++                            "excerpt": _sanitize_excerpt(line),
++                        }
++                        if yaml_paths is not None and yaml_paths.get(lineno):
++                            entry["yaml_path"] = yaml_paths[lineno]
++                        if is_blocking:
++                            build_bin_blocking.append(entry)
++                        else:
++                            build_bin_non_blocking_code_reg.append(entry)
++
++            if needs_ik:
++                m_ik = IK_LLAMA_RE.search(line)
++                if m_ik is not None:
++                    cls, is_blocking = _classify_ik_llama_match(
++                        rel_path=rel_path,
++                        lineno=lineno,
++                        line=line,
++                        match=m_ik,
++                        py_ctx=py_ctx,
++                        yaml_paths=yaml_paths,
++                    )
++                    ik_class_counts[cls] = ik_class_counts.get(cls, 0) + 1
++                    if cls == "historical_or_docs" and rel_path.startswith(_HISTORICAL_ORCH_PREFIXES):
++                        ik_historical_counts[rel_path] = ik_historical_counts.get(rel_path, 0) + 1
++                    else:
++                        entry = {
++                            "location": f"{rel_path}:{lineno}",
++                            "file": rel_path,
++                            "line": lineno,
++                            "classification": cls,
++                            "blocking": is_blocking,
++                            "excerpt": _sanitize_excerpt(line),
++                        }
++                        if yaml_paths is not None and yaml_paths.get(lineno):
++                            entry["yaml_path"] = yaml_paths[lineno]
++                        if is_blocking:
++                            ik_blocking.append(entry)
++                        else:
++                            ik_non_blocking.append(entry)
++
++    lineup = _audit_lineup_and_extra_recipes(root)
++    overrides = lineup.pop("runtime_requirements_binary_dir_overrides")
++    for ov in overrides:
++        if ov["targets_ik_llama"]:
++            ik_blocking.append(
++                {
++                    "location": f"{ov['source']}:1",
++                    "file": ov["source"],
++                    "line": 1,
++                    "classification": "active_runtime_requirements_override",
++                    "blocking": True,
++                    "excerpt": f"{ov['section']}={ov['binary_dir']}",
++                }
++            )
++            ik_class_counts["active_runtime_requirements_override"] = (
++                ik_class_counts.get("active_runtime_requirements_override", 0) + 1
++            )
++
++    bb_total = sum(build_bin_class_counts.values())
++    bb_active_runtime = build_bin_class_counts.get("active_runtime", 0)
++    bb_active_config = build_bin_class_counts.get("active_runtime_config", 0)
++    bb_test_fixture = build_bin_class_counts.get("test_or_benchmark_fixture", 0)
++    bb_historical_docs = (
++        build_bin_class_counts.get("historical_artifact", 0)
++        + build_bin_class_counts.get("historical_measurement_record", 0)
++        + build_bin_class_counts.get("comment_or_doc", 0)
++    )
++
++    ik_total = sum(ik_class_counts.values())
++    ik_active_launcher = len(ik_blocking)
++
++    unresolved_count = lineup["summary"]["unresolved_count"]
++    total_blocking_gaps = len(build_bin_blocking) + ik_active_launcher + unresolved_count
++    verdict = "W14_CLEAN" if total_blocking_gaps == 0 else "W14_GAPS_REMAINING"
++
++    remediation: list[str] = []
++    if build_bin_blocking:
++        remediation.append(
++            "Replace active runtime/config llama.cpp/build/bin literals with {llama_bin_dir} or kernel_paths.backend_dir('cpu')."
++        )
++    if ik_blocking:
++        remediation.append(
++            "Remove active ik_llama launcher paths or runtime_requirements.binary_dir overrides."
++        )
++    if unresolved_count:
++        remediation.append(
++            "Resolve W-24/W-14 lineup status for: "
++            + ", ".join(lineup["summary"]["unresolved_items"])
++            + " (delete declarations or mark expected_down: true via stack-change)."
++        )
++
++    repo_display = "<synthetic_fixture_root>" if _TMP_RE.search(str(root)) else str(root)
++
++    report: dict[str, Any] = {
++        "schema": "epyc.w14_lineup_and_legacy_path_audit.v1",
++        "handoff_source": "handoffs/active/autopilot-program.md:52",
++        "w24_source": "handoffs/active/autopilot-program.md:103",
++        "era": "E22-cpu-membw-ddr5-5600-20261129",
++        "offline_only": True,
++        "inference_executed": False,
++        "gpu_touches": 0,
++        "repo_name": root.name,
++        "repo_root": repo_display,
++        "git_head_sha": _git_head_sha(root),
++        "pushed": False,
++        "verdict": verdict,
++        "summary": {
++            "total_blocking_gaps": total_blocking_gaps,
++            "llama_build_bin": {
++                "total_occurrences": bb_total,
++                "active_runtime_count": bb_active_runtime,
++                "active_runtime_config_count": bb_active_config,
++                "blocking_count": len(build_bin_blocking),
++                "historical_or_docs_count": bb_historical_docs,
++                "test_or_fixture_count": bb_test_fixture,
++            },
++            "ik_llama": {
++                "total_occurrences": ik_total,
++                "active_launcher_count": ik_active_launcher,
++                "blocking_count": ik_active_launcher,
++                "process_guard_count": ik_class_counts.get("process_guard_or_detection", 0),
++                "audit_detector_count": ik_class_counts.get("audit_or_staleness_detector", 0),
++                "dead_classifier_branch_count": ik_class_counts.get("dead_guard_or_classifier", 0),
++                "comment_or_doc_count": ik_class_counts.get("comment_or_doc", 0),
++                "historical_or_docs_count": ik_class_counts.get("historical_or_docs", 0),
++            },
++            "lineup_resolution": lineup["summary"],
++        },
++        "checks": {
++            "llama_build_bin_paths": {
++                "blocking_findings": build_bin_blocking,
++                "non_blocking_summary_by_classification": dict(sorted(build_bin_class_counts.items())),
++                "non_blocking_code_and_registry_findings": build_bin_non_blocking_code_reg,
++                "historical_artifact_file_counts": dict(sorted(build_bin_historical_counts.items())),
++                "historical_artifact_citations": build_bin_historical_citations,
++            },
++            "ik_llama_launcher_text": {
++                "blocking_findings": ik_blocking,
++                "non_blocking_summary_by_classification": dict(sorted(ik_class_counts.items())),
++                "non_blocking_findings": ik_non_blocking,
++                "historical_artifact_file_counts": dict(sorted(ik_historical_counts.items())),
++                "runtime_requirements_binary_dir_overrides": overrides,
++            },
++            "lineup_and_extra_recipes": lineup["details"],
++        },
++        "remediation_pointers": remediation,
++    }
++
++    violations = find_hygiene_violations(report)
++    report["hygiene"] = {
++        "passed": len(violations) == 0,
++        "violation_count": len(violations),
++        "violations": violations,
++    }
++    return report
++
++
++def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="Offline W-14 lineup, registry, and legacy path audit.",
++    )
++    parser.add_argument(
++        "--repo-root",
++        type=Path,
++        default=_REPO_ROOT,
++        help="Path to epyc-orchestrator checkout (defaults to repo root).",
++    )
++    parser.add_argument(
++        "--out",
++        "-o",
++        "--output",
++        dest="out",
++        type=Path,
++        default=None,
++        help="Optional path to write the JSON report.",
++    )
++    parser.add_argument(
++        "--strict",
++        action="store_true",
++        help="Exit non-zero (1) if verdict is not W14_CLEAN.",
++    )
++    parser.add_argument(
++        "--skip-hygiene-check",
++        action="store_true",
++        help="Skip output hygiene validation (not recommended).",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: list[str] | None = None) -> int:
++    args = parse_args(argv)
++    report = audit_w14_repo(repo_root=args.repo_root)
++
++    if not args.skip_hygiene_check and not report["hygiene"]["passed"]:
++        print(
++            json.dumps(
++                {
++                    "error": "hygiene_check_failed",
++                    "violations": report["hygiene"]["violations"],
++                },
++                indent=2,
++            ),
++            file=sys.stderr,
++        )
++        return 2
++
++    rendered = json.dumps(report, indent=2, sort_keys=False) + "\n"
++    if args.out is not None:
++        args.out.parent.mkdir(parents=True, exist_ok=True)
++        args.out.write_text(rendered, encoding="utf-8")
++    sys.stdout.write(rendered)
++
++    if args.strict and report["verdict"] != "W14_CLEAN":
++        return 1
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_w14_lineup_audit.py b/tests/unit/test_w14_lineup_audit.py
+new file mode 100644
+index 00000000..c5d166ed
+--- /dev/null
++++ b/tests/unit/test_w14_lineup_audit.py
+@@ -0,0 +1,370 @@
++"""Unit tests for W-14 Lineup, Registry & Legacy Path Audit."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import pytest
++
++from scripts.audit.audit_w14_lineup_and_paths import (
++    audit_w14_repo,
++    find_hygiene_violations,
++    main as audit_main,
++)
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++
++
++def _write_clean_fixture(root: Path) -> None:
++    """Create a minimal clean synthetic epyc-orchestrator tree."""
++    (root / "src" / "runtime").mkdir(parents=True, exist_ok=True)
++    (root / "scripts" / "server").mkdir(parents=True, exist_ok=True)
++    (root / "orchestration" / "procedures").mkdir(parents=True, exist_ok=True)
++
++    (root / "src" / "runtime" / "launcher.py").write_text(
++        '"""Launcher using kernel store."""\n'
++        "def get_bin(backend_dir):\n"
++        '    # Historical note: replaced llama.cpp/build/bin and ik_llama.cpp\n'
++        "    return backend_dir('cpu') / 'llama-server'\n",
++        encoding="utf-8",
++    )
++    (root / "scripts" / "server" / "preflight.py").write_text(
++        "LLAMA_PROC_PATTERN = r'\\b(llama-server|ik_llama)\\b'\n",
++        encoding="utf-8",
++    )
++    (root / "orchestration" / "model_registry.yaml").write_text(
++        "runtime_defaults:\n"
++        "  binaries:\n"
++        "    base_dir: /mnt/raid0/llm/kernels/production/cpu\n"
++        "  repl_memory:\n"
++        "    embedding:\n"
++        "      server_urls:\n"
++        "      - http://127.0.0.1:8090\n"
++        "command_templates:\n"
++        '  server_start: "{llama_bin_dir}/llama-server -m {model_path}"\n'
++        "server_mode:\n"
++        "  frontdoor:\n"
++        "    port: 8070\n"
++        "roles:\n"
++        "  frontdoor:\n"
++        "    acceleration:\n"
++        "      optimal_gpu_serving:\n"
++        "        binary: /mnt/raid0/llm/llama.cpp/build-hip/bin/llama-server\n",
++        encoding="utf-8",
++    )
++    (root / "orchestration" / "launch_manifest.yaml").write_text(
++        "port_map:\n"
++        "  frontdoor: 8070\n"
++        "  embedder: 8090\n"
++        "role_launch_meta:\n"
++        "  frontdoor:\n"
++        "    tier: hot\n"
++        "  embedder:\n"
++        "    tier: hot\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8090\n"
++        "embedding:\n"
++        "  pool_ports: [8090]\n"
++        "  pool_recipe:\n"
++        "    slots: 4\n"
++        "  extra_recipes: {}\n",
++        encoding="utf-8",
++    )
++    (root / "orchestration" / "stack_topology.yaml").write_text(
++        "numa_config:\n"
++        "  frontdoor:\n"
++        "    instances:\n"
++        "      - {cpu_shape: NUMA_FULL, port: 8070}\n",
++        encoding="utf-8",
++    )
++
++
++def test_clean_fixture_tree_returns_w14_clean(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    report = audit_w14_repo(tmp_path)
++
++    assert report["verdict"] == "W14_CLEAN"
++    assert report["hygiene"]["passed"] is True
++    assert report["summary"]["total_blocking_gaps"] == 0
++    assert report["summary"]["llama_build_bin"]["blocking_count"] == 0
++    assert report["summary"]["ik_llama"]["blocking_count"] == 0
++    assert report["summary"]["lineup_resolution"]["unresolved_count"] == 0
++    # Historical optimal_gpu_serving.binary + comment/guard matches remain non-blocking
++    assert report["summary"]["llama_build_bin"]["historical_or_docs_count"] == 2
++    assert report["summary"]["ik_llama"]["comment_or_doc_count"] == 1
++    assert report["summary"]["ik_llama"]["process_guard_count"] == 1
++
++
++def test_planted_llama_build_bin_in_code_and_registry_is_flagged(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    (tmp_path / "src" / "runtime" / "bad_runner.py").write_text(
++        'SERVER_BIN = "/mnt/raid0/llm/llama.cpp/build/bin/llama-server"\n',
++        encoding="utf-8",
++    )
++    (tmp_path / "scripts" / "server" / "bad_hip.py").write_text(
++        'HIP_BIN = "/mnt/raid0/llm/llama.cpp/build-hip/bin/llama-server"\n',
++        encoding="utf-8",
++    )
++    (tmp_path / "orchestration" / "procedures" / "check_draft_compatibility.yaml").write_text(
++        "steps:\n"
++        "  - id: S1\n"
++        "    action:\n"
++        '      command: "/mnt/raid0/llm/llama.cpp/build/bin/llama-gguf-info foo"\n',
++        encoding="utf-8",
++    )
++    reg_path = tmp_path / "orchestration" / "model_registry.yaml"
++    reg_path.write_text(
++        reg_path.read_text(encoding="utf-8").replace(
++            "{llama_bin_dir}/llama-server",
++            "/mnt/raid0/llm/llama.cpp/build/bin/llama-server",
++        ),
++        encoding="utf-8",
++    )
++
++    report = audit_w14_repo(tmp_path)
++    assert report["verdict"] == "W14_GAPS_REMAINING"
++    assert report["summary"]["llama_build_bin"]["blocking_count"] == 4
++    locations = {item["location"] for item in report["checks"]["llama_build_bin_paths"]["blocking_findings"]}
++    assert "src/runtime/bad_runner.py:1" in locations
++    assert "scripts/server/bad_hip.py:1" in locations
++    assert "orchestration/procedures/check_draft_compatibility.yaml:4" in locations
++    assert "orchestration/model_registry.yaml:9" in locations
++
++
++def test_planted_ik_llama_launcher_is_flagged(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    (tmp_path / "scripts" / "server" / "legacy_launcher.py").write_text(
++        'IK_SERVER = "/mnt/raid0/llm/ik_llama.cpp/build/bin/llama-server"\n',
++        encoding="utf-8",
++    )
++    reg_path = tmp_path / "orchestration" / "model_registry.yaml"
++    reg_path.write_text(
++        reg_path.read_text(encoding="utf-8")
++        + "  worker:\n"
++        + "    runtime_requirements:\n"
++        + "      binary_dir: /mnt/raid0/llm/ik_llama.cpp/build/bin\n",
++        encoding="utf-8",
++    )
++
++    report = audit_w14_repo(tmp_path)
++    assert report["verdict"] == "W14_GAPS_REMAINING"
++    assert report["summary"]["ik_llama"]["active_launcher_count"] >= 2
++    blocking = report["checks"]["ik_llama_launcher_text"]["blocking_findings"]
++    files = {item["file"] for item in blocking}
++    assert "scripts/server/legacy_launcher.py" in files
++    assert "orchestration/model_registry.yaml" in files
++
++
++def test_unresolved_extra_recipes_is_flagged(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    man_path = tmp_path / "orchestration" / "launch_manifest.yaml"
++    man_path.write_text(
++        "port_map:\n"
++        "  frontdoor: 8070\n"
++        "  embedder: 8090\n"
++        "  embedder_granite_97m_r2: 8096\n"
++        "role_launch_meta:\n"
++        "  frontdoor:\n"
++        "    tier: hot\n"
++        "  embedder:\n"
++        "    tier: hot\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8090\n"
++        "  embedder_granite_97m_r2:\n"
++        "    tier: warm\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8096\n"
++        "embedding:\n"
++        "  pool_ports: [8090]\n"
++        "  pool_recipe:\n"
++        "    slots: 4\n"
++        "  extra_recipes:\n"
++        "    8096:\n"
++        "      model_name: granite-embedding-97m-multilingual-r2 Q8_0\n"
++        "      slots: 4\n",
++        encoding="utf-8",
++    )
++
++    report = audit_w14_repo(tmp_path)
++    assert report["verdict"] == "W14_GAPS_REMAINING"
++    lr = report["summary"]["lineup_resolution"]
++    assert lr["embedder_extra_recipes_status"] == "UNRESOLVED"
++    assert lr["unresolved_count"] == 1
++    assert "embedder_extra_recipes" in lr["unresolved_items"]
++
++
++def test_unresolved_worker_fast_and_eval_batch_frontdoor_flagged(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    man_path = tmp_path / "orchestration" / "launch_manifest.yaml"
++    man_path.write_text(
++        "port_map:\n"
++        "  frontdoor: 8070\n"
++        "  embedder: 8090\n"
++        "  worker_fast: 8102\n"
++        "  eval_batch_frontdoor: 18070\n"
++        "role_launch_meta:\n"
++        "  frontdoor:\n"
++        "    tier: hot\n"
++        "  embedder:\n"
++        "    tier: hot\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8090\n"
++        "  worker_fast:\n"
++        "    tier: warm\n"
++        "    mode: worker_pool\n"
++        "    port: 8102\n"
++        "  eval_batch_frontdoor:\n"
++        "    tier: warm\n"
++        "    mode: eval_batch_frontdoor\n"
++        "embedding:\n"
++        "  pool_ports: [8090]\n"
++        "  extra_recipes: {}\n",
++        encoding="utf-8",
++    )
++
++    report = audit_w14_repo(tmp_path)
++    assert report["verdict"] == "W14_GAPS_REMAINING"
++    lr = report["summary"]["lineup_resolution"]
++    assert lr["worker_fast_status"] == "UNRESOLVED"
++    assert lr["eval_batch_frontdoor_status"] == "UNRESOLVED"
++    assert lr["unresolved_count"] == 2
++
++
++def test_expected_down_marker_resolves_w24_lineup_items(tmp_path: Path) -> None:
++    _write_clean_fixture(tmp_path)
++    man_path = tmp_path / "orchestration" / "launch_manifest.yaml"
++    man_path.write_text(
++        "port_map:\n"
++        "  frontdoor: 8070\n"
++        "  embedder: 8090\n"
++        "  worker_fast: 8102\n"
++        "  eval_batch_frontdoor: 18070\n"
++        "  embedder_granite_97m_r2: 8096\n"
++        "role_launch_meta:\n"
++        "  frontdoor:\n"
++        "    tier: hot\n"
++        "  embedder:\n"
++        "    tier: hot\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8090\n"
++        "  worker_fast:\n"
++        "    tier: warm\n"
++        "    mode: worker_pool\n"
++        "    port: 8102\n"
++        "    expected_down: true\n"
++        "  eval_batch_frontdoor:\n"
++        "    tier: warm\n"
++        "    mode: eval_batch_frontdoor\n"
++        "    expected_down: true\n"
++        "  embedder_granite_97m_r2:\n"
++        "    tier: warm\n"
++        "    mode: embedding\n"
++        "    no_numa: true\n"
++        "    port: 8096\n"
++        "    expected_down: true\n"
++        "embedding:\n"
++        "  pool_ports: [8090]\n"
++        "  extra_recipes:\n"
++        "    8096:\n"
++        "      model_name: granite-embedding-97m-multilingual-r2 Q8_0\n"
++        "      expected_down: true\n",
++        encoding="utf-8",
++    )
++
++    report = audit_w14_repo(tmp_path)
++    assert report["verdict"] == "W14_CLEAN"
++    lr = report["summary"]["lineup_resolution"]
++    assert lr["worker_fast_status"] == "RESOLVED_EXPECTED_DOWN"
++    assert lr["eval_batch_frontdoor_status"] == "RESOLVED_EXPECTED_DOWN"
++    assert lr["embedder_extra_recipes_status"] == "RESOLVED_EXPECTED_DOWN"
++    assert lr["unresolved_count"] == 0
++
++
++def test_cli_strict_exit_codes_and_out_file(
++    tmp_path: Path, capsys: pytest.CaptureFixture[str]
++) -> None:
++    _write_clean_fixture(tmp_path)
++    out_clean = tmp_path / "out" / "clean.json"
++    rc_clean = audit_main(
++        ["--repo-root", str(tmp_path), "--out", str(out_clean), "--strict"]
++    )
++    assert rc_clean == 0
++    assert out_clean.is_file()
++    loaded_clean = json.loads(out_clean.read_text(encoding="utf-8"))
++    assert loaded_clean["verdict"] == "W14_CLEAN"
++    capsys.readouterr()
++
++    (tmp_path / "scripts" / "server" / "bad.sh").write_text(
++        "#!/bin/bash\n/mnt/raid0/llm/llama.cpp/build/bin/llama-server\n",
++        encoding="utf-8",
++    )
++    out_dirty = tmp_path / "out" / "dirty.json"
++    rc_dirty = audit_main(
++        ["--repo-root", str(tmp_path), "--out", str(out_dirty), "--strict"]
++    )
++    assert rc_dirty == 1
++    assert out_dirty.is_file()
++    loaded_dirty = json.loads(out_dirty.read_text(encoding="utf-8"))
++    assert loaded_dirty["verdict"] == "W14_GAPS_REMAINING"
++    capsys.readouterr()
++
++
++def test_hygiene_validator_catches_violations() -> None:
++    bad_payload = {
++        "a": "/tmp/leaked",
++        "b": "token " + ("123456" * 2),
++        "c": 1.1234567,
++        "d": "[belief: clm_1]",
++    }
++    violations = find_hygiene_violations(bad_payload)
++    assert len(violations) == 4
++    assert find_hygiene_violations({"ok": "clean", "n": 1.25, "count": 42}) == []
++
++
++def test_real_checkout_read_only_smoke() -> None:
++    report = audit_w14_repo(REPO_ROOT)
++
++    assert report["schema"] == "epyc.w14_lineup_and_legacy_path_audit.v1"
++    assert report["offline_only"] is True
++    assert report["inference_executed"] is False
++    assert report["gpu_touches"] == 0
++    assert report["pushed"] is False
++    assert report["hygiene"]["passed"] is True
++    assert report["verdict"] in {"W14_CLEAN", "W14_GAPS_REMAINING"}
++
++    # ik_llama has zero active launchers on HEAD (only comments, docs, process guards, detectors)
++    assert report["summary"]["ik_llama"]["active_launcher_count"] == 0
++    assert report["summary"]["ik_llama"]["process_guard_count"] >= 1
++    assert report["summary"]["ik_llama"]["comment_or_doc_count"] >= 1
++
++    # Active literal llama.cpp/build/bin paths and W-24 lineup items are accurately surfaced
++    blocking_locs = {
++        item["location"]
++        for item in report["checks"]["llama_build_bin_paths"]["blocking_findings"]
++    }
++    assert "orchestration/model_registry.yaml:32" in blocking_locs
++    assert "orchestration/procedures/check_draft_compatibility.yaml:54" in blocking_locs
++
++    lineup = report["summary"]["lineup_resolution"]
++    assert lineup["worker_fast_status"] in {
++        "UNRESOLVED",
++        "RESOLVED_REMOVED",
++        "RESOLVED_EXPECTED_DOWN",
++    }
++    assert lineup["eval_batch_frontdoor_status"] in {
++        "UNRESOLVED",
++        "RESOLVED_REMOVED",
++        "RESOLVED_EXPECTED_DOWN",
++    }
++    assert lineup["embedder_extra_recipes_status"] in {
++        "UNRESOLVED",
++        "RESOLVED_EMPTY",
++        "RESOLVED_EXPECTED_DOWN",
++        "RESOLVED_CONSUMED",
++    }
+-- 
+2.56.0
+
