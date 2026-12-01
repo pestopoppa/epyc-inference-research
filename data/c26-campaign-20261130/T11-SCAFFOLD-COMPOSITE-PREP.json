@@ -1,0 +1,118 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "T11-SCAFFOLD-COMPOSITE-PREP",
+  "handoff_sources": [
+    "handoffs/active/autopilot-program.md:731-733"
+  ],
+  "task_ids": [
+    "T1.1",
+    "T1.2"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-t11-scaffold-composite-20261201",
+  "branch": "feat/dec01-t11-scaffold-composite",
+  "base_head_sha": "01be8b58521c53e473cb128b5a6d0a55f7189ed1",
+  "commit_sha": "fd802e04041411647f4c5207d11d9937ffe37293",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_t11_scaffold_composite.patch",
+  "patch_sha256": "f64a61e8d5427430197254e4f1abcc60c212bdf9de535c5d56dd3a7488d54a97",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "feature_flags": [
+    {
+      "name": "scaffold_then_nothink_composite",
+      "env_var": "ORCHESTRATOR_SCAFFOLD_THEN_NOTHINK_COMPOSITE",
+      "feature_env_var": "ORCHESTRATOR_FEATURE_SCAFFOLD_THEN_NOTHINK_COMPOSITE",
+      "default_test": false,
+      "default_prod": false,
+      "runtime_toggleable": true,
+      "depends_on": []
+    }
+  ],
+  "t11_scaffold_composite_contract": {
+    "module": "src/api/routes/chat_pipeline/scaffold_composite.py",
+    "exports": [
+      "ScaffoldInjectionMode",
+      "CompositeDisabledError",
+      "ScaffoldCompositeConfig",
+      "ScaffoldCompositeResult",
+      "is_scaffold_composite_enabled",
+      "classify_beneficiary_decode_band",
+      "build_scaffold_advisory_data_field",
+      "append_scaffold_advisory_data_field",
+      "execute_scaffold_then_nothink",
+      "maybe_execute_scaffold_then_nothink",
+      "build_scaffold_effort_rung_spec"
+    ],
+    "injection_modes": [
+      "continue_final_message",
+      "system_context_advisory"
+    ],
+    "beneficiary_enable_thinking": false,
+    "target_decode_band_tokens": [
+      100,
+      175
+    ],
+    "control_token_sanitization": "neutralise_control_tokens + wrap_untrusted_data_field",
+    "timing_contract": "single combined total_elapsed_s = max(time.monotonic() - t0, scaffold_elapsed_s + beneficiary_elapsed_s)",
+    "flag_off_behavior": {
+      "execute_scaffold_then_nothink": "raises CompositeDisabledError before calling scaffold_fn or beneficiary_fn",
+      "maybe_execute_scaffold_then_nothink": "bypasses scaffold_fn and invokes beneficiary_fn directly with enable_thinking=False",
+      "build_scaffold_effort_rung_spec": "returns T1.2 descriptor with enabled=False and mutates_live_think_harder=False"
+    }
+  },
+  "files_touched": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "action": "modified",
+      "sha256": "0ec900f017936363a468872d8dd67caf4b76d6c3854d333c854731c6acfc9100"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "action": "modified",
+      "sha256": "6c2041f88675b89ad06874826e3d3922a7d347aec9b9d9fab272ed771b61a0fa"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/scaffold_composite.py",
+      "action": "created",
+      "sha256": "c270a9e77ef295d098d4919098f90705ec0feab66ef2f677d95d08d455248776"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_t11_scaffold_composite.py",
+      "action": "created",
+      "sha256": "9a26965af3ca8a3d18b02964a6e23b0dec6335c4366693a60790785b5058b0cd"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/features.py src/api/routes/chat_pipeline/scaffold_composite.py tests/unit/test_t11_scaffold_composite.py",
+      "exit_code": 0
+    },
+    "runtime_flags_spec_sync": {
+      "command": "PYTHONPATH=. .venv/bin/python scripts/validate/runtime_flags_drift.py --sync-spec",
+      "exit_code": 0
+    },
+    "pytest_combined": {
+      "command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_t11_scaffold_composite.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_boundary_laundering_lint.py",
+      "passed": 96,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_t11_only": {
+      "file": "tests/unit/test_t11_scaffold_composite.py",
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
+}
