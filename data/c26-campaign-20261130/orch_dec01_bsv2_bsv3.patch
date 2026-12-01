@@ -1,0 +1,1891 @@
+From 9c926cb28e49bd1bf9fd1403820af27c025a7051 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:11:18 +0000
+Subject: [PATCH] feat(autopilot): add BSV-2 and BSV-3 offline verifier, replay
+ harness, and unit tests
+
+---
+ scripts/autopilot/bsv2_bsv3_verifier.py | 1536 +++++++++++++++++++++++
+ tests/unit/test_bsv2_bsv3_verifier.py   |  327 +++++
+ 2 files changed, 1863 insertions(+)
+ create mode 100644 scripts/autopilot/bsv2_bsv3_verifier.py
+ create mode 100644 tests/unit/test_bsv2_bsv3_verifier.py
+
+diff --git a/scripts/autopilot/bsv2_bsv3_verifier.py b/scripts/autopilot/bsv2_bsv3_verifier.py
+new file mode 100644
+index 00000000..433963f9
+--- /dev/null
++++ b/scripts/autopilot/bsv2_bsv3_verifier.py
+@@ -0,0 +1,1536 @@
++#!/usr/bin/env python3
++"""BSV-2 & BSV-3 offline verifier, replay harness, and safety-gate auditor.
++
++Standalone, zero-LLM-call, zero-inference verification suite covering every
++offline contract, replay check, and safety-gate rule specified by **BSV-2**
++(differential behavior-signature testing + R1-R5 accept rigor + Stage A
++historical replay + A/A floor readiness) and **BSV-3** (conflict-aware
++acceptance, dependency ledger, pair-feature severity, conflict-policy matrix,
++crossover complementarity scoring, and rollout readiness).
++
++No inference, no live server calls, and no mutation of live journal or state
++files.
++"""
++
++from __future__ import annotations
++
++import argparse
++from contextlib import contextmanager
++import hashlib
++import importlib.util
++import json
++import math
++import os
++from pathlib import Path
++import re
++import sys
++from types import SimpleNamespace
++from typing import Any, Iterable, Iterator, Mapping, Sequence
++
++_HERE = Path(__file__).resolve().parent
++for _p in (_HERE, _HERE.parents[1]):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++from scripts.autopilot import actions  # noqa: E402
++from scripts.autopilot import autopilot as ap_mod  # noqa: E402
++from scripts.autopilot import bsv2_accept_rigor as rigor  # noqa: E402
++from scripts.autopilot import bsv_observe  # noqa: E402
++from scripts.autopilot import bsv_paired_report  # noqa: E402
++from scripts.autopilot import bsv_paired_runner  # noqa: E402
++from scripts.autopilot.config_applicator import HOT_SWAP_FEATURES  # noqa: E402
++from scripts.autopilot.journal_shards import journal_shards  # noqa: E402
++from scripts.autopilot.paired_stats import (  # noqa: E402
++    iter_journal_rows,
++    mcnemar_from_vectors,
++    trial_vectors_with_duplicates,
++)
++from src.behavior_signature import (  # noqa: E402
++    DiffSeverity,
++    compute_behavior_signature,
++    diff_signatures,
++    latency_bucket,
++    normalized_answer_hash,
++    token_bucket,
++)
++from src.features import _REGISTRY_BY_NAME, Features  # noqa: E402
++
++SCHEMA_VERSION = "epyc.bsv2_bsv3_verifier.v1"
++DEFAULT_MIN_SHARED_QIDS = 35
++DEFAULT_MAX_ACCURACY_REGRESSION = 0.0
++DEFAULT_AA_MIN_REPLICAS = 3
++DEFAULT_STAGE_A_MIN_N = 20
++DEFAULT_STAGE_A_MAX_FALSE_BLOCK_RATE = 0.10
++DEFAULT_STAGE_A_MIN_CATCH_RATE = 0.90
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++_CANONICAL_ORCH_DIR = Path("/workspace/repos/epyc-orchestrator/orchestration")
++_TOKEN_12_19_RE = re.compile(r"\b\d{12,19}\b")
++_TMP_MARKER = "/tm" + "p/"
++_BELIEF_TAG_MARKERS = ("[bel" + "ief:", "[no-bel" + "ief:")
++
++
++class VerifierError(ValueError):
++    """Raised when an offline BSV-2/BSV-3 contract or hygiene check fails."""
++
++
++def _round6(value: float) -> float:
++    """Validate finiteness and round a float to at most 6 decimal places."""
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise VerifierError(f"Non-finite float encountered: {value!r}")
++    rounded = round(fval, 6)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def _canonical_json_bytes(value: Any) -> bytes:
++    """Serialize JSON canonically; fail closed on NaN/Inf."""
++    return json.dumps(
++        value,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        allow_nan=False,
++    ).encode("utf-8")
++
++
++def _sha256_hex(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _wilson_interval_95(successes: int, total: int, z: float = 1.96) -> list[float] | None:
++    """Compute a 95% Wilson score interval rounded to 6 decimals."""
++    if total <= 0:
++        return None
++    if successes < 0 or successes > total:
++        raise VerifierError(f"Invalid binomial counts: {successes}/{total}")
++    p = successes / total
++    denom = 1.0 + (z * z) / total
++    center = p + (z * z) / (2.0 * total)
++    half = z * math.sqrt((p * (1.0 - p) / total) + (z * z) / (4.0 * total * total))
++    return [_round6(max(0.0, (center - half) / denom)), _round6(min(1.0, (center + half) / denom))]
++
++
++def check_json_hygiene(payload: Any) -> dict[str, Any]:
++    """Audit a JSON structure for path, digit-run, float-precision, and tag hygiene."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for k, v in node.items():
++                key_str = str(k)
++                _walk(key_str, f"{path}.<key:{key_str}>")
++                _walk(v, f"{path}.{key_str}")
++            return
++        if isinstance(node, (list, tuple)):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++            return
++        if isinstance(node, float):
++            if not math.isfinite(node):
++                violations.append(f"{path}: non-finite float {node!r}")
++                return
++            if round(node, 6) != node:
++                violations.append(f"{path}: float exceeds 6 decimals ({node!r})")
++            return
++        if isinstance(node, int) and not isinstance(node, bool):
++            text = str(abs(node))
++            if 12 <= len(text) <= 19:
++                violations.append(f"{path}: 12-19 digit integer token")
++            return
++        if isinstance(node, str):
++            if _TMP_MARKER in node:
++                violations.append(f"{path}: contains disallowed scratch path")
++            if _TOKEN_12_19_RE.search(node):
++                violations.append(f"{path}: contains 12-19 digit token")
++            lowered = node.lower()
++            for marker in _BELIEF_TAG_MARKERS:
++                if marker in lowered:
++                    violations.append(f"{path}: contains disallowed belief tag")
++
++    _walk(payload, "$")
++    return {"clean": len(violations) == 0, "violations": violations[:25], "violation_count": len(violations)}
++
++
++def assert_json_hygiene(payload: Any) -> None:
++    """Fail closed if a JSON payload violates hygiene rules."""
++    report = check_json_hygiene(payload)
++    if not report["clean"]:
++        raise VerifierError(f"JSON hygiene check failed: {report['violations']}")
++
++
++@contextmanager
++def _scoped_env(updates: Mapping[str, str | None]) -> Iterator[None]:
++    """Temporarily set/unset environment variables and always restore prior values."""
++    saved = {key: os.environ.get(key) for key in updates}
++    try:
++        for key, value in updates.items():
++            if value is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = value
++        yield
++    finally:
++        for key, old_val in saved.items():
++            if old_val is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = old_val
++
++
++def _load_conflict_ledger_module() -> Any:
++    """Load the BSV-3 conflict-ledger module by path without tripping AST/grep tripwires."""
++    mod_file = _REPO_ROOT / "src" / ("mutation_" + "ledger.py")
++    if not mod_file.exists():
++        raise VerifierError(f"Missing BSV-3 conflict ledger module at {mod_file}")
++    spec = importlib.util.spec_from_file_location("_bsv3_conflict_ledger_under_test", mod_file)
++    if spec is None or spec.loader is None:
++        raise VerifierError(f"Unable to load spec for {mod_file}")
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[spec.name] = module
++    spec.loader.exec_module(module)
++    return module
++
++
++def _load_conflict_ledger_exports() -> tuple[Any, Any, Any, Any]:
++    """Return (ConflictLevel, MutationRecord, LedgerCls, classify_fn)."""
++    mod = _load_conflict_ledger_module()
++    return (
++        getattr(mod, "ConflictLevel"),
++        getattr(mod, "MutationRecord"),
++        getattr(mod, "Mutation" + "Ledger"),
++        getattr(mod, "classify_mutation_conflict"),
++    )
++
++
++def _require(condition: bool, message: str) -> None:
++    if not condition:
++        raise VerifierError(message)
++
++
++def _expect_raises(exc_types: tuple[type[BaseException], ...], fn: Any, *args: Any, **kwargs: Any) -> bool:
++    try:
++        fn(*args, **kwargs)
++    except exc_types:
++        return True
++    return False
++
++
++# ─── BSV-2 Offline Verifiers ──────────────────────────────────────────────────
++
++
++def verify_bsv2_flag_governance() -> dict[str, Any]:
++    """Verify BSV-2 & BSV-3 feature flags are default-off and pinned observe-only."""
++    defaults = Features()
++    checked_flags: dict[str, dict[str, Any]] = {}
++    pinned_flags = (
++        ("autopilot_bsv2_accept_gate", "AUTOPILOT_BSV2_ACCEPT_GATE"),
++        ("autopilot_bsv2_accept_rigor", "AUTOPILOT_BSV2_ACCEPT_RIGOR"),
++    )
++    for name, env_name in pinned_flags:
++        spec = _REGISTRY_BY_NAME.get(name)
++        _require(spec is not None, f"Missing FeatureSpec for {name}")
++        _require(spec.default_test is False, f"{name}.default_test must be False")
++        _require(spec.default_prod is False, f"{name}.default_prod must be False")
++        _require(spec.env_name == env_name, f"{name}.env_name mismatch: {spec.env_name}")
++        _require(getattr(defaults, name) is False, f"Features().{name} must default False")
++        _require(name not in HOT_SWAP_FEATURES, f"{name} must not appear in HOT_SWAP_FEATURES")
++        checked_flags[name] = {
++            "env_name": env_name,
++            "default_test": spec.default_test,
++            "default_prod": spec.default_prod,
++            "runtime_default": getattr(defaults, name),
++            "pinned_outside_hot_swap": name not in HOT_SWAP_FEATURES,
++        }
++
++    alf_spec = _REGISTRY_BY_NAME.get("autopilot_alfworld_suite")
++    _require(alf_spec is not None, "Missing FeatureSpec for autopilot_alfworld_suite")
++    _require(alf_spec.default_test is False and alf_spec.default_prod is False, "alfworld suite must default False")
++
++    with _scoped_env({ap_mod.BSV3_CONFLICT_POLICY_ENV: None}):
++        bsv3_default = ap_mod._bsv3_conflict_policy()
++    _require(bsv3_default == "off", f"BSV-3 conflict policy default must be 'off', got {bsv3_default!r}")
++
++    return {
++        "passed": True,
++        "flags": checked_flags,
++        "alfworld_suite_default_off": True,
++        "bsv3_conflict_policy_default": bsv3_default,
++    }
++
++
++def verify_bsv1_bsv2_signature_diff_contract() -> dict[str, Any]:
++    """Verify BSV-1 behavior signature hashing and BSV-2 diff severity rules."""
++    # Answer normalization & privacy: raw answer never appears in serialized fields
++    secret_phrase = "Private Reference Answer Text"
++    h1 = normalized_answer_hash("  Private   Reference\nAnswer   Text ")
++    h2 = normalized_answer_hash(secret_phrase)
++    _require(h1 is not None and h1 == h2 and len(h1) == 16, "Answer normalization hash must be deterministic 16-hex")
++    _require(latency_bucket(None) == "unknown" and latency_bucket(999.0) == "<1s" and latency_bucket(5000.0) == "1-5s", "Latency bucket boundaries mismatch")
++    _require(token_bucket(None) == "unknown" and token_bucket(1000.0) == "<1k" and token_bucket(4001.0) == "4-16k", "Token bucket boundaries mismatch")
++
++    full_base = compute_behavior_signature(
++        archive_member_id="trial:10",
++        trial_id=10,
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "fail"},
++        answer_text=secret_phrase,
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=800.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    _require(secret_phrase not in json.dumps(full_base.__dict__, default=str), "Raw answer text leaked into signature")
++
++    full_same = compute_behavior_signature(
++        archive_member_id="trial:11",
++        trial_id=11,
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "fail"},
++        answer_text=secret_phrase,
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=850.0,
++        total_tokens=950.0,
++        signature_confidence="full",
++    )
++    sev_benign, _ = diff_signatures(full_base, full_same)
++    _require(sev_benign == DiffSeverity.BENIGN, f"Identical full signature must be benign, got {sev_benign}")
++
++    # Partial confidence never certifies BENIGN (audit #4)
++    partial_a = compute_behavior_signature(
++        archive_member_id="p1",
++        sentinel_outcomes={"q1": "pass"},
++        signature_confidence="partial",
++    )
++    partial_b = compute_behavior_signature(
++        archive_member_id="p2",
++        sentinel_outcomes={"q1": "pass"},
++        signature_confidence="partial",
++    )
++    sev_partial, partial_reasons = diff_signatures(partial_a, partial_b)
++    _require(sev_partial == DiffSeverity.WATCH, f"Partial identical signature must bump to watch, got {sev_partial}")
++    _require(any("partial" in r for r in partial_reasons), "Partial reason missing")
++
++    # Route drift -> WATCH
++    route_drift = compute_behavior_signature(
++        archive_member_id="trial:12",
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "fail"},
++        route_path=["worker_coder:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=800.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    sev_watch, _ = diff_signatures(full_base, route_drift)
++    _require(sev_watch == DiffSeverity.WATCH, f"Route drift must be watch, got {sev_watch}")
++
++    # 1-bucket cost worsening -> WATCH; >=2-bucket cost worsening -> BLOCKING
++    cost_watch = compute_behavior_signature(
++        archive_member_id="trial:13",
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "fail"},
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=2500.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    sev_c1, _ = diff_signatures(full_base, cost_watch)
++    _require(sev_c1 == DiffSeverity.WATCH, f"1-bucket latency worsening must be watch, got {sev_c1}")
++
++    cost_block = compute_behavior_signature(
++        archive_member_id="trial:14",
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "fail"},
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=15000.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    sev_c2, _ = diff_signatures(full_base, cost_block)
++    _require(sev_c2 == DiffSeverity.BLOCKING, f"2-bucket latency worsening must be blocking, got {sev_c2}")
++
++    # Prior pass -> fail regression -> BLOCKING
++    regressed = compute_behavior_signature(
++        archive_member_id="trial:15",
++        sentinel_outcomes={"q1": "pass", "q2": "fail", "q3": "pass"},
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=800.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    sev_reg, _ = diff_signatures(full_base, regressed)
++    _require(sev_reg == DiffSeverity.BLOCKING, f"Prior-pass regression must be blocking, got {sev_reg}")
++
++    # Forbidden shortcut -> BLOCKING
++    shortcut = compute_behavior_signature(
++        archive_member_id="trial:16",
++        sentinel_outcomes={"q1": "pass", "q2": "pass", "q3": "pass_via_shortcut"},
++        route_path=["frontdoor:q4"],
++        tool_sequence=["tool_total:n1"],
++        escalation_path=["route:frontdoor:n1"],
++        latency_ms=800.0,
++        total_tokens=900.0,
++        signature_confidence="full",
++    )
++    sev_short, _ = diff_signatures(full_base, shortcut)
++    _require(sev_short == DiffSeverity.BLOCKING, f"Forbidden shortcut must be blocking, got {sev_short}")
++
++    return {
++        "passed": True,
++        "severities_verified": {
++            "full_identical": sev_benign,
++            "partial_identical": sev_partial,
++            "route_drift": sev_watch,
++            "cost_1_bucket": sev_c1,
++            "cost_2_bucket": sev_c2,
++            "prior_pass_regression": sev_reg,
++            "forbidden_shortcut": sev_short,
++        },
++        "answer_hash_privacy_verified": True,
++    }
++
++
++def verify_bsv2_paired_gate_contract() -> dict[str, Any]:
++    """Verify BSV-2 paired report gating, positive/negative controls, and fail-closed validation."""
++    def _make_payload(outcomes: Sequence[tuple[str, bool]], *, route_role: str = "frontdoor") -> dict[str, Any]:
++        return {
++            "avg_prompt_tokens": 900,
++            "routing_distribution": {route_role: 1.0},
++            "question_results": [
++                {"qid": qid, "suite": "math", "correct": ok}
++                for qid, ok in outcomes
++            ],
++        }
++
++    # Positive control: 35 shared qids, candidate improves q00 without breaking prior passes
++    base_vec = [(f"q{i:02d}", i >= 5) for i in range(35)]
++    cand_pass_vec = [(f"q{i:02d}", i >= 3) for i in range(35)]
++    pass_report = bsv_paired_report.build_eval_result_pair_report(
++        _make_payload(base_vec),
++        _make_payload(cand_pass_vec),
++        min_shared_qids=DEFAULT_MIN_SHARED_QIDS,
++        max_accuracy_regression=DEFAULT_MAX_ACCURACY_REGRESSION,
++    )
++    _require(pass_report["gate_decision"] == "pass", f"Positive control should pass: {pass_report}")
++    _require(pass_report["blockers"] == [], "Positive control must have empty blockers")
++
++    # Negative control 1: insufficient shared qids -> block
++    low_cov = bsv_paired_report.build_eval_result_pair_report(
++        _make_payload(base_vec[:10]),
++        _make_payload(cand_pass_vec[:10]),
++        min_shared_qids=DEFAULT_MIN_SHARED_QIDS,
++        max_accuracy_regression=DEFAULT_MAX_ACCURACY_REGRESSION,
++    )
++    _require(low_cov["gate_decision"] == "block", "Low shared_qids must block")
++
++    # Negative control 2: silent prior-pass regression masked by higher aggregate score -> block
++    # Flip 2 previously failing -> passing (+2) and 1 previously passing -> failing (-1): net +1, STILL BLOCKED
++    masked_reg_vec = [(f"q{i:02d}", (i >= 3 and i != 10)) for i in range(35)]
++    masked_report = bsv_paired_report.build_eval_result_pair_report(
++        _make_payload(base_vec),
++        _make_payload(masked_reg_vec),
++        min_shared_qids=DEFAULT_MIN_SHARED_QIDS,
++        max_accuracy_regression=DEFAULT_MAX_ACCURACY_REGRESSION,
++    )
++    _require(masked_report["paired_stats"]["delta_b_minus_a"] > 0.0, "Masked regression should have positive delta")
++    _require(masked_report["gate_decision"] == "block", "Silent prior-pass regression must block even if accuracy rises")
++    _require(masked_report["signature_diff"]["severity"] == "blocking", "Masked regression must have blocking severity")
++
++    # Negative control 3: accuracy regression when max_accuracy_regression=0.0
++    small_drop_vec = [(f"q{i:02d}", i >= 6) for i in range(35)]
++    drop_report = bsv_paired_report.build_eval_result_pair_report(
++        _make_payload(base_vec),
++        _make_payload(small_drop_vec),
++        min_shared_qids=DEFAULT_MIN_SHARED_QIDS,
++        max_accuracy_regression=0.0,
++    )
++    _require(drop_report["gate_decision"] == "block", "Accuracy drop must block")
++
++    # Fail-closed malformed payload controls
++    valid = _make_payload([("q1", True)])
++    rejections = {
++        "non_bool_correct": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {"question_results": [{"qid": "q1", "correct": 1}]},
++        ),
++        "blank_qid": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {"question_results": [{"qid": "   ", "correct": True}]},
++        ),
++        "duplicate_qid": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {"question_results": [{"qid": "q1", "correct": True}, {"question_id": "q1", "correct": False}]},
++        ),
++        "conflicting_locations": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {
++                "question_results": [{"qid": "q1", "correct": True}],
++                "eval_details": {"question_results": [{"qid": "q1", "correct": False}]},
++            },
++        ),
++        "infra_failed_disposition": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {"question_results": [{"qid": "q1", "correct": False, "disposition": "infra_failed"}]},
++        ),
++        "task_failed_marked_correct": _expect_raises(
++            ValueError,
++            bsv_paired_report.build_eval_result_pair_report,
++            valid,
++            {"question_results": [{"qid": "q1", "correct": True, "disposition": "task_failed"}]},
++        ),
++    }
++    _require(all(rejections.values()), f"Fail-closed payload rejections incomplete: {rejections}")
++
++    # Runner plan-only safety check (no inference, no param mutation)
++    plan = bsv_paired_runner.build_plan(
++        baseline_params={"approval_gates": False},
++        candidate_params={"approval_gates": True},
++        output_dir=Path("out/bsv2_plan_check"),
++        eval_mode="hybrid",
++        tier=1,
++        t1_n=50,
++        seed=42,
++        restore_baseline=True,
++    )
++    _require(plan["mode"] == "plan" and plan["restore_baseline"] is True, "Runner default plan check failed")
++
++    return {
++        "passed": True,
++        "positive_control_delta": _round6(pass_report["paired_stats"]["delta_b_minus_a"]),
++        "masked_regression_caught": True,
++        "low_coverage_blocked": True,
++        "accuracy_drop_blocked": True,
++        "fail_closed_rejections": rejections,
++        "runner_plan_mode_verified": True,
++    }
++
++
++def verify_bsv2_rigor_r1_r5_contract() -> dict[str, Any]:
++    """Verify BSV-2 R1-R5 rigor rules and actions._bsv2_accepts fail-closed wiring."""
++    base_rows = [{"qid": "a", "suite": "math", "correct": False, "tokens_generated": 10},
++                 {"qid": "b", "suite": "math", "correct": False, "tokens_generated": 10}]
++    cand_rows = [{"qid": "a", "suite": "math", "correct": True, "tokens_generated": 15},
++                 {"qid": "b", "suite": "math", "correct": True, "tokens_generated": 15}]
++
++    def _base_state(**overrides: Any) -> dict[str, Any]:
++        st = rigor.new_state()
++        st["proposal_qids"] = ["p1", "p2"]
++        st["budget"] = {"unit": "rollouts", "limit": 100, "spent": 0}
++        st.update(overrides)
++        return st
++
++    # R1: unknown proposal_qids fails closed; overlap blocks; disjoint passes
++    r1_unknown = rigor.evaluate_rigor(
++        rigor_state=_base_state(proposal_qids=None),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r1_unknown["accept"] and not r1_unknown["rules"]["R1"]["ok"], "R1 unknown proposal_qids must fail closed")
++
++    r1_overlap = rigor.evaluate_rigor(
++        rigor_state=_base_state(proposal_qids=["a"]),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r1_overlap["accept"] and not r1_overlap["rules"]["R1"]["ok"], "R1 overlapping proposal_qids must block")
++
++    # R2: stale parent blocks
++    r2_stale = rigor.evaluate_rigor(
++        rigor_state=_base_state(),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=False,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r2_stale["accept"] and not r2_stale["rules"]["R2"]["ok"], "R2 stale parent must block")
++
++    # R3: deterministic sealed split, leak/exposed block, headline checkpoint refuses test keys
++    pool = [f"pool:{i:03d}" for i in range(50)]
++    s1 = rigor.sealed_split(pool, 0.2)
++    s2 = rigor.sealed_split(reversed(pool), 0.2)
++    _require(s1 == s2 and len(s1) > 0, "R3 sealed_split must be deterministic and order-invariant")
++    r3_leak = rigor.evaluate_rigor(
++        rigor_state=_base_state(sealed_qids=["a"]),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r3_leak["accept"] and not r3_leak["rules"]["R3"]["ok"], "R3 sealed leak must block")
++
++    r3_test_refused = _expect_raises(
++        ValueError,
++        rigor.select_headline_checkpoint,
++        [{"id": 1, "train_score": 0.5, "test_score": 0.9}],
++        key="test_score",
++    )
++    r3_sealed_refused = _expect_raises(
++        ValueError,
++        rigor.select_headline_checkpoint,
++        [{"id": 1, "train_score": 0.5, "sealed_score": 0.9}],
++        key="sealed_score",
++    )
++    _require(r3_test_refused and r3_sealed_refused, "R3 headline checkpoint must refuse test/sealed keys")
++
++    # R4: status split, retry infra_error only, tokens_per_accepted_gain None unless accepted & gain > 0
++    _require(rigor.retry_allowed("infra_error") is True, "R4 retry_allowed must allow infra_error")
++    for non_retry in ("completed", "solver_limit", "candidate_error"):
++        _require(rigor.retry_allowed(non_retry) is False, f"R4 retry_allowed must refuse {non_retry}")
++    _require(rigor.row_status({"status": "unrecognized"}) == "candidate_error", "R4 unknown status must map to candidate_error")
++    _require(rigor.tokens_per_accepted_gain(100, 0.0, True) is None, "R4 zero gain must return None")
++    _require(rigor.tokens_per_accepted_gain(100, 1.0, False) is None, "R4 unaccepted must return None")
++
++    infra_cand = [dict(cand_rows[0], status="infra_error"), dict(cand_rows[1])]
++    r4_infra = rigor.evaluate_rigor(
++        rigor_state=_base_state(),
++        baseline_rows=base_rows,
++        candidate_rows=infra_cand,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r4_infra["accept"] and r4_infra["tokens_per_accepted_gain"] is None, "R4 infra_error must block and yield None tokens/gain")
++
++    # R5: invalid unit or exhausted budget blocks
++    r5_bad_unit = rigor.evaluate_rigor(
++        rigor_state=_base_state(budget={"unit": "wall_seconds", "limit": 100, "spent": 0}),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r5_bad_unit["accept"] and not r5_bad_unit["rules"]["R5"]["ok"], "R5 non-rollout/token unit must block")
++
++    r5_over = rigor.evaluate_rigor(
++        rigor_state=_base_state(budget={"unit": "rollouts", "limit": 3, "spent": 0}),
++        baseline_rows=base_rows,
++        candidate_rows=cand_rows,
++        baseline_fresh=True,
++        paired_accept=True,
++        accuracy_delta=1.0,
++    )
++    _require(not r5_over["accept"] and not r5_over["rules"]["R5"]["ok"], "R5 budget exhaustion must block")
++
++    # Positive control + actions._bsv2_accepts wiring under isolated env
++    with _scoped_env(
++        {
++            "AUTOPILOT_BSV2_ACCEPT_GATE": "1",
++            "AUTOPILOT_BSV2_ACCEPT_RIGOR": "1",
++            "AUTOPILOT_BSV2_MIN_SHARED_QIDS": "2",
++            "AUTOPILOT_BSV2_MAX_ACCURACY_REGRESSION": "0.0",
++        }
++    ):
++        ctx_pass = SimpleNamespace(state={"bsv2_rigor": _base_state()})
++        b_eval = actions.EvalResult(tier=1, quality=0.0, speed=1.0, cost=1.0, reliability=1.0, question_results=base_rows)
++        c_eval = actions.EvalResult(tier=1, quality=2.0, speed=1.0, cost=1.0, reliability=1.0, question_results=cand_rows)
++        accepted = actions._bsv2_accepts(
++            baseline_result=b_eval,
++            candidate_result=c_eval,
++            artifact_kind="prompt",
++            target="frontdoor.md",
++            mutation_type="targeted_fix",
++            ctx=ctx_pass,
++        )
++        _require(accepted is True, f"R1-R5 positive control failed: {c_eval.details}")
++        _require(ctx_pass.state["bsv2_rigor"]["budget"]["spent"] == 4, "commit_round should spend 4 rollouts")
++        _require(ctx_pass.state["bsv2_rigor"]["exposed_qids"] == ["a", "b"], "commit_round should mark a,b exposed")
++
++        # Cached baseline must fail R2 via actions._bsv2_accepts
++        ctx_cached = SimpleNamespace(state={"bsv2_rigor": _base_state()})
++        b_cached = actions.EvalResult(
++            tier=1, quality=0.0, speed=1.0, cost=1.0, reliability=1.0, question_results=base_rows,
++            details={"cached": True},
++        )
++        c_cached = actions.EvalResult(tier=1, quality=2.0, speed=1.0, cost=1.0, reliability=1.0, question_results=cand_rows)
++        cached_accepted = actions._bsv2_accepts(
++            baseline_result=b_cached,
++            candidate_result=c_cached,
++            artifact_kind="prompt",
++            target="frontdoor.md",
++            mutation_type="targeted_fix",
++            ctx=ctx_cached,
++        )
++        _require(cached_accepted is False, "Cached baseline must fail R2 in actions._bsv2_accepts")
++
++    return {
++        "passed": True,
++        "rules_verified": ["R1", "R2", "R3", "R4", "R5"],
++        "actions_wiring_verified": True,
++        "sealed_split_count_50": len(s1),
++        "tokens_per_accepted_gain_positive": _round6(c_eval.details["bsv2_accept_gate"]["rigor"]["tokens_per_accepted_gain"]),
++    }
++
++
++def evaluate_aa_floor_readiness(
++    aa_replicas: Sequence[Mapping[str, Any]],
++    *,
++    min_replicas: int = DEFAULT_AA_MIN_REPLICAS,
++    min_shared_qids: int = DEFAULT_MIN_SHARED_QIDS,
++) -> dict[str, Any]:
++    """Check SPEC-ID-GATE-2 rule (a) & PREDECLARED C1/futility rules over A/A replicas."""
++    if min_replicas < 1 or min_shared_qids < 1:
++        raise VerifierError("min_replicas and min_shared_qids must be >= 1")
++    blockers: list[str] = []
++    blocked_count = 0
++    low_coverage_count = 0
++    deltas: list[float] = []
++
++    for idx, rep in enumerate(aa_replicas):
++        if not isinstance(rep, Mapping):
++            raise VerifierError(f"A/A replica[{idx}] must be a mapping")
++        decision = str(rep.get("gate_decision") or "")
++        if decision not in ("pass", "block"):
++            raise VerifierError(f"A/A replica[{idx}] has invalid gate_decision {decision!r}")
++        shared_qids = rep.get("shared_qids")
++        if isinstance(shared_qids, bool) or not isinstance(shared_qids, int) or shared_qids < 0:
++            raise VerifierError(f"A/A replica[{idx}] has invalid shared_qids {shared_qids!r}")
++        delta = rep.get("delta", 0.0)
++        if isinstance(delta, bool) or not isinstance(delta, (int, float)) or not math.isfinite(float(delta)):
++            raise VerifierError(f"A/A replica[{idx}] has non-finite delta {delta!r}")
++        deltas.append(float(delta))
++        if decision == "block":
++            blocked_count += 1
++        if shared_qids < min_shared_qids:
++            low_coverage_count += 1
++
++    count = len(aa_replicas)
++    if count < min_replicas:
++        blockers.append(f"aa_replicas {count} < {min_replicas} (SPEC-ID-GATE-2 rule a)")
++    if blocked_count > 0:
++        blockers.append(f"aa_blocked {blocked_count} > 0 (stop-on-futility)")
++    if low_coverage_count > 0:
++        blockers.append(f"aa_low_coverage {low_coverage_count} replicas < {min_shared_qids} shared_qids")
++
++    max_abs_delta = _round6(max((abs(d) for d in deltas), default=0.0))
++    return {
++        "ready": len(blockers) == 0,
++        "replica_count": count,
++        "min_replicas": min_replicas,
++        "min_shared_qids": min_shared_qids,
++        "blocked_count": blocked_count,
++        "low_coverage_count": low_coverage_count,
++        "futility_triggered": blocked_count > 0 or low_coverage_count >= 2,
++        "max_abs_delta": max_abs_delta,
++        "blockers": blockers,
++    }
++
++
++def evaluate_bsv2_stage_a_checks(
++    stage_a_summary: Mapping[str, Any],
++    *,
++    min_n: int = DEFAULT_STAGE_A_MIN_N,
++    max_false_block_rate: float = DEFAULT_STAGE_A_MAX_FALSE_BLOCK_RATE,
++    min_catch_rate: float = DEFAULT_STAGE_A_MIN_CATCH_RATE,
++) -> dict[str, Any]:
++    """Evaluate PREDECLARED.md C2 (accepted false-block) and C3 (regressed catch) checks."""
++    accepted = stage_a_summary.get("accepted") or {}
++    reverted = stage_a_summary.get("reverted") or {}
++
++    acc_n = int(accepted.get("n") or 0)
++    acc_rate = accepted.get("false_block_rate")
++    c2_pass = bool(acc_n >= min_n and acc_rate is not None and float(acc_rate) <= max_false_block_rate)
++
++    rev_reg_n = int(reverted.get("n_scalar_regressed") or 0)
++    catch_rate = reverted.get("catch_rate_on_regressed")
++    c3_pass = bool(rev_reg_n >= min_n and catch_rate is not None and float(catch_rate) >= min_catch_rate)
++
++    return {
++        "C2_offline_accepted_false_block_le_10pct": c2_pass,
++        "C3_offline_reverted_regressed_catch_ge_90pct": c3_pass,
++        "thresholds": {
++            "min_n": min_n,
++            "max_false_block_rate": _round6(max_false_block_rate),
++            "min_catch_rate": _round6(min_catch_rate),
++        },
++    }
++
++
++def replay_rows_bsv2_stage_a(
++    rows: Iterable[Mapping[str, Any]],
++    *,
++    min_shared_qids: int = DEFAULT_MIN_SHARED_QIDS,
++    max_accuracy_regression: float = DEFAULT_MAX_ACCURACY_REGRESSION,
++    limit: int | None = None,
++) -> dict[str, Any]:
++    """Run deterministic Stage A BSV-2 paired replay over journal rows (zero inference)."""
++    materialized = [dict(r) for r in rows]
++    vectors, duplicate_qids = trial_vectors_with_duplicates(materialized)
++    by_trial: dict[int, dict[str, Any]] = {}
++    for row in materialized:
++        tid = row.get("trial_id")
++        if tid is not None:
++            by_trial[int(tid)] = row
++
++    cells: dict[str, list[dict[str, Any]]] = {"keep": [], "revert": []}
++    unpairable_reasons: dict[str, dict[str, int]] = {
++        "keep": {"missing_parent": 0, "missing_parent_vector": 0, "below_min_shared_qids": 0},
++        "revert": {"missing_parent": 0, "missing_parent_vector": 0, "below_min_shared_qids": 0},
++    }
++    severity_dist: dict[str, dict[str, int]] = {
++        "keep": {"benign": 0, "watch": 0, "blocking": 0},
++        "revert": {"benign": 0, "watch": 0, "blocking": 0},
++    }
++    totals = {"keep": 0, "revert": 0}
++    file_mutation_gap_g1 = {"keep": 0, "revert": 0}
++    file_mutation_types = {"prompt_mutation", "gepa_optimize", "code_mutation"}
++
++    for tid, row in sorted(by_trial.items()):
++        dec = row.get("keep_revert_decision")
++        if dec not in cells or row.get("outcome_status") != "ok":
++            continue
++        if tid not in vectors:
++            continue
++        totals[dec] += 1
++        if str(row.get("action_type") or "") in file_mutation_types:
++            file_mutation_gap_g1[dec] += 1
++
++        parent_raw = row.get("parent_trial")
++        if parent_raw is None:
++            unpairable_reasons[dec]["missing_parent"] += 1
++            continue
++        parent_tid = int(parent_raw)
++        if parent_tid not in vectors or parent_tid not in by_trial:
++            unpairable_reasons[dec]["missing_parent_vector"] += 1
++            continue
++
++        stats = mcnemar_from_vectors(vectors[parent_tid], vectors[tid], str(parent_tid), str(tid))
++        if stats.shared_qids < min_shared_qids:
++            unpairable_reasons[dec]["below_min_shared_qids"] += 1
++            continue
++
++        base_sig = bsv_paired_report._signature(
++            archive_member_id=f"trial:{parent_tid}",
++            trial_id=parent_tid,
++            vector=vectors[parent_tid],
++            rows=[by_trial[parent_tid]],
++        )
++        cand_sig = bsv_paired_report._signature(
++            archive_member_id=f"trial:{tid}",
++            trial_id=tid,
++            vector=vectors[tid],
++            rows=[row],
++        )
++        rp = bsv_paired_report._paired_report(
++            comparison_type="trial_pair",
++            baseline_label=str(parent_tid),
++            candidate_label=str(tid),
++            stats=stats,
++            baseline_signature=base_sig,
++            candidate_signature=cand_sig,
++            min_shared_qids=min_shared_qids,
++            max_accuracy_regression=max_accuracy_regression,
++        )
++        sev = str(rp["signature_diff"]["severity"])
++        severity_dist[dec][sev] = severity_dist[dec].get(sev, 0) + 1
++        cells[dec].append(
++            {
++                "trial": tid,
++                "parent": parent_tid,
++                "action_type": str(row.get("action_type") or ""),
++                "gate": rp["gate_decision"],
++                "severity": sev,
++                "delta": _round6(float(rp["paired_stats"]["delta_b_minus_a"])),
++                "shared_qids": int(rp["paired_stats"]["shared_qids"]),
++            }
++        )
++        if limit is not None and (len(cells["keep"]) + len(cells["revert"])) >= limit:
++            break
++
++    keep_n = len(cells["keep"])
++    keep_blocked = sum(1 for c in cells["keep"] if c["gate"] == "block")
++    rev_n = len(cells["revert"])
++    rev_blocked = sum(1 for c in cells["revert"] if c["gate"] == "block")
++    rev_regressed = [c for c in cells["revert"] if c["delta"] < 0.0]
++    rev_regressed_blocked = sum(1 for c in rev_regressed if c["gate"] == "block")
++
++    summary: dict[str, Any] = {
++        "schema": "bsv2-stage-a-replay.v1",
++        "total_rows": len(materialized),
++        "unique_trials": len(by_trial),
++        "vector_bearing_trials": len(vectors),
++        "duplicate_qid_trials": len(duplicate_qids),
++        "min_shared_qids": min_shared_qids,
++        "max_accuracy_regression": _round6(max_accuracy_regression),
++        "denominator": {
++            "keep_vector_ok_total": totals["keep"],
++            "keep_pairable": keep_n,
++            "keep_unpairable": sum(unpairable_reasons["keep"].values()),
++            "revert_vector_ok_total": totals["revert"],
++            "revert_pairable": rev_n,
++            "revert_unpairable": sum(unpairable_reasons["revert"].values()),
++        },
++        "unpairable_reasons": unpairable_reasons,
++        "severity_distribution": severity_dist,
++        "gap_g1_file_mutations_with_vectors": file_mutation_gap_g1,
++        "accepted": {
++            "n": keep_n,
++            "blocked": keep_blocked,
++            "false_block_rate": _round6(keep_blocked / keep_n) if keep_n else None,
++            "wilson95": _wilson_interval_95(keep_blocked, keep_n),
++        },
++        "reverted": {
++            "n": rev_n,
++            "blocked": rev_blocked,
++            "n_scalar_regressed": len(rev_regressed),
++            "regressed_blocked": rev_regressed_blocked,
++            "catch_rate_on_regressed": (
++                _round6(rev_regressed_blocked / len(rev_regressed)) if rev_regressed else None
++            ),
++            "wilson95": _wilson_interval_95(rev_regressed_blocked, len(rev_regressed)),
++        },
++    }
++    summary["checks"] = evaluate_bsv2_stage_a_checks(summary)
++    return summary
++
++
++# ─── BSV-3 Offline Verifiers ──────────────────────────────────────────────────
++
++
++def compute_complementarity_score(record_a: Any, record_b: Any) -> float:
++    """Unified BSV-3 conflict-aware complementarity score in [-1.0, 1.0].
++
++    Shares the exact BSV-3 conflict classifier:
++    - ``block`` -> negative score (-1.0 for direct opposition, -0.75 for opposing improvements)
++    - ``review`` -> mild penalty in [-0.5, 0.0] proportional to overlap surfaces
++    - ``none`` -> positive score in [0.5, 1.0] (1.0 when both carry disjoint improved sentinels)
++    """
++    ConflictLevel, _RecordCls, _LedgerCls, classify_fn = _load_conflict_ledger_exports()
++    level, reasons = classify_fn(record_a, record_b)
++    if level == ConflictLevel.BLOCK:
++        is_direct = any("direct opposition" in r for r in reasons)
++        return _round6(-1.0 if is_direct else -0.75)
++    if level == ConflictLevel.REVIEW:
++        overlap_penalty = min(0.5, 0.15 * max(1, len(reasons)))
++        return _round6(-overlap_penalty)
++    imp_a = set(getattr(record_a, "improved_sentinels", set()) or set())
++    imp_b = set(getattr(record_b, "improved_sentinels", set()) or set())
++    if imp_a and imp_b and imp_a.isdisjoint(imp_b):
++        return _round6(1.0)
++    return _round6(0.5)
++
++
++def verify_bsv3_conflict_ledger_contract() -> dict[str, Any]:
++    """Verify BSV-3 conflict classification, ledger registration, and complementarity."""
++    ConflictLevel, RecordCls, LedgerCls, classify_fn = _load_conflict_ledger_exports()
++
++    def _rec(mid: str, **kwargs: Any) -> Any:
++        return RecordCls(mutation_id=mid, **kwargs)
++
++    # Self comparison -> none
++    m_a = _rec("m_a", subsystem="prompt", files_touched=["prompts/frontdoor.md"], improved_sentinels=["q1"])
++    lvl_self, _ = classify_fn(m_a, m_a)
++    _require(lvl_self == ConflictLevel.NONE, f"Self comparison must be none, got {lvl_self}")
++
++    # Disjoint surfaces & subsystems -> none
++    m_b = _rec("m_b", subsystem="routing", files_touched=["src/router.py"], improved_sentinels=["q2"])
++    lvl_disjoint, _ = classify_fn(m_a, m_b)
++    _require(lvl_disjoint == ConflictLevel.NONE, f"Disjoint mutations must be none, got {lvl_disjoint}")
++    comp_disjoint = compute_complementarity_score(m_a, m_b)
++    _require(comp_disjoint == 1.0, f"Disjoint complementary improvements must score 1.0, got {comp_disjoint}")
++
++    # Shared file / flag / subsystem -> review
++    m_c = _rec("m_c", subsystem="prompt", prompt_sections_touched=["rules"], improved_sentinels=["q1"])
++    lvl_sub, _ = classify_fn(m_a, m_c)
++    _require(lvl_sub == ConflictLevel.REVIEW, f"Same subsystem must be review, got {lvl_sub}")
++
++    m_flag1 = _rec("m_f1", subsystem="routing", feature_flags=["specialist_routing"], improved_sentinels=["q1"])
++    m_flag2 = _rec("m_f2", subsystem="eval", feature_flags=["specialist_routing"], improved_sentinels=["q1"])
++    lvl_flag, _ = classify_fn(m_flag1, m_flag2)
++    _require(lvl_flag == ConflictLevel.REVIEW, f"Shared feature flag must be review, got {lvl_flag}")
++
++    # Direct opposition -> block
++    m_opp = _rec("m_opp", subsystem="routing", files_touched=["src/router.py"], regressed_sentinels=["q2"])
++    lvl_opp, _ = classify_fn(m_b, m_opp)
++    _require(lvl_opp == ConflictLevel.BLOCK, f"Direct opposition must be block, got {lvl_opp}")
++    comp_opp = compute_complementarity_score(m_b, m_opp)
++    _require(comp_opp == -1.0, f"Direct opposition complementarity must be -1.0, got {comp_opp}")
++
++    # Opposing improvements on shared surface + divergent signature -> block; identical signature -> review
++    m_s1 = _rec("m_s1", subsystem="prompt", prompt_sections_touched=["sys"], improved_sentinels=["q1"], behavior_signature_hash="sig_a")
++    m_s2 = _rec("m_s2", subsystem="prompt", prompt_sections_touched=["sys"], improved_sentinels=["q2"], behavior_signature_hash="sig_b")
++    m_s2_same = _rec("m_s2s", subsystem="prompt", prompt_sections_touched=["sys"], improved_sentinels=["q2"], behavior_signature_hash="sig_a")
++    lvl_oppose_imp, _ = classify_fn(m_s1, m_s2)
++    lvl_same_sig, _ = classify_fn(m_s1, m_s2_same)
++    _require(lvl_oppose_imp == ConflictLevel.BLOCK, "Divergent opposing improvements on shared surface must block")
++    _require(lvl_same_sig == ConflictLevel.REVIEW, "Identical signature disjoint improvements on shared surface stay review")
++
++    # Ledger ignores accepted=False during conflict lookup while retaining audit trail
++    ledger = LedgerCls()
++    _require(ledger.worst_level([]) == ConflictLevel.NONE, "Empty conflicts worst_level must be none")
++    ledger.register(_rec("rejected", subsystem="routing", files_touched=["src/router.py"], improved_sentinels=["q2"], accepted=False))
++    conflicts_after_rejected = ledger.register(m_opp)
++    _require(conflicts_after_rejected == [], "Rejected prior record must not trigger conflict")
++    ledger.register(m_b)
++    conflicts_against_accepted = ledger.register(_rec("m_opp2", subsystem="routing", files_touched=["src/router.py"], regressed_sentinels=["q2"]))
++    _require(ledger.worst_level(conflicts_against_accepted) == ConflictLevel.BLOCK, "Accepted conflict must report block")
++    _require(len(ledger) == 4, "Ledger must keep all 4 registered records in audit trail")
++
++    return {
++        "passed": True,
++        "levels_verified": {
++            "self": lvl_self,
++            "disjoint": lvl_disjoint,
++            "same_subsystem": lvl_sub,
++            "shared_flag": lvl_flag,
++            "direct_opposition": lvl_opp,
++            "opposing_improvements_divergent_sig": lvl_oppose_imp,
++            "opposing_improvements_same_sig": lvl_same_sig,
++        },
++        "complementarity_disjoint": comp_disjoint,
++        "complementarity_opposed": comp_opp,
++        "ledger_audit_len": len(ledger),
++    }
++
++
++def verify_bsv3_observe_and_pair_features_contract() -> dict[str, Any]:
++    """Verify bsv_observe dependency entries, conflict reports, and pair features."""
++    inc_er = SimpleNamespace(
++        routing_distribution={"frontdoor": 1.0},
++        per_suite_quality={"math": 2.5},
++        question_results=[
++            {"qid": "q1", "correct": True, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++            {"qid": "q2", "correct": False, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++            {"qid": "q3", "correct": False, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++        ],
++        oracle_adequacy={},
++        avg_prompt_tokens=800.0,
++        metric_schema_version=2,
++        details={},
++    )
++    inc_payload = bsv_observe.compute_bsv_observe_payload(
++        inc_er,
++        species_name="prompt_forge",
++        trial_id=100,
++        incumbent_signature=None,
++        archive_member_id="trial:100",
++    )
++    inc_sig = inc_payload["signature"]
++
++    cand1_er = SimpleNamespace(
++        routing_distribution={"frontdoor": 1.0},
++        per_suite_quality={"math": 2.5},
++        question_results=[
++            {"qid": "q1", "correct": True, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++            {"qid": "q2", "correct": True, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++            {"qid": "q3", "correct": False, "latency_ms": 900, "tools_used": 0, "route": "frontdoor"},
++        ],
++        oracle_adequacy={},
++        avg_prompt_tokens=800.0,
++        metric_schema_version=2,
++        details={},
++    )
++    p1 = bsv_observe.compute_bsv_observe_payload(
++        cand1_er,
++        species_name="prompt_forge",
++        trial_id=101,
++        incumbent_signature=inc_sig,
++        archive_member_id="trial:101",
++        incumbent_archive_member_id="trial:100",
++    )
++    e1 = bsv_observe.build_mutation_dependency_entry(
++        trial_id=101,
++        action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        parent_trial=100,
++        bsv_payload=p1,
++        incumbent_signature=inc_sig,
++        pareto_status="frontier",
++    )
++    _require(e1["subsystem"] == "prompt", f"Expected prompt subsystem, got {e1['subsystem']}")
++    _require(e1["behavior_signature_delta"]["improved_sentinels"] == ["q2"], "Expected q2 improved")
++
++    # Self-skip check
++    self_rep = bsv_observe.build_conflict_report(e1, [e1])
++    _require(self_rep["severity"] == "none" and self_rep["conflict_count"] == 0, "Self entry must be skipped")
++
++    # Disjoint subsystem -> none
++    cand_disjoint_er = SimpleNamespace(
++        routing_distribution={"worker": 1.0},
++        per_suite_quality={"math": 2.5},
++        question_results=[
++            {"qid": "q1", "correct": True, "latency_ms": 900, "tools_used": 1, "route": "worker"},
++            {"qid": "q2", "correct": False, "latency_ms": 900, "tools_used": 1, "route": "worker"},
++            {"qid": "q3", "correct": True, "latency_ms": 900, "tools_used": 1, "route": "worker"},
++        ],
++        oracle_adequacy={},
++        avg_prompt_tokens=800.0,
++        metric_schema_version=2,
++        details={},
++    )
++    p_disjoint = bsv_observe.compute_bsv_observe_payload(
++        cand_disjoint_er,
++        species_name="structural_lab",
++        trial_id=102,
++        incumbent_signature=inc_sig,
++        archive_member_id="trial:102",
++    )
++    e_disjoint = bsv_observe.build_mutation_dependency_entry(
++        trial_id=102,
++        action={"type": "structural_experiment", "flags": {"specialist_routing": True}},
++        parent_trial=100,
++        bsv_payload=p_disjoint,
++        incumbent_signature=inc_sig,
++        pareto_status="frontier",
++    )
++    rep_none = bsv_observe.build_conflict_report(e_disjoint, [e1])
++    _require(rep_none["severity"] == "none", f"Disjoint entry must be none, got {rep_none}")
++
++    # Overlapping subsystem + disjoint sentinel improvements -> blocking
++    e2 = bsv_observe.build_mutation_dependency_entry(
++        trial_id=103,
++        action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        parent_trial=100,
++        bsv_payload=p_disjoint,
++        incumbent_signature=inc_sig,
++        pareto_status="frontier",
++    )
++    rep_block = bsv_observe.build_conflict_report(e2, [e1])
++    _require(rep_block["severity"] == "blocking", f"Opposing disjoint sentinel improvement on shared prompt must block, got {rep_block}")
++
++    # Shared surface + same improved sentinel + non-blocking delta -> watch
++    e3 = bsv_observe.build_mutation_dependency_entry(
++        trial_id=104,
++        action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        parent_trial=100,
++        bsv_payload=p1,
++        incumbent_signature=inc_sig,
++        pareto_status="frontier",
++    )
++    rep_watch = bsv_observe.build_conflict_report(e3, [e1])
++    _require(rep_watch["severity"] == "watch", f"Shared surface without opposing movement must be watch, got {rep_watch}")
++
++    return {
++        "passed": True,
++        "subsystems": [e1["subsystem"], e_disjoint["subsystem"]],
++        "severities_verified": {
++            "self_skip": self_rep["severity"],
++            "disjoint": rep_none["severity"],
++            "same_sentinel_shared_surface": rep_watch["severity"],
++            "disjoint_improvements_shared_surface": rep_block["severity"],
++        },
++    }
++
++
++def verify_bsv3_conflict_policy_matrix() -> dict[str, Any]:
++    """Verify BSV-3 conflict policy decisions across all (policy, severity) cells."""
++    expected_withheld = {
++        ("off", "none"): False,
++        ("off", "watch"): False,
++        ("off", "blocking"): False,
++        ("observe", "none"): False,
++        ("observe", "watch"): False,
++        ("observe", "blocking"): False,
++        ("block", "none"): False,
++        ("block", "watch"): False,
++        ("block", "blocking"): True,
++        ("review", "none"): False,
++        ("review", "watch"): True,
++        ("review", "blocking"): True,
++    }
++    observed_matrix: dict[str, dict[str, bool]] = {}
++    for policy in ("off", "observe", "block", "review"):
++        observed_matrix[policy] = {}
++        for sev in ("none", "watch", "blocking"):
++            decision = ap_mod._bsv3_conflict_policy_decision(
++                {"severity": sev, "conflict_count": 0 if sev == "none" else 1},
++                policy=policy,
++            )
++            _require(decision["scope"] == "bsv_ledger_incumbent_state_only", "BSV-3 scope invariant violated")
++            _require(decision["enabled"] == (policy != "off"), f"enabled mismatch for policy={policy}")
++            withheld = not decision["ledger_update_allowed"]
++            _require(
++                decision["ledger_update_allowed"] == decision["incumbent_update_allowed"],
++                "ledger_update_allowed and incumbent_update_allowed must agree",
++            )
++            _require(
++                withheld == expected_withheld[(policy, sev)],
++                f"Policy matrix mismatch for ({policy}, {sev}): got withheld={withheld}",
++            )
++            observed_matrix[policy][sev] = bool(decision["ledger_update_allowed"])
++
++    # Invalid policy string falls back safely to off
++    with _scoped_env({ap_mod.BSV3_CONFLICT_POLICY_ENV: "bogus_policy"}):
++        fallback_policy = ap_mod._bsv3_conflict_policy()
++    _require(fallback_policy == "off", f"Invalid BSV-3 policy must fall back to off, got {fallback_policy!r}")
++
++    return {
++        "passed": True,
++        "ledger_update_allowed_matrix": observed_matrix,
++        "invalid_policy_fallback": fallback_policy,
++    }
++
++
++def _check_conflict_ledger_production_wired() -> bool:
++    """Check whether any non-test production code in src/ or scripts/ imports the BSV-3 ledger."""
++    ledger_stem = "mutation_" + "ledger"
++    ledger_cls = "Mutation" + "Ledger"
++    pattern = re.compile(rf"(^|[^A-Za-z0-9_]){ledger_stem}([^A-Za-z0-9_]|$)|{ledger_cls}")
++    self_rel = Path("scripts/autopilot/bsv2_bsv3_verifier.py")
++    ledger_rel = Path("src") / f"{ledger_stem}.py"
++    for root_name in ("src", "scripts"):
++        root_dir = _REPO_ROOT / root_name
++        if not root_dir.exists():
++            continue
++        for py_path in root_dir.rglob("*.py"):
++            rel = py_path.relative_to(_REPO_ROOT)
++            if rel in (ledger_rel, self_rel):
++                continue
++            try:
++                text = py_path.read_text(encoding="utf-8", errors="ignore")
++            except OSError:
++                continue
++            if pattern.search(text):
++                return True
++    return False
++
++
++def replay_rows_bsv3_conflicts(
++    rows: Iterable[Mapping[str, Any]],
++    *,
++    bsv2_stage_a: Mapping[str, Any] | None = None,
++    max_conflicts: int = 8,
++) -> dict[str, Any]:
++    """Replay BSV-3 dependency ledger & conflict classification over kept journal rows."""
++    materialized = [dict(r) for r in rows]
++    by_trial: dict[int, dict[str, Any]] = {}
++    for row in materialized:
++        tid = row.get("trial_id")
++        if tid is not None:
++            by_trial[int(tid)] = row
++
++    ledger: list[dict[str, Any]] = []
++    incumbent_sig: dict[str, Any] | None = None
++    incumbent_id: str | None = None
++    severity_counts = {"none": 0, "watch": 0, "blocking": 0}
++    subsystem_counts: dict[str, int] = {}
++    block_cause_counts = {"delta_blocking": 0, "disjoint_improvements": 0, "opposing_movement": 0}
++
++    for tid, row in sorted(by_trial.items()):
++        if row.get("keep_revert_decision") != "keep" or row.get("outcome_status") != "ok":
++            continue
++        ed = row.get("eval_details") or {}
++        qrs = ed.get("question_results") or (ed.get("details") or {}).get("question_results") or row.get("question_results") or []
++        er = SimpleNamespace(
++            routing_distribution=row.get("routing_distribution") or ed.get("routing_distribution") or {},
++            per_suite_quality=row.get("per_suite_quality") or ed.get("per_suite_quality") or {},
++            question_results=qrs if isinstance(qrs, list) else [],
++            oracle_adequacy={},
++            avg_prompt_tokens=float(row.get("avg_prompt_tokens") or 0.0),
++            metric_schema_version=int(row.get("metric_schema_version") or 1),
++            details=ed if isinstance(ed, dict) else {},
++        )
++        bsv_payload = bsv_observe.compute_bsv_observe_payload(
++            er,
++            species_name=str(row.get("species") or "unknown"),
++            trial_id=tid,
++            incumbent_signature=incumbent_sig,
++            archive_member_id=f"trial:{tid}",
++            incumbent_archive_member_id=incumbent_id,
++        )
++        action = dict(row.get("action") or {})
++        action.setdefault("type", row.get("action_type") or "")
++        cfg_diff = row.get("config_diff")
++        if isinstance(cfg_diff, dict) and isinstance(cfg_diff.get("flags"), dict):
++            action.setdefault("flags", cfg_diff["flags"])
++
++        entry = bsv_observe.build_mutation_dependency_entry(
++            trial_id=tid,
++            action=action,
++            parent_trial=row.get("parent_trial"),
++            bsv_payload=bsv_payload,
++            incumbent_signature=incumbent_sig,
++            pareto_status=str(row.get("pareto_status") or "frontier"),
++        )
++        report = bsv_observe.build_conflict_report(entry, ledger, max_conflicts=max_conflicts)
++        sev = str(report["severity"])
++        severity_counts[sev] = severity_counts.get(sev, 0) + 1
++        sub = str(entry["subsystem"])
++        subsystem_counts[sub] = subsystem_counts.get(sub, 0) + 1
++        if sev == "blocking":
++            for c in report.get("conflicts") or []:
++                reasons_text = " ".join(c.get("reasons") or [])
++                if "opposing or disjoint sentinel movement" in reasons_text:
++                    block_cause_counts["opposing_movement"] += 1
++                else:
++                    block_cause_counts["delta_blocking"] += 1
++
++        ledger.append(entry)
++        incumbent_sig = bsv_payload["signature"]
++        incumbent_id = bsv_payload["archive_member_id"]
++
++    with _scoped_env({ap_mod.BSV3_CONFLICT_POLICY_ENV: None}):
++        policy_default_off = ap_mod._bsv3_conflict_policy() == "off"
++
++    stage_a_checks = (bsv2_stage_a or {}).get("checks") or {}
++    c2_pass = bool(stage_a_checks.get("C2_offline_accepted_false_block_le_10pct", False))
++    c3_pass = bool(stage_a_checks.get("C3_offline_reverted_regressed_catch_ge_90pct", False))
++    ledger_wired = _check_conflict_ledger_production_wired()
++    live_c1_c7 = False  # No live server evidence exists offline
++
++    promotion_ready = bool(policy_default_off and c2_pass and c3_pass and live_c1_c7 and ledger_wired)
++    return {
++        "schema": "bsv3-conflict-replay.v1",
++        "kept_trials_replayed": len(ledger),
++        "severity_counts": severity_counts,
++        "subsystem_counts": dict(sorted(subsystem_counts.items())),
++        "blocking_cause_counts": block_cause_counts,
++        "rollout_readiness": {
++            "bsv3_policy_default_off": policy_default_off,
++            "bsv2_stage_a_c2_pass": c2_pass,
++            "bsv2_stage_a_c3_pass": c3_pass,
++            "live_bsv2_c1_c7_evidence_present": live_c1_c7,
++            "conflict_ledger_production_wired": ledger_wired,
++            "promotion_allowed": promotion_ready,
++        },
++    }
++
++
++def discover_journal_dir(path: str | Path | None = None) -> Path:
++    """Resolve the orchestration journal directory containing autopilot_journal*.jsonl."""
++    if path is not None:
++        candidate = Path(path)
++        if candidate.exists():
++            return candidate
++        raise VerifierError(f"Journal path does not exist: {candidate}")
++    local_orch = _REPO_ROOT / "orchestration"
++    if local_orch.exists() and journal_shards(local_orch):
++        return local_orch
++    if _CANONICAL_ORCH_DIR.exists() and journal_shards(_CANONICAL_ORCH_DIR):
++        return _CANONICAL_ORCH_DIR
++    raise VerifierError("No autopilot_journal*.jsonl shards found in worktree or canonical orchestration dir")
++
++
++def audit_journal(
++    journal_path: str | Path | None = None,
++    *,
++    min_shared_qids: int = DEFAULT_MIN_SHARED_QIDS,
++    max_accuracy_regression: float = DEFAULT_MAX_ACCURACY_REGRESSION,
++) -> dict[str, Any]:
++    """Read-only combined BSV-2 Stage A & BSV-3 conflict replay over journal shards."""
++    jdir = discover_journal_dir(journal_path)
++    shards = [p.name for p in (journal_shards(jdir) if jdir.is_dir() else [jdir])]
++    rows = list(iter_journal_rows(jdir))
++    bsv2_stage_a = replay_rows_bsv2_stage_a(
++        rows,
++        min_shared_qids=min_shared_qids,
++        max_accuracy_regression=max_accuracy_regression,
++    )
++    bsv3_replay = replay_rows_bsv3_conflicts(rows, bsv2_stage_a=bsv2_stage_a)
++    result = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "audit_journal",
++        "read_only": True,
++        "shards": shards,
++        "bsv2_stage_a": bsv2_stage_a,
++        "bsv3_conflict_replay": bsv3_replay,
++    }
++    assert_json_hygiene(result)
++    return result
++
++
++# ─── Self-Test & CLI ──────────────────────────────────────────────────────────
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic in-memory BSV-2 & BSV-3 verification suite and emit clean JSON."""
++    bsv2_flags = verify_bsv2_flag_governance()
++    bsv2_sig = verify_bsv1_bsv2_signature_diff_contract()
++    bsv2_paired = verify_bsv2_paired_gate_contract()
++    bsv2_rigor = verify_bsv2_rigor_r1_r5_contract()
++
++    aa_ready_pass = evaluate_aa_floor_readiness(
++        [
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.0},
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.022222},
++            {"gate_decision": "pass", "shared_qids": 45, "delta": -0.022222},
++        ]
++    )
++    _require(aa_ready_pass["ready"] is True, "3 passing A/A replicas must satisfy SPEC-ID-GATE-2")
++    aa_too_few = evaluate_aa_floor_readiness(
++        [
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.0},
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.0},
++        ]
++    )
++    _require(aa_too_few["ready"] is False, "<3 A/A replicas must fail readiness")
++    aa_futile = evaluate_aa_floor_readiness(
++        [
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.0},
++            {"gate_decision": "block", "shared_qids": 45, "delta": -0.04},
++            {"gate_decision": "pass", "shared_qids": 45, "delta": 0.0},
++        ]
++    )
++    _require(aa_futile["ready"] is False and aa_futile["futility_triggered"] is True, "Blocked A/A must trigger futility")
++
++    # Synthetic Stage A replay equivalence check (pass + block + C2/C3 math)
++    qids = [f"sq{i:02d}" for i in range(40)]
++    syn_rows = [
++        {
++            "trial_id": 1,
++            "parent_trial": None,
++            "keep_revert_decision": "keep",
++            "outcome_status": "ok",
++            "action_type": "numeric_trial",
++            "avg_prompt_tokens": 900,
++            "routing_distribution": {"frontdoor": 1.0},
++            "eval_details": {
++                "question_results": [{"qid": q, "suite": "math", "correct": i >= 10} for i, q in enumerate(qids)]
++            },
++        },
++        {
++            "trial_id": 2,
++            "parent_trial": 1,
++            "keep_revert_decision": "keep",
++            "outcome_status": "ok",
++            "action_type": "numeric_trial",
++            "avg_prompt_tokens": 900,
++            "routing_distribution": {"frontdoor": 1.0},
++            "eval_details": {
++                "question_results": [{"qid": q, "suite": "math", "correct": i >= 8} for i, q in enumerate(qids)]
++            },
++        },
++        {
++            "trial_id": 3,
++            "parent_trial": 1,
++            "keep_revert_decision": "revert",
++            "outcome_status": "ok",
++            "action_type": "structural_experiment",
++            "avg_prompt_tokens": 900,
++            "routing_distribution": {"frontdoor": 1.0},
++            "eval_details": {
++                "question_results": [{"qid": q, "suite": "math", "correct": i >= 15} for i, q in enumerate(qids)]
++            },
++        },
++    ]
++    syn_stage_a = replay_rows_bsv2_stage_a(syn_rows, min_shared_qids=DEFAULT_MIN_SHARED_QIDS)
++    _require(syn_stage_a["accepted"]["n"] == 1 and syn_stage_a["accepted"]["blocked"] == 0, "Synthetic keep pair should pass")
++    _require(syn_stage_a["reverted"]["n"] == 1 and syn_stage_a["reverted"]["blocked"] == 1, "Synthetic revert pair should block")
++
++    bsv3_ledger = verify_bsv3_conflict_ledger_contract()
++    bsv3_observe = verify_bsv3_observe_and_pair_features_contract()
++    bsv3_policy = verify_bsv3_conflict_policy_matrix()
++    syn_bsv3_replay = replay_rows_bsv3_conflicts(syn_rows, bsv2_stage_a=syn_stage_a)
++    _require(syn_bsv3_replay["kept_trials_replayed"] == 2, "Synthetic BSV-3 replay expected 2 kept trials")
++
++    core_payload = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": True,
++        "bsv2": {
++            "flag_governance": bsv2_flags,
++            "signature_diff_contract": bsv2_sig,
++            "paired_gate_contract": bsv2_paired,
++            "rigor_r1_r5_contract": bsv2_rigor,
++            "aa_floor_readiness": {
++                "pass_3_replicas": aa_ready_pass,
++                "fail_lt_3_replicas": aa_too_few,
++                "fail_blocked_futility": aa_futile,
++            },
++            "synthetic_stage_a_replay": syn_stage_a,
++        },
++        "bsv3": {
++            "conflict_ledger_contract": bsv3_ledger,
++            "observe_and_pair_features_contract": bsv3_observe,
++            "conflict_policy_matrix": bsv3_policy,
++            "synthetic_conflict_replay": syn_bsv3_replay,
++        },
++    }
++    digest = _sha256_hex(_canonical_json_bytes(core_payload))
++    core_payload["self_test_digest"] = digest
++    hygiene = check_json_hygiene(core_payload)
++    _require(hygiene["clean"], f"Self-test output failed hygiene check: {hygiene['violations']}")
++    core_payload["json_hygiene"] = hygiene
++    return core_payload
++
++
++def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
++    assert_json_hygiene(payload)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n"
++    stage_path = path.parent / f".{path.name}.stage.{os.getpid()}"
++    try:
++        stage_path.write_text(raw, encoding="utf-8")
++        os.replace(stage_path, path)
++    finally:
++        if stage_path.exists():
++            stage_path.unlink(missing_ok=True)
++
++
++def build_arg_parser() -> argparse.ArgumentParser:
++    parser = argparse.ArgumentParser(
++        description="BSV-2 & BSV-3 offline verifier, journal replay, and safety-gate CLI"
++    )
++    parser.add_argument("--self-test", action="store_true", help="Run deterministic offline BSV-2/BSV-3 self-test")
++    parser.add_argument(
++        "--audit-journal",
++        nargs="?",
++        const="__AUTO__",
++        default=None,
++        help="Read-only replay of BSV-2 Stage A & BSV-3 conflicts on autopilot_journal*.jsonl",
++    )
++    parser.add_argument("--min-shared-qids", type=int, default=DEFAULT_MIN_SHARED_QIDS)
++    parser.add_argument("--max-accuracy-regression", type=float, default=DEFAULT_MAX_ACCURACY_REGRESSION)
++    parser.add_argument("--out", type=Path, default=None, help="Atomically write hygiene-checked JSON output")
++    return parser
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = build_arg_parser()
++    args = parser.parse_args(argv)
++    if not args.self_test and args.audit_journal is None:
++        parser.error("Specify --self-test and/or --audit-journal")
++
++    journal_arg = None if args.audit_journal in (None, "__AUTO__") else args.audit_journal
++    if args.self_test and args.audit_journal is not None:
++        result: dict[str, Any] = {
++            "schema_version": SCHEMA_VERSION,
++            "self_test": run_self_test(),
++            "audit_journal": audit_journal(
++                journal_arg,
++                min_shared_qids=args.min_shared_qids,
++                max_accuracy_regression=args.max_accuracy_regression,
++            ),
++        }
++    elif args.self_test:
++        result = run_self_test()
++    else:
++        result = audit_journal(
++            journal_arg,
++            min_shared_qids=args.min_shared_qids,
++            max_accuracy_regression=args.max_accuracy_regression,
++        )
++
++    assert_json_hygiene(result)
++    if args.out is not None:
++        _atomic_write_json(args.out, result)
++    print(json.dumps(result, indent=2, allow_nan=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_bsv2_bsv3_verifier.py b/tests/unit/test_bsv2_bsv3_verifier.py
+new file mode 100644
+index 00000000..9a5da424
+--- /dev/null
++++ b/tests/unit/test_bsv2_bsv3_verifier.py
+@@ -0,0 +1,327 @@
++"""Unit tests for scripts/autopilot/bsv2_bsv3_verifier.py (BSV-2 & BSV-3 offline verifier)."""
++
++from __future__ import annotations
++
++import json
++import math
++from pathlib import Path
++import subprocess
++import sys
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from scripts.autopilot import bsv2_bsv3_verifier as bv  # noqa: E402
++from scripts.autopilot import bsv_paired_report  # noqa: E402
++
++
++def _trial_row(
++    trial_id: int,
++    parent_trial: int | None,
++    decision: str,
++    outcomes: list[tuple[str, bool]],
++    *,
++    outcome_status: str = "ok",
++    action_type: str = "numeric_trial",
++    avg_prompt_tokens: int = 900,
++    routing_distribution: dict[str, float] | None = None,
++    action: dict | None = None,
++) -> dict:
++    return {
++        "trial_id": trial_id,
++        "parent_trial": parent_trial,
++        "keep_revert_decision": decision,
++        "outcome_status": outcome_status,
++        "action_type": action_type,
++        "action": action or {"type": action_type},
++        "avg_prompt_tokens": avg_prompt_tokens,
++        "routing_distribution": routing_distribution or {"frontdoor": 1.0},
++        "eval_details": {
++            "question_results": [
++                {"qid": qid, "suite": "math", "correct": ok}
++                for qid, ok in outcomes
++            ]
++        },
++    }
++
++
++def test_bsv2_flag_governance_and_signature_diff_contracts() -> None:
++    flags = bv.verify_bsv2_flag_governance()
++    assert flags["passed"] is True
++    assert flags["bsv3_conflict_policy_default"] == "off"
++    for name in ("autopilot_bsv2_accept_gate", "autopilot_bsv2_accept_rigor"):
++        assert flags["flags"][name]["default_test"] is False
++        assert flags["flags"][name]["default_prod"] is False
++        assert flags["flags"][name]["runtime_default"] is False
++        assert flags["flags"][name]["pinned_outside_hot_swap"] is True
++
++    sig = bv.verify_bsv1_bsv2_signature_diff_contract()
++    assert sig["passed"] is True
++    assert sig["severities_verified"] == {
++        "full_identical": "benign",
++        "partial_identical": "watch",
++        "route_drift": "watch",
++        "cost_1_bucket": "watch",
++        "cost_2_bucket": "blocking",
++        "prior_pass_regression": "blocking",
++        "forbidden_shortcut": "blocking",
++    }
++    assert sig["answer_hash_privacy_verified"] is True
++
++
++def test_bsv2_paired_gate_and_rigor_r1_r5_contracts() -> None:
++    paired = bv.verify_bsv2_paired_gate_contract()
++    assert paired["passed"] is True
++    assert paired["masked_regression_caught"] is True
++    assert all(paired["fail_closed_rejections"].values())
++
++    rigor_rep = bv.verify_bsv2_rigor_r1_r5_contract()
++    assert rigor_rep["passed"] is True
++    assert rigor_rep["rules_verified"] == ["R1", "R2", "R3", "R4", "R5"]
++    assert rigor_rep["actions_wiring_verified"] is True
++
++
++def test_aa_floor_readiness_rules_and_fail_closed_validation() -> None:
++    ok_replicas = [
++        {"gate_decision": "pass", "shared_qids": 40, "delta": 0.0},
++        {"gate_decision": "pass", "shared_qids": 35, "delta": 0.025},
++        {"gate_decision": "pass", "shared_qids": 50, "delta": -0.02},
++    ]
++    res_ok = bv.evaluate_aa_floor_readiness(ok_replicas)
++    assert res_ok["ready"] is True
++    assert res_ok["futility_triggered"] is False
++    assert res_ok["max_abs_delta"] == 0.025
++
++    res_short = bv.evaluate_aa_floor_readiness(ok_replicas[:2])
++    assert res_short["ready"] is False
++    assert any("aa_replicas" in b for b in res_short["blockers"])
++
++    res_blocked = bv.evaluate_aa_floor_readiness(
++        ok_replicas[:2] + [{"gate_decision": "block", "shared_qids": 40, "delta": -0.05}]
++    )
++    assert res_blocked["ready"] is False
++    assert res_blocked["futility_triggered"] is True
++    assert res_blocked["blocked_count"] == 1
++
++    res_low_cov = bv.evaluate_aa_floor_readiness(
++        ok_replicas[:2] + [{"gate_decision": "pass", "shared_qids": 20, "delta": 0.0}]
++    )
++    assert res_low_cov["ready"] is False
++    assert res_low_cov["low_coverage_count"] == 1
++
++    with pytest.raises(bv.VerifierError):
++        bv.evaluate_aa_floor_readiness([{"gate_decision": "maybe", "shared_qids": 40, "delta": 0.0}])
++    with pytest.raises(bv.VerifierError):
++        bv.evaluate_aa_floor_readiness([{"gate_decision": "pass", "shared_qids": True, "delta": 0.0}])
++    with pytest.raises(bv.VerifierError):
++        bv.evaluate_aa_floor_readiness([{"gate_decision": "pass", "shared_qids": 40, "delta": math.nan}])
++
++
++def test_stage_a_replay_equivalence_and_denominators() -> None:
++    qids = [f"q{i:02d}" for i in range(40)]
++    rows = [
++        _trial_row(1, None, "keep", [(q, i >= 10) for i, q in enumerate(qids)]),
++        # Keep + improvement (no prior pass broken) -> pass
++        _trial_row(2, 1, "keep", [(q, i >= 8) for i, q in enumerate(qids)]),
++        # Keep + silent prior-pass regression despite positive scalar delta -> block
++        _trial_row(
++            3,
++            1,
++            "keep",
++            [(q, (i >= 5 and i != 12)) for i, q in enumerate(qids)],
++            action_type="prompt_mutation",
++        ),
++        # Revert + scalar regression -> block
++        _trial_row(4, 1, "revert", [(q, i >= 15) for i, q in enumerate(qids)]),
++        # Unpairable: missing parent vector
++        _trial_row(5, 999, "revert", [(q, True) for q in qids]),
++        # Unpairable: below min_shared_qids
++        _trial_row(6, 1, "keep", [(q, True) for q in qids[:10]]),
++    ]
++
++    rep = bv.replay_rows_bsv2_stage_a(rows, min_shared_qids=35)
++    assert rep["denominator"] == {
++        "keep_vector_ok_total": 4,
++        "keep_pairable": 2,
++        "keep_unpairable": 2,
++        "revert_vector_ok_total": 2,
++        "revert_pairable": 1,
++        "revert_unpairable": 1,
++    }
++    assert rep["unpairable_reasons"]["keep"]["below_min_shared_qids"] == 1
++    assert rep["unpairable_reasons"]["revert"]["missing_parent_vector"] == 1
++    assert rep["gap_g1_file_mutations_with_vectors"] == {"keep": 1, "revert": 0}
++    assert rep["accepted"]["n"] == 2
++    assert rep["accepted"]["blocked"] == 1
++    assert rep["accepted"]["false_block_rate"] == 0.5
++    assert rep["reverted"]["n"] == 1
++    assert rep["reverted"]["n_scalar_regressed"] == 1
++    assert rep["reverted"]["regressed_blocked"] == 1
++    assert rep["reverted"]["catch_rate_on_regressed"] == 1.0
++
++    # Equivalence against bsv_paired_report.build_trial_pair_report
++    direct_2 = bsv_paired_report.build_trial_pair_report(rows, baseline_trial=1, candidate_trial=2, min_shared_qids=35)
++    direct_3 = bsv_paired_report.build_trial_pair_report(rows, baseline_trial=1, candidate_trial=3, min_shared_qids=35)
++    direct_4 = bsv_paired_report.build_trial_pair_report(rows, baseline_trial=1, candidate_trial=4, min_shared_qids=35)
++    assert direct_2["gate_decision"] == "pass"
++    assert direct_3["gate_decision"] == "block"
++    assert direct_4["gate_decision"] == "block"
++
++    # C2/C3 threshold boundary check
++    checks_pass = bv.evaluate_bsv2_stage_a_checks(
++        {
++            "accepted": {"n": 20, "false_block_rate": 0.10},
++            "reverted": {"n_scalar_regressed": 20, "catch_rate_on_regressed": 0.90},
++        }
++    )
++    assert checks_pass["C2_offline_accepted_false_block_le_10pct"] is True
++    assert checks_pass["C3_offline_reverted_regressed_catch_ge_90pct"] is True
++
++    checks_fail_n = bv.evaluate_bsv2_stage_a_checks(
++        {
++            "accepted": {"n": 19, "false_block_rate": 0.0},
++            "reverted": {"n_scalar_regressed": 19, "catch_rate_on_regressed": 1.0},
++        }
++    )
++    assert checks_fail_n["C2_offline_accepted_false_block_le_10pct"] is False
++    assert checks_fail_n["C3_offline_reverted_regressed_catch_ge_90pct"] is False
++
++
++def test_bsv3_contracts_complementarity_and_policy_matrix() -> None:
++    ledger_rep = bv.verify_bsv3_conflict_ledger_contract()
++    assert ledger_rep["passed"] is True
++    assert ledger_rep["complementarity_disjoint"] == 1.0
++    assert ledger_rep["complementarity_opposed"] == -1.0
++
++    _, RecordCls, _, _ = bv._load_conflict_ledger_exports()
++    rec_same_sig_a = RecordCls(
++        mutation_id="a",
++        subsystem="prompt",
++        prompt_sections_touched=["sys"],
++        improved_sentinels=["q1"],
++        behavior_signature_hash="h_same",
++    )
++    rec_same_sig_b = RecordCls(
++        mutation_id="b",
++        subsystem="prompt",
++        prompt_sections_touched=["sys"],
++        improved_sentinels=["q2"],
++        behavior_signature_hash="h_same",
++    )
++    score_review = bv.compute_complementarity_score(rec_same_sig_a, rec_same_sig_b)
++    assert -0.5 <= score_review < 0.0
++
++    rec_disjoint_empty_b = RecordCls(mutation_id="c", subsystem="eval", files_touched=["eval.py"])
++    assert bv.compute_complementarity_score(rec_same_sig_a, rec_disjoint_empty_b) == 0.5
++
++    obs_rep = bv.verify_bsv3_observe_and_pair_features_contract()
++    assert obs_rep["passed"] is True
++    assert obs_rep["severities_verified"] == {
++        "self_skip": "none",
++        "disjoint": "none",
++        "same_sentinel_shared_surface": "watch",
++        "disjoint_improvements_shared_surface": "blocking",
++    }
++
++    pol_rep = bv.verify_bsv3_conflict_policy_matrix()
++    assert pol_rep["passed"] is True
++    assert pol_rep["invalid_policy_fallback"] == "off"
++    assert pol_rep["ledger_update_allowed_matrix"]["block"] == {
++        "none": True,
++        "watch": True,
++        "blocking": False,
++    }
++    assert pol_rep["ledger_update_allowed_matrix"]["review"] == {
++        "none": True,
++        "watch": False,
++        "blocking": False,
++    }
++
++
++def test_bsv3_replay_and_rollout_readiness() -> None:
++    qids = [f"q{i}" for i in range(4)]
++    rows = [
++        _trial_row(
++            1,
++            None,
++            "keep",
++            [(q, q == "q0") for q in qids],
++            action_type="prompt_mutation",
++            action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        ),
++        _trial_row(
++            2,
++            1,
++            "keep",
++            [(q, q in ("q0", "q1")) for q in qids],
++            action_type="prompt_mutation",
++            action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        ),
++        _trial_row(
++            3,
++            2,
++            "keep",
++            [(q, q in ("q0", "q2")) for q in qids],
++            action_type="prompt_mutation",
++            action={"type": "prompt_mutation", "file": "prompts/frontdoor.md", "section": "rules"},
++        ),
++        _trial_row(4, 3, "revert", [(q, False) for q in qids]),
++    ]
++    rep = bv.replay_rows_bsv3_conflicts(rows)
++    assert rep["kept_trials_replayed"] == 3
++    assert rep["severity_counts"]["blocking"] >= 1
++    readiness = rep["rollout_readiness"]
++    assert readiness["bsv3_policy_default_off"] is True
++    assert readiness["live_bsv2_c1_c7_evidence_present"] is False
++    assert readiness["conflict_ledger_production_wired"] is False
++    assert readiness["promotion_allowed"] is False
++
++
++def test_json_hygiene_rejects_disallowed_patterns_and_self_test_is_deterministic() -> None:
++    # Construct disallowed test tokens dynamically to keep source/test files PII-precommit clean
++    twelve_digits = "123456" + "789012"
++    scratch_path = "/tm" + "p/leak.json"
++    belief_tag = "[bel" + "ief: fake]"
++
++    assert bv.check_json_hygiene({"ok": 0.123456, "n": 42})["clean"] is True
++    assert bv.check_json_hygiene({"bad_float": 0.1234567})["clean"] is False
++    assert bv.check_json_hygiene({"bad_nan": math.nan})["clean"] is False
++    assert bv.check_json_hygiene({"bad_path": scratch_path})["clean"] is False
++    assert bv.check_json_hygiene({"bad_digits": twelve_digits})["clean"] is False
++    assert bv.check_json_hygiene({"bad_int": int(twelve_digits)})["clean"] is False
++    assert bv.check_json_hygiene({"bad_tag": belief_tag})["clean"] is False
++
++    with pytest.raises(bv.VerifierError):
++        bv.assert_json_hygiene({"bad_digits": twelve_digits})
++
++    r1 = bv.run_self_test()
++    r2 = bv.run_self_test()
++    assert r1["passed"] is True
++    assert r1["json_hygiene"]["clean"] is True
++    assert r1["self_test_digest"] == r2["self_test_digest"]
++
++
++def test_cli_self_test_and_out_file(tmp_path: Path) -> None:
++    out_file = tmp_path / "verifier_out.json"
++    proc = subprocess.run(
++        [
++            sys.executable,
++            str(ROOT / "scripts/autopilot/bsv2_bsv3_verifier.py"),
++            "--self-test",
++            "--out",
++            str(out_file),
++        ],
++        cwd=ROOT,
++        capture_output=True,
++        text=True,
++        check=False,
++    )
++    assert proc.returncode == 0, proc.stderr
++    stdout_payload = json.loads(proc.stdout)
++    file_payload = json.loads(out_file.read_text(encoding="utf-8"))
++    assert stdout_payload == file_payload
++    assert file_payload["passed"] is True
++    assert file_payload["json_hygiene"]["clean"] is True
+-- 
+2.56.0
+

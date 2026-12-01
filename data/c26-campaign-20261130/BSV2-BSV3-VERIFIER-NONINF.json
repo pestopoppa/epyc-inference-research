@@ -1,0 +1,473 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "BSV2-BSV3-VERIFIER-NONINF",
+  "date_utc": "2026-12-01T20:12:01Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/autopilot-program.md:78-82",
+  "box_ids": [
+    "BSV-2",
+    "BSV-3"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-bsv2-bsv3-20261201",
+  "branch": "feat/dec01-bsv2-bsv3",
+  "base_commit_sha": "54ce3d81e5775999efc903edf81370b20a340512",
+  "commit_sha": "9c926cb28e49bd1bf9fd1403820af27c025a7051",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_bsv2_bsv3.patch",
+  "patch_sha256": "79bef7b8e3f15d509833a7bc7c93741d6b75a74c785c540a019e19f4b3cecf51",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/bsv2_bsv3_verifier.py",
+      "sha256": "ad669e3205eccbb2903ecf9bc83b987ef8cc2ebd141912b24ba7be6cadd16685",
+      "lines": 1536
+    },
+    {
+      "path": "tests/unit/test_bsv2_bsv3_verifier.py",
+      "sha256": "224e2e4fc2a33b5d3c8523d78a8b65b06c0690f8b267fe057a2e9b1b9f941754",
+      "lines": 327
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/bep2_dcp6_gates.py",
+    "scripts/autopilot/ap55_arm_guard.py",
+    "scripts/autopilot/dgm_provenance.py",
+    "scripts/autopilot/seq_shinka_bandit.py",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_standalone_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_bsv2_bsv3_verifier.py",
+    "pytest_standalone_passed": 8,
+    "pytest_standalone_failed": 0,
+    "pytest_standalone_skipped": 0,
+    "pytest_combined_bsv_suite_passed": 100,
+    "pytest_combined_bsv_suite_failed": 0,
+    "pytest_combined_bsv_suite_skipped": 0,
+    "pytest_serial": true,
+    "pii_precommit_sh": "exit 0 (clean)",
+    "verifier_schema": "epyc.bsv2_bsv3_verifier.v1"
+  },
+  "done_when_audit": {
+    "bsv2_flag_governance_default_off_pinned": true,
+    "bsv1_bsv2_signature_diff_contract_verified": true,
+    "bsv2_paired_gate_positive_negative_fail_closed_verified": true,
+    "bsv2_rigor_r1_r5_and_actions_wiring_verified": true,
+    "bsv2_aa_floor_min_3_replicas_verified": true,
+    "bsv2_stage_a_journal_replay_completed": true,
+    "bsv2_stage_a_c2_false_block_rate": 0.266667,
+    "bsv2_stage_a_c2_pass": false,
+    "bsv2_stage_a_c3_catch_rate": 1.0,
+    "bsv2_stage_a_c3_pass": true,
+    "bsv3_conflict_ledger_contract_verified": true,
+    "bsv3_complementarity_score_verified": true,
+    "bsv3_observe_and_pair_features_verified": true,
+    "bsv3_conflict_policy_matrix_verified": true,
+    "bsv3_journal_conflict_replay_completed": true,
+    "bsv3_promotion_allowed": false,
+    "zero_disjoint_boundary_violations": true
+  },
+  "self_test": {
+    "schema_version": "epyc.bsv2_bsv3_verifier.v1",
+    "mode": "self_test",
+    "passed": true,
+    "bsv2": {
+      "flag_governance": {
+        "passed": true,
+        "flags": {
+          "autopilot_bsv2_accept_gate": {
+            "env_name": "AUTOPILOT_BSV2_ACCEPT_GATE",
+            "default_test": false,
+            "default_prod": false,
+            "runtime_default": false,
+            "pinned_outside_hot_swap": true
+          },
+          "autopilot_bsv2_accept_rigor": {
+            "env_name": "AUTOPILOT_BSV2_ACCEPT_RIGOR",
+            "default_test": false,
+            "default_prod": false,
+            "runtime_default": false,
+            "pinned_outside_hot_swap": true
+          }
+        },
+        "alfworld_suite_default_off": true,
+        "bsv3_conflict_policy_default": "off"
+      },
+      "signature_diff_contract": {
+        "passed": true,
+        "severities_verified": {
+          "full_identical": "benign",
+          "partial_identical": "watch",
+          "route_drift": "watch",
+          "cost_1_bucket": "watch",
+          "cost_2_bucket": "blocking",
+          "prior_pass_regression": "blocking",
+          "forbidden_shortcut": "blocking"
+        },
+        "answer_hash_privacy_verified": true
+      },
+      "paired_gate_contract": {
+        "passed": true,
+        "positive_control_delta": 0.057143,
+        "masked_regression_caught": true,
+        "low_coverage_blocked": true,
+        "accuracy_drop_blocked": true,
+        "fail_closed_rejections": {
+          "non_bool_correct": true,
+          "blank_qid": true,
+          "duplicate_qid": true,
+          "conflicting_locations": true,
+          "infra_failed_disposition": true,
+          "task_failed_marked_correct": true
+        },
+        "runner_plan_mode_verified": true
+      },
+      "rigor_r1_r5_contract": {
+        "passed": true,
+        "rules_verified": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5"
+        ],
+        "actions_wiring_verified": true,
+        "sealed_split_count_50": 10,
+        "tokens_per_accepted_gain_positive": 25.0
+      },
+      "aa_floor_readiness": {
+        "pass_3_replicas": {
+          "ready": true,
+          "replica_count": 3,
+          "min_replicas": 3,
+          "min_shared_qids": 35,
+          "blocked_count": 0,
+          "low_coverage_count": 0,
+          "futility_triggered": false,
+          "max_abs_delta": 0.022222,
+          "blockers": []
+        },
+        "fail_lt_3_replicas": {
+          "ready": false,
+          "replica_count": 2,
+          "min_replicas": 3,
+          "min_shared_qids": 35,
+          "blocked_count": 0,
+          "low_coverage_count": 0,
+          "futility_triggered": false,
+          "max_abs_delta": 0.0,
+          "blockers": [
+            "aa_replicas 2 < 3 (SPEC-ID-GATE-2 rule a)"
+          ]
+        },
+        "fail_blocked_futility": {
+          "ready": false,
+          "replica_count": 3,
+          "min_replicas": 3,
+          "min_shared_qids": 35,
+          "blocked_count": 1,
+          "low_coverage_count": 0,
+          "futility_triggered": true,
+          "max_abs_delta": 0.04,
+          "blockers": [
+            "aa_blocked 1 > 0 (stop-on-futility)"
+          ]
+        }
+      },
+      "synthetic_stage_a_replay": {
+        "schema": "bsv2-stage-a-replay.v1",
+        "total_rows": 3,
+        "unique_trials": 3,
+        "vector_bearing_trials": 3,
+        "duplicate_qid_trials": 0,
+        "min_shared_qids": 35,
+        "max_accuracy_regression": 0.0,
+        "denominator": {
+          "keep_vector_ok_total": 2,
+          "keep_pairable": 1,
+          "keep_unpairable": 1,
+          "revert_vector_ok_total": 1,
+          "revert_pairable": 1,
+          "revert_unpairable": 0
+        },
+        "unpairable_reasons": {
+          "keep": {
+            "missing_parent": 1,
+            "missing_parent_vector": 0,
+            "below_min_shared_qids": 0
+          },
+          "revert": {
+            "missing_parent": 0,
+            "missing_parent_vector": 0,
+            "below_min_shared_qids": 0
+          }
+        },
+        "severity_distribution": {
+          "keep": {
+            "benign": 0,
+            "watch": 1,
+            "blocking": 0
+          },
+          "revert": {
+            "benign": 0,
+            "watch": 0,
+            "blocking": 1
+          }
+        },
+        "gap_g1_file_mutations_with_vectors": {
+          "keep": 0,
+          "revert": 0
+        },
+        "accepted": {
+          "n": 1,
+          "blocked": 0,
+          "false_block_rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.793457
+          ]
+        },
+        "reverted": {
+          "n": 1,
+          "blocked": 1,
+          "n_scalar_regressed": 1,
+          "regressed_blocked": 1,
+          "catch_rate_on_regressed": 1.0,
+          "wilson95": [
+            0.206543,
+            1.0
+          ]
+        },
+        "checks": {
+          "C2_offline_accepted_false_block_le_10pct": false,
+          "C3_offline_reverted_regressed_catch_ge_90pct": false,
+          "thresholds": {
+            "min_n": 20,
+            "max_false_block_rate": 0.1,
+            "min_catch_rate": 0.9
+          }
+        }
+      }
+    },
+    "bsv3": {
+      "conflict_ledger_contract": {
+        "passed": true,
+        "levels_verified": {
+          "self": "none",
+          "disjoint": "none",
+          "same_subsystem": "review",
+          "shared_flag": "review",
+          "direct_opposition": "block",
+          "opposing_improvements_divergent_sig": "block",
+          "opposing_improvements_same_sig": "review"
+        },
+        "complementarity_disjoint": 1.0,
+        "complementarity_opposed": -1.0,
+        "ledger_audit_len": 4
+      },
+      "observe_and_pair_features_contract": {
+        "passed": true,
+        "subsystems": [
+          "prompt",
+          "feature_flags"
+        ],
+        "severities_verified": {
+          "self_skip": "none",
+          "disjoint": "none",
+          "same_sentinel_shared_surface": "watch",
+          "disjoint_improvements_shared_surface": "blocking"
+        }
+      },
+      "conflict_policy_matrix": {
+        "passed": true,
+        "ledger_update_allowed_matrix": {
+          "off": {
+            "none": true,
+            "watch": true,
+            "blocking": true
+          },
+          "observe": {
+            "none": true,
+            "watch": true,
+            "blocking": true
+          },
+          "block": {
+            "none": true,
+            "watch": true,
+            "blocking": false
+          },
+          "review": {
+            "none": true,
+            "watch": false,
+            "blocking": false
+          }
+        },
+        "invalid_policy_fallback": "off"
+      },
+      "synthetic_conflict_replay": {
+        "schema": "bsv3-conflict-replay.v1",
+        "kept_trials_replayed": 2,
+        "severity_counts": {
+          "none": 1,
+          "watch": 1,
+          "blocking": 0
+        },
+        "subsystem_counts": {
+          "numeric": 2
+        },
+        "blocking_cause_counts": {
+          "delta_blocking": 0,
+          "disjoint_improvements": 0,
+          "opposing_movement": 0
+        },
+        "rollout_readiness": {
+          "bsv3_policy_default_off": true,
+          "bsv2_stage_a_c2_pass": false,
+          "bsv2_stage_a_c3_pass": false,
+          "live_bsv2_c1_c7_evidence_present": false,
+          "conflict_ledger_production_wired": false,
+          "promotion_allowed": false
+        }
+      }
+    },
+    "self_test_digest": "4ea2f1fc48cfb824d69e4e33c42a6dfc6b91af502e17763e45cbd435f4a81de1",
+    "json_hygiene": {
+      "clean": true,
+      "violations": [],
+      "violation_count": 0
+    }
+  },
+  "audit_journal": {
+    "schema_version": "epyc.bsv2_bsv3_verifier.v1",
+    "mode": "audit_journal",
+    "read_only": true,
+    "shards": [
+      "autopilot_journal.jsonl",
+      "autopilot_journal_1.jsonl"
+    ],
+    "bsv2_stage_a": {
+      "schema": "bsv2-stage-a-replay.v1",
+      "total_rows": 1372,
+      "unique_trials": 1372,
+      "vector_bearing_trials": 523,
+      "duplicate_qid_trials": 19,
+      "min_shared_qids": 35,
+      "max_accuracy_regression": 0.0,
+      "denominator": {
+        "keep_vector_ok_total": 83,
+        "keep_pairable": 75,
+        "keep_unpairable": 8,
+        "revert_vector_ok_total": 235,
+        "revert_pairable": 197,
+        "revert_unpairable": 38
+      },
+      "unpairable_reasons": {
+        "keep": {
+          "missing_parent": 0,
+          "missing_parent_vector": 3,
+          "below_min_shared_qids": 5
+        },
+        "revert": {
+          "missing_parent": 0,
+          "missing_parent_vector": 10,
+          "below_min_shared_qids": 28
+        }
+      },
+      "severity_distribution": {
+        "keep": {
+          "benign": 0,
+          "watch": 55,
+          "blocking": 20
+        },
+        "revert": {
+          "benign": 0,
+          "watch": 53,
+          "blocking": 144
+        }
+      },
+      "gap_g1_file_mutations_with_vectors": {
+        "keep": 0,
+        "revert": 2
+      },
+      "accepted": {
+        "n": 75,
+        "blocked": 20,
+        "false_block_rate": 0.266667,
+        "wilson95": [
+          0.179762,
+          0.37631
+        ]
+      },
+      "reverted": {
+        "n": 197,
+        "blocked": 144,
+        "n_scalar_regressed": 88,
+        "regressed_blocked": 88,
+        "catch_rate_on_regressed": 1.0,
+        "wilson95": [
+          0.958171,
+          1.0
+        ]
+      },
+      "checks": {
+        "C2_offline_accepted_false_block_le_10pct": false,
+        "C3_offline_reverted_regressed_catch_ge_90pct": true,
+        "thresholds": {
+          "min_n": 20,
+          "max_false_block_rate": 0.1,
+          "min_catch_rate": 0.9
+        }
+      }
+    },
+    "bsv3_conflict_replay": {
+      "schema": "bsv3-conflict-replay.v1",
+      "kept_trials_replayed": 229,
+      "severity_counts": {
+        "none": 7,
+        "watch": 71,
+        "blocking": 151
+      },
+      "subsystem_counts": {
+        "deep_eval": 4,
+        "feature_flags": 34,
+        "gepa_optimize": 1,
+        "numeric": 90,
+        "prompt_mutation": 5,
+        "rollback": 1,
+        "seeding": 90,
+        "train_routing_models": 4
+      },
+      "blocking_cause_counts": {
+        "delta_blocking": 965,
+        "disjoint_improvements": 0,
+        "opposing_movement": 197
+      },
+      "rollout_readiness": {
+        "bsv3_policy_default_off": true,
+        "bsv2_stage_a_c2_pass": false,
+        "bsv2_stage_a_c3_pass": true,
+        "live_bsv2_c1_c7_evidence_present": false,
+        "conflict_ledger_production_wired": false,
+        "promotion_allowed": false
+      }
+    }
+  },
+  "receipt_hygiene": {
+    "clean": true,
+    "violations": [],
+    "violation_count": 0
+  }
+}
