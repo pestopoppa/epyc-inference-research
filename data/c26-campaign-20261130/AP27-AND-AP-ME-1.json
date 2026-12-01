@@ -1,0 +1,184 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP27-AND-AP-ME-1",
+  "handoff_sources": [
+    "handoffs/active/autopilot-program.md:65",
+    "handoffs/active/autopilot-program.md:66-73"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap27-apme1-20261201",
+  "branch": "feat/dec01-ap27-apme1",
+  "base_head_sha": "be18bda08cef054b71a3575386d186b48fc058e5",
+  "commit_sha": "826f56adc3d206dda2b5cf645d02de155731e101",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap27_apme1.patch",
+  "patch_sha256": "34b0dac00fcccbc0038a2a8cfdc0a7bda43e1e1805c48251f12873909c3a0741",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "w23_ap27_contract": {
+    "feature_flag": "autopilot_rlvr_verifiers",
+    "env_vars": [
+      "AUTOPILOT_RLVR_VERIFIERS",
+      "ORCHESTRATOR_FEATURE_RLVR_VERIFIERS"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "src/autopilot_core/rlvr_verifiers.py",
+    "schema_version": "ap27_rlvr_verifier_v1",
+    "interfaces": [
+      "EvalTowerRLVRVerifier",
+      "RLVRRewardSignal",
+      "RLVRRewardComponents",
+      "RLVRVerifierConfig",
+      "verify_eval_result",
+      "verify_t0_result",
+      "verify_t1_result",
+      "verify_t2_result"
+    ],
+    "behavior_when_off": "Zero EvalTowerRLVRVerifier calls in SafetyGate.check() and autopilot journal assembly; SafetyVerdict.rlvr stays None; 100% byte-identical SafetyGate accept/reject paths and journal payloads",
+    "behavior_when_on": {
+      "tiers": {
+        "T0": "t0_binary_sentinel_verifier (binary_outcome)",
+        "T1": "t1_calibrated_continuous_verifier (calibrated_continuous)",
+        "T2": "t2_process_attributed_verifier (process_attributed)"
+      },
+      "decomposed_components": [
+        "quality",
+        "speed",
+        "reliability",
+        "infra_mask",
+        "regression_penalty",
+        "calibration",
+        "discrimination",
+        "process_integrity"
+      ],
+      "fail_closed_mask": "Zeros scalar_reward and forces infra_mask=0.0, passed=False on non-finite/negative quality, quality_measured=False, non-finite/below-floor reliability, infra_failed_count > max_infra_failures, exogenous_unrecovered, or all_questions_errored",
+      "digests": "Reproducible canonical JSON SHA-256 input_digest and output_digest (prompt-free)"
+    }
+  },
+  "ap_me_1_contract": {
+    "feature_flag": "autopilot_per_operator_context_budgets",
+    "env_vars": [
+      "AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS",
+      "ORCHESTRATOR_FEATURE_PER_OPERATOR_CONTEXT_BUDGETS",
+      "AUTOPILOT_OPERATOR_CONTEXT_BUDGETS"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "modules": [
+      "scripts/autopilot/short_term_memory.py",
+      "scripts/autopilot/stm_generated_view.py"
+    ],
+    "interfaces": [
+      "ShortTermMemory.refresh_from_journal",
+      "ShortTermMemory.slice_for_operator",
+      "ShortTermMemory.render_for_operator",
+      "ShortTermMemory.get_budget_telemetry",
+      "ShortTermMemory.to_text",
+      "OperatorContextBudget",
+      "ContextBudgetTelemetry",
+      "OperatorContextSlice",
+      "render_operator_stm",
+      "resolve_operator_budget"
+    ],
+    "behavior_when_off": "100% byte-identical legacy AP-22 summary from render_generated_stm across refresh_from_journal, slice_for_operator, render_for_operator, and to_text",
+    "behavior_when_on": {
+      "per_operator_bounds": "Explicit configurable character/token budgets and entry caps per autopilot operator/proposer (controller, numeric_trial, seed_batch, prompt_mutation, prompt_mutation:targeted_fix, prompt_mutation:crossover, code_mutation, gepa_optimize, structural_experiment, debug, failure_diagnosis, custom)",
+      "eviction": "Deterministic priority eviction (lineage ancestors/siblings, failure patterns when prefer_failures=True, frontier status, same-operator match, quality, trial_id recency) enforcing used_chars <= budget_chars",
+      "telemetry": [
+        "budget_chars",
+        "used_chars",
+        "dropped_entries",
+        "operator_name",
+        "kept_entries",
+        "eligible_entries",
+        "budget_tokens",
+        "truncated",
+        "flag_enabled"
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/rlvr_verifiers.py",
+      "sha256": "78f9611ae13306ebe697c64be50687af00c1a8de0f69779bd2adf3f04fd21948"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ap27_rlvr_verifiers.py",
+      "sha256": "ca72a2e87c9db4b6aee6afaa627e345006d56f0edacc6a0215a2fb2a90ad9b7a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ap_me_1_operator_context_budgets.py",
+      "sha256": "3b1af9814598beed22221fb4179ef66c6b1e72da97ff94d44fd3e939d7189d64"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "1071d9de52b5434218971984ab0f36f4e46fbbbf09f3cfcc7bacc55b60410362"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "15fde5decae2adecdf9c5048c193f381c801cc7eead6ef3f758531226dddf141"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/__init__.py",
+      "sha256": "b1079909f4154b63a60e4dae8b0414ac6f0fd88da84ab4023e6ba44913976802"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/safety_gate.py",
+      "sha256": "124a1c72f714fba86bdfcba6f504498de9f95a886ffb9bbb84db82caabbba22d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/autopilot.py",
+      "sha256": "8bd576b410079b27f563db4294ce25117387d52037a277f12f1b586d1d65cabb"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/stm_generated_view.py",
+      "sha256": "8dc4f1bbf4792ef5085077ee82f2fcde39eaa64e2b9ec08bc666bb80712ed441"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/short_term_memory.py",
+      "sha256": "aefecce00cace85f33fc1cbd11ea9fcc405582a38cb1118e267fc58d9cba4bda"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/features.py src/autopilot_core/__init__.py src/autopilot_core/rlvr_verifiers.py scripts/autopilot/safety_gate.py scripts/autopilot/autopilot.py scripts/autopilot/stm_generated_view.py scripts/autopilot/short_term_memory.py tests/unit/test_ap27_rlvr_verifiers.py tests/unit/test_ap_me_1_operator_context_budgets.py",
+      "exit_code": 0,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_core": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ap27_rlvr_verifiers.py tests/unit/test_ap_me_1_operator_context_budgets.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_rlvr_tiers.py tests/unit/test_rlvr_environment_export.py tests/unit/test_rlvr_export_skip_bad_rows.py tests/unit/test_stm_generated_view.py tests/unit/test_operator_context_baseline.py tests/unit/test_e5_eval_tower_lows.py tests/unit/test_failure_signatures.py",
+      "passed": 145,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 23.64
+    },
+    "pytest_safety_gate_and_eval": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_safety_gate_speed_era_and_suite_absence.py tests/unit/test_safety_gate_eval_quality_era.py tests/unit/test_eval_verifier_mode.py",
+      "passed": 79,
+      "failed": 0,
+      "skipped": 4,
+      "skip_note": "4 math_verify tests in test_eval_verifier_mode.py skipped because optional math-verify package is not installed in .venv",
+      "duration_s": 6.79
+    }
+  }
+}

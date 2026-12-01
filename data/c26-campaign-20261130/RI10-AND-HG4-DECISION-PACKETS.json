@@ -1,0 +1,4294 @@
+{
+  "campaign": "c26-campaign-20261130",
+  "constraints": {
+    "zero_commits_or_pushes": true,
+    "zero_epyc_orchestrator_edits": true,
+    "zero_epyc_root_edits": true,
+    "zero_gpu_touches": true,
+    "zero_live_inference": true
+  },
+  "hg4_audit_protocol": {
+    "empirical_baseline_on_disk": {
+      "events_sqlite_post_0723": {
+        "fa_candidate": 1,
+        "review_decision": 1563,
+        "review_escalation": 3,
+        "task_end": 297,
+        "tool_step": 21
+      },
+      "read_only": true,
+      "review_ledger_sqlite": {
+        "decisions": {
+          "None": 38,
+          "add": 118,
+          "approve": 76,
+          "drop": 229,
+          "ok": 210,
+          "request_changes": 78,
+          "reroute": 64
+        },
+        "rows": 813
+      }
+    },
+    "generated_at_utc": "2026-12-01T14:57:15Z",
+    "gpu_touches": 0,
+    "live_inference_executed": false,
+    "nominal_assumptions": {
+      "alpha": 0.05,
+      "circuit_breaker_p_threshold": 0.03,
+      "deterministic_policy_exclusions": "HG-3 5 protected-action classes and HG-2 conclusive verifier disagreements escalate mandatorily and are audited for policy compliance separately from discretionary escalation precision.",
+      "minutes_per_audited_case": 3.0,
+      "nominal_weekly_escalation_volume": 200,
+      "pinned_fpr_null": 0.02,
+      "strata": [
+        {
+          "expected_escalation_precision": 0.78,
+          "expected_false_escalation_rate": 0.22,
+          "label": "[0.00, 0.70)",
+          "population_share": 0.45,
+          "sample_share": 0.35,
+          "stratum_id": "low_conf_lt_0.70"
+        },
+        {
+          "expected_escalation_precision": 0.65,
+          "expected_false_escalation_rate": 0.35,
+          "label": "[0.70, 0.90)",
+          "population_share": 0.35,
+          "sample_share": 0.4,
+          "stratum_id": "med_conf_0.70_to_0.90"
+        },
+        {
+          "expected_escalation_precision": 0.5,
+          "expected_false_escalation_rate": 0.5,
+          "label": "[0.90, 1.00]",
+          "population_share": 0.2,
+          "sample_share": 0.25,
+          "stratum_id": "high_conf_0.90_to_1.00"
+        }
+      ],
+      "tail_ranking_integration": "Within each confidence stratum, sample deterministically by combining top-k% heavy-tail suspicion score (RCP-CONTROL-TWO-REGIME-1) with uniform SHA-256 reservoir sampling so both tail failures and baseline precision are unbiased."
+    },
+    "operator_decision_package": {
+      "options": [
+        {
+          "breaker_power_monthly_10pct_vs_2pct": 0.576869,
+          "cadence": "biweekly",
+          "cycle_clopper_pearson_half_width": 0.2119,
+          "cycle_sample_n": 20,
+          "cycle_wilson_half_width": 0.1867,
+          "label": "Option A: 5% Stratified Sampling, Biweekly Cadence (Lean Sentinel)",
+          "monthly_clopper_pearson_half_width": 0.1528,
+          "monthly_rolling_sample_n": 40,
+          "nominal_weekly_volume": 200,
+          "operator_time_budget_weekly_hours": 0.5,
+          "operator_time_budget_weekly_minutes": 30.0,
+          "option_id": "OPTION_A_LEAN_5PCT_BIWEEKLY",
+          "recommended": false,
+          "sampling_rate": 0.05,
+          "tradeoffs": "Lowest operator burden (30 min/wk at 200 esc/wk), but slow 2-week detection lag and wide per-batch Clopper-Pearson CI (+/-21.2 pp on n=20; monthly 57.7% breaker power)."
+        },
+        {
+          "breaker_power_monthly_10pct_vs_2pct": 0.912029,
+          "cadence": "weekly",
+          "cycle_clopper_pearson_half_width": 0.2119,
+          "cycle_sample_n": 20,
+          "cycle_wilson_half_width": 0.1867,
+          "label": "Option B: 10% Stratified Sampling, Weekly Cadence (RECOMMENDED)",
+          "monthly_clopper_pearson_half_width": 0.1072,
+          "monthly_rolling_sample_n": 80,
+          "nominal_weekly_volume": 200,
+          "operator_time_budget_weekly_hours": 1.0,
+          "operator_time_budget_weekly_minutes": 60.0,
+          "option_id": "OPTION_B_BALANCED_10PCT_WEEKLY",
+          "recommended": true,
+          "sampling_rate": 0.1,
+          "tradeoffs": "Best precision-to-cost frontier (60 min/wk at 200 esc/wk): weekly drift visibility, +/-10.7 pp rolling 4-week Clopper-Pearson CI (n=80), and 91.2% rolling 4-week power for the RCP p=0.03 FPR-exhaustion breaker."
+        },
+        {
+          "breaker_power_monthly_10pct_vs_2pct": 0.992537,
+          "cadence": "weekly",
+          "cycle_clopper_pearson_half_width": 0.1528,
+          "cycle_sample_n": 40,
+          "cycle_wilson_half_width": 0.1395,
+          "label": "Option C: 20% Stratified Sampling, Weekly Cadence (Burn-In / Tight CI)",
+          "monthly_clopper_pearson_half_width": 0.0748,
+          "monthly_rolling_sample_n": 160,
+          "nominal_weekly_volume": 200,
+          "operator_time_budget_weekly_hours": 2.0,
+          "operator_time_budget_weekly_minutes": 120.0,
+          "option_id": "OPTION_C_HIGH_POWER_20PCT_WEEKLY",
+          "recommended": false,
+          "sampling_rate": 0.2,
+          "tradeoffs": "Tightest CI (+/-15.3 pp weekly on n=40; +/-7.5 pp monthly on n=160) and 99.3% monthly breaker power, at 2x Option B load (120 min/wk at 200 esc/wk). Reserve for 2-week burn-in or post-breaker trip."
+        }
+      ],
+      "recommendation_summary": "Adopt Option B (10% stratified sampling on a weekly cadence: 35% low-conf [0.00, 0.70), 40% boundary [0.70, 0.90), 25% high-conf [0.90, 1.00]), with a temporary 20% burn-in rate for the first 2 weeks post-relaunch or whenever the RCP p=0.03 FPR-exhaustion circuit breaker trips.",
+      "recommended_option_id": "OPTION_B_BALANCED_10PCT_WEEKLY"
+    },
+    "read_only": true,
+    "sample_size_benchmarks_p65": {
+      "half_width_10.0pp": {
+        "clopper_pearson_min_n": 95,
+        "target_half_width": 0.1,
+        "wilson_min_n": 84
+      },
+      "half_width_5.0pp": {
+        "clopper_pearson_min_n": 367,
+        "target_half_width": 0.05,
+        "wilson_min_n": 346
+      },
+      "half_width_7.5pp": {
+        "clopper_pearson_min_n": 166,
+        "target_half_width": 0.075,
+        "wilson_min_n": 152
+      }
+    },
+    "sampling_cadence_grid_nominal": {
+      "10pct": {
+        "biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.1451,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1325,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2016,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1776,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        }
+      },
+      "20pct": {
+        "biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.2245,
+              0.4389
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.2324,
+              0.4336
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_fpc_half_width": 0.096,
+            "clopper_pearson95_half_width": 0.1072,
+            "stratified_normal95_half_width": 0.1002,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_fpc_half_width": 0.0901,
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_sample_n": 80,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 240.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.1633,
+              "clopper_pearson95_half_width": 0.1633,
+              "clopper_pearson95_precision_ci": [
+                0.5905,
+                0.917
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 28,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.1466,
+              "wilson95_precision_ci": [
+                0.6046,
+                0.8979
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.1731,
+              "clopper_pearson95_half_width": 0.1731,
+              "clopper_pearson95_precision_ci": [
+                0.4681,
+                0.8143
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 32,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.1564,
+              "wilson95_precision_ci": [
+                0.4831,
+                0.7959
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.228,
+              "clopper_pearson95_half_width": 0.228,
+              "clopper_pearson95_precision_ci": [
+                0.272,
+                0.728
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 20,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2007,
+              "wilson95_precision_ci": [
+                0.2993,
+                0.7007
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.137,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1251,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        }
+      },
+      "5pct": {
+        "biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2068,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1822,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.016178,
+              "critical_fp_count": 2,
+              "n": 10,
+              "power": 0.263901
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.0667,
+              0.6525
+            ],
+            "clopper_pearson95_half_width": 0.2929,
+            "wilson95": [
+              0.1078,
+              0.6032
+            ],
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.3475,
+              0.9333
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2862,
+            "clopper_pearson95_half_width": 0.2929,
+            "stratified_normal95_half_width": 0.2817,
+            "wilson95": [
+              0.3968,
+              0.8922
+            ],
+            "wilson95_fpc_half_width": 0.242,
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_sample_n": 10,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 30.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 4,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 4,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4874,
+              "clopper_pearson95_half_width": 0.4874,
+              "clopper_pearson95_precision_ci": [
+                0.0126,
+                0.9874
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 2,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.4055,
+              "wilson95_precision_ci": [
+                0.0945,
+                0.9055
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        }
+      }
+    },
+    "schema_version": "hg4.escalation_audit_protocol.v1",
+    "volume_sensitivity": {
+      "100_per_week": {
+        "10pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2016,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1776,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        },
+        "10pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.016178,
+              "critical_fp_count": 2,
+              "n": 10,
+              "power": 0.263901
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.0667,
+              0.6525
+            ],
+            "clopper_pearson95_half_width": 0.2929,
+            "wilson95": [
+              0.1078,
+              0.6032
+            ],
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_population_n": 100,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.3475,
+              0.9333
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2792,
+            "clopper_pearson95_half_width": 0.2929,
+            "stratified_normal95_half_width": 0.2817,
+            "wilson95": [
+              0.3968,
+              0.8922
+            ],
+            "wilson95_fpc_half_width": 0.2362,
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_sample_n": 10,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 30.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 4,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 4,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4874,
+              "clopper_pearson95_half_width": 0.4874,
+              "clopper_pearson95_precision_ci": [
+                0.0126,
+                0.9874
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 2,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.4055,
+              "wilson95_precision_ci": [
+                0.0945,
+                0.9055
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        },
+        "20pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.137,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1251,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        },
+        "20pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 100,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.1905,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1679,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        },
+        "5pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            },
+            "per_cycle": {
+              "actual_alpha": 0.016178,
+              "critical_fp_count": 2,
+              "n": 10,
+              "power": 0.263901
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.0667,
+              0.6525
+            ],
+            "clopper_pearson95_half_width": 0.2929,
+            "wilson95": [
+              0.1078,
+              0.6032
+            ],
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.3475,
+              0.9333
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2862,
+            "clopper_pearson95_half_width": 0.2929,
+            "stratified_normal95_half_width": 0.2817,
+            "wilson95": [
+              0.3968,
+              0.8922
+            ],
+            "wilson95_fpc_half_width": 0.242,
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_sample_n": 10,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "monthly_rolling_sample_n": 20,
+          "operator_time_budget": {
+            "cycle_minutes": 30.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.25,
+            "weekly_minutes": 15.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 4,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 4,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4874,
+              "clopper_pearson95_half_width": 0.4874,
+              "clopper_pearson95_precision_ci": [
+                0.0126,
+                0.9874
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 2,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.4055,
+              "wilson95_precision_ci": [
+                0.0945,
+                0.9055
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        },
+        "5pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            },
+            "per_cycle": {
+              "actual_alpha": 0.003842,
+              "critical_fp_count": 2,
+              "n": 5,
+              "power": 0.08146
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.0527,
+              0.8534
+            ],
+            "clopper_pearson95_half_width": 0.4003,
+            "wilson95": [
+              0.1176,
+              0.7693
+            ],
+            "wilson95_half_width": 0.3258
+          },
+          "cycle_population_n": 100,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.1466,
+              0.9473
+            ],
+            "clopper_pearson95_fpc_half_width": 0.3921,
+            "clopper_pearson95_half_width": 0.4003,
+            "stratified_normal95_half_width": 0.3984,
+            "wilson95": [
+              0.2307,
+              0.8824
+            ],
+            "wilson95_fpc_half_width": 0.3192,
+            "wilson95_half_width": 0.3258
+          },
+          "cycle_sample_n": 5,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "monthly_rolling_sample_n": 20,
+          "operator_time_budget": {
+            "cycle_minutes": 15.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.25,
+            "weekly_minutes": 15.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.4209,
+              "clopper_pearson95_half_width": 0.4209,
+              "clopper_pearson95_precision_ci": [
+                0.1581,
+                1.0
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 2,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.3288,
+              "wilson95_precision_ci": [
+                0.3424,
+                1.0
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4874,
+              "clopper_pearson95_half_width": 0.4874,
+              "clopper_pearson95_precision_ci": [
+                0.0126,
+                0.9874
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 2,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.4055,
+              "wilson95_precision_ci": [
+                0.0945,
+                0.9055
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4875,
+              "clopper_pearson95_half_width": 0.4875,
+              "clopper_pearson95_precision_ci": [
+                0.0,
+                0.975
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 1,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3967,
+              "wilson95_precision_ci": [
+                0.0,
+                0.7935
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 100
+        }
+      },
+      "200_per_week": {
+        "10pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.1451,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1325,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "10pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2016,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1776,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "20pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.2245,
+              0.4389
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.2324,
+              0.4336
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_fpc_half_width": 0.096,
+            "clopper_pearson95_half_width": 0.1072,
+            "stratified_normal95_half_width": 0.1002,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_fpc_half_width": 0.0901,
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_sample_n": 80,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 240.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.1633,
+              "clopper_pearson95_half_width": 0.1633,
+              "clopper_pearson95_precision_ci": [
+                0.5905,
+                0.917
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 28,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.1466,
+              "wilson95_precision_ci": [
+                0.6046,
+                0.8979
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.1731,
+              "clopper_pearson95_half_width": 0.1731,
+              "clopper_pearson95_precision_ci": [
+                0.4681,
+                0.8143
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 32,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.1564,
+              "wilson95_precision_ci": [
+                0.4831,
+                0.7959
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.228,
+              "clopper_pearson95_half_width": 0.228,
+              "clopper_pearson95_precision_ci": [
+                0.272,
+                0.728
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 20,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2007,
+              "wilson95_precision_ci": [
+                0.2993,
+                0.7007
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "20pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.137,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1251,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "5pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2068,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1822,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        },
+        "5pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            },
+            "per_cycle": {
+              "actual_alpha": 0.016178,
+              "critical_fp_count": 2,
+              "n": 10,
+              "power": 0.263901
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.0667,
+              0.6525
+            ],
+            "clopper_pearson95_half_width": 0.2929,
+            "wilson95": [
+              0.1078,
+              0.6032
+            ],
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_population_n": 200,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.3475,
+              0.9333
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2862,
+            "clopper_pearson95_half_width": 0.2929,
+            "stratified_normal95_half_width": 0.2817,
+            "wilson95": [
+              0.3968,
+              0.8922
+            ],
+            "wilson95_fpc_half_width": 0.242,
+            "wilson95_half_width": 0.2477
+          },
+          "cycle_sample_n": 10,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "monthly_rolling_sample_n": 40,
+          "operator_time_budget": {
+            "cycle_minutes": 30.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 0.5,
+            "weekly_minutes": 30.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 4,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3998,
+              "clopper_pearson95_half_width": 0.3998,
+              "clopper_pearson95_precision_ci": [
+                0.1941,
+                0.9937
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 4,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.3269,
+              "wilson95_precision_ci": [
+                0.3006,
+                0.9544
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4874,
+              "clopper_pearson95_half_width": 0.4874,
+              "clopper_pearson95_precision_ci": [
+                0.0126,
+                0.9874
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 2,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.4055,
+              "wilson95_precision_ci": [
+                0.0945,
+                0.9055
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 200
+        }
+      },
+      "400_per_week": {
+        "10pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.2245,
+              0.4389
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.2324,
+              0.4336
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_population_n": 800,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_fpc_half_width": 0.1018,
+            "clopper_pearson95_half_width": 0.1072,
+            "stratified_normal95_half_width": 0.1002,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_fpc_half_width": 0.0955,
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_sample_n": 80,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 240.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.1633,
+              "clopper_pearson95_half_width": 0.1633,
+              "clopper_pearson95_precision_ci": [
+                0.5905,
+                0.917
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 28,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.1466,
+              "wilson95_precision_ci": [
+                0.6046,
+                0.8979
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.1731,
+              "clopper_pearson95_half_width": 0.1731,
+              "clopper_pearson95_precision_ci": [
+                0.4681,
+                0.8143
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 32,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.1564,
+              "wilson95_precision_ci": [
+                0.4831,
+                0.7959
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.228,
+              "clopper_pearson95_half_width": 0.228,
+              "clopper_pearson95_precision_ci": [
+                0.272,
+                0.728
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 20,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2007,
+              "wilson95_precision_ci": [
+                0.2993,
+                0.7007
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        },
+        "10pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.1451,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.1325,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "monthly_rolling_sample_n": 160,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 2.0,
+            "weekly_minutes": 120.0
+          },
+          "sampling_rate": 0.1,
+          "sampling_rate_pct": 10.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        },
+        "20pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.029283,
+              "critical_fp_count": 12,
+              "n": 320,
+              "power": 0.999992
+            },
+            "per_cycle": {
+              "actual_alpha": 0.015778,
+              "critical_fp_count": 8,
+              "n": 160,
+              "power": 0.992537
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.2474,
+              0.397
+            ],
+            "clopper_pearson95_half_width": 0.0748,
+            "wilson95": [
+              0.2515,
+              0.3945
+            ],
+            "wilson95_half_width": 0.0715
+          },
+          "cycle_population_n": 800,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.603,
+              0.7526
+            ],
+            "clopper_pearson95_fpc_half_width": 0.0669,
+            "clopper_pearson95_half_width": 0.0748,
+            "stratified_normal95_half_width": 0.0708,
+            "wilson95": [
+              0.6055,
+              0.7485
+            ],
+            "wilson95_fpc_half_width": 0.064,
+            "wilson95_half_width": 0.0715
+          },
+          "cycle_sample_n": 160,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.6239,
+              0.729
+            ],
+            "clopper_pearson95_half_width": 0.0526,
+            "wilson95": [
+              0.6251,
+              0.7269
+            ],
+            "wilson95_half_width": 0.0509
+          },
+          "monthly_rolling_sample_n": 320,
+          "operator_time_budget": {
+            "cycle_minutes": 480.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 4.0,
+            "weekly_minutes": 240.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.1142,
+              "clopper_pearson95_half_width": 0.1142,
+              "clopper_pearson95_precision_ci": [
+                0.6556,
+                0.8841
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 56,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.1056,
+              "wilson95_precision_ci": [
+                0.6618,
+                0.8729
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.1218,
+              "clopper_pearson95_half_width": 0.1218,
+              "clopper_pearson95_precision_ci": [
+                0.527,
+                0.7705
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 64,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.1134,
+              "wilson95_precision_ci": [
+                0.534,
+                0.7608
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.162,
+              "clopper_pearson95_half_width": 0.162,
+              "clopper_pearson95_precision_ci": [
+                0.338,
+                0.662
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 40,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.148,
+              "wilson95_precision_ci": [
+                0.352,
+                0.648
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        },
+        "20pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.029283,
+              "critical_fp_count": 12,
+              "n": 320,
+              "power": 0.999992
+            },
+            "per_cycle": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.2245,
+              0.4389
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.2324,
+              0.4336
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_fpc_half_width": 0.096,
+            "clopper_pearson95_half_width": 0.1072,
+            "stratified_normal95_half_width": 0.1002,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_fpc_half_width": 0.0901,
+            "wilson95_half_width": 0.1006
+          },
+          "cycle_sample_n": 80,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.6239,
+              0.729
+            ],
+            "clopper_pearson95_half_width": 0.0526,
+            "wilson95": [
+              0.6251,
+              0.7269
+            ],
+            "wilson95_half_width": 0.0509
+          },
+          "monthly_rolling_sample_n": 320,
+          "operator_time_budget": {
+            "cycle_minutes": 240.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 4.0,
+            "weekly_minutes": 240.0
+          },
+          "sampling_rate": 0.2,
+          "sampling_rate_pct": 20.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.1633,
+              "clopper_pearson95_half_width": 0.1633,
+              "clopper_pearson95_precision_ci": [
+                0.5905,
+                0.917
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 28,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.1466,
+              "wilson95_precision_ci": [
+                0.6046,
+                0.8979
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.1731,
+              "clopper_pearson95_half_width": 0.1731,
+              "clopper_pearson95_precision_ci": [
+                0.4681,
+                0.8143
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 32,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.1564,
+              "wilson95_precision_ci": [
+                0.4831,
+                0.7959
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.228,
+              "clopper_pearson95_half_width": 0.228,
+              "clopper_pearson95_precision_ci": [
+                0.272,
+                0.728
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 20,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2007,
+              "wilson95_precision_ci": [
+                0.2993,
+                0.7007
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        },
+        "5pct_biweekly": {
+          "cadence": "biweekly",
+          "cadence_weeks": 2,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.008241,
+              "critical_fp_count": 4,
+              "n": 40,
+              "power": 0.576869
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1857,
+              0.4913
+            ],
+            "clopper_pearson95_half_width": 0.1528,
+            "wilson95": [
+              0.2008,
+              0.4798
+            ],
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_population_n": 800,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.5087,
+              0.8143
+            ],
+            "clopper_pearson95_fpc_half_width": 0.149,
+            "clopper_pearson95_half_width": 0.1528,
+            "stratified_normal95_half_width": 0.1417,
+            "wilson95": [
+              0.5202,
+              0.7992
+            ],
+            "wilson95_fpc_half_width": 0.136,
+            "wilson95_half_width": 0.1395
+          },
+          "cycle_sample_n": 40,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 120.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.2307,
+              "clopper_pearson95_half_width": 0.2307,
+              "clopper_pearson95_precision_ci": [
+                0.492,
+                0.9534
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 14,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2001,
+              "wilson95_precision_ci": [
+                0.5241,
+                0.9243
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.2468,
+              "clopper_pearson95_half_width": 0.2468,
+              "clopper_pearson95_precision_ci": [
+                0.3543,
+                0.848
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 16,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2144,
+              "wilson95_precision_ci": [
+                0.3864,
+                0.8152
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.3129,
+              "clopper_pearson95_half_width": 0.3129,
+              "clopper_pearson95_precision_ci": [
+                0.1871,
+                0.8129
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 10,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.2634,
+              "wilson95_precision_ci": [
+                0.2366,
+                0.7634
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        },
+        "5pct_weekly": {
+          "cadence": "weekly",
+          "cadence_weeks": 1,
+          "circuit_breaker_power_10pct_vs_2pct": {
+            "monthly_rolling_4w": {
+              "actual_alpha": 0.022355,
+              "critical_fp_count": 5,
+              "n": 80,
+              "power": 0.912029
+            },
+            "per_cycle": {
+              "actual_alpha": 0.007069,
+              "critical_fp_count": 3,
+              "n": 20,
+              "power": 0.323073
+            }
+          },
+          "cycle_false_escalation_ci": {
+            "clopper_pearson95": [
+              0.1189,
+              0.5428
+            ],
+            "clopper_pearson95_half_width": 0.2119,
+            "wilson95": [
+              0.1455,
+              0.519
+            ],
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_population_n": 400,
+          "cycle_precision_ci": {
+            "clopper_pearson95": [
+              0.4572,
+              0.8811
+            ],
+            "clopper_pearson95_fpc_half_width": 0.2068,
+            "clopper_pearson95_half_width": 0.2119,
+            "stratified_normal95_half_width": 0.2003,
+            "wilson95": [
+              0.481,
+              0.8545
+            ],
+            "wilson95_fpc_half_width": 0.1822,
+            "wilson95_half_width": 0.1867
+          },
+          "cycle_sample_n": 20,
+          "expected_escalation_precision": 0.6785,
+          "expected_false_escalation_rate": 0.3215,
+          "monthly_rolling_precision_ci": {
+            "clopper_pearson95": [
+              0.5611,
+              0.7755
+            ],
+            "clopper_pearson95_half_width": 0.1072,
+            "wilson95": [
+              0.5664,
+              0.7676
+            ],
+            "wilson95_half_width": 0.1006
+          },
+          "monthly_rolling_sample_n": 80,
+          "operator_time_budget": {
+            "cycle_minutes": 60.0,
+            "minutes_per_audited_case": 3.0,
+            "weekly_hours": 1.0,
+            "weekly_minutes": 60.0
+          },
+          "sampling_rate": 0.05,
+          "sampling_rate_pct": 5.0,
+          "strata_allocation": [
+            {
+              "clopper_pearson95_fer_half_width": 0.3364,
+              "clopper_pearson95_half_width": 0.3364,
+              "clopper_pearson95_precision_ci": [
+                0.2904,
+                0.9633
+              ],
+              "expected_false_escalation_rate": 0.22,
+              "expected_precision": 0.78,
+              "label": "[0.00, 0.70)",
+              "n": 7,
+              "population_share": 0.45,
+              "sample_share": 0.35,
+              "stratum_id": "low_conf_lt_0.70",
+              "wilson95_half_width": 0.2794,
+              "wilson95_precision_ci": [
+                0.3589,
+                0.9178
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.335,
+              "clopper_pearson95_half_width": 0.335,
+              "clopper_pearson95_precision_ci": [
+                0.2449,
+                0.9148
+              ],
+              "expected_false_escalation_rate": 0.35,
+              "expected_precision": 0.65,
+              "label": "[0.70, 0.90)",
+              "n": 8,
+              "population_share": 0.35,
+              "sample_share": 0.4,
+              "stratum_id": "med_conf_0.70_to_0.90",
+              "wilson95_half_width": 0.2787,
+              "wilson95_precision_ci": [
+                0.3057,
+                0.8632
+              ]
+            },
+            {
+              "clopper_pearson95_fer_half_width": 0.4003,
+              "clopper_pearson95_half_width": 0.4003,
+              "clopper_pearson95_precision_ci": [
+                0.0527,
+                0.8534
+              ],
+              "expected_false_escalation_rate": 0.5,
+              "expected_precision": 0.5,
+              "label": "[0.90, 1.00]",
+              "n": 5,
+              "population_share": 0.2,
+              "sample_share": 0.25,
+              "stratum_id": "high_conf_0.90_to_1.00",
+              "wilson95_half_width": 0.3258,
+              "wilson95_precision_ci": [
+                0.1176,
+                0.7693
+              ]
+            }
+          ],
+          "weekly_escalation_volume": 400
+        }
+      }
+    }
+  },
+  "ri10_refresh": {
+    "classifier_canary_config": {
+      "canary_ratio": 0.25,
+      "canary_roles": [
+        "frontdoor",
+        "worker_general",
+        "worker_vision"
+      ],
+      "early_escalation_high": false,
+      "exists": true,
+      "force_review_high": true,
+      "mode": "canary",
+      "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/classifier_config.yaml",
+      "threshold_high": 0.7,
+      "threshold_low": 0.3
+    },
+    "generated_at_utc": "2026-12-01T14:57:15Z",
+    "gpu_touches": 0,
+    "live_inference_executed": false,
+    "post0723_progress_audit": {
+      "all_bands_canary_proxy": {
+        "arms": {
+          "enforce": {
+            "completed": 2002,
+            "escalation_event_count": 1,
+            "escalation_task_count": 1,
+            "escalation_task_rate": 0.000428,
+            "estimated_cost_count": 2336,
+            "estimated_cost_mean": 0.016162098,
+            "estimated_cost_sum": 37.754662,
+            "failed": 131,
+            "latency_count": 2120,
+            "latency_mean_s": 76.068,
+            "latency_p50_s": 49.862,
+            "latency_p95_s": 238.811,
+            "missing_outcome": 203,
+            "operational_error_or_missing": 334,
+            "operational_error_or_missing_rate": 0.142979,
+            "plan_review_event_count": 183,
+            "plan_review_task_count": 183,
+            "plan_review_task_rate": 0.078339,
+            "quality_count": 0,
+            "quality_mean": null,
+            "risk_gate_actions": {
+              "<missing>": 697,
+              "not_enforced:risk_control_disabled": 1639
+            },
+            "risk_gate_enforced_count": 0,
+            "roles": {
+              "frontdoor": 2022,
+              "worker_general": 194,
+              "worker_vision": 120
+            },
+            "rows": 2336,
+            "success": 2002,
+            "unique_tasks": 2330
+          },
+          "shadow": {
+            "completed": 6354,
+            "escalation_event_count": 11,
+            "escalation_task_count": 7,
+            "escalation_task_rate": 0.000939,
+            "estimated_cost_count": 7455,
+            "estimated_cost_mean": 0.018704244,
+            "estimated_cost_sum": 139.440139,
+            "failed": 389,
+            "latency_count": 6703,
+            "latency_mean_s": 75.331,
+            "latency_p50_s": 46.981,
+            "latency_p95_s": 247.043,
+            "missing_outcome": 712,
+            "operational_error_or_missing": 1101,
+            "operational_error_or_missing_rate": 0.147686,
+            "plan_review_event_count": 607,
+            "plan_review_task_count": 607,
+            "plan_review_task_rate": 0.081422,
+            "quality_count": 0,
+            "quality_mean": null,
+            "risk_gate_actions": {
+              "<missing>": 2253,
+              "not_enforced:risk_control_disabled": 5202
+            },
+            "risk_gate_enforced_count": 0,
+            "roles": {
+              "frontdoor": 6338,
+              "worker_general": 751,
+              "worker_vision": 366
+            },
+            "rows": 7455,
+            "success": 6354,
+            "unique_tasks": 7448
+          }
+        },
+        "comparison": {
+          "escalation_task_rate_ratio_enforce_over_shadow": 0.455804,
+          "estimated_cost_mean_ratio_enforce_over_shadow": 0.864087,
+          "latency_mean_ratio_enforce_over_shadow": 1.009783,
+          "latency_p95_delta_pct": -3.33,
+          "latency_p95_ratio_enforce_over_shadow": 0.966678,
+          "operational_error_rate_delta": -0.004707,
+          "plan_review_task_rate_ratio_enforce_over_shadow": 0.962136
+        },
+        "note": "Observational non-gate proxy across all risk bands; factual_risk only triggers force_review_high on high-risk rows and risk_control_enabled=False.",
+        "per_role": {
+          "frontdoor": {
+            "comparison": {
+              "escalation_task_rate_ratio_enforce_over_shadow": 0.44837,
+              "estimated_cost_mean_ratio_enforce_over_shadow": 0.848379,
+              "latency_mean_ratio_enforce_over_shadow": 0.987172,
+              "latency_p95_delta_pct": -7.24,
+              "latency_p95_ratio_enforce_over_shadow": 0.927632,
+              "operational_error_rate_delta": -0.011106,
+              "plan_review_task_rate_ratio_enforce_over_shadow": 0.907816
+            },
+            "enforce": {
+              "completed": 1735,
+              "escalation_event_count": 1,
+              "escalation_task_count": 1,
+              "escalation_task_rate": 0.000495,
+              "estimated_cost_count": 2022,
+              "estimated_cost_mean": 0.018627334,
+              "estimated_cost_sum": 37.66447,
+              "failed": 88,
+              "latency_count": 1810,
+              "latency_mean_s": 83.416,
+              "latency_p50_s": 57.599,
+              "latency_p95_s": 247.97,
+              "missing_outcome": 199,
+              "operational_error_or_missing": 287,
+              "operational_error_or_missing_rate": 0.141939,
+              "plan_review_event_count": 159,
+              "plan_review_task_count": 159,
+              "plan_review_task_rate": 0.078635,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 608,
+                "not_enforced:risk_control_disabled": 1414
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "frontdoor": 2022
+              },
+              "rows": 2022,
+              "success": 1735,
+              "unique_tasks": 2016
+            },
+            "shadow": {
+              "completed": 5368,
+              "escalation_event_count": 11,
+              "escalation_task_count": 7,
+              "escalation_task_rate": 0.001104,
+              "estimated_cost_count": 6338,
+              "estimated_cost_mean": 0.021956371,
+              "estimated_cost_sum": 139.15948,
+              "failed": 277,
+              "latency_count": 5607,
+              "latency_mean_s": 84.5,
+              "latency_p50_s": 59.193,
+              "latency_p95_s": 267.315,
+              "missing_outcome": 693,
+              "operational_error_or_missing": 970,
+              "operational_error_or_missing_rate": 0.153045,
+              "plan_review_event_count": 549,
+              "plan_review_task_count": 549,
+              "plan_review_task_rate": 0.08662,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 1903,
+                "not_enforced:risk_control_disabled": 4435
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "frontdoor": 6338
+              },
+              "rows": 6338,
+              "success": 5368,
+              "unique_tasks": 6331
+            }
+          },
+          "worker_general": {
+            "comparison": {
+              "escalation_task_rate_ratio_enforce_over_shadow": null,
+              "estimated_cost_mean_ratio_enforce_over_shadow": 1.748905,
+              "latency_mean_ratio_enforce_over_shadow": 1.322496,
+              "latency_p95_delta_pct": 43.31,
+              "latency_p95_ratio_enforce_over_shadow": 1.433143,
+              "operational_error_rate_delta": 0.073846,
+              "plan_review_task_rate_ratio_enforce_over_shadow": 1.321849
+            },
+            "enforce": {
+              "completed": 151,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 194,
+              "estimated_cost_mean": 0.000370021,
+              "estimated_cost_sum": 0.071784,
+              "failed": 43,
+              "latency_count": 194,
+              "latency_mean_s": 30.834,
+              "latency_p50_s": 16.013,
+              "latency_p95_s": 97.352,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 43,
+              "operational_error_or_missing_rate": 0.221649,
+              "plan_review_event_count": 14,
+              "plan_review_task_count": 14,
+              "plan_review_task_rate": 0.072165,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 78,
+                "not_enforced:risk_control_disabled": 116
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_general": 194
+              },
+              "rows": 194,
+              "success": 151,
+              "unique_tasks": 194
+            },
+            "shadow": {
+              "completed": 640,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 751,
+              "estimated_cost_mean": 0.000211573,
+              "estimated_cost_sum": 0.158891,
+              "failed": 111,
+              "latency_count": 749,
+              "latency_mean_s": 23.315,
+              "latency_p50_s": 6.474,
+              "latency_p95_s": 67.929,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 111,
+              "operational_error_or_missing_rate": 0.147803,
+              "plan_review_event_count": 41,
+              "plan_review_task_count": 41,
+              "plan_review_task_rate": 0.054594,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 321,
+                "not_enforced:risk_control_disabled": 430
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_general": 751
+              },
+              "rows": 751,
+              "success": 640,
+              "unique_tasks": 751
+            }
+          },
+          "worker_vision": {
+            "comparison": {
+              "escalation_task_rate_ratio_enforce_over_shadow": null,
+              "estimated_cost_mean_ratio_enforce_over_shadow": 0.461077,
+              "latency_mean_ratio_enforce_over_shadow": 0.939979,
+              "latency_p95_delta_pct": -12.74,
+              "latency_p95_ratio_enforce_over_shadow": 0.872608,
+              "operational_error_rate_delta": -0.021312,
+              "plan_review_task_rate_ratio_enforce_over_shadow": 1.794114
+            },
+            "enforce": {
+              "completed": 116,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 120,
+              "estimated_cost_mean": 0.0001534,
+              "estimated_cost_sum": 0.018408,
+              "failed": 0,
+              "latency_count": 116,
+              "latency_mean_s": 37.069,
+              "latency_p50_s": 35.018,
+              "latency_p95_s": 87.205,
+              "missing_outcome": 4,
+              "operational_error_or_missing": 4,
+              "operational_error_or_missing_rate": 0.033333,
+              "plan_review_event_count": 10,
+              "plan_review_task_count": 10,
+              "plan_review_task_rate": 0.083333,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 11,
+                "not_enforced:risk_control_disabled": 109
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_vision": 120
+              },
+              "rows": 120,
+              "success": 116,
+              "unique_tasks": 120
+            },
+            "shadow": {
+              "completed": 346,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 366,
+              "estimated_cost_mean": 0.000332699,
+              "estimated_cost_sum": 0.121768,
+              "failed": 1,
+              "latency_count": 347,
+              "latency_mean_s": 39.436,
+              "latency_p50_s": 32.489,
+              "latency_p95_s": 99.936,
+              "missing_outcome": 19,
+              "operational_error_or_missing": 20,
+              "operational_error_or_missing_rate": 0.054645,
+              "plan_review_event_count": 17,
+              "plan_review_task_count": 17,
+              "plan_review_task_rate": 0.046448,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "<missing>": 29,
+                "not_enforced:risk_control_disabled": 337
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_vision": 366
+              },
+              "rows": 366,
+              "success": 346,
+              "unique_tasks": 366
+            }
+          }
+        },
+        "total_samples": 9791
+      },
+      "band_counts": {
+        "<missing>": 76,
+        "high": 3,
+        "low": 9255,
+        "medium": 2065
+      },
+      "cutoff_date": "2026-07-23",
+      "event_counts": {
+        "escalation_triggered": 20,
+        "exploration_completed": 335,
+        "memory_stored": 31642,
+        "plan_reviewed": 986,
+        "q_value_updated": 214191,
+        "routing_decision": 11399,
+        "routing_fallback": 13502,
+        "session_created": 10,
+        "task_completed": 9792,
+        "task_failed": 634,
+        "task_started": 11400
+      },
+      "files_scanned": 41,
+      "files_with_post_cutoff_rows": 40,
+      "generation_logprob_rows": 0,
+      "high_risk_canary_cohort": {
+        "arms": {
+          "enforce": {
+            "completed": 1,
+            "escalation_event_count": 0,
+            "escalation_task_count": 0,
+            "escalation_task_rate": 0.0,
+            "estimated_cost_count": 1,
+            "estimated_cost_mean": 0.001803,
+            "estimated_cost_sum": 0.001803,
+            "failed": 0,
+            "latency_count": 1,
+            "latency_mean_s": 11.336,
+            "latency_p50_s": 11.336,
+            "latency_p95_s": 11.336,
+            "missing_outcome": 0,
+            "operational_error_or_missing": 0,
+            "operational_error_or_missing_rate": 0.0,
+            "plan_review_event_count": 1,
+            "plan_review_task_count": 1,
+            "plan_review_task_rate": 1.0,
+            "quality_count": 0,
+            "quality_mean": null,
+            "risk_gate_actions": {
+              "not_enforced:risk_control_disabled": 1
+            },
+            "risk_gate_enforced_count": 0,
+            "roles": {
+              "worker_general": 1
+            },
+            "rows": 1,
+            "success": 1,
+            "unique_tasks": 1
+          },
+          "shadow": {
+            "completed": 1,
+            "escalation_event_count": 0,
+            "escalation_task_count": 0,
+            "escalation_task_rate": 0.0,
+            "estimated_cost_count": 2,
+            "estimated_cost_mean": 0.0333285,
+            "estimated_cost_sum": 0.066657,
+            "failed": 1,
+            "latency_count": 2,
+            "latency_mean_s": 12.248,
+            "latency_p50_s": 12.248,
+            "latency_p95_s": 20.344,
+            "missing_outcome": 0,
+            "operational_error_or_missing": 1,
+            "operational_error_or_missing_rate": 0.5,
+            "plan_review_event_count": 0,
+            "plan_review_task_count": 0,
+            "plan_review_task_rate": 0.0,
+            "quality_count": 0,
+            "quality_mean": null,
+            "risk_gate_actions": {
+              "not_enforced:risk_control_disabled": 2
+            },
+            "risk_gate_enforced_count": 0,
+            "roles": {
+              "worker_general": 1,
+              "worker_vision": 1
+            },
+            "rows": 2,
+            "success": 1,
+            "unique_tasks": 2
+          }
+        },
+        "comparison": {
+          "escalation_task_rate_ratio_enforce_over_shadow": null,
+          "estimated_cost_mean_ratio_enforce_over_shadow": 0.054098,
+          "latency_mean_ratio_enforce_over_shadow": 0.925539,
+          "latency_p95_delta_pct": -44.28,
+          "latency_p95_ratio_enforce_over_shadow": 0.557216,
+          "operational_error_rate_delta": -0.5,
+          "plan_review_task_rate_ratio_enforce_over_shadow": null
+        },
+        "examples": [
+          {
+            "factual_risk_score": 0.7047,
+            "latency_s": 21.244,
+            "mode": "shadow",
+            "plan_review_event_count": 0,
+            "risk_gate_action": "not_enforced",
+            "risk_gate_reason": "risk_control_disabled",
+            "routing": [
+              "worker_vision"
+            ],
+            "source": "2026-07-23.jsonl:1013",
+            "success": false,
+            "task_id": "chat-90912f63",
+            "timestamp": "2026-07-23T06:37:56.786671+00:00"
+          },
+          {
+            "factual_risk_score": 0.7071,
+            "latency_s": 11.336,
+            "mode": "enforce",
+            "plan_review_event_count": 1,
+            "risk_gate_action": "not_enforced",
+            "risk_gate_reason": "risk_control_disabled",
+            "routing": [
+              "worker_general"
+            ],
+            "source": "2026-08-09.jsonl:16150",
+            "success": true,
+            "task_id": "chat-f2dad2d9",
+            "timestamp": "2026-08-09T12:01:09.131220+00:00"
+          },
+          {
+            "factual_risk_score": 0.7071,
+            "latency_s": 3.251,
+            "mode": "shadow",
+            "plan_review_event_count": 0,
+            "risk_gate_action": "not_enforced",
+            "risk_gate_reason": "risk_control_disabled",
+            "routing": [
+              "worker_general"
+            ],
+            "source": "2026-08-09.jsonl:16156",
+            "success": true,
+            "task_id": "chat-6f9c59fb",
+            "timestamp": "2026-08-09T12:01:22.246197+00:00"
+          }
+        ],
+        "gate_deficit": 47,
+        "gate_required_samples": 50,
+        "min_per_arm_required": 10,
+        "per_role": {
+          "frontdoor": {
+            "enforce": {
+              "completed": 0,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": null,
+              "estimated_cost_count": 0,
+              "estimated_cost_mean": null,
+              "estimated_cost_sum": null,
+              "failed": 0,
+              "latency_count": 0,
+              "latency_mean_s": null,
+              "latency_p50_s": null,
+              "latency_p95_s": null,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 0,
+              "operational_error_or_missing_rate": null,
+              "plan_review_event_count": 0,
+              "plan_review_task_count": 0,
+              "plan_review_task_rate": null,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {},
+              "risk_gate_enforced_count": 0,
+              "roles": {},
+              "rows": 0,
+              "success": 0,
+              "unique_tasks": 0
+            },
+            "shadow": {
+              "completed": 0,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": null,
+              "estimated_cost_count": 0,
+              "estimated_cost_mean": null,
+              "estimated_cost_sum": null,
+              "failed": 0,
+              "latency_count": 0,
+              "latency_mean_s": null,
+              "latency_p50_s": null,
+              "latency_p95_s": null,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 0,
+              "operational_error_or_missing_rate": null,
+              "plan_review_event_count": 0,
+              "plan_review_task_count": 0,
+              "plan_review_task_rate": null,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {},
+              "risk_gate_enforced_count": 0,
+              "roles": {},
+              "rows": 0,
+              "success": 0,
+              "unique_tasks": 0
+            }
+          },
+          "worker_general": {
+            "enforce": {
+              "completed": 1,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 1,
+              "estimated_cost_mean": 0.001803,
+              "estimated_cost_sum": 0.001803,
+              "failed": 0,
+              "latency_count": 1,
+              "latency_mean_s": 11.336,
+              "latency_p50_s": 11.336,
+              "latency_p95_s": 11.336,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 0,
+              "operational_error_or_missing_rate": 0.0,
+              "plan_review_event_count": 1,
+              "plan_review_task_count": 1,
+              "plan_review_task_rate": 1.0,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "not_enforced:risk_control_disabled": 1
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_general": 1
+              },
+              "rows": 1,
+              "success": 1,
+              "unique_tasks": 1
+            },
+            "shadow": {
+              "completed": 1,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 1,
+              "estimated_cost_mean": 0.001803,
+              "estimated_cost_sum": 0.001803,
+              "failed": 0,
+              "latency_count": 1,
+              "latency_mean_s": 3.251,
+              "latency_p50_s": 3.251,
+              "latency_p95_s": 3.251,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 0,
+              "operational_error_or_missing_rate": 0.0,
+              "plan_review_event_count": 0,
+              "plan_review_task_count": 0,
+              "plan_review_task_rate": 0.0,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "not_enforced:risk_control_disabled": 1
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_general": 1
+              },
+              "rows": 1,
+              "success": 1,
+              "unique_tasks": 1
+            }
+          },
+          "worker_vision": {
+            "enforce": {
+              "completed": 0,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": null,
+              "estimated_cost_count": 0,
+              "estimated_cost_mean": null,
+              "estimated_cost_sum": null,
+              "failed": 0,
+              "latency_count": 0,
+              "latency_mean_s": null,
+              "latency_p50_s": null,
+              "latency_p95_s": null,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 0,
+              "operational_error_or_missing_rate": null,
+              "plan_review_event_count": 0,
+              "plan_review_task_count": 0,
+              "plan_review_task_rate": null,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {},
+              "risk_gate_enforced_count": 0,
+              "roles": {},
+              "rows": 0,
+              "success": 0,
+              "unique_tasks": 0
+            },
+            "shadow": {
+              "completed": 0,
+              "escalation_event_count": 0,
+              "escalation_task_count": 0,
+              "escalation_task_rate": 0.0,
+              "estimated_cost_count": 1,
+              "estimated_cost_mean": 0.064854,
+              "estimated_cost_sum": 0.064854,
+              "failed": 1,
+              "latency_count": 1,
+              "latency_mean_s": 21.244,
+              "latency_p50_s": 21.244,
+              "latency_p95_s": 21.244,
+              "missing_outcome": 0,
+              "operational_error_or_missing": 1,
+              "operational_error_or_missing_rate": 1.0,
+              "plan_review_event_count": 0,
+              "plan_review_task_count": 0,
+              "plan_review_task_rate": 0.0,
+              "quality_count": 0,
+              "quality_mean": null,
+              "risk_gate_actions": {
+                "not_enforced:risk_control_disabled": 1
+              },
+              "risk_gate_enforced_count": 0,
+              "roles": {
+                "worker_vision": 1
+              },
+              "rows": 1,
+              "success": 0,
+              "unique_tasks": 1
+            }
+          }
+        },
+        "total_samples": 3
+      },
+      "mode_counts": {
+        "<missing>": 76,
+        "enforce": 2336,
+        "shadow": 8987
+      },
+      "monthly_routing_counts": {
+        "2026-07": 3875,
+        "2026-08": 7401,
+        "2026-09": 70,
+        "2026-10": 41,
+        "2026-11": 12
+      },
+      "non_canary_role_counts": {
+        "<missing>": 76,
+        "architect_critic": 64,
+        "architect_general": 528,
+        "coder_escalation": 373,
+        "ingest_long_context": 530,
+        "plan_review": 22,
+        "toolrunner": 5,
+        "worker_math": 10
+      },
+      "routing_decision_total": 11399,
+      "timestamp_range": {
+        "max": "2026-11-19T15:26:23.702819+00:00",
+        "min": "2026-07-23T00:00:01.715616+00:00"
+      },
+      "ure_telemetry_rows": 0
+    },
+    "pre0723_reference_packet": {
+      "decision_blockers": [
+        "factuality_no_enforce_lift"
+      ],
+      "decision_packet_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/reports/ri10_canary_decision_report_20260706T065654Z.json",
+      "decision_status": "hold_quality_scored_no_lift",
+      "pre0723_arms": {
+        "enforce": {
+          "estimated_cost_mean": 0.000361869,
+          "latency_p95_s": 5.428,
+          "rows": 61
+        },
+        "shadow": {
+          "estimated_cost_mean": 0.000680012,
+          "latency_p95_s": 25.663,
+          "rows": 80
+        }
+      },
+      "pre0723_scored": {
+        "accuracy_delta_enforce_minus_shadow": 0.0,
+        "mean_token_f1_delta_enforce_minus_shadow": 0.000531,
+        "rows": 60
+      },
+      "scored_summary_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/reports/ri10_canary_scored_summary_20260705T185001Z.json",
+      "stale_for_current_lineup": true
+    },
+    "read_only": true,
+    "retained_post0723_stores": {
+      "autopilot_journals": {
+        "by_file": {
+          "autopilot_journal.jsonl": 0,
+          "autopilot_journal_1.jsonl": 58
+        },
+        "factual_risk_config_snapshots": 0,
+        "post_cutoff_rows": 58
+      },
+      "episodic_db": {
+        "by_action_type": {
+          "escalation": 1,
+          "exploration": 784,
+          "persona": 294,
+          "plan_review": 335,
+          "quarantined_invalid_route": 4,
+          "routing": 31536
+        },
+        "exists": true,
+        "factual_risk_mentions": 0,
+        "post_cutoff_rows": 32954,
+        "timestamp_range": {
+          "max": "2026-11-19T15:26:23.031396+00:00",
+          "min": "2026-07-23T05:33:13.136241+00:00"
+        }
+      },
+      "events_sqlite": {
+        "by_category": {
+          "fa_candidate": 1,
+          "review_decision": 1563,
+          "review_escalation": 3,
+          "task_end": 297,
+          "tool_step": 21
+        },
+        "exists": true,
+        "post_cutoff_rows": 1885
+      },
+      "serving_calls_jsonl": {
+        "exists": true,
+        "factual_risk_or_ure_mentions": 0,
+        "post_cutoff_rows": 216,
+        "roles": {
+          "architect_critic": 11,
+          "architect_general": 12,
+          "coder_escalation": 41,
+          "frontdoor": 88,
+          "worker_fast": 60,
+          "worker_general": 4
+        }
+      },
+      "usage_provenance_jsonl": {
+        "exists": true,
+        "factual_risk_or_ure_mentions": 0,
+        "post_cutoff_rows": 436,
+        "roles": {
+          "architect_critic": 168,
+          "architect_general": 6,
+          "coder_escalation": 2,
+          "frontdoor": 110,
+          "worker": 26,
+          "worker_fast": 120,
+          "worker_general": 4
+        }
+      }
+    },
+    "schema_version": "ri10.post0723_decision_refresh.v1",
+    "unified_acceptance_contract": {
+      "checks": [
+        {
+          "detail": "All enforce rows logged risk_gate_action='not_enforced' (risk_control_disabled).",
+          "gate_id": "RI10-RISK-CONTROL-ACTIVE",
+          "observed": {
+            "enforce_risk_gate_enforced_rows": 0,
+            "enforce_rows": 1
+          },
+          "signal": "RI-10",
+          "status": "FAIL",
+          "threshold": "MEMRL_RETRIEVAL_RISK_CONTROL_ENABLED=true on enforce arm (>0 enforced rows)"
+        },
+        {
+          "detail": "Underpowered post-cutoff depth (3/50: enforce=1, shadow=2).",
+          "gate_id": "RI10-HIGH-RISK-DEPTH",
+          "observed": {
+            "enforce": 1,
+            "shadow": 2,
+            "total": 3
+          },
+          "signal": "RI-10",
+          "status": "FAIL",
+          "threshold": "total >= 50 and each arm >= 10"
+        },
+        {
+          "detail": "Insufficient high-risk arm depth for powered p95 latency verdict.",
+          "gate_id": "RI10-P95-LATENCY",
+          "observed": {
+            "enforce_p95_s": 11.336,
+            "p95_ratio": 0.557216,
+            "shadow_p95_s": 20.344
+          },
+          "signal": "RI-10",
+          "status": "NOT_EVALUATED_NO_LIVE_DATA",
+          "threshold": "p95_ratio <= 1.10 (<= +10%)"
+        },
+        {
+          "detail": "Mean estimated cost ratio on high-risk arm.",
+          "gate_id": "RI10-COST-REGRESSION",
+          "observed": {
+            "cost_ratio": 0.054098
+          },
+          "signal": "RI-10",
+          "status": "NOT_EVALUATED_NO_LIVE_DATA",
+          "threshold": "cost_mean_ratio <= 1.05 (<= +5%)"
+        },
+        {
+          "detail": "Checks joint escalation/plan-review inflation cap.",
+          "gate_id": "RI10-ESCALATION-REVIEW-INFLATION",
+          "observed": {
+            "escalation_rate_ratio": null,
+            "review_rate_ratio": null
+          },
+          "signal": "RI-10",
+          "status": "NOT_EVALUATED_NO_LIVE_DATA",
+          "threshold": "escalation & review rate ratios <= 1.20 (<= +20%)"
+        },
+        {
+          "detail": "Zero/insufficient post-cutoff scored factuality rows (enforce=0, shadow=0).",
+          "gate_id": "RI10-SCORED-FACTUALITY-LIFT",
+          "observed": {
+            "delta": null,
+            "enforce_scored": 0,
+            "shadow_scored": 0
+          },
+          "signal": "RI-10",
+          "status": "FAIL",
+          "threshold": "scored high-risk lift > 0.0 on post-07-23 window"
+        },
+        {
+          "detail": "URE-1 b0e5d8d1 landed default-False; offline episodic.db replay passed (ECE 0.0134, AUROC 0.9613, +5.96 pp), but 0 live post-relaunch shadow rows exist.",
+          "gate_id": "URE1-LIVE-SHADOW-GATE",
+          "observed": {
+            "live_abstention_precision_lift": null,
+            "live_ece_10bin": null,
+            "live_shadow_rows": 0,
+            "offline_auroc": 0.961266,
+            "offline_isotonic_ece_10bin": 0.013383,
+            "offline_precision_lift": 0.05958
+          },
+          "signal": "URE-1",
+          "status": "NOT_EVALUATED_NO_LIVE_DATA",
+          "threshold": "live shadow rows >= 50, ECE <= 0.15, abstention precision lift > 0, p95 overhead <= 10%"
+        },
+        {
+          "detail": "Zero live paired spec-OFF token log-prob comparator rows (EV-CONF-2) attached to post-07-23 RI-10 rows.",
+          "gate_id": "RI15-GENERATION-LOGPROB-COMPARATOR",
+          "observed": {
+            "joint_lift_over_spec_off_logprob": null,
+            "paired_spec_off_logprob_rows": 0
+          },
+          "signal": "RI-15",
+          "status": "NOT_EVALUATED_NO_LIVE_DATA",
+          "threshold": "paired spec-OFF log-prob rows >= 50 with non-redundant joint lift >= 0"
+        },
+        {
+          "detail": "If enforce is chosen before v11 EG2@256 re-embed, the enforce decision MUST be re-confirmed after REPL-EMB-R5 threshold regeneration on EG2@256.",
+          "gate_id": "RTG-EG2-1-BOUNDARY",
+          "observed": {
+            "eg2_reembed_completed": false,
+            "embedder": "BGE-1024"
+          },
+          "signal": "SHARED",
+          "status": "PROVISIONAL_RECONFIRM_POST_EG2",
+          "threshold": "Re-confirm thresholds and enforce decision after EG2@256 re-embed (REPL-EMB-R5)"
+        }
+      ],
+      "disposition": "INSUFFICIENT_POST0723_TRAFFIC_HOLD_UNTIL_STACK_RELAUNCH",
+      "eg2_reembed_invalidation": {
+        "current_embedder": "BGE-1024",
+        "flag_id": "RTG-EG2-1",
+        "invalidated_components": [
+          "verifier_head_weights_05_21",
+          "factual_risk_classifier_verifier_thresholds_0.8_0.5",
+          "memrl_retrieval_bge_cosines_REPL-EMB-R5",
+          "ure1_conformal_and_disagreement_thresholds_on_reembedded_store"
+        ],
+        "invalidation_applies": true,
+        "reembed_completed": false,
+        "rule": "If enforce is chosen before v11 EG2@256 re-embed, the enforce decision MUST be re-confirmed after REPL-EMB-R5 threshold regeneration on EG2@256.",
+        "target_embedder": "EG2@256"
+      },
+      "rationale": "Retained post-2026-07-23 logs contain only 3 high-risk canary rows (enforce=1, shadow=2; gate=50), 0 enforced risk-gate executions (risk_control_disabled), 0/0 post-cutoff scored factuality rows, and 0 live URE-1/RI-15 comparator rows. Hold canary expansion until stack relaunch with MEMRL_RETRIEVAL_RISK_CONTROL_ENABLED=true, URE-1 shadow enabled, and EV-CONF-2 spec-OFF logprob capture.",
+      "schema_version": "ri10.unified_canary_acceptance.v1",
+      "signals_covered": [
+        "RI-10",
+        "URE-1 (b0e5d8d1)",
+        "RI-15 (EV-CONF-2)"
+      ],
+      "summary_counts": {
+        "FAIL": 3,
+        "NOT_EVALUATED_NO_LIVE_DATA": 5,
+        "PROVISIONAL_RECONFIRM_POST_EG2": 1
+      }
+    }
+  },
+  "schema_version": "c26.ri10_and_hg4_decision_packets.v1"
+}

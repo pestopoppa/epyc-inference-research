@@ -1,0 +1,2494 @@
+From 826f56adc3d206dda2b5cf645d02de155731e101 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 14:56:51 +0000
+Subject: [PATCH] feat(autopilot): add AP-27 RLVR verifiers and AP-ME-1
+ per-operator context budgets behind default-off flags
+
+---
+ orchestration/runtime_flags.spec.yaml         |   2 +
+ scripts/autopilot/autopilot.py                |  13 +
+ scripts/autopilot/safety_gate.py              |  35 +
+ scripts/autopilot/short_term_memory.py        | 194 ++++-
+ scripts/autopilot/stm_generated_view.py       | 584 ++++++++++++++-
+ src/autopilot_core/__init__.py                |  32 +-
+ src/autopilot_core/rlvr_verifiers.py          | 689 ++++++++++++++++++
+ src/features.py                               |   6 +
+ tests/unit/test_ap27_rlvr_verifiers.py        | 402 ++++++++++
+ .../test_ap_me_1_operator_context_budgets.py  | 275 +++++++
+ 10 files changed, 2206 insertions(+), 26 deletions(-)
+ create mode 100644 src/autopilot_core/rlvr_verifiers.py
+ create mode 100644 tests/unit/test_ap27_rlvr_verifiers.py
+ create mode 100644 tests/unit/test_ap_me_1_operator_context_budgets.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 063f5318..e9ba9684 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -48,6 +48,8 @@ flags:
+   autopilot_lh_layer_taxonomy: baseline
+   autopilot_lh_trace_replay_precheck: baseline
+   autopilot_lh_whole_trajectory_capture: baseline
++  autopilot_per_operator_context_budgets: baseline
++  autopilot_rlvr_verifiers: baseline
+   autopilot_speed_physical_bound: baseline
+   barter_slot_valuation: baseline
+   batch_edit_mode: baseline
+diff --git a/scripts/autopilot/autopilot.py b/scripts/autopilot/autopilot.py
+index ea80266f..f32097e5 100755
+--- a/scripts/autopilot/autopilot.py
++++ b/scripts/autopilot/autopilot.py
+@@ -75,6 +75,10 @@ from src.autopilot_core.infra_fingerprint import (
+ )
+ from src.autopilot_core import ap55_promotion_gate
+ from src.autopilot_core.rlvr_tiers import rlvr_reward_from_result
++from src.autopilot_core.rlvr_verifiers import (
++    EvalTowerRLVRVerifier,
++    rlvr_verifiers_enabled,
++)
+ from src.autopilot_core.live_reproductions import live_reproductions
+ from src.autopilot_core.measurement_guards import (
+     is_quality_admissible as _is_quality_admissible,
+@@ -11748,6 +11752,15 @@ def _run_loop_inner(
+             "question_results": list(getattr(eval_result, "question_results", []) or []),
+             "details": eval_result.details,
+             "rlvr_reward": rlvr_reward_from_result(eval_result).as_dict(),
++            **(
++                {
++                    "rlvr_verifier": EvalTowerRLVRVerifier()
++                    .verify(eval_result, baseline=gate.baseline)
++                    .as_dict()
++                }
++                if rlvr_verifiers_enabled()
++                else {}
++            ),
+             "metric_schema_version": metric_schema_version,
+             # AP-29b(b): per-role tokens/elapsed + baseline_tps, from metric_schema_version 2.
+             # Older-version results (recovered/replayed rows) keep their v1 shape. A capture
+diff --git a/scripts/autopilot/safety_gate.py b/scripts/autopilot/safety_gate.py
+index 96216ed3..dd12915d 100644
+--- a/scripts/autopilot/safety_gate.py
++++ b/scripts/autopilot/safety_gate.py
+@@ -43,6 +43,12 @@ from src.autopilot_core.progress_retry import (
+     qids_of as _retry_qids_of,
+ )
+ from src.autopilot_core.rlvr_tiers import rlvr_reward_from_result
++from src.autopilot_core.rlvr_verifiers import (
++    EvalTowerRLVRVerifier,
++    RLVRRewardSignal,
++    RLVRVerifierConfig,
++    rlvr_verifiers_enabled,
++)
+ from src.autopilot_core.authority_consent import (
+     SEQ_P0_2_BRIDGE_MODE,
+     seq_p0_2_bridge_status,
+@@ -953,6 +959,9 @@ class SafetyVerdict:
+     # cause — reliability below the floor) so a consumer can tell the two apart; both mean
+     # RETRY, not revert, which `retry_not_revert` folds for consumers that only need that.
+     quality_unmeasured: bool = False
++    # W-23 (AP-27): deterministic RLVR reward signal attached ONLY when
++    # `autopilot_rlvr_verifiers` is enabled (observe-only; None when flag is off).
++    rlvr: dict[str, Any] | None = None
+ 
+     @property
+     def retry_not_revert(self) -> bool:
+@@ -3267,6 +3276,16 @@ class SafetyGate:
+ 
+         record_seq_shadow()
+ 
++        rlvr_payload: dict[str, Any] | None = None
++        if rlvr_verifiers_enabled():
++            try:
++                rlvr_payload = self.verify_rlvr(
++                    result,
++                    question_results=question_results,
++                ).as_dict()
++            except Exception as exc:  # pragma: no cover - defensive fail-open
++                log.warning("AP-27 RLVR verifier telemetry failed (%s)", type(exc).__name__)
++
+         passed = len(violations) == 0
+         verdict = SafetyVerdict(
+             passed=passed,
+@@ -3276,6 +3295,7 @@ class SafetyGate:
+             seq=seq_block,
+             reliability_blocked=reliability_blocked,
+             quality_unmeasured=quality_unmeasured,
++            rlvr=rlvr_payload,
+         )
+ 
+         # Track consecutive failures only for the first gate pass over this
+@@ -3333,6 +3353,21 @@ class SafetyGate:
+         result.gate_verdict = verdict
+         return verdict
+ 
++    def verify_rlvr(
++        self,
++        result: EvalResult,
++        *,
++        question_results: Any = None,
++        config: RLVRVerifierConfig | None = None,
++    ) -> RLVRRewardSignal:
++        """Compute deterministic AP-27 RLVR verification signal against this gate's baseline."""
++        verifier = EvalTowerRLVRVerifier(config=config)
++        return verifier.verify(
++            result,
++            question_results=question_results,
++            baseline=self.baseline,
++        )
++
+     def _proxy_check(self, result: EvalResult) -> list[str]:
+         """Detect proxy-only improvements: quality up but concentrated in easy suites.
+ 
+diff --git a/scripts/autopilot/short_term_memory.py b/scripts/autopilot/short_term_memory.py
+index 378c46a2..bfaafa92 100644
+--- a/scripts/autopilot/short_term_memory.py
++++ b/scripts/autopilot/short_term_memory.py
+@@ -1,9 +1,14 @@
+-"""Short-term memory for AutoPilot controller (AP-22).
++"""Short-term memory for AutoPilot controller (AP-22 + AP-ME-1).
+ 
+ Maintains the journal-derived generated view as a markdown file.
+ Read by the controller before generating each proposal.
+ Written from the folded append-only journal view.
+ 
++AP-ME-1 (behind default-off ``autopilot_per_operator_context_budgets``):
++gives each autopilot operator/proposer its own configurable character/token
++budget, bounded slice, deterministic priority eviction, and budget telemetry.
++When the flag is off, behavior is 100% byte-identical to legacy AP-22.
++
+ Source: MiniMax M2.7 3-component self-evolution harness (intake-328/329).
+ """
+ 
+@@ -11,12 +16,29 @@ from __future__ import annotations
+ 
+ from os import replace
+ from pathlib import Path
+-from typing import Any
++from typing import Any, Mapping, Sequence
+ 
+ ORCH_ROOT = Path(__file__).resolve().parents[2]
+ MEMORY_PATH = ORCH_ROOT / "orchestration" / "autopilot_short_term_memory.md"
+ 
+ 
++def _journal_entries(journal_or_entries: Any) -> list[Any]:
++    if isinstance(journal_or_entries, Sequence) and not isinstance(journal_or_entries, (str, bytes)):
++        return list(journal_or_entries)
++    if hasattr(journal_or_entries, "entries_with_supersessions"):
++        return list(journal_or_entries.entries_with_supersessions())
++    return list(journal_or_entries.all_entries())
++
++
++def _strip_prompt_header(text: str) -> str:
++    lines = [
++        ln
++        for ln in text.splitlines()
++        if not ln.startswith("<!--") and not ln.startswith("# AutoPilot Short")
++    ]
++    return "\n".join(lines).strip() or "(empty memory)"
++
++
+ class ShortTermMemory:
+     """Persistent generated-view store for the autopilot controller.
+ 
+@@ -27,9 +49,18 @@ class ShortTermMemory:
+     - Working Context: key running statistics
+     """
+ 
+-    def __init__(self, path: Path | None = None):
++    def __init__(
++        self,
++        path: Path | None = None,
++        *,
++        operator_budgets: Mapping[str, Any] | None = None,
++    ):
+         self.path = path or MEMORY_PATH
+         self._generated_text: str | None = None
++        self.operator_budgets: dict[str, Any] = dict(operator_budgets or {})
++        self.last_telemetry: Any = None
++        self.operator_telemetry: dict[str, Any] = {}
++        self._operator_texts: dict[str, str] = {}
+ 
+     def refresh_from_journal(
+         self,
+@@ -37,23 +68,137 @@ class ShortTermMemory:
+         *,
+         last_n: int = 30,
+         budget_tokens: int = 2000,
++        operator_name: str | None = None,
++        target_trial_id: int | None = None,
++        budget_chars: int | None = None,
+     ) -> str:
+         """Rebuild memory from the folded append-only journal view."""
+-        from stm_generated_view import render_generated_stm
++        from stm_generated_view import (
++            per_operator_context_budgets_enabled,
++            render_generated_stm,
++            render_operator_stm,
++        )
++
++        entries = _journal_entries(journal)
++        if not per_operator_context_budgets_enabled():
++            text = render_generated_stm(
++                entries,
++                last_n=last_n,
++                budget_tokens=budget_tokens,
++            )
++            self._generated_text = text
++            self._write_generated_text(text)
++            return text
+ 
+-        entries = (
+-            journal.entries_with_supersessions()
+-            if hasattr(journal, "entries_with_supersessions")
+-            else journal.all_entries()
++        op = (operator_name or "controller").strip() or "controller"
++        sliced = render_operator_stm(
++            entries,
++            op,
++            operator_budgets=self.operator_budgets,
++            target_trial_id=target_trial_id,
++            budget_chars=budget_chars,
+         )
+-        text = render_generated_stm(
++        self.last_telemetry = sliced.telemetry
++        self.operator_telemetry[sliced.operator_name] = sliced.telemetry
++        self._operator_texts[sliced.operator_name] = sliced.text
++        self._generated_text = sliced.text
++        self._write_generated_text(sliced.text)
++        return sliced.text
++
++    def slice_for_operator(
++        self,
++        journal: Any,
++        operator_name: str,
++        *,
++        target_trial_id: int | None = None,
++        budget_chars: int | None = None,
++        budget_tokens: int | None = None,
++        max_entries: int | None = None,
++        persist: bool = False,
++    ) -> Any:
++        """Build an operator-scoped bounded STM slice + budget telemetry (AP-ME-1).
++
++        When ``autopilot_per_operator_context_budgets`` is off, returns an
++        ``OperatorContextSlice`` containing the exact byte-identical legacy
++        summary without mutating persisted state.
++        """
++        from stm_generated_view import (
++            DEFAULT_BUDGET_TOKENS,
++            DEFAULT_LAST_N,
++            ContextBudgetTelemetry,
++            OperatorContextSlice,
++            is_stm_eligible,
++            per_operator_context_budgets_enabled,
++            render_generated_stm,
++            render_operator_stm,
++        )
++
++        entries = _journal_entries(journal)
++        if not per_operator_context_budgets_enabled():
++            legacy_text = render_generated_stm(
++                entries,
++                last_n=DEFAULT_LAST_N,
++                budget_tokens=DEFAULT_BUDGET_TOKENS,
++            )
++            eligible = [e for e in entries if is_stm_eligible(e)]
++            kept = min(len(eligible), DEFAULT_LAST_N)
++            telemetry = ContextBudgetTelemetry(
++                operator_name=(operator_name or "default").strip() or "default",
++                budget_chars=DEFAULT_BUDGET_TOKENS * 4,
++                used_chars=len(legacy_text),
++                dropped_entries=0,
++                kept_entries=kept,
++                eligible_entries=len(eligible),
++                budget_tokens=DEFAULT_BUDGET_TOKENS,
++                truncated="...[truncated]" in legacy_text,
++                flag_enabled=False,
++            )
++            return OperatorContextSlice(text=legacy_text, telemetry=telemetry)
++
++        sliced = render_operator_stm(
+             entries,
+-            last_n=last_n,
++            operator_name,
++            operator_budgets=self.operator_budgets,
++            target_trial_id=target_trial_id,
++            budget_chars=budget_chars,
+             budget_tokens=budget_tokens,
++            max_entries=max_entries,
+         )
+-        self._generated_text = text
+-        self._write_generated_text(text)
+-        return text
++        self.last_telemetry = sliced.telemetry
++        self.operator_telemetry[sliced.operator_name] = sliced.telemetry
++        self._operator_texts[sliced.operator_name] = sliced.text
++        if persist:
++            self._generated_text = sliced.text
++            self._write_generated_text(sliced.text)
++        return sliced
++
++    def render_for_operator(
++        self,
++        journal: Any,
++        operator_name: str,
++        *,
++        target_trial_id: int | None = None,
++        budget_chars: int | None = None,
++        budget_tokens: int | None = None,
++        max_entries: int | None = None,
++        persist: bool = False,
++    ) -> str:
++        """Return only the bounded markdown text for ``operator_name``."""
++        return self.slice_for_operator(
++            journal,
++            operator_name,
++            target_trial_id=target_trial_id,
++            budget_chars=budget_chars,
++            budget_tokens=budget_tokens,
++            max_entries=max_entries,
++            persist=persist,
++        ).text
++
++    def get_budget_telemetry(self, operator_name: str | None = None) -> Any:
++        """Return the latest ContextBudgetTelemetry (optionally for an operator)."""
++        if operator_name is not None:
++            return self.operator_telemetry.get(operator_name)
++        return self.last_telemetry
+ 
+     def _write_generated_text(self, text: str) -> None:
+         """Atomically persist the ledger-derived memory projection."""
+@@ -62,8 +207,17 @@ class ShortTermMemory:
+         tmp_path.write_text(text)
+         replace(tmp_path, self.path)
+ 
+-    def to_text(self) -> str:
+-        """Return memory content for controller prompt injection."""
++    def to_text(self, operator_name: str | None = None) -> str:
++        """Return memory content for controller/operator prompt injection."""
++        from stm_generated_view import per_operator_context_budgets_enabled
++
++        if (
++            operator_name is not None
++            and per_operator_context_budgets_enabled()
++            and operator_name in self._operator_texts
++        ):
++            return _strip_prompt_header(self._operator_texts[operator_name])
++
+         text: str
+         if self._generated_text is not None:
+             text = self._generated_text
+@@ -71,15 +225,13 @@ class ShortTermMemory:
+             text = self.path.read_text()
+         else:
+             return "(no memory yet — first trial)"
+-        # Strip markdown header and HTML comments for prompt injection
+-        lines = [
+-            ln for ln in text.splitlines()
+-            if not ln.startswith("<!--") and not ln.startswith("# AutoPilot Short")
+-        ]
+-        return "\n".join(lines).strip() or "(empty memory)"
++        return _strip_prompt_header(text)
+ 
+     def clear(self) -> None:
+         """Reset memory (e.g., on session restart or CLI command)."""
+         self._generated_text = None
++        self.last_telemetry = None
++        self.operator_telemetry.clear()
++        self._operator_texts.clear()
+         if self.path.exists():
+             self.path.unlink()
+diff --git a/scripts/autopilot/stm_generated_view.py b/scripts/autopilot/stm_generated_view.py
+index 00ffbba3..b013cd9b 100644
+--- a/scripts/autopilot/stm_generated_view.py
++++ b/scripts/autopilot/stm_generated_view.py
+@@ -9,16 +9,21 @@ read-modify-write updates.
+ from __future__ import annotations
+ 
+ import argparse
++import json
++import os
+ import sys
++from dataclasses import dataclass
+ from pathlib import Path
+-from typing import Any
++from typing import Any, Mapping, Sequence
+ 
+ SCRIPT_DIR = Path(__file__).resolve().parent
+ ORCH_ROOT = SCRIPT_DIR.parents[1]
+-sys.path.insert(0, str(SCRIPT_DIR))
+-sys.path.insert(0, str(ORCH_ROOT))
++if str(SCRIPT_DIR) not in sys.path:
++    sys.path.insert(0, str(SCRIPT_DIR))
++if str(ORCH_ROOT) not in sys.path:
++    sys.path.insert(0, str(ORCH_ROOT))
+ 
+-from context_budget import truncate_to_budget  # noqa: E402
++from context_budget import chars_for_tokens, truncate_to_budget  # noqa: E402
+ from experiment_journal import (  # noqa: E402
+     ExperimentJournal,
+     JournalEntry,
+@@ -31,6 +36,206 @@ from experiment_journal import (  # noqa: E402
+ 
+ DEFAULT_LAST_N = 30
+ DEFAULT_BUDGET_TOKENS = 2000
++PER_OPERATOR_CONTEXT_BUDGETS_ENV = "AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS"
++OPERATOR_BUDGET_OVERRIDES_ENV = "AUTOPILOT_OPERATOR_CONTEXT_BUDGETS"
++
++
++def per_operator_context_budgets_enabled() -> bool:
++    """Return True when ``autopilot_per_operator_context_budgets`` is enabled (default False)."""
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get(PER_OPERATOR_CONTEXT_BUDGETS_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    except Exception:
++        raw = os.environ.get(PER_OPERATOR_CONTEXT_BUDGETS_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    try:
++        from src.features import features
++
++        return bool(features().autopilot_per_operator_context_budgets)
++    except Exception:
++        return False
++
++
++@dataclass(frozen=True)
++class OperatorContextBudget:
++    """Per-operator context budget and priority-eviction configuration (AP-ME-1)."""
++
++    operator_name: str
++    budget_tokens: int
++    budget_chars: int | None = None
++    max_entries: int = 12
++    max_related_cards: int = 3
++    ancestor_k: int = 3
++    sibling_k: int = 3
++    prefer_failures: bool = False
++
++    @property
++    def effective_budget_chars(self) -> int:
++        if self.budget_chars is not None:
++            return max(0, int(self.budget_chars))
++        return max(0, chars_for_tokens(int(self.budget_tokens)))
++
++    @property
++    def effective_budget_tokens(self) -> int:
++        if self.budget_chars is not None:
++            return max(0, int(self.budget_chars) // chars_for_tokens(1))
++        return max(0, int(self.budget_tokens))
++
++
++@dataclass(frozen=True)
++class ContextBudgetTelemetry:
++    """Budget accounting emitted when rendering an operator-scoped STM slice."""
++
++    operator_name: str
++    budget_chars: int
++    used_chars: int
++    dropped_entries: int
++    kept_entries: int = 0
++    eligible_entries: int = 0
++    budget_tokens: int = 0
++    truncated: bool = False
++    flag_enabled: bool = False
++
++    def as_dict(self) -> dict[str, Any]:
++        return {
++            "operator_name": self.operator_name,
++            "budget_chars": self.budget_chars,
++            "used_chars": self.used_chars,
++            "dropped_entries": self.dropped_entries,
++            "kept_entries": self.kept_entries,
++            "eligible_entries": self.eligible_entries,
++            "budget_tokens": self.budget_tokens,
++            "truncated": self.truncated,
++            "flag_enabled": self.flag_enabled,
++        }
++
++
++@dataclass(frozen=True)
++class OperatorContextSlice:
++    """Bounded operator STM slice paired with its budget telemetry."""
++
++    text: str
++    telemetry: ContextBudgetTelemetry
++
++    @property
++    def operator_name(self) -> str:
++        return self.telemetry.operator_name
++
++    @property
++    def budget_chars(self) -> int:
++        return self.telemetry.budget_chars
++
++    @property
++    def used_chars(self) -> int:
++        return self.telemetry.used_chars
++
++    @property
++    def dropped_entries(self) -> int:
++        return self.telemetry.dropped_entries
++
++    def as_dict(self) -> dict[str, Any]:
++        return {"text": self.text, "telemetry": self.telemetry.as_dict()}
++
++
++DEFAULT_OPERATOR_BUDGETS: dict[str, OperatorContextBudget] = {
++    "default": OperatorContextBudget(
++        "default", budget_tokens=800, max_entries=12, max_related_cards=3, ancestor_k=3, sibling_k=3
++    ),
++    "controller": OperatorContextBudget(
++        "controller", budget_tokens=800, max_entries=12, max_related_cards=3, ancestor_k=3, sibling_k=3
++    ),
++    "numeric_trial": OperatorContextBudget(
++        "numeric_trial", budget_tokens=500, max_entries=8, max_related_cards=3, ancestor_k=3, sibling_k=3
++    ),
++    "seed_batch": OperatorContextBudget(
++        "seed_batch", budget_tokens=400, max_entries=6, max_related_cards=3, ancestor_k=2, sibling_k=2
++    ),
++    "prompt_mutation": OperatorContextBudget(
++        "prompt_mutation",
++        budget_tokens=700,
++        max_entries=10,
++        max_related_cards=3,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++    "prompt_mutation:targeted_fix": OperatorContextBudget(
++        "prompt_mutation:targeted_fix",
++        budget_tokens=700,
++        max_entries=10,
++        max_related_cards=3,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++    "prompt_mutation:crossover": OperatorContextBudget(
++        "prompt_mutation:crossover",
++        budget_tokens=600,
++        max_entries=8,
++        max_related_cards=3,
++        ancestor_k=2,
++        sibling_k=2,
++    ),
++    "prompt_mutation:style_transfer": OperatorContextBudget(
++        "prompt_mutation:style_transfer",
++        budget_tokens=600,
++        max_entries=8,
++        max_related_cards=3,
++        ancestor_k=2,
++        sibling_k=2,
++    ),
++    "code_mutation": OperatorContextBudget(
++        "code_mutation",
++        budget_tokens=900,
++        max_entries=12,
++        max_related_cards=4,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++    "code_mutation:targeted_fix": OperatorContextBudget(
++        "code_mutation:targeted_fix",
++        budget_tokens=900,
++        max_entries=12,
++        max_related_cards=4,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++    "gepa_optimize": OperatorContextBudget(
++        "gepa_optimize", budget_tokens=600, max_entries=8, max_related_cards=3, ancestor_k=3, sibling_k=3
++    ),
++    "structural_experiment": OperatorContextBudget(
++        "structural_experiment",
++        budget_tokens=750,
++        max_entries=10,
++        max_related_cards=3,
++        ancestor_k=3,
++        sibling_k=3,
++    ),
++    "debug": OperatorContextBudget(
++        "debug",
++        budget_tokens=1000,
++        max_entries=16,
++        max_related_cards=8,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++    "failure_diagnosis": OperatorContextBudget(
++        "failure_diagnosis",
++        budget_tokens=1000,
++        max_entries=16,
++        max_related_cards=8,
++        ancestor_k=3,
++        sibling_k=3,
++        prefer_failures=True,
++    ),
++}
+ 
+ 
+ def is_stm_eligible(entry: JournalEntry) -> bool:
+@@ -138,6 +343,377 @@ def _entry_suite_quality(entry: JournalEntry) -> dict[str, Any]:
+     return {}
+ 
+ 
++def _coerce_operator_budget(
++    operator_name: str,
++    raw: OperatorContextBudget | Mapping[str, Any] | int,
++    fallback: OperatorContextBudget,
++) -> OperatorContextBudget:
++    if isinstance(raw, OperatorContextBudget):
++        return OperatorContextBudget(
++            operator_name=operator_name,
++            budget_tokens=raw.budget_tokens,
++            budget_chars=raw.budget_chars,
++            max_entries=raw.max_entries,
++            max_related_cards=raw.max_related_cards,
++            ancestor_k=raw.ancestor_k,
++            sibling_k=raw.sibling_k,
++            prefer_failures=raw.prefer_failures,
++        )
++    if isinstance(raw, int) and not isinstance(raw, bool):
++        return OperatorContextBudget(
++            operator_name=operator_name,
++            budget_tokens=max(0, raw // chars_for_tokens(1)),
++            budget_chars=max(0, raw),
++            max_entries=fallback.max_entries,
++            max_related_cards=fallback.max_related_cards,
++            ancestor_k=fallback.ancestor_k,
++            sibling_k=fallback.sibling_k,
++            prefer_failures=fallback.prefer_failures,
++        )
++    if isinstance(raw, Mapping):
++        budget_chars = raw.get("budget_chars", fallback.budget_chars)
++        budget_tokens = int(raw.get("budget_tokens", fallback.budget_tokens))
++        return OperatorContextBudget(
++            operator_name=operator_name,
++            budget_tokens=budget_tokens,
++            budget_chars=int(budget_chars) if budget_chars is not None else None,
++            max_entries=max(0, int(raw.get("max_entries", fallback.max_entries))),
++            max_related_cards=max(0, int(raw.get("max_related_cards", fallback.max_related_cards))),
++            ancestor_k=max(0, int(raw.get("ancestor_k", fallback.ancestor_k))),
++            sibling_k=max(0, int(raw.get("sibling_k", fallback.sibling_k))),
++            prefer_failures=bool(raw.get("prefer_failures", fallback.prefer_failures)),
++        )
++    return fallback
++
++
++def _env_operator_budget_overrides() -> dict[str, Any]:
++    raw = os.environ.get(OPERATOR_BUDGET_OVERRIDES_ENV, "").strip()
++    if not raw:
++        return {}
++    try:
++        parsed = json.loads(raw)
++    except json.JSONDecodeError:
++        return {}
++    return parsed if isinstance(parsed, dict) else {}
++
++
++def resolve_operator_budget(
++    operator_name: str,
++    *,
++    operator_budgets: Mapping[str, OperatorContextBudget | Mapping[str, Any] | int] | None = None,
++    budget_chars: int | None = None,
++    budget_tokens: int | None = None,
++    max_entries: int | None = None,
++) -> OperatorContextBudget:
++    """Resolve explicit per-operator budget with prefix + default fallbacks."""
++    op = (operator_name or "default").strip() or "default"
++    prefix = op.split(":", 1)[0] if ":" in op else ""
++
++    base = (
++        DEFAULT_OPERATOR_BUDGETS.get(op)
++        or (DEFAULT_OPERATOR_BUDGETS.get(prefix) if prefix else None)
++        or DEFAULT_OPERATOR_BUDGETS["default"]
++    )
++    resolved = OperatorContextBudget(
++        operator_name=op,
++        budget_tokens=base.budget_tokens,
++        budget_chars=base.budget_chars,
++        max_entries=base.max_entries,
++        max_related_cards=base.max_related_cards,
++        ancestor_k=base.ancestor_k,
++        sibling_k=base.sibling_k,
++        prefer_failures=base.prefer_failures,
++    )
++
++    for source in (_env_operator_budget_overrides(), operator_budgets or {}):
++        if op in source:
++            resolved = _coerce_operator_budget(op, source[op], resolved)
++        elif prefix and prefix in source:
++            resolved = _coerce_operator_budget(op, source[prefix], resolved)
++
++    if budget_chars is not None or budget_tokens is not None or max_entries is not None:
++        resolved = OperatorContextBudget(
++            operator_name=op,
++            budget_tokens=max(0, int(budget_tokens)) if budget_tokens is not None else resolved.budget_tokens,
++            budget_chars=max(0, int(budget_chars)) if budget_chars is not None else resolved.budget_chars,
++            max_entries=max(0, int(max_entries)) if max_entries is not None else resolved.max_entries,
++            max_related_cards=resolved.max_related_cards,
++            ancestor_k=resolved.ancestor_k,
++            sibling_k=resolved.sibling_k,
++            prefer_failures=resolved.prefer_failures,
++        )
++    return resolved
++
++
++def _entry_operator_label(entry: JournalEntry) -> str:
++    snapshot = entry.config_snapshot if isinstance(entry.config_snapshot, dict) else {}
++    mutation = snapshot.get("mutation")
++    if entry.action_type in ("prompt_mutation", "code_mutation") and isinstance(mutation, str):
++        return f"{entry.action_type}:{mutation}"
++    return str(entry.action_type or "")
++
++
++def _lineage_sets(
++    entries: Sequence[JournalEntry],
++    target_trial_id: int | None,
++    *,
++    ancestor_k: int,
++    sibling_k: int,
++) -> tuple[set[int], set[int]]:
++    if target_trial_id is None:
++        return set(), set()
++    parent_of = {
++        int(e.trial_id): (int(e.parent_trial) if e.parent_trial is not None else None)
++        for e in entries
++    }
++    ancestors: set[int] = set()
++    seen: set[int] = set()
++    node = parent_of.get(target_trial_id)
++    while node is not None and node not in seen and len(ancestors) < ancestor_k:
++        seen.add(node)
++        ancestors.add(node)
++        node = parent_of.get(node)
++    target_parent = parent_of.get(target_trial_id)
++    siblings: set[int] = set()
++    if target_parent is not None and sibling_k > 0:
++        cand_sibs = sorted(
++            (
++                int(e.trial_id)
++                for e in entries
++                if int(e.trial_id) < target_trial_id and parent_of.get(int(e.trial_id)) == target_parent
++            ),
++            reverse=True,
++        )
++        siblings.update(cand_sibs[:sibling_k])
++    return ancestors, siblings
++
++
++def _entry_priority_key(
++    entry: JournalEntry,
++    *,
++    budget: OperatorContextBudget,
++    ancestors: set[int],
++    siblings: set[int],
++) -> tuple[int, int, int, int, float, int]:
++    """Higher tuple = higher priority to retain; lowest evicted first."""
++    tid = int(entry.trial_id)
++    op_label = _entry_operator_label(entry)
++    op_prefix = budget.operator_name.split(":", 1)[0]
++    same_op = 1 if (op_label == budget.operator_name or op_label.split(":", 1)[0] == op_prefix) else 0
++    lineage_hit = 1 if (tid in ancestors or tid in siblings) else 0
++    has_failure = 1 if has_negative_evidence(entry) else 0
++    is_frontier = 1 if entry.pareto_status == "frontier" else 0
++    failure_boost = has_failure if budget.prefer_failures else 0
++    return (
++        lineage_hit,
++        failure_boost,
++        is_frontier,
++        same_op,
++        float(entry.quality),
++        tid,
++    )
++
++
++def _render_operator_markdown(
++    kept_entries: Sequence[JournalEntry],
++    *,
++    all_entries: Sequence[JournalEntry],
++    summary_entries: Sequence[JournalEntry],
++    operator_name: str,
++    cap: int,
++) -> str:
++    hypotheses: list[str] = []
++    directions: list[str] = []
++    failures: list[str] = []
++    for entry in kept_entries:
++        tag = f"[t{entry.trial_id}]"
++        if entry.hypothesis:
++            status = "confirmed" if entry.pareto_status == "frontier" else "observed"
++            _append_capped(
++                hypotheses,
++                f"{tag} {scrub_legacy_scale_text(entry.hypothesis)} -- {status} (q={entry.quality:.2f})",
++                cap,
++            )
++        if entry.optimization_directions:
++            for direction in _split_semicolon_text(entry.optimization_directions):
++                _append_capped(directions, f"{tag} {direction}", cap)
++        if has_negative_evidence(entry):
++            failure = negative_evidence_for_prompt(entry, entries=all_entries, limit=160)
++            _append_capped(
++                failures,
++                f"{tag} {entry.species}/{entry.action_type}: {failure}",
++                cap,
++            )
++
++    weak_suites: dict[str, float] = {}
++    best_quality = 0.0
++    last_trial = "(none)"
++    for entry in summary_entries:
++        keep_revert = entry.keep_revert_decision or "n/a"
++        last_trial = (
++            f"Last trial: {entry.trial_id} ({entry.species}/{entry.action_type}, "
++            f"q={entry.quality:.2f}, {keep_revert})"
++        )
++        best_quality = max(best_quality, float(entry.quality))
++        for suite, quality in _entry_suite_quality(entry).items():
++            try:
++                q = float(quality)
++            except (TypeError, ValueError):
++                continue
++            if q < 1.5:
++                weak_suites[suite] = q
++
++    lines = [
++        "# AutoPilot Short-Term Memory",
++        f"<!-- Journal-derived generated view for operator={operator_name} -->",
++        "",
++        "## Running Hypotheses",
++        *[f"- {item}" for item in hypotheses],
++        "",
++        "## Optimization Directions",
++        *[f"- {item}" for item in directions],
++        "",
++        "## Failure Patterns",
++        *[f"- {item}" for item in failures],
++        "",
++        "## Working Context",
++        f"- {last_trial}",
++        f"- Best quality: {best_quality:.2f}",
++    ]
++    if weak_suites:
++        weak = ", ".join(
++            f"{suite}={quality:.2f}" for suite, quality in sorted(weak_suites.items())
++        )
++        lines.append(f"- Weak suites: {weak}")
++    lines.append("")
++    return "\n".join(lines)
++
++
++def _clip_to_chars(text: str, budget_chars: int) -> str:
++    if budget_chars <= 0:
++        return ""
++    if len(text) <= budget_chars:
++        return text
++    lines = text.splitlines()
++    kept: list[str] = []
++    used = 0
++    for line in lines:
++        add_len = len(line) + (1 if kept else 0)
++        if used + add_len > budget_chars:
++            break
++        kept.append(line)
++        used += add_len
++    if kept:
++        return "\n".join(kept)
++    return text[:budget_chars]
++
++
++def render_operator_stm(
++    entries: Sequence[JournalEntry],
++    operator_name: str,
++    *,
++    operator_budgets: Mapping[str, OperatorContextBudget | Mapping[str, Any] | int] | None = None,
++    target_trial_id: int | None = None,
++    budget_chars: int | None = None,
++    budget_tokens: int | None = None,
++    max_entries: int | None = None,
++) -> OperatorContextSlice:
++    """Render a bounded, priority-evicted STM slice for a specific operator (AP-ME-1)."""
++    budget = resolve_operator_budget(
++        operator_name,
++        operator_budgets=operator_budgets,
++        budget_chars=budget_chars,
++        budget_tokens=budget_tokens,
++        max_entries=max_entries,
++    )
++    eff_chars = budget.effective_budget_chars
++    eff_tokens = budget.effective_budget_tokens
++    eligible = [entry for entry in entries if is_stm_eligible(entry)]
++    eligible_count = len(eligible)
++
++    if eff_chars == 0 or budget.max_entries == 0:
++        telemetry = ContextBudgetTelemetry(
++            operator_name=budget.operator_name,
++            budget_chars=eff_chars,
++            used_chars=0,
++            dropped_entries=eligible_count,
++            kept_entries=0,
++            eligible_entries=eligible_count,
++            budget_tokens=eff_tokens,
++            truncated=eligible_count > 0,
++            flag_enabled=True,
++        )
++        return OperatorContextSlice(text="", telemetry=telemetry)
++
++    ancestors, siblings = _lineage_sets(
++        eligible,
++        target_trial_id,
++        ancestor_k=budget.ancestor_k,
++        sibling_k=budget.sibling_k,
++    )
++
++    scored = [
++        (
++            _entry_priority_key(
++                entry,
++                budget=budget,
++                ancestors=ancestors,
++                siblings=siblings,
++            ),
++            idx,
++            entry,
++        )
++        for idx, entry in enumerate(eligible)
++    ]
++    # Select highest-priority entries up to budget.max_entries.
++    scored_desc = sorted(scored, key=lambda item: (item[0], item[1]), reverse=True)
++    selected_items = scored_desc[: budget.max_entries]
++    # Keep chronological order for readable markdown; evict lowest priority first when over budget.
++    kept_chronological = [item[2] for item in sorted(selected_items, key=lambda item: item[1])]
++    eviction_order = [item[2] for item in sorted(selected_items, key=lambda item: (item[0], item[1]))]
++
++    cap = max(1, budget.max_entries)
++    rendered = _render_operator_markdown(
++        kept_chronological,
++        all_entries=entries,
++        summary_entries=eligible,
++        operator_name=budget.operator_name,
++        cap=cap,
++    )
++    evict_idx = 0
++    while len(rendered) > eff_chars and evict_idx < len(eviction_order):
++        victim = eviction_order[evict_idx]
++        evict_idx += 1
++        kept_chronological = [entry for entry in kept_chronological if entry is not victim]
++        rendered = _render_operator_markdown(
++            kept_chronological,
++            all_entries=entries,
++            summary_entries=eligible,
++            operator_name=budget.operator_name,
++            cap=cap,
++        )
++
++    clipped = False
++    if len(rendered) > eff_chars:
++        rendered = _clip_to_chars(rendered, eff_chars)
++        clipped = True
++
++    kept_count = len(kept_chronological)
++    dropped_count = eligible_count - kept_count
++    telemetry = ContextBudgetTelemetry(
++        operator_name=budget.operator_name,
++        budget_chars=eff_chars,
++        used_chars=len(rendered),
++        dropped_entries=dropped_count,
++        kept_entries=kept_count,
++        eligible_entries=eligible_count,
++        budget_tokens=eff_tokens,
++        truncated=clipped or dropped_count > 0,
++        flag_enabled=True,
++    )
++    return OperatorContextSlice(text=rendered, telemetry=telemetry)
++
++
+ def main(argv: list[str] | None = None) -> int:
+     parser = argparse.ArgumentParser(
+         description="Render journal-derived AutoPilot STM from folded ledger rows."
+diff --git a/src/autopilot_core/__init__.py b/src/autopilot_core/__init__.py
+index 35cbfc20..4cc9428d 100644
+--- a/src/autopilot_core/__init__.py
++++ b/src/autopilot_core/__init__.py
+@@ -111,8 +111,13 @@ __all__ = [
+     "ProtectedActionSpec",
+     "REQUIRED_VALIDATION_TIERS",
+     "RLVR_REWARD_POLICY",
++    "RLVR_VERIFIER_SCHEMA_VERSION",
+     "RLVRReward",
++    "RLVRRewardComponents",
++    "RLVRRewardSignal",
+     "RLVRTierSpec",
++    "RLVRVerifierConfig",
++    "EvalTowerRLVRVerifier",
+     "SEQ_REFUTATION_SCHEMA",
+     "STATE_ACCUMULATING",
+     "STATE_CONFIRMED",
+@@ -152,7 +157,12 @@ __all__ = [
+     "reconstruct_archive_from_journal_rows",
+     "refutation_record",
+     "rlvr_reward_from_result",
++    "rlvr_verifiers_enabled",
+     "spec_for_rlvr_tier",
++    "verify_eval_result",
++    "verify_t0_result",
++    "verify_t1_result",
++    "verify_t2_result",
+     "task_rate_objectives_from",
+     "task_rate_objectives_from_row",
+     "SEQ_RATE_MIN_SECONDS_PER_QUESTION",
+@@ -177,6 +187,21 @@ _LAZY_RLVR_EXPORTS: frozenset[str] = frozenset(
+     }
+ )
+ 
++_LAZY_RLVR_VERIFIER_EXPORTS: frozenset[str] = frozenset(
++    {
++        "EvalTowerRLVRVerifier",
++        "RLVR_VERIFIER_SCHEMA_VERSION",
++        "RLVRRewardComponents",
++        "RLVRRewardSignal",
++        "RLVRVerifierConfig",
++        "rlvr_verifiers_enabled",
++        "verify_eval_result",
++        "verify_t0_result",
++        "verify_t1_result",
++        "verify_t2_result",
++    }
++)
++
+ 
+ def __getattr__(name: str) -> Any:
+     if name in _LAZY_RLVR_EXPORTS:
+@@ -184,9 +209,14 @@ def __getattr__(name: str) -> Any:
+         value = getattr(module, name)
+         globals()[name] = value
+         return value
++    if name in _LAZY_RLVR_VERIFIER_EXPORTS:
++        module = import_module("src.autopilot_core.rlvr_verifiers")
++        value = getattr(module, name)
++        globals()[name] = value
++        return value
+     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+ 
+ 
+ def __dir__() -> list[str]:
+-    return sorted(set(globals()) | _LAZY_RLVR_EXPORTS)
++    return sorted(set(globals()) | _LAZY_RLVR_EXPORTS | _LAZY_RLVR_VERIFIER_EXPORTS)
+ 
+diff --git a/src/autopilot_core/rlvr_verifiers.py b/src/autopilot_core/rlvr_verifiers.py
+new file mode 100644
+index 00000000..2cbf26c4
+--- /dev/null
++++ b/src/autopilot_core/rlvr_verifiers.py
+@@ -0,0 +1,689 @@
++"""Typed deterministic RLVR verifiers for EvalTower T0/T1/T2 (W-23 / AP-27).
++
++Formalizes EvalTower T0/T1/T2 ``EvalResult`` and ``QuestionResult`` records as
++deterministic verification functions returning bounded scalar + decomposed
++``RLVRRewardSignal`` payloads with reproducible SHA-256 input/output digests and
++a fail-closed reliability/infra-error mask.
++
++Gated behind the default-off ``autopilot_rlvr_verifiers`` feature flag when
++attached to SafetyGate / AutoPilot journal pipelines so flag-off preserves 100%
++byte-identical legacy behavior.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++import os
++from dataclasses import dataclass
++from typing import Any, Mapping, Sequence
++
++from src.autopilot_core.rlvr_tiers import (
++    T0_SUCCESS_ACCURACY,
++    T0_SUCCESS_RELIABILITY,
++    _as_float,
++    _calibration_component,
++    _calibration_domain_capable,
++    _clamp01,
++    _confidence_is_real,
++    _discrimination_component,
++    _finite,
++    spec_for_rlvr_tier,
++)
++
++RLVR_VERIFIER_SCHEMA_VERSION = "ap27_rlvr_verifier_v1"
++AUTOPILOT_RLVR_VERIFIERS_ENV = "AUTOPILOT_RLVR_VERIFIERS"
++
++_INFRA_DISPOSITIONS = frozenset({"infra_failed", "scoring_failed"})
++
++
++def rlvr_verifiers_enabled() -> bool:
++    """Return True when ``autopilot_rlvr_verifiers`` is enabled (default False).
++
++    Checks the runtime overlay (``src.flag_env``) first when explicitly present
++    via env/runtime_flags.json, then falls back to ``src.features.features()``.
++    Fails closed (False) if the feature registry is unavailable.
++    """
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get(AUTOPILOT_RLVR_VERIFIERS_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    except Exception:
++        raw = os.environ.get(AUTOPILOT_RLVR_VERIFIERS_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    try:
++        from src.features import features
++
++        return bool(features().autopilot_rlvr_verifiers)
++    except Exception:
++        return False
++
++
++@dataclass(frozen=True)
++class RLVRVerifierConfig:
++    """Deterministic thresholds and weights for EvalTower RLVR verification."""
++
++    reliability_floor: float = 0.8
++    max_infra_failures: int = 0
++    t0_success_accuracy: float = T0_SUCCESS_ACCURACY
++    t0_success_reliability: float = T0_SUCCESS_RELIABILITY
++    t1_quality_floor: float = 1.0
++    regression_tolerance: float = 0.05
++    per_suite_regression_floor: float = 0.1
++    regression_penalty_weight: float = 0.50
++    baseline_speed_tps: float | None = None
++
++
++@dataclass(frozen=True)
++class RLVRRewardComponents:
++    """Decomposed bounded [0, 1] verification components."""
++
++    quality: float
++    speed: float
++    reliability: float
++    infra_mask: float
++    regression_penalty: float
++    calibration: float = 0.0
++    discrimination: float = 0.0
++    process_integrity: float = 0.0
++
++    def as_dict(self) -> dict[str, float]:
++        return {
++            "quality": self.quality,
++            "speed": self.speed,
++            "reliability": self.reliability,
++            "infra_mask": self.infra_mask,
++            "regression_penalty": self.regression_penalty,
++            "calibration": self.calibration,
++            "discrimination": self.discrimination,
++            "process_integrity": self.process_integrity,
++        }
++
++
++@dataclass(frozen=True)
++class RLVRRewardSignal:
++    """Deterministic RLVR verification output for an EvalTower result."""
++
++    schema_version: str
++    tier: int
++    verifier_name: str
++    reward_signal: str
++    scalar_reward: float
++    passed: bool
++    fail_closed_masked: bool
++    mask_reasons: tuple[str, ...]
++    components: RLVRRewardComponents
++    blockers: tuple[str, ...]
++    question_count: int
++    scored_count: int
++    infra_failed_count: int
++    task_failed_count: int
++    scoring_failed_count: int
++    input_digest: str
++    output_digest: str
++
++    def _body_dict(self) -> dict[str, Any]:
++        return {
++            "schema_version": self.schema_version,
++            "tier": self.tier,
++            "verifier_name": self.verifier_name,
++            "reward_signal": self.reward_signal,
++            "scalar_reward": self.scalar_reward,
++            "passed": self.passed,
++            "fail_closed_masked": self.fail_closed_masked,
++            "mask_reasons": list(self.mask_reasons),
++            "components": self.components.as_dict(),
++            "blockers": list(self.blockers),
++            "question_count": self.question_count,
++            "scored_count": self.scored_count,
++            "infra_failed_count": self.infra_failed_count,
++            "task_failed_count": self.task_failed_count,
++            "scoring_failed_count": self.scoring_failed_count,
++            "input_digest": self.input_digest,
++        }
++
++    def as_dict(self) -> dict[str, Any]:
++        payload = self._body_dict()
++        payload["output_digest"] = self.output_digest
++        return payload
++
++
++def _attr_or_key(obj: Any, name: str, default: Any = None) -> Any:
++    if isinstance(obj, Mapping):
++        return obj.get(name, default)
++    return getattr(obj, name, default)
++
++
++def _canonical_json_value(value: Any) -> Any:
++    if isinstance(value, bool) or value is None or isinstance(value, (int, str)):
++        return value
++    if isinstance(value, float):
++        if math.isnan(value):
++            return "__nonfinite__:nan"
++        if math.isinf(value):
++            return "__nonfinite__:inf" if value > 0 else "__nonfinite__:-inf"
++        return round(value, 12)
++    if isinstance(value, Mapping):
++        return {str(k): _canonical_json_value(v) for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))}
++    if isinstance(value, (list, tuple)):
++        return [_canonical_json_value(v) for v in value]
++    return str(value)
++
++
++def _sha256_canonical(payload: Any) -> str:
++    encoded = json.dumps(
++        _canonical_json_value(payload),
++        sort_keys=True,
++        separators=(",", ":"),
++        allow_nan=False,
++    ).encode("utf-8")
++    return hashlib.sha256(encoded).hexdigest()
++
++
++def _normalize_question_row(row: Any) -> dict[str, Any]:
++    qid = str(_attr_or_key(row, "qid", "") or _attr_or_key(row, "question_id", "") or "").strip()
++    suite = str(_attr_or_key(row, "suite", "") or "").strip()
++    correct = bool(_attr_or_key(row, "correct", False))
++    error = _attr_or_key(row, "error", None)
++    error_str = str(error) if error else None
++    disposition = str(_attr_or_key(row, "disposition", "") or "").strip()
++    if not disposition:
++        disposition = "infra_failed" if error_str else "scored"
++    partial = bool(_attr_or_key(row, "partial", False))
++    degraded = bool(_attr_or_key(row, "degraded", False))
++    exogenous_unrecovered = bool(_attr_or_key(row, "exogenous_unrecovered", False))
++    tokens_generated = int(_attr_or_key(row, "tokens_generated", 0) or 0)
++    elapsed_s = _attr_or_key(row, "elapsed_s", None)
++    if elapsed_s is None:
++        latency_ms = _attr_or_key(row, "latency_ms", None)
++        elapsed_s = (_as_float(latency_ms, 0.0) / 1000.0) if latency_ms is not None else 0.0
++    else:
++        elapsed_s = _as_float(elapsed_s, 0.0)
++    confidence = _attr_or_key(row, "confidence", None)
++    confidence_val = _as_float(confidence, math.nan) if confidence is not None else None
++    confidence_source = str(_attr_or_key(row, "confidence_source", "") or "")
++    return {
++        "qid": qid,
++        "suite": suite,
++        "correct": correct,
++        "error": error_str,
++        "disposition": disposition,
++        "partial": partial,
++        "degraded": degraded,
++        "exogenous_unrecovered": exogenous_unrecovered,
++        "tokens_generated": tokens_generated,
++        "elapsed_s": elapsed_s,
++        "confidence": confidence_val,
++        "confidence_source": confidence_source,
++    }
++
++
++def _extract_question_rows(result: Any, explicit_rows: Sequence[Any] | None) -> list[dict[str, Any]]:
++    raw = explicit_rows if explicit_rows is not None else _attr_or_key(result, "question_results", None)
++    if not isinstance(raw, Sequence) or isinstance(raw, (str, bytes)):
++        return []
++    out: list[dict[str, Any]] = []
++    for item in raw:
++        if isinstance(item, Mapping) or hasattr(item, "question_id") or hasattr(item, "qid"):
++            out.append(_normalize_question_row(item))
++    return out
++
++
++def _extract_baseline(baseline: Any, tier: int, config: RLVRVerifierConfig) -> dict[str, Any]:
++    if baseline is None:
++        return {
++            "quality": None,
++            "speed": config.baseline_speed_tps,
++            "per_suite_quality": {},
++        }
++    by_tier = _attr_or_key(baseline, "baselines_by_tier", None)
++    if isinstance(by_tier, Mapping) and tier in by_tier and by_tier[tier] is not None:
++        base_q = _as_float(by_tier[tier], math.nan)
++    else:
++        raw_q = _attr_or_key(baseline, "quality", None)
++        base_q = _as_float(raw_q, math.nan) if raw_q is not None else None
++
++    suite_by_tier = _attr_or_key(baseline, "per_suite_quality_by_tier", None)
++    if isinstance(suite_by_tier, Mapping) and isinstance(suite_by_tier.get(tier), Mapping):
++        raw_suites = suite_by_tier[tier]
++    else:
++        raw_suites = _attr_or_key(baseline, "per_suite_quality", {})
++    suites: dict[str, float] = {}
++    if isinstance(raw_suites, Mapping):
++        for k, v in raw_suites.items():
++            fv = _as_float(v, math.nan)
++            if _finite(fv):
++                suites[str(k)] = fv
++
++    base_speed = config.baseline_speed_tps
++    if base_speed is None:
++        for key in ("frontdoor_speed", "speed"):
++            raw_s = _attr_or_key(baseline, key, None)
++            if raw_s is not None:
++                fs = _as_float(raw_s, math.nan)
++                if _finite(fs) and fs > 0.0:
++                    base_speed = fs
++                    break
++    return {
++        "quality": base_q if (base_q is not None and _finite(base_q)) else None,
++        "speed": base_speed,
++        "per_suite_quality": suites,
++    }
++
++
++def _verifier_name_for_tier(tier: int) -> str:
++    if tier == 0:
++        return "t0_binary_sentinel_verifier"
++    if tier == 1:
++        return "t1_calibrated_continuous_verifier"
++    return "t2_process_attributed_verifier"
++
++
++def _row_counts(
++    result: Any,
++    rows: list[dict[str, Any]],
++) -> tuple[int, int, int, int, bool]:
++    infra_failed = int(_attr_or_key(result, "infra_failed_count", 0) or 0)
++    task_failed = int(_attr_or_key(result, "task_failed_count", 0) or 0)
++    scoring_failed = int(_attr_or_key(result, "scoring_failed_count", 0) or 0)
++    exog_unrec = int(_attr_or_key(result, "n_exogenous_unrecovered", 0) or 0)
++
++    row_infra = 0
++    row_task = 0
++    row_scoring = 0
++    row_scored = 0
++    row_exog = False
++    for row in rows:
++        disp = row["disposition"]
++        if row["exogenous_unrecovered"]:
++            row_exog = True
++        if disp == "infra_failed" or (row["error"] and disp != "task_failed" and disp != "scoring_failed"):
++            row_infra += 1
++        elif disp == "scoring_failed":
++            row_scoring += 1
++        elif disp == "task_failed":
++            row_task += 1
++        else:
++            row_scored += 1
++
++    infra_failed = max(infra_failed, row_infra)
++    task_failed = max(task_failed, row_task)
++    scoring_failed = max(scoring_failed, row_scoring)
++    scored_count = row_scored if rows else int(_attr_or_key(result, "n_questions", 0) or 0)
++    return scored_count, infra_failed, task_failed, scoring_failed, (exog_unrec > 0 or row_exog)
++
++
++def _process_integrity_from_rows(rows: list[dict[str, Any]]) -> float:
++    if not rows:
++        return 0.0
++    clean = 0
++    for row in rows:
++        if (
++            row["error"]
++            or row["partial"]
++            or row["degraded"]
++            or row["exogenous_unrecovered"]
++            or row["disposition"] in _INFRA_DISPOSITIONS
++        ):
++            continue
++        clean += 1
++    return round(clean / len(rows), 6)
++
++
++def _compute_regression_penalty(
++    *,
++    quality_raw: float,
++    per_suite_quality: Mapping[str, Any],
++    baseline_info: Mapping[str, Any],
++    config: RLVRVerifierConfig,
++) -> float:
++    overall_pen = 0.0
++    base_q = baseline_info.get("quality")
++    if base_q is not None and _finite(base_q) and base_q > 0.0 and _finite(quality_raw):
++        rel_drop = (base_q - quality_raw) / base_q
++        if rel_drop > config.regression_tolerance:
++            overall_pen = _clamp01(rel_drop)
++
++    suite_pen = 0.0
++    base_suites = baseline_info.get("per_suite_quality") or {}
++    if isinstance(per_suite_quality, Mapping) and isinstance(base_suites, Mapping):
++        for suite, cand_val in per_suite_quality.items():
++            if suite not in base_suites:
++                continue
++            cand_q = _as_float(cand_val, math.nan)
++            base_suite_q = _as_float(base_suites[suite], math.nan)
++            if not (_finite(cand_q) and _finite(base_suite_q)):
++                continue
++            drop = base_suite_q - cand_q
++            if drop > config.per_suite_regression_floor:
++                suite_pen = max(suite_pen, _clamp01(drop / 3.0))
++
++    return round(_clamp01(max(overall_pen, suite_pen)), 6)
++
++
++class EvalTowerRLVRVerifier:
++    """Formal deterministic RLVR verification interface for EvalTower T0/T1/T2."""
++
++    def __init__(self, config: RLVRVerifierConfig | None = None) -> None:
++        self.config = config or RLVRVerifierConfig()
++
++    def verify(
++        self,
++        result: Any,
++        *,
++        question_results: Sequence[Any] | None = None,
++        baseline: Any = None,
++        tier: int | None = None,
++    ) -> RLVRRewardSignal:
++        """Verify an EvalResult / QuestionResult payload into a bounded RLVRRewardSignal."""
++        raw_tier = _attr_or_key(result, "tier", 0) if tier is None else tier
++        tier_i = int(raw_tier or 0)
++        if tier_i < 0:
++            raise ValueError(f"EvalTowerRLVRVerifier tier must be >= 0, got {tier_i}")
++
++        spec = spec_for_rlvr_tier(tier_i)
++        verifier_name = _verifier_name_for_tier(tier_i)
++        rows = _extract_question_rows(result, question_results)
++        scored_count, infra_failed, task_failed, scoring_failed, has_exog = _row_counts(result, rows)
++        question_count = len(rows) if rows else int(_attr_or_key(result, "n_questions", 0) or 0)
++
++        quality_raw = _as_float(_attr_or_key(result, "quality", None), math.nan)
++        reliability_raw = _as_float(_attr_or_key(result, "reliability", None), math.nan)
++        speed_raw = _as_float(_attr_or_key(result, "speed", None), math.nan)
++        ece = _as_float(_attr_or_key(result, "ece", None), math.nan)
++        auroc = _as_float(_attr_or_key(result, "auroc", None), math.nan)
++        quality_measured = bool(_attr_or_key(result, "quality_measured", True))
++        per_suite_raw = _attr_or_key(result, "per_suite_quality", {})
++        per_suite_quality = dict(per_suite_raw) if isinstance(per_suite_raw, Mapping) else {}
++        baseline_info = _extract_baseline(baseline, tier_i, self.config)
++
++        details = _attr_or_key(result, "details", None)
++        scoring_method = ""
++        if isinstance(details, Mapping):
++            scoring_method = str(details.get("scoring_method") or "")
++        if not scoring_method:
++            scoring_method = str(_attr_or_key(result, "scoring_method", "") or "")
++        confidence_is_real = _confidence_is_real(
++            result if not isinstance(result, Mapping) else _DictResultAdapter(result)
++        )
++        domain_capable = _calibration_domain_capable(
++            result if not isinstance(result, Mapping) else _DictResultAdapter(result)
++        )
++
++        # Build canonical input payload BEFORE deriving signal so input_digest pins exact inputs.
++        canonical_input = {
++            "schema_version": RLVR_VERIFIER_SCHEMA_VERSION,
++            "tier": tier_i,
++            "quality": quality_raw,
++            "speed": speed_raw,
++            "reliability": reliability_raw,
++            "quality_measured": quality_measured,
++            "ece": ece,
++            "auroc": auroc,
++            "confidence_is_real": confidence_is_real,
++            "scoring_method": scoring_method,
++            "infra_failed_count": infra_failed,
++            "task_failed_count": task_failed,
++            "scoring_failed_count": scoring_failed,
++            "exogenous_unrecovered": has_exog,
++            "per_suite_quality": per_suite_quality,
++            "question_results": rows,
++            "baseline": baseline_info,
++        }
++        input_digest = _sha256_canonical(canonical_input)
++
++        # Fail-closed reliability / infra-error mask.
++        mask_reasons: list[str] = []
++        if not _finite(quality_raw) or quality_raw < 0.0:
++            mask_reasons.append("quality_missing_or_nonfinite")
++        if not quality_measured:
++            mask_reasons.append("quality_not_measured")
++        if not _finite(reliability_raw):
++            mask_reasons.append("reliability_missing_or_nonfinite")
++        elif reliability_raw < self.config.reliability_floor:
++            mask_reasons.append("reliability_below_floor")
++        if infra_failed > self.config.max_infra_failures:
++            mask_reasons.append("infra_error_present")
++        if has_exog:
++            mask_reasons.append("exogenous_unrecovered")
++        if question_count > 0 and scored_count == 0 and task_failed == 0:
++            mask_reasons.append("all_questions_errored")
++
++        fail_closed_masked = bool(mask_reasons)
++        infra_mask = 0.0 if fail_closed_masked else 1.0
++
++        accuracy = _clamp01(quality_raw / 3.0) if (_finite(quality_raw) and quality_raw >= 0.0) else 0.0
++        reliability = _clamp01(reliability_raw) if _finite(reliability_raw) else 0.0
++        base_speed = baseline_info.get("speed")
++        if not _finite(speed_raw) or speed_raw <= 0.0:
++            speed_score = 0.0
++        elif base_speed is not None and _finite(base_speed) and base_speed > 0.0:
++            speed_score = _clamp01(speed_raw / base_speed)
++        else:
++            speed_score = 1.0
++
++        regression_penalty = _compute_regression_penalty(
++            quality_raw=quality_raw,
++            per_suite_quality=per_suite_quality,
++            baseline_info=baseline_info,
++            config=self.config,
++        )
++
++        blockers: list[str] = list(mask_reasons)
++        calibration = 0.0
++        discrimination = 0.0
++        if tier_i >= 1:
++            if not _finite(ece):
++                blockers.append("ece_missing")
++            if not _finite(auroc) or auroc <= 0.0:
++                blockers.append("auroc_missing_or_degenerate")
++            if not confidence_is_real:
++                blockers.append("confidence_not_real")
++            elif not domain_capable:
++                blockers.append("calibration_domain_observational")
++            else:
++                calibration = _calibration_component(ece)
++                discrimination = _discrimination_component(auroc)
++
++        process_integrity = _process_integrity_from_rows(rows) if rows else 0.0
++        if tier_i >= 2 and not rows:
++            blockers.append("question_results_missing")
++
++        # Preserve order, deduplicate blockers cleanly.
++        dedup_blockers = tuple(dict.fromkeys(blockers))
++
++        if tier_i == 0:
++            passed = (
++                not fail_closed_masked
++                and accuracy >= self.config.t0_success_accuracy
++                and reliability >= self.config.t0_success_reliability
++                and regression_penalty == 0.0
++            )
++            scalar_reward = 1.0 if passed else 0.0
++        elif tier_i == 1:
++            weighted = (
++                0.55 * accuracy
++                + 0.15 * speed_score
++                + 0.15 * reliability
++                + 0.10 * calibration
++                + 0.05 * discrimination
++            )
++            raw_reward = max(0.0, weighted - self.config.regression_penalty_weight * regression_penalty)
++            scalar_reward = round(_clamp01(infra_mask * raw_reward), 6)
++            passed = (
++                not fail_closed_masked
++                and _finite(quality_raw)
++                and quality_raw >= self.config.t1_quality_floor
++                and regression_penalty == 0.0
++            )
++        else:
++            weighted = (
++                0.45 * accuracy
++                + 0.15 * speed_score
++                + 0.15 * reliability
++                + 0.10 * calibration
++                + 0.05 * discrimination
++                + 0.10 * process_integrity
++            )
++            raw_reward = max(0.0, weighted - self.config.regression_penalty_weight * regression_penalty)
++            scalar_reward = round(_clamp01(infra_mask * raw_reward), 6)
++            passed = (
++                not fail_closed_masked
++                and _finite(quality_raw)
++                and quality_raw >= self.config.t1_quality_floor
++                and regression_penalty == 0.0
++                and "question_results_missing" not in dedup_blockers
++            )
++
++        components = RLVRRewardComponents(
++            quality=round(accuracy, 6),
++            speed=round(speed_score, 6),
++            reliability=round(reliability, 6),
++            infra_mask=infra_mask,
++            regression_penalty=regression_penalty,
++            calibration=round(calibration, 6),
++            discrimination=round(discrimination, 6),
++            process_integrity=round(process_integrity, 6),
++        )
++        prelim = RLVRRewardSignal(
++            schema_version=RLVR_VERIFIER_SCHEMA_VERSION,
++            tier=tier_i,
++            verifier_name=verifier_name,
++            reward_signal=spec.reward_signal,
++            scalar_reward=scalar_reward,
++            passed=passed,
++            fail_closed_masked=fail_closed_masked,
++            mask_reasons=tuple(mask_reasons),
++            components=components,
++            blockers=dedup_blockers,
++            question_count=question_count,
++            scored_count=scored_count,
++            infra_failed_count=infra_failed,
++            task_failed_count=task_failed,
++            scoring_failed_count=scoring_failed,
++            input_digest=input_digest,
++            output_digest="",
++        )
++        output_digest = _sha256_canonical(prelim._body_dict())
++        return RLVRRewardSignal(
++            schema_version=prelim.schema_version,
++            tier=prelim.tier,
++            verifier_name=prelim.verifier_name,
++            reward_signal=prelim.reward_signal,
++            scalar_reward=prelim.scalar_reward,
++            passed=prelim.passed,
++            fail_closed_masked=prelim.fail_closed_masked,
++            mask_reasons=prelim.mask_reasons,
++            components=prelim.components,
++            blockers=prelim.blockers,
++            question_count=prelim.question_count,
++            scored_count=prelim.scored_count,
++            infra_failed_count=prelim.infra_failed_count,
++            task_failed_count=prelim.task_failed_count,
++            scoring_failed_count=prelim.scoring_failed_count,
++            input_digest=prelim.input_digest,
++            output_digest=output_digest,
++        )
++
++    def verify_t0(
++        self,
++        result: Any,
++        *,
++        question_results: Sequence[Any] | None = None,
++        baseline: Any = None,
++    ) -> RLVRRewardSignal:
++        """Run T0 binary sentinel RLVR verification."""
++        return self.verify(result, question_results=question_results, baseline=baseline, tier=0)
++
++    def verify_t1(
++        self,
++        result: Any,
++        *,
++        question_results: Sequence[Any] | None = None,
++        baseline: Any = None,
++    ) -> RLVRRewardSignal:
++        """Run T1 calibrated continuous RLVR verification."""
++        return self.verify(result, question_results=question_results, baseline=baseline, tier=1)
++
++    def verify_t2(
++        self,
++        result: Any,
++        *,
++        question_results: Sequence[Any] | None = None,
++        baseline: Any = None,
++    ) -> RLVRRewardSignal:
++        """Run T2 process-attributed RLVR verification."""
++        return self.verify(result, question_results=question_results, baseline=baseline, tier=2)
++
++    def verify_batch(
++        self,
++        results: Sequence[Any],
++        *,
++        baseline: Any = None,
++    ) -> tuple[RLVRRewardSignal, ...]:
++        """Deterministically verify a sequence of EvalResult-like objects."""
++        return tuple(self.verify(item, baseline=baseline) for item in results)
++
++
++class _DictResultAdapter:
++    """Minimal attribute adapter so Mapping inputs reuse rlvr_tiers helpers cleanly."""
++
++    def __init__(self, data: Mapping[str, Any]) -> None:
++        self.details = data.get("details")
++        self.scoring_method = data.get("scoring_method", "")
++
++
++def verify_eval_result(
++    result: Any,
++    *,
++    question_results: Sequence[Any] | None = None,
++    baseline: Any = None,
++    config: RLVRVerifierConfig | None = None,
++) -> RLVRRewardSignal:
++    """Verify an EvalResult / QuestionResult payload using EvalTowerRLVRVerifier."""
++    return EvalTowerRLVRVerifier(config=config).verify(
++        result, question_results=question_results, baseline=baseline
++    )
++
++
++def verify_t0_result(
++    result: Any,
++    *,
++    question_results: Sequence[Any] | None = None,
++    baseline: Any = None,
++    config: RLVRVerifierConfig | None = None,
++) -> RLVRRewardSignal:
++    """Convenience T0 verifier entrypoint."""
++    return EvalTowerRLVRVerifier(config=config).verify_t0(
++        result, question_results=question_results, baseline=baseline
++    )
++
++
++def verify_t1_result(
++    result: Any,
++    *,
++    question_results: Sequence[Any] | None = None,
++    baseline: Any = None,
++    config: RLVRVerifierConfig | None = None,
++) -> RLVRRewardSignal:
++    """Convenience T1 verifier entrypoint."""
++    return EvalTowerRLVRVerifier(config=config).verify_t1(
++        result, question_results=question_results, baseline=baseline
++    )
++
++
++def verify_t2_result(
++    result: Any,
++    *,
++    question_results: Sequence[Any] | None = None,
++    baseline: Any = None,
++    config: RLVRVerifierConfig | None = None,
++) -> RLVRRewardSignal:
++    """Convenience T2 verifier entrypoint."""
++    return EvalTowerRLVRVerifier(config=config).verify_t2(
++        result, question_results=question_results, baseline=baseline
++    )
+diff --git a/src/features.py b/src/features.py
+index 3042a391..d793fc38 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -425,6 +425,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("autopilot_lh_whole_trajectory_capture", False, False, "LH_WHOLE_TRAJECTORY_CAPTURE", "AP-LH-WHOLE-TRAJECTORY-CAPTURE: bank each FAILURE trial's contrastive trace from a whole-trajectory join (inference-tap events by eval batch id + REPL-tap result blocks by task id, no tail cut) with complete=True / source=whole_trajectory ONLY when completeness is proven (both tap windows cover the trial, every request has start+end, every REPL exec has its result, nothing cut by the tap, under the per-trial cap); a cap hit or any gap banks complete=False. Lets the autopilot_lh_trace_replay_precheck reject. Writes an id+length header line before each REPL result block in repl_tap.log (src/graph/helpers.py, src/graph/repl_tap.py). Logic in scripts/autopilot/whole_trajectory_capture.py; read by scripts/autopilot/autopilot.py and eval_tower.py (env AUTOPILOT_LH_WHOLE_TRAJECTORY_CAPTURE). Off = legacy tap-tail capture, tap bytes and bank items unchanged", env_name="AUTOPILOT_LH_WHOLE_TRAJECTORY_CAPTURE", env_on="1", env_off="0"),
+     FeatureSpec("autopilot_alfworld_suite", False, False, "ALFWORLD_SUITE", "AP-ALFWORLD-SUITE: a small rotating ALFWorld slice (default 5 episodes, TRAIN split train_valid only, never the sealed TEST split new_std) rides on the journaled T1 eval. Episodes run in the Life-Harness native ALFWorld venv through a subprocess driver against the served model under test (orchestrator /v1/chat/completions, client tool take_action); episode success = 1; rows carry split-qualified qids alfworld:<split>:<index> and an R4 status, sit in partition alfworld (excluded from the scalar quality/speed aggregate, visible to the paired accept gate), and the T1 core_id gains an _alfw<n>_<hash> suffix. New_std qids join the BSV-2 rigor sealed set (R3). Logic in scripts/autopilot/alfworld_suite.py + alfworld_episode_driver.py; read by scripts/autopilot/eval_tower.py::eval_t1 (env AUTOPILOT_ALFWORLD_SUITE; AUTOPILOT_ALFWORLD_N / _MAX_STEPS / _EPISODE_WALL_S / _BATCH_WALL_S / _ROLE / _ENDPOINT tune it). Off = no suite change, no new core_id", env_name="AUTOPILOT_ALFWORLD_SUITE", env_on="1", env_off="0"),
+     FeatureSpec("autopilot_speed_physical_bound", False, False, "SPEED_PHYSICAL_BOUND", "AP-72: SafetyGate marks a trial invalid when its reported speed exceeds the per-model physical ceiling in orchestration/autopilot_speed_ceilings.yaml (measured decode roofline x slots x 1.10); unknown model = no bound (fail-open). Read by scripts/autopilot/safety_gate.py per verdict; AUTOPILOT_SPEED_PHYSICAL_CEILING_TPS, when set, overrides the table", env_name="AUTOPILOT_SPEED_PHYSICAL_BOUND", env_on="1", env_off="0"),
++    # W-23 (AP-27): deterministic EvalTower T0/T1/T2 RLVR verification functions.
++    FeatureSpec("autopilot_rlvr_verifiers", False, False, "RLVR_VERIFIERS", "AP-27 (W-23): formalize EvalTower T0/T1/T2 EvalResult/QuestionResult records through deterministic EvalTowerRLVRVerifier into bounded scalar + decomposed RLVRRewardSignal with SHA-256 digests; observe-only on SafetyGate/journal, zero SafetyGate accept-path mutation when off (default off)", env_name="AUTOPILOT_RLVR_VERIFIERS", env_on="1", env_off="0"),
++    # AP-ME-1: per-operator context budgets for ShortTermMemory.
++    FeatureSpec("autopilot_per_operator_context_budgets", False, False, "PER_OPERATOR_CONTEXT_BUDGETS", "AP-ME-1: per-operator character/token context budgets, deterministic priority eviction, and budget telemetry on ShortTermMemory (env AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS); off = byte-identical legacy STM summary (default off)", env_name="AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", env_on="1", env_off="0"),
+     FeatureSpec("tool_surface_cap", False, False, "TOOL_SURFACE_CAP","UFH14-TOOLS-1: list_tools() shows only the per-role allowlist (orchestration/tool_surface_allowlist.yaml); the rest stay callable and list_tools(deferred=True) shows them"),
+     FeatureSpec("tool_selector_shadow", False, False, "TOOL_SELECTOR_SHADOW", "C2 shadow rerank beside the applied picker pick (logs the one-shot decision-model choice, never applied); needs tool_selector; costs one worker call per selection", ("tool_selector",), env_parse=_env_in("oneshot"), env_on="oneshot", env_off="off"),
+     FeatureSpec("repl_explicit_final", True, True, "REPL_EXPLICIT_FINAL", "codemode fix 1: a one-line REPL tool/exploration call is never auto-wrapped as FINAL(...) (ORCHESTRATOR_REPL_EXPLICIT_FINAL unset/tools); off = legacy wrap of every single-line expression", env_parse=_env_not_in("0", "false", "off", "no"), env_on="tools", env_off="0"),
+@@ -1115,6 +1119,8 @@ class Features:
+     autopilot_lh_whole_trajectory_capture: bool = False  # AP-LH-WHOLE-TRAJECTORY-CAPTURE: joined whole-trajectory trace bank items (default off)
+     autopilot_alfworld_suite: bool = False  # AP-ALFWORLD-SUITE: small rotating ALFWorld slice on the T1 eval (default off)
+     autopilot_speed_physical_bound: bool = False  # AP-72: per-model physical speed ceiling in SafetyGate (default off)
++    autopilot_rlvr_verifiers: bool = False  # AP-27 (W-23): deterministic EvalTower T0/T1/T2 RLVR verifiers (default off)
++    autopilot_per_operator_context_budgets: bool = False  # AP-ME-1: per-operator STM budgets & priority eviction (default off)
+     tool_surface_cap: bool = False  # UFH14-TOOLS-1: per-role list_tools allowlist, deferred rest (default off)
+     repl_explicit_final: bool = True
+     repl_explicit_final_strict: bool = False
+diff --git a/tests/unit/test_ap27_rlvr_verifiers.py b/tests/unit/test_ap27_rlvr_verifiers.py
+new file mode 100644
+index 00000000..eb3f1b80
+--- /dev/null
++++ b/tests/unit/test_ap27_rlvr_verifiers.py
+@@ -0,0 +1,402 @@
++"""Serial unit tests for W-23 (AP-27 EvalTower T0/T1/T2 RLVR Verifiers)."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++AUTOPILOT_DIR = ROOT / "scripts" / "autopilot"
++if str(AUTOPILOT_DIR) not in sys.path:
++    sys.path.insert(0, str(AUTOPILOT_DIR))
++
++from eval_tower import QuestionResult  # noqa: E402
++from safety_gate import Baseline, EvalResult, SafetyGate  # noqa: E402
++from src.autopilot_core.rlvr_verifiers import (  # noqa: E402
++    RLVR_VERIFIER_SCHEMA_VERSION,
++    EvalTowerRLVRVerifier,
++    RLVRRewardSignal,
++    RLVRVerifierConfig,
++    rlvr_verifiers_enabled,
++    verify_eval_result,
++    verify_t0_result,
++    verify_t1_result,
++    verify_t2_result,
++)
++from src.features import Features, reset_features, set_features  # noqa: E402
++from src.flag_env import reset_cache as reset_flag_env_cache  # noqa: E402
++
++
++@pytest.fixture(autouse=True)
++def _clean_flags(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.delenv("AUTOPILOT_RLVR_VERIFIERS", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_RLVR_VERIFIERS", raising=False)
++    reset_flag_env_cache()
++    reset_features()
++    yield
++    reset_flag_env_cache()
++    reset_features()
++
++
++def _make_eval_result(
++    *,
++    tier: int = 1,
++    quality: float = 2.4,
++    speed: float = 20.0,
++    reliability: float = 1.0,
++    ece: float = 0.05,
++    auroc: float = 0.85,
++    confidence_is_real: bool | None = True,
++    scoring_method: str = "code_execution",
++    question_results: list | None = None,
++    per_suite_quality: dict[str, float] | None = None,
++    infra_failed_count: int = 0,
++    task_failed_count: int = 0,
++    scoring_failed_count: int = 0,
++    quality_measured: bool = True,
++    n_exogenous_unrecovered: int = 0,
++) -> EvalResult:
++    details: dict = {}
++    if confidence_is_real is not None:
++        details["confidence_is_real"] = confidence_is_real
++        details["scoring_method"] = scoring_method
++    rows = question_results if question_results is not None else []
++    return EvalResult(
++        tier=tier,
++        quality=quality,
++        speed=speed,
++        cost=0.3,
++        reliability=reliability,
++        per_suite_quality=per_suite_quality or {"coder": quality},
++        n_questions=len(rows),
++        question_results=rows,
++        details=details,
++        infra_failed_count=infra_failed_count,
++        task_failed_count=task_failed_count,
++        scoring_failed_count=scoring_failed_count,
++        quality_measured=quality_measured,
++        n_exogenous_unrecovered=n_exogenous_unrecovered,
++        ece=ece,
++        auroc=auroc,
++    )
++
++
++def test_flag_defaults_false_and_respects_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
++    assert Features().autopilot_rlvr_verifiers is False
++    assert rlvr_verifiers_enabled() is False
++
++    set_features(Features(autopilot_rlvr_verifiers=True))
++    assert rlvr_verifiers_enabled() is True
++    reset_features()
++    assert rlvr_verifiers_enabled() is False
++
++    monkeypatch.setenv("AUTOPILOT_RLVR_VERIFIERS", "1")
++    reset_flag_env_cache()
++    assert rlvr_verifiers_enabled() is True
++
++
++def test_t0_binary_sentinel_verifier() -> None:
++    passed = verify_t0_result(_make_eval_result(tier=0, quality=2.5, reliability=0.95))
++    failed_q = verify_t0_result(_make_eval_result(tier=0, quality=2.1, reliability=1.0))
++    failed_rel = verify_t0_result(_make_eval_result(tier=0, quality=3.0, reliability=0.85))
++
++    assert isinstance(passed, RLVRRewardSignal)
++    assert passed.schema_version == RLVR_VERIFIER_SCHEMA_VERSION
++    assert passed.verifier_name == "t0_binary_sentinel_verifier"
++    assert passed.reward_signal == "binary_outcome"
++    assert passed.passed is True
++    assert passed.scalar_reward == 1.0
++    assert passed.fail_closed_masked is False
++    assert passed.components.infra_mask == 1.0
++
++    assert failed_q.passed is False
++    assert failed_q.scalar_reward == 0.0
++    assert failed_rel.passed is False
++    assert failed_rel.scalar_reward == 0.0
++
++
++def test_t1_calibrated_continuous_verifier_and_confidence_gates() -> None:
++    real = verify_t1_result(
++        _make_eval_result(
++            tier=1,
++            quality=2.4,
++            speed=20.0,
++            reliability=0.95,
++            ece=0.05,
++            auroc=0.85,
++            confidence_is_real=True,
++            scoring_method="code_execution",
++        ),
++        baseline={"quality": 2.4, "speed": 20.0},
++    )
++    stub = verify_t1_result(
++        _make_eval_result(
++            tier=1,
++            quality=2.4,
++            speed=20.0,
++            reliability=0.95,
++            ece=0.05,
++            auroc=0.85,
++            confidence_is_real=False,
++            scoring_method="code_execution",
++        ),
++        baseline={"quality": 2.4, "speed": 20.0},
++    )
++    math_only = verify_t1_result(
++        _make_eval_result(
++            tier=1,
++            quality=2.4,
++            speed=20.0,
++            reliability=0.95,
++            ece=0.05,
++            auroc=0.85,
++            confidence_is_real=True,
++            scoring_method="math_verify",
++        ),
++        baseline={"quality": 2.4, "speed": 20.0},
++    )
++
++    assert real.verifier_name == "t1_calibrated_continuous_verifier"
++    assert real.reward_signal == "calibrated_continuous"
++    assert real.passed is True
++    assert 0.0 <= real.scalar_reward <= 1.0
++    assert real.components.calibration == pytest.approx(0.95)
++    assert real.components.discrimination == pytest.approx(0.85)
++    assert real.components.speed == pytest.approx(1.0)
++    assert real.scalar_reward > stub.scalar_reward
++
++    assert stub.components.calibration == 0.0
++    assert stub.components.discrimination == 0.0
++    assert "confidence_not_real" in stub.blockers
++
++    assert math_only.components.calibration == 0.0
++    assert math_only.components.discrimination == 0.0
++    assert "calibration_domain_observational" in math_only.blockers
++
++
++def test_t2_process_attributed_supports_question_result_dataclasses_and_dicts() -> None:
++    q1 = QuestionResult(
++        question_id="q1",
++        suite="coder",
++        prompt="secret prompt",
++        expected="secret expected",
++        qid="q1",
++        answer="secret answer",
++        correct=True,
++        tokens_generated=40,
++        elapsed_s=1.0,
++        confidence=0.9,
++        confidence_source="completion_probabilities_geomean",
++    )
++    q2 = QuestionResult(
++        question_id="q2",
++        suite="coder",
++        prompt="p2",
++        expected="e2",
++        qid="q2",
++        answer="a2",
++        correct=False,
++        partial=True,
++        tokens_generated=30,
++        elapsed_s=1.5,
++        confidence=0.4,
++        confidence_source="completion_probabilities_geomean",
++    )
++    res_dc = _make_eval_result(tier=2, quality=1.5, reliability=1.0, question_results=[q1, q2])
++    sig_dc = verify_t2_result(res_dc)
++
++    dict_rows = [
++        {
++            "qid": "q1",
++            "suite": "coder",
++            "correct": True,
++            "disposition": "scored",
++            "tokens_generated": 40,
++            "elapsed_s": 1.0,
++            "confidence": 0.9,
++            "confidence_source": "completion_probabilities_geomean",
++        },
++        {
++            "qid": "q2",
++            "suite": "coder",
++            "correct": False,
++            "disposition": "scored",
++            "partial": True,
++            "tokens_generated": 30,
++            "elapsed_s": 1.5,
++            "confidence": 0.4,
++            "confidence_source": "completion_probabilities_geomean",
++        },
++    ]
++    res_dict = _make_eval_result(tier=2, quality=1.5, reliability=1.0, question_results=dict_rows)
++    sig_dict = verify_t2_result(res_dict)
++
++    assert sig_dc.verifier_name == "t2_process_attributed_verifier"
++    assert sig_dc.reward_signal == "process_attributed"
++    assert sig_dc.components.process_integrity == 0.5
++    assert sig_dc.question_count == 2
++    assert sig_dc.scored_count == 2
++    assert sig_dc.input_digest == sig_dict.input_digest
++    assert sig_dc.output_digest == sig_dict.output_digest
++
++    # Prompt/expected/answer text must never leak into serialized output.
++    serialized = json.dumps(sig_dc.as_dict(), allow_nan=False)
++    assert "secret prompt" not in serialized
++    assert "secret expected" not in serialized
++    assert "secret answer" not in serialized
++
++    missing_rows = verify_t2_result(_make_eval_result(tier=2, quality=2.0, reliability=1.0, question_results=[]))
++    assert missing_rows.passed is False
++    assert "question_results_missing" in missing_rows.blockers
++
++
++def test_fail_closed_reliability_and_infra_mask_zeros_reward() -> None:
++    unmeasured = verify_eval_result(_make_eval_result(tier=1, quality=0.0, quality_measured=False))
++    assert unmeasured.fail_closed_masked is True
++    assert unmeasured.components.infra_mask == 0.0
++    assert unmeasured.scalar_reward == 0.0
++    assert unmeasured.passed is False
++    assert "quality_not_measured" in unmeasured.mask_reasons
++
++    low_rel = verify_eval_result(_make_eval_result(tier=1, quality=2.8, reliability=0.5))
++    assert low_rel.fail_closed_masked is True
++    assert low_rel.components.infra_mask == 0.0
++    assert low_rel.scalar_reward == 0.0
++    assert "reliability_below_floor" in low_rel.mask_reasons
++
++    infra_row = QuestionResult(
++        question_id="q_err",
++        suite="coder",
++        prompt="p",
++        expected="e",
++        qid="q_err",
++        error="read_timeout",
++        disposition="infra_failed",
++    )
++    infra_res = verify_eval_result(
++        _make_eval_result(tier=2, quality=2.5, reliability=0.9, question_results=[infra_row])
++    )
++    assert infra_res.fail_closed_masked is True
++    assert infra_res.components.infra_mask == 0.0
++    assert infra_res.scalar_reward == 0.0
++    assert "infra_error_present" in infra_res.mask_reasons
++
++    exog = verify_eval_result(_make_eval_result(tier=1, quality=2.5, n_exogenous_unrecovered=1))
++    assert exog.fail_closed_masked is True
++    assert exog.scalar_reward == 0.0
++    assert "exogenous_unrecovered" in exog.mask_reasons
++
++    nan_q = verify_eval_result(_make_eval_result(tier=1, quality=float("nan"), ece=float("nan")))
++    assert nan_q.fail_closed_masked is True
++    assert nan_q.scalar_reward == 0.0
++    assert "quality_missing_or_nonfinite" in nan_q.mask_reasons
++    # Strict JSON serialization succeeds despite NaN inputs.
++    json.dumps(nan_q.as_dict(), allow_nan=False)
++
++
++def test_regression_penalty_and_bounded_rewards() -> None:
++    baseline = Baseline(
++        quality=2.4,
++        frontdoor_speed=20.0,
++        per_suite_quality={"coder": 2.4, "math": 2.4},
++        baselines_by_tier={1: 2.4},
++        per_suite_quality_by_tier={1: {"coder": 2.4, "math": 2.4}},
++    )
++    no_reg = verify_eval_result(
++        _make_eval_result(tier=1, quality=2.35, speed=20.0, per_suite_quality={"coder": 2.35, "math": 2.35}),
++        baseline=baseline,
++    )
++    regressed = verify_eval_result(
++        _make_eval_result(tier=1, quality=1.5, speed=20.0, per_suite_quality={"coder": 1.5, "math": 2.4}),
++        baseline=baseline,
++    )
++    suite_reg = verify_eval_result(
++        _make_eval_result(tier=1, quality=2.35, speed=20.0, per_suite_quality={"coder": 1.2, "math": 2.4}),
++        baseline=baseline,
++    )
++
++    assert no_reg.components.regression_penalty == 0.0
++    assert no_reg.passed is True
++
++    assert regressed.components.regression_penalty > 0.0
++    assert regressed.passed is False
++    assert regressed.scalar_reward < no_reg.scalar_reward
++    assert 0.0 <= regressed.scalar_reward <= 1.0
++
++    assert suite_reg.components.regression_penalty > 0.0
++    assert suite_reg.passed is False
++
++
++def test_reproducible_sha256_digests_and_tier_validation() -> None:
++    verifier = EvalTowerRLVRVerifier(RLVRVerifierConfig(baseline_speed_tps=20.0))
++    res = _make_eval_result(tier=1, quality=2.4, speed=25.0)
++    s1 = verifier.verify(res)
++    s2 = verifier.verify(res)
++    s3 = verifier.verify(_make_eval_result(tier=1, quality=2.1, speed=25.0))
++
++    assert len(s1.input_digest) == 64
++    assert len(s1.output_digest) == 64
++    assert s1.input_digest == s2.input_digest
++    assert s1.output_digest == s2.output_digest
++    assert s1.input_digest != s3.input_digest
++    assert s1.output_digest != s3.output_digest
++
++    # Speed component is bounded at 1.0 even when candidate exceeds baseline speed.
++    assert s1.components.speed == 1.0
++
++    with pytest.raises(ValueError, match="tier must be >= 0"):
++        verifier.verify(SimpleNamespace(tier=-1, quality=1.0, reliability=1.0))
++
++
++def test_safety_gate_accept_path_unchanged_off_and_attaches_only_when_on(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    baseline = Baseline(
++        quality=2.0,
++        frontdoor_speed=10.0,
++        per_suite_quality={"coder": 2.0},
++        baselines_by_tier={1: 2.0},
++        per_suite_quality_by_tier={1: {"coder": 2.0}},
++    )
++    b_off = tmp_path / "b_off.yaml"
++    baseline.save(b_off)
++    gate_off = SafetyGate(baseline_path=b_off)
++    gate_off.baseline = baseline
++    res_off = _make_eval_result(tier=1, quality=2.4, speed=15.0, per_suite_quality={"coder": 2.4})
++
++    called = False
++
++    def _boom(*args, **kwargs):
++        nonlocal called
++        called = True
++        raise AssertionError("verifier must not run when autopilot_rlvr_verifiers is OFF")
++
++    monkeypatch.setattr("safety_gate.EvalTowerRLVRVerifier.verify", _boom)
++    verdict_off = gate_off.check(res_off)
++    assert called is False
++    assert verdict_off.passed is True
++    assert verdict_off.rlvr is None
++
++    # Restore and test flag ON: verdict.rlvr is attached, accept/reject verdict stays identical.
++    monkeypatch.undo()
++    monkeypatch.setenv("AUTOPILOT_RLVR_VERIFIERS", "1")
++    reset_flag_env_cache()
++
++    b_on = tmp_path / "b_on.yaml"
++    baseline.save(b_on)
++    gate_on = SafetyGate(baseline_path=b_on)
++    gate_on.baseline = baseline
++    res_on = _make_eval_result(tier=1, quality=2.4, speed=15.0, per_suite_quality={"coder": 2.4})
++    verdict_on = gate_on.check(res_on)
++
++    assert verdict_on.passed == verdict_off.passed
++    assert verdict_on.violations == verdict_off.violations
++    assert verdict_on.categories == verdict_off.categories
++    assert isinstance(verdict_on.rlvr, dict)
++    assert verdict_on.rlvr["schema_version"] == RLVR_VERIFIER_SCHEMA_VERSION
++    assert len(verdict_on.rlvr["input_digest"]) == 64
++    assert len(verdict_on.rlvr["output_digest"]) == 64
+diff --git a/tests/unit/test_ap_me_1_operator_context_budgets.py b/tests/unit/test_ap_me_1_operator_context_budgets.py
+new file mode 100644
+index 00000000..f1c43d6c
+--- /dev/null
++++ b/tests/unit/test_ap_me_1_operator_context_budgets.py
+@@ -0,0 +1,275 @@
++"""Serial unit tests for AP-ME-1 (Per-Operator Context Budgets for ShortTermMemory)."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2]
++AUTOPILOT_DIR = ROOT / "scripts" / "autopilot"
++if str(AUTOPILOT_DIR) not in sys.path:
++    sys.path.insert(0, str(AUTOPILOT_DIR))
++
++from experiment_journal import ExperimentJournal, JournalEntry  # noqa: E402
++from short_term_memory import ShortTermMemory  # noqa: E402
++from src.features import Features, reset_features, set_features  # noqa: E402
++from src.flag_env import reset_cache as reset_flag_env_cache  # noqa: E402
++from stm_generated_view import (  # noqa: E402
++    DEFAULT_OPERATOR_BUDGETS,
++    ContextBudgetTelemetry,
++    OperatorContextBudget,
++    per_operator_context_budgets_enabled,
++    render_generated_stm,
++    render_operator_stm,
++    resolve_operator_budget,
++)
++
++
++@pytest.fixture(autouse=True)
++def _clean_flags(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.delenv("AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_PER_OPERATOR_CONTEXT_BUDGETS", raising=False)
++    monkeypatch.delenv("AUTOPILOT_OPERATOR_CONTEXT_BUDGETS", raising=False)
++    reset_flag_env_cache()
++    reset_features()
++    yield
++    reset_flag_env_cache()
++    reset_features()
++
++
++def _entry(
++    trial_id: int,
++    *,
++    action_type: str = "numeric_trial",
++    mutation: str | None = None,
++    parent_trial: int | None = None,
++    quality: float = 1.5,
++    pareto_status: str = "dominated",
++    hypothesis: str = "",
++    optimization_directions: str = "",
++    failure_analysis: str = "",
++    outcome_status: str = "ok",
++    bug_corrupted_by: str = "",
++) -> JournalEntry:
++    snapshot: dict = {"type": action_type}
++    if mutation:
++        snapshot["mutation"] = mutation
++    return JournalEntry(
++        trial_id=trial_id,
++        timestamp=f"2026-12-01T00:{trial_id:02d}:00+00:00",
++        species="seeder" if action_type == "seed_batch" else action_type,
++        action_type=action_type,
++        tier=1,
++        quality=quality,
++        speed=25.0,
++        cost=0.3,
++        reliability=1.0,
++        pareto_status=pareto_status,
++        hypothesis=hypothesis or f"Hypothesis for trial {trial_id}",
++        optimization_directions=optimization_directions or f"Direction {trial_id}",
++        failure_analysis=failure_analysis,
++        keep_revert_decision="keep" if pareto_status == "frontier" else "revert",
++        config_snapshot=snapshot,
++        parent_trial=parent_trial,
++        outcome_status=outcome_status,
++        bug_corrupted_by=bug_corrupted_by,
++    )
++
++
++def _sample_journal(tmp_path: Path, count: int = 12) -> ExperimentJournal:
++    journal = ExperimentJournal(journal_dir=tmp_path / "journal")
++    for idx in range(1, count + 1):
++        is_failure = idx in (2, 7)
++        is_frontier = idx in (3, 9)
++        action_type = "prompt_mutation" if idx in (4, 8) else "numeric_trial"
++        mutation = "targeted_fix" if action_type == "prompt_mutation" else None
++        journal.record(
++            _entry(
++                idx,
++                action_type=action_type,
++                mutation=mutation,
++                parent_trial=(idx - 1 if idx > 1 else None),
++                quality=(2.4 if is_frontier else (0.9 if is_failure else 1.5 + idx * 0.02)),
++                pareto_status=("frontier" if is_frontier else "dominated"),
++                hypothesis=f"Hypothesis marker H{idx:02d} " + ("x" * 60),
++                optimization_directions=f"Dir D{idx:02d} " + ("y" * 40),
++                failure_analysis=(f"Regression F{idx:02d} on coder suite" if is_failure else ""),
++            )
++        )
++    return journal
++
++
++def test_flag_defaults_false_and_off_is_byte_identical_to_legacy(tmp_path: Path) -> None:
++    assert Features().autopilot_per_operator_context_budgets is False
++    assert per_operator_context_budgets_enabled() is False
++
++    journal = _sample_journal(tmp_path, count=10)
++    expected = render_generated_stm(journal.entries_with_supersessions())
++
++    mem = ShortTermMemory(path=tmp_path / "stm.md")
++    out_refresh = mem.refresh_from_journal(journal, operator_name="debug")
++    out_legacy_to_text = mem.to_text(operator_name="debug")
++    sliced_off = mem.slice_for_operator(journal, "prompt_mutation:targeted_fix")
++    rendered_off = mem.render_for_operator(journal, "numeric_trial")
++
++    assert out_refresh == expected
++    assert sliced_off.text == expected
++    assert rendered_off == expected
++    assert sliced_off.telemetry.flag_enabled is False
++    assert sliced_off.telemetry.dropped_entries == 0
++    assert mem.last_telemetry is None
++
++    # Stripping header matches legacy to_text() identically.
++    expected_stripped = "\n".join(
++        ln
++        for ln in expected.splitlines()
++        if not ln.startswith("<!--") and not ln.startswith("# AutoPilot Short")
++    ).strip()
++    assert out_legacy_to_text == expected_stripped
++
++
++def test_per_operator_budgets_enforce_char_caps_and_emit_telemetry(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    monkeypatch.setenv("AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", "1")
++    reset_flag_env_cache()
++    assert per_operator_context_budgets_enabled() is True
++
++    journal = _sample_journal(tmp_path, count=15)
++    mem = ShortTermMemory(
++        path=tmp_path / "stm.md",
++        operator_budgets={
++            "numeric_trial": OperatorContextBudget("numeric_trial", budget_tokens=150, max_entries=5),
++            "debug": {"budget_chars": 1400, "max_entries": 10, "prefer_failures": True},
++            "custom_op": 600,
++        },
++    )
++
++    num_slice = mem.slice_for_operator(journal, "numeric_trial")
++    dbg_slice = mem.slice_for_operator(journal, "debug")
++    custom_slice = mem.slice_for_operator(journal, "custom_op")
++    unknown_slice = mem.slice_for_operator(journal, "unknown_future_operator")
++
++    assert num_slice.operator_name == "numeric_trial"
++    assert num_slice.budget_chars == 600
++    assert num_slice.used_chars == len(num_slice.text)
++    assert num_slice.used_chars <= num_slice.budget_chars
++    assert num_slice.dropped_entries > 0
++    assert num_slice.telemetry.flag_enabled is True
++    assert num_slice.telemetry.kept_entries + num_slice.dropped_entries == num_slice.telemetry.eligible_entries
++
++    assert dbg_slice.operator_name == "debug"
++    assert dbg_slice.budget_chars == 1400
++    assert dbg_slice.used_chars == len(dbg_slice.text) <= 1400
++    assert dbg_slice.used_chars > num_slice.used_chars
++
++    assert custom_slice.operator_name == "custom_op"
++    assert custom_slice.budget_chars == 600
++    assert custom_slice.used_chars <= 600
++
++    # Unknown operator falls back to default budget while preserving its operator_name.
++    assert unknown_slice.operator_name == "unknown_future_operator"
++    assert unknown_slice.budget_chars == DEFAULT_OPERATOR_BUDGETS["default"].effective_budget_chars
++    assert unknown_slice.used_chars <= unknown_slice.budget_chars
++
++    # Telemetry persisted on ShortTermMemory.
++    assert isinstance(mem.get_budget_telemetry("numeric_trial"), ContextBudgetTelemetry)
++    assert mem.get_budget_telemetry("debug") == dbg_slice.telemetry
++    assert mem.get_budget_telemetry() == unknown_slice.telemetry
++
++
++def test_deterministic_priority_eviction_prefers_frontier_failures_and_lineage(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    set_features(Features(autopilot_per_operator_context_budgets=True))
++    journal = _sample_journal(tmp_path, count=10)
++    entries = journal.entries_with_supersessions()
++
++    # Tight budget (~2-3 entries) for debug operator (prefer_failures=True).
++    s1 = render_operator_stm(entries, "debug", budget_chars=750, max_entries=3)
++    s2 = render_operator_stm(entries, "debug", budget_chars=750, max_entries=3)
++
++    assert s1.text == s2.text
++    assert s1.telemetry == s2.telemetry
++    assert s1.used_chars <= 750
++    # Failure pattern F07 / frontier H09 should outrank plain dominated entries.
++    assert "[t7]" in s1.text or "[t9]" in s1.text
++    assert "[t1]" not in s1.text
++
++    # Lineage priority: target_trial_id=5 has parent=4 and siblings; ancestor 4 should be prioritized.
++    lin_slice = render_operator_stm(
++        entries,
++        "prompt_mutation:targeted_fix",
++        target_trial_id=5,
++        budget_chars=900,
++        max_entries=3,
++    )
++    assert lin_slice.used_chars <= 900
++    assert "[t4]" in lin_slice.text
++
++
++def test_env_budget_overrides_and_zero_or_tiny_budgets(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    monkeypatch.setenv("AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", "1")
++    monkeypatch.setenv(
++        "AUTOPILOT_OPERATOR_CONTEXT_BUDGETS",
++        json.dumps({"gepa_optimize": {"budget_chars": 450, "max_entries": 4}}),
++    )
++    reset_flag_env_cache()
++
++    resolved = resolve_operator_budget("gepa_optimize")
++    assert resolved.effective_budget_chars == 450
++    assert resolved.max_entries == 4
++
++    journal = _sample_journal(tmp_path, count=6)
++    mem = ShortTermMemory(path=tmp_path / "stm.md")
++
++    gepa = mem.slice_for_operator(journal, "gepa_optimize")
++    assert gepa.used_chars <= 450
++    assert gepa.telemetry.operator_name == "gepa_optimize"
++
++    zero_budget = mem.slice_for_operator(journal, "numeric_trial", budget_chars=0)
++    assert zero_budget.text == ""
++    assert zero_budget.used_chars == 0
++    assert zero_budget.dropped_entries == 6
++    assert zero_budget.telemetry.truncated is True
++
++    tiny_budget = mem.slice_for_operator(journal, "numeric_trial", budget_chars=40)
++    assert len(tiny_budget.text) <= 40
++    assert tiny_budget.used_chars == len(tiny_budget.text)
++
++
++def test_trust_filters_and_refresh_to_text_clear_with_flag_on(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    monkeypatch.setenv("AUTOPILOT_PER_OPERATOR_CONTEXT_BUDGETS", "1")
++    reset_flag_env_cache()
++
++    journal = ExperimentJournal(journal_dir=tmp_path / "journal")
++    journal.record(_entry(1, hypothesis="KEEP_ME", pareto_status="frontier"))
++    journal.record(_entry(2, hypothesis="CORRUPT_DROP", bug_corrupted_by="contention"))
++    journal.record(_entry(3, hypothesis="ERROR_DROP", outcome_status="error"))
++
++    mem_path = tmp_path / "stm.md"
++    mem = ShortTermMemory(path=mem_path)
++    refreshed = mem.refresh_from_journal(journal, operator_name="controller")
++
++    assert "KEEP_ME" in refreshed
++    assert "CORRUPT_DROP" not in refreshed
++    assert "ERROR_DROP" not in refreshed
++    assert mem.last_telemetry is not None
++    assert mem.last_telemetry.operator_name == "controller"
++    assert mem.last_telemetry.eligible_entries == 1
++    assert mem.last_telemetry.kept_entries == 1
++    assert mem.last_telemetry.dropped_entries == 0
++    assert "KEEP_ME" in mem.to_text("controller")
++    assert "<!--" not in mem.to_text("controller")
++
++    mem.clear()
++    assert mem.last_telemetry is None
++    assert mem.operator_telemetry == {}
++    assert not mem_path.exists()
+-- 
+2.56.0
+
