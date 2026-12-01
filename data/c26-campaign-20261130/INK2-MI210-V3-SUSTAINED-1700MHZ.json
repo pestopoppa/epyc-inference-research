@@ -1,0 +1,361 @@
+{
+  "schema": "epyc.ink2_v3_sustained_1700mhz.mi210.v1",
+  "timestamp_utc": "2026-12-01T14:52:05.592792+00:00",
+  "commit": "96104d4ff",
+  "model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+  "drafter": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+  "arms": {
+    "np1_dspark_n7_warm": {
+      "status": "OK",
+      "np": 1,
+      "n_predict": 384,
+      "med_tg_ts": 108.056,
+      "peak_tg_ts": 112.183,
+      "mean_acc": 0.5692,
+      "peak_vram_gib": 13.752,
+      "max_sclk_mhz": 800,
+      "min_sclk_mhz": 800,
+      "max_power_w": 141.0,
+      "shas": [
+        "0xa44fa76a8e6f",
+        "0xf431ad4530fe",
+        "0x56a0e56bcbf1",
+        "0x64e8e7ceb00c"
+      ]
+    },
+    "np4_plain_warm": {
+      "status": "OK",
+      "np": 4,
+      "n_predict": 384,
+      "wall_s": 10.834,
+      "total_toks": 1536,
+      "agg_wall_ts": 141.776,
+      "sum_slot_tg_ts": 152.21,
+      "mean_acc": null,
+      "peak_vram_gib": 15.165,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 164.0,
+      "shas": [
+        "0x3c19b62c3382",
+        "0x5a3067683dd7",
+        "0xc97f5fca098e",
+        "0xc20adfbc6902"
+      ]
+    },
+    "np8_plain_warm": {
+      "status": "OK",
+      "np": 8,
+      "n_predict": 384,
+      "wall_s": 17.43,
+      "total_toks": 3072,
+      "agg_wall_ts": 176.245,
+      "sum_slot_tg_ts": 192.76,
+      "mean_acc": null,
+      "peak_vram_gib": 15.75,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 1700,
+      "max_power_w": 180.0,
+      "shas": [
+        "0x286b5c63c182",
+        "0xc572ad332a5d",
+        "0xb8283b0e8f28",
+        "0xb789b732ab26"
+      ]
+    },
+    "np12_plain_warm": {
+      "status": "OK",
+      "np": 12,
+      "n_predict": 384,
+      "wall_s": 26.702,
+      "total_toks": 4608,
+      "agg_wall_ts": 172.571,
+      "sum_slot_tg_ts": 187.63,
+      "mean_acc": null,
+      "peak_vram_gib": 16.655,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 1700,
+      "max_power_w": 166.0,
+      "shas": [
+        "0x9e7175bd5348",
+        "0xb5db6ec1a3e1",
+        "0x622d3a2475e0",
+        "0x2562dff2619a"
+      ]
+    },
+    "np16_plain_warm": {
+      "status": "OK",
+      "np": 16,
+      "n_predict": 384,
+      "wall_s": 30.964,
+      "total_toks": 6144,
+      "agg_wall_ts": 198.426,
+      "sum_slot_tg_ts": 214.69,
+      "mean_acc": null,
+      "peak_vram_gib": 17.375,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 159.0,
+      "shas": [
+        "0x17b61429f6b4",
+        "0x47c559d095b0",
+        "0x129efc3e4755",
+        "0xc7803da39432"
+      ]
+    },
+    "np4_batch0_dspark_n3_warm": {
+      "status": "OK",
+      "np": 4,
+      "n_predict": 384,
+      "wall_s": 13.474,
+      "total_toks": 1536,
+      "agg_wall_ts": 113.997,
+      "sum_slot_tg_ts": 142.42,
+      "mean_acc": 0.7795,
+      "peak_vram_gib": 17.797,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 1700,
+      "max_power_w": 154.0,
+      "shas": [
+        "0xca13c338920f",
+        "0x36513cea8120",
+        "0x376ef0f6d36d",
+        "0x97724e1d27e3"
+      ]
+    },
+    "np4_batch0_dspark_n5_warm": {
+      "status": "OK",
+      "np": 4,
+      "n_predict": 384,
+      "wall_s": 13.884,
+      "total_toks": 1536,
+      "agg_wall_ts": 110.633,
+      "sum_slot_tg_ts": 145.57,
+      "mean_acc": 0.6546,
+      "peak_vram_gib": 17.889,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 155.0,
+      "shas": [
+        "0xfe8d84f2f256",
+        "0xa8795fb4cbab",
+        "0x92b54edc5721",
+        "0xe37724793ac9"
+      ]
+    },
+    "np4_batch0_dspark_n7_warm": {
+      "status": "OK",
+      "np": 4,
+      "n_predict": 384,
+      "wall_s": 14.929,
+      "total_toks": 1536,
+      "agg_wall_ts": 102.888,
+      "sum_slot_tg_ts": 134.64,
+      "mean_acc": 0.5777,
+      "peak_vram_gib": 17.854,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 148.0,
+      "shas": [
+        "0x0fc975bc0606",
+        "0xc7c12752f360",
+        "0xd0d6619347df",
+        "0xa9fe013f8299"
+      ]
+    },
+    "np8_batch0_dspark_n3_warm": {
+      "status": "OK",
+      "np": 8,
+      "n_predict": 384,
+      "wall_s": 25.24,
+      "total_toks": 3072,
+      "agg_wall_ts": 121.713,
+      "sum_slot_tg_ts": 162.76,
+      "mean_acc": 0.7596,
+      "peak_vram_gib": 18.608,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 132.0,
+      "shas": [
+        "0x16d9e6683781",
+        "0x36377959b6a8",
+        "0x4db03b4c002c",
+        "0x6ef85ff78349"
+      ]
+    },
+    "np8_batch0_dspark_n5_warm": {
+      "status": "OK",
+      "np": 8,
+      "n_predict": 384,
+      "wall_s": 30.102,
+      "total_toks": 3072,
+      "agg_wall_ts": 102.053,
+      "sum_slot_tg_ts": 131.19,
+      "mean_acc": 0.634,
+      "peak_vram_gib": 18.672,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 1700,
+      "max_power_w": 121.0,
+      "shas": [
+        "0x244b63ca772c",
+        "0xe650f1a31356",
+        "0x933372a9c632",
+        "0x496446eac3c1"
+      ]
+    },
+    "np8_batch0_dspark_n7_warm": {
+      "status": "OK",
+      "np": 8,
+      "n_predict": 384,
+      "wall_s": 29.35,
+      "total_toks": 3072,
+      "agg_wall_ts": 104.667,
+      "sum_slot_tg_ts": 141.76,
+      "mean_acc": 0.5244,
+      "peak_vram_gib": 18.729,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 1700,
+      "max_power_w": 157.0,
+      "shas": [
+        "0x0e4c9e6e95ef",
+        "0x15f01ee96fd3",
+        "0x2b8eee847d0e",
+        "0x6afa36549740"
+      ]
+    },
+    "np12_batch0_dspark_n5_warm": {
+      "status": "OK",
+      "np": 12,
+      "n_predict": 384,
+      "wall_s": 36.014,
+      "total_toks": 4608,
+      "agg_wall_ts": 127.951,
+      "sum_slot_tg_ts": 170.43,
+      "mean_acc": 0.6436,
+      "peak_vram_gib": 19.493,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 141.0,
+      "shas": [
+        "0xa2bda45d7ebe",
+        "0xafdf9c792cc7",
+        "0xa09e73123893",
+        "0xff4f37f5fec8"
+      ]
+    },
+    "np24_plain_warm": {
+      "status": "OK",
+      "np": 24,
+      "n_predict": 384,
+      "wall_s": 44.236,
+      "total_toks": 9216,
+      "agg_wall_ts": 208.338,
+      "sum_slot_tg_ts": 231.79,
+      "peak_vram_gib": 27.48,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 148.0,
+      "shas": [
+        "0xce3dbc7b1ba7",
+        "0xfa57d2ebcb8f",
+        "0xa5fb9debd063",
+        "0x0bcf2ae9bd15"
+      ]
+    },
+    "np32_plain_warm": {
+      "status": "OK",
+      "np": 32,
+      "n_predict": 384,
+      "wall_s": 50.71,
+      "total_toks": 12288,
+      "agg_wall_ts": 242.319,
+      "sum_slot_tg_ts": 261.11,
+      "peak_vram_gib": 32.163,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 167.0,
+      "shas": [
+        "0x72d562253c09",
+        "0xfa57d2ebcb8f",
+        "0x340fb4e16e0e",
+        "0x254a78d4ef94"
+      ]
+    },
+    "np48_plain_warm": {
+      "status": "OK",
+      "np": 48,
+      "n_predict": 384,
+      "wall_s": 75.97,
+      "total_toks": 18432,
+      "agg_wall_ts": 242.623,
+      "sum_slot_tg_ts": 265.0,
+      "peak_vram_gib": 41.75,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 123.0,
+      "shas": [
+        "0x3b549e5f38bd",
+        "0x3b99e01b1573",
+        "0xcfaf5a67f900",
+        "0x0e78ee211f9a"
+      ]
+    },
+    "np64_plain_warm": {
+      "status": "OK",
+      "np": 64,
+      "n_predict": 384,
+      "wall_s": 98.194,
+      "total_toks": 24576,
+      "agg_wall_ts": 250.28,
+      "sum_slot_tg_ts": 275.48,
+      "peak_vram_gib": 51.6,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 120.0,
+      "shas": [
+        "0x286b5c63c182",
+        "0x78841b10351d",
+        "0x53ec332a6519",
+        "0x7de612d736fb"
+      ]
+    },
+    "np32_plain_wpr0_warm": {
+      "status": "OK",
+      "np": 32,
+      "n_predict": 384,
+      "wall_s": 66.567,
+      "total_toks": 12288,
+      "agg_wall_ts": 184.597,
+      "sum_slot_tg_ts": 194.09,
+      "peak_vram_gib": 32.203,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 139.0,
+      "shas": [
+        "0x9fb12a5c1ccc",
+        "0x3b99e01b1573",
+        "0x94f5624fbd63",
+        "0xb9262fce6b54"
+      ]
+    },
+    "np32_plain_wpr2_warm": {
+      "status": "OK",
+      "np": 32,
+      "n_predict": 384,
+      "wall_s": 63.078,
+      "total_toks": 12288,
+      "agg_wall_ts": 194.807,
+      "sum_slot_tg_ts": 209.15,
+      "peak_vram_gib": 32.163,
+      "max_sclk_mhz": 1700,
+      "min_sclk_mhz": 800,
+      "max_power_w": 133.0,
+      "shas": [
+        "0x91421cc299f6",
+        "0x8abb29a005d2",
+        "0xcfaf5a67f900",
+        "0x90eb70220d1a"
+      ]
+    }
+  }
+}
