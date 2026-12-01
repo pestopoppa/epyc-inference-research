@@ -1,0 +1,44 @@
+{
+  "schema": "epyc.wave7.b27_df2_longctx_q4kv_vs_q8kv.mi210.v1",
+  "timestamp_utc": "2026-12-01T21:23:52Z",
+  "commit": "0x8cf8f289b",
+  "arms": {
+    "q8_0_kv": {
+      "d32k": {
+        "prompt_n": 30918,
+        "tg_tps": 90.980816,
+        "pp_tps": 1047.945595,
+        "draft_acc": 0.549451,
+        "vram_gib": 38.594643,
+        "sha12": "0x71e3b443bf66"
+      },
+      "d128k": {
+        "prompt_n": 123789,
+        "tg_tps": 85.667264,
+        "pp_tps": 845.531886,
+        "draft_acc": 0.549451,
+        "vram_gib": 42.288013,
+        "sha12": "0x71e3b443bf66"
+      }
+    },
+    "q4_0_kv_vonly_rot": {
+      "d32k": {
+        "prompt_n": 30918,
+        "tg_tps": 67.56261,
+        "pp_tps": 845.123852,
+        "draft_acc": 0.577143,
+        "vram_gib": 36.385326,
+        "sha12": "0x71e3b443bf66"
+      },
+      "d128k": {
+        "prompt_n": 123789,
+        "tg_tps": 33.019996,
+        "pp_tps": 450.787896,
+        "draft_acc": 0.510309,
+        "vram_gib": 36.385365,
+        "sha12": "0xd66e7405ecd7"
+      }
+    }
+  },
+  "verdict": "PASS_WAVE7_27B_LONGCTX_Q4KV_VS_Q8KV_MI210"
+}

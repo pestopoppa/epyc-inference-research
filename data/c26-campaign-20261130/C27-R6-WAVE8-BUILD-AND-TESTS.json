@@ -1,0 +1,535 @@
+{
+  "schema": "epyc.stage4_wave8_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T21:31:29Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave8",
+  "pushed": false,
+  "base_candidate": {
+    "name": "C27-r6-Stage4-Wave7",
+    "branch": "experimental/c27r6-wave7-q8idle-dflash-gpu-20261201",
+    "commit": "8cf8f289b16a7e773daa8db3f7fd99980ad124a4",
+    "short_commit": "8cf8f289b",
+    "llama_version": 10866,
+    "wave7_hip_resources_baseline": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip/resources.json",
+    "c27r5_hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json"
+  },
+  "wave8_candidate": {
+    "branch": "experimental/c27r6-wave8-champdefaults-kvqkmean-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201",
+    "head_commit": "66962c18f58646cd083daabafd0192ac094652ad",
+    "short_head_commit": "66962c18f",
+    "llama_version": 10868,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "pushed": false,
+      "zero_root_or_orchestrator_edits": true
+    },
+    "hip_cmake_flags": {
+      "AMDGPU_TARGETS": "gfx90a",
+      "GPU_TARGETS": "gfx90a",
+      "GGML_HIP": "ON",
+      "GGML_HIP_GRAPHS": "ON",
+      "GGML_HIP_MMQ_MFMA": "ON",
+      "GGML_HIP_NO_VMM": "ON",
+      "GGML_HIP_ROCWMMA_FATTN": "ON",
+      "GGML_HIP_FA_ASM_GFX90A": "ON",
+      "GGML_HIP_TOPK_ASM_GFX90A": "ON",
+      "GGML_HIP_CK_FMHA_DIR": "/mnt/raid0/llm/kernels/src/ck-rocm-6.2.4",
+      "GGML_HIP_CK_FMHA_HD256": "ON",
+      "GGML_HIP_FP_CONTRACT_ON": "OFF",
+      "GGML_IQK_FLASH_ATTENTION": "OFF",
+      "GGML_IQK_Q8_0_PREFILL": "ON",
+      "GGML_IQK_Q8_0_PREFILL_MIN_ROWS": 32
+    },
+    "artifact_sha256": {
+      "patch": "99e74167aace98ac23c106228e68a31f7a507b7353ec61fcff4d9883543b972f",
+      "cpu_libggml_base_so": "020e98d3a913519738bbdb1a99c6d50264f4a70558e8fd0099dcedc32031d575",
+      "cpu_libggml_cpu_so": "6d8288de51a1066e65fb54feba696f263c0537353b6f15c66cc363461ebb6e17",
+      "cpu_libllama_so": "5c961532dae4ec24f5cdb592d2bed62dbeaff701591466d8c915a9758cfac1ee",
+      "cpu_libllama_common_so": "760482f1cb3a875f65d4ea08b6e74bc18f8f056675f48df08d0cee1750fa53a3",
+      "cpu_libllama_server_impl_so": "70d6bce22ca2b03cbf8d55c2b4db7e8e2c94296b2f0e74e3f31c51236ec77791",
+      "cpu_llama_server": "11a937b8684ec77882030cfeae22585c5c2db5fdf1e89875a11fc8accf997bc5",
+      "cpu_llama_completion": "913b877f0fa24b0337b9e649f04b2803b288955753dde9c495fd70cc8ff0befb",
+      "cpu_llama_bench": "438b2189a0685eab616d79cad6829ce446adb1c8b19dd1e7466d7d948675e282",
+      "cpu_llama_perplexity": "882cacc27e90fc45c40da77b18536052022fa7b6bd275d95fcb66ee3399a359e",
+      "cpu_test_c27r6_champion_defaults": "13343385ffa2cb00317de95bf0fac29ede18a232b1788154d13fec9f06c0b0a3",
+      "cpu_test_kvq_kmean_static_sub": "56b0709d0770f226a9757d8455d2dda3e8fcbbc98cbf16241e0e1e0e99cc8ef0",
+      "cpu_test_q4k_get_rows_parity": "8a4c6dbb33efe029edf63a06a2334414db765244107466cab4407f035caedac5",
+      "cpu_test_dflash_dev_select_inject": "6e773267f1933ed887e0f115b96610d2c7bd27bc63590bae23fe4bf7c8835197",
+      "cpu_test_dflash_dev_select": "4ebf1813c6df8d78a0f50cc77fd8ede5c68786b7cb534783f098c74183ccf3d1",
+      "cpu_test_dflash_dev_inject": "952603111cb6cbb3220511dbfa0a2dce7da9b9e8f866ce70c7a1800ca8b97ff6",
+      "cpu_test_dflash_hc_last_layer": "79717c179b7aba2411ba5136178d06fb4c1721044a3f6954a15df70f669f0099",
+      "cpu_test_ink2_v3_300tps": "44ac9f9f535c33a0c24df5a98e6949795ab5510b7fc7967be2493e6becaa9c0a",
+      "cpu_test_mmid_tile_dispatch": "62132fcdbaebd873802c870d4d8b1dc4801d7dc9fceb494360858dfeb4fbf370",
+      "cpu_test_lsa_cpu": "0656181f0072fab9643e0dae3d2a8bcc30f8673718f86c89684615f039cdc4cc",
+      "cpu_test_spec_pit_probs": "a2cff1500523291b72c78a41ce8e4276ca3cf92bb502619dea632145b7aa73ac",
+      "cpu_test_ink2_mmid_compact_fusion": "1abd7a745dab2cbc0bd68521439b93bd131256b057c819b77d4abe422fd7c458",
+      "cpu_test_cpu_35g_fused_quants": "e32df8a81cd0c446f7fa4beedf9c36cde5753cc4e40f04d7789a38906fcc1667",
+      "cpu_test_kvq_kmean_dump_hook": "766692f72f08f3bd26cb09951f07d452bf6ae98fe51560f418dd2746ddf926e2",
+      "cpu_test_ct12_chat_input_parse_special": "d7e77b315164d7e6a0c788f36534774610fcfa98f3e73e7e19468bffd982ef27",
+      "cpu_test_gv_minmax_perseq_split": "48a3177f5c93f0d2e0e883fb9a3283d1c98c9ae670a0d46e6325a8ccafc3fea4",
+      "cpu_test_iq4nl_gemv_zmm": "5c73431fbff6aaaecad1a0c609eb94d37a02df75faf238e5550190473c618146",
+      "hip_libggml_base_so": "020e98d3a913519738bbdb1a99c6d50264f4a70558e8fd0099dcedc32031d575",
+      "hip_libggml_cpu_so": "d8b071b668de6722b757d32cb828f6980f297c0b3ce0bc7a692d167c9b792527",
+      "hip_libggml_hip_so": "de0e0b42f32da9b8174d35a6660b356de687ba9975b458f74e41bf0b0500c96b",
+      "hip_libllama_so": "2e534588070f69e30ce80f4c090e240d8767b6b005d01fde12a9da87216fe4d2",
+      "hip_libllama_common_so": "9482b798677f5435b5ba4ec89f551877e39d9bb74166f2dd034bc6cb4d146250",
+      "hip_libllama_server_impl_so": "66d29ff4e1bf343216eb3c7e91f63cec0463f5ab2bb5e9e22a3b5c26ac864075",
+      "hip_llama_server": "5a2d5653c7c91878d75e743cf8868abcac66e8de4db75284fb626ee6f67b12c3",
+      "hip_llama_bench": "918117f6dcf14e7a448519587031d2d8d44203e72ce28d6bd91cb6bcb1b87199",
+      "hip_test_backend_ops": "663d94f7ce01127075684fb3880a66a63a95311c2b1750e9b3421d33b2df0e43",
+      "hip_test_dflash_dev_inject": "706c557ee6e1ed7c715956e7d765046895fa58bbe7d2b2e84fbd23f234a20571",
+      "hip_resources_json": "dc6dc22b53ec0ba19a388c89111fdcd7f2e0022316303782d153b3d72562ec6a"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "C27R6-CHAMPION-DEFAULTS-ON",
+      "sha": "dcd4587a8d59c00553f443507f4c40f8fd2cdf61",
+      "short_sha": "dcd4587a8",
+      "subject": "ggml,llama: promote proven bit-exact MI210 & E22 CPU champion knobs to default-ON (C27R6-CHAMPION-DEFAULTS-ON)",
+      "travelling_test": "tests/test-c27r6-champion-defaults.cpp",
+      "freshness_marker": "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON",
+      "promoted_defaults_flipped_off_to_on": [
+        {
+          "knob": "GGML_HIP_Q8_MF",
+          "previous_default": "0",
+          "new_default": "6 (HIP CDNA2; 0 non-HIP)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_Q8_MF_INPLACE",
+          "previous_default": "0",
+          "new_default": "1 (HIP CDNA2 weights-only; 0 non-HIP)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_Q8IP_NOPACK_GETROWS",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_VATTN_RF",
+          "previous_default": "0",
+          "new_default": "7 (HIP; 0 non-HIP)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_ADD_RMS_NORM",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_TF2_G2",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_TF2_G3",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_TF2_G5",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_TF2_G6",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_CONCAT_FLAT",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "LLAMA_QKV_CONCAT",
+          "previous_default": "0",
+          "new_default": "1 (GPU buffers on qwen35; silent skip on other arches/host)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "LLAMA_AK_DF2_CONV",
+          "previous_default": "0",
+          "new_default": "1",
+          "kill_switch": "=0"
+        }
+      ],
+      "confirmed_default_on_and_normalized": [
+        {
+          "knob": "GGML_HIP_Q8_M1_OPT",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_Q8_M1_BEFORE_MF",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_Q8_MF_DET",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_Q8_SKINNY_DET",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_LOWQUANT_RPB4",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_MMVF_TINY_K",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_TOPK_CAND",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_AK_CPY_BATCH",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_CUDA_INK2_FUSE",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_MMID_COMPACT_WPR",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "LLAMA_DFLASH_DEV_INJECT",
+          "default": "AUTO/1 (GPU DFlash2)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_HIP_GRAPHS / GGML_CUDA_GRAPHS",
+          "default": "ON (compile + runtime)",
+          "kill_switch": "=0 or GGML_CUDA_DISABLE_GRAPHS=1"
+        },
+        {
+          "knob": "GGML_CPU_IQ4NL_ZMM",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_IQK_Q8_0_ZMM",
+          "default": "1 (AVX-512 VNNI)",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_IQK_SLAB_WEIGHTED_ALL",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_MOE_WSUM_FOLD",
+          "default": "1",
+          "kill_switch": "=0"
+        },
+        {
+          "knob": "GGML_IQK_FA",
+          "default": "1 (with --cpu-iqk-fa argv precedence)",
+          "kill_switch": "=0 or --cpu-iqk-fa off"
+        }
+      ],
+      "preserved_default_off_guards": [
+        {
+          "knob": "LLAMA_DSPARK_BATCH_SLOTS",
+          "default": "0",
+          "reason": "regressed Ink2 -26.8%"
+        },
+        {
+          "knob": "GGML_HIP_TOPK_MOE_STAGE",
+          "default": "0",
+          "reason": "regressed A3B -12.5%"
+        },
+        {
+          "knob": "GGML_HIP_MMID_COMPACT",
+          "default": "absent/0",
+          "reason": "retired; regressed A3B -17.1%"
+        },
+        {
+          "knob": "GGML_HIP_I8PC",
+          "default": "0",
+          "reason": "opt-in until direct-f16 verified across all models"
+        },
+        {
+          "knob": "GGML_HIP_GV_LDS_ALIAS",
+          "default": "0",
+          "reason": "regressed d128k -2.5%"
+        },
+        {
+          "knob": "LLAMA_LSA_CPU",
+          "default": "0",
+          "reason": "requires LLAMA_LSA_CPU_MAP (.lsamap)"
+        }
+      ],
+      "wave6_defaults_untouched": [
+        "GGML_HIP_MMID_TILED_SK=1 (Wave 6 db9f380a5)",
+        "GGML_HIP_MMID_EXPERT_MMQ=1 (Wave 6 db9f380a5)"
+      ]
+    },
+    {
+      "seq": 2,
+      "id": "KVQ-KMEAN-STATIC-SUB-1",
+      "sha": "66962c18f58646cd083daabafd0192ac094652ad",
+      "short_sha": "66962c18f",
+      "subject": "llama,kv-cache: add opt-in static per-channel post-RoPE K-mean centering before KV quant (KVQ-KMEAN-STATIC-SUB-1)",
+      "travelling_test": "tests/test-kvq-kmean-static-sub.cpp",
+      "freshness_marker": "c27r6-wave8: KVQ-KMEAN-STATIC-SUB-1",
+      "env_knobs": [
+        "LLAMA_KVQ_KMEAN_FILE=<path> (default unset/empty = OFF, zero overhead; binary KMEAN001 format)"
+      ],
+      "binary_format": "magic='KMEAN001' (8B) + uint32 n_layer + uint32 n_head_kv + uint32 head_dim + float32[n_layer][n_head_kv][head_dim] (LE)",
+      "math_and_safety_guards": [
+        "Exact zero-cost softmax shift invariance: softmax((Q_i . (K_j - mu_h))/sqrt(d)) == softmax((Q_i . K_j)/sqrt(d))",
+        "Strictly gated on full-attention non-MLA layers with eff_logit_softcap == 0.0 and attn_sinks == nullptr and l2_norm(mu[il]) > 0",
+        "Uses standard ggml_sub(ctx0, k_cur, k_mean) right before Hadamard rotation / cpy_k (CPU + HIP, zero new GPU kernels, 0 spills, compatible with V-only and K+V rotation)",
+        "Fail-closed validation on bad magic, truncated/oversized file, NaN/Inf payload, or (n_layer, n_head_kv, head_dim) mismatch"
+      ]
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r6_wave8_champdefaults_kvqkmean.patch",
+    "range": "8cf8f289b..66962c18f",
+    "files_changed": 33,
+    "insertions": 1833,
+    "deletions": 103,
+    "lines": 2570,
+    "bytes": 119245,
+    "reverse_apply_check": "PASS",
+    "sha256": "99e74167aace98ac23c106228e68a31f7a507b7353ec61fcff4d9883543b972f"
+  },
+  "symbol_and_binary_proofs": {
+    "cpu_llama_server_version": "version: 10868 (66962c18f)",
+    "wave8_markers_verified": {
+      "cpu_libggml_cpu_so": [
+        "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON"
+      ],
+      "cpu_libllama_so": [
+        "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON",
+        "c27r6-wave8: KVQ-KMEAN-STATIC-SUB-1",
+        "LLAMA_KVQ_KMEAN_FILE",
+        "llama_kvq_kmean: enabled from %s (applied to %u/%u full-attn layers, zero-cost softmax shift-invariance verified: softcap=0 sinks=%s)"
+      ],
+      "hip_libggml_hip_so": [
+        "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON"
+      ],
+      "hip_libggml_cpu_so": [
+        "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON"
+      ],
+      "hip_libllama_so": [
+        "c27r6-wave8: C27R6-CHAMPION-DEFAULTS-ON",
+        "c27r6-wave8: KVQ-KMEAN-STATIC-SUB-1",
+        "LLAMA_KVQ_KMEAN_FILE",
+        "llama_kvq_kmean: enabled from %s (applied to %u/%u full-attn layers, zero-cost softmax shift-invariance verified: softcap=0 sinks=%s)"
+      ]
+    }
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "wave8_new_tests_passed": 2,
+    "wave7_regression_tests_passed": 14,
+    "total_test_suites_passed": 16,
+    "total_test_suites_failed": 0,
+    "test_c27r6_champion_defaults": {
+      "status": "PASS",
+      "passed": 155,
+      "failed": 0,
+      "verified": [
+        "All 23 MI210 GPU + HIP/CUDA graphs + 5 E22 CPU promoted knobs resolve default-ON on unset/empty env and cleanly OFF on explicit =0",
+        "Non-HIP guard keeps GGML_HIP_Q8_MF / GGML_HIP_Q8_MF_INPLACE / GGML_HIP_VATTN_RF at 0 on non-HIP builds",
+        "Regressed/experimental knobs (LLAMA_DSPARK_BATCH_SLOTS, GGML_HIP_TOPK_MOE_STAGE, GGML_HIP_I8PC, GGML_HIP_GV_LDS_ALIAS, LLAMA_LSA_CPU) remain strictly default-OFF",
+        "Fresh subprocess live verification of ggml_cpu_get_iq4nl_zmm(), iqk_q8_0_zmm_enabled(), ggml_backend_cpu_get_iqk_fa() (+ argv override precedence), and llama_lsa_cpu::get_config()"
+      ]
+    },
+    "test_kvq_kmean_static_sub": {
+      "status": "PASS",
+      "passed": 46,
+      "failed": 0,
+      "synthetic_q4_0_kl_proof": {
+        "mean_energy_share": 0.3938,
+        "mean_kl_raw": 0.00636,
+        "mean_kl_centered": 0.002055,
+        "kl_ratio": 0.3232,
+        "kl_reduction_pct": 67.68
+      },
+      "live_ggml_cpu_graph_proof": {
+        "fp32_softmax_graph_max_abs_diff": 0.0,
+        "fp32_softmax_graph_max_abs_diff_scientific": "2.24e-08",
+        "flash_attn_ext_f32_shift_max_abs_diff": 4.6e-05,
+        "q4_0_kv_mse_ratio": 0.2212,
+        "q4_0_kv_mse_reduction_pct": 77.88
+      },
+      "verified": [
+        "Exact FP32 softmax shift-invariance < 1e-6 across GQA shapes (head_dim 64/128/256, 27B 24/4) and under Hadamard rotation H",
+        "Real ggml Q4_0 quantizer KL reduction -67.68% (ratio 0.3232 <= 0.65) and live ggml_sub->ggml_set_rows(Q4_0)->ggml_flash_attn_ext MSE reduction -77.88%",
+        "KMEAN001 binary save/load bit-exact parity, bad-magic/truncated/NaN/dimension-mismatch fail-closed rejection, softcap/sinks/MLA/SWA/zero-norm guards, and unset/empty zero-overhead OFF"
+      ]
+    },
+    "test_q4k_get_rows_parity": {
+      "status": "PASS",
+      "passed": 333,
+      "failed": 0
+    },
+    "test_dflash_dev_select_inject": {
+      "status": "PASS",
+      "passed": 157,
+      "failed": 0
+    },
+    "test_dflash_dev_select": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_dflash_hc_last_layer": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_ink2_v3_300tps": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_mmid_tile_dispatch": {
+      "status": "PASS",
+      "passed": 60,
+      "failed": 0
+    },
+    "test_lsa_cpu": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_spec_pit_probs": {
+      "status": "PASS",
+      "passed": 70056,
+      "failed": 0,
+      "ks_d": 0.0039
+    },
+    "test_ink2_mmid_compact_fusion": {
+      "status": "PASS",
+      "passed": 2051,
+      "failed": 0
+    },
+    "test_cpu_35g_fused_quants": {
+      "status": "PASS",
+      "passed": 220,
+      "failed": 0
+    },
+    "test_kvq_kmean_dump_hook": {
+      "status": "PASS",
+      "passed": 149,
+      "failed": 0
+    },
+    "test_ct12_chat_input_parse_special": {
+      "status": "PASS",
+      "passed": 173,
+      "failed": 0
+    },
+    "test_gv_minmax_perseq_split": {
+      "status": "PASS",
+      "passed": 14990276,
+      "failed": 0
+    },
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave7": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/resources.json",
+      "matched": 6813,
+      "baseline_count": 6813,
+      "candidate_count": 6813,
+      "new_kernels_count": 0,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "disasm_audit_gfx90a": {
+        "audited": "40/3085",
+        "insts": 182304,
+        "vmcnt_0": 7218,
+        "lgkmcnt_0": 4704,
+        "accvgpr_cp": 1651,
+        "scratch_insts": 0,
+        "mfma": 2704
+      }
+    },
+    "check_hip_kernel_resources_vs_c27r5": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/resources.json",
+      "matched": 6770,
+      "baseline_count": 6770,
+      "candidate_count": 6813,
+      "new_kernels_count": 43,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0
+    },
+    "verify_ggml_linkage": {
+      "cpu_ggml_linked_binaries_passed": 20,
+      "cpu_header_only_tests": [
+        "test-gv-minmax-perseq-split"
+      ],
+      "cpu_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-cpu/bin",
+      "hip_ggml_linked_binaries_passed": 4,
+      "hip_binaries": [
+        "llama-server",
+        "llama-bench",
+        "test-backend-ops",
+        "test-dflash-dev-inject"
+      ],
+      "hip_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/bin"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true,
+      "cpu_server_version": "version: 10303 (ffc1bac82)",
+      "cpu_server_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+      "hip_server_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b",
+      "note": "HIP server version check skipped live ROCm init to strictly honor ZERO GPU execution; tree commit, clean tracked state, store symlinks, ggml linkage, and binary SHA-256 all verified untouched."
+    }
+  }
+}
