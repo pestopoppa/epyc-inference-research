@@ -27,10 +27,12 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 PKG = Path(__file__).resolve().parent
-sys.path.insert(0, str(PKG))
+if str(PKG) not in sys.path:
+    sys.path.insert(0, str(PKG))
+import offline_matcher as om  # noqa: E402
 import scorer  # noqa: E402
 from harness import cross_family_ok  # noqa: E402
 
@@ -238,17 +240,31 @@ def calibrate(cases, call, seed, workers=4) -> dict:
 # --------------------------------------------------------------------------------------------
 # judging persisted reader output
 # --------------------------------------------------------------------------------------------
-def judge_all(cases, reader_root: Path, judge_key: str, call, context_dir: Path | None, workers=4) -> None:
+def judge_all(
+    cases,
+    reader_root: Path,
+    judge_key: str,
+    call,
+    context_dir: Path | None,
+    workers=4,
+    *,
+    judge_model: str | None = None,
+    judge_quant: str | None = None,
+    reader_model: str | None = None,
+    reader_quant: str | None = None,
+) -> None:
     out = reader_root / "judge" / judge_key
     out.mkdir(parents=True, exist_ok=True)
     jobs = []
     for case in cases:
         pr = json.loads((reader_root / f"{case['case_id']}.json").read_text())
+        r_model = reader_model or pr.get("model")
+        r_quant = reader_quant or pr.get("quant")
         for run_index, findings in enumerate(pr["runs"]):
             path = out / f"{case['case_id']}.run{run_index}.json"
             if path.exists():
                 continue
-            jobs.append((case, run_index, findings, path, pr.get("run_seeds", [None])))
+            jobs.append((case, run_index, findings, path, r_model, r_quant))
 
     def diff_of(case):
         dp = case.get("pr_ref", {}).get("diff_path")
@@ -257,15 +273,30 @@ def judge_all(cases, reader_root: Path, judge_key: str, call, context_dir: Path 
         return ""
 
     def do(job):
-        case, run_index, findings, path, _ = job
+        case, run_index, findings, path, r_model, r_quant = job
         files = touched(diff_of(case))
         seed = 42 + run_index
         recs = []
         for fi, finding in enumerate(findings):
             rec = ask(call, case, finding, fi, seed)
             fid, liw = validity(finding, files)
-            recs.append({"case_id": case["case_id"], "run_index": run_index, "finding_index": fi,
-                         "file_in_diff": fid, "line_in_window": liw, **rec})
+            entry = {
+                "case_id": case["case_id"],
+                "run_index": run_index,
+                "finding_index": fi,
+                "file_in_diff": fid,
+                "line_in_window": liw,
+                **rec,
+            }
+            if judge_model is not None:
+                entry["judge_model"] = judge_model
+            if judge_quant is not None:
+                entry["judge_quant"] = judge_quant
+            if r_model is not None:
+                entry["reader_model"] = r_model
+            if r_quant is not None:
+                entry["reader_quant"] = r_quant
+            recs.append(entry)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"case_id": case["case_id"], "run_index": run_index,
                                    "judge_key": judge_key, "records": recs}, indent=1))
@@ -319,6 +350,7 @@ def assign(case: dict, edges: list[list[str]]) -> dict:
 def score(cases, reader_root: Path, judge_key: str) -> dict:
     jdir = reader_root / "judge" / judge_key
     runs: dict[int, dict] = {}
+    case_counts: dict[str, list[int]] = {c["case_id"]: [0, 0, 0] for c in cases}
     for case in cases:
         for path in sorted(jdir.glob(f"{case['case_id']}.run*.json")):
             data = json.loads(path.read_text())
@@ -327,9 +359,11 @@ def score(cases, reader_root: Path, judge_key: str) -> dict:
             c = assign(case, edges)
             r = runs.setdefault(data["run_index"], {"tp": 0, "fp": 0, "fn": 0, "duplicate_fp": 0,
                                                     "neutral_low": 0, "n_findings": 0, "parse_fail": 0,
-                                                    "file_in_diff": 0, "line_in_window": 0, "cases": 0})
+                                                    "file_in_diff": 0, "line_in_window": 0, "cases": 0,
+                                                    "per_case": {}})
             for k in ("tp", "fp", "fn", "duplicate_fp", "neutral_low"):
                 r[k] += c[k]
+            r["per_case"][case["case_id"]] = (c["tp"], c["fp"], c["fn"])
             r["n_findings"] += len(recs)
             r["parse_fail"] += sum(not x["parse_ok"] for x in recs)
             r["file_in_diff"] += sum(bool(x["file_in_diff"]) for x in recs)
@@ -339,20 +373,27 @@ def score(cases, reader_root: Path, judge_key: str) -> dict:
     for ri in sorted(runs):
         r = runs[ri]
         pf = r["parse_fail"] / r["n_findings"] if r["n_findings"] else 0.0
+        malfunction = pf > PARSE_FAIL_MALFUNCTION or r["cases"] != len(cases)
+        if not malfunction:
+            for cid, (ctp, cfp, cfn) in r["per_case"].items():
+                case_counts[cid][0] += ctp
+                case_counts[cid][1] += cfp
+                case_counts[cid][2] += cfn
         per_run.append({"run_index": ri, **scorer.prf(r["tp"], r["fp"], r["fn"]),
                         "duplicate_fp": r["duplicate_fp"], "neutral_low": r["neutral_low"],
                         "n_findings": r["n_findings"], "cases": r["cases"],
                         "judge_parse_fail_rate": pf,
                         "location_validity_rate": (r["line_in_window"] / r["n_findings"]) if r["n_findings"] else 0.0,
                         "file_in_diff_rate": (r["file_in_diff"] / r["n_findings"]) if r["n_findings"] else 0.0,
-                        "malfunction": pf > PARSE_FAIL_MALFUNCTION or r["cases"] != len(cases)})
+                        "malfunction": malfunction})
     valid = [p for p in per_run if not p["malfunction"]]
     f1s = [p["f1"] for p in valid]
     n = len(f1s)
     mean = sum(f1s) / n if n else 0.0
     std = (sum((x - mean) ** 2 for x in f1s) / n) ** 0.5 if n else 0.0
+    boot = om.bootstrap_prf_ci([(v[0], v[1], v[2]) for v in case_counts.values()])
     return {"matcher": MATCHER, "judge_key": judge_key, "n_runs": n, "mean_f1": mean, "std_f1": std,
-            "protocol_ok": n >= 3, "per_run": per_run,
+            "protocol_ok": n >= 3, "bootstrap_ci": boot, "per_run": per_run,
             "note": "internal-only F1; not comparable to Factory/Augment leaderboards"}
 
 
@@ -375,13 +416,17 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", type=Path, help="calibrate: output json")
     ap.add_argument("--swap-judge-key", default=None, help="score: second judge for the EV-6 delta")
+    ap.add_argument("--allow-same-family", action="store_true",
+                    help="Explicitly permit same-family swap ablation (identical model still refused)")
     args = ap.parse_args()
     golden = json.loads(Path(args.golden).read_text())
     cases = golden["cases"]
     judge_key = f"{args.judge_model}__{args.judge_quant}"
-    if args.reader_model and args.reader_model == args.judge_model:
-        print("REFUSED: judge_model == reader model", file=sys.stderr)
-        return 2
+    if args.reader_model:
+        ev6 = om.evaluate_cross_family(args.reader_model, args.judge_model)
+        if not ev6.judge_distinct_from_reader or (not ev6.cross_family_ok and not args.allow_same_family):
+            print(ev6.reason, file=sys.stderr)
+            return 2
     if args.mode == "calibrate":
         res = calibrate(cases, http_chat(args.judge_url), args.seed, args.workers)
         res.update(judge_model=args.judge_model, judge_quant=args.judge_quant,
@@ -391,18 +436,39 @@ def main() -> int:
         print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=1))
         return 0 if res["valid"] else 1
     if args.mode == "judge":
-        judge_all(cases, args.reader_root, judge_key, http_chat(args.judge_url), args.context_dir, args.workers)
+        judge_all(
+            cases,
+            args.reader_root,
+            judge_key,
+            http_chat(args.judge_url),
+            args.context_dir,
+            args.workers,
+            judge_model=args.judge_model,
+            judge_quant=args.judge_quant,
+            reader_model=args.reader_model or None,
+        )
         return 0
     summ = score(cases, args.reader_root, judge_key)
     reader_summary = args.reader_root / "_summary.json"
     rs = json.loads(reader_summary.read_text()) if reader_summary.exists() else {}
     manifest = json.loads(args.manifest.read_text()) if args.manifest and args.manifest.exists() else {}
+    r_model = rs.get("model", args.reader_model)
+    ev6_final = om.evaluate_cross_family(r_model, args.judge_model)
     summ.update(
         spec_sha256=file_sha(SPEC_PATH),
+        ev6_guard={
+            "reader_model": ev6_final.reader_model,
+            "judge_model": ev6_final.judge_model,
+            "reader_family": ev6_final.reader_family,
+            "judge_family": ev6_final.judge_family,
+            "judge_distinct_from_reader": ev6_final.judge_distinct_from_reader,
+            "cross_family_ok": ev6_final.cross_family_ok,
+            "status": ev6_final.status,
+        },
         judge_config={"judge_model": args.judge_model, "judge_quant": args.judge_quant,
-                      "reader_model": rs.get("model", args.reader_model), "reader_quant": rs.get("quant"),
-                      "judge_distinct_from_reader": args.judge_model != rs.get("model", args.reader_model),
-                      "cross_family_ok": cross_family_ok(rs.get("model", args.reader_model), args.judge_model),
+                      "reader_model": r_model, "reader_quant": rs.get("quant"),
+                      "judge_distinct_from_reader": args.judge_model != r_model,
+                      "cross_family_ok": cross_family_ok(r_model, args.judge_model),
                       "swap_tolerance_pp": 2.0},
         golden_manifest_checksum=(manifest.get("golden_set") or {}).get("checksum"),
         golden_checksum=golden.get("checksum"),
@@ -415,11 +481,12 @@ def main() -> int:
         generated_at=datetime.now(timezone.utc).isoformat())
     if args.swap_judge_key:
         other = score(cases, args.reader_root, args.swap_judge_key)
+        swap = om.evaluate_judge_swap(judge_key, summ["mean_f1"], args.swap_judge_key, other["mean_f1"])
         summ["judge_swap"] = {"other_judge_key": args.swap_judge_key, "other_mean_f1": other["mean_f1"],
                               "other_std_f1": other["std_f1"], "other_n_runs": other["n_runs"],
-                              "judge_swap_delta_pp": abs(summ["mean_f1"] - other["mean_f1"]) * 100,
+                              "judge_swap_delta_pp": swap.delta_pp,
                               "gate_pp": 2.0,
-                              "gate_ok": abs(summ["mean_f1"] - other["mean_f1"]) * 100 <= 2.0}
+                              "gate_ok": swap.gate_ok}
     out = args.reader_root / f"_summary.semantic.{judge_key}.json"
     out.write_text(json.dumps(summ, indent=2, sort_keys=True))
     print(json.dumps({k: v for k, v in summ.items() if k != "per_run"}, indent=2, sort_keys=True))

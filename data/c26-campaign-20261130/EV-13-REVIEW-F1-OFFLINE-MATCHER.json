@@ -1,0 +1,112 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV-13-REVIEW-F1-OFFLINE-MATCHER",
+  "handoff_source": "handoffs/active/eval-tower-program.md:41-55",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-inference-research",
+  "base_head_sha": "5ad90d043b4337206ee6ae73fa2fc6e77bbd1fd9",
+  "committed": false,
+  "verdict": "PASS",
+  "status": "OFFLINE_MATCHER_AND_CONTROLS_COMPLETE_EV13B_RUN_LEG_OPEN",
+  "ev13_scope_split": {
+    "offline_build_and_matcher_leg": "COMPLETE_AND_VERIFIED",
+    "ev13b_live_inference_run_leg": "OPEN (requires live GPU/CPU model runs over fetched Augment-v1 diffs and cross-family judge servers)"
+  },
+  "offline_gaps_closed": [
+    {
+      "gap": "Missing fail-closed EV-6 cross-family guard when judge_family == reader_family or family is unknown/unverified",
+      "resolution": "Added evaluate_cross_family / assert_cross_family with CrossFamilyGuardError in offline_matcher.py and enforced default fail-closed refusal in semantic_judge.py CLI (--allow-same-family opt-in only; identical model always refused)."
+    },
+    {
+      "gap": "No offline deterministic semantic matcher for location-blind, paraphrase, wrong-identifier, and swapped-polarity code-review matching",
+      "resolution": "Implemented score_finding_pair in offline_matcher.py combining identifier extraction/compatibility, polarity/order/instead-of/negation-scope conflict detection, and canonicalized domain-concept similarity."
+    },
+    {
+      "gap": "scorer.score_pr lacked optional match_fn/edges bipartite matching per SEMANTIC_MATCHER_SPEC.md",
+      "resolution": "Extended scorer.score_pr with optional keyword-only match_fn and edges backed by 1-to-1 bipartite matching while preserving the default deterministic path unchanged; added exact O(N^3) Hungarian matching (hungarian_max_weight_matching + assign_bipartite) in offline_matcher.py."
+    },
+    {
+      "gap": "Built-in calibration only covered template positive and cross-PR negative controls without wrong-identifier, swapped-polarity, deep paraphrase, or location-blind controls or fail-closed <95% gate",
+      "resolution": "Implemented build_deterministic_controls and calibrate_controls (CalibrationGateError fail-closed <0.95) achieving 33/33 (100%) on synthetic_golden_set.json across positive (6/6), negative (3/3), wrong_identifier (6/6), swapped_polarity (6/6), paraphrase (6/6), and location_blind (6/6)."
+    },
+    {
+      "gap": "No reusable EV-6 <= 2.0 pp judge-swap evaluator (IEEE-754 boundary-safe) or bootstrap CI or validated ev13.review_f1_score.v1 dry-run report",
+      "resolution": "Implemented evaluate_judge_swap (JudgeSwapGateError on >2.0 pp, boundary-safe at 0.32 vs 0.30 = 2.0 pp), bootstrap_prf_ci (case-clustered percentile 95% CI), score_offline_dry_run, and validate_score_report."
+    }
+  ],
+  "offline_calibration_snapshot": {
+    "golden_fixture": "repos/epyc-inference-research/data/review_f1/fixtures/synthetic_golden_set.json",
+    "spec_path": "repos/epyc-inference-research/data/review_f1/SEMANTIC_MATCHER_SPEC.md",
+    "spec_sha256": "d5a6a9bb9fbd14988f9d351fe25d48d42721afffe93abdb32cb1c053b70e890d",
+    "control_bar": 0.95,
+    "overall_pass_rate": 1.0,
+    "n_passed": 33,
+    "n_total": 33,
+    "valid": true,
+    "by_category": {
+      "location_blind": {"passed": 6, "total": 6, "pass_rate": 1.0},
+      "negative": {"passed": 3, "total": 3, "pass_rate": 1.0},
+      "paraphrase": {"passed": 6, "total": 6, "pass_rate": 1.0},
+      "positive": {"passed": 6, "total": 6, "pass_rate": 1.0},
+      "swapped_polarity": {"passed": 6, "total": 6, "pass_rate": 1.0},
+      "wrong_identifier": {"passed": 6, "total": 6, "pass_rate": 1.0}
+    }
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/review_f1/offline_matcher.py",
+      "change_type": "created",
+      "sha256": "5deca6a6a877b09b5246d833e3ebcc0041a5def60df569a771b8a7a63bf2e8f5"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/review_f1/scorer.py",
+      "change_type": "modified",
+      "sha256": "fcfec62616fd677ed29c0fa586c5948a19cf57f60831756fc7b52d1cc50c4797"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/review_f1/semantic_judge.py",
+      "change_type": "modified",
+      "sha256": "7003b8085ef3c019e1d728022a9037049ca914d3aeda790764d7650e8b0f628f"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/review_f1/__init__.py",
+      "change_type": "modified",
+      "sha256": "d0b8a608d9a682bd21c6d392b30529ab32c37b6ed2615b5ff4d20ac134120e66"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "tests/test_ev13_review_f1_matcher.py",
+      "change_type": "created",
+      "sha256": "2cc582c3b07a1d3c93be0c3cb1ba6e2e0ac061ed5d163c6927d7ac45d569989c"
+    }
+  ],
+  "verification": {
+    "pytest_serial": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider /workspace/repos/epyc-inference-research/tests/test_ev13_review_f1_matcher.py /workspace/repos/epyc-inference-research/scripts/benchmark/review_f1/tests/",
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 0.31
+    },
+    "ruff_check": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check /workspace/repos/epyc-inference-research/scripts/benchmark/review_f1/offline_matcher.py /workspace/repos/epyc-inference-research/scripts/benchmark/review_f1/scorer.py /workspace/repos/epyc-inference-research/scripts/benchmark/review_f1/semantic_judge.py /workspace/repos/epyc-inference-research/scripts/benchmark/review_f1/__init__.py /workspace/repos/epyc-inference-research/tests/test_ev13_review_f1_matcher.py",
+      "errors": 0,
+      "e402_errors": 0
+    }
+  },
+  "scope_boundaries_respected": {
+    "epyc_orchestrator_untouched": true,
+    "scripts_coordination_untouched": true,
+    "handoff_indices_untouched": true,
+    "git_commits_or_pushes": 0,
+    "pytest_xdist_used": false
+  }
+}

@@ -29,7 +29,7 @@ review).
 
 from __future__ import annotations
 
-from typing import Any, Iterable, NamedTuple
+from typing import Any, Callable, Iterable, NamedTuple
 
 LOW_SEVERITY = "low"
 
@@ -73,10 +73,74 @@ def _matches(finding: dict, golden: dict) -> bool:
     )
 
 
-def score_pr(golden_findings: list[dict], reviewer_findings: list[dict]) -> Counts:
-    """Count TP/FP/FN for a single PR under the low-severity-neither rule."""
+def _bipartite_match(adj: list[list[int]], n_scored: int) -> set[int]:
+    """Maximum-cardinality bipartite matching (Kuhn); returns matched finding indices."""
+    owner = [-1] * n_scored
+
+    def _try(f_idx: int, seen: set[int]) -> bool:
+        for g_idx in adj[f_idx]:
+            if g_idx in seen:
+                continue
+            seen.add(g_idx)
+            if owner[g_idx] == -1 or _try(owner[g_idx], seen):
+                owner[g_idx] = f_idx
+                return True
+        return False
+
+    for f_idx in range(len(adj)):
+        _try(f_idx, set())
+    return {f_idx for f_idx in owner if f_idx != -1}
+
+
+def score_pr(
+    golden_findings: list[dict],
+    reviewer_findings: list[dict],
+    *,
+    match_fn: Callable[[dict, dict], bool] | None = None,
+    edges: list[list[str]] | None = None,
+) -> Counts:
+    """Count TP/FP/FN for a single PR under the low-severity-neither rule.
+
+    When ``edges`` (per-finding golden ID lists) or ``match_fn`` is provided,
+    uses maximum 1-to-1 bipartite matching over scored goldens. Otherwise uses
+    the default deterministic criterion+location path.
+    """
     scored = [g for g in golden_findings if _severity(g) != LOW_SEVERITY]
     low = [g for g in golden_findings if _severity(g) == LOW_SEVERITY]
+
+    if edges is not None or match_fn is not None:
+        if edges is not None:
+            if len(edges) != len(reviewer_findings):
+                raise ValueError(
+                    f"edges length ({len(edges)}) != reviewer_findings ({len(reviewer_findings)})"
+                )
+            scored_index = {g["golden_id"]: i for i, g in enumerate(scored)}
+            low_ids = {g["golden_id"] for g in low}
+            adj = [
+                sorted(scored_index[gid] for gid in e if gid in scored_index)
+                for e in edges
+            ]
+            low_hit = [any(gid in low_ids for gid in e) for e in edges]
+        else:
+            assert match_fn is not None
+            adj = [
+                [i for i, g in enumerate(scored) if match_fn(f, g)]
+                for f in reviewer_findings
+            ]
+            low_hit = [any(match_fn(f, g) for g in low) for f in reviewer_findings]
+
+        matched_f = _bipartite_match(adj, len(scored))
+        tp = len(matched_f)
+        fp = 0
+        for f_idx in range(len(reviewer_findings)):
+            if f_idx in matched_f:
+                continue
+            if not adj[f_idx] and low_hit[f_idx]:
+                continue
+            fp += 1
+        fn = len(scored) - tp
+        return Counts(tp=tp, fp=fp, fn=fn)
+
     matched = [False] * len(scored)
     tp = fp = 0
     for finding in reviewer_findings:
