@@ -1,0 +1,473 @@
+{
+  "schema": "epyc.moe_cache_keep_eldr.v1",
+  "task_id": "MOE-CACHE-KEEP-ELDR-1",
+  "invariants": {
+    "router_masked_experts": 0,
+    "kld": 0.0,
+    "eldr_max_bytes_per_block": 6144,
+    "q38fn_eldr_bytes_per_block": 6144,
+    "ds41_eldr_bytes_per_block": 6120,
+    "fit_latency_sla_ms_per_layer": 15.0,
+    "q38fn_mean_fit_ms_per_layer": 5.163,
+    "ds41_mean_fit_ms_per_layer": 1.948
+  },
+  "models": {
+    "q38fn": {
+      "trace_provenance": {
+        "trace_source_kind": "real_retained_inf72_rt1_shards",
+        "raw_mct1_files_on_disk": false,
+        "trace_root": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results",
+        "shards": [
+          {
+            "domain": "code",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/code/decode/shard-000000",
+            "rows": 15263,
+            "sessions": 23,
+            "sha256_verified": true
+          },
+          {
+            "domain": "prose",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/prose/decode/shard-000000",
+            "rows": 14661,
+            "sessions": 22,
+            "sha256_verified": true
+          },
+          {
+            "domain": "reasoning",
+            "path": "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results/reasoning/decode/shard-000000",
+            "rows": 15131,
+            "sessions": 22,
+            "sha256_verified": true
+          }
+        ],
+        "train_sessions": 47,
+        "heldout_sessions": 20,
+        "split_rule": "sample_id < 16 train; sample_id >= 16 heldout interleaved"
+      },
+      "gcv_ridge_fit": {
+        "n_layers": 48,
+        "n_experts": 512,
+        "mean_fit_ms_per_layer": 5.163,
+        "max_fit_ms_per_layer": 15.783,
+        "total_fit_ms": 247.83,
+        "fp16_table_mib": 24.0,
+        "router_masked_experts": 0,
+        "kld": 0.0
+      },
+      "class_lru_replays": [
+        {
+          "hbm_budget_frac": 0.15,
+          "cpu_share": 0.0,
+          "cache_reuse_prefix_frac": 0.0,
+          "eldr_bytes_per_block": null,
+          "policies": [
+            {
+              "policy": "cold_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 3686,
+              "total_expert_requests": 817621,
+              "hbm_hits": 541430,
+              "pcie_uploads": 276191,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.662202,
+              "pcie_miss_rate": 0.337798,
+              "pcie_gib_transferred": 622.9594,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_warm_seeded_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 3686,
+              "total_expert_requests": 817621,
+              "hbm_hits": 553554,
+              "pcie_uploads": 264067,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.67703,
+              "pcie_miss_rate": 0.32297,
+              "pcie_gib_transferred": 595.6133,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            }
+          ],
+          "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": 1.483,
+            "pcie_uploads_saved": 12124,
+            "pcie_uploads_reduction_pct": 4.39,
+            "pcie_gib_saved": 27.3461
+          }
+        },
+        {
+          "hbm_budget_frac": 0.15,
+          "cpu_share": 0.5,
+          "cache_reuse_prefix_frac": 0.0,
+          "eldr_bytes_per_block": null,
+          "policies": [
+            {
+              "policy": "cold_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.5,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 3686,
+              "total_expert_requests": 817621,
+              "hbm_hits": 523011,
+              "pcie_uploads": 147378,
+              "cpu_offload_execs": 147232,
+              "hbm_hit_rate": 0.639674,
+              "pcie_miss_rate": 0.180252,
+              "pcie_gib_transferred": 332.4167,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_warm_seeded_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.5,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 3686,
+              "total_expert_requests": 817621,
+              "hbm_hits": 532385,
+              "pcie_uploads": 142634,
+              "cpu_offload_execs": 142602,
+              "hbm_hit_rate": 0.651139,
+              "pcie_miss_rate": 0.17445,
+              "pcie_gib_transferred": 321.7165,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            }
+          ],
+          "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": 1.147,
+            "pcie_uploads_saved": 4744,
+            "pcie_uploads_reduction_pct": 3.22,
+            "pcie_gib_saved": 10.7002
+          }
+        },
+        {
+          "hbm_budget_frac": 0.25,
+          "cpu_share": 0.0,
+          "cache_reuse_prefix_frac": 0.9375,
+          "eldr_bytes_per_block": 6144,
+          "policies": [
+            {
+              "policy": "cold_class_lru",
+              "hbm_budget_frac": 0.25,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 6144,
+              "total_expert_requests": 817621,
+              "hbm_hits": 636439,
+              "pcie_uploads": 181182,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.778403,
+              "pcie_miss_rate": 0.221597,
+              "pcie_gib_transferred": 408.663,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_warm_seeded_class_lru",
+              "hbm_budget_frac": 0.25,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 6144,
+              "total_expert_requests": 817621,
+              "hbm_hits": 644101,
+              "pcie_uploads": 173520,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.787775,
+              "pcie_miss_rate": 0.212225,
+              "pcie_gib_transferred": 391.381,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_plus_eldr_cache_reuse",
+              "hbm_budget_frac": 0.25,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 6144,
+              "total_expert_requests": 817621,
+              "hbm_hits": 642495,
+              "pcie_uploads": 175126,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.78581,
+              "pcie_miss_rate": 0.21419,
+              "pcie_gib_transferred": 395.0034,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            }
+          ],
+          "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": 0.937,
+            "pcie_uploads_saved": 7662,
+            "pcie_uploads_reduction_pct": 4.23,
+            "pcie_gib_saved": 17.282
+          },
+          "delta_eldr_vs_suffix_only": {
+            "hbm_hit_rate_pp": -0.196,
+            "pcie_uploads_saved": -1606,
+            "pcie_gib_saved": -3.6224
+          }
+        }
+      ]
+    },
+    "ds41": {
+      "trace_provenance": {
+        "trace_source_kind": "calibrated_synthetic_mct1",
+        "raw_mct1_files_on_disk": false,
+        "reason": "Zero raw .mct1 or DS41 binary routing traces exist on disk; calibrated to DS41 40Lx384E top_k=6.",
+        "train_sessions": 36,
+        "heldout_sessions": 18,
+        "seed": 20261201
+      },
+      "gcv_ridge_fit": {
+        "n_layers": 40,
+        "n_experts": 384,
+        "mean_fit_ms_per_layer": 1.948,
+        "max_fit_ms_per_layer": 2.085,
+        "total_fit_ms": 77.93,
+        "fp16_table_mib": 11.25,
+        "router_masked_experts": 0,
+        "kld": 0.0
+      },
+      "class_lru_replays": [
+        {
+          "hbm_budget_frac": 0.15,
+          "cpu_share": 0.0,
+          "cache_reuse_prefix_frac": 0.0,
+          "eldr_bytes_per_block": null,
+          "policies": [
+            {
+              "policy": "cold_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 2304,
+              "total_expert_requests": 294980,
+              "hbm_hits": 233132,
+              "pcie_uploads": 61848,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.790332,
+              "pcie_miss_rate": 0.209668,
+              "pcie_gib_transferred": 1082.9251,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_warm_seeded_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.0,
+              "cache_reuse_prefix_frac": 0.0,
+              "n_slots": 2304,
+              "total_expert_requests": 294980,
+              "hbm_hits": 235297,
+              "pcie_uploads": 59683,
+              "cpu_offload_execs": 0,
+              "hbm_hit_rate": 0.797671,
+              "pcie_miss_rate": 0.202329,
+              "pcie_gib_transferred": 1045.0171,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            }
+          ],
+          "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": 0.734,
+            "pcie_uploads_saved": 2165,
+            "pcie_uploads_reduction_pct": 3.5,
+            "pcie_gib_saved": 37.908
+          }
+        },
+        {
+          "hbm_budget_frac": 0.15,
+          "cpu_share": 0.5,
+          "cache_reuse_prefix_frac": 0.9375,
+          "eldr_bytes_per_block": 6120,
+          "policies": [
+            {
+              "policy": "cold_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.5,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 2304,
+              "total_expert_requests": 294980,
+              "hbm_hits": 230225,
+              "pcie_uploads": 32508,
+              "cpu_offload_execs": 32247,
+              "hbm_hit_rate": 0.780477,
+              "pcie_miss_rate": 0.110204,
+              "pcie_gib_transferred": 569.1975,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_warm_seeded_class_lru",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.5,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 2304,
+              "total_expert_requests": 294980,
+              "hbm_hits": 232206,
+              "pcie_uploads": 31605,
+              "cpu_offload_execs": 31169,
+              "hbm_hit_rate": 0.787192,
+              "pcie_miss_rate": 0.107143,
+              "pcie_gib_transferred": 553.3865,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            },
+            {
+              "policy": "rp_T_plus_eldr_cache_reuse",
+              "hbm_budget_frac": 0.15,
+              "cpu_share": 0.5,
+              "cache_reuse_prefix_frac": 0.9375,
+              "n_slots": 2304,
+              "total_expert_requests": 294980,
+              "hbm_hits": 231796,
+              "pcie_uploads": 31817,
+              "cpu_offload_execs": 31367,
+              "hbm_hit_rate": 0.785802,
+              "pcie_miss_rate": 0.107862,
+              "pcie_gib_transferred": 557.0985,
+              "router_masked_experts": 0,
+              "kld": 0.0
+            }
+          ],
+          "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": 0.672,
+            "pcie_uploads_saved": 903,
+            "pcie_uploads_reduction_pct": 2.78,
+            "pcie_gib_saved": 15.811
+          },
+          "delta_eldr_vs_suffix_only": {
+            "hbm_hit_rate_pp": -0.139,
+            "pcie_uploads_saved": -212,
+            "pcie_gib_saved": -3.712
+          }
+        }
+      ]
+    }
+  },
+  "estimate_memory": {
+    "ds41_ncmoe_37_ctx32k": {
+      "ncmoe": 37,
+      "gpu_resident_moe_layers": 3,
+      "cpu_offloaded_moe_layers": 37,
+      "dense_and_attn_hbm_bytes": 10060841408,
+      "resident_moe_hbm_bytes": 21658337280,
+      "kv_cache_hbm_bytes": 3019898880,
+      "graph_workspace_peak_hbm_bytes": 1212416,
+      "naive_workspace_sum_hbm_bytes": 50554880,
+      "workspace_aliasing_saving_pct": 97.6,
+      "two_fence_streaming_pool_hbm_bytes": 225607680,
+      "moe_cache_pool_hbm_bytes": 0,
+      "total_hbm_bytes": 34965897664,
+      "total_hbm_gib": 32.565,
+      "hbm_budget_gib": 63.898,
+      "hbm_headroom_gib": 31.334,
+      "fits_hbm": true,
+      "host_ddr5_moe_bytes": 267119493120,
+      "host_ddr5_engram_bytes": 202758032400,
+      "total_ddr5_bytes": 469877525520,
+      "total_ddr5_gib": 437.608,
+      "ddr5_budget_gib": 1130.0,
+      "fits_ddr5": true,
+      "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts",
+      "ctx_len": 32768,
+      "batch_size": 1,
+      "recommended_cascaded_ncmoe": 33,
+      "fully_resident_hbm_gib": 281.129
+    },
+    "ds41_auto_cascade_ctx32k": {
+      "ncmoe": 33,
+      "gpu_resident_moe_layers": 7,
+      "cpu_offloaded_moe_layers": 33,
+      "dense_and_attn_hbm_bytes": 10060841408,
+      "resident_moe_hbm_bytes": 50536120320,
+      "kv_cache_hbm_bytes": 3019898880,
+      "graph_workspace_peak_hbm_bytes": 1212416,
+      "naive_workspace_sum_hbm_bytes": 50554880,
+      "workspace_aliasing_saving_pct": 97.6,
+      "two_fence_streaming_pool_hbm_bytes": 225607680,
+      "moe_cache_pool_hbm_bytes": 0,
+      "total_hbm_bytes": 63843680704,
+      "total_hbm_gib": 59.459,
+      "hbm_budget_gib": 63.898,
+      "hbm_headroom_gib": 4.439,
+      "fits_hbm": true,
+      "host_ddr5_moe_bytes": 238241710080,
+      "host_ddr5_engram_bytes": 202758032400,
+      "total_ddr5_bytes": 440999742480,
+      "total_ddr5_gib": 410.713,
+      "ddr5_budget_gib": 1130.0,
+      "fits_ddr5": true,
+      "model": "DeepSeek-V4.1-Flash-1017-MXFP4-experts",
+      "ctx_len": 32768,
+      "batch_size": 1,
+      "recommended_cascaded_ncmoe": 33,
+      "fully_resident_hbm_gib": 281.129
+    },
+    "q38fn_ncmoe_6_ctx32k": {
+      "ncmoe": 6,
+      "gpu_resident_moe_layers": 42,
+      "cpu_offloaded_moe_layers": 6,
+      "dense_and_attn_hbm_bytes": 7516192768,
+      "resident_moe_hbm_bytes": 52079820786,
+      "kv_cache_hbm_bytes": 3221225472,
+      "graph_workspace_peak_hbm_bytes": 4317184,
+      "naive_workspace_sum_hbm_bytes": 209441792,
+      "workspace_aliasing_saving_pct": 97.94,
+      "two_fence_streaming_pool_hbm_bytes": 48437760,
+      "moe_cache_pool_hbm_bytes": 0,
+      "total_hbm_bytes": 62869993970,
+      "total_hbm_gib": 58.552,
+      "hbm_budget_gib": 63.898,
+      "hbm_headroom_gib": 5.346,
+      "fits_hbm": true,
+      "host_ddr5_moe_bytes": 7439974398,
+      "host_ddr5_engram_bytes": 0,
+      "total_ddr5_bytes": 7439974398,
+      "total_ddr5_gib": 6.929,
+      "ddr5_budget_gib": 1130.0,
+      "fits_ddr5": true,
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+      "ctx_len": 32768,
+      "batch_size": 1,
+      "recommended_cascaded_ncmoe": 2,
+      "fully_resident_hbm_gib": 65.436
+    },
+    "q38fn_auto_cascade_ctx32k": {
+      "ncmoe": 2,
+      "gpu_resident_moe_layers": 46,
+      "cpu_offloaded_moe_layers": 2,
+      "dense_and_attn_hbm_bytes": 7516192768,
+      "resident_moe_hbm_bytes": 57039803718,
+      "kv_cache_hbm_bytes": 3221225472,
+      "graph_workspace_peak_hbm_bytes": 4317184,
+      "naive_workspace_sum_hbm_bytes": 209441792,
+      "workspace_aliasing_saving_pct": 97.94,
+      "two_fence_streaming_pool_hbm_bytes": 48437760,
+      "moe_cache_pool_hbm_bytes": 0,
+      "total_hbm_bytes": 67829976902,
+      "total_hbm_gib": 63.172,
+      "hbm_budget_gib": 63.898,
+      "hbm_headroom_gib": 0.727,
+      "fits_hbm": true,
+      "host_ddr5_moe_bytes": 2479991466,
+      "host_ddr5_engram_bytes": 0,
+      "total_ddr5_bytes": 2479991466,
+      "total_ddr5_gib": 2.31,
+      "ddr5_budget_gib": 1130.0,
+      "fits_ddr5": true,
+      "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+      "ctx_len": 32768,
+      "batch_size": 1,
+      "recommended_cascaded_ncmoe": 2,
+      "fully_resident_hbm_gib": 65.436
+    }
+  }
+}

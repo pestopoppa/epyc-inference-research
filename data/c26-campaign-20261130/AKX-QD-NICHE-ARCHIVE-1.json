@@ -1,0 +1,4186 @@
+{
+  "schema": "epyc.akx.qd_niche_archive.v1",
+  "task_id": "AKX-QD-NICHE-ARCHIVE-1",
+  "clean_room_attestation": {
+    "clean_room_verified": true,
+    "agpl_code_copied": false,
+    "codegraff_source_bytes_copied": 0,
+    "license_boundary": "Implemented cleanly from first principles in Python without copying any code from justrach/codegraff (Modified AGPL-3.0, intake-3262)."
+  },
+  "config": {
+    "max_kld": 0.0005,
+    "min_rounds": 3,
+    "min_gain_pct": 0.01,
+    "spread_multiplier": 2.0,
+    "data_dir": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130"
+  },
+  "replay_scope": {
+    "total_submissions": 153,
+    "unique_niches": 76,
+    "admitted_elites": 6,
+    "source_files_parsed": [
+      "ASYMSPEC-LOSSLESS-SMOKE-NODES23.json",
+      "C15-GV-BW-REHAB-MI210.json",
+      "C25-RF7-V2-SHARED-KV.json",
+      "INK2-MEAS-1-NODE1.json",
+      "INK2-MI210-6182CF594-300TPS.json",
+      "INK2-MI210-7615E2F7A-300TPS-V2.json",
+      "KPF-HYBRID-PREFIX-REPLAY-CPU-Q38FN.json",
+      "KPF-HYBRID-PREFIX-REPLAY-GPU-MI210.json",
+      "KV-PREV-FAST-C23-PORT-NODES23.json",
+      "MMID-HELPER-N10-GATE-MI210.json",
+      "POST1129-IQK-FA-Q38FN-NODES23.json",
+      "POST1129-NUMA-PLACEMENT-24T-NODE1.json",
+      "Q38FN-DRAFT-FA-WINDOW.json",
+      "Q38FN-INDEXER-TOPK-CPU.json",
+      "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json",
+      "SERVED-27B-UB-SWEEP-C27R3-MI210.json",
+      "c26_cpu_fa_splitkv_maxn_48t_nodes23.json",
+      "c26_cpu_mtp_kvonly_q38fn_48t_clean.json",
+      "c26_cpu_splitkv_maxn_abba_node1_local.json",
+      "c26_ds41f_post1129_recheck_59536262b.json",
+      "c26_gdn_arm1_sublayer_verdict.json",
+      "c26_gpu_mtp_kvonly_a3b_abba.json",
+      "c26_iqk_vbmi_iq23_smoke_59536262b.json",
+      "c26_post1129_specdec_recal_a3b_24t_node1.json",
+      "c26_post1129_specdec_recal_q38fn_48t_nodes23.json",
+      "c26_rf7_multiseq_closure_ce91b69d2.json",
+      "c26_step35g_lid_recheck_ds41f.json",
+      "c26_step37a_det_27b_champion_smoke.json",
+      "c26_vs_v10_cpu_24t_gate_node1.json",
+      "c27_vs_v10_cpu_48t_gate_nodes23.json",
+      "post1129_cpu_hugepage_tlb_probe_node1.json"
+    ]
+  },
+  "global_denominator": {
+    "total_candidates": 153,
+    "admitted": 6,
+    "rejected_quality": 64,
+    "rejected_spread": 28,
+    "rejected_insufficient_rounds": 55,
+    "rejected_non_winner_holdout": 0,
+    "non_winner_holdout_count": 147,
+    "non_winner_holdout_violations": 0
+  },
+  "regime_highlights": {
+    "by_hardware": {
+      "MI210": [
+        {
+          "niche_key": "MI210|qwen38-27b|d0|Q8_0|np1",
+          "candidate_id": "c26-gdn-sublayer-bench-tg128",
+          "metric_name": "tg128",
+          "baseline_median": 33.07,
+          "candidate_median": 33.94,
+          "median_gain_pct": 2.63,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        },
+        {
+          "niche_key": "MI210|qwen38-27b|d16k|Q8_0|np1",
+          "candidate_id": "kpf-hybrid-prefix-replay-mi210",
+          "metric_name": "ttft_ms_per_ctx_tok",
+          "baseline_median": 1.17,
+          "candidate_median": 0.021,
+          "median_gain_pct": 98.16,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        },
+        {
+          "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+          "candidate_id": "served-27b-ub-B2048-w2l-ttft",
+          "metric_name": "w2l_pf_ttft_p50_ms",
+          "baseline_median": 69058.59,
+          "candidate_median": 59937.835,
+          "median_gain_pct": 13.86,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        },
+        {
+          "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+          "candidate_id": "served-27b-ub-B1024",
+          "metric_name": "w1s_agg_tps",
+          "baseline_median": 38.29,
+          "candidate_median": 41.295,
+          "median_gain_pct": 7.47,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        }
+      ],
+      "Zen5": [
+        {
+          "niche_key": "Zen5-24T|knowline4b-pp512|d0|Q8_0|np1",
+          "candidate_id": "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512",
+          "metric_name": "pp512",
+          "baseline_median": 278.52,
+          "candidate_median": 301.6,
+          "median_gain_pct": 7.72,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        },
+        {
+          "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+          "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128",
+          "metric_name": "tg128",
+          "baseline_median": 8.18,
+          "candidate_median": 20.76,
+          "median_gain_pct": 140.28,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        }
+      ]
+    },
+    "by_context_regime": {
+      "short": [
+        {
+          "niche_key": "MI210|qwen38-27b|d0|Q8_0|np1",
+          "candidate_id": "c26-gdn-sublayer-bench-tg128",
+          "metric_name": "tg128",
+          "baseline_median": 33.07,
+          "candidate_median": 33.94,
+          "median_gain_pct": 2.63,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        },
+        {
+          "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+          "candidate_id": "served-27b-ub-B1024",
+          "metric_name": "w1s_agg_tps",
+          "baseline_median": 38.29,
+          "candidate_median": 41.295,
+          "median_gain_pct": 7.47,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        },
+        {
+          "niche_key": "Zen5-24T|knowline4b-pp512|d0|Q8_0|np1",
+          "candidate_id": "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512",
+          "metric_name": "pp512",
+          "baseline_median": 278.52,
+          "candidate_median": 301.6,
+          "median_gain_pct": 7.72,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        },
+        {
+          "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+          "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128",
+          "metric_name": "tg128",
+          "baseline_median": 8.18,
+          "candidate_median": 20.76,
+          "median_gain_pct": 140.28,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 3
+        }
+      ],
+      "long": [
+        {
+          "niche_key": "MI210|qwen38-27b|d16k|Q8_0|np1",
+          "candidate_id": "kpf-hybrid-prefix-replay-mi210",
+          "metric_name": "ttft_ms_per_ctx_tok",
+          "baseline_median": 1.17,
+          "candidate_median": 0.021,
+          "median_gain_pct": 98.16,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        },
+        {
+          "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+          "candidate_id": "served-27b-ub-B2048-w2l-ttft",
+          "metric_name": "w2l_pf_ttft_p50_ms",
+          "baseline_median": 69058.59,
+          "candidate_median": 59937.835,
+          "median_gain_pct": 13.86,
+          "quality_mode": "bit_exact",
+          "collapsed_clusters": 4
+        }
+      ]
+    },
+    "hardware_x_context_counts": {
+      "MI210::long": 2,
+      "MI210::short": 2,
+      "Zen5::short": 2
+    },
+    "audited_by_hardware_x_context": {
+      "Hybrid-MI210+Zen5::long": {
+        "niches": 1,
+        "candidates": 1,
+        "admitted": 0,
+        "rejected": 1
+      },
+      "Hybrid-MI210+Zen5::short": {
+        "niches": 1,
+        "candidates": 1,
+        "admitted": 0,
+        "rejected": 1
+      },
+      "MI210::long": {
+        "niches": 6,
+        "candidates": 14,
+        "admitted": 2,
+        "rejected": 12
+      },
+      "MI210::microbench": {
+        "niches": 4,
+        "candidates": 4,
+        "admitted": 0,
+        "rejected": 4
+      },
+      "MI210::short": {
+        "niches": 13,
+        "candidates": 21,
+        "admitted": 2,
+        "rejected": 19
+      },
+      "Zen5::long": {
+        "niches": 12,
+        "candidates": 35,
+        "admitted": 0,
+        "rejected": 35
+      },
+      "Zen5::short": {
+        "niches": 39,
+        "candidates": 77,
+        "admitted": 2,
+        "rejected": 75
+      }
+    }
+  },
+  "niche_elite_table": [
+    {
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "niche_key": "MI210|qwen38-27b|d0|Q8_0|np1",
+      "candidate_id": "c26-gdn-sublayer-bench-tg128",
+      "metric_name": "tg128",
+      "higher_is_better": true,
+      "baseline_median": 33.07,
+      "candidate_median": 33.94,
+      "median_gain": 0.026308,
+      "median_gain_pct": 2.631,
+      "baseline_spread": 0.005745,
+      "required_threshold": 0.011491,
+      "required_threshold_pct": 1.149,
+      "raw_observations": 3,
+      "collapsed_clusters": 3,
+      "statistical_unit_ids": [
+        "gdn_sublayer:bench:rep1",
+        "gdn_sublayer:bench:rep2",
+        "gdn_sublayer:bench:rep3"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "c26_gdn_arm1_sublayer_verdict.json",
+      "notes": "",
+      "holdout_verified": false
+    },
+    {
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "niche_key": "MI210|qwen38-27b|d16k|Q8_0|np1",
+      "candidate_id": "kpf-hybrid-prefix-replay-mi210",
+      "metric_name": "ttft_ms_per_ctx_tok",
+      "higher_is_better": false,
+      "baseline_median": 1.170397,
+      "candidate_median": 0.02122,
+      "median_gain": 0.981575,
+      "median_gain_pct": 98.157,
+      "baseline_spread": 0.033916,
+      "required_threshold": 0.067833,
+      "required_threshold_pct": 6.783,
+      "raw_observations": 4,
+      "collapsed_clusters": 4,
+      "statistical_unit_ids": [
+        "kpf_full:B2_return_exact",
+        "kpf_full:C2_return_exact",
+        "kpf_full:A2_diverge_q27",
+        "kpf_full:B3_return_post_a"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "KPF-HYBRID-PREFIX-REPLAY-GPU-MI210.json",
+      "notes": "Returning turns full-recompute elimination (6/6 SHA)",
+      "holdout_verified": false
+    },
+    {
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0+DF2",
+        "np": 4,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+      "candidate_id": "served-27b-ub-B2048-w2l-ttft",
+      "metric_name": "w2l_pf_ttft_p50_ms",
+      "higher_is_better": false,
+      "baseline_median": 69058.59,
+      "candidate_median": 59937.835,
+      "median_gain": 0.138646,
+      "median_gain_pct": 13.865,
+      "baseline_spread": 0.03148,
+      "required_threshold": 0.06296,
+      "required_threshold_pct": 6.296,
+      "raw_observations": 4,
+      "collapsed_clusters": 4,
+      "statistical_unit_ids": [
+        "27b_ub:B2048:w2l:rep1",
+        "27b_ub:B2048:w2l:rep2",
+        "27b_ub:B2048:w2l:rep3",
+        "27b_ub:B2048:w2l:rep4"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json",
+      "notes": "b=2048, ub=2048",
+      "holdout_verified": false
+    },
+    {
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+DF2",
+        "np": 4,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+      "candidate_id": "served-27b-ub-B1024",
+      "metric_name": "w1s_agg_tps",
+      "higher_is_better": true,
+      "baseline_median": 38.29,
+      "candidate_median": 41.295,
+      "median_gain": 0.074728,
+      "median_gain_pct": 7.473,
+      "baseline_spread": 0.030034,
+      "required_threshold": 0.060068,
+      "required_threshold_pct": 6.007,
+      "raw_observations": 4,
+      "collapsed_clusters": 4,
+      "statistical_unit_ids": [
+        "27b_ub:B1024:w1s:rep1",
+        "27b_ub:B1024:w1s:rep2",
+        "27b_ub:B1024:w1s:rep3",
+        "27b_ub:B1024:w1s:rep4"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json",
+      "notes": "b=1024, ub=1024",
+      "holdout_verified": false
+    },
+    {
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "knowline4b-pp512",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "niche_key": "Zen5-24T|knowline4b-pp512|d0|Q8_0|np1",
+      "candidate_id": "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512",
+      "metric_name": "pp512",
+      "higher_is_better": true,
+      "baseline_median": 278.52,
+      "candidate_median": 301.6,
+      "median_gain": 0.07722,
+      "median_gain_pct": 7.722,
+      "baseline_spread": 0.006965,
+      "required_threshold": 0.013931,
+      "required_threshold_pct": 1.393,
+      "raw_observations": 3,
+      "collapsed_clusters": 3,
+      "statistical_unit_ids": [
+        "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep1",
+        "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep2",
+        "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep3"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json",
+      "notes": "24T local Node 1 THP vs mmap/nohugepage TLB probe",
+      "holdout_verified": false
+    },
+    {
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "knowline4b-tg128",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+      "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128",
+      "metric_name": "tg128",
+      "higher_is_better": true,
+      "baseline_median": 8.18,
+      "candidate_median": 20.76,
+      "median_gain": 1.402778,
+      "median_gain_pct": 140.278,
+      "baseline_spread": 0.090465,
+      "required_threshold": 0.180929,
+      "required_threshold_pct": 18.093,
+      "raw_observations": 3,
+      "collapsed_clusters": 3,
+      "statistical_unit_ids": [
+        "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep1",
+        "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep2",
+        "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep3"
+      ],
+      "quality_mode": "bit_exact",
+      "kld": null,
+      "bit_exact": true,
+      "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json",
+      "notes": "24T local Node 1 THP vs mmap/nohugepage TLB probe",
+      "holdout_verified": false
+    }
+  ],
+  "niche_audit_ledger": [
+    {
+      "niche_key": "MI210|inkling2-mini|bench_pp512|IQ3_S+f16_kv|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "bench_pp512",
+        "quant": "IQ3_S+f16_kv",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "microbench"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-f16_kv-pp512",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|bench_pp512|IQ3_S+q8_0_kv|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "bench_pp512",
+        "quant": "IQ3_S+q8_0_kv",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "microbench"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-q8_0_kv-pp512",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|bench_tg128|IQ3_S+f16_kv|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "bench_tg128",
+        "quant": "IQ3_S+f16_kv",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "microbench"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-f16_kv-tg128",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|bench_tg128|IQ3_S+q8_0_kv|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "bench_tg128",
+        "quant": "IQ3_S+q8_0_kv",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "microbench"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-q8_0_kv-tg128",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|d0|IQ3_S|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_S",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 2,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-d0",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        },
+        {
+          "candidate_id": "c27r3-ink2-wpr-7615e2f7a-d0",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-7615E2F7A-300TPS-V2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|d0|IQ3_S+DSpark|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_S+DSpark",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-dspark-nmax2-d0",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-7615E2F7A-300TPS-V2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|d32k|IQ3_S|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d32k",
+        "quant": "IQ3_S",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-d32k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=1 < min_rounds=3",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        },
+        {
+          "candidate_id": "c27r3-ink2-wpr-7615e2f7a-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-7615E2F7A-300TPS-V2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|inkling2-mini|d8k|IQ3_S|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d8k",
+        "quant": "IQ3_S",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27r3-ink2-fuse-d8k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-6182CF594-300TPS.json"
+        },
+        {
+          "candidate_id": "c27r3-ink2-wpr-7615e2f7a-d8k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=1 < min_rounds=3",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MI210-7615E2F7A-300TPS-V2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|q38fn|d1k|IQ4_XS|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d1k",
+        "quant": "IQ4_XS",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "mmid-readlane1-q38fn_n10",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-0.9822% <= threshold=2.3321% (spread=1.1660%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.00982242221899652,
+          "required_threshold": 0.023320593379542804,
+          "holdout_attempted": false,
+          "source_file": "MMID-HELPER-N10-GATE-MI210.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d128k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d128k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c15-gv-lds-alias-d128k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-1.8375% <= threshold=22.1437% (spread=11.0718%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.018374558303886953,
+          "required_threshold": 0.2214369846878682,
+          "holdout_attempted": false,
+          "source_file": "C15-GV-BW-REHAB-MI210.json"
+        },
+        {
+          "candidate_id": "c25-rf7v2-shared-kv-d128k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "C25-RF7-V2-SHARED-KV.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d1k|Q8_0|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d1k",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "mmid-readlane1-a3b_n8",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-0.0251% <= threshold=1.0000% (spread=0.1965%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.00025100616391263115,
+          "required_threshold": 0.01,
+          "holdout_attempted": false,
+          "source_file": "MMID-HELPER-N10-GATE-MI210.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d1k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d1k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "mtp-kvonly-qwen36-35b-a3b-d1k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_gpu_mtp_kvonly_a3b_abba.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d32k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d32k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c15-gv-lds-alias-d32k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=1.5808% <= threshold=8.6973% (spread=4.3486%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.015808071415287228,
+          "required_threshold": 0.08697289156626516,
+          "holdout_attempted": false,
+          "source_file": "C15-GV-BW-REHAB-MI210.json"
+        },
+        {
+          "candidate_id": "c25-rf7v2-shared-kv-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "C25-RF7-V2-SHARED-KV.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d4k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c15-gv-lds-alias-d4k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.8716% <= threshold=15.7254% (spread=7.8627%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.008716179408026091,
+          "required_threshold": 0.1572544034864717,
+          "holdout_attempted": false,
+          "source_file": "C15-GV-BW-REHAB-MI210.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen36-35b-a3b|d8k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d8k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "mtp-kvonly-qwen36-35b-a3b-d8k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_gpu_mtp_kvonly_a3b_abba.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d0|Q8_0|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 1,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 0,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "MI210",
+          "workload": "qwen38-27b",
+          "prompt_len_bucket": "d0",
+          "quant": "Q8_0",
+          "np": 1,
+          "hardware_family": "MI210",
+          "context_regime": "short"
+        },
+        "niche_key": "MI210|qwen38-27b|d0|Q8_0|np1",
+        "candidate_id": "c26-gdn-sublayer-bench-tg128",
+        "metric_name": "tg128",
+        "higher_is_better": true,
+        "baseline_median": 33.07,
+        "candidate_median": 33.94,
+        "median_gain": 0.026308,
+        "median_gain_pct": 2.631,
+        "baseline_spread": 0.005745,
+        "required_threshold": 0.011491,
+        "required_threshold_pct": 1.149,
+        "raw_observations": 3,
+        "collapsed_clusters": 3,
+        "statistical_unit_ids": [
+          "gdn_sublayer:bench:rep1",
+          "gdn_sublayer:bench:rep2",
+          "gdn_sublayer:bench:rep3"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "c26_gdn_arm1_sublayer_verdict.json",
+        "notes": "",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": []
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d0|Q8_0+DF2|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "q8-multicol-mfma16-df2-d0",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-2.0879% <= threshold=2.0192% (spread=1.0096%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.020879120879120965,
+          "required_threshold": 0.020192459378450878,
+          "holdout_attempted": false,
+          "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d16k|Q8_0|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 1,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 0,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "MI210",
+          "workload": "qwen38-27b",
+          "prompt_len_bucket": "d16k",
+          "quant": "Q8_0",
+          "np": 1,
+          "hardware_family": "MI210",
+          "context_regime": "long"
+        },
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0|np1",
+        "candidate_id": "kpf-hybrid-prefix-replay-mi210",
+        "metric_name": "ttft_ms_per_ctx_tok",
+        "higher_is_better": false,
+        "baseline_median": 1.170397,
+        "candidate_median": 0.02122,
+        "median_gain": 0.981575,
+        "median_gain_pct": 98.157,
+        "baseline_spread": 0.033916,
+        "required_threshold": 0.067833,
+        "required_threshold_pct": 6.783,
+        "raw_observations": 4,
+        "collapsed_clusters": 4,
+        "statistical_unit_ids": [
+          "kpf_full:B2_return_exact",
+          "kpf_full:C2_return_exact",
+          "kpf_full:A2_diverge_q27",
+          "kpf_full:B3_return_post_a"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "KPF-HYBRID-PREFIX-REPLAY-GPU-MI210.json",
+        "notes": "Returning turns full-recompute elimination (6/6 SHA)",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": []
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 4,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 3,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 4,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "q8-multicol-mfma16-df2-d16k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-1.1783% <= threshold=43.5109% (spread=21.7555%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.011782786885245984,
+          "required_threshold": 0.4351092896174864,
+          "holdout_attempted": false,
+          "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+        },
+        {
+          "candidate_id": "c26-gdn-sublayer-df2-d16k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.7823% <= threshold=8.2142% (spread=4.1071%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.007823004522674497,
+          "required_threshold": 0.08214154748808213,
+          "holdout_attempted": false,
+          "source_file": "c26_gdn_arm1_sublayer_verdict.json"
+        },
+        {
+          "candidate_id": "step37a-det_on_p00-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 5,
+          "collapsed_clusters": 5,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_step37a_det_27b_champion_smoke.json"
+        },
+        {
+          "candidate_id": "step37a-det_on_p50-d16k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-1.1014% <= threshold=3.1999% (spread=1.5999%)",
+          "raw_observations": 5,
+          "collapsed_clusters": 5,
+          "median_gain": -0.011014121873138676,
+          "required_threshold": 0.03199858700577188,
+          "holdout_attempted": false,
+          "source_file": "c26_step37a_det_27b_champion_smoke.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0+DF2",
+        "np": 4,
+        "hardware_family": "MI210",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 1,
+        "rejected_quality": 0,
+        "rejected_spread": 2,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "MI210",
+          "workload": "qwen38-27b",
+          "prompt_len_bucket": "d16k",
+          "quant": "Q8_0+DF2",
+          "np": 4,
+          "hardware_family": "MI210",
+          "context_regime": "long"
+        },
+        "niche_key": "MI210|qwen38-27b|d16k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B2048-w2l-ttft",
+        "metric_name": "w2l_pf_ttft_p50_ms",
+        "higher_is_better": false,
+        "baseline_median": 69058.59,
+        "candidate_median": 59937.835,
+        "median_gain": 0.138646,
+        "median_gain_pct": 13.865,
+        "baseline_spread": 0.03148,
+        "required_threshold": 0.06296,
+        "required_threshold_pct": 6.296,
+        "raw_observations": 4,
+        "collapsed_clusters": 4,
+        "statistical_unit_ids": [
+          "27b_ub:B2048:w2l:rep1",
+          "27b_ub:B2048:w2l:rep2",
+          "27b_ub:B2048:w2l:rep3",
+          "27b_ub:B2048:w2l:rep4"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json",
+        "notes": "b=2048, ub=2048",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": [
+        {
+          "candidate_id": "served-27b-ub-B1024-w2l-ttft",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=4.5506% <= threshold=6.2960% (spread=3.1480%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": 0.04550627321914494,
+          "required_threshold": 0.0629601617988436,
+          "holdout_attempted": false,
+          "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+        },
+        {
+          "candidate_id": "served-27b-ub-B2048U512-w2l-ttft",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-5.2822% <= threshold=6.2960% (spread=3.1480%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": -0.0528223576273935,
+          "required_threshold": 0.0629601617988436,
+          "holdout_attempted": false,
+          "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np1",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 4,
+        "admitted": 0,
+        "rejected_quality": 3,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 4,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "q8-multicol-mfma16-df2-d4k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-0.2976% <= threshold=26.5139% (spread=13.2570%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.0029757476565985515,
+          "required_threshold": 0.2651391162029461,
+          "holdout_attempted": false,
+          "source_file": "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json"
+        },
+        {
+          "candidate_id": "c26-gdn-sublayer-df2-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_gdn_arm1_sublayer_verdict.json"
+        },
+        {
+          "candidate_id": "step37a-det_on_p00-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 5,
+          "collapsed_clusters": 5,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_step37a_det_27b_champion_smoke.json"
+        },
+        {
+          "candidate_id": "step37a-det_on_p50-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 5,
+          "collapsed_clusters": 5,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_step37a_det_27b_champion_smoke.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+DF2",
+        "np": 4,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 4,
+        "admitted": 1,
+        "rejected_quality": 1,
+        "rejected_spread": 2,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "MI210",
+          "workload": "qwen38-27b",
+          "prompt_len_bucket": "d4k",
+          "quant": "Q8_0+DF2",
+          "np": 4,
+          "hardware_family": "MI210",
+          "context_regime": "short"
+        },
+        "niche_key": "MI210|qwen38-27b|d4k|Q8_0+DF2|np4",
+        "candidate_id": "served-27b-ub-B1024",
+        "metric_name": "w1s_agg_tps",
+        "higher_is_better": true,
+        "baseline_median": 38.29,
+        "candidate_median": 41.295,
+        "median_gain": 0.074728,
+        "median_gain_pct": 7.473,
+        "baseline_spread": 0.030034,
+        "required_threshold": 0.060068,
+        "required_threshold_pct": 6.007,
+        "raw_observations": 4,
+        "collapsed_clusters": 4,
+        "statistical_unit_ids": [
+          "27b_ub:B1024:w1s:rep1",
+          "27b_ub:B1024:w1s:rep2",
+          "27b_ub:B1024:w1s:rep3",
+          "27b_ub:B1024:w1s:rep4"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json",
+        "notes": "b=1024, ub=1024",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": [
+        {
+          "candidate_id": "served-27b-ub-B2048",
+          "rejection_reason": "rejected_spread",
+          "detail": "failed to beat incumbent served-27b-ub-B1024: delta=5.0006% <= threshold=6.0068%",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": 0.13424818671098526,
+          "required_threshold": 0.06006790284669618,
+          "holdout_attempted": false,
+          "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+        },
+        {
+          "candidate_id": "served-27b-ub-B2048U512",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-0.2530% <= threshold=6.0068% (spread=3.0034%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": -0.002529590535903066,
+          "required_threshold": 0.06006790284669618,
+          "holdout_attempted": false,
+          "source_file": "SERVED-27B-UB-SWEEP-C27R3-MI210.json"
+        },
+        {
+          "candidate_id": "c26-rf7-vattn-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.164149 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_rf7_multiseq_closure_ce91b69d2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210|qwen38-27b|d8k|Q8_0+DF2|np4",
+      "niche": {
+        "device": "MI210",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d8k",
+        "quant": "Q8_0+DF2",
+        "np": 4,
+        "hardware_family": "MI210",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c26-rf7-vattn-d8k",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.164149 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_rf7_multiseq_closure_ce91b69d2.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210+Zen5-96T|ds41f|d1k|MXFP4+DSpark|np1",
+      "niche": {
+        "device": "MI210+Zen5-96T",
+        "workload": "ds41f",
+        "prompt_len_bucket": "d1k",
+        "quant": "MXFP4+DSpark",
+        "np": 1,
+        "hardware_family": "Hybrid-MI210+Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "ds41f-nc37-dspark-n4-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=1 < min_rounds=3",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_step35g_lid_recheck_ds41f.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "MI210+Zen5-96T|ds41f|d64k|MXFP4+DSpark|np1",
+      "niche": {
+        "device": "MI210+Zen5-96T",
+        "workload": "ds41f",
+        "prompt_len_bucket": "d64k",
+        "quant": "MXFP4+DSpark",
+        "np": 1,
+        "hardware_family": "Hybrid-MI210+Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "ds41f-nc37-dspark-n4-d64k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=1 < min_rounds=3",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_step35g_lid_recheck_ds41f.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|inkling2-mini|d0|IQ3_S+DSpark|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_S+DSpark",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "zen5-24t-ink2_dspark_n3-vs-ink2_plain-d0",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MEAS-1-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|inkling2-mini|d16k|IQ3_S+DSpark|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d16k",
+        "quant": "IQ3_S+DSpark",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-ink2-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|inkling2-mini|d1k|IQ3_S+DSpark|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d1k",
+        "quant": "IQ3_S+DSpark",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-ink2-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|inkling2-mini|d8k|IQ3_S+DSpark|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "inkling2-mini",
+        "prompt_len_bucket": "d8k",
+        "quant": "IQ3_S+DSpark",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "zen5-24t-ink2_dspark_n3-vs-ink2_plain-d8k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MEAS-1-NODE1.json"
+        },
+        {
+          "candidate_id": "e22-numa-interleave-ink2-d8k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|knowline4b-pp512|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "knowline4b-pp512",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 1,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 0,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "Zen5-24T",
+          "workload": "knowline4b-pp512",
+          "prompt_len_bucket": "d0",
+          "quant": "Q8_0",
+          "np": 1,
+          "hardware_family": "Zen5",
+          "context_regime": "short"
+        },
+        "niche_key": "Zen5-24T|knowline4b-pp512|d0|Q8_0|np1",
+        "candidate_id": "thp-knowline4b-nommap_nohp1-vs-mmap_nohp0-pp512",
+        "metric_name": "pp512",
+        "higher_is_better": true,
+        "baseline_median": 278.52,
+        "candidate_median": 301.6,
+        "median_gain": 0.07722,
+        "median_gain_pct": 7.722,
+        "baseline_spread": 0.006965,
+        "required_threshold": 0.013931,
+        "required_threshold_pct": 1.393,
+        "raw_observations": 3,
+        "collapsed_clusters": 3,
+        "statistical_unit_ids": [
+          "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep1",
+          "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep2",
+          "hugepage:knowline4b:mmap_nohp0_vs_nommap_nohp1:pp512:rep3"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json",
+        "notes": "24T local Node 1 THP vs mmap/nohugepage TLB probe",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": []
+    },
+    {
+      "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "knowline4b-tg128",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 1,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": {
+        "niche": {
+          "device": "Zen5-24T",
+          "workload": "knowline4b-tg128",
+          "prompt_len_bucket": "d0",
+          "quant": "Q8_0",
+          "np": 1,
+          "hardware_family": "Zen5",
+          "context_regime": "short"
+        },
+        "niche_key": "Zen5-24T|knowline4b-tg128|d0|Q8_0|np1",
+        "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp1-tg128",
+        "metric_name": "tg128",
+        "higher_is_better": true,
+        "baseline_median": 8.18,
+        "candidate_median": 20.76,
+        "median_gain": 1.402778,
+        "median_gain_pct": 140.278,
+        "baseline_spread": 0.090465,
+        "required_threshold": 0.180929,
+        "required_threshold_pct": 18.093,
+        "raw_observations": 3,
+        "collapsed_clusters": 3,
+        "statistical_unit_ids": [
+          "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep1",
+          "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep2",
+          "hugepage:knowline4b:mmap_nohp1_vs_nommap_nohp0:tg128:rep3"
+        ],
+        "quality_mode": "bit_exact",
+        "kld": null,
+        "bit_exact": true,
+        "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json",
+        "notes": "24T local Node 1 THP vs mmap/nohugepage TLB probe",
+        "holdout_verified": false
+      },
+      "non_winner_holdout": [
+        {
+          "candidate_id": "thp-knowline4b-nommap_nohp0-vs-mmap_nohp0-tg128",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=60.4580% <= threshold=76.0852% (spread=38.0426%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.6045801526717557,
+          "required_threshold": 0.7608524072612471,
+          "holdout_attempted": false,
+          "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|q38fn|d8k|UD-IQ4_XS|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d8k",
+        "quant": "UD-IQ4_XS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "kpf-hybrid-prefix-replay-zen5-24t",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "KPF-HYBRID-PREFIX-REPLAY-CPU-Q38FN.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c26-vs-v10-24t-a3b_q8_0",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.004911 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_vs_v10_cpu_24t_gate_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d0|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "zen5-24t-a3b_mtp-vs-a3b_plain-d0",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MEAS-1-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d16k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 7,
+        "admitted": 0,
+        "rejected_quality": 6,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 7,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-a3b-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.00-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.50-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.75-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.00-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.50-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.75-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d1k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d1k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-a3b-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d24k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d24k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-splitkv-maxn32-d24k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-0.6014% <= threshold=3.2646% (spread=1.6323%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.006013745704467378,
+          "required_threshold": 0.03264604810996555,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_splitkv_maxn_abba_node1_local.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d32k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d32k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-a3b-d32k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d4k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 6,
+        "admitted": 0,
+        "rejected_quality": 6,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 6,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.00-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.50-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D2_p0.75-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.00-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.50-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        },
+        {
+          "candidate_id": "specdec-qwen36-35b-a3b-D4_p0.75-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_a3b_24t_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d6k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d6k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-splitkv-maxn32-d6k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.2817% <= threshold=3.1388% (spread=1.5694%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.0028169014084507157,
+          "required_threshold": 0.03138832997987932,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_splitkv_maxn_abba_node1_local.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b|d8k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d8k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "zen5-24t-a3b_mtp-vs-a3b_plain-d8k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "INK2-MEAS-1-NODE1.json"
+        },
+        {
+          "candidate_id": "e22-numa-interleave-a3b-d8k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b-pp512|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b-pp512",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "thp-a3b-nommap_nohp1-vs-mmap_nohp0-pp512",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=5.7126% <= threshold=16.8715% (spread=8.4357%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.0571255244932006,
+          "required_threshold": 0.16871471272002658,
+          "holdout_attempted": false,
+          "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen36-35b-a3b-tg128|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen36-35b-a3b-tg128",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 2,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 2,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 2,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "thp-a3b-nommap_nohp0-vs-mmap_nohp1-tg128",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.5025% <= threshold=94.2282% (spread=47.1141%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.005025125628140724,
+          "required_threshold": 0.9422818791946309,
+          "holdout_attempted": false,
+          "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+        },
+        {
+          "candidate_id": "thp-a3b-nommap_nohp0-vs-mmap_nohp0-tg128",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.2147% <= threshold=105.2068% (spread=52.6034%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.0021474588403721804,
+          "required_threshold": 1.0520681265206813,
+          "holdout_attempted": false,
+          "source_file": "post1129_cpu_hugepage_tlb_probe_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen38-27b|d0|IQ4_XS|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ4_XS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c26-vs-v10-24t-27b_iq4_xs",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_vs_v10_cpu_24t_gate_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen38-27b|d0|Q4_K_M|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q4_K_M",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c26-vs-v10-24t-27b_q4_k_m",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_vs_v10_cpu_24t_gate_node1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen38-27b|d16k|Q8_0+DF2|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d16k",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-27b-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen38-27b|d1k|Q8_0+DF2|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d1k",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-27b-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-24T|qwen38-27b|d8k|Q8_0+DF2|np1",
+      "niche": {
+        "device": "Zen5-24T",
+        "workload": "qwen38-27b",
+        "prompt_len_bucket": "d8k",
+        "quant": "Q8_0+DF2",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-numa-interleave-27b-d8k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-NUMA-PLACEMENT-24T-NODE1.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|iqk-gemv-kernel|d0|IQ2_S|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_S",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_s_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_s_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_s_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|iqk-gemv-kernel|d0|IQ2_XS|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_XS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|iqk-gemv-kernel|d0|IQ2_XXS|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_XXS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xxs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xxs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq2_xxs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|iqk-gemv-kernel|d0|IQ3_S|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_S",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq3_s_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|iqk-gemv-kernel|d0|IQ3_XXS|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_XXS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq3_xxs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq3_xxs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-48t-iq3_xxs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d0|UD-IQ4_XS|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d0",
+        "quant": "UD-IQ4_XS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27-vs-v10-48t-q38fn_ud_iq4_xs",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.037971 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c27_vs_v10_cpu_48t_gate_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d16k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d16k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 8,
+        "admitted": 0,
+        "rejected_quality": 4,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 4,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 8,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "asymspec-q38fn-4k-window",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 10,
+          "collapsed_clusters": 10,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "ASYMSPEC-LOSSLESS-SMOKE-NODES23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.00-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.50-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.75-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.00-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.50-d16k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.75-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "c27-vs-v10-48t-q38fn-mtp-d16k",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.037971 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c27_vs_v10_cpu_48t_gate_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d1k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d1k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 6,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 5,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 6,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "zen5-48t-q38fn-w8192_sink64-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-w4032_sink0-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-draft_kv_q8-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-indexer_only-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-full_c27-d1k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        },
+        {
+          "candidate_id": "mtp-kvonly-q38fn-d1k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-6.0369% <= threshold=7.5576% (spread=3.7788%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.06036866359446999,
+          "required_threshold": 0.07557603686635947,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_mtp_kvonly_q38fn_48t_clean.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d32k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d32k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 6,
+        "admitted": 0,
+        "rejected_quality": 3,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 6,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-fa-q38fn-tg-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-IQK-FA-Q38FN-NODES23.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-w8192_sink64-d32k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-w4032_sink0-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-draft_kv_q8-d32k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-indexer_only-d32k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-full_c27-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d32k|UD-IQ4_XS+MTP|np4",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d32k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 4,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-splitkv-48t-q38fn-np4-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d4k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d4k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 9,
+        "admitted": 0,
+        "rejected_quality": 8,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 9,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-fa-q38fn-tg-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-IQK-FA-Q38FN-NODES23.json"
+        },
+        {
+          "candidate_id": "e22-splitkv-48t-q38fn-np1",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.1483% <= threshold=11.6016% (spread=5.8008%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": 0.0014829461196243766,
+          "required_threshold": 0.1160164271047227,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.00-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.50-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D2_p0.75-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.00-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.50-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "specdec-q38fn-D4_p0.75-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_post1129_specdec_recal_q38fn_48t_nodes23.json"
+        },
+        {
+          "candidate_id": "c27-vs-v10-48t-q38fn-mtp-d4k",
+          "rejection_reason": "rejected_quality",
+          "detail": "kld=0.037971 > max_kld=0.0005",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c27_vs_v10_cpu_48t_gate_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d64k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d64k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 6,
+        "admitted": 0,
+        "rejected_quality": 3,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 6,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-fa-q38fn-tg-d64k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "POST1129-IQK-FA-Q38FN-NODES23.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-w8192_sink64-d64k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-w4032_sink0-d64k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-draft_kv_q8-d64k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-DRAFT-FA-WINDOW.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-indexer_only-d64k",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        },
+        {
+          "candidate_id": "zen5-48t-q38fn-full_c27-d64k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "Q38FN-INDEXER-TOPK-CPU.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn|d8k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn",
+        "prompt_len_bucket": "d8k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "mtp-kvonly-q38fn-d8k",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-3.6344% <= threshold=2.5109% (spread=1.2555%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.03634361233480177,
+          "required_threshold": 0.0251091703056769,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_mtp_kvonly_q38fn_48t_clean.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn-pp_tps|d1k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn-pp_tps",
+        "prompt_len_bucket": "d1k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "kv-prev-fast-d1k-pp_tps",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=5.7748% <= threshold=35.6009% (spread=17.8004%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": 0.05774780546413261,
+          "required_threshold": 0.3560089705817688,
+          "holdout_attempted": false,
+          "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn-pp_tps|d32k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn-pp_tps",
+        "prompt_len_bucket": "d32k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "kv-prev-fast-d32k-pp_tps",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=1.9963% <= threshold=37.1980% (spread=18.5990%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": 0.019962815616727227,
+          "required_threshold": 0.37198020762588535,
+          "holdout_attempted": false,
+          "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn-tg_tps|d1k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn-tg_tps",
+        "prompt_len_bucket": "d1k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "kv-prev-fast-d1k-tg_tps",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-2.1992% <= threshold=14.9247% (spread=7.4624%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": -0.02199161875680882,
+          "required_threshold": 0.14924740301038808,
+          "holdout_attempted": false,
+          "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|q38fn-tg_tps|d32k|UD-IQ4_XS+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "q38fn-tg_tps",
+        "prompt_len_bucket": "d32k",
+        "quant": "UD-IQ4_XS+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "kv-prev-fast-d32k-tg_tps",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=0.4192% <= threshold=15.3082% (spread=7.6541%)",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": 0.004191752150657041,
+          "required_threshold": 0.1530820917323983,
+          "holdout_attempted": false,
+          "source_file": "KV-PREV-FAST-C23-PORT-NODES23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|qwen36-35b-a3b|d0|Q8_0|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d0",
+        "quant": "Q8_0",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "c27-vs-v10-48t-a3b_q8_0",
+          "rejection_reason": "rejected_quality",
+          "detail": "missing bit-exact parity and KLD evidence",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c27_vs_v10_cpu_48t_gate_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|qwen36-35b-a3b|d32k|Q8_0+MTP|np4",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d32k",
+        "quant": "Q8_0+MTP",
+        "np": 4,
+        "hardware_family": "Zen5",
+        "context_regime": "long"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-splitkv-48t-qwen36-35b-a3b-np4-d32k",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-48T|qwen36-35b-a3b|d4k|Q8_0+MTP|np1",
+      "niche": {
+        "device": "Zen5-48T",
+        "workload": "qwen36-35b-a3b",
+        "prompt_len_bucket": "d4k",
+        "quant": "Q8_0+MTP",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 1,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-splitkv-48t-qwen36-35b-a3b-np1",
+          "rejection_reason": "rejected_spread",
+          "detail": "median_gain=-3.7843% <= threshold=1.1305% (spread=0.5652%)",
+          "raw_observations": 3,
+          "collapsed_clusters": 3,
+          "median_gain": -0.03784295175023655,
+          "required_threshold": 0.01130475741874715,
+          "holdout_attempted": false,
+          "source_file": "c26_cpu_fa_splitkv_maxn_48t_nodes23.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|ds41f|d1k|MXFP4|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "ds41f",
+        "prompt_len_bucket": "d1k",
+        "quant": "MXFP4",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "ds41f-35h-59536262b-np1",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 1,
+          "collapsed_clusters": 1,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_ds41f_post1129_recheck_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|ds41f|d1k|MXFP4|np4",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "ds41f",
+        "prompt_len_bucket": "d1k",
+        "quant": "MXFP4",
+        "np": 4,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "ds41f-35h-59536262b-np4",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 4,
+          "collapsed_clusters": 4,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_ds41f_post1129_recheck_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|ds41f|d1k|MXFP4|np8",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "ds41f",
+        "prompt_len_bucket": "d1k",
+        "quant": "MXFP4",
+        "np": 8,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 1,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 0,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "ds41f-35h-59536262b-np8",
+          "rejection_reason": "rejected_quality",
+          "detail": "greedy SHA mismatch without passing KLD",
+          "raw_observations": 8,
+          "collapsed_clusters": 8,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_ds41f_post1129_recheck_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|iqk-gemv-kernel|d0|IQ2_S|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_S",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_s_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_s_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_s_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|iqk-gemv-kernel|d0|IQ2_XS|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_XS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|iqk-gemv-kernel|d0|IQ2_XXS|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ2_XXS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xxs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xxs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq2_xxs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|iqk-gemv-kernel|d0|IQ3_S|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_S",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 1,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 1,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 1,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq3_s_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    },
+    {
+      "niche_key": "Zen5-96T|iqk-gemv-kernel|d0|IQ3_XXS|np1",
+      "niche": {
+        "device": "Zen5-96T",
+        "workload": "iqk-gemv-kernel",
+        "prompt_len_bucket": "d0",
+        "quant": "IQ3_XXS",
+        "np": 1,
+        "hardware_family": "Zen5",
+        "context_regime": "short"
+      },
+      "denominator": {
+        "total_candidates": 3,
+        "admitted": 0,
+        "rejected_quality": 0,
+        "rejected_spread": 0,
+        "rejected_insufficient_rounds": 3,
+        "rejected_non_winner_holdout": 0,
+        "non_winner_holdout_count": 3,
+        "non_winner_holdout_violations": 0
+      },
+      "elite": null,
+      "non_winner_holdout": [
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq3_xxs_n1",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq3_xxs_n4",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        },
+        {
+          "candidate_id": "e22-iqk-vbmi-96t-iq3_xxs_n8",
+          "rejection_reason": "rejected_insufficient_rounds",
+          "detail": "clusters=2 < min_rounds=3",
+          "raw_observations": 2,
+          "collapsed_clusters": 2,
+          "median_gain": null,
+          "required_threshold": null,
+          "holdout_attempted": false,
+          "source_file": "c26_iqk_vbmi_iq23_smoke_59536262b.json"
+        }
+      ]
+    }
+  ]
+}

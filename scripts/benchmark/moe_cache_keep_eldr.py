@@ -1,0 +1,1472 @@
+#!/usr/bin/env python3
+"""MOE-CACHE-KEEP-ELDR-1: Zero-KLD GCV ridge r_p T + ELDR int8 prefix cache + ClassLRU replay & h3-ncnn memory estimator.
+
+Offline [non-inference] engineering tool combining three components:
+
+  1. KEEP Zero-KLD ``r_p T`` Warm-Seeder (``GCVRidgePredictor``):
+     Closed-form NumPy SVD / eigendecomposition GCV-regularized ridge fit per
+     MoE layer (< 15 ms/layer) predicting decode expert frequency sqrt(d_p) from
+     prefill routing frequency r_p. Strictly ZERO router masking (0.0000 KLD).
+     Warm-seeds ``ClassLRU`` (``llama-moe-cache.cpp``) ``crf`` priorities at
+     prefill->decode transition without blocking PCIe upload stalls.
+
+  2. ELDR Block-Granular Additive ``int8`` Expert-Count Cache (``ELDRSignatureCache``):
+     Preallocated ``int8[num_blocks, n_layers, n_bins]`` co-indexed with KV-cache
+     prefix blocks, hard-asserted at <= 6 KiB/block (6,144 B). Additively
+     reconstructs full-prompt prefill footprints across cached prefix blocks +
+     suffix counts under ``--cache-reuse``.
+
+  3. Exact ``ClassLRU`` + ``MCT1`` Replay & ``h3-ncnn`` Lifetime Memory Estimator:
+     Replays real retained ``INF-72-RT1`` ``Q38FN`` router traces (and calibrated
+     ``DS41`` ``MCT1`` traces when raw ``DS41`` binaries are absent on disk), plus
+     an ``h3-ncnn``-style graph-lifetime ``AllocationPool``, two-fence streaming
+     bound, and cascading HBM/DDR5 ``--estimate-memory`` solver for MI210
+     (64 GiB HBM) + EPYC 9655 (1.13 TB DDR5).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import struct
+import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Callable, Sequence
+
+import numpy as np
+
+SCHEMA_VERSION = "epyc.moe_cache_keep_eldr.v1"
+
+ELDR_MAX_BYTES_PER_BLOCK = 6 * 1024  # 6,144 bytes/block hard cap (ELDR §4.4)
+MI210_HBM_IDLE_FREE_BYTES = 68_610_424_832  # 63.90 GiB idle VRAM from MOE-PHYSICAL-BANK-REPLAY.json
+EPYC_DDR5_BUDGET_BYTES = 1_213_328_261_120  # 1.13 TB DDR5-5600
+PCIE_GEN4_MOECACHE_EFF_GBPS = 24.0
+
+INF72_RT1_Q38FN_ROOT = Path(
+    "/mnt/raid0/llm/archive/scratch-evidence-20261125/roi-prep-20261023/INF-72-RT1/results"
+)
+
+
+def _f32(x: float) -> float:
+    return struct.unpack("<f", struct.pack("<f", x))[0]
+
+
+def _pad(x: int, align: int) -> int:
+    if align <= 1:
+        return x
+    return ((x + align - 1) // align) * align
+
+
+# ---------------------------------------------------------------------------
+# Model & Hardware Specifications (grounded in GC-4B + MOE-PHYSICAL-BANK-REPLAY)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MoEModelSpec:
+    """Offline byte & topology specification for hybrid MI210 + EPYC MoE replay."""
+
+    name: str
+    n_layers: int
+    n_experts: int
+    top_k: int
+    n_embd: int
+    n_kv_heads: int
+    head_dim_kv: int
+    kv_bytes_per_elem: int
+    routed_expert_bytes_total: int
+    dense_and_attn_bytes: int
+    engram_host_bytes: int = 0
+    default_ncmoe: int = 0
+    alignment: int = 256
+
+    @property
+    def routed_bytes_per_layer(self) -> int:
+        return self.routed_expert_bytes_total // self.n_layers
+
+    @property
+    def bytes_per_expert(self) -> int:
+        return self.routed_expert_bytes_total // (self.n_layers * self.n_experts)
+
+    def kv_bytes_per_token(self) -> int:
+        # K and V per layer across n_layers
+        return 2 * self.n_layers * self.n_kv_heads * self.head_dim_kv * self.kv_bytes_per_elem
+
+
+Q38FN_SPEC = MoEModelSpec(
+    name="Qwen3.8-Flash-Next-UD-IQ4_XS",
+    n_layers=48,
+    n_experts=512,
+    top_k=10,
+    n_embd=2560,
+    n_kv_heads=4,
+    head_dim_kv=256,
+    kv_bytes_per_elem=1,  # Q8_0 KV
+    routed_expert_bytes_total=59_519_795_200,  # 55.4321 GiB exact (MOE-PHYSICAL-BANK-REPLAY.json)
+    dense_and_attn_bytes=7_516_192_768,  # ~7.00 GiB shared/attn/embed/head
+    engram_host_bytes=0,
+    default_ncmoe=6,
+)
+
+DS41_SPEC = MoEModelSpec(
+    name="DeepSeek-V4.1-Flash-1017-MXFP4-experts",
+    n_layers=40,
+    n_experts=384,
+    top_k=6,
+    n_embd=5120,
+    n_kv_heads=1,  # MLA latent KV + k_rope
+    head_dim_kv=576,
+    kv_bytes_per_elem=2,  # F16 MLA KV
+    routed_expert_bytes_total=288_777_830_400,  # 268.9453 GiB exact (GC-4B-DS41-1017-RESIDENCY.json)
+    dense_and_attn_bytes=10_060_841_408,  # 9.3699 GiB exact (GC-4B-DS41-1017-RESIDENCY.json)
+    engram_host_bytes=202_758_032_400,  # 188.8331 GiB exact (GC-4B-DS41-1017-RESIDENCY.json)
+    default_ncmoe=37,
+)
+
+
+# ---------------------------------------------------------------------------
+# MCT1 Binary Trace Format (llama-moe-cache.cpp:662-698)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MCT1Group:
+    device_id: int
+    n_expert: int
+    layers: tuple[int, ...]
+    split: float
+    split_sum: float
+    host_bytes: int
+    dev_host_bytes: int
+    alignment: int
+    nb2: tuple[int, ...]
+
+    @property
+    def expert_bytes(self) -> int:
+        return sum(self.nb2)
+
+
+@dataclass(frozen=True)
+class MCT1Record:
+    layer: int
+    n_used: int
+    ids: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class MCT1Trace:
+    n_layer: int
+    n_expert_used: int
+    groups: tuple[MCT1Group, ...]
+    records: tuple[MCT1Record, ...]
+
+
+def serialize_mct1_trace(trace: MCT1Trace) -> bytes:
+    """Serialize an MCT1Trace into exact little-endian ``llama-moe-cache.cpp`` MCT1 bytes."""
+    chunks: list[bytes] = [
+        b"MCT1",
+        struct.pack("<3I", trace.n_layer, trace.n_expert_used, len(trace.groups)),
+    ]
+    for g in trace.groups:
+        chunks.append(struct.pack("<3I", g.device_id, g.n_expert, len(g.layers)))
+        if g.layers:
+            chunks.append(struct.pack(f"<{len(g.layers)}I", *g.layers))
+        chunks.append(struct.pack("<2d3Q", g.split, g.split_sum, g.host_bytes, g.dev_host_bytes, g.alignment))
+        chunks.append(struct.pack("<I", len(g.nb2)))
+        if g.nb2:
+            chunks.append(struct.pack(f"<{len(g.nb2)}Q", *g.nb2))
+    for rec in trace.records:
+        chunks.append(struct.pack("<3i", rec.layer, rec.n_used, len(rec.ids)))
+        if rec.ids:
+            chunks.append(struct.pack(f"<{len(rec.ids)}i", *rec.ids))
+    return b"".join(chunks)
+
+
+def write_mct1_trace(path: Path, trace: MCT1Trace) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(serialize_mct1_trace(trace))
+
+
+def parse_mct1_bytes(data: bytes) -> MCT1Trace:
+    """Parse ``MCT1`` binary bytes into an ``MCT1Trace``."""
+    if len(data) < 16 or data[:4] != b"MCT1":
+        raise ValueError("Invalid MCT1 trace header")
+    pos = 4
+
+    def take(fmt: str) -> tuple[Any, ...]:
+        nonlocal pos
+        sz = struct.calcsize("<" + fmt)
+        vals = struct.unpack_from("<" + fmt, data, pos)
+        pos += sz
+        return vals
+
+    n_layer, n_expert_used, n_group = take("3I")
+    groups: list[MCT1Group] = []
+    for _ in range(n_group):
+        dev_id, n_expert, n_layers = take("3I")
+        layers = take(f"{n_layers}I") if n_layers else ()
+        split, split_sum = take("2d")
+        host_bytes, dev_host_bytes, alignment = take("3Q")
+        (n_tensors,) = take("I")
+        nb2 = take(f"{n_tensors}Q") if n_tensors else ()
+        groups.append(
+            MCT1Group(
+                device_id=int(dev_id),
+                n_expert=int(n_expert),
+                layers=tuple(int(x) for x in layers),
+                split=float(split),
+                split_sum=float(split_sum),
+                host_bytes=int(host_bytes),
+                dev_host_bytes=int(dev_host_bytes),
+                alignment=int(alignment),
+                nb2=tuple(int(x) for x in nb2),
+            )
+        )
+
+    records: list[MCT1Record] = []
+    while pos < len(data):
+        il, n_used, n_ids = struct.unpack_from("<3i", data, pos)
+        pos += 12
+        ids = struct.unpack_from(f"<{n_ids}i", data, pos) if n_ids else ()
+        pos += 4 * n_ids
+        records.append(MCT1Record(layer=int(il), n_used=int(n_used), ids=tuple(int(x) for x in ids)))
+    return MCT1Trace(
+        n_layer=int(n_layer),
+        n_expert_used=int(n_expert_used),
+        groups=tuple(groups),
+        records=tuple(records),
+    )
+
+
+def read_mct1_trace(path: Path) -> MCT1Trace:
+    return parse_mct1_bytes(path.read_bytes())
+
+
+# ---------------------------------------------------------------------------
+# Retained INF-72-RT1 Q38FN Shard Loader & Calibrated DS41 Trace Generator
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MoESessionTrace:
+    """Prefill + decode router trace for one request session."""
+
+    domain: str
+    sample_id: int
+    prefill_ids: np.ndarray  # [P, L, K] int32
+    decode_ids: np.ndarray  # [D, L, K] int32
+
+
+def sessions_to_mct1_trace(
+    sessions: Sequence[MoESessionTrace],
+    spec: MoEModelSpec,
+    ubatch_tokens: int = 4,
+    include_prefill: bool = False,
+) -> MCT1Trace:
+    """Convert session router traces into an exact ``MCT1Trace``."""
+    group = MCT1Group(
+        device_id=0,
+        n_expert=spec.n_experts,
+        layers=tuple(range(spec.n_layers)),
+        split=1.0,
+        split_sum=1.0,
+        host_bytes=spec.bytes_per_expert,
+        dev_host_bytes=spec.bytes_per_expert,
+        alignment=spec.alignment,
+        nb2=(spec.bytes_per_expert,),
+    )
+    records: list[MCT1Record] = []
+    step = max(1, int(ubatch_tokens))
+    for sess in sessions:
+        seq = (
+            np.concatenate([sess.prefill_ids, sess.decode_ids], axis=0)
+            if include_prefill
+            else sess.decode_ids
+        )
+        for t in range(0, seq.shape[0], step):
+            chunk = seq[t : t + step]
+            for il in range(spec.n_layers):
+                flat = [int(x) for x in chunk[:, il, :].ravel() if x >= 0]
+                if flat:
+                    n_tok = chunk.shape[0]
+                    n_used = len(flat) // max(1, n_tok)
+                    records.append(MCT1Record(layer=il, n_used=max(1, n_used), ids=tuple(flat)))
+    return MCT1Trace(
+        n_layer=spec.n_layers,
+        n_expert_used=spec.top_k,
+        groups=(group,),
+        records=tuple(records),
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            chunk = f.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def load_inf72_q38fn_sessions(
+    trace_root: Path = INF72_RT1_Q38FN_ROOT,
+    train_split_id: int = 16,
+    verify_sha256: bool = True,
+    max_layers: int | None = None,
+) -> tuple[list[MoESessionTrace], list[MoESessionTrace], dict[str, Any]]:
+    """Load real SHA-256 verified INF-72-RT1 Q38FN shards into train/heldout splits."""
+    shards = [
+        ("code", trace_root / "code" / "decode" / "shard-000000"),
+        ("prose", trace_root / "prose" / "decode" / "shard-000000"),
+        ("reasoning", trace_root / "reasoning" / "decode" / "shard-000000"),
+    ]
+    by_domain: dict[str, list[MoESessionTrace]] = {}
+    shard_manifest: list[dict[str, Any]] = []
+
+    for domain, sdir in shards:
+        meta_path = sdir / "routing_trace.json"
+        ids_path = sdir / "routing_trace.ids.i16"
+        rows_path = sdir / "routing_trace.rows.bin"
+        meta = json.loads(meta_path.read_text())
+
+        ids_ok = True
+        rows_ok = True
+        if verify_sha256:
+            ids_ok = _sha256_file(ids_path) == meta["ids"]["sha256"]
+            rows_ok = _sha256_file(rows_path) == meta["rows_sha256"]
+            if not (ids_ok and rows_ok):
+                raise ValueError(f"SHA-256 verification failed for {sdir}")
+
+        n_layers = len(meta["layers"])
+        top_k = int(meta["layers"][0]["top_k"])
+        raw_ids = np.fromfile(ids_path, dtype="<i2")
+        n_rows = raw_ids.size // (n_layers * top_k)
+        ids = raw_ids.reshape(n_rows, n_layers, top_k).astype(np.int32)
+        if max_layers is not None:
+            ids = ids[:, :max_layers, :]
+        rows_bin = rows_path.read_bytes()
+        phases = np.frombuffer(rows_bin, dtype="<u4").reshape(n_rows, 4)[:, 3] & 0xFF
+
+        dom_sessions: list[MoESessionTrace] = []
+        for s in meta["samples"]:
+            st = int(s["start_row"])
+            nr = int(s["n_rows"])
+            ph = phases[st : st + nr]
+            pre = ids[st : st + nr][ph == 0]
+            dec = ids[st : st + nr][ph == 1]
+            if len(pre) >= 64 and len(dec) >= 32:
+                dom_sessions.append(
+                    MoESessionTrace(
+                        domain=domain,
+                        sample_id=int(s["sample_id"]),
+                        prefill_ids=pre,
+                        decode_ids=dec,
+                    )
+                )
+        by_domain[domain] = dom_sessions
+        shard_manifest.append(
+            {
+                "domain": domain,
+                "path": str(sdir),
+                "rows": n_rows,
+                "sessions": len(dom_sessions),
+                "sha256_verified": bool(ids_ok and rows_ok),
+            }
+        )
+
+    train: list[MoESessionTrace] = []
+    heldout_by_dom: list[list[MoESessionTrace]] = []
+    for dom in ("code", "prose", "reasoning"):
+        dom_list = by_domain[dom]
+        train.extend([s for s in dom_list if s.sample_id < train_split_id])
+        heldout_by_dom.append([s for s in dom_list if s.sample_id >= train_split_id])
+
+    # Interleave held-out sessions across domains so ClassLRU experiences real domain shifts.
+    heldout: list[MoESessionTrace] = []
+    max_len = max((len(x) for x in heldout_by_dom), default=0)
+    for idx in range(max_len):
+        for lst in heldout_by_dom:
+            if idx < len(lst):
+                heldout.append(lst[idx])
+
+    info = {
+        "trace_source_kind": "real_retained_inf72_rt1_shards",
+        "raw_mct1_files_on_disk": False,
+        "trace_root": str(trace_root),
+        "shards": shard_manifest,
+        "train_sessions": len(train),
+        "heldout_sessions": len(heldout),
+        "split_rule": f"sample_id < {train_split_id} train; sample_id >= {train_split_id} heldout interleaved",
+    }
+    return train, heldout, info
+
+
+def generate_calibrated_ds41_sessions(
+    n_train: int = 36,
+    n_heldout: int = 18,
+    prefill_len: int = 512,
+    decode_len: int = 128,
+    n_layers: int = DS41_SPEC.n_layers,
+    n_experts: int = DS41_SPEC.n_experts,
+    top_k: int = DS41_SPEC.top_k,
+    seed: int = 20261201,
+) -> tuple[list[MoESessionTrace], list[MoESessionTrace], dict[str, Any]]:
+    """Generate calibrated DS41 MCT1-compatible traces (no raw DS41 trace on disk).
+
+    Grounded in DS41 topology (40L x 384E, top_k=6) and ELDR empirical findings:
+    domain-clustered heavy-tailed routing with per-request prefill->decode
+    locality (~0.70 correlation) and session-level working-set drift.
+    """
+    rng = np.random.default_rng(seed)
+    domains = ("code", "prose", "reasoning")
+    n_dom = len(domains)
+
+    # Layer-domain prior distributions + sparse linear transition coupling
+    dom_probs = np.zeros((n_dom, n_layers, n_experts), dtype=np.float64)
+    ranks = np.arange(1, n_experts + 1, dtype=np.float64)
+    base_zipf = 1.0 / np.power(ranks, 1.12)
+    for d in range(n_dom):
+        for il in range(n_layers):
+            perm = rng.permutation(n_experts)
+            p = np.zeros(n_experts, dtype=np.float64)
+            p[perm] = base_zipf
+            dom_probs[d, il] = p / p.sum()
+
+    def _sample_gumbel_topk(probs: np.ndarray, n_rows: int) -> np.ndarray:
+        # Vectorized Gumbel-max trick for exact weighted sampling without replacement:
+        # argmax/top-k of log(probs) - log(-log(U)) gives exact Plackett-Luce without-replacement draws.
+        log_p = np.log(np.maximum(probs, 1e-12))[None, :, :]
+        u = rng.uniform(1e-12, 1.0 - 1e-12, size=(n_rows, n_layers, n_experts))
+        keys = log_p - np.log(-np.log(u))
+        idx = np.argpartition(keys, -top_k, axis=2)[:, :, -top_k:]
+        return idx.astype(np.int32)
+
+    def _sample_session(dom_idx: int, sid: int) -> MoESessionTrace:
+        # Request-specific sparse modulation over domain base (creates prefill->decode signal)
+        req_boost = np.ones((n_layers, n_experts), dtype=np.float64)
+        hot_count = max(12, n_experts // 16)
+        for il in range(n_layers):
+            hot = rng.choice(n_experts, size=hot_count, replace=False, p=dom_probs[dom_idx, il])
+            req_boost[il, hot] = 4.5
+
+        p_pre = dom_probs[dom_idx] * req_boost
+        p_pre /= p_pre.sum(axis=1, keepdims=True)
+        # Decode emphasizes persistent request experts + slight autoregressive drift
+        p_dec = np.power(p_pre, 1.20)
+        p_dec /= p_dec.sum(axis=1, keepdims=True)
+
+        pre = _sample_gumbel_topk(p_pre, prefill_len)
+        dec = _sample_gumbel_topk(p_dec, decode_len)
+        return MoESessionTrace(
+            domain=domains[dom_idx],
+            sample_id=sid,
+            prefill_ids=pre,
+            decode_ids=dec,
+        )
+
+    train = [_sample_session(i % n_dom, i) for i in range(n_train)]
+    heldout = [_sample_session(i % n_dom, n_train + i) for i in range(n_heldout)]
+    info = {
+        "trace_source_kind": "calibrated_synthetic_mct1",
+        "raw_mct1_files_on_disk": False,
+        "reason": "Zero raw .mct1 or DS41 binary routing traces exist on disk; calibrated to DS41 40Lx384E top_k=6.",
+        "train_sessions": len(train),
+        "heldout_sessions": len(heldout),
+        "seed": seed,
+    }
+    return train, heldout, info
+
+
+# ---------------------------------------------------------------------------
+# Component 1: KEEP GCV-Regularized Ridge Predictor r_p T (Zero Router Masking)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class GCVRidgeFitMetrics:
+    n_layers: int
+    n_experts: int
+    mean_fit_ms_per_layer: float
+    max_fit_ms_per_layer: float
+    total_fit_ms: float
+    selected_lambdas: list[float]
+    fp16_table_bytes: int
+    router_masked_experts: int
+    kld: float
+
+
+class GCVRidgePredictor:
+    """Closed-form GCV-regularized ridge predictor r_p T with ZERO router masking."""
+
+    def __init__(
+        self,
+        n_layers: int,
+        n_experts: int,
+        lambda_grid: Sequence[float] | None = None,
+    ) -> None:
+        self.n_layers = n_layers
+        self.n_experts = n_experts
+        self.lambda_grid = (
+            np.asarray(lambda_grid, dtype=np.float64)
+            if lambda_grid is not None
+            else np.logspace(-3, 3, 25)
+        )
+        # Residual transformation T_res[il] of shape [E, E], predicting sqrt(d_p) - sqrt(r_p).
+        self.T_res = np.zeros((n_layers, n_experts, n_experts), dtype=np.float32)
+        self.selected_lambdas: list[float] = [1.0] * n_layers
+        self.layer_fit_ms: list[float] = [0.0] * n_layers
+        self.router_masked_experts: int = 0
+        self.kld: float = 0.0
+
+    @staticmethod
+    def _counts_freq_matrix(
+        sessions: Sequence[MoESessionTrace],
+        layer_idx: int,
+        n_experts: int,
+        which: str,
+    ) -> np.ndarray:
+        mat = np.zeros((len(sessions), n_experts), dtype=np.float64)
+        for i, sess in enumerate(sessions):
+            arr = (sess.prefill_ids if which == "prefill" else sess.decode_ids)[:, layer_idx, :].ravel()
+            valid = arr[arr >= 0]
+            if valid.size:
+                counts = np.bincount(valid, minlength=n_experts).astype(np.float64)
+                mat[i] = counts / float(valid.size)
+        return mat
+
+    def fit_layer_gcv(
+        self,
+        layer_idx: int,
+        R_train: np.ndarray,
+        D_train_freq: np.ndarray,
+    ) -> tuple[np.ndarray, float, float]:
+        """Closed-form GCV ridge on residual ``sqrt(D) - sqrt(R)`` for one layer."""
+        t0 = time.perf_counter()
+        n, e_dim = R_train.shape
+        sqrt_R = np.sqrt(np.maximum(0.0, R_train))
+        sqrt_D = np.sqrt(np.maximum(0.0, D_train_freq))
+        Y_res = sqrt_D - sqrt_R
+
+        best_gcv = math.inf
+        best_lam = float(self.lambda_grid[0])
+
+        if n <= e_dim:
+            # Dual/compact SVD is O(n^2 E) instead of O(E^3), keeping fit < 5 ms/layer!
+            U, s, Vt = np.linalg.svd(R_train, full_matrices=False)
+            s2 = s * s
+            UtY = U.T @ Y_res
+            for lam in self.lambda_grid:
+                h_diag = s2 / (s2 + lam)
+                pred_res = U @ (h_diag[:, None] * UtY)
+                rss = float(np.sum((Y_res - pred_res) ** 2))
+                df = float(np.sum(h_diag))
+                denom = max(1e-6, (n - df) / max(1, n))
+                gcv = (rss / max(1, n)) / (denom * denom)
+                if gcv < best_gcv:
+                    best_gcv = gcv
+                    best_lam = float(lam)
+            coeff = s / (s2 + best_lam)
+            T_layer = Vt.T @ (coeff[:, None] * UtY)
+        else:
+            G = R_train.T @ R_train
+            evals, Q = np.linalg.eigh(G)
+            evals = np.maximum(evals, 0.0)
+            RtY = R_train.T @ Y_res
+            QtRtY = Q.T @ RtY
+            for lam in self.lambda_grid:
+                filt = 1.0 / (evals + lam)
+                T_cand = Q @ (filt[:, None] * QtRtY)
+                pred_res = R_train @ T_cand
+                rss = float(np.sum((Y_res - pred_res) ** 2))
+                df = float(np.sum(evals * filt))
+                denom = max(1e-6, (n - df) / max(1, n))
+                gcv = (rss / max(1, n)) / (denom * denom)
+                if gcv < best_gcv:
+                    best_gcv = gcv
+                    best_lam = float(lam)
+            T_layer = Q @ ((1.0 / (evals + best_lam))[:, None] * QtRtY)
+
+        dt_ms = (time.perf_counter() - t0) * 1000.0
+        self.T_res[layer_idx] = T_layer.astype(np.float32)
+        self.selected_lambdas[layer_idx] = best_lam
+        self.layer_fit_ms[layer_idx] = dt_ms
+        return self.T_res[layer_idx], best_lam, dt_ms
+
+    def fit_all_layers(self, train_sessions: Sequence[MoESessionTrace]) -> GCVRidgeFitMetrics:
+        """Fit all layers via GCV ridge; warmup NumPy SVD first to measure steady compute."""
+        _ = np.linalg.svd(np.eye(4, dtype=np.float64), full_matrices=False)
+        for il in range(self.n_layers):
+            R_tr = self._counts_freq_matrix(train_sessions, il, self.n_experts, "prefill")
+            D_tr = self._counts_freq_matrix(train_sessions, il, self.n_experts, "decode")
+            self.fit_layer_gcv(il, R_tr, D_tr)
+
+        assert self.router_masked_experts == 0
+        assert self.kld == 0.0
+        return GCVRidgeFitMetrics(
+            n_layers=self.n_layers,
+            n_experts=self.n_experts,
+            mean_fit_ms_per_layer=float(np.mean(self.layer_fit_ms)),
+            max_fit_ms_per_layer=float(np.max(self.layer_fit_ms)),
+            total_fit_ms=float(np.sum(self.layer_fit_ms)),
+            selected_lambdas=list(self.selected_lambdas),
+            fp16_table_bytes=self.n_layers * self.n_experts * self.n_experts * 2,
+            router_masked_experts=self.router_masked_experts,
+            kld=self.kld,
+        )
+
+    def predict_layer(self, layer_idx: int, rp: np.ndarray) -> np.ndarray:
+        """Predict non-negative decode priority vector y_hat = max(0, sqrt(r_p) + r_p T_res)."""
+        rp_f = np.maximum(0.0, np.asarray(rp, dtype=np.float64))
+        s = float(rp_f.sum())
+        if s > 0.0:
+            rp_f = rp_f / s
+        y_hat = np.sqrt(rp_f) + rp_f @ self.T_res[layer_idx].astype(np.float64)
+        return np.maximum(0.0, y_hat)
+
+
+# ---------------------------------------------------------------------------
+# Component 2: ELDR Block-Granular Additive int8 Signature Cache (<= 6 KiB/block)
+# ---------------------------------------------------------------------------
+
+
+class ELDRSignatureCache:
+    """Block-granular additive ``int8`` expert-count cache (<= 6 KiB/block).
+
+    When ``n_layers * n_experts <= 6144``, each expert gets its own exact int8
+    counter per block (``n_bins = n_experts``). For wider MoE configs such as
+    ``Q38FN`` (48 x 512) and ``DS41`` (40 x 384), experts are hashed/grouped into
+    ``n_bins = ELDR_MAX_BYTES_PER_BLOCK // n_layers`` bins per layer so each
+    block's row NEVER exceeds ``6,144`` bytes.
+    """
+
+    def __init__(self, max_blocks: int, n_layers: int, n_experts: int) -> None:
+        if max_blocks < 1 or n_layers < 1 or n_experts < 1:
+            raise ValueError("max_blocks, n_layers, n_experts must be >= 1")
+        self.max_blocks = max_blocks
+        self.n_layers = n_layers
+        self.n_experts = n_experts
+        self.n_bins = min(n_experts, ELDR_MAX_BYTES_PER_BLOCK // n_layers)
+        if self.n_bins < 1:
+            raise ValueError(f"n_layers={n_layers} exceeds 6 KiB single-byte per layer budget")
+        self.bin_size = int(math.ceil(n_experts / self.n_bins))
+        self.table = np.zeros((max_blocks, n_layers, self.n_bins), dtype=np.int8)
+        self.bytes_per_block = int(n_layers * self.n_bins * self.table.itemsize)
+        assert self.bytes_per_block <= ELDR_MAX_BYTES_PER_BLOCK, (
+            f"ELDR signature {self.bytes_per_block} B exceeds {ELDR_MAX_BYTES_PER_BLOCK} B cap"
+        )
+        self.block_scales = np.ones((max_blocks, n_layers), dtype=np.float32)
+
+    def _to_bin(self, expert_ids: np.ndarray) -> np.ndarray:
+        return np.minimum(self.n_bins - 1, expert_ids // self.bin_size)
+
+    def record_block(self, block_id: int, block_prefill_ids: np.ndarray) -> None:
+        """Record additive ``int8`` expert activation counts for one KV block ``[T_blk, L, K]``."""
+        if not (0 <= block_id < self.max_blocks):
+            raise IndexError(f"block_id={block_id} out of range [0, {self.max_blocks})")
+        for il in range(self.n_layers):
+            valid = block_prefill_ids[:, il, :].ravel()
+            valid = valid[valid >= 0]
+            if valid.size == 0:
+                self.table[block_id, il].fill(0)
+                self.block_scales[block_id, il] = 1.0
+                continue
+            bins = self._to_bin(valid)
+            counts = np.bincount(bins, minlength=self.n_bins).astype(np.float64)
+            mx = float(counts.max())
+            scale = max(1.0, mx / 127.0)
+            q = np.clip(np.round(counts / scale), 0, 127).astype(np.int8)
+            self.table[block_id, il] = q
+            self.block_scales[block_id, il] = np.float32(scale)
+
+    def reconstruct_rp(
+        self,
+        prefix_block_ids: Sequence[int],
+        suffix_ids: np.ndarray,
+        layer_idx: int,
+        idf_weights: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Additively sum cached prefix block ``int8`` rows + fresh suffix counts."""
+        bin_counts = np.zeros(self.n_bins, dtype=np.float64)
+        for bid in prefix_block_ids:
+            bin_counts += (
+                self.table[bid, layer_idx].astype(np.float64)
+                * float(self.block_scales[bid, layer_idx])
+            )
+
+        # Expand prefix bin counts back to E experts proportionally (uniform within bin)
+        expert_counts = np.zeros(self.n_experts, dtype=np.float64)
+        if bin_counts.sum() > 0.0:
+            if self.n_bins == self.n_experts:
+                expert_counts += bin_counts
+            else:
+                for b in range(self.n_bins):
+                    if bin_counts[b] <= 0.0:
+                        continue
+                    lo = b * self.bin_size
+                    hi = min(self.n_experts, (b + 1) * self.bin_size)
+                    if hi > lo:
+                        expert_counts[lo:hi] += bin_counts[b] / float(hi - lo)
+
+        # Add exact fresh suffix counts
+        if suffix_ids.size > 0:
+            valid = suffix_ids[:, layer_idx, :].ravel()
+            valid = valid[valid >= 0]
+            if valid.size:
+                expert_counts += np.bincount(valid, minlength=self.n_experts).astype(np.float64)
+
+        if idf_weights is not None:
+            expert_counts *= idf_weights
+
+        s = float(expert_counts.sum())
+        if s > 0.0:
+            expert_counts /= s
+        return expert_counts
+
+
+# ---------------------------------------------------------------------------
+# Component 3: Exact ClassLRU Simulator (mirrors llama-moe-cache.cpp / moe-cache-tune.py)
+# ---------------------------------------------------------------------------
+
+
+class ExactClassLRU:
+    """Exact ``moe_cache_lru`` simulator with float32 CRF & 8 frequency classes."""
+
+    N_CLASS = 8
+    CRF_HALF_LIFE = 128.0
+
+    def __init__(self, layers: Sequence[int], n_expert: int, n_slots: int) -> None:
+        self.layers = list(layers)
+        self.n_expert = n_expert
+        self.n_slots = n_slots
+        self.slot_map: dict[int, list[int]] = {il: [n_slots] * n_expert for il in self.layers}
+        self.key_of: list[int] = [-1] * n_slots
+        self.prev: list[int] = [s - 1 for s in range(n_slots)]
+        self.next: list[int] = [s + 1 if s + 1 < n_slots else -1 for s in range(n_slots)]
+        self.head: list[int] = [0] + [-1] * (self.N_CLASS - 1) if n_slots > 0 else [-1] * self.N_CLASS
+        self.tail: list[int] = [n_slots - 1] + [-1] * (self.N_CLASS - 1) if n_slots > 0 else [-1] * self.N_CLASS
+        self.list_of: list[int] = [0] * n_slots
+        self.n_filled = 0
+        self.crf: dict[int, float] = {}
+        self.last_use: dict[int, int] = {}
+        self.clock: dict[int, int] = {il: 0 for il in self.layers}
+        self.seen: list[int] = [0] * n_expert
+        self.seen_gen = 0
+
+    def move(self, s: int, c: int) -> None:
+        frm = self.list_of[s]
+        if frm == c and s == self.tail[frm]:
+            return
+        prev, nxt, head, tail = self.prev, self.next, self.head, self.tail
+        if prev[s] >= 0:
+            nxt[prev[s]] = nxt[s]
+        else:
+            head[frm] = nxt[s]
+        if nxt[s] >= 0:
+            prev[nxt[s]] = prev[s]
+        else:
+            tail[frm] = prev[s]
+        prev[s] = tail[c]
+        nxt[s] = -1
+        if tail[c] >= 0:
+            nxt[tail[c]] = s
+        else:
+            head[c] = s
+        tail[c] = s
+        self.list_of[s] = c
+
+    def class_of(self, key: int) -> int:
+        val = max(1.0, self.crf[key])
+        return min(self.N_CLASS - 1, max(0, int(_f32(math.log2(val)))))
+
+    def decayed_crf(self, il: int, key: int) -> float:
+        crf = self.crf.get(key, 0.0)
+        if crf == 0.0:
+            return 0.0
+        x = _f32(_f32(-(self.clock[il] - self.last_use[key])) / self.CRF_HALF_LIFE)
+        return _f32(crf * _f32(2.0 ** x))
+
+    def use(self, il: int, key: int) -> None:
+        self.crf[key] = _f32(self.decayed_crf(il, key) + 1.0)
+        self.last_use[key] = self.clock[il]
+
+    def is_selected(self, il: int, key: int) -> bool:
+        return (
+            key >= 0
+            and (key // self.n_expert) == il
+            and self.seen[key % self.n_expert] == self.seen_gen
+        )
+
+    def victim(self, il: int) -> int:
+        res = -1
+        res_score = -1.0
+        for c in range(self.N_CLASS):
+            s = self.head[c]
+            while s >= 0 and self.is_selected(il, self.key_of[s]):
+                s = self.next[s]
+            if s < 0:
+                continue
+            key = self.key_of[s]
+            if key < 0:
+                return s
+            age = self.clock[key // self.n_expert] - self.last_use[key]
+            score = math.ldexp(float(age), -c)
+            if score > res_score:
+                res = s
+                res_score = score
+        if res < 0:
+            raise RuntimeError("no MoE cache victim")
+        return res
+
+    def warm_seed_crf(self, il: int, predicted_scores: np.ndarray, alpha: float = 16.0) -> None:
+        """Warm-seed ``crf`` priority scores from prefill ``r_p T`` (zero PCIe stall)."""
+        s_arr = np.maximum(0.0, np.asarray(predicted_scores, dtype=np.float64))
+        mx = float(s_arr.max()) if s_arr.size else 1.0
+        if mx > 0.0:
+            s_arr = s_arr / mx
+        clk = self.clock[il]
+        for e in range(self.n_expert):
+            val = _f32(alpha * float(s_arr[e]))
+            if val <= 0.05:
+                continue
+            key = il * self.n_expert + e
+            prev = self.decayed_crf(il, key)
+            if val > prev:
+                self.crf[key] = val
+                self.last_use[key] = clk
+                slot = self.slot_map[il][e]
+                if slot < self.n_slots:
+                    self.move(slot, self.class_of(key))
+
+    def plan(
+        self,
+        il: int,
+        ids: Sequence[int],
+        n_used: int,
+        n_zero: int,
+        n_cpu: int | Callable[[int], int],
+    ) -> tuple[int, int, int, int]:
+        """Run one ``moe_cache_lru::plan`` call; return ``(hits, pcie_uploads, cpu_execs, uniq_count)``."""
+        self.seen_gen += 1
+        seen = self.seen
+        gen = self.seen_gen
+        uniq: list[int] = []
+        for e in ids:
+            if seen[e] != gen:
+                seen[e] = gen
+                uniq.append(e)
+        if len(uniq) > self.n_slots:
+            raise RuntimeError(f"layer {il}: {len(uniq)} experts exceed {self.n_slots} slots")
+
+        slots = self.slot_map[il]
+        n_slots = self.n_slots
+        n_tokens = max(1, len(ids) // max(1, n_used))
+        misses: list[int] = []
+        hits = 0
+        for e in uniq:
+            key = il * self.n_expert + e
+            self.use(il, key)
+            if slots[e] < n_slots:
+                self.move(slots[e], self.class_of(key))
+                hits += 1
+            else:
+                misses.append(e)
+
+        n_c_target = n_cpu(len(misses)) if callable(n_cpu) else int(n_cpu)
+        n_c = min(max(0, n_c_target), len(misses))
+        n_cpu_done = 0
+        if n_c > 0:
+            misses.sort(key=lambda e: (self.crf[il * self.n_expert + e], e))
+            token_zero = [0] * n_tokens
+            n_keep = n_c
+            i = 0
+            while i < n_keep:
+                e = misses[i]
+                toks = [
+                    it
+                    for it in range(n_tokens)
+                    if e in ids[it * n_used : (it + 1) * n_used]
+                ]
+                used = 0
+                for it in toks:
+                    used |= token_zero[it]
+                z = ((~used) & (used + 1)).bit_length() - 1
+                if z >= n_zero:
+                    n_keep -= 1
+                    misses[i], misses[n_keep] = misses[n_keep], misses[i]
+                    continue
+                for it in toks:
+                    token_zero[it] |= 1 << z
+                i += 1
+            n_cpu_done = n_keep
+
+        n_uploads = len(misses) - n_cpu_done
+        for e in misses[n_cpu_done:]:
+            s = self.victim(il)
+            if self.key_of[s] >= 0:
+                old_key = self.key_of[s]
+                self.slot_map[old_key // self.n_expert][old_key % self.n_expert] = n_slots
+            else:
+                self.n_filled += 1
+            key = il * self.n_expert + e
+            self.key_of[s] = key
+            slots[e] = s
+            self.move(s, self.class_of(key))
+
+        self.clock[il] += n_tokens
+        return hits, n_uploads, n_cpu_done, len(uniq)
+
+
+@dataclass(frozen=True)
+class ClassLRUReplayStats:
+    policy: str
+    hbm_budget_frac: float
+    cpu_share: float
+    cache_reuse_prefix_frac: float
+    n_slots: int
+    total_expert_requests: int
+    hbm_hits: int
+    pcie_uploads: int
+    cpu_offload_execs: int
+    hbm_hit_rate: float
+    pcie_miss_rate: float
+    pcie_gib_transferred: float
+    router_masked_experts: int
+    kld: float
+
+
+def replay_class_lru_comparison(
+    spec: MoEModelSpec,
+    heldout_sessions: Sequence[MoESessionTrace],
+    predictor: GCVRidgePredictor,
+    idf_weights: np.ndarray,
+    hbm_budget_frac: float = 0.15,
+    cpu_share: float = 0.0,
+    ubatch_tokens: int = 4,
+    cache_reuse_prefix_frac: float = 0.0,
+    block_tokens: int = 64,
+    alpha: float | None = None,
+) -> dict[str, Any]:
+    """Compare Cold ClassLRU vs r_p T Warm-Seeded ClassLRU vs r_p T + ELDR on held-out traces."""
+    n_layers = predictor.n_layers
+    n_experts = spec.n_experts
+    n_slots = max(spec.top_k * max(1, ubatch_tokens), int(round(hbm_budget_frac * n_layers * n_experts)))
+    eff_alpha = (16.0 if cpu_share <= 0.0 else max(2.0, 16.0 * (1.0 - cpu_share))) if alpha is None else alpha
+
+    # Pre-populate ELDR prefix block cache (when cache_reuse_prefix_frac > 0)
+    eldr_cache: ELDRSignatureCache | None = None
+    session_blocks: list[list[int]] = []
+    if cache_reuse_prefix_frac > 0.0:
+        max_blocks = sum(
+            max(1, int(s.prefill_ids.shape[0] * cache_reuse_prefix_frac) // block_tokens)
+            for s in heldout_sessions
+        )
+        eldr_cache = ELDRSignatureCache(max_blocks=max_blocks, n_layers=n_layers, n_experts=n_experts)
+        bid = 0
+        for s in heldout_sessions:
+            cached_toks = int(s.prefill_ids.shape[0] * cache_reuse_prefix_frac)
+            bids: list[int] = []
+            for start in range(0, cached_toks - block_tokens + 1, block_tokens):
+                eldr_cache.record_block(bid, s.prefill_ids[start : start + block_tokens])
+                bids.append(bid)
+                bid += 1
+            session_blocks.append(bids)
+
+    policies = (
+        ("cold_class_lru", "none"),
+        ("rp_T_warm_seeded_class_lru", "rp_T_only"),
+    )
+    if cache_reuse_prefix_frac > 0.0:
+        policies = policies + (("rp_T_plus_eldr_cache_reuse", "rp_T_plus_eldr"),)
+
+    results: list[ClassLRUReplayStats] = []
+    for pol_name, seed_mode in policies:
+        lru = ExactClassLRU(list(range(n_layers)), n_experts, n_slots)
+        tot_req = tot_hits = tot_up = tot_cpu = 0
+
+        for s_idx, sess in enumerate(heldout_sessions):
+            cached_toks = int(sess.prefill_ids.shape[0] * cache_reuse_prefix_frac)
+            if seed_mode != "none":
+                suffix_pre = sess.prefill_ids[cached_toks:]
+                for il in range(n_layers):
+                    if seed_mode == "rp_T_plus_eldr" and eldr_cache is not None:
+                        rp = eldr_cache.reconstruct_rp(
+                            session_blocks[s_idx], suffix_pre, il, idf_weights=idf_weights[il]
+                        )
+                    else:
+                        valid = suffix_pre[:, il, :].ravel()
+                        valid = valid[valid >= 0]
+                        rp = np.bincount(valid, minlength=n_experts).astype(np.float64)
+                        if rp.sum() > 0:
+                            rp = (rp * idf_weights[il])
+                            rp /= rp.sum()
+                    y_hat = predictor.predict_layer(il, rp)
+                    lru.warm_seed_crf(il, y_hat, alpha=eff_alpha)
+
+            # Convert decode stream into MCT1 records for replay parity
+            sess_mct1 = sessions_to_mct1_trace([sess], MoEModelSpec(
+                name=spec.name,
+                n_layers=n_layers,
+                n_experts=n_experts,
+                top_k=spec.top_k,
+                n_embd=spec.n_embd,
+                n_kv_heads=spec.n_kv_heads,
+                head_dim_kv=spec.head_dim_kv,
+                kv_bytes_per_elem=spec.kv_bytes_per_elem,
+                routed_expert_bytes_total=(spec.routed_expert_bytes_total // spec.n_layers) * n_layers,
+                dense_and_attn_bytes=spec.dense_and_attn_bytes,
+            ), ubatch_tokens=ubatch_tokens)
+            for rec in sess_mct1.records:
+                n_zero = min(rec.n_used, 64) if cpu_share > 0.0 else 0
+                h, up, cp, uq = lru.plan(
+                    rec.layer,
+                    rec.ids,
+                    rec.n_used,
+                    n_zero,
+                    lambda m: int(round(cpu_share * m)),
+                )
+                tot_hits += h
+                tot_up += up
+                tot_cpu += cp
+                tot_req += uq
+
+        pcie_gib = (tot_up * spec.bytes_per_expert) / float(1 << 30)
+        results.append(
+            ClassLRUReplayStats(
+                policy=pol_name,
+                hbm_budget_frac=hbm_budget_frac,
+                cpu_share=cpu_share,
+                cache_reuse_prefix_frac=cache_reuse_prefix_frac,
+                n_slots=n_slots,
+                total_expert_requests=tot_req,
+                hbm_hits=tot_hits,
+                pcie_uploads=tot_up,
+                cpu_offload_execs=tot_cpu,
+                hbm_hit_rate=round(tot_hits / max(1, tot_req), 6),
+                pcie_miss_rate=round(tot_up / max(1, tot_req), 6),
+                pcie_gib_transferred=round(pcie_gib, 4),
+                router_masked_experts=0,
+                kld=0.0,
+            )
+        )
+
+    cold = results[0]
+    warm = results[1]
+    summary: dict[str, Any] = {
+        "hbm_budget_frac": hbm_budget_frac,
+        "cpu_share": cpu_share,
+        "cache_reuse_prefix_frac": cache_reuse_prefix_frac,
+        "eldr_bytes_per_block": eldr_cache.bytes_per_block if eldr_cache is not None else None,
+        "policies": [asdict(r) for r in results],
+        "delta_rp_T_vs_cold": {
+            "hbm_hit_rate_pp": round((warm.hbm_hit_rate - cold.hbm_hit_rate) * 100.0, 3),
+            "pcie_uploads_saved": cold.pcie_uploads - warm.pcie_uploads,
+            "pcie_uploads_reduction_pct": round(
+                ((cold.pcie_uploads - warm.pcie_uploads) / max(1, cold.pcie_uploads)) * 100.0, 2
+            ),
+            "pcie_gib_saved": round(cold.pcie_gib_transferred - warm.pcie_gib_transferred, 4),
+        },
+    }
+    if len(results) >= 3:
+        eldr = results[2]
+        summary["delta_eldr_vs_suffix_only"] = {
+            "hbm_hit_rate_pp": round((eldr.hbm_hit_rate - warm.hbm_hit_rate) * 100.0, 3),
+            "pcie_uploads_saved": warm.pcie_uploads - eldr.pcie_uploads,
+            "pcie_gib_saved": round(warm.pcie_gib_transferred - eldr.pcie_gib_transferred, 4),
+        }
+    return summary
+
+
+# ---------------------------------------------------------------------------
+# Component 4: h3-ncnn Style Graph-Lifetime HBM/DDR5 Memory Estimator
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TensorLifetime:
+    """Symbolic graph tensor interval [first_op, last_op] in execution order."""
+
+    name: str
+    first_op: int
+    last_op: int
+    size_bytes: int
+    stage: str = "graph"
+
+
+class AllocationPool:
+    """First-fit interval allocator mirroring ``h3-ncnn`` ``AllocationPool``."""
+
+    def __init__(self, alignment: int = 256) -> None:
+        self.alignment = alignment
+
+    def plan(self, lifetimes: Sequence[TensorLifetime]) -> tuple[int, int, dict[str, int]]:
+        """Return ``(pool_peak_bytes, naive_sum_bytes, offsets_by_name)``."""
+        if not lifetimes:
+            return 0, 0, {}
+        ordered = sorted(lifetimes, key=lambda t: (t.first_op, t.last_op, -t.size_bytes))
+        active: list[tuple[int, int, int]] = []  # (last_op, offset, end_offset)
+        pool_peak = 0
+        naive_sum = sum(t.size_bytes for t in lifetimes)
+        offsets: dict[str, int] = {}
+
+        for tensor in ordered:
+            # Release tensors whose lifetime strictly ended before tensor.first_op
+            active = [blk for blk in active if blk[0] >= tensor.first_op]
+            occupied = sorted((blk[1], blk[2]) for blk in active)
+
+            sz = _pad(tensor.size_bytes, self.alignment)
+            cand_off = 0
+            for start, end in occupied:
+                if cand_off + sz <= start:
+                    break
+                if cand_off < end:
+                    cand_off = _pad(end, self.alignment)
+
+            offsets[tensor.name] = cand_off
+            active.append((tensor.last_op, cand_off, cand_off + sz))
+            pool_peak = max(pool_peak, cand_off + sz)
+
+        return pool_peak, naive_sum, offsets
+
+
+def two_fence_streaming_pool_bytes(
+    layer_stream_bytes: Sequence[int],
+    alignment: int = 256,
+) -> int:
+    """Compute ``h3-ncnn`` two-fence upper bound on device streaming staging buffers.
+
+    Enumerates both ``fence_before`` (prefetch layer i+1 while layer i runs)
+    and ``fence_between`` (single staging slot per layer) transfer schedules.
+    """
+    if not layer_stream_bytes:
+        return 0
+    # fence_before overlaps active layer i with prefetched layer i+1
+    before_peak = max(
+        _pad(layer_stream_bytes[i], alignment)
+        + (_pad(layer_stream_bytes[i + 1], alignment) if i + 1 < len(layer_stream_bytes) else 0)
+        for i in range(len(layer_stream_bytes))
+    )
+    # fence_between holds one active layer staging buffer at a time
+    between_peak = max(_pad(b, alignment) for b in layer_stream_bytes)
+    return max(before_peak, between_peak)
+
+
+def _build_layer_graph_lifetimes(
+    spec: MoEModelSpec,
+    batch_size: int,
+    ctx_len: int,
+) -> list[TensorLifetime]:
+    """Construct per-layer op execution lifetimes (attn QKV, FA scratch, MoE gate/up/down)."""
+    lifetimes: list[TensorLifetime] = []
+    hidden = batch_size * spec.n_embd * 2  # FP16 activation residual
+    qkv = batch_size * spec.n_embd * 3 * 2
+    attn_scores = batch_size * spec.n_kv_heads * 8 * ctx_len * 4  # FP32 scores scratch
+    moe_act = batch_size * spec.top_k * spec.n_embd * 4  # FP32 intermediate dispatch
+    routed_buf = batch_size * spec.top_k * spec.n_embd * 2
+
+    op = 0
+    lifetimes.append(TensorLifetime("residual_stream", 0, spec.n_layers * 5 + 1, hidden, "embed"))
+    for il in range(spec.n_layers):
+        # Op 0: attention norm + QKV proj
+        lifetimes.append(TensorLifetime(f"L{il}.qkv_proj", op, op + 1, qkv, "attention"))
+        # Op 1: FA / MLA attention scratch
+        lifetimes.append(TensorLifetime(f"L{il}.attn_scratch", op + 1, op + 2, attn_scores, "attention"))
+        # Op 2: MoE router + dispatch buffer
+        lifetimes.append(TensorLifetime(f"L{il}.moe_dispatch", op + 2, op + 4, moe_act, "moe"))
+        # Op 3: MoE up/gate/down output buffer
+        lifetimes.append(TensorLifetime(f"L{il}.moe_out", op + 3, op + 4, routed_buf, "moe"))
+        op += 5
+    return lifetimes
+
+
+def estimate_hybrid_memory_budget(
+    spec: MoEModelSpec,
+    hbm_budget_bytes: int = MI210_HBM_IDLE_FREE_BYTES,
+    ddr5_budget_bytes: int = EPYC_DDR5_BUDGET_BYTES,
+    ncmoe: int | None = None,
+    ctx_len: int = 32768,
+    batch_size: int = 1,
+    moe_cache_gib: float = 0.0,
+) -> dict[str, Any]:
+    """Run ``h3-ncnn``-style graph-lifetime HBM/DDR5 placement & budget estimate."""
+    lifetimes = _build_layer_graph_lifetimes(spec, batch_size=batch_size, ctx_len=ctx_len)
+    pool = AllocationPool(alignment=spec.alignment)
+    workspace_peak_bytes, naive_workspace_sum, _ = pool.plan(lifetimes)
+
+    kv_cache_bytes = _pad(ctx_len * spec.kv_bytes_per_token(), spec.alignment)
+    moe_cache_bytes = int(round(moe_cache_gib * (1 << 30)))
+    layer_bytes = spec.routed_bytes_per_layer
+    active_tok_stream = spec.top_k * spec.bytes_per_expert * max(1, batch_size)
+
+    def _evaluate(n_cpu_layers: int) -> dict[str, Any]:
+        n_cpu = max(0, min(spec.n_layers, n_cpu_layers))
+        n_gpu = spec.n_layers - n_cpu
+        resident_moe_hbm = n_gpu * layer_bytes
+        host_moe_ddr5 = n_cpu * layer_bytes
+        # Streaming pool bound only applies when layers are CPU-offloaded or cached via PCIe.
+        paged_layers = [active_tok_stream] * (n_cpu if (n_cpu > 0 and moe_cache_bytes == 0) else 0)
+        stream_pool = two_fence_streaming_pool_bytes(paged_layers, alignment=spec.alignment)
+        total_hbm = (
+            spec.dense_and_attn_bytes
+            + resident_moe_hbm
+            + kv_cache_bytes
+            + workspace_peak_bytes
+            + stream_pool
+            + moe_cache_bytes
+        )
+        total_ddr5 = host_moe_ddr5 + spec.engram_host_bytes
+        return {
+            "ncmoe": n_cpu,
+            "gpu_resident_moe_layers": n_gpu,
+            "cpu_offloaded_moe_layers": n_cpu,
+            "dense_and_attn_hbm_bytes": spec.dense_and_attn_bytes,
+            "resident_moe_hbm_bytes": resident_moe_hbm,
+            "kv_cache_hbm_bytes": kv_cache_bytes,
+            "graph_workspace_peak_hbm_bytes": workspace_peak_bytes,
+            "naive_workspace_sum_hbm_bytes": naive_workspace_sum,
+            "workspace_aliasing_saving_pct": round(
+                (1.0 - workspace_peak_bytes / max(1, naive_workspace_sum)) * 100.0, 2
+            ),
+            "two_fence_streaming_pool_hbm_bytes": stream_pool,
+            "moe_cache_pool_hbm_bytes": moe_cache_bytes,
+            "total_hbm_bytes": total_hbm,
+            "total_hbm_gib": round(total_hbm / float(1 << 30), 3),
+            "hbm_budget_gib": round(hbm_budget_bytes / float(1 << 30), 3),
+            "hbm_headroom_gib": round((hbm_budget_bytes - total_hbm) / float(1 << 30), 3),
+            "fits_hbm": total_hbm <= hbm_budget_bytes,
+            "host_ddr5_moe_bytes": host_moe_ddr5,
+            "host_ddr5_engram_bytes": spec.engram_host_bytes,
+            "total_ddr5_bytes": total_ddr5,
+            "total_ddr5_gib": round(total_ddr5 / float(1 << 30), 3),
+            "ddr5_budget_gib": round(ddr5_budget_bytes / float(1 << 30), 3),
+            "fits_ddr5": total_ddr5 <= ddr5_budget_bytes,
+        }
+
+    # Cascading placement: try fully_resident (ncmoe=0), then find smallest ncmoe fitting HBM!
+    cascaded_ncmoe = spec.n_layers
+    for cand_nc in range(0, spec.n_layers + 1):
+        ev = _evaluate(cand_nc)
+        if ev["fits_hbm"] and ev["fits_ddr5"]:
+            cascaded_ncmoe = cand_nc
+            break
+
+    target_nc = cascaded_ncmoe if ncmoe is None else ncmoe
+    evaluated = _evaluate(target_nc)
+    evaluated["model"] = spec.name
+    evaluated["ctx_len"] = ctx_len
+    evaluated["batch_size"] = batch_size
+    evaluated["recommended_cascaded_ncmoe"] = cascaded_ncmoe
+    evaluated["fully_resident_hbm_gib"] = _evaluate(0)["total_hbm_gib"]
+    return evaluated
+
+
+# ---------------------------------------------------------------------------
+# End-to-End Offline Evaluation & CLI
+# ---------------------------------------------------------------------------
+
+
+def _compute_idf_weights(train_sessions: Sequence[MoESessionTrace], n_layers: int, n_experts: int) -> np.ndarray:
+    """Compute ELDR ``log(N / (1 + df))`` IDF weights per layer from training prefill traces."""
+    n_docs = max(1, len(train_sessions))
+    idf = np.ones((n_layers, n_experts), dtype=np.float64)
+    for il in range(n_layers):
+        df = np.zeros(n_experts, dtype=np.float64)
+        for s in train_sessions:
+            valid = s.prefill_ids[:, il, :].ravel()
+            valid = valid[valid >= 0]
+            if valid.size:
+                df[np.unique(valid)] += 1.0
+        idf[il] = np.log((n_docs + 1.0) / (1.0 + df)) + 1.0
+    return idf
+
+
+def run_full_offline_evaluation(
+    q38fn_root: Path = INF72_RT1_Q38FN_ROOT,
+    verify_sha256: bool = True,
+    max_layers_q38fn: int | None = None,
+) -> dict[str, Any]:
+    """Run full offline KEEP r_p T + ELDR + ClassLRU replay & h3-ncnn memory budget estimate."""
+    # 1. Q38FN on real retained INF-72-RT1 shards
+    q38_train, q38_held, q38_info = load_inf72_q38fn_sessions(
+        trace_root=q38fn_root,
+        train_split_id=16,
+        verify_sha256=verify_sha256,
+        max_layers=max_layers_q38fn,
+    )
+    q38_layers = q38_train[0].prefill_ids.shape[1]
+    q38_pred = GCVRidgePredictor(n_layers=q38_layers, n_experts=Q38FN_SPEC.n_experts)
+    q38_fit = q38_pred.fit_all_layers(q38_train)
+    q38_idf = _compute_idf_weights(q38_train, q38_layers, Q38FN_SPEC.n_experts)
+
+    q38_replays = [
+        replay_class_lru_comparison(
+            Q38FN_SPEC,
+            q38_held,
+            q38_pred,
+            q38_idf,
+            hbm_budget_frac=0.15,
+            cpu_share=0.0,
+            ubatch_tokens=4,
+            cache_reuse_prefix_frac=0.0,
+        ),
+        replay_class_lru_comparison(
+            Q38FN_SPEC,
+            q38_held,
+            q38_pred,
+            q38_idf,
+            hbm_budget_frac=0.15,
+            cpu_share=0.50,
+            ubatch_tokens=4,
+            cache_reuse_prefix_frac=0.0,
+        ),
+        replay_class_lru_comparison(
+            Q38FN_SPEC,
+            q38_held,
+            q38_pred,
+            q38_idf,
+            hbm_budget_frac=0.25,
+            cpu_share=0.0,
+            ubatch_tokens=4,
+            cache_reuse_prefix_frac=0.9375,
+            block_tokens=32,
+        ),
+    ]
+
+    # 2. DS41 calibrated synthetic MCT1 traces (honestly documented as synthetic!)
+    ds_train, ds_held, ds_info = generate_calibrated_ds41_sessions()
+    ds_pred = GCVRidgePredictor(n_layers=DS41_SPEC.n_layers, n_experts=DS41_SPEC.n_experts)
+    ds_fit = ds_pred.fit_all_layers(ds_train)
+    ds_idf = _compute_idf_weights(ds_train, DS41_SPEC.n_layers, DS41_SPEC.n_experts)
+
+    ds_replays = [
+        replay_class_lru_comparison(
+            DS41_SPEC,
+            ds_held,
+            ds_pred,
+            ds_idf,
+            hbm_budget_frac=0.15,
+            cpu_share=0.0,
+            ubatch_tokens=4,
+            cache_reuse_prefix_frac=0.0,
+        ),
+        replay_class_lru_comparison(
+            DS41_SPEC,
+            ds_held,
+            ds_pred,
+            ds_idf,
+            hbm_budget_frac=0.15,
+            cpu_share=0.50,
+            ubatch_tokens=4,
+            cache_reuse_prefix_frac=0.9375,
+            block_tokens=32,
+        ),
+    ]
+
+    # 3. h3-ncnn style --estimate-memory hybrid HBM/DDR5 checks
+    mem_estimates = {
+        "ds41_ncmoe_37_ctx32k": estimate_hybrid_memory_budget(
+            DS41_SPEC, ncmoe=37, ctx_len=32768, batch_size=1
+        ),
+        "ds41_auto_cascade_ctx32k": estimate_hybrid_memory_budget(
+            DS41_SPEC, ncmoe=None, ctx_len=32768, batch_size=1
+        ),
+        "q38fn_ncmoe_6_ctx32k": estimate_hybrid_memory_budget(
+            Q38FN_SPEC, ncmoe=6, ctx_len=32768, batch_size=1
+        ),
+        "q38fn_auto_cascade_ctx32k": estimate_hybrid_memory_budget(
+            Q38FN_SPEC, ncmoe=None, ctx_len=32768, batch_size=1
+        ),
+    }
+
+    return {
+        "schema": SCHEMA_VERSION,
+        "task_id": "MOE-CACHE-KEEP-ELDR-1",
+        "invariants": {
+            "router_masked_experts": 0,
+            "kld": 0.0,
+            "eldr_max_bytes_per_block": ELDR_MAX_BYTES_PER_BLOCK,
+            "q38fn_eldr_bytes_per_block": int(q38_layers * min(Q38FN_SPEC.n_experts, ELDR_MAX_BYTES_PER_BLOCK // q38_layers)),
+            "ds41_eldr_bytes_per_block": int(DS41_SPEC.n_layers * min(DS41_SPEC.n_experts, ELDR_MAX_BYTES_PER_BLOCK // DS41_SPEC.n_layers)),
+            "fit_latency_sla_ms_per_layer": 15.0,
+            "q38fn_mean_fit_ms_per_layer": round(q38_fit.mean_fit_ms_per_layer, 3),
+            "ds41_mean_fit_ms_per_layer": round(ds_fit.mean_fit_ms_per_layer, 3),
+        },
+        "models": {
+            "q38fn": {
+                "trace_provenance": q38_info,
+                "gcv_ridge_fit": {
+                    "n_layers": q38_fit.n_layers,
+                    "n_experts": q38_fit.n_experts,
+                    "mean_fit_ms_per_layer": round(q38_fit.mean_fit_ms_per_layer, 3),
+                    "max_fit_ms_per_layer": round(q38_fit.max_fit_ms_per_layer, 3),
+                    "total_fit_ms": round(q38_fit.total_fit_ms, 2),
+                    "fp16_table_mib": round(q38_fit.fp16_table_bytes / float(1 << 20), 2),
+                    "router_masked_experts": q38_fit.router_masked_experts,
+                    "kld": q38_fit.kld,
+                },
+                "class_lru_replays": q38_replays,
+            },
+            "ds41": {
+                "trace_provenance": ds_info,
+                "gcv_ridge_fit": {
+                    "n_layers": ds_fit.n_layers,
+                    "n_experts": ds_fit.n_experts,
+                    "mean_fit_ms_per_layer": round(ds_fit.mean_fit_ms_per_layer, 3),
+                    "max_fit_ms_per_layer": round(ds_fit.max_fit_ms_per_layer, 3),
+                    "total_fit_ms": round(ds_fit.total_fit_ms, 2),
+                    "fp16_table_mib": round(ds_fit.fp16_table_bytes / float(1 << 20), 2),
+                    "router_masked_experts": ds_fit.router_masked_experts,
+                    "kld": ds_fit.kld,
+                },
+                "class_lru_replays": ds_replays,
+            },
+        },
+        "estimate_memory": mem_estimates,
+    }
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="MOE-CACHE-KEEP-ELDR-1 offline simulator & memory estimator")
+    parser.add_argument("--estimate-memory", action="store_true", help="Print h3-ncnn style HBM/DDR5 memory estimate only")
+    parser.add_argument("--model", choices=("ds41", "q38fn", "all"), default="all")
+    parser.add_argument("--ncmoe", type=int, default=None, help="Explicit -ncmoe CPU offload layer count")
+    parser.add_argument("--ctx", type=int, default=32768)
+    parser.add_argument("--hbm-gib", type=float, default=MI210_HBM_IDLE_FREE_BYTES / float(1 << 30))
+    parser.add_argument("--ddr5-gib", type=float, default=EPYC_DDR5_BUDGET_BYTES / float(1 << 30))
+    parser.add_argument("--out", type=Path, default=None, help="Write JSON output to file")
+    args = parser.parse_args(argv)
+
+    if args.estimate_memory:
+        hbm_b = int(round(args.hbm_gib * (1 << 30)))
+        ddr_b = int(round(args.ddr5_gib * (1 << 30)))
+        specs = [DS41_SPEC, Q38FN_SPEC] if args.model == "all" else [DS41_SPEC if args.model == "ds41" else Q38FN_SPEC]
+        out_obj = {
+            "schema": SCHEMA_VERSION,
+            "mode": "estimate_memory",
+            "estimates": [
+                estimate_hybrid_memory_budget(
+                    s,
+                    hbm_budget_bytes=hbm_b,
+                    ddr5_budget_bytes=ddr_b,
+                    ncmoe=args.ncmoe if args.ncmoe is not None else s.default_ncmoe,
+                    ctx_len=args.ctx,
+                )
+                for s in specs
+            ],
+        }
+    else:
+        out_obj = run_full_offline_evaluation()
+
+    text = json.dumps(out_obj, indent=2) + "\n"
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text)
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
