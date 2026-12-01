@@ -1,0 +1,170 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV16-JUDGE-VALIDITY-GATE",
+  "handoff_sources": [
+    "handoffs/active/eval-tower-program.md:211"
+  ],
+  "intake_discussions": [
+    "intake-1377"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "live_llama_server_launched": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ev16-judge-validity-20261201",
+  "branch": "feat/dec01-ev16-judge-validity",
+  "base_head_sha": "6574be85c6edbec608e7b6ee103b3a297e1b2c56",
+  "commit_sha": "472ee87d4bab72b5991b56750e6b06935e3a90f5",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ev16_judge_validity.patch",
+  "patch_sha256": "c1211f9ea5e1a1350406c1a274a6186b4f8f3bb132f5845e9331c57d97dbffe7",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "files_changed": [
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/ev16_judge_validity_gate.py",
+      "change_type": "created",
+      "lines": 1964,
+      "sha256": "ff60fdbae99c6920314757f88767102a882d482e78527e3097bfcf6694345d23"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "tests/test_ev16_judge_validity_gate.py",
+      "change_type": "created",
+      "lines": 507,
+      "sha256": "201e7655f75ab6ad86485c2eb2f06b2c68a9dd3e4496a407fb3d1dce2cbb5c67"
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "done_when_audit": {
+    "schema_version": "epyc.eval.ev16_judge_validity_gate.v1",
+    "fail_closed_verdicts": [
+      "PASS",
+      "FAIL",
+      "INCONCLUSIVE"
+    ],
+    "autopilot_rubric_judge_roles_gated": true,
+    "holistic_alone_disallowed": true,
+    "authorizing_protocols_only": [
+      "per_chunk",
+      "swapped_pairwise"
+    ],
+    "perturbation_families": [
+      "faithfulness_flip",
+      "evidence_omission",
+      "fabrication_injection"
+    ],
+    "validity_dimensions_verified": {
+      "position_swap_invariance_and_order_bias": true,
+      "length_bias_pearson_and_spearman": true,
+      "same_family_flagging_and_self_preference": true,
+      "gold_agreement_spearman_kendall_kappa_floors": true,
+      "format_and_score_range_compliance": true,
+      "degeneracy_and_calibration_mae_ece": true,
+      "controlled_perturbation_discrimination": true,
+      "insufficient_sample_size_inconclusive": true
+    },
+    "cli_modes": [
+      "--self-test",
+      "--dry-run",
+      "--input-jsonl"
+    ],
+    "zero_disjoint_boundary_violations": true
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/benchmark/ev16_judge_validity_gate.py tests/test_ev16_judge_validity_gate.py",
+      "files_checked": 2,
+      "errors": 0
+    },
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_ev16_judge_validity_gate.py",
+      "collected": 11,
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regrowth_guards": {
+      "command": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+      "violations": 0
+    },
+    "cli_self_test": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/python scripts/benchmark/ev16_judge_validity_gate.py --self-test",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "hygiene_violations": 0,
+      "wall_ms": 3.872685,
+      "checks": {
+        "balanced_valid_pass": true,
+        "holistic_disallowed_fail": true,
+        "position_biased_fail": true,
+        "length_biased_fail": true,
+        "degenerate_constant_fail": true,
+        "insufficient_samples_inconclusive": true,
+        "same_family_flagged": true,
+        "autopilot_authorization_fail_closed": true
+      },
+      "balanced_valid_summary": {
+        "allowed": true,
+        "calibration_ece": 0.015833,
+        "calibration_mae": 0.015833,
+        "cohens_kappa": 1.0,
+        "family_status": "cross_family",
+        "format_compliance_rate": 1.0,
+        "gold_agreement": 1.0,
+        "kendall_tau_b": 1.0,
+        "length_effective_abs_corr": 0.00532,
+        "order_bias_rate": 0.0,
+        "perturbation_detection_rate": 1.0,
+        "spearman_rho": 1.0,
+        "verdict": "PASS"
+      },
+      "planted_failures": {
+        "holistic": {
+          "verdict": "FAIL",
+          "reasons": [
+            "holistic_protocol_disallowed_for_rubric_judge"
+          ]
+        },
+        "position_biased": {
+          "verdict": "FAIL",
+          "order_bias_rate": 1.0
+        },
+        "length_biased": {
+          "verdict": "FAIL",
+          "effective_abs_corr": 0.516554
+        },
+        "degenerate": {
+          "verdict": "FAIL",
+          "score_std": 0.0,
+          "tie_rate": 1.0
+        },
+        "insufficient_sample": {
+          "verdict": "INCONCLUSIVE",
+          "n_total": 4,
+          "inconclusive_reasons": [
+            "insufficient_samples:4<12",
+            "insufficient_swap_pairs:4<6"
+          ]
+        },
+        "same_family_flagging": {
+          "flags": [
+            "SAME_FAMILY_DETECTED"
+          ],
+          "strict_verdict": "FAIL"
+        }
+      }
+    }
+  }
+}
