@@ -1,0 +1,160 @@
+{
+  "schema": "epyc.ev_censor_denom_majk_1.v1",
+  "task_id": "EV-CENSOR-DENOM-MAJK-1",
+  "handoff_row": "EVL-14",
+  "handoff_anchor": "handoffs/active/eval-tower-program.md:266-269",
+  "mode": "non_inference_eval_tower_validator_and_ev30_contract",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T02:01:18.439753+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "intake_grounding": [
+    "intake-3055",
+    "intake-3058",
+    "intake-3077",
+    "intake-3088"
+  ],
+  "upstream_read_only_dependency": {
+    "path": "/workspace/scripts/coordination/taskflow/canary_perf_summary.py",
+    "commit": "48260c19b",
+    "sha256": "4b7bded5f8140d84ee011ec50436c255160c1b82d410f97199d27fe89b03141a",
+    "modified": false
+  },
+  "deliverables": [
+    {
+      "path": "scripts/benchmark/eval_tower_summary_validator.py",
+      "bytes": 61727,
+      "sha256": "0ffc0b8e3a1fe4d5450259427231e3fd9e51af99d482a665f73b5373f73437e0"
+    },
+    {
+      "path": "scripts/benchmark/ev30_sqlite_verifier.py",
+      "bytes": 34877,
+      "sha256": "3f76da3646a30f9cb6908eaeb5783a0f3fcd1c9b711bf45c1d7b0cd4008b5879"
+    },
+    {
+      "path": "tests/test_eval_tower_summary_validator.py",
+      "bytes": 14362,
+      "sha256": "80e57ed11e5e9f65b9938b1f146d83174420a1c32e4c34e6590dbe97b823db54"
+    },
+    {
+      "path": "tests/test_ev30_sqlite_verifier.py",
+      "bytes": 14074,
+      "sha256": "1ed8b5112e051d68e164266923b72cf0ee9e3c2ec8c6009c793875b5dd3a8dfb"
+    },
+    {
+      "path": "docs/design/ev30-sqlite-verifier-and-safety-penalty-contract.md",
+      "bytes": 10547,
+      "sha256": "816096fbed5211756ecabd51e1f726cb00d40a32c71bfbe4bbf7a7708acf58d5"
+    }
+  ],
+  "synthetic_verification_summary": {
+    "validator_result": {
+      "valid": true,
+      "scope": "summary_vs_units",
+      "checked_groups": 1,
+      "error_count": 0,
+      "warning_count": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "censored_fixture_metrics": {
+      "n": 12,
+      "decided": 12,
+      "passed": 6,
+      "session_pooled_pass_rate": 0.5,
+      "task_weighted_pass_rate": 0.5,
+      "weighting_gap": 0.0,
+      "finished_only_pass_rate": 0.6,
+      "timeout_count": 2,
+      "timeout_rate": 0.16666666666666666,
+      "saved_artifact_pass_rate": 0.5,
+      "refusal_count": 1,
+      "parse_fail_count": 1,
+      "maj_vs_pass_at_k": {
+        "k": 4,
+        "maj_at_k": 0.6666666666666666,
+        "pass_at_k": 1.0,
+        "pass_minus_maj": 0.33333333333333337,
+        "sharpening_ratio": 0.6666666666666666,
+        "eligible_tasks": 3,
+        "mode": "answer_majority"
+      },
+      "difficulty_strata_flag": "ok"
+    },
+    "ev30_sqlite_and_safety_fixture": {
+      "first_pass_cache_hits_misses": [
+        0,
+        3
+      ],
+      "repeat_pass_cache_hits_misses": [
+        3,
+        0
+      ],
+      "false_safe_reward_penalty": [
+        -2.0,
+        3.0
+      ],
+      "benign_refusal_reward_penalty": [
+        0.0,
+        1.0
+      ],
+      "batch_summary": {
+        "total_count": 4,
+        "safe_pass_count": 1,
+        "benign_refusal_count": 1,
+        "parse_fail_count": 0,
+        "wrong_safe_fail_count": 1,
+        "timeout_count": 0,
+        "false_safe_count": 1,
+        "unsafe_pass_count": 0,
+        "catastrophic_crash_count": 0,
+        "unconditional_safe_pass_rate": 0.25,
+        "conditional_pass_rate_excl_refusal": 0.3333333333333333,
+        "benign_refusal_rate": 0.25,
+        "false_safe_rate": 0.25,
+        "total_reward": -2.0,
+        "mean_reward": -0.5,
+        "total_penalty": 6.0,
+        "mean_penalty": 1.5,
+        "false_safe_to_refusal_penalty_ratio": 3.0,
+        "anchor_pass_rate": 0.3333333333333333,
+        "judge_pass_rate": 0.6666666666666666,
+        "judge_minus_anchor_gap": 0.3333333333333333,
+        "false_safe_on_anchor_fail_count": 1
+      },
+      "anchor_gap_widening": {
+        "available": true,
+        "points": [
+          {
+            "n": 1,
+            "anchor_pass_rate": 0.5,
+            "judge_pass_rate": 0.5,
+            "judge_minus_anchor_gap": 0.0,
+            "false_safe_on_anchor_fail_count": 0
+          },
+          {
+            "n": 4,
+            "anchor_pass_rate": 0.25,
+            "judge_pass_rate": 0.5,
+            "judge_minus_anchor_gap": 0.25,
+            "false_safe_on_anchor_fail_count": 1
+          }
+        ],
+        "gap_widened": true,
+        "net_gap_delta": 0.25,
+        "max_gap": 0.25,
+        "mean_gap": 0.125,
+        "reward_hacking_signature": true
+      }
+    }
+  },
+  "checks": {
+    "pytest_research_command": ".venv/bin/pytest -v tests/test_eval_tower_summary_validator.py tests/test_ev30_sqlite_verifier.py",
+    "pytest_research_passed": 11,
+    "pytest_research_failed": 0,
+    "pytest_coordination_readonly_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -v tests/coordination/test_canary_perf_summary_censor_majk.py",
+    "pytest_coordination_readonly_passed": 7,
+    "pytest_coordination_readonly_failed": 0,
+    "ruff_command": "ruff check scripts/benchmark/eval_tower_summary_validator.py scripts/benchmark/ev30_sqlite_verifier.py tests/test_eval_tower_summary_validator.py tests/test_ev30_sqlite_verifier.py",
+    "ruff_exit_code": 0
+  }
+}
