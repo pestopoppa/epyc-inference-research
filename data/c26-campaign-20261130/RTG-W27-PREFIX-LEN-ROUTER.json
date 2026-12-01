@@ -1,0 +1,218 @@
+{
+  "schema": "epyc.rtg_w27_prefix_len_router.v1",
+  "task_id": "RTG-W27-PREFIX-LEN-ROUTER",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "supersedes": "W-27",
+  "intake_refs": [
+    "intake-1800#record",
+    "intake-1786#record"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T03:25:15Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "51974878dfe5d6d0cdf7a61310c96fd2a63eafb6",
+  "feature_flag": {
+    "name": "prefix_len_router",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_PREFIX_LEN_ROUTER",
+      "ORCHESTRATOR_FEATURE_PREFIX_LEN_ROUTER"
+    ],
+    "runtime_flags_spec_entry": "prefix_len_router: baseline",
+    "flag_off_parity": "Byte-identical legacy dispatch across ConcurrencyAwareBackend, RoundRobinBackend, LLMPrimitives, routing_decision, and Dispatcher",
+    "reset_directive_compliant": true
+  },
+  "design_summary": {
+    "pre_call_fit_formula": "prompt_tokens + effective_max_tokens + safety_margin <= slot.n_ctx and prompt_tokens < slot.n_ctx",
+    "default_safety_margin_tokens": 64,
+    "default_generation_budget_tokens": 4096,
+    "token_estimator_order": [
+      "exact_prompt_tokens",
+      "tokenizer",
+      "estimate_tokens_conservative(3.0 chars/token ceil)"
+    ],
+    "ordered_fallback_tiers": [
+      "Tier 0: heterogeneous instances of requested role (:8070 16k -> :8080/:8180 64k, unhealthy skipped)",
+      "Tier 1+: ordered context_overflow_roles() (ingest_long_context :8085 131k / :8083 262k)",
+      "Terminal: structured pre-call ContextOverflowError (source=prefix_len_router, 0 HTTP 400)"
+    ],
+    "prefix_cache_affinity": {
+      "algorithm": "SMG/SGLang-Router deterministic per-instance chunked SHA-256 prefix-hash radix tree with ref-counted bottom-up LRU eviction",
+      "default_chunk_chars": 256,
+      "default_max_entries_per_instance": 512,
+      "score_formula": "affinity_weight * effective_affinity - load_weight * (in_flight / max_concurrency)",
+      "anti_starvation_guard": "saturated (in_flight >= max_concurrency) or imbalanced (in_flight - min_load >= 2 and in_flight >= 1.5 * max(1, min_load)) candidates deprioritized when non-overloaded fitting candidates exist",
+      "cold_tie_policy": "narrowest-fit n_ctx bin-packing first, then least-dispatched cold dispersion across equal-n_ctx siblings"
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/backends/prefix_len_router.py",
+      "sha256": "130091bb70c3cef138f0ffaec536037c809d548150126a0488269501d946d546"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_prefix_len_router.py",
+      "sha256": "9c64892028b29daf73af3b440893478d7b87e1c385ea9ab54969b0dba612ea00"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "b02ccb546b3bccdd7092d0daa9ae2c9120cff88c24f5d78f7e25e78b47594817"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "559456922fa16155fbaca91f7940188e6484150b386969aebf385601c39ee005"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/backends/context_limits.py",
+      "sha256": "4e5d9df9b4b52e1fa948591a1e4ac49c1d017cba7b3218d1e9cf0277b11fb5ac"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/backends/concurrency_aware.py",
+      "sha256": "ca34761cfa48eb01d13e143c8068b64dba5deb8f1d1381856f28e52467d86676"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/backends/round_robin.py",
+      "sha256": "c9ca36d10a459fbb9b0e994f6abb54b90dba75e19694fe55d8e6a392751840e1"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/inference.py",
+      "sha256": "2e53c82249d7345bf03b5cd6648b42ff6bc3105b3aa20fb606f5c9bf8be377de"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/routing_decision.py",
+      "sha256": "f40ebb3646cb6ab05c528ce2b471cf7dc4bb0daedb5deabe16ec165e9f6bed9c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/orchestration/dispatcher.py",
+      "sha256": "f00b8b3ee0a8121db11d80edfc960a739ac6810d50f841afc4e8a2ced9d44555"
+    }
+  ],
+  "offline_replay": {
+    "seed": 20261201,
+    "total_requests": 240,
+    "topology": {
+      "frontdoor": [
+        {
+          "url": "http://localhost:8070",
+          "n_ctx": 16384,
+          "kv_slot_cap": 4,
+          "max_concurrency": 4
+        },
+        {
+          "url": "http://localhost:8080",
+          "n_ctx": 65536,
+          "kv_slot_cap": 2,
+          "max_concurrency": 4
+        },
+        {
+          "url": "http://localhost:8180",
+          "n_ctx": 65536,
+          "kv_slot_cap": 2,
+          "max_concurrency": 4
+        }
+      ],
+      "ingest_long_context": [
+        {
+          "url": "http://localhost:8085",
+          "n_ctx": 131072,
+          "kv_slot_cap": 3,
+          "max_concurrency": 2
+        },
+        {
+          "url": "http://localhost:8083",
+          "n_ctx": 262144,
+          "kv_slot_cap": 2,
+          "max_concurrency": 2
+        }
+      ]
+    },
+    "legacy_baseline": {
+      "admitted_ok": 153,
+      "http_400_overflows": 87,
+      "preflight_refusals": 0,
+      "repeat_eligible": 145,
+      "repeat_cache_hits": 40,
+      "repeat_cache_hit_rate": 0.2759,
+      "overload_diversions": 0
+    },
+    "prefix_len_router_armed": {
+      "admitted_ok": 231,
+      "http_400_overflows": 0,
+      "preflight_refusals": 9,
+      "repeat_eligible": 218,
+      "repeat_cache_hits": 210,
+      "repeat_cache_hit_rate": 0.9633,
+      "overload_diversions": 8,
+      "routed_by_url": {
+        "http://localhost:8070": 94,
+        "http://localhost:8080": 36,
+        "http://localhost:8180": 50,
+        "http://localhost:8085": 30,
+        "http://localhost:8083": 21
+      },
+      "routed_by_band_and_role": {
+        "short_le_16k": {
+          "frontdoor": 94
+        },
+        "med_16k_64k": {
+          "frontdoor": 86
+        },
+        "long_64k_128k": {
+          "ingest_long_context": 30
+        },
+        "ultra_128k_256k": {
+          "ingest_long_context": 21
+        }
+      }
+    },
+    "delta_vs_baseline": {
+      "http_400_overflows_eliminated": 87,
+      "repeat_cache_hit_rate_gain_pp": 68.74
+    }
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/backends/prefix_len_router.py src/backends/context_limits.py src/backends/concurrency_aware.py src/backends/round_robin.py src/llm_primitives/inference.py src/api/routes/chat_pipeline/routing_decision.py src/orchestration/dispatcher.py src/features.py tests/unit/test_prefix_len_router.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -v tests/unit/test_prefix_len_router.py",
+      "exit_code": 0,
+      "passed": 24,
+      "failed": 0,
+      "elapsed_s": 3.58
+    },
+    "pytest_regression_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_prefix_len_router.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_runtime_flags.py tests/unit/test_dispatcher.py tests/unit/test_pipeline_routing.py tests/unit/test_chat_routing.py tests/unit/test_concurrency_aware_quarter_preference.py tests/unit/test_concurrency_aware_migration_sm.py tests/unit/test_dispatch_placement_state_machine.py tests/unit/test_dispatch_cross_role_placement.py tests/unit/test_fleet_layer_dispatch.py tests/unit/test_context_overflow_handling.py -k 'not test_forced_compaction_runs_despite_flag_and_turn_gates'",
+      "exit_code": 0,
+      "suites": 13,
+      "passed": 373,
+      "failed": 0,
+      "deselected": 1,
+      "deselected_note": "Pre-existing @pytest.mark.asyncio test in test_context_overflow_handling.py requires pytest-asyncio plugin absent from .venv",
+      "elapsed_s": 107.15
+    }
+  },
+  "hygiene_checks": {
+    "gguf_graft_untouched": true,
+    "handoffs_active_untouched": true,
+    "sha256sums_untouched": true,
+    "no_git_commit_executed": true
+  }
+}
