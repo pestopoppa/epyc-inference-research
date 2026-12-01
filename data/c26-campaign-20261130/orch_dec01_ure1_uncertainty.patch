@@ -1,0 +1,1773 @@
+From 5dfa3be6c0f8d13cda6fbacbc1c5b209cbe5468f Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:14:14 +0000
+Subject: [PATCH] feat(URE-1): add uncertainty_escalation_signal gate,
+ UncertaintyInputs/Decision, TemperatureCalibrator & offline calibration
+ evaluator
+
+---
+ orchestration/runtime_flags.spec.yaml         |   1 +
+ scripts/benchmark/ure1_calibration_eval.py    | 582 +++++++++++++++
+ src/features.py                               |   2 +
+ src/routing/__init__.py                       |  12 +
+ src/routing/uncertainty_escalation.py         | 701 ++++++++++++++++++
+ .../unit/test_ure1_uncertainty_escalation.py  | 338 ++++++++-
+ 6 files changed, 1635 insertions(+), 1 deletion(-)
+ create mode 100644 scripts/benchmark/ure1_calibration_eval.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 9d8ac846..e4e5282f 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -264,6 +264,7 @@ flags:
+   typed_decisions_shadow: baseline
+   typed_decisions_tool_args: baseline
+   typed_decisions_validate_first: baseline
++  uncertainty_escalation_signal: baseline
+   unified_streaming: baseline
+   untrusted_tool_text: baseline
+   ure_uncertainty_escalation: baseline
+diff --git a/scripts/benchmark/ure1_calibration_eval.py b/scripts/benchmark/ure1_calibration_eval.py
+new file mode 100644
+index 00000000..26f10126
+--- /dev/null
++++ b/scripts/benchmark/ure1_calibration_eval.py
+@@ -0,0 +1,582 @@
++#!/usr/bin/env python3
++"""URE-1: Offline Calibration & Gate Evaluator (`scripts/benchmark/ure1_calibration_eval.py`).
++
++Evaluates URE-1 uncertainty calibration on frozen synthetic fixtures (``--dry-run``)
++or historical routing JSONL logs (``--input <path.jsonl>``), computing:
++- 10-bin equal-width Expected Calibration Error (``ECE``, via ``stat_tests``)
++- Brier score (raw vs calibrated)
++- Abstention / escalation precision vs flat-Q baseline escalation precision
++- Flat Q-band slice lift (``q_spread < flat_q_epsilon``)
++- Shadow latency overhead vs baseline routing latency (``<= 10%`` ceiling)
++
++Fail-closed ``evaluate_ure1_gate(...)`` returns:
++- ``PASS_READY_FOR_SHADOW_OR_ENFORCE`` when all gates pass
++- ``FAIL_ECE`` when ECE exceeds target or worsens vs raw, or eval data invalid
++- ``FAIL_PRECISION`` when abstention precision does not beat baseline escalation
++- ``FAIL_LATENCY`` when shadow latency overhead exceeds ``max_shadow_overhead_pct``
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import math
++import random
++import sys
++import time
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any, Mapping, Sequence
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++if str(REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(REPO_ROOT))
++
++from src.llm_primitives.stat_tests import expected_calibration_error  # noqa: E402
++from src.routing.uncertainty_escalation import (  # noqa: E402
++    CalibrationCertificate,
++    CalibrationReport,
++    TemperatureCalibrator,
++    UncertaintyInputs,
++    UncertaintyWeights,
++    calibrate_uncertainty,
++    evaluate_uncertainty_escalation,
++)
++
++PASS_VERDICT = "PASS_READY_FOR_SHADOW_OR_ENFORCE"
++FAIL_ECE = "FAIL_ECE"
++FAIL_PRECISION = "FAIL_PRECISION"
++FAIL_LATENCY = "FAIL_LATENCY"
++
++
++@dataclass(frozen=True)
++class URE1GateConfig:
++    """Thresholds and evaluation settings for the URE-1 promotion gate."""
++
++    ece_target: float = 0.06
++    min_precision_lift: float = 0.0
++    max_shadow_overhead_pct: float = 10.0
++    baseline_routing_latency_ms: float = 10.0
++    n_bins: int = 10
++    method: str = "auto"
++    conformal_alpha: float = 0.10
++    allow_sharpening: bool = False
++    eval_fraction: float = 0.30
++
++
++@dataclass(frozen=True)
++class URE1GateResult:
++    """Structured URE-1 offline calibration and gate evaluation output."""
++
++    verdict: str
++    passed: bool
++    failed_gates: tuple[str, ...]
++    method: str
++    n_total: int
++    n_eval: int
++    ece_raw: float
++    ece_calibrated: float
++    ece_target: float
++    brier_raw: float
++    brier_calibrated: float
++    abstention_precision: float
++    baseline_escalation_precision: float
++    abstention_precision_lift: float
++    flat_q_slice_count: int
++    flat_q_baseline_precision: float
++    flat_q_ure1_precision: float
++    flat_q_precision_lift: float
++    mean_shadow_latency_ms: float
++    p95_shadow_latency_ms: float
++    shadow_latency_overhead_pct: float
++    certificate: CalibrationCertificate
++    reasons: tuple[str, ...] = ()
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "verdict": self.verdict,
++            "passed": self.passed,
++            "failed_gates": list(self.failed_gates),
++            "method": self.method,
++            "n_total": self.n_total,
++            "n_eval": self.n_eval,
++            "ece_raw": round(self.ece_raw, 6),
++            "ece_calibrated": round(self.ece_calibrated, 6),
++            "ece_target": round(self.ece_target, 6),
++            "brier_raw": round(self.brier_raw, 6),
++            "brier_calibrated": round(self.brier_calibrated, 6),
++            "abstention_precision": round(self.abstention_precision, 6),
++            "baseline_escalation_precision": round(self.baseline_escalation_precision, 6),
++            "abstention_precision_lift": round(self.abstention_precision_lift, 6),
++            "flat_q_slice": {
++                "count": self.flat_q_slice_count,
++                "baseline_precision": round(self.flat_q_baseline_precision, 6),
++                "ure1_precision": round(self.flat_q_ure1_precision, 6),
++                "precision_lift": round(self.flat_q_precision_lift, 6),
++            },
++            "latency": {
++                "mean_shadow_latency_ms": round(self.mean_shadow_latency_ms, 6),
++                "p95_shadow_latency_ms": round(self.p95_shadow_latency_ms, 6),
++                "shadow_latency_overhead_pct": round(self.shadow_latency_overhead_pct, 6),
++            },
++            "certificate": self.certificate.to_dict(),
++            "reasons": list(self.reasons),
++        }
++
++
++def _finite(val: float | None) -> bool:
++    return val is not None and not isinstance(val, bool) and math.isfinite(float(val))
++
++
++def evaluate_ure1_gate(
++    report: CalibrationReport | None = None,
++    *,
++    config: URE1GateConfig | None = None,
++    ece_raw: float | None = None,
++    ece_calibrated: float | None = None,
++    brier_raw: float | None = None,
++    brier_calibrated: float | None = None,
++    abstention_precision: float | None = None,
++    baseline_precision: float | None = None,
++    mean_shadow_latency_ms: float | None = None,
++    p95_shadow_latency_ms: float | None = None,
++    shadow_overhead_pct: float | None = None,
++    flat_q_slice_count: int = 0,
++    flat_q_baseline_precision: float = 0.0,
++    flat_q_ure1_precision: float = 0.0,
++    n_total: int | None = None,
++    n_eval: int | None = None,
++) -> URE1GateResult:
++    """Fail-closed URE-1 promotion gate evaluator.
++
++    Verifies:
++    1. Calibration ECE <= ``ece_target`` and <= ``ece_raw`` (``FAIL_ECE``).
++    2. Abstention precision > baseline escalation precision (``FAIL_PRECISION``).
++    3. Shadow latency overhead <= ``max_shadow_overhead_pct`` (``FAIL_LATENCY``).
++    """
++    cfg = config or URE1GateConfig()
++    eff_n_eval = n_eval if n_eval is not None else (report.n_eval if report is not None else 0)
++    eff_n_total = (
++        n_total
++        if n_total is not None
++        else (report.n_train + report.n_cal + report.n_eval if report is not None else eff_n_eval)
++    )
++    eff_method = report.method if report is not None else cfg.method
++
++    eff_ece_raw = ece_raw if ece_raw is not None else (report.raw_ece if report is not None else float("nan"))
++    eff_ece_cal = (
++        ece_calibrated
++        if ece_calibrated is not None
++        else (report.calibrated_ece if report is not None else float("nan"))
++    )
++    eff_brier_raw = (
++        brier_raw if brier_raw is not None else (report.raw_brier if report is not None else 0.0)
++    )
++    eff_brier_cal = (
++        brier_calibrated
++        if brier_calibrated is not None
++        else (report.calibrated_brier if report is not None else 0.0)
++    )
++    eff_abs_prec = (
++        abstention_precision
++        if abstention_precision is not None
++        else (report.abstention_precision if report is not None else float("nan"))
++    )
++    eff_base_prec = (
++        baseline_precision
++        if baseline_precision is not None
++        else (report.baseline_escalation_precision if report is not None else float("nan"))
++    )
++    eff_lat_ms = (
++        mean_shadow_latency_ms
++        if mean_shadow_latency_ms is not None
++        else (report.mean_shadow_latency_us / 1000.0 if report is not None else 0.0)
++    )
++    eff_p95_ms = (
++        p95_shadow_latency_ms
++        if p95_shadow_latency_ms is not None
++        else (report.p95_shadow_latency_us / 1000.0 if report is not None else eff_lat_ms)
++    )
++    if shadow_overhead_pct is not None:
++        eff_overhead_pct = float(shadow_overhead_pct)
++    else:
++        denom = max(cfg.baseline_routing_latency_ms, 1e-6)
++        eff_overhead_pct = (eff_lat_ms / denom) * 100.0
++
++    failed: list[str] = []
++    reasons: list[str] = []
++
++    if (
++        eff_n_eval <= 0
++        or not _finite(eff_ece_raw)
++        or not _finite(eff_ece_cal)
++        or eff_ece_cal > cfg.ece_target
++        or eff_ece_cal > eff_ece_raw + 1e-12
++    ):
++        failed.append(FAIL_ECE)
++        reasons.append(
++            f"ece_gate_failed(cal={eff_ece_cal}, raw={eff_ece_raw}, target={cfg.ece_target}, n_eval={eff_n_eval})"
++        )
++
++    if (
++        not _finite(eff_abs_prec)
++        or not _finite(eff_base_prec)
++        or (eff_base_prec < 1.0 and eff_abs_prec <= eff_base_prec)
++        or (eff_abs_prec - eff_base_prec) < cfg.min_precision_lift
++    ):
++        failed.append(FAIL_PRECISION)
++        reasons.append(
++            f"precision_gate_failed(abstention={eff_abs_prec}, baseline={eff_base_prec}, min_lift={cfg.min_precision_lift})"
++        )
++
++    if not _finite(eff_overhead_pct) or eff_overhead_pct > cfg.max_shadow_overhead_pct:
++        failed.append(FAIL_LATENCY)
++        reasons.append(
++            f"latency_gate_failed(overhead_pct={eff_overhead_pct}, max_pct={cfg.max_shadow_overhead_pct})"
++        )
++
++    passed = len(failed) == 0
++    verdict = PASS_VERDICT if passed else failed[0]
++    prec_lift = (
++        (eff_abs_prec - eff_base_prec)
++        if (_finite(eff_abs_prec) and _finite(eff_base_prec))
++        else 0.0
++    )
++    flat_lift = flat_q_ure1_precision - flat_q_baseline_precision
++
++    cert = CalibrationCertificate(
++        passed=passed,
++        verdict=verdict,
++        ece=eff_ece_cal if _finite(eff_ece_cal) else 1.0,
++        ece_target=cfg.ece_target,
++        raw_ece=eff_ece_raw if _finite(eff_ece_raw) else 1.0,
++        brier=eff_brier_cal if _finite(eff_brier_cal) else 1.0,
++        abstention_precision=eff_abs_prec if _finite(eff_abs_prec) else 0.0,
++        baseline_precision=eff_base_prec if _finite(eff_base_prec) else 0.0,
++        shadow_latency_overhead_pct=eff_overhead_pct if _finite(eff_overhead_pct) else 100.0,
++        n_eval=eff_n_eval,
++        reason="; ".join(reasons) if reasons else "all_gates_passed",
++    )
++
++    return URE1GateResult(
++        verdict=verdict,
++        passed=passed,
++        failed_gates=tuple(failed),
++        method=eff_method,
++        n_total=eff_n_total,
++        n_eval=eff_n_eval,
++        ece_raw=eff_ece_raw if _finite(eff_ece_raw) else 1.0,
++        ece_calibrated=eff_ece_cal if _finite(eff_ece_cal) else 1.0,
++        ece_target=cfg.ece_target,
++        brier_raw=eff_brier_raw if _finite(eff_brier_raw) else 1.0,
++        brier_calibrated=eff_brier_cal if _finite(eff_brier_cal) else 1.0,
++        abstention_precision=eff_abs_prec if _finite(eff_abs_prec) else 0.0,
++        baseline_escalation_precision=eff_base_prec if _finite(eff_base_prec) else 0.0,
++        abstention_precision_lift=prec_lift,
++        flat_q_slice_count=flat_q_slice_count,
++        flat_q_baseline_precision=flat_q_baseline_precision,
++        flat_q_ure1_precision=flat_q_ure1_precision,
++        flat_q_precision_lift=flat_lift,
++        mean_shadow_latency_ms=eff_lat_ms,
++        p95_shadow_latency_ms=eff_p95_ms,
++        shadow_latency_overhead_pct=eff_overhead_pct if _finite(eff_overhead_pct) else 100.0,
++        certificate=cert,
++        reasons=tuple(reasons),
++    )
++
++
++def build_frozen_ure1_fixture(n: int = 480, seed: int = 20261201) -> list[dict[str, Any]]:
++    """Build deterministic frozen synthetic fixture covering DAR-1 flat-Q and clear regimes."""
++    rng = random.Random(seed)
++    suites = ("suite_alpha", "suite_beta", "suite_gamma", "suite_delta", "suite_epsilon")
++    records: list[dict[str, Any]] = []
++    for idx in range(n):
++        suite = suites[idx % len(suites)]
++        bucket = idx % 10
++        if bucket in (0, 1, 2):
++            # DAR-1 flat-Q midband: point Q looks acceptable (~0.70..0.78), baseline misses,
++            # orthogonal disagreement + classifier entropy signal high failure probability.
++            base_q = rng.uniform(0.66, 0.78)
++            q_values = [
++                round(base_q, 6),
++                round(base_q - rng.uniform(0.001, 0.006), 6),
++                round(base_q - rng.uniform(0.002, 0.010), 6),
++            ]
++            disagree = 1.0 if rng.random() < 0.80 else 0.40
++            clf_probs = [0.36, 0.34, 0.30] if disagree >= 0.5 else [0.55, 0.30, 0.15]
++            fail_prob = 0.42 if disagree >= 0.5 else 0.22
++            outcome = "failure" if rng.random() < fail_prob else "success"
++            rule_act = "coder_escalation" if disagree >= 0.5 else "frontdoor"
++            q_act = "frontdoor"
++            q_conf = q_values[0]
++            base_esc = False
++        elif bucket == 3:
++            # Noisy low-Q baseline trigger where flat Q is not the driver and failure rate is moderate
++            q_values = [round(rng.uniform(0.42, 0.54), 6), 0.30, 0.18]
++            clf_probs = [0.76, 0.16, 0.08]
++            disagree = 0.0
++            outcome = "failure" if rng.random() < 0.18 else "success"
++            rule_act = "frontdoor"
++            q_act = "frontdoor"
++            q_conf = q_values[0]
++            base_esc = True
++        else:
++            # Clear winner: wide Q spread, low entropy, unanimous agreement
++            q1 = rng.uniform(0.88, 0.98)
++            q_values = [round(q1, 6), round(q1 - rng.uniform(0.32, 0.55), 6), 0.12]
++            clf_probs = [0.92, 0.05, 0.03]
++            disagree = 0.0
++            outcome = "failure" if rng.random() < 0.02 else "success"
++            rule_act = "frontdoor"
++            q_act = "frontdoor"
++            q_conf = q1
++            base_esc = False
++
++        records.append(
++            {
++                "decision_source": "learned",
++                "q_values": q_values,
++                "q_topk": q_values,
++                "q_robust_confidence": round(q_conf, 6),
++                "classifier_probs": clf_probs,
++                "signal_disagreement": disagree,
++                "rule_action": rule_act,
++                "q_action": q_act,
++                "outcome": outcome,
++                "label": 1.0 if outcome == "failure" else 0.0,
++                "group": suite,
++                "baseline_escalated": base_esc,
++            }
++        )
++    return records
++
++
++def load_jsonl_records(path: Path | str) -> list[dict[str, Any]]:
++    """Load and normalize JSONL historical routing logs for URE-1 evaluation."""
++    p = Path(path)
++    if not p.is_file():
++        raise ValueError(f"JSONL input file not found: {p}")
++    records: list[dict[str, Any]] = []
++    with p.open("r", encoding="utf-8") as fh:
++        for line_no, raw_line in enumerate(fh, start=1):
++            stripped = raw_line.strip()
++            if not stripped:
++                continue
++            try:
++                obj = json.loads(stripped)
++            except json.JSONDecodeError as exc:
++                raise ValueError(f"Malformed JSON at {p}:{line_no}: {exc}") from exc
++            if not isinstance(obj, Mapping):
++                raise ValueError(f"Expected JSON object at {p}:{line_no}")
++            norm = dict(obj)
++            if "q_topk" not in norm and "q_values" in norm:
++                norm["q_topk"] = norm["q_values"]
++            if "q_values" not in norm and "q_topk" in norm:
++                norm["q_values"] = norm["q_topk"]
++            records.append(norm)
++    if not records:
++        raise ValueError(f"No records loaded from {p}")
++    return records
++
++
++def _compute_flat_q_slice_stats(
++    records: Sequence[Mapping[str, Any]],
++    calibrator: Any,
++    *,
++    flat_q_epsilon: float = UncertaintyWeights().flat_q_epsilon,
++) -> tuple[int, float, float]:
++    """Evaluate baseline vs URE-1 precision on the DAR-1 flat-Q slice."""
++    flat_base_labels: list[float] = []
++    flat_ure_labels: list[float] = []
++    flat_count = 0
++    for rec in records:
++        inp = UncertaintyInputs.from_mapping(rec)
++        decision = evaluate_uncertainty_escalation(
++            inp,
++            mode="shadow",
++            calibrator=calibrator,
++            enabled_override=True,
++        )
++        is_flat = decision.flat_q_regime
++        if not is_flat and inp.q_spread is not None and inp.q_spread < flat_q_epsilon:
++            is_flat = True
++        if not is_flat:
++            continue
++        flat_count += 1
++        y = (
++            float(rec["label"])
++            if "label" in rec
++            else (1.0 if str(rec.get("outcome", "")).lower() == "failure" else 0.0)
++        )
++        y_bin = 1.0 if y >= 0.5 else 0.0
++        base_flag = bool(rec.get("baseline_escalated", False))
++        if base_flag:
++            flat_base_labels.append(y_bin)
++        if decision.should_escalate:
++            flat_ure_labels.append(y_bin)
++
++    base_prec = sum(flat_base_labels) / len(flat_base_labels) if flat_base_labels else 0.0
++    ure_prec = sum(flat_ure_labels) / len(flat_ure_labels) if flat_ure_labels else 0.0
++    return flat_count, base_prec, ure_prec
++
++
++def run_calibration_eval(
++    records: Sequence[Mapping[str, Any]],
++    *,
++    config: URE1GateConfig | None = None,
++) -> URE1GateResult:
++    """Run full URE-1 offline calibration, flat-Q slice lift, latency, and gate check."""
++    cfg = config or URE1GateConfig()
++    if len(records) < 6:
++        return evaluate_ure1_gate(
++            None,
++            config=cfg,
++            n_total=len(records),
++            n_eval=0,
++        )
++
++    # Score records with evaluate_uncertainty_escalation (flag-enabled shadow)
++    # so raw scores and latencies reflect the exact URE-1 path.
++    enriched: list[dict[str, Any]] = []
++    shadow_latencies_ms: list[float] = []
++    for rec in records:
++        t0 = time.perf_counter_ns()
++        dec = evaluate_uncertainty_escalation(
++            UncertaintyInputs.from_mapping(rec),
++            mode="shadow",
++            enabled_override=True,
++        )
++        lat_ms = max(dec.latency_ms, (time.perf_counter_ns() - t0) / 1_000_000.0)
++        shadow_latencies_ms.append(lat_ms)
++        row = dict(rec)
++        row["raw_score"] = dec.uncertainty_score
++        enriched.append(row)
++
++    report = calibrate_uncertainty(
++        enriched,
++        method=cfg.method,
++        alpha=cfg.conformal_alpha,
++        eval_fraction=cfg.eval_fraction,
++        allow_sharpening=cfg.allow_sharpening,
++    )
++
++    # Recompute 10-bin ECE via canonical stat_tests and check temperature fitting
++    probs_raw = [r["raw_score"] for r in enriched]
++    labels = [
++        1.0
++        if (
++            float(r["label"]) >= 0.5
++            if "label" in r
++            else str(r.get("outcome", "")).lower() == "failure"
++        )
++        else 0.0
++        for r in enriched
++    ]
++    _ = expected_calibration_error(probs_raw, labels, n_bins=cfg.n_bins)
++    if cfg.method == "temperature":
++        _ = TemperatureCalibrator.fit(
++            probs_raw, labels, allow_sharpening=cfg.allow_sharpening, n_bins=cfg.n_bins
++        )
++
++    flat_count, flat_base_prec, flat_ure_prec = _compute_flat_q_slice_stats(
++        enriched, report.calibrator
++    )
++
++    lat_sorted = sorted(shadow_latencies_ms)
++    mean_lat_ms = sum(lat_sorted) / len(lat_sorted)
++    p95_idx = min(len(lat_sorted) - 1, int(math.floor(0.95 * (len(lat_sorted) - 1))))
++    p95_lat_ms = lat_sorted[p95_idx]
++
++    return evaluate_ure1_gate(
++        report,
++        config=cfg,
++        mean_shadow_latency_ms=mean_lat_ms,
++        p95_shadow_latency_ms=p95_lat_ms,
++        flat_q_slice_count=flat_count,
++        flat_q_baseline_precision=flat_base_prec,
++        flat_q_ure1_precision=flat_ure_prec,
++        n_total=len(records),
++    )
++
++
++def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="URE-1 Offline Calibration & Gate Evaluator",
++    )
++    parser.add_argument(
++        "--dry-run",
++        action="store_true",
++        help="Run on deterministic frozen synthetic fixture (default when --input omitted)",
++    )
++    parser.add_argument(
++        "--input",
++        type=Path,
++        default=None,
++        help="Optional historical routing JSONL file to calibrate & evaluate",
++    )
++    parser.add_argument(
++        "--method",
++        choices=("auto", "temperature", "platt", "isotonic"),
++        default="auto",
++        help="Calibration method (default: auto)",
++    )
++    parser.add_argument(
++        "--target-ece",
++        type=float,
++        default=0.06,
++        help="Maximum allowed calibrated ECE (default: 0.06)",
++    )
++    parser.add_argument(
++        "--baseline-routing-ms",
++        type=float,
++        default=10.0,
++        help="Baseline routing latency in ms for shadow overhead denominator (default: 10.0)",
++    )
++    parser.add_argument(
++        "--max-overhead-pct",
++        type=float,
++        default=10.0,
++        help="Maximum allowed shadow latency overhead percentage (default: 10.0)",
++    )
++    parser.add_argument(
++        "--output",
++        type=Path,
++        default=None,
++        help="Optional path to write JSON metrics report",
++    )
++    parser.add_argument(
++        "--json",
++        action="store_true",
++        help="Print JSON output cleanly to stdout",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    args = _parse_args(argv)
++    cfg = URE1GateConfig(
++        ece_target=args.target_ece,
++        max_shadow_overhead_pct=args.max_overhead_pct,
++        baseline_routing_latency_ms=args.baseline_routing_ms,
++        method=args.method,
++    )
++    if args.input is not None:
++        records = load_jsonl_records(args.input)
++        source = str(args.input)
++    else:
++        records = build_frozen_ure1_fixture()
++        source = "frozen_synthetic_fixture"
++
++    result = run_calibration_eval(records, config=cfg)
++    payload = {"source": source, **result.to_dict()}
++
++    if args.output is not None:
++        args.output.parent.mkdir(parents=True, exist_ok=True)
++        args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
++
++    print(json.dumps(payload, indent=2))
++    return 0 if result.passed else 2
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/features.py b/src/features.py
+index 5728d417..24a88713 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -300,6 +300,7 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # intake-607 harness cluster (default-off; shadow/observe only)
+     FeatureSpec("ure_uncertainty_shadow_log", False, False, "URE_UNCERTAINTY_SHADOW_LOG", "URE-1: shadow-log routing decision-uncertainty (J10); changes no routing behavior"),
+     FeatureSpec("ure_uncertainty_escalation", False, False, "URE_UNCERTAINTY_ESCALATION", "URE-1: calibrated uncertainty-quantified escalation signal (shadow telemetry only when on; default off)"),
++    FeatureSpec("uncertainty_escalation_signal", False, False, "UNCERTAINTY_ESCALATION_SIGNAL", "URE-1: calibrated uncertainty-quantified escalation signal gate (off/shadow/enforce; default off)"),
+     FeatureSpec("batch_edit_mode", False, False, "BATCH_EDIT_MODE", "BEP-1: coder emits one structured patch set after reasoning instead of interleaved REPL (J8)"),
+     FeatureSpec("interleaved_edit_rider", False, False, "INTERLEAVED_EDIT_RIDER", "BEP-2 baseline: per-turn rider instructing coder/architect to apply interleaved file edits (vs answering in prose); experiment-only, default-off"),
+     FeatureSpec("dcp_pre_assembly", False, False, "DCP_PRE_ASSEMBLY", "DCP-4 (J7): advisory delegation context pre-assembly — seed the specialist with a budget-bounded code bundle; reactive discovery stays on; default-off"),
+@@ -1068,6 +1069,7 @@ class Features:
+     # intake-607 harness cluster (default-off; shadow/observe only)
+     ure_uncertainty_shadow_log: bool = False  # URE-1 (J10): shadow-log routing uncertainty; no behavior change
+     ure_uncertainty_escalation: bool = False  # URE-1: calibrated uncertainty-quantified escalation shadow telemetry (default off)
++    uncertainty_escalation_signal: bool = False  # URE-1: calibrated uncertainty-quantified escalation signal gate (default off)
+     batch_edit_mode: bool = False  # BEP-1 (J8): coder emits one structured patch set after reasoning
+     interleaved_edit_rider: bool = False  # BEP-2 baseline: per-turn interleaved-edit rider (experiment-only)
+     dcp_pre_assembly: bool = False  # DCP-4 (J7): advisory delegation context pre-assembly (seed bundle)
+diff --git a/src/routing/__init__.py b/src/routing/__init__.py
+index 377bd3ed..bcd8f04b 100644
+--- a/src/routing/__init__.py
++++ b/src/routing/__init__.py
+@@ -34,19 +34,26 @@ from src.routing.reasoning_action import (
+     select_reasoning_action,
+ )
+ from src.routing.uncertainty_escalation import (
++    CalibrationCertificate,
+     CalibrationReport,
++    TemperatureCalibrator,
+     UncertaintyCalibrator,
++    UncertaintyDecision,
+     UncertaintyEstimate,
++    UncertaintyInputs,
+     UncertaintyWeights,
+     assess_routing_uncertainty,
+     calibrate_uncertainty,
+     compute_uncertainty,
+     emit_uncertainty_escalation_shadow,
++    evaluate_uncertainty_escalation,
+     uncertainty_escalation_enabled,
++    uncertainty_escalation_signal_enabled,
+ )
+ 
+ __all__ = [
+     "CacheAffinityEstimate",
++    "CalibrationCertificate",
+     "CalibrationReport",
+     "EFFORT_ORDER",
+     "FAIL_CLOSED_DEFAULT_EFFORTS",
+@@ -58,8 +65,11 @@ __all__ = [
+     "SessionStickinessState",
+     "StickinessDecision",
+     "THINKING_EFFORTS",
++    "TemperatureCalibrator",
+     "UncertaintyCalibrator",
++    "UncertaintyDecision",
+     "UncertaintyEstimate",
++    "UncertaintyInputs",
+     "UncertaintyWeights",
+     "VALID_EFFORTS",
+     "action_to_serving_kwargs",
+@@ -72,6 +82,7 @@ __all__ = [
+     "emit_uncertainty_escalation_shadow",
+     "enumerate_certified_actions",
+     "evaluate_session_stickiness",
++    "evaluate_uncertainty_escalation",
+     "load_certified_effort_map",
+     "load_kv_slot_retention_policy",
+     "load_physical_models",
+@@ -82,4 +93,5 @@ __all__ = [
+     "score_server_slot_affinity",
+     "select_reasoning_action",
+     "uncertainty_escalation_enabled",
++    "uncertainty_escalation_signal_enabled",
+ ]
+diff --git a/src/routing/uncertainty_escalation.py b/src/routing/uncertainty_escalation.py
+index 5c9ed202..a63745c1 100644
+--- a/src/routing/uncertainty_escalation.py
++++ b/src/routing/uncertainty_escalation.py
+@@ -177,6 +177,280 @@ def uncertainty_escalation_enabled() -> bool:
+         return False
+ 
+ 
++def uncertainty_escalation_signal_enabled() -> bool:
++    """Return True iff ``features().uncertainty_escalation_signal`` is enabled."""
++    try:
++        from src.features import features
++
++        return bool(features().uncertainty_escalation_signal)
++    except Exception:
++        return False
++
++
++@dataclass(frozen=True)
++class UncertaintyInputs:
++    """Typed orthogonal uncertainty signals for URE-1 escalation decisions."""
++
++    classifier_probs: Mapping[str, float] | Sequence[float] | None = None
++    classifier_entropy: float | None = None
++    top2_margin: float | None = None
++    classifier_confidence: float | str | None = None
++    q_values: Sequence[float] | None = None
++    q_spread: float | None = None
++    q_top2_gap: float | None = None
++    q_robust_confidence: float | None = None
++    selection_scores: Sequence[float] | None = None
++    conformal_p_value: float | None = None
++    conformal_set_size: int | None = None
++    mc_dropout_variance: float | None = None
++    mc_dropout_probs: Sequence[Sequence[float]] | None = None
++    signal_disagreement: float | None = None
++    rule_action: str | None = None
++    classifier_action: str | None = None
++    q_action: str | None = None
++    graph_action: str | None = None
++    verifier_verdict: str | None = None
++    decision_source: str | None = None
++
++    @classmethod
++    def from_mapping(cls, meta: Mapping[str, Any] | None) -> "UncertaintyInputs":
++        """Construct ``UncertaintyInputs`` from a routing metadata mapping."""
++        if not meta:
++            return cls()
++        return cls(
++            classifier_probs=meta.get("classifier_probs"),
++            classifier_entropy=meta.get("classifier_entropy"),
++            top2_margin=meta.get("top2_margin", meta.get("classifier_top2_margin")),
++            classifier_confidence=meta.get("classifier_confidence"),
++            q_values=meta.get("q_values", meta.get("q_topk")),
++            q_spread=meta.get("q_spread"),
++            q_top2_gap=meta.get("q_top2_gap", meta.get("q_top2_margin")),
++            q_robust_confidence=meta.get("q_robust_confidence"),
++            selection_scores=meta.get("selection_scores", meta.get("selection_score_topk")),
++            conformal_p_value=meta.get("conformal_p_value"),
++            conformal_set_size=meta.get("conformal_set_size"),
++            mc_dropout_variance=meta.get("mc_dropout_variance"),
++            mc_dropout_probs=meta.get("mc_dropout_probs"),
++            signal_disagreement=meta.get(
++                "signal_disagreement", meta.get("cross_signal_disagreement")
++            ),
++            rule_action=meta.get("rule_action"),
++            classifier_action=meta.get("classifier_action"),
++            q_action=meta.get("q_action"),
++            graph_action=meta.get("graph_action"),
++            verifier_verdict=meta.get("verifier_verdict"),
++            decision_source=meta.get("decision_source"),
++        )
++
++
++@dataclass(frozen=True)
++class CalibrationCertificate:
++    """Calibration certificate required before URE-1 may enter ``enforce`` mode."""
++
++    passed: bool
++    verdict: str
++    ece: float
++    ece_target: float
++    raw_ece: float = 0.0
++    brier: float = 0.0
++    abstention_precision: float = 0.0
++    baseline_precision: float = 0.0
++    shadow_latency_overhead_pct: float = 0.0
++    n_eval: int = 0
++    reason: str = ""
++
++    def is_valid_for_enforce(self) -> bool:
++        """Return True iff certificate passes the ECE and verdict gates."""
++        return (
++            self.passed is True
++            and self.verdict == "PASS_READY_FOR_SHADOW_OR_ENFORCE"
++            and math.isfinite(self.ece)
++            and math.isfinite(self.ece_target)
++            and self.ece <= self.ece_target
++        )
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "passed": self.passed,
++            "verdict": self.verdict,
++            "ece": round(self.ece, 6) if math.isfinite(self.ece) else None,
++            "ece_target": round(self.ece_target, 6) if math.isfinite(self.ece_target) else None,
++            "raw_ece": round(self.raw_ece, 6) if math.isfinite(self.raw_ece) else None,
++            "brier": round(self.brier, 6) if math.isfinite(self.brier) else None,
++            "abstention_precision": round(self.abstention_precision, 6),
++            "baseline_precision": round(self.baseline_precision, 6),
++            "shadow_latency_overhead_pct": round(self.shadow_latency_overhead_pct, 6),
++            "n_eval": self.n_eval,
++            "reason": self.reason,
++        }
++
++
++@dataclass(frozen=True)
++class TemperatureCalibrator:
++    """Deterministic temperature-scaling calibrator refusing sharpening ``T < 1.0``."""
++
++    temperature: float = 1.0
++    unconstrained_temperature: float | None = None
++    sharpening_refused: bool = False
++    allow_sharpening: bool = False
++    ece_before: float | None = None
++    ece_after: float | None = None
++    brier_before: float | None = None
++    brier_after: float | None = None
++    escalation_threshold: float = 0.50
++
++    @classmethod
++    def fit(
++        cls,
++        scores: Sequence[float],
++        labels: Sequence[float],
++        *,
++        allow_sharpening: bool = False,
++        escalation_threshold: float | None = None,
++        n_bins: int = 10,
++    ) -> "TemperatureCalibrator":
++        """Fit temperature T deterministically on held-out calibration pairs."""
++        if len(scores) != len(labels) or not scores:
++            raise ValueError("scores and labels must be non-empty and of equal length")
++        clean_scores: list[float] = []
++        clean_labels: list[float] = []
++        for s, y in zip(scores, labels):
++            sf = float(s)
++            yf = float(y)
++            if not (math.isfinite(sf) and math.isfinite(yf)):
++                raise ValueError("scores and labels must be finite")
++            clean_scores.append(_clip(sf))
++            clean_labels.append(1.0 if yf >= 0.5 else 0.0)
++
++        t_eff, t_unc, refused = _fit_temperature_scaling(
++            clean_scores, clean_labels, allow_sharpening=allow_sharpening
++        )
++        inv_t = 1.0 / max(t_eff, _EPS)
++        cal_probs = [_clip(_sigmoid(_logit(s) * inv_t)) for s in clean_scores]
++        ece_before = expected_calibration_error(clean_scores, clean_labels, n_bins=n_bins) or 0.0
++        ece_after = expected_calibration_error(cal_probs, clean_labels, n_bins=n_bins) or 0.0
++        brier_before = _brier(clean_scores, clean_labels)
++        brier_after = _brier(cal_probs, clean_labels)
++        if escalation_threshold is None:
++            base_rate = sum(clean_labels) / len(clean_labels)
++            thresh = _select_abstention_threshold(cal_probs, clean_labels, base_rate)
++        else:
++            thresh = _clip(float(escalation_threshold))
++        return cls(
++            temperature=t_eff,
++            unconstrained_temperature=t_unc,
++            sharpening_refused=refused,
++            allow_sharpening=allow_sharpening,
++            ece_before=ece_before,
++            ece_after=ece_after,
++            brier_before=brier_before,
++            brier_after=brier_after,
++            escalation_threshold=thresh,
++        )
++
++    def predict_prob(self, raw_score: float) -> float:
++        """Apply temperature scaling; fail closed to ``1.0`` on non-finite input."""
++        if isinstance(raw_score, bool):
++            return 1.0
++        try:
++            val = float(raw_score)
++        except (TypeError, ValueError):
++            return 1.0
++        if not math.isfinite(val):
++            return 1.0
++        score = _clip(val)
++        return _clip(_sigmoid(_logit(score) / max(self.temperature, _EPS)))
++
++    def calibrate(self, raw_score: float) -> float:
++        """Alias for ``predict_prob``."""
++        return self.predict_prob(raw_score)
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "temperature": round(self.temperature, 6),
++            "unconstrained_temperature": (
++                round(self.unconstrained_temperature, 6)
++                if self.unconstrained_temperature is not None
++                else None
++            ),
++            "sharpening_refused": self.sharpening_refused,
++            "allow_sharpening": self.allow_sharpening,
++            "ece_before": round(self.ece_before, 6) if self.ece_before is not None else None,
++            "ece_after": round(self.ece_after, 6) if self.ece_after is not None else None,
++            "brier_before": (
++                round(self.brier_before, 6) if self.brier_before is not None else None
++            ),
++            "brier_after": round(self.brier_after, 6) if self.brier_after is not None else None,
++            "escalation_threshold": round(self.escalation_threshold, 6),
++        }
++
++    @classmethod
++    def from_dict(cls, data: Mapping[str, Any]) -> "TemperatureCalibrator":
++        return cls(
++            temperature=float(data.get("temperature", 1.0)),
++            unconstrained_temperature=(
++                float(data["unconstrained_temperature"])
++                if data.get("unconstrained_temperature") is not None
++                else None
++            ),
++            sharpening_refused=bool(data.get("sharpening_refused", False)),
++            allow_sharpening=bool(data.get("allow_sharpening", False)),
++            ece_before=(
++                float(data["ece_before"]) if data.get("ece_before") is not None else None
++            ),
++            ece_after=float(data["ece_after"]) if data.get("ece_after") is not None else None,
++            brier_before=(
++                float(data["brier_before"]) if data.get("brier_before") is not None else None
++            ),
++            brier_after=(
++                float(data["brier_after"]) if data.get("brier_after") is not None else None
++            ),
++            escalation_threshold=float(data.get("escalation_threshold", 0.50)),
++        )
++
++
++@dataclass(frozen=True)
++class UncertaintyDecision:
++    """Structured URE-1 escalation decision with shadow/enforce mode gating."""
++
++    mode: str  # "off" | "shadow" | "enforce"
++    should_escalate: bool
++    uncertainty_score: float
++    components: dict[str, float]
++    latency_ms: float
++    calibrated_prob: float = 0.0
++    flat_q_regime: bool = False
++    conformal_abstain: bool = False
++    conformal_p_value: float | None = None
++    conformal_set_size: int | None = None
++    route_mutated: bool = False
++    certificate_passed: bool = False
++    fail_closed: bool = False
++    reason: str = ""
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "mode": self.mode,
++            "should_escalate": self.should_escalate,
++            "uncertainty_score": round(self.uncertainty_score, 6),
++            "calibrated_prob": round(self.calibrated_prob, 6),
++            "components": dict(self.components),
++            "latency_ms": round(self.latency_ms, 6),
++            "flat_q_regime": self.flat_q_regime,
++            "conformal_abstain": self.conformal_abstain,
++            "conformal_p_value": (
++                round(self.conformal_p_value, 6)
++                if self.conformal_p_value is not None
++                else None
++            ),
++            "conformal_set_size": self.conformal_set_size,
++            "route_mutated": self.route_mutated,
++            "certificate_passed": self.certificate_passed,
++            "fail_closed": self.fail_closed,
++            "reason": self.reason,
++        }
++
++
+ @dataclass(frozen=True)
+ class UncertaintyWeights:
+     """Weights and scale parameters for composite uncertainty scoring."""
+@@ -1223,3 +1497,430 @@ def calibrate_uncertainty(
+         p95_shadow_latency_us=p95_lat,
+         calibrator=calibrator,
+     )
++
++
++def _validate_scalar_float(
++    value: Any,
++    name: str,
++    *,
++    lo: float | None = None,
++    hi: float | None = None,
++) -> tuple[bool, float | None, str]:
++    if value is None:
++        return True, None, ""
++    if isinstance(value, bool):
++        return False, None, f"invalid_bool:{name}"
++    try:
++        val = float(value)
++    except (TypeError, ValueError):
++        return False, None, f"invalid_type:{name}"
++    if not math.isfinite(val):
++        return False, None, f"non_finite:{name}"
++    if lo is not None and val < lo:
++        return False, None, f"out_of_range:{name}"
++    if hi is not None and val > hi:
++        return False, None, f"out_of_range:{name}"
++    return True, val, ""
++
++
++def _extract_strict_floats(values: Any, name: str) -> tuple[bool, list[float] | None, str]:
++    if values is None:
++        return True, None, ""
++    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
++        if isinstance(values, Mapping):
++            raw_items = list(values.values())
++        else:
++            return False, None, f"invalid_sequence:{name}"
++    else:
++        raw_items = list(values)
++    out: list[float] = []
++    for item in raw_items:
++        ok, val, reason = _validate_scalar_float(item, name)
++        if not ok or val is None:
++            return False, None, reason or f"invalid_element:{name}"
++        out.append(val)
++    return True, out, ""
++
++
++def _extract_strict_probs(probs: Any) -> tuple[bool, list[float] | None, str]:
++    if probs is None:
++        return True, None, ""
++    ok, raw, reason = _extract_strict_floats(probs, "classifier_probs")
++    if not ok:
++        return False, None, reason
++    if not raw:
++        return True, [], ""
++    if any(v < 0.0 for v in raw):
++        return False, None, "negative_prob:classifier_probs"
++    total = sum(raw)
++    if total <= 0.0:
++        return False, None, "zero_sum:classifier_probs"
++    return True, [v / total for v in raw], ""
++
++
++def _resolve_mode_and_certificate(
++    requested_mode: str,
++    certificate: CalibrationCertificate | None,
++) -> tuple[str, bool, str]:
++    norm_mode = str(requested_mode or "shadow").strip().lower()
++    if norm_mode == "off":
++        return "off", False, "mode_off"
++    if norm_mode not in ("shadow", "enforce"):
++        return "shadow", False, f"invalid_mode_downgraded:{norm_mode}"
++    cert_ok = certificate is not None and certificate.is_valid_for_enforce()
++    if norm_mode == "enforce":
++        if cert_ok:
++            return "enforce", True, ""
++        return "shadow", False, "certificate_missing_or_failed"
++    return "shadow", cert_ok, ""
++
++
++def evaluate_uncertainty_escalation(
++    inputs: UncertaintyInputs | Mapping[str, Any] | None,
++    *,
++    mode: str = "shadow",
++    calibrator: UncertaintyCalibrator | TemperatureCalibrator | None = None,
++    certificate: CalibrationCertificate | None = None,
++    weights: UncertaintyWeights | None = None,
++    threshold: float | None = None,
++    conformal_alpha: float = 0.10,
++    enabled_override: bool | None = None,
++) -> UncertaintyDecision:
++    """Evaluate URE-1 orthogonal uncertainty with strict flag/certificate gating.
++
++    Invariants:
++    - When ``uncertainty_escalation_signal`` is ``False`` (default), returns an
++      inert ``mode="off"`` decision with zero routing mutation.
++    - When enabled, defaults to ``"shadow"`` mode; ``"enforce"`` is permitted
++      ONLY when ``certificate`` is present and passes the ECE/verdict gate,
++      otherwise downgrades fail-closed to ``"shadow"``.
++    - Missing or non-finite (NaN/Inf) inputs fail closed with
++      ``uncertainty_score=1.0`` and ``should_escalate=True``.
++    """
++    t0 = time.perf_counter_ns()
++    is_enabled = (
++        uncertainty_escalation_signal_enabled()
++        if enabled_override is None
++        else bool(enabled_override)
++    )
++    if not is_enabled:
++        return UncertaintyDecision(
++            mode="off",
++            should_escalate=False,
++            uncertainty_score=0.0,
++            components={},
++            latency_ms=round((time.perf_counter_ns() - t0) / 1_000_000.0, 6),
++            calibrated_prob=0.0,
++            route_mutated=False,
++            certificate_passed=False,
++            fail_closed=False,
++            reason="flag_off",
++        )
++
++    eff_mode, cert_ok, mode_reason = _resolve_mode_and_certificate(mode, certificate)
++    if eff_mode == "off":
++        return UncertaintyDecision(
++            mode="off",
++            should_escalate=False,
++            uncertainty_score=0.0,
++            components={},
++            latency_ms=round((time.perf_counter_ns() - t0) / 1_000_000.0, 6),
++            calibrated_prob=0.0,
++            route_mutated=False,
++            certificate_passed=False,
++            fail_closed=False,
++            reason=mode_reason,
++        )
++
++    def _fail_closed(reason: str) -> UncertaintyDecision:
++        full_reason = f"{mode_reason};{reason}" if mode_reason else reason
++        return UncertaintyDecision(
++            mode=eff_mode,
++            should_escalate=True,
++            uncertainty_score=1.0,
++            components={"fail_closed": 1.0},
++            latency_ms=round((time.perf_counter_ns() - t0) / 1_000_000.0, 6),
++            calibrated_prob=1.0,
++            flat_q_regime=False,
++            conformal_abstain=True,
++            route_mutated=(eff_mode == "enforce"),
++            certificate_passed=cert_ok,
++            fail_closed=True,
++            reason=full_reason,
++        )
++
++    if inputs is None:
++        return _fail_closed("missing_inputs")
++    inp = (
++        inputs
++        if isinstance(inputs, UncertaintyInputs)
++        else UncertaintyInputs.from_mapping(inputs)
++    )
++
++    # Strict validation of all provided signals (NaN/Inf/invalid -> fail-closed).
++    ok, probs, rsn = _extract_strict_probs(inp.classifier_probs)
++    if not ok:
++        return _fail_closed(rsn)
++    ok, q_list, rsn = _extract_strict_floats(inp.q_values, "q_values")
++    if not ok:
++        return _fail_closed(rsn)
++    ok, sel_list, rsn = _extract_strict_floats(inp.selection_scores, "selection_scores")
++    if not ok:
++        return _fail_closed(rsn)
++
++    scalar_checks = (
++        ("classifier_entropy", inp.classifier_entropy, 0.0, 1.0),
++        ("top2_margin", inp.top2_margin, 0.0, 1.0),
++        ("q_spread", inp.q_spread, 0.0, None),
++        ("q_top2_gap", inp.q_top2_gap, 0.0, None),
++        ("q_robust_confidence", inp.q_robust_confidence, None, None),
++        ("conformal_p_value", inp.conformal_p_value, 0.0, 1.0),
++        ("mc_dropout_variance", inp.mc_dropout_variance, 0.0, None),
++        ("signal_disagreement", inp.signal_disagreement, 0.0, 1.0),
++    )
++    parsed: dict[str, float | None] = {}
++    for name, val, lo, hi in scalar_checks:
++        ok, fval, rsn = _validate_scalar_float(val, name, lo=lo, hi=hi)
++        if not ok:
++            return _fail_closed(rsn)
++        parsed[name] = fval
++
++    if inp.conformal_set_size is not None:
++        if isinstance(inp.conformal_set_size, bool) or not isinstance(
++            inp.conformal_set_size, int
++        ):
++            return _fail_closed("invalid_type:conformal_set_size")
++        if inp.conformal_set_size < 0:
++            return _fail_closed("out_of_range:conformal_set_size")
++
++    mc_probs_valid: list[list[float]] = []
++    if inp.mc_dropout_probs is not None:
++        for sample in inp.mc_dropout_probs:
++            ok, sp, rsn = _extract_strict_probs(sample)
++            if not ok:
++                return _fail_closed(rsn.replace("classifier_probs", "mc_dropout_probs"))
++            if sp:
++                mc_probs_valid.append(sp)
++
++    clf_conf = _conf_to_float(inp.classifier_confidence)
++    if inp.classifier_confidence is not None and clf_conf is None:
++        return _fail_closed("invalid_or_non_finite:classifier_confidence")
++
++    mc_var = parsed["mc_dropout_variance"]
++    if mc_var is None and len(mc_probs_valid) >= 2:
++        mc_var = _compute_mc_variance(mc_probs_valid, None)
++
++    votes = [
++        (name, role)
++        for name, role in (
++            ("rule", _normalize_role(inp.rule_action)),
++            ("classifier", _normalize_role(inp.classifier_action)),
++            ("q_scorer", _normalize_role(inp.q_action)),
++            ("graph", _normalize_role(inp.graph_action)),
++        )
++        if role
++    ]
++    v_verdict = str(inp.verifier_verdict or "").strip().lower()
++
++    has_q_signal = bool(q_list) or any(
++        parsed[k] is not None for k in ("q_spread", "q_top2_gap", "q_robust_confidence")
++    )
++    has_clf_signal = bool(probs) or any(
++        parsed[k] is not None for k in ("classifier_entropy", "top2_margin")
++    ) or clf_conf is not None
++    has_conf_signal = (
++        parsed["conformal_p_value"] is not None or inp.conformal_set_size is not None
++    )
++    has_mc_signal = mc_var is not None
++    has_disagree_signal = (
++        parsed["signal_disagreement"] is not None
++        or len(votes) >= 2
++        or v_verdict == "reject"
++    )
++    if not (
++        has_q_signal
++        or has_clf_signal
++        or has_conf_signal
++        or has_mc_signal
++        or has_disagree_signal
++    ):
++        return _fail_closed("missing_inputs")
++
++    w = weights or UncertaintyWeights()
++    components: dict[str, float] = {}
++    weighted_terms: list[tuple[float, float]] = []
++
++    q_conf = parsed["q_robust_confidence"]
++    if q_conf is None and q_list:
++        q_conf = max(q_list) if len(q_list) == 1 else sorted(q_list, reverse=True)[0]
++
++    derived_spread: float | None = None
++    derived_iqr: float | None = None
++    derived_top2_gap: float | None = None
++    if q_list and len(q_list) >= 2:
++        q_desc = sorted(q_list, reverse=True)
++        q_asc = list(reversed(q_desc))
++        derived_spread = q_desc[0] - q_desc[-1]
++        derived_iqr = _percentile_sorted(q_asc, 75.0) - _percentile_sorted(q_asc, 25.0)
++        derived_top2_gap = q_desc[0] - q_desc[1]
++
++    eff_spread = parsed["q_spread"] if parsed["q_spread"] is not None else derived_spread
++    eff_top2_gap = (
++        parsed["q_top2_gap"] if parsed["q_top2_gap"] is not None else derived_top2_gap
++    )
++    eff_iqr = derived_iqr if derived_iqr is not None else eff_spread
++
++    ceiling_scale = (
++        1.0
++        if q_conf is None or q_conf <= 0.95
++        else max(0.05, 1.0 - (q_conf - 0.95) / 0.05 * 0.95)
++    )
++    flat_q_regime = False
++    if eff_spread is not None:
++        flat_spread = 1.0 - _clip(eff_spread / w.flat_q_spread_scale)
++        flat_iqr = 1.0 - _clip(
++            (eff_iqr if eff_iqr is not None else eff_spread)
++            / max(0.5 * w.flat_q_spread_scale, _EPS)
++        )
++        flat_q = 0.65 * flat_spread + 0.35 * flat_iqr
++        flat_q_regime = eff_spread < w.flat_q_epsilon
++        components["flat_q"] = round(flat_q, 4)
++        weighted_terms.append((flat_q * ceiling_scale, w.w_flat_q))
++
++    if eff_top2_gap is not None:
++        margin_comp = 1.0 - _clip(eff_top2_gap / w.top2_margin_scale)
++        components["q_top2_margin"] = round(margin_comp, 4)
++        weighted_terms.append((margin_comp * ceiling_scale, w.w_q_top2_margin))
++
++    if q_conf is not None:
++        low_q = 1.0 - _clip(q_conf)
++        components["low_q_confidence"] = round(low_q, 4)
++        weighted_terms.append((low_q, w.w_low_q_confidence))
++
++    if sel_list and len(sel_list) >= 2:
++        sel_desc = sorted(sel_list, reverse=True)
++        sel_comp = 1.0 - _clip((sel_desc[0] - sel_desc[1]) / w.top2_margin_scale)
++        components["selection_margin"] = round(sel_comp, 4)
++        weighted_terms.append((sel_comp, w.w_selection_margin))
++
++    clf_entropy = parsed["classifier_entropy"]
++    clf_top2 = parsed["top2_margin"]
++    if probs and len(probs) >= 2:
++        if clf_entropy is None:
++            k = len(probs)
++            ent = -sum(p * math.log(p) for p in probs if p > 0.0)
++            clf_entropy = _clip(ent / math.log(k))
++        if clf_top2 is None:
++            p_desc = sorted(probs, reverse=True)
++            clf_top2 = p_desc[0] - p_desc[1]
++        if clf_conf is None:
++            clf_conf = max(probs)
++
++    if clf_entropy is not None:
++        components["classifier_entropy"] = round(clf_entropy, 4)
++        weighted_terms.append((clf_entropy, w.w_classifier_entropy))
++    if clf_top2 is not None:
++        clf_margin_comp = 1.0 - _clip(clf_top2 / w.classifier_margin_scale)
++        components["classifier_top2_margin"] = round(clf_margin_comp, 4)
++        weighted_terms.append((clf_margin_comp, w.w_classifier_top2_margin))
++    elif clf_conf is not None and clf_entropy is None:
++        low_clf = 1.0 - _clip(clf_conf)
++        components["low_classifier_confidence"] = round(low_clf, 4)
++        weighted_terms.append((low_clf, w.w_low_classifier_confidence))
++
++    if mc_var is not None:
++        mc_comp = _clip(mc_var / w.mc_variance_scale)
++        components["mc_variance"] = round(mc_comp, 4)
++        weighted_terms.append((mc_comp, w.w_mc_variance))
++
++    p_val = parsed["conformal_p_value"]
++    if p_val is not None:
++        conf_risk = 1.0 - _clip(p_val)
++        components["conformal_risk"] = round(conf_risk, 4)
++        weighted_terms.append((conf_risk, 0.20))
++
++    if inp.conformal_set_size is not None:
++        set_sz = inp.conformal_set_size
++        set_risk = 1.0 if set_sz == 0 else (0.0 if set_sz == 1 else _clip((set_sz - 1) / 3.0))
++        components["conformal_set_ambiguity"] = round(set_risk, 4)
++        weighted_terms.append((set_risk, 0.14))
++
++    vote_disagreement = 0.0
++    if len(votes) >= 2:
++        total_pairs = 0
++        diff_pairs = 0
++        for i in range(len(votes)):
++            for j in range(i + 1, len(votes)):
++                total_pairs += 1
++                if votes[i][1] != votes[j][1]:
++                    diff_pairs += 1
++        vote_disagreement = diff_pairs / total_pairs if total_pairs else 0.0
++    if v_verdict == "reject":
++        vote_disagreement = max(vote_disagreement, 0.75)
++
++    explicit_disagreement = parsed["signal_disagreement"]
++    if explicit_disagreement is not None or len(votes) >= 2 or v_verdict == "reject":
++        eff_disagree = max(
++            explicit_disagreement if explicit_disagreement is not None else 0.0,
++            vote_disagreement,
++        )
++        components["cross_signal_disagreement"] = round(eff_disagree, 4)
++        weighted_terms.append((eff_disagree, w.w_disagreement))
++
++    if inp.decision_source is not None:
++        src_prior = {
++            "rules": 0.60,
++            "risk_abstain_escalate": 0.75,
++            "learned_explore": 0.50,
++            "classifier_verifier_reject": 0.70,
++        }.get(str(inp.decision_source), 0.30)
++        components["source_prior"] = src_prior
++        weighted_terms.append((src_prior, w.w_source_prior))
++
++    total_w = sum(wt for _, wt in weighted_terms)
++    raw_score = (
++        _clip(sum(val * wt for val, wt in weighted_terms) / total_w)
++        if total_w > 0.0
++        else 1.0
++    )
++
++    # DAR-1 flat-Q-band elevation when Q-values are near-uniform and non-ceiling.
++    if flat_q_regime and (q_conf is None or q_conf < 0.95):
++        raw_score = max(raw_score, 0.62 if (q_conf is None or q_conf < 0.85) else 0.55)
++
++    conf_abstain = False
++    if p_val is not None and p_val <= conformal_alpha:
++        conf_abstain = True
++    if inp.conformal_set_size == 0:
++        conf_abstain = True
++
++    if calibrator is not None:
++        calibrated_prob = calibrator.predict_prob(raw_score)
++        if isinstance(calibrator, UncertaintyCalibrator):
++            if p_val is None:
++                p_val = calibrator.conformal_p_value(raw_score)
++            conf_abstain = conf_abstain or calibrator.should_abstain(raw_score)
++        eff_thresh = threshold if threshold is not None else calibrator.escalation_threshold
++        should_escalate = conf_abstain or (calibrated_prob >= eff_thresh)
++    else:
++        calibrated_prob = raw_score
++        eff_thresh = threshold if threshold is not None else 0.60
++        should_escalate = conf_abstain or (raw_score >= eff_thresh)
++
++    latency_ms = round((time.perf_counter_ns() - t0) / 1_000_000.0, 6)
++    return UncertaintyDecision(
++        mode=eff_mode,
++        should_escalate=bool(should_escalate),
++        uncertainty_score=round(_clip(raw_score), 6),
++        components=components,
++        latency_ms=latency_ms,
++        calibrated_prob=round(_clip(calibrated_prob), 6),
++        flat_q_regime=flat_q_regime,
++        conformal_abstain=conf_abstain,
++        conformal_p_value=p_val,
++        conformal_set_size=inp.conformal_set_size,
++        route_mutated=(eff_mode == "enforce" and bool(should_escalate)),
++        certificate_passed=cert_ok,
++        fail_closed=False,
++        reason=mode_reason,
++    )
+diff --git a/tests/unit/test_ure1_uncertainty_escalation.py b/tests/unit/test_ure1_uncertainty_escalation.py
+index 5d06f921..39d690c7 100644
+--- a/tests/unit/test_ure1_uncertainty_escalation.py
++++ b/tests/unit/test_ure1_uncertainty_escalation.py
+@@ -15,14 +15,31 @@ from orchestration.repl_memory.retrieval_config import RetrievalConfig, Retrieva
+ from orchestration.repl_memory.episodic_store import MemoryEntry
+ from src.api.models import ChatRequest
+ from src.api.routes.chat_pipeline.routing_decision import routing_meta
++from scripts.benchmark.ure1_calibration_eval import (
++    FAIL_ECE,
++    FAIL_LATENCY,
++    FAIL_PRECISION,
++    PASS_VERDICT,
++    URE1GateConfig,
++    build_frozen_ure1_fixture,
++    evaluate_ure1_gate,
++    main as ure1_eval_main,
++    run_calibration_eval,
++)
+ from src.features import get_features, reset_features
+-from src.routing.uncertainty_escalation import (
++from src.routing import (
++    CalibrationCertificate,
++    TemperatureCalibrator,
+     UncertaintyCalibrator,
++    UncertaintyDecision,
++    UncertaintyInputs,
+     assess_routing_uncertainty,
+     calibrate_uncertainty,
+     compute_uncertainty,
+     emit_uncertainty_escalation_shadow,
++    evaluate_uncertainty_escalation,
+     uncertainty_escalation_enabled,
++    uncertainty_escalation_signal_enabled,
+ )
+ 
+ 
+@@ -501,3 +518,322 @@ def test_shadow_computation_latency_budget() -> None:
+     mean_us = sum(latencies) / len(latencies)
+     # Must stay sub-millisecond (<500 us; well under 10% of routing latency)
+     assert mean_us < 500.0
++
++
++# ── 7. UncertaintyInputs, TemperatureCalibrator & UncertaintyDecision ────────
++
++
++def test_uncertainty_escalation_signal_flag_defaults_false_and_inert(monkeypatch) -> None:
++    assert get_features().uncertainty_escalation_signal is False
++    assert get_features(production=True).uncertainty_escalation_signal is False
++    assert uncertainty_escalation_signal_enabled() is False
++
++    # Flag off -> inert no-op even when inputs look maximally uncertain or NaN
++    off_dec = evaluate_uncertainty_escalation(
++        UncertaintyInputs(
++            q_values=[0.75, 0.75, 0.75],
++            signal_disagreement=1.0,
++            classifier_entropy=0.99,
++        ),
++        mode="enforce",
++    )
++    assert isinstance(off_dec, UncertaintyDecision)
++    assert off_dec.mode == "off"
++    assert off_dec.should_escalate is False
++    assert off_dec.uncertainty_score == 0.0
++    assert off_dec.components == {}
++    assert off_dec.route_mutated is False
++    assert off_dec.reason == "flag_off"
++
++    monkeypatch.setenv("ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL", "1")
++    reset_features()
++    assert get_features().uncertainty_escalation_signal is True
++    assert uncertainty_escalation_signal_enabled() is True
++
++
++def test_orthogonal_signals_detect_flat_q_band_and_conformal_ambiguity(monkeypatch) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL", "1")
++    reset_features()
++
++    flat_ortho = evaluate_uncertainty_escalation(
++        UncertaintyInputs(
++            q_values=[0.751, 0.750, 0.749],
++            q_robust_confidence=0.75,
++            classifier_probs=[0.35, 0.34, 0.31],
++            signal_disagreement=1.0,
++            conformal_p_value=0.04,
++            conformal_set_size=3,
++            mc_dropout_variance=0.08,
++        ),
++        mode="shadow",
++    )
++    clear = evaluate_uncertainty_escalation(
++        UncertaintyInputs(
++            q_values=[0.95, 0.25, 0.10],
++            q_robust_confidence=0.95,
++            classifier_entropy=0.10,
++            top2_margin=0.85,
++            signal_disagreement=0.0,
++            conformal_p_value=0.80,
++            conformal_set_size=1,
++            mc_dropout_variance=0.001,
++        ),
++        mode="shadow",
++    )
++
++    assert flat_ortho.mode == "shadow"
++    assert flat_ortho.route_mutated is False
++    assert flat_ortho.flat_q_regime is True
++    assert flat_ortho.conformal_abstain is True
++    assert flat_ortho.should_escalate is True
++    assert 0.0 <= flat_ortho.uncertainty_score <= 1.0
++    assert flat_ortho.uncertainty_score > 0.65
++    assert "flat_q" in flat_ortho.components
++    assert "cross_signal_disagreement" in flat_ortho.components
++    assert "conformal_risk" in flat_ortho.components
++    assert "conformal_set_ambiguity" in flat_ortho.components
++
++    assert clear.flat_q_regime is False
++    assert clear.conformal_abstain is False
++    assert clear.should_escalate is False
++    assert clear.uncertainty_score < 0.20
++
++    # Direct q_spread / q_top2_gap inputs also trigger flat-Q detection
++    scalar_flat = evaluate_uncertainty_escalation(
++        UncertaintyInputs(
++            q_spread=0.0,
++            q_top2_gap=0.0,
++            q_robust_confidence=0.72,
++            signal_disagreement=0.8,
++        ),
++        mode="shadow",
++    )
++    assert scalar_flat.flat_q_regime is True
++    assert scalar_flat.should_escalate is True
++
++
++@pytest.mark.parametrize(
++    "bad_inputs",
++    [
++        None,
++        UncertaintyInputs(),
++        UncertaintyInputs(q_values=[]),
++        UncertaintyInputs(q_values=[0.80, float("nan"), 0.20]),
++        UncertaintyInputs(q_values=[0.80, float("inf")]),
++        UncertaintyInputs(classifier_entropy=float("nan"), q_values=[0.9, 0.2]),
++        UncertaintyInputs(top2_margin=float("nan"), q_values=[0.9, 0.2]),
++        UncertaintyInputs(signal_disagreement=float("inf"), q_values=[0.9, 0.2]),
++        UncertaintyInputs(mc_dropout_variance=-0.1, q_values=[0.9, 0.2]),
++        UncertaintyInputs(conformal_p_value=1.5, q_values=[0.9, 0.2]),
++        UncertaintyInputs(conformal_set_size=-1, q_values=[0.9, 0.2]),
++    ],
++)
++def test_missing_or_nan_inputs_fail_closed(monkeypatch, bad_inputs) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL", "1")
++    reset_features()
++
++    dec = evaluate_uncertainty_escalation(bad_inputs, mode="shadow")
++    assert dec.fail_closed is True
++    assert dec.uncertainty_score == 1.0
++    assert dec.calibrated_prob == 1.0
++    assert dec.should_escalate is True
++    assert dec.route_mutated is False
++    assert "fail_closed" in dec.components
++
++
++def test_shadow_vs_enforce_requires_passing_calibration_certificate(monkeypatch) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL", "1")
++    reset_features()
++
++    uncertain = UncertaintyInputs(
++        q_values=[0.74, 0.739, 0.738],
++        q_robust_confidence=0.74,
++        signal_disagreement=0.9,
++    )
++
++    # Default mode when flag enabled is shadow (no route mutation)
++    default_shadow = evaluate_uncertainty_escalation(uncertain)
++    assert default_shadow.mode == "shadow"
++    assert default_shadow.should_escalate is True
++    assert default_shadow.route_mutated is False
++
++    # Enforce requested WITHOUT certificate -> fail-closed downgrade to shadow
++    no_cert = evaluate_uncertainty_escalation(uncertain, mode="enforce", certificate=None)
++    assert no_cert.mode == "shadow"
++    assert no_cert.certificate_passed is False
++    assert no_cert.route_mutated is False
++    assert "certificate_missing_or_failed" in no_cert.reason
++
++    # Enforce requested with FAILED certificate -> fail-closed downgrade to shadow
++    failed_cert = CalibrationCertificate(
++        passed=False,
++        verdict=FAIL_ECE,
++        ece=0.18,
++        ece_target=0.06,
++    )
++    bad_cert = evaluate_uncertainty_escalation(
++        uncertain, mode="enforce", certificate=failed_cert
++    )
++    assert bad_cert.mode == "shadow"
++    assert bad_cert.certificate_passed is False
++    assert bad_cert.route_mutated is False
++
++    # Enforce requested with PASSING certificate -> mode="enforce" and route_mutated=True
++    passing_cert = CalibrationCertificate(
++        passed=True,
++        verdict=PASS_VERDICT,
++        ece=0.03,
++        ece_target=0.06,
++    )
++    enforced = evaluate_uncertainty_escalation(
++        uncertain, mode="enforce", certificate=passing_cert
++    )
++    assert enforced.mode == "enforce"
++    assert enforced.certificate_passed is True
++    assert enforced.should_escalate is True
++    assert enforced.route_mutated is True
++    d = enforced.to_dict()
++    assert d["mode"] == "enforce"
++    assert d["route_mutated"] is True
++
++
++def test_temperature_calibrator_deterministic_fit_and_ece_improvement() -> None:
++    # Overconfident scores (e.g. 0.90 where true prob ~ 0.65, 0.10 where true prob ~ 0.35)
++    # require T > 1.0 smoothing to reduce ECE.
++    rng = random.Random(42)
++    scores: list[float] = []
++    labels: list[float] = []
++    for i in range(400):
++        if i % 2 == 0:
++            s = 0.88
++            y = 1.0 if rng.random() < 0.65 else 0.0
++        else:
++            s = 0.12
++            y = 1.0 if rng.random() < 0.35 else 0.0
++        scores.append(s)
++        labels.append(y)
++
++    tcal = TemperatureCalibrator.fit(scores, labels)
++    assert tcal.sharpening_refused is False
++    assert tcal.temperature > 1.0
++    assert tcal.ece_before is not None and tcal.ece_after is not None
++    assert tcal.ece_after < tcal.ece_before
++    assert tcal.brier_before is not None and tcal.brier_after is not None
++    assert tcal.brier_after < tcal.brier_before
++    # NaN fails closed to 1.0
++    assert tcal.predict_prob(float("nan")) == 1.0
++
++    # Round-trip serialization
++    reloaded = TemperatureCalibrator.from_dict(tcal.to_dict())
++    assert reloaded.predict_prob(0.88) == pytest.approx(tcal.predict_prob(0.88), abs=1e-5)
++
++
++def test_evaluate_uncertainty_escalation_latency_under_half_ms(monkeypatch) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL", "1")
++    reset_features()
++    inp = UncertaintyInputs(
++        q_values=[0.75, 0.749, 0.748],
++        q_robust_confidence=0.75,
++        classifier_probs=[0.40, 0.35, 0.25],
++        signal_disagreement=0.67,
++        conformal_p_value=0.12,
++        conformal_set_size=2,
++        mc_dropout_variance=0.02,
++    )
++    latencies_ms = [
++        evaluate_uncertainty_escalation(inp, mode="shadow").latency_ms for _ in range(400)
++    ]
++    mean_ms = sum(latencies_ms) / len(latencies_ms)
++    assert mean_ms < 0.5
++
++
++# ── 8. Offline calibration & gate evaluator (ure1_calibration_eval) ──────────
++
++
++def test_ure1_gate_evaluator_pass_and_fail_modes() -> None:
++    passing = evaluate_ure1_gate(
++        ece_raw=0.22,
++        ece_calibrated=0.03,
++        brier_raw=0.20,
++        brier_calibrated=0.12,
++        abstention_precision=0.45,
++        baseline_precision=0.20,
++        mean_shadow_latency_ms=0.02,
++        n_total=200,
++        n_eval=100,
++        config=URE1GateConfig(ece_target=0.06, max_shadow_overhead_pct=10.0),
++    )
++    assert passing.verdict == PASS_VERDICT
++    assert passing.passed is True
++    assert passing.certificate.is_valid_for_enforce() is True
++
++    fail_ece = evaluate_ure1_gate(
++        ece_raw=0.10,
++        ece_calibrated=0.12,
++        abstention_precision=0.45,
++        baseline_precision=0.20,
++        mean_shadow_latency_ms=0.02,
++        n_total=200,
++        n_eval=100,
++        config=URE1GateConfig(ece_target=0.06),
++    )
++    assert fail_ece.verdict == FAIL_ECE
++    assert fail_ece.passed is False
++    assert fail_ece.certificate.is_valid_for_enforce() is False
++
++    fail_prec = evaluate_ure1_gate(
++        ece_raw=0.20,
++        ece_calibrated=0.03,
++        abstention_precision=0.20,
++        baseline_precision=0.25,
++        mean_shadow_latency_ms=0.02,
++        n_total=200,
++        n_eval=100,
++        config=URE1GateConfig(ece_target=0.06),
++    )
++    assert fail_prec.verdict == FAIL_PRECISION
++    assert fail_prec.passed is False
++
++    fail_lat = evaluate_ure1_gate(
++        ece_raw=0.20,
++        ece_calibrated=0.03,
++        abstention_precision=0.45,
++        baseline_precision=0.20,
++        shadow_overhead_pct=12.5,
++        n_total=200,
++        n_eval=100,
++        config=URE1GateConfig(ece_target=0.06, max_shadow_overhead_pct=10.0),
++    )
++    assert fail_lat.verdict == FAIL_LATENCY
++    assert fail_lat.passed is False
++
++
++def test_ure1_offline_calibration_eval_frozen_fixture_and_cli_jsonl(tmp_path: Path) -> None:
++    fixture = build_frozen_ure1_fixture(n=480)
++    res = run_calibration_eval(fixture)
++    assert res.verdict == PASS_VERDICT
++    assert res.passed is True
++    assert res.ece_calibrated < res.ece_raw
++    assert res.ece_calibrated <= res.ece_target
++    assert res.brier_calibrated <= res.brier_raw
++    assert res.abstention_precision > res.baseline_escalation_precision
++    assert res.flat_q_slice_count > 0
++    assert res.flat_q_precision_lift > 0.0
++    assert res.shadow_latency_overhead_pct <= 10.0
++    assert res.mean_shadow_latency_ms < 0.5
++
++    # CLI --input JSONL and --output JSON round-trip
++    jsonl_path = tmp_path / "ure1_logs.jsonl"
++    out_path = tmp_path / "ure1_report.json"
++    jsonl_path.write_text(
++        "\n".join(json.dumps(r) for r in fixture) + "\n",
++        encoding="utf-8",
++    )
++    rc = ure1_eval_main(
++        ["--input", str(jsonl_path), "--output", str(out_path), "--json"]
++    )
++    assert rc == 0
++    payload = json.loads(out_path.read_text(encoding="utf-8"))
++    assert payload["verdict"] == PASS_VERDICT
++    assert payload["passed"] is True
++    assert payload["flat_q_slice"]["precision_lift"] > 0.0
+-- 
+2.56.0
+

@@ -1,0 +1,110 @@
+{
+  "schema": "epyc.loop66.test_isolation.v1",
+  "loop_id": "LOOP-66",
+  "handoff": "/workspace/handoffs/active/engineering-hygiene-backlog.md",
+  "date": "2026-12-01",
+  "status": "READY_FOR_MERGE",
+  "source_ref": "origin/refactor/test-isolation-reviewed-01a16fc3",
+  "source_commit_sha": "5e392a3c91c12d96b4b61fc2f86d4375fb8f8135",
+  "base_commit_sha": "0dbb4a4b95995965cc3f2cc4d34aa276708db22b",
+  "branch": "feat/dec01-loop66-test-isolation",
+  "commit_sha": "b55290fbb84460b1898d1aad6dc403f367db96ac",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop66-test-isolation-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop66_test_isolation.patch",
+  "patch_sha256": "545cba89a3df9093b18fbac2ec3e7bc5543e24f3c7dd2ebeab47867089abb07c",
+  "diff_summary": {
+    "files_changed": 12,
+    "insertions": 534,
+    "deletions": 390,
+    "files": [
+      ".gitignore",
+      "tests/conftest.py",
+      "tests/test_runtime_store_isolation.py",
+      "tests/test_trace_review_plane.py",
+      "tests/unit/fixtures/e8/autopilot_state_pre_e8.json",
+      "tests/unit/test_ap54_eval_knowledge_fence.py",
+      "tests/unit/test_design_archive.py",
+      "tests/unit/test_e8_quality_baseline_v5.py",
+      "tests/unit/test_graph_compaction_budgets.py",
+      "tests/unit/test_output_spill.py",
+      "tests/unit/test_repl_file_exploration.py",
+      "tests/unit/test_repl_file_mutation.py"
+    ]
+  },
+  "ported_commits_and_reconciliations": {
+    "skipped_already_landed": [
+      "ef7b0d3b (already landed by LOOP-63 at 0dbb4a4b)",
+      "5e392a3c (historical 2026-10-24 session 01a16fc3 closeout log/progress dropped)"
+    ],
+    "ported_from_reviewed_branch": [
+      "A6-01 (5884910d): hermetic tmp_path kernel-fence wiki/sink targets in tests/unit/test_ap54_eval_knowledge_fence.py",
+      "A6-02 (2ca891c0): checkout-write leak guard in tests/conftest.py, delegation report store pin, MagicMock cfg.paths.tmp_dir fix in tests/unit/test_graph_compaction_budgets.py, and removal of MagicMock/ from .gitignore",
+      "A6-09 (5e1922c1): frozen E8 pre-state fixture tests/unit/fixtures/e8/autopilot_state_pre_e8.json and tmp_path isolation in tests/unit/test_design_archive.py, tests/unit/test_e8_quality_baseline_v5.py, tests/unit/test_output_spill.py, tests/unit/test_repl_file_exploration.py, and tests/unit/test_repl_file_mutation.py",
+      "A6-M1 (87540dae): per-test trace store isolation, AUTOPILOT_EVAL_INSTRUMENT_LEDGER env pin, --run-materialized-trace opt-in gate in tests/conftest.py and tests/test_trace_review_plane.py, plus tests/test_runtime_store_isolation.py"
+    ],
+    "preserved_origin_main_advances": [
+      "tests/conftest.py: _TRACE_DB_PATH_ENV (1c78f46a), _isolate_seeding_batch_telemetry (0c9aea3e), _install_hermetic_kernel_store, _import_stack_manifest_off_serving_host, _pin_runtime_feature_flags, _disable_kb_rag_query_length_log, _disable_serving_calls_log, _disable_live_gpu_window, _disable_live_context_limit_reads, _reset_context_limit_resolver, _hermetic_long_prefill_lease, _reset_prefix_history",
+      "tests/unit/test_ap54_eval_knowledge_fence.py: _exec_containment_off fixture (7c7a61f0), _FakeHttpRequest.headers fixture (1fc5eb1a), and cache eviction tests",
+      "tests/fixtures/ni63_capacity_child/source_clone.py (d094546e): preserved untouched",
+      "tests/unit/test_utm_v3_conformance.py (75e6d978): preserved untouched",
+      "tests/unit/test_trajectory_extractor.py (49c1f749): preserved untouched"
+    ]
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check --no-cache tests/conftest.py tests/test_runtime_store_isolation.py tests/test_trace_review_plane.py tests/unit/test_ap54_eval_knowledge_fence.py tests/unit/test_design_archive.py tests/unit/test_e8_quality_baseline_v5.py tests/unit/test_graph_compaction_budgets.py tests/unit/test_output_spill.py tests/unit/test_repl_file_exploration.py tests/unit/test_repl_file_mutation.py",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runs": [
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" --durations=10 tests/unit/test_graph_compaction_budgets.py tests/unit/test_utm_v3_conformance.py tests/unit/test_design_archive.py tests/unit/test_output_spill.py tests/unit/test_repl_file_exploration.py tests/unit/test_repl_file_mutation.py tests/test_runtime_store_isolation.py tests/test_trace_review_plane.py tests/unit/test_kernel_path_env_overrides.py tests/unit/test_live_escalation_records.py tests/unit/test_runtime_flags.py",
+        "exit_code": 0,
+        "collected": 178,
+        "selected": 166,
+        "deselected_asyncio": 12,
+        "passed": 165,
+        "failed": 0,
+        "skipped": 1,
+        "skip_notes": [
+          "test_tm1_materialized_db_smoke skipped intentionally without --run-materialized-trace (A6-M1)"
+        ],
+        "duration_s": 681.89
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ap54_eval_knowledge_fence.py tests/unit/test_e8_quality_baseline_v5.py",
+        "exit_code": 0,
+        "collected": 214,
+        "selected": 210,
+        "deselected_asyncio": 4,
+        "passed": 208,
+        "failed": 0,
+        "skipped": 2,
+        "skip_notes": [
+          "2 host/OS-conditional skips inside test_ap54_eval_knowledge_fence.py"
+        ],
+        "duration_s": 814.70
+      }
+    ],
+    "asyncio_direct_verification": {
+      "reason": "pytest-asyncio plugin is not installed in /workspace/repos/epyc-orchestrator/.venv; verified all 16 @pytest.mark.asyncio tests via asyncio.run with the same ContextLimitResolver and eval-fence fixtures",
+      "exit_code": 0,
+      "passed": 16,
+      "failed": 0,
+      "breakdown": {
+        "tests/unit/test_ap54_eval_knowledge_fence.py": 4,
+        "tests/unit/test_graph_compaction_budgets.py": 12
+      }
+    },
+    "checkout_leak_guard": {
+      "passed": true,
+      "leaked_paths": 0
+    },
+    "total_collected": 392,
+    "total_passed": 389,
+    "total_non_asyncio_passed": 373,
+    "total_asyncio_direct_passed": 16,
+    "total_failed": 0,
+    "total_skipped": 3
+  }
+}

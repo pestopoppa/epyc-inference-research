@@ -1,0 +1,101 @@
+{
+  "schema": "epyc.ure1_uncertainty_escalation_signal.v1",
+  "task_id": "URE-1",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T18:14:24Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touches": 0,
+  "orchestrator_base_commit": "547af5f706b099957c993b0802a6947cf3f4a3db",
+  "orchestrator_branch": "feat/dec01-ure1-uncertainty",
+  "orchestrator_commit": "5dfa3be6c0f8d13cda6fbacbc1c5b209cbe5468f",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ure1-uncertainty-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ure1_uncertainty.patch",
+  "patch_sha256": "dea6f8addc0d7364fd86a50fa9aa1d79e11d618a139fddde4d6fa979dab3c47d",
+  "feature_flag": {
+    "name": "uncertainty_escalation_signal",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_UNCERTAINTY_ESCALATION_SIGNAL",
+      "ORCHESTRATOR_FEATURE_UNCERTAINTY_ESCALATION_SIGNAL"
+    ],
+    "runtime_flags_spec_entry": "uncertainty_escalation_signal: baseline",
+    "flag_off_invariant": "Returns inert UncertaintyDecision(mode='off', should_escalate=False, uncertainty_score=0.0, components={}, route_mutated=False) with zero routing mutation; enforce mode requires explicit passing CalibrationCertificate and otherwise downgrades fail-closed to shadow."
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/ure1_calibration_eval.py",
+      "sha256": "01f070f841c7934aec686c0faf2dbba62cbf19bc53a96e7c2e36c66a0e1be1ec"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "ba38979f3eb9271b4f2e0cddd9609439cfff3ca1055345adb740843250477edb"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "5b94bada26839a7cf70c65db25562961cb491a67599f88459117a7f895eec5ef"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/routing/__init__.py",
+      "sha256": "aa150fc436826b251edcd469a1a7a516427355b58aac039059f8b9a6a03f6adb"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/routing/uncertainty_escalation.py",
+      "sha256": "955485bf8a85bc31f729478aef3c8beb058705ff0426db2cc4cf537df7d67890"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ure1_uncertainty_escalation.py",
+      "sha256": "368b22bf2cbb69106c4a699b5ef97ef9e4abf138d503ac26435c424942a4634e"
+    }
+  ],
+  "offline_calibration_dry_run": {
+    "command": "PYTHONPATH=. .venv/bin/python scripts/benchmark/ure1_calibration_eval.py --dry-run",
+    "source": "frozen_synthetic_fixture",
+    "verdict": "PASS_READY_FOR_SHADOW_OR_ENFORCE",
+    "passed": true,
+    "method": "platt",
+    "n_total": 480,
+    "n_eval": 192,
+    "ece_raw": 0.224754,
+    "ece_calibrated": 0.033859,
+    "ece_target": 0.06,
+    "brier_raw": 0.19771,
+    "brier_calibrated": 0.123164,
+    "abstention_precision": 0.395833,
+    "baseline_escalation_precision": 0.203125,
+    "abstention_precision_lift": 0.192708,
+    "flat_q_slice": {
+      "count": 144,
+      "baseline_precision": 0.0,
+      "ure1_precision": 0.423611,
+      "precision_lift": 0.423611
+    },
+    "mean_shadow_latency_ms": 0.024088,
+    "p95_shadow_latency_ms": 0.025621,
+    "shadow_latency_overhead_pct": 0.240876
+  },
+  "verification": {
+    "runtime_flags_drift_sync": "scripts/validate/runtime_flags_drift.py --sync-spec -> exit 0 (unchanged after final edit)",
+    "ruff_command": "/usr/local/bin/ruff check src/features.py src/routing/__init__.py src/routing/uncertainty_escalation.py scripts/benchmark/ure1_calibration_eval.py tests/unit/test_ure1_uncertainty_escalation.py",
+    "ruff_exit_code": 0,
+    "pytest_ure1_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ure1_uncertainty_escalation.py",
+    "pytest_ure1_passed": 33,
+    "pytest_ure1_failed": 0,
+    "pytest_ure1_duration_s": 0.95,
+    "pytest_combined_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ure1_uncertainty_escalation.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_dcp10b_and_td34.py",
+    "pytest_combined_passed": 115,
+    "pytest_combined_failed": 0,
+    "pytest_combined_duration_s": 21.97
+  }
+}
