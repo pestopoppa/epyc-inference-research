@@ -1,0 +1,470 @@
+{
+  "receipt_schema": "epyc.ct14_ct15_blank_turn_forensics.v1",
+  "receipt_id": "CT14-CT15-BLANK-TURN-FORENSICS",
+  "task_class": "non-inference",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:310",
+    "handoffs/active/harness-program.md:312"
+  ],
+  "gpu_touches": 0,
+  "live_inference_executed": false,
+  "tap_corpus_summary": {
+    "total_events": 290555,
+    "total_turns_with_start": 3105,
+    "first_ts_utc": "2026-08-24T06:35:02.844+00:00",
+    "last_ts_utc": "2026-10-05T08:03:10.454+00:00"
+  },
+  "ct14": {
+    "port": 8070,
+    "total_turns": 1117,
+    "with_end_turns": 1117,
+    "no_end_turns": 0,
+    "roles": {
+      "frontdoor": 1083,
+      "worker_general": 34
+    },
+    "blank_total": 95,
+    "blank_total_rate": 0.085049,
+    "blank_lt_30s": {
+      "count": 22,
+      "rate": 0.019696,
+      "classifications": {
+        "tool_call_only": 22
+      }
+    },
+    "blank_ge_30s": {
+      "count": 73,
+      "rate": 0.065354,
+      "classifications": {
+        "timeout_lock_or_gateway": 44,
+        "timeout_read_or_http": 29
+      },
+      "with_client_tool_calls": 0,
+      "with_tokens_gt_0": 0,
+      "with_timings_at_zero_tokens": 29,
+      "without_timings": 44,
+      "active_dates_total_on_8070": 11,
+      "dates_with_blank_ge_30s": 5,
+      "date_clusters": [
+        {
+          "date_utc": "2026-08-24",
+          "blank_ge_30s_count": 2,
+          "day_total_8070_turns": 8,
+          "day_blank_ge_30s_rate": 0.25,
+          "min_duration_s": 45.135131,
+          "max_duration_s": 45.166383,
+          "roles": {
+            "frontdoor": 2
+          },
+          "has_timings_count": 0,
+          "tokens_observed": [],
+          "client_tool_calls_count": 0,
+          "top_prompt_prefixes": [
+            {
+              "prefix": "Reply with OK.",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "date_utc": "2026-09-24",
+          "blank_ge_30s_count": 32,
+          "day_total_8070_turns": 77,
+          "day_blank_ge_30s_rate": 0.415584,
+          "min_duration_s": 60.002375,
+          "max_duration_s": 60.340751,
+          "roles": {
+            "frontdoor": 32
+          },
+          "has_timings_count": 0,
+          "tokens_observed": [],
+          "client_tool_calls_count": 0,
+          "top_prompt_prefixes": [
+            {
+              "prefix": "Simple questions: FINAL(\"answer\") immediately. N",
+              "count": 30
+            },
+            {
+              "prefix": "Is Paris the capital of France?",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "date_utc": "2026-09-26",
+          "blank_ge_30s_count": 6,
+          "day_total_8070_turns": 14,
+          "day_blank_ge_30s_rate": 0.428571,
+          "min_duration_s": 60.156848,
+          "max_duration_s": 60.335725,
+          "roles": {
+            "frontdoor": 6
+          },
+          "has_timings_count": 0,
+          "tokens_observed": [],
+          "client_tool_calls_count": 0,
+          "top_prompt_prefixes": [
+            {
+              "prefix": "{\"messages\": [{\"content\": \"You are opencode, an ",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "date_utc": "2026-10-01",
+          "blank_ge_30s_count": 29,
+          "day_total_8070_turns": 705,
+          "day_blank_ge_30s_rate": 0.041135,
+          "min_duration_s": 180.017502,
+          "max_duration_s": 180.160016,
+          "roles": {
+            "frontdoor": 29
+          },
+          "has_timings_count": 29,
+          "tokens_observed": [
+            0
+          ],
+          "client_tool_calls_count": 0,
+          "top_prompt_prefixes": [
+            {
+              "prefix": "{\"messages\": [{\"content\": \"Let $n$ be an integer",
+              "count": 2
+            },
+            {
+              "prefix": "{\"messages\": [{\"content\": \"Let $k$ be a positive",
+              "count": 2
+            },
+            {
+              "prefix": "{\"messages\": [{\"content\": \"In a sequence of $n$ ",
+              "count": 2
+            },
+            {
+              "prefix": "{\"messages\": [{\"content\": \"Let $n \\\\geqslant 2$ ",
+              "count": 2
+            },
+            {
+              "prefix": "{\"messages\": [{\"content\": \"Let $n$ be a positive",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "date_utc": "2026-10-03",
+          "blank_ge_30s_count": 4,
+          "day_total_8070_turns": 4,
+          "day_blank_ge_30s_rate": 1.0,
+          "min_duration_s": 60.002445,
+          "max_duration_s": 60.3344,
+          "roles": {
+            "worker_general": 2,
+            "frontdoor": 2
+          },
+          "has_timings_count": 0,
+          "tokens_observed": [],
+          "client_tool_calls_count": 0,
+          "top_prompt_prefixes": [
+            {
+              "prefix": "What is 17 * 23? Answer with the number.",
+              "count": 2
+            },
+            {
+              "prefix": "What is the capital of Australia? One word.",
+              "count": 2
+            }
+          ]
+        }
+      ]
+    },
+    "serving_configuration": {
+      "gguf_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "thinking_setting": "disabled (server_mode.frontdoor.chat_template_kwargs={'enable_thinking': False}, model.disable_thinking=True)",
+      "chat_template_file": "epyc-qwen3x-v1-terse.jinja (sha256_12=1443ea9ab4bb)",
+      "thinking_roles_chat_lane_admitted": false
+    },
+    "ri18_corroboration": {
+      "ri18_answers_total": 608,
+      "ri18_502_timeout_count": 29,
+      "tap_2026_10_01_matched_session_count": 29,
+      "exact_session_set_match": true,
+      "suite_counts": {
+        "gpqa": 6,
+        "olympiadbench_hard": 23
+      },
+      "stratum_counts": {
+        "S1": 6,
+        "S2": 23
+      },
+      "orchestrator_log_180s_timeouts": 29
+    },
+    "verdict": "ANSWERED_TIMEOUTS_ZERO_THINKING_EXHAUSTION: All 73/1,117 (6.5354%) frontdoor :8070 blank>=30s turns on Qwen3.6-35B-A3B-MTP-Q8_0.gguf (enable_thinking=False) were timeouts (29x ~180s ri18-v1 HTTP read timeouts -> 502 Bad Gateway; 42x ~60s CPU region-lock / placement timeouts -> 504/no-timings; 2x ~45s timeouts on 2026-08-24 -> 504), NOT thinking-budget exhaustion (0/73) and NOT tool-call-only empty content (all 22 tool-call-only blank turns on :8070 finished in <30s). Strongly clustered across 5 of 11 active :8070 dates and specific suites/workloads (ri18 S2/olympiadbench_hard=23, S1/gpqa=6)."
+  },
+  "ct15": {
+    "port": 8083,
+    "role": "coder_escalation",
+    "total_turns": 36,
+    "with_end_turns": 36,
+    "blank_total": 13,
+    "blank_lt_30s_count": 10,
+    "blank_lt_30s_durations_s": [
+      1.504153,
+      1.503338,
+      1.515582,
+      1.507429,
+      1.507017,
+      1.507279,
+      1.506067,
+      12.419373,
+      5.526979,
+      5.614231
+    ],
+    "blank_ge_30s_count": 3,
+    "blank_ge_30s_share": 0.083333,
+    "burst_date_utc": "2026-10-01",
+    "parent_request_id": "c95-C2-orv-21922ce274",
+    "task_id": "chat-f375bc4f",
+    "c95_context": {
+      "context": "C2",
+      "arm": "orv",
+      "rep": 1,
+      "status": "no_answer",
+      "role_history": [
+        "architect_critic",
+        "coder_escalation"
+      ],
+      "inferred_max_tokens": 768,
+      "max_tokens_source": "epyc-orchestrator src/graph/budgets.py:23 (ORCHESTRATOR_REPL_TURN_N_TOKENS=768) & src/api/routes/chat_delegation_config.py:94 (768), corroborated by 3/3 turns hitting tokens=768 with completion_reason=length",
+      "reasoning_tokens_recorded_separately": false
+    },
+    "serving_configuration": {
+      "gguf_model": "Qwen3.8-27B-Q8_0.gguf",
+      "alias_of": "architect_critic",
+      "thinking_setting": "enabled (RI-23a 2026-09-29: thinking_roles_chat_lane=True, chat_template_kwargs={'enable_thinking': True, 'reasoning_effort': 'medium'}, reasoning server-split into reasoning_content)",
+      "chat_template_file": "epyc-qwen3x-v1-terse.jinja (sha256_12=1443ea9ab4bb)"
+    },
+    "burst_turns": [
+      {
+        "request_id": "c95-C2-orv-21922ce274:f231daed",
+        "parent_request_id": "c95-C2-orv-21922ce274",
+        "task_id": "chat-f375bc4f",
+        "ts_start": "2026-10-01T17:41:28.075+00:00",
+        "ts_end": "2026-10-01T17:42:08.028+00:00",
+        "tap_duration_s": 39.953395,
+        "tap_tokens": 768,
+        "tap_tps": 19.224097,
+        "tap_prompt_len_chars": 55789,
+        "orchestrator_warning_line": 287994,
+        "orchestrator_elapsed_s": 39.9,
+        "orchestrator_completion_reason": "length",
+        "server_slot_id": 0,
+        "server_task_id": 125,
+        "server_prompt_tokens": 16930,
+        "server_prompt_eval_ms": 20655.96,
+        "server_eval_tokens": 768,
+        "server_eval_ms": 19200.63,
+        "server_total_ms": 39856.59,
+        "classification": "budget_exhausted_thinking"
+      },
+      {
+        "request_id": "c95-C2-orv-21922ce274:b1460a9a",
+        "parent_request_id": "c95-C2-orv-21922ce274",
+        "task_id": "chat-f375bc4f",
+        "ts_start": "2026-10-01T17:43:57.783+00:00",
+        "ts_end": "2026-10-01T17:44:38.886+00:00",
+        "tap_duration_s": 41.103055,
+        "tap_tokens": 768,
+        "tap_tps": 18.686142,
+        "tap_prompt_len_chars": 55790,
+        "orchestrator_warning_line": 287997,
+        "orchestrator_elapsed_s": 41.1,
+        "orchestrator_completion_reason": "length",
+        "server_slot_id": 0,
+        "server_task_id": 371,
+        "server_prompt_tokens": 16766,
+        "server_prompt_eval_ms": 20407.52,
+        "server_eval_tokens": 768,
+        "server_eval_ms": 20524.77,
+        "server_total_ms": 40932.29,
+        "classification": "budget_exhausted_thinking"
+      },
+      {
+        "request_id": "c95-C2-orv-21922ce274:a46ed022",
+        "parent_request_id": "c95-C2-orv-21922ce274",
+        "task_id": "chat-f375bc4f",
+        "ts_start": "2026-10-01T17:45:42.945+00:00",
+        "ts_end": "2026-10-01T17:46:23.353+00:00",
+        "tap_duration_s": 40.407079,
+        "tap_tokens": 768,
+        "tap_tps": 19.008058,
+        "tap_prompt_len_chars": 56026,
+        "orchestrator_warning_line": 288000,
+        "orchestrator_elapsed_s": 40.4,
+        "orchestrator_completion_reason": "length",
+        "server_slot_id": 0,
+        "server_task_id": 632,
+        "server_prompt_tokens": 16858,
+        "server_prompt_eval_ms": 20567.79,
+        "server_eval_tokens": 768,
+        "server_eval_ms": 19654.66,
+        "server_total_ms": 40222.46,
+        "classification": "budget_exhausted_thinking"
+      }
+    ],
+    "orchestrator_circuit_opens": [
+      {
+        "line": 64646,
+        "raw": "WARNING:src.api.health_tracker:Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 135488,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 249401,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 249406,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 249463,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 249468,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 250322,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 250389,
+        "raw": "Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      },
+      {
+        "line": 288001,
+        "raw": "WARNING:src.api.health_tracker:Circuit opened for http://localhost:8083 (3 consecutive failures)"
+      }
+    ],
+    "verdict": "CONFIRMED_BUDGET_EXHAUSTED_THINKING: On 2026-10-01T17:41:28Z-17:46:23Z (task_id=chat-f375bc4f, parent_request_id=c95-C2-orv-21922ce274, DS41-C95 C2/orv/r1), 3 consecutive coder_escalation calls on :8083 (Qwen3.8-27B-Q8_0.gguf, alias_of=architect_critic, RI-23 thinking_roles_chat_lane=True with enable_thinking=True & reasoning_effort=medium) each hit max_tokens=768 (completion_reason=length) in 39.95s/41.10s/40.41s (~20.5s prefill on ~16.8k tokens + ~19.2-20.5s decode of 768 tokens) with 0 visible content chunks because all 768 generated tokens remained inside server-split reasoning_content (<think>...</think>). Before commit 66c13c21 (2026-11-24) added is_thinking_exhausted, llama_server.py misclassified these as empty_generation / connection_error and opened the :8083 circuit breaker."
+  },
+  "log_retention_and_gaps": {
+    "llama_server_8070_log": {
+      "models_loaded": [
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+      ],
+      "model_load_count": 7,
+      "note": "llama-server-8070.log contains 7 server runs with relative uptime timestamps only (mtime 2026-10-11, overwritten/restarted on Oct 7-11), so raw server-side slot logs for 2026-08-24 through 2026-10-03 are absent; tap JSONL + orchestrator.log + git model_registry history + ri18/run-v1/answers.jsonl provide complete empirical coverage."
+    },
+    "llama_server_8083_log": {
+      "models_loaded": [
+        "/mnt/raid0/llm/models/Qwen3.6-27B-MTP-Q8_0.gguf",
+        "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf"
+      ],
+      "first_launch_banner_utc": "2026-10-03T13:14:35.721Z",
+      "note": "Wall-clock === launch banners started 2026-10-03T13:14Z (commit 9a0d38e0); however, the exact 2026-10-01T17:36-17:47Z :8083 window is preserved verbatim in <raid0_llm_archive>/scratch-evidence-20261125/ds41-c95/results/C2/orv/r1/server-8083-window.log."
+    },
+    "orchestrator_log": {
+      "total_lines": 360772,
+      "first_stop_banner": "=== stop 2026-10-03T04:59:54.659Z pid=3794275,3794276,3794277,3794278,3794279,3794280,3794281,3794270 by=orchestrator_stack.py reload orchestrator ===",
+      "note": "orchestrator.log was NOT rotated away and covers all 5 CT-14 dates plus the CT-15 burst (identified via parent/worker PIDs and epoch query params prior to 2026-10-03 stop banners)."
+    },
+    "launches_jsonl_and_serving_calls_jsonl": {
+      "note": "launches.jsonl starts 2026-10-03T13:14:35.721Z and serving_calls.jsonl starts 2026-10-03T05:00:13.908+00:00, both post-dating CT-15 (2026-10-01) and clusters 1-4 of CT-14."
+    }
+  },
+  "witness_files": [
+    {
+      "path": "epyc-root/artifacts/noninf-memeval-20261021/ct13.py",
+      "present": true,
+      "bytes": 2214,
+      "lines": 32,
+      "mtime_utc": "2026-11-02T12:16:51Z"
+    },
+    {
+      "path": "<raid0_llm_tmp>/inference_tap_events.jsonl",
+      "present": true,
+      "bytes": 158683899,
+      "lines": 290555,
+      "mtime_utc": "2026-10-05T08:03:10Z"
+    },
+    {
+      "path": "epyc-orchestrator/logs/orchestrator.log",
+      "present": true,
+      "bytes": 34324926,
+      "lines": 360772,
+      "mtime_utc": "2026-11-29T16:03:22Z"
+    },
+    {
+      "path": "epyc-orchestrator/logs/llama-server-8070.log",
+      "present": true,
+      "bytes": 4991702,
+      "lines": 42263,
+      "mtime_utc": "2026-10-11T06:28:22Z"
+    },
+    {
+      "path": "epyc-orchestrator/logs/llama-server-8083.log",
+      "present": true,
+      "bytes": 27882286,
+      "lines": 233200,
+      "mtime_utc": "2026-10-27T23:44:38Z"
+    },
+    {
+      "path": "epyc-orchestrator/logs/server_launches/launches.jsonl",
+      "present": true,
+      "bytes": 18466,
+      "lines": 11,
+      "mtime_utc": "2026-10-27T23:30:10Z"
+    },
+    {
+      "path": "epyc-orchestrator/logs/serving_calls/serving_calls.jsonl",
+      "present": true,
+      "bytes": 489859,
+      "lines": 216,
+      "mtime_utc": "2026-11-24T07:04:43Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/inference_tap_backup_20260929/inference_tap.log",
+      "present": true,
+      "bytes": 9590190,
+      "lines": 193334,
+      "mtime_utc": "2026-09-29T03:35:59Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/ri18/run-v1/run_manifest.json",
+      "present": true,
+      "bytes": 2948,
+      "lines": 84,
+      "mtime_utc": "2026-10-01T03:15:46Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/ri18/run-v1/answers.jsonl",
+      "present": true,
+      "bytes": 2738613,
+      "lines": 608,
+      "mtime_utc": "2026-10-01T10:50:47Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/ds41-c95/results/C2/orv/r1/tap-events.jsonl",
+      "present": true,
+      "bytes": 33054,
+      "lines": 55,
+      "mtime_utc": "2026-10-01T17:47:33Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/ds41-c95/results/C2/orv/r1/result.json",
+      "present": true,
+      "bytes": 5837,
+      "lines": 242,
+      "mtime_utc": "2026-10-01T17:47:34Z"
+    },
+    {
+      "path": "<raid0_llm_archive>/scratch-evidence-20261125/ds41-c95/results/C2/orv/r1/server-8083-window.log",
+      "present": true,
+      "bytes": 10250,
+      "lines": 82,
+      "mtime_utc": "2026-10-01T17:47:31Z"
+    }
+  ]
+}
