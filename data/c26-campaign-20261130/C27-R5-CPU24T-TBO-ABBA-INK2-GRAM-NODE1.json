@@ -1,0 +1,83 @@
+{
+  "schema": "epyc.c27r5.cpu24t_tbo_abba_ink2_gram.node1.v1",
+  "timestamp_utc": "2026-12-01T19:08:01Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_binding": "numactl --cpunodebind=1 --membind=1 (24T)",
+  "bin_r5": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
+  "stage1_cpu_tbo": {
+    "RMS_NORM": {
+      "rc": 0,
+      "passed": 21,
+      "total": 21
+    },
+    "SOFT_MAX": {
+      "rc": 0,
+      "passed": 212,
+      "total": 212
+    },
+    "MUL_MAT_ID_targeted": {
+      "rc": 0,
+      "passed": 3,
+      "total": 3
+    }
+  },
+  "stage2_r4_vs_r5_abba_bench": {
+    "VL_30B_A3B_Q4KM": {
+      "pp512_r4": 232.49,
+      "pp512_r5": 232.5,
+      "pp512_ratio": 1.0,
+      "tg128_r4": 35.24,
+      "tg128_r5": 35.14,
+      "tg128_ratio": 0.9971
+    },
+    "35B_A3B_Q8": {
+      "pp512_r4": 181.06,
+      "pp512_r5": 193.61,
+      "pp512_ratio": 1.0693,
+      "tg128_r4": 19.41,
+      "tg128_r5": 19.59,
+      "tg128_ratio": 1.009
+    },
+    "Q38FN_IQ4XS": {
+      "pp512_r4": 38.64,
+      "pp512_r5": 39.86,
+      "pp512_ratio": 1.0314,
+      "tg128_r4": 9.16,
+      "tg128_r5": 9.12,
+      "tg128_ratio": 0.9955
+    }
+  },
+  "stage3_ink2_cpu24t": {
+    "plain": {
+      "med_tg_tps": 16.96,
+      "peak_tg_tps": 17.25,
+      "med_pp_tps": 71.9,
+      "mean_acc": 0.0,
+      "sha12": "0x61cdacc3e67e"
+    },
+    "dspark_D4": {
+      "med_tg_tps": 32.31,
+      "peak_tg_tps": 33.21,
+      "med_pp_tps": 70.1,
+      "mean_acc": 0.917,
+      "sha12": "0x61cdacc3e67e",
+      "speedup_vs_plain": 1.905071
+    }
+  },
+  "stage4_spec_gram_overhead": {
+    "unconstrained": {
+      "med_tg_tps": 32.259938,
+      "peak_tg_tps": 32.586129,
+      "mean_acc": 0.907895,
+      "valid_json_count": 3
+    },
+    "json_schema": {
+      "med_tg_tps": 31.835186,
+      "peak_tg_tps": 31.947534,
+      "mean_acc": 0.907895,
+      "valid_json_count": 3
+    },
+    "grammar_retention_ratio": 0.986833
+  },
+  "verdict": "PASS_NODE1_C27R5_TBO_ABBA_INK2_GRAM"
+}

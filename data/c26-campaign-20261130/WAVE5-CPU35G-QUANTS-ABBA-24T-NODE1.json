@@ -1,0 +1,168 @@
+{
+  "schema": "epyc.wave5.cpu35g_fused_quants.abba_24t.v1",
+  "timestamp_utc": "2026-12-01T19:08:01Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "commit": "0xcc512e8cd",
+  "llama_version": 10860,
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-cpu/bin",
+  "mode": "llama-server",
+  "models": {
+    "35B_A3B_Q8_MTP": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "flag": "0",
+          "tg": 33.274428,
+          "pp": 214.598865,
+          "sha12": "0xc230a757af74"
+        },
+        {
+          "arm": "B1_on",
+          "flag": "1",
+          "tg": 34.270199,
+          "pp": 223.341694,
+          "sha12": "0xc230a757af74"
+        },
+        {
+          "arm": "B2_on",
+          "flag": "1",
+          "tg": 33.1383,
+          "pp": 216.771313,
+          "sha12": "0xc230a757af74"
+        },
+        {
+          "arm": "A2_off",
+          "flag": "0",
+          "tg": 33.255435,
+          "pp": 221.546745,
+          "sha12": "0xc230a757af74"
+        }
+      ],
+      "off_tg_tps": 33.264932,
+      "on_tg_tps": 33.70425,
+      "tg_ratio": 1.013207,
+      "off_pp_tps": 218.072805,
+      "on_pp_tps": 220.056503,
+      "pp_ratio": 1.009096,
+      "sha_match": true
+    },
+    "VL_30B_A3B_Q4KM": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "flag": "0",
+          "tg": 38.085974,
+          "pp": 257.816474,
+          "sha12": "0xdebe7f58c19c"
+        },
+        {
+          "arm": "B1_on",
+          "flag": "1",
+          "tg": 41.820255,
+          "pp": 262.934269,
+          "sha12": "0xdebe7f58c19c"
+        },
+        {
+          "arm": "B2_on",
+          "flag": "1",
+          "tg": 42.812154,
+          "pp": 259.864421,
+          "sha12": "0xdebe7f58c19c"
+        },
+        {
+          "arm": "A2_off",
+          "flag": "0",
+          "tg": 40.226217,
+          "pp": 219.968263,
+          "sha12": "0xdebe7f58c19c"
+        }
+      ],
+      "off_tg_tps": 39.156095,
+      "on_tg_tps": 42.316204,
+      "tg_ratio": 1.080705,
+      "off_pp_tps": 238.892369,
+      "on_pp_tps": 261.399345,
+      "pp_ratio": 1.094214,
+      "sha_match": true
+    },
+    "27B_Q8_DENSE": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "flag": "0",
+          "tg": 3.57235,
+          "pp": 50.07108,
+          "sha12": "0x03d3e7212291"
+        },
+        {
+          "arm": "B1_on",
+          "flag": "1",
+          "tg": 3.483171,
+          "pp": 48.285589,
+          "sha12": "0x03d3e7212291"
+        },
+        {
+          "arm": "B2_on",
+          "flag": "1",
+          "tg": 3.435001,
+          "pp": 48.296493,
+          "sha12": "0x03d3e7212291"
+        },
+        {
+          "arm": "A2_off",
+          "flag": "0",
+          "tg": 3.482271,
+          "pp": 48.414493,
+          "sha12": "0x03d3e7212291"
+        }
+      ],
+      "off_tg_tps": 3.527311,
+      "on_tg_tps": 3.459086,
+      "tg_ratio": 0.980658,
+      "off_pp_tps": 49.242787,
+      "on_pp_tps": 48.291041,
+      "pp_ratio": 0.980672,
+      "sha_match": true
+    },
+    "Q38FN_125B_IQ4XS": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "flag": "0",
+          "tg": 11.134462,
+          "pp": 70.146778,
+          "sha12": "0x9e344b0c4338"
+        },
+        {
+          "arm": "B1_on",
+          "flag": "1",
+          "tg": 10.828508,
+          "pp": 64.783476,
+          "sha12": "0x9e344b0c4338"
+        },
+        {
+          "arm": "B2_on",
+          "flag": "1",
+          "tg": 11.045652,
+          "pp": 72.158867,
+          "sha12": "0x9e344b0c4338"
+        },
+        {
+          "arm": "A2_off",
+          "flag": "0",
+          "tg": 11.344821,
+          "pp": 65.427923,
+          "sha12": "0x9e344b0c4338"
+        }
+      ],
+      "off_tg_tps": 11.239641,
+      "on_tg_tps": 10.93708,
+      "tg_ratio": 0.973081,
+      "off_pp_tps": 67.787351,
+      "on_pp_tps": 68.471171,
+      "pp_ratio": 1.010088,
+      "sha_match": true
+    }
+  },
+  "verdict": "OBSERVED_WAVE5_CPU35G_24T_ABBA"
+}
