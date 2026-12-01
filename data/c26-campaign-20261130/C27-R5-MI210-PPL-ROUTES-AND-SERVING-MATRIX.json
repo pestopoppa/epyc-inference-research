@@ -1,0 +1,183 @@
+{
+  "schema": "epyc.c27r5.mi210_ppl_routes_and_serving_matrix.v1",
+  "timestamp_utc": "2026-12-01T17:54:02Z",
+  "commit": "0x857d70ad1",
+  "baseline_commit": "0xe46ef8f8a",
+  "stage1_ppl_16c": {
+    "q27b_q8": {
+      "c27r4": {
+        "rc": 0,
+        "ppl": 7.4655,
+        "stderr": 0.29442,
+        "wall_s": 14.871411
+      },
+      "c27r5": {
+        "rc": 0,
+        "ppl": 7.4655,
+        "stderr": 0.29442,
+        "wall_s": 15.167273
+      },
+      "abs_diff": 0.0
+    },
+    "ink2_iq3s": {
+      "c27r4": {
+        "rc": 0,
+        "ppl": 9.0013,
+        "stderr": 0.35215,
+        "wall_s": 11.237141
+      },
+      "c27r5": {
+        "rc": 0,
+        "ppl": 9.0013,
+        "stderr": 0.35215,
+        "wall_s": 10.071823
+      },
+      "abs_diff": 0.0
+    }
+  },
+  "stage2_mmvf_route_hist": {
+    "q27b_q8": {
+      "c27r4": {
+        "perf_ne11_1_8": {
+          "pp1": 27.110775,
+          "pp2": 45.854196,
+          "pp3": 70.374876,
+          "pp4": 91.477173,
+          "pp5": 109.274287,
+          "pp6": 130.813404,
+          "pp7": 152.094392,
+          "pp8": 172.291389
+        },
+        "route_histogram": {}
+      },
+      "c27r5": {
+        "perf_ne11_1_8": {
+          "pp1": 27.536835,
+          "pp2": 48.178666,
+          "pp3": 70.507393,
+          "pp4": 91.064272,
+          "pp5": 108.459945,
+          "pp6": 129.306347,
+          "pp7": 149.408237,
+          "pp8": 170.133088
+        },
+        "route_histogram": {}
+      },
+      "ratios": {
+        "pp1": 1.015716,
+        "pp2": 1.050693,
+        "pp3": 1.001883,
+        "pp4": 0.995486,
+        "pp5": 0.992548,
+        "pp6": 0.988479,
+        "pp7": 0.982339,
+        "pp8": 0.987473
+      },
+      "hist_identical": true
+    },
+    "ink2_iq3s": {
+      "c27r4": {
+        "perf_ne11_1_8": {
+          "pp1": 55.86572,
+          "pp2": 102.166335,
+          "pp3": 138.642789,
+          "pp4": 161.707934,
+          "pp5": 165.307536,
+          "pp6": 187.275028,
+          "pp7": 204.179266,
+          "pp8": 226.92439
+        },
+        "route_histogram": {}
+      },
+      "c27r5": {
+        "perf_ne11_1_8": {
+          "pp1": 54.647909,
+          "pp2": 104.215275,
+          "pp3": 137.193296,
+          "pp4": 159.305906,
+          "pp5": 156.792929,
+          "pp6": 177.293487,
+          "pp7": 197.0846,
+          "pp8": 214.505026
+        },
+        "route_histogram": {}
+      },
+      "ratios": {
+        "pp1": 0.978201,
+        "pp2": 1.020055,
+        "pp3": 0.989545,
+        "pp4": 0.985146,
+        "pp5": 0.948492,
+        "pp6": 0.946701,
+        "pp7": 0.965253,
+        "pp8": 0.945271
+      },
+      "hist_identical": true
+    }
+  },
+  "stage3_ink2_32k_summary": {
+    "total_kernel_ms": 47704.370674,
+    "bias_or_mask_top15_share_pct": 2.154478,
+    "bench_d32768_p8_n16": [
+      {
+        "n_depth": 32768,
+        "n_prompt": 8,
+        "n_gen": 0,
+        "avg_ts": 110.432487
+      },
+      {
+        "n_depth": 32768,
+        "n_prompt": 0,
+        "n_gen": 16,
+        "avg_ts": 44.832735
+      }
+    ]
+  },
+  "stage4_serving_np_matrix": {
+    "27b_df2_np2": {
+      "n_req": 2,
+      "wall_s": 4.9439,
+      "total_tokens": 384,
+      "agg_tps": 77.67148,
+      "sum_slot_tps": 86.518543,
+      "mean_acc_rate": 0.388536,
+      "vram_gib": 38.479759
+    },
+    "27b_df2_np8": {
+      "n_req": 8,
+      "wall_s": 13.606636,
+      "total_tokens": 1536,
+      "agg_tps": 112.886092,
+      "sum_slot_tps": 132.797998,
+      "mean_acc_rate": 0.368538,
+      "vram_gib": 46.069843
+    },
+    "ink2_plain_np8": {
+      "n_req": 8,
+      "wall_s": 4.701727,
+      "total_tokens": 1024,
+      "agg_tps": 217.792306,
+      "sum_slot_tps": 239.231906,
+      "mean_acc_rate": 0.0,
+      "vram_gib": 13.053982
+    },
+    "ink2_plain_np16": {
+      "n_req": 16,
+      "wall_s": 8.108707,
+      "total_tokens": 2048,
+      "agg_tps": 252.568013,
+      "sum_slot_tps": 269.383881,
+      "mean_acc_rate": 0.0,
+      "vram_gib": 13.933643
+    },
+    "ink2_plain_np32": {
+      "n_req": 32,
+      "wall_s": 12.93192,
+      "total_tokens": 4096,
+      "agg_tps": 316.735654,
+      "sum_slot_tps": 335.451212,
+      "mean_acc_rate": 0.0,
+      "vram_gib": 15.554596
+    }
+  }
+}

@@ -1,0 +1,2760 @@
+diff --git a/orchestration/repl_memory/retriever.py b/orchestration/repl_memory/retriever.py
+index b410a42b..fec7a930 100644
+--- a/orchestration/repl_memory/retriever.py
++++ b/orchestration/repl_memory/retriever.py
+@@ -1045,7 +1045,7 @@ class SkillAugmentedRouter:
+ 
+     Usage:
+         router = SkillAugmentedRouter(hybrid_router, skill_retriever, embedder)
+-        decision, strategy, skill_context = router.route_with_skills(task_ir)
++        decision, strategy, skill_context, skill_ids = router.route_with_skills(task_ir)
+     """
+ 
+     def __init__(
+@@ -1064,7 +1064,7 @@ class SkillAugmentedRouter:
+ 
+     def route_with_skills(
+         self, task_ir: Dict[str, Any]
+-    ) -> Tuple[List[str], str, str]:
++    ) -> Tuple[List[str], str, str, List[str]]:
+         """
+         Route with skill context for prompt injection.
+ 
+@@ -1072,23 +1072,26 @@ class SkillAugmentedRouter:
+             task_ir: TaskIR dictionary
+ 
+         Returns:
+-            (routing_decision, strategy, skill_context) tuple.
+-            skill_context is a formatted markdown string (may be empty).
++            (routing_decision, strategy, skill_context, skill_ids) tuple.
++            skill_context is a formatted markdown string (may be empty);
++            skill_ids are the IDs of the skills retrieved for it.
+         """
+         routing_decision, strategy = self.hybrid_router.route(task_ir)
+ 
+         # Retrieve skills for prompt augmentation
+         skill_context = ""
++        skill_ids: List[str] = []
+         try:
+             embedding = self.embedder.embed_task_ir(task_ir, side="query")
+             task_type = task_ir.get("task_type", "general")
+             results = self.skill_retriever.retrieve_for_task(embedding, task_type)
+             if results:
+                 skill_context = self.skill_retriever.format_for_prompt(results)
++                skill_ids = [r.skill.id for r in results] if skill_context else []
+         except Exception as e:
+             logger.debug("Skill retrieval failed (non-fatal): %s", e)
+ 
+-        return routing_decision, strategy, skill_context
++        return routing_decision, strategy, skill_context, skill_ids
+ 
+     def route_with_mode(
+         self, task_ir: Dict[str, Any]
+diff --git a/src/api/admission.py b/src/api/admission.py
+index 261eb6d5..9af098f2 100644
+--- a/src/api/admission.py
++++ b/src/api/admission.py
+@@ -150,7 +150,8 @@ class AdmissionController:
+     """Thread-safe per-backend concurrency limiter.
+ 
+     Uses threading.Semaphore (not asyncio.Semaphore) because inference calls
+-    happen in thread pool via asyncio.to_thread / inference_lock (fcntl).
++    must run in worker threads (asyncio.to_thread / inference_lock (fcntl));
++    acquire() blocks, so a caller on the event loop stalls the whole worker.
+ 
+     SCOPE (multi-worker audit, 2026-11): production runs ``uvicorn --workers 6`` and this
+     controller is built per process (``AppState.admission``), so its semaphores and
+diff --git a/src/api/routes/chat.py b/src/api/routes/chat.py
+index 736e527b..93f1feb9 100644
+--- a/src/api/routes/chat.py
++++ b/src/api/routes/chat.py
+@@ -84,6 +84,7 @@ from src.sse_utils import (
+ # Decomposed modules (Phase 1 — extract-and-move, no behavior changes)
+ from src.api.routes.chat_utils import (
+     _resolve_answer,
++    watch_disconnect,
+ )
+ from src.api.routes.chat_review import (
+     _plan_review_abort_message,
+@@ -136,6 +137,8 @@ from src.api.routes.chat_pipeline import (
+ from src.api.routes.chat_pipeline.vision_stage import _vision_roles
+ from src.api.routes.chat_pipeline.script_interceptor import try_intercept
+ from src.api.routes.chat_pipeline.telemetry import llm_completion_meta
++from src.api.routes.chat_pipeline.routing_decision import task_type_for_role
++from src.tool_policy import tool_context_for
+ 
+ 
+ _PROMPT_OVERRIDE_BASE = (
+@@ -283,22 +286,14 @@ async def chat(
+     # Track active requests for idle-time Q-scoring (thread-safe)
+     state.increment_active()
+     cancel_event = threading.Event()
+-
+-    async def _watch_disconnect() -> None:
+-        while not cancel_event.is_set():
+-            try:
+-                if await http_request.is_disconnected():
+-                    cancel_event.set()
+-                    return
+-            except Exception:
+-                # Best-effort disconnect tracking; ignore transient request state errors.
+-                return
+-            await asyncio.sleep(0.1)
+-
+     use_disconnect_watcher = bool(
+         request.real_mode and "PYTEST_CURRENT_TEST" not in os.environ
+     )
+-    watcher = asyncio.create_task(_watch_disconnect()) if use_disconnect_watcher else None
++    watcher = (
++        asyncio.create_task(watch_disconnect(http_request, cancel_event))
++        if use_disconnect_watcher
++        else None
++    )
+     prompt_dir = _validated_prompt_dir_override(request.x_orchestrator_prompt_root)
+     # BRIDGE RESIDUAL 1 — collect the contention verdict for THIS request. Both
+     # exits below (the error JSONResponse and the plain return) are downstream of
+@@ -651,7 +646,8 @@ async def _try_cheap_first(
+         # QWEN_STOP only applies if the templated prompt is actually Qwen-
+         # marked. For non-Qwen families, the marker won't appear in output;
+         # for Qwen, leaving it in is safe.
+-        answer = primitives.llm_call(
++        answer = await asyncio.to_thread(
++            primitives.llm_call,
+             templated_prompt,
+             role=cheap_role,
+             n_tokens=cfg.try_cheap_first_max_tokens,
+@@ -1645,6 +1641,7 @@ async def chat_stream(
+                 registry=state.registry,
+                 health_tracker=state.health_tracker,
+                 admission_controller=getattr(state, "admission", None),
++                backend_pool=getattr(state, "backend_pool", None),
+                 server_urls_source="request" if request.server_urls else "config",
+             )
+         except Exception as e:
+@@ -1695,6 +1692,7 @@ async def chat_stream(
+                 # MemRL components for model self-routing
+                 retriever=state.hybrid_router.retriever if state.hybrid_router else None,
+                 hybrid_router=state.hybrid_router,
++                tool_context=tool_context_for(task_type_for_role(request.role)),
+             )
+ 
+             # Root LM loop with streaming + escalation support
+diff --git a/src/api/routes/chat_delegation.py b/src/api/routes/chat_delegation.py
+index 00dcb375..c4b00847 100644
+--- a/src/api/routes/chat_delegation.py
++++ b/src/api/routes/chat_delegation.py
+@@ -103,6 +103,7 @@ def _run_architect_decision(
+     primitives: "LLMPrimitives",
+     architect_role: str,
+     tool_registry: "Any | None",
++    tool_context: dict | None = None,
+ ) -> tuple[str | None, int, int]:
+     """Run architect's mini-REPL decision loop (Phase A).
+ 
+@@ -118,6 +119,7 @@ def _run_architect_decision(
+         llm_primitives=primitives,
+         tool_registry=tool_registry,
+         role=architect_role,
++        tool_context=tool_context,
+     )
+     arch_response = None
+     arch_last_output = ""
+@@ -577,6 +579,7 @@ def _run_specialist_loop(
+     primitives: "LLMPrimitives",
+     tool_registry: "Any | None",
+     time_budget_s: float | None = None,
++    tool_context: dict | None = None,
+ ) -> tuple[str, int, list[str], list[dict], bool, bool, dict[str, Any], list[dict]]:
+     """Run specialist delegation execution loop (Phase B).
+ 
+@@ -649,6 +652,7 @@ def _run_specialist_loop(
+             tool_registry=tool_registry,
+             role=delegate_to,
+             structured_mode=structured,
++            tool_context=tool_context,
+         )
+         deleg_last_output = ""
+         deleg_last_error = ""
+@@ -1003,6 +1007,7 @@ def _architect_delegated_answer(
+     architect_role: str = "architect_general",
+     max_loops: int = 3,
+     force_response_on_cap: bool = True,
++    tool_context: dict | None = None,
+ ) -> tuple[str, dict]:
+     """Multi-loop architect delegation: architect decides, specialist investigates.
+ 
+@@ -1021,6 +1026,7 @@ def _architect_delegated_answer(
+         max_loops: Maximum delegation loops.
+         force_response_on_cap: If True, force architect to answer when cap reached.
+             If False, return partial with needs_input flag (production mode).
++        tool_context: Cascading tool-policy context for both REPLs (WS-3 no_web).
+ 
+     Returns:
+         Tuple of (answer_text, stats_dict).
+@@ -1100,6 +1106,7 @@ def _architect_delegated_answer(
+             effective_max_loops, force_response_on_cap, toon_context,
+             tool_registry, reports, previous_brief_keys, delegate_history,
+             total_tools, all_tools_called, stats, interaction,
++            tool_context=tool_context,
+         )
+         interaction.complete()
+         return answer, result_stats
+@@ -1127,6 +1134,7 @@ def _architect_delegated_answer_inner(
+     all_tools_called: list[str],
+     stats: dict,
+     interaction: "Any",
++    tool_context: dict | None = None,
+ ) -> tuple[str, dict]:
+     """Inner loop extracted to keep try/finally clean in the outer function."""
+     from src.prompt_builders import (
+@@ -1175,6 +1183,7 @@ def _architect_delegated_answer_inner(
+ 
+         decision_result = _run_architect_decision(
+             prompt_text, question, primitives, architect_role, tool_registry,
++            tool_context=tool_context,
+         )
+         if len(decision_result) == 3:
+             # Backward-compatible path for tests/patches that still mock the legacy tuple.
+@@ -1371,6 +1380,7 @@ def _architect_delegated_answer_inner(
+                     primitives,
+                     tool_registry,
+                     time_budget_s=specialist_budget_s,
++                    tool_context=tool_context,
+                 )
+             total_tools += deleg_tools
+             all_tools_called.extend(deleg_tools_called)
+diff --git a/src/api/routes/chat_pipeline/delegation_stage.py b/src/api/routes/chat_pipeline/delegation_stage.py
+index 45248079..c8083835 100644
+--- a/src/api/routes/chat_pipeline/delegation_stage.py
++++ b/src/api/routes/chat_pipeline/delegation_stage.py
+@@ -22,6 +22,7 @@ from src.api.services.memrl import failure_disposition_meta, score_completed_tas
+ from src.api.structured_logging import task_extra
+ from src.features import features
+ from src.llm_primitives import LLMPrimitives
++from src.tool_policy import tool_context_for
+ 
+ log = logging.getLogger(__name__)
+ 
+@@ -181,6 +182,7 @@ def _execute_delegated(
+             architect_role=str(initial_role) if is_architect else "architect_general",
+             max_loops=3,
+             force_response_on_cap=True,
++            tool_context=tool_context_for(routing.task_ir.get("task_type")),
+         )
+         answer = answer.strip() if answer else ""
+     except Exception as e:
+diff --git a/src/api/routes/chat_pipeline/repl_executor.py b/src/api/routes/chat_pipeline/repl_executor.py
+index 0c83583e..ddd3348b 100644
+--- a/src/api/routes/chat_pipeline/repl_executor.py
++++ b/src/api/routes/chat_pipeline/repl_executor.py
+@@ -402,11 +402,10 @@ async def _execute_repl_body(
+             f"{neutralise_control_tokens(routing.skill_context)}\n\n{combined_context}"
+         )
+ 
+-    # Derive tool context for cascading policy (WS-3: deny web for reasoning domains)
+-    from src.tool_policy import NO_WEB_TASK_TYPES
++    # Cascading tool policy (WS-3: deny web for reasoning domains)
++    from src.tool_policy import tool_context_for
+ 
+-    _task_type = str(routing.task_ir.get("task_type", "chat"))
+-    _tool_context = {"no_web": True} if _task_type in NO_WEB_TASK_TYPES else {}
++    _tool_context = tool_context_for(routing.task_ir.get("task_type"))
+ 
+     if routing.document_result and routing.document_result.document_result:
+         from src.repl_document import DocumentREPLEnvironment, DocumentContext
+diff --git a/src/api/routes/chat_pipeline/routing.py b/src/api/routes/chat_pipeline/routing.py
+index bbd69cdd..9df92659 100644
+--- a/src/api/routes/chat_pipeline/routing.py
++++ b/src/api/routes/chat_pipeline/routing.py
+@@ -31,7 +31,6 @@ from src.api.routes.chat_pipeline.routing_decision import (
+     classify_trinity_role,
+     derive_task_type_from_route,
+     estimate_routing_cost,
+-    extract_skill_ids,
+     fence_nonserving_route,
+     log_routing_start,
+     resolve_timeout,
+@@ -319,7 +318,7 @@ def _route_request(
+ 
+     # Determine routing using HybridRouter if available, otherwise rules
+     with routing_stage_timing.timed("route"):
+-        routing_decision, routing_strategy, skill_context = select_initial_route(
++        routing_decision, routing_strategy, skill_context, skill_ids = select_initial_route(
+             request,
+             state,
+             task_ir,
+@@ -470,9 +469,6 @@ def _route_request(
+ 
+     tool_required, tool_hint = detect_tool_requirement(request.prompt)
+ 
+-    # Extract skill IDs from skill-augmented routing results
+-    skill_ids = extract_skill_ids(skill_context, state)
+-
+     # WS-3: Derive task_type from routed role so cascading tool policy can deny
+     # web tools for reasoning domains. Without this, task_type stays "chat" and
+     # NO_WEB_TASK_TYPES never matches.
+@@ -589,13 +585,9 @@ def _init_primitives(request: ChatRequest, state) -> LLMPrimitives:
+         )
+         request_specific_urls = bool(request.server_urls) or eval_batch_urls
+ 
+-        if (
+-            hasattr(state, "_real_primitives")
+-            and state._real_primitives is not None
+-            and not request_specific_urls
+-        ):
+-            primitives = state._real_primitives
+-            primitives.reset_counters()
++        shared = getattr(state, "_real_primitives", None)
++        if shared is not None and not request_specific_urls:
++            primitives = shared
+         else:
+             try:
+                 primitives = LLMPrimitives(
+@@ -606,6 +598,7 @@ def _init_primitives(request: ChatRequest, state) -> LLMPrimitives:
+                     admission_controller=getattr(state, "admission", None),
+                     num_slots=get_config().server.num_slots,
+                     server_urls_source=("request" if request_specific_urls else "config"),
++                    backend_pool=getattr(state, "backend_pool", None),
+                 )
+                 if not request_specific_urls:
+                     state._real_primitives = primitives
+@@ -615,7 +608,9 @@ def _init_primitives(request: ChatRequest, state) -> LLMPrimitives:
+                     detail=f"Failed to initialize real mode backends: {e}",
+                 )
+ 
+-        primitives.cache_prompt = request.cache_prompt
++        # Per-request counters and cache_prompt live on a fresh RequestScope in this
++        # request's context, never on the shared instance (A1-02/A2-01).
++        primitives.begin_request(cache_prompt=request.cache_prompt)
+ 
+         if not primitives._backends:
+             raise HTTPException(
+diff --git a/src/api/routes/chat_pipeline/routing_decision.py b/src/api/routes/chat_pipeline/routing_decision.py
+index 698d8411..80cb9161 100644
+--- a/src/api/routes/chat_pipeline/routing_decision.py
++++ b/src/api/routes/chat_pipeline/routing_decision.py
+@@ -324,18 +324,19 @@ def select_initial_route(
+     use_mock: bool,
+     heuristic_priors: dict[str, float],
+     classify_and_route=_classify_and_route,
+-) -> tuple[list, str, str]:
++) -> tuple[list, str, str, list[str]]:
+     """Select initial route before risk veto and telemetry enrichment."""
+     skill_context = ""
++    skill_ids: list[str] = []
+     if use_mock:
+         role = normalize_ingress_role(request.role) if request.role else Role.FRONTDOOR
+-        return [role], "mock", skill_context
++        return [role], "mock", skill_context, skill_ids
+     if request.force_role:
+-        return [normalize_ingress_role(request.force_role)], "forced", skill_context
++        return [normalize_ingress_role(request.force_role)], "forced", skill_context, skill_ids
+     if request.role and request.role not in ("", "frontdoor"):
+-        return [normalize_ingress_role(request.role)], "explicit", skill_context
++        return [normalize_ingress_role(request.role)], "explicit", skill_context, skill_ids
+     if request.image_path or request.image_base64:
+-        return ["worker_vision"], "vision_input", skill_context
++        return ["worker_vision"], "vision_input", skill_context, skill_ids
+     # Capacity/specialist fence: learned routing only sees a bounded task-IR
+     # objective and may therefore choose frontdoor for a request whose full
+     # prompt is hundreds of thousands of characters.  That failure mode sends
+@@ -356,7 +357,7 @@ def select_initial_route(
+         if use_long:
+             target = _long_context_target(effective_chars, request.max_tokens)
+             log.info("Long-context routing guard → %s: %s", target, detail)
+-            return [target], "long_context_guard", skill_context
++            return [target], "long_context_guard", skill_context, skill_ids
+         if effective_chars > 0:
+             log.debug("Long-context routing guard: stays on normal routing: %s", detail)
+     # Below this point the request has NO image data and NO forced/explicit
+@@ -367,13 +368,13 @@ def select_initial_route(
+     # falls through to the rules classifier below (default True = byte-identical to before).
+     if state.hybrid_router and request.real_mode and episodic_lookups_enabled(request):
+         if hasattr(state.hybrid_router, "route_with_skills") and features().skillbank:
+-            routing_decision, routing_strategy, skill_context = (
++            routing_decision, routing_strategy, skill_context, skill_ids = (
+                 state.hybrid_router.route_with_skills(task_ir)
+             )
+             routing_decision, routing_strategy = _fence_text_off_vision_roles(
+                 routing_decision, routing_strategy
+             )
+-            return routing_decision, routing_strategy, skill_context
++            return routing_decision, routing_strategy, skill_context, skill_ids
+         routing_decision, routing_strategy = state.hybrid_router.route(
+             task_ir,
+             priors=heuristic_priors,
+@@ -381,7 +382,7 @@ def select_initial_route(
+         routing_decision, routing_strategy = _fence_text_off_vision_roles(
+             routing_decision, routing_strategy
+         )
+-        return routing_decision, routing_strategy, skill_context
++        return routing_decision, routing_strategy, skill_context, skill_ids
+ 
+     classifier_kwargs: dict[str, Any] = {
+         "has_image": bool(request.image_path or request.image_base64),
+@@ -399,7 +400,7 @@ def select_initial_route(
+     routing_decision, routing_strategy = _fence_text_off_vision_roles(
+         [classified_role], routing_strategy
+     )
+-    return routing_decision, routing_strategy, skill_context
++    return routing_decision, routing_strategy, skill_context, skill_ids
+ 
+ 
+ def apply_failure_veto(
+@@ -814,27 +815,21 @@ def resolve_timeout(request: ChatRequest, routing_decision: list) -> int:
+     return timeout_s
+ 
+ 
+-def extract_skill_ids(skill_context: str, state) -> list[str]:
+-    """Extract skill IDs from skill-augmented routing state."""
+-    if not (skill_context and hasattr(state, "hybrid_router") and state.hybrid_router):
+-        return []
+-    try:
+-        if hasattr(state.hybrid_router, "_last_skill_ids"):
+-            return list(state.hybrid_router._last_skill_ids)
+-    except Exception:
+-        pass
+-    return []
++_ROLE_TASK_TYPES = {
++    "worker_math": "math",
++    "coder_escalation": "coder",
++    "coder_primary": "coder",
++}
++
++
++def task_type_for_role(role: object) -> str | None:
++    """Task type implied by a routed role (tool-policy checks), if any."""
++    return _ROLE_TASK_TYPES.get(str(role))
+ 
+ 
+ def derive_task_type_from_route(task_ir: dict, routing_decision: list) -> None:
+     """Mutate task_ir task_type from routed role for tool-policy checks."""
+-    role_to_task_type = {
+-        "worker_math": "math",
+-        "coder_escalation": "coder",
+-        "coder_primary": "coder",
+-    }
+-    routed_role = str(routing_decision[0]) if routing_decision else ""
+-    derived_task_type = role_to_task_type.get(routed_role)
++    derived_task_type = task_type_for_role(routing_decision[0]) if routing_decision else None
+     if derived_task_type:
+         task_ir["task_type"] = derived_task_type
+ 
+diff --git a/src/api/routes/chat_pipeline/stages.py b/src/api/routes/chat_pipeline/stages.py
+index 4194d8b7..fbc2f0ff 100644
+--- a/src/api/routes/chat_pipeline/stages.py
++++ b/src/api/routes/chat_pipeline/stages.py
+@@ -241,11 +241,7 @@ def _execute_react(
+     react_tool_timings: list[dict] = []
+     _react_registry = state.tool_registry if hasattr(state, "tool_registry") else None
+     try:
+-        # Derive tool context for cascading policy (WS-3: deny web for reasoning domains)
+-        from src.tool_policy import NO_WEB_TASK_TYPES
+-
+-        _task_type = str(routing.task_ir.get("task_type", "chat"))
+-        _tool_context = {"no_web": True} if _task_type in NO_WEB_TASK_TYPES else {}
++        from src.tool_policy import tool_context_for
+ 
+         # React mode unified into REPL with structured_mode=True
+         react_repl = REPLEnvironment(
+@@ -254,7 +250,7 @@ def _execute_react(
+             tool_registry=_react_registry,
+             role=str(initial_role),
+             structured_mode=True,
+-            tool_context=_tool_context,
++            tool_context=tool_context_for(routing.task_ir.get("task_type")),
+         )
+         from src.prompt_builders import build_root_lm_prompt, extract_code_from_response, auto_wrap_final
+         answer = ""
+diff --git a/src/api/routes/chat_pipeline/stream_adapter.py b/src/api/routes/chat_pipeline/stream_adapter.py
+index 47174da5..36a8692b 100644
+--- a/src/api/routes/chat_pipeline/stream_adapter.py
++++ b/src/api/routes/chat_pipeline/stream_adapter.py
+@@ -158,11 +158,7 @@ async def _stream_repl(
+     if request.context:
+         combined_context += f"\n\nContext:\n{request.context}"
+ 
+-    # Derive tool context for cascading policy (WS-3: deny web for reasoning domains)
+-    from src.tool_policy import NO_WEB_TASK_TYPES
+-
+-    _task_type = str(routing.task_ir.get("task_type", "chat"))
+-    _tool_context = {"no_web": True} if _task_type in NO_WEB_TASK_TYPES else {}
++    from src.tool_policy import tool_context_for
+ 
+     repl = REPLEnvironment(
+         context=combined_context,
+@@ -172,7 +168,7 @@ async def _stream_repl(
+         role=request.role or Role.FRONTDOOR,
+         retriever=state.hybrid_router.retriever if state.hybrid_router else None,
+         hybrid_router=state.hybrid_router,
+-        tool_context=_tool_context,
++        tool_context=tool_context_for(routing.task_ir.get("task_type")),
+     )
+ 
+     last_output = ""
+diff --git a/src/api/routes/chat_summarization.py b/src/api/routes/chat_summarization.py
+index cda4a905..a1d54d39 100644
+--- a/src/api/routes/chat_summarization.py
++++ b/src/api/routes/chat_summarization.py
+@@ -7,6 +7,7 @@ context processing pipeline with worker digest → frontdoor synthesis.
+ 
+ from __future__ import annotations
+ 
++import asyncio
+ import logging
+ import time
+ from pathlib import Path
+@@ -232,7 +233,9 @@ async def _run_two_stage_summarization(
+     stats["synthesis_role"] = synthesis_role
+ 
+     try:
+-        digests = primitives.llm_batch(worker_prompts, role=worker_role, n_tokens=500)
++        digests = await asyncio.to_thread(
++            primitives.llm_batch, worker_prompts, role=worker_role, n_tokens=500
++        )
+     except Exception as exc:
+         log.warning(
+             "llm_batch failed for role=%s, falling back to sequential: %s", worker_role, exc
+@@ -242,7 +245,8 @@ async def _run_two_stage_summarization(
+         digests = []
+         for wp in worker_prompts:
+             try:
+-                d = _worker_digest_with_fallback(
++                d = await asyncio.to_thread(
++                    _worker_digest_with_fallback,
+                     primitives,
+                     wp,
+                     worker_role=worker_role,
+@@ -290,7 +294,8 @@ async def _run_two_stage_summarization(
+ 
+     # Use frontdoor for synthesis (18 t/s) — much faster than architect
+     try:
+-        answer = primitives.llm_call(
++        answer = await asyncio.to_thread(
++            primitives.llm_call,
+             synthesis_prompt,
+             role=synthesis_role,
+             n_tokens=4096,
+diff --git a/src/api/routes/chat_utils.py b/src/api/routes/chat_utils.py
+index 08db114f..93c6a6b1 100644
+--- a/src/api/routes/chat_utils.py
++++ b/src/api/routes/chat_utils.py
+@@ -7,10 +7,13 @@ output quality heuristics, format enforcement, and shared constants.
+ 
+ from __future__ import annotations
+ 
++import asyncio
++import contextvars
+ import logging
+ import re
++import threading
+ from dataclasses import dataclass, field
+-from typing import TYPE_CHECKING
++from typing import TYPE_CHECKING, Any
+ 
+ from src.features import features
+ from src.prompt_builders import (
+@@ -27,6 +30,36 @@ if TYPE_CHECKING:
+     from src.services.document_preprocessor import PreprocessingResult
+ 
+ 
++async def watch_disconnect(http_request: Any, cancel_event: threading.Event) -> None:
++    """Set ``cancel_event`` once the HTTP client disconnects (polled every 100 ms)."""
++    while not cancel_event.is_set():
++        try:
++            if await http_request.is_disconnected():
++                cancel_event.set()
++                return
++        except Exception:
++            # Best-effort disconnect tracking; ignore transient request state errors.
++            return
++        await asyncio.sleep(0.1)
++
++
++_UNSET = object()
++
++
++async def to_thread_keeping_context(fn: Any, /, *args: Any, **kwargs: Any) -> Any:
++    """``asyncio.to_thread`` that also keeps the ContextVars ``fn`` sets.
++
++    For request-setup work that is blocking (embedder HTTP, FAISS) but also binds
++    per-request ContextVars, e.g. routing-stage timing (A1-01).
++    """
++    ctx = contextvars.copy_context()
++    result = await asyncio.to_thread(ctx.run, fn, *args, **kwargs)
++    for var, value in ctx.items():
++        if var.get(_UNSET) is not value:
++            var.set(value)
++    return result
++
++
+ # ── Role-specific timeouts (Phase 1b: KV cache bug mitigation) ──────────
+ # Sourced from centralized config (src.config.TimeoutsConfig).
+ from src.config import get_config as _get_config
+diff --git a/src/api/routes/openai_compat.py b/src/api/routes/openai_compat.py
+index 55977f0a..d3fed1d2 100644
+--- a/src/api/routes/openai_compat.py
++++ b/src/api/routes/openai_compat.py
+@@ -37,7 +37,11 @@ from src.api.models import (
+     OpenAIModelsResponse,
+     OpenAIUsage,
+ )
+-from src.api.routes.chat_pipeline.routing_decision import normalize_ingress_role
++from src.api.routes.chat_pipeline.routing_decision import (
++    normalize_ingress_role,
++    task_type_for_role,
++)
++from src.api.routes.chat_utils import watch_disconnect
+ from src.api.routes.v1_escalation import (
+     STAGE_DIRECT,
+     STAGE_REPL,
+@@ -72,6 +76,7 @@ from src.repl_environment.child_lane import closes_lanes
+ from src.exceptions import AdmissionDenied, AdmissionDeniedText, ContextOverflowError
+ from src.scheduling.contention_gate import ContentionDenied
+ from src.roles import Role
++from src.tool_policy import tool_context_for
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -1682,7 +1687,7 @@ async def list_models() -> OpenAIModelsResponse:
+     return OpenAIModelsResponse(data=infos)
+ 
+ 
+-def _execute_repl_turn(repl: REPLEnvironment, code: str) -> Any:
++async def _execute_repl_turn(repl: REPLEnvironment, code: str) -> Any:
+     """Execute one /v1 REPL turn, rescuing an unquoted one-word ``FINAL(OK)``.
+ 
+     This loop never feeds ``last_error`` back into the next root prompt, so a
+@@ -1690,16 +1695,26 @@ def _execute_repl_turn(repl: REPLEnvironment, code: str) -> Any:
+     returned ``""`` with ``finish_reason=stop`` (bare "OK"/"yes"/"Done" replies
+     were dropped while "hello" — emitted quoted — survived). See
+     :func:`rescue_bare_name_final` for the exact, narrow trigger.
++    Runs off the event loop (A1-01) under the graph's wait_for timeout: the REPL's
++    SIGALRM timeout only works on the main thread.
+     """
+-    result = repl.execute(code)
++    from src.graph.helpers import _execute_repl_with_timeout
++
++    result = await _execute_repl_with_timeout(repl, code)
+     if not result.is_final:
+         rescued = rescue_bare_name_final(code, result.error)
+         if rescued is not None:
+             logger.info("Bare-name FINAL rescue: %r -> %r", code.strip(), rescued)
+-            result = repl.execute(rescued)
++            result = await _execute_repl_with_timeout(repl, rescued)
+     return result
+ 
+ 
++def _llm_call_with_reasoning(primitives: Any, *args: Any, **kwargs: Any) -> tuple[str, str | None]:
++    """``llm_call`` plus its RI-23 reasoning, read in the call's own (worker-thread) context (A1-01)."""
++    text = primitives.llm_call(*args, **kwargs)
++    return text, _last_call_reasoning(primitives)
++
++
+ @router.post("/chat/completions", response_model=None)
+ @closes_lanes
+ async def openai_chat_completions(
+@@ -1832,6 +1847,8 @@ async def openai_chat_completions(
+ 
+     chat_id = f"chatcmpl-{uuid.uuid4().hex[:8]}"
+     created = int(time.time())
++    # A1-M1: set on client disconnect or stream close; read by every model call below.
++    cancel_event = threading.Event()
+ 
+     # Determine if we should use real inference
+     # Real mode requires: registry loaded AND mock_mode disabled via env
+@@ -2065,10 +2082,16 @@ async def openai_chat_completions(
+                 registry=state.registry,
+                 health_tracker=state.health_tracker,
+                 admission_controller=getattr(state, "admission", None),
++                backend_pool=getattr(state, "backend_pool", None),
+             )
+         except Exception as e:
+             logger.warning("Failed to create LLMPrimitives: %s", e)
+             primitives = None
++        if primitives is not None:
++            # The instance is per request, so its instance-level request hooks reach
++            # every mode, including the streaming body's own task (A1-M1).
++            primitives._request_cancel_check = cancel_event.is_set
++            primitives._request_task_id = chat_id
+         if primitives is not None and request_keys:
+             primitives.set_request_trace_keys(request_keys)
+         if primitives is not None:
+@@ -2244,7 +2267,7 @@ async def openai_chat_completions(
+                 return f"data: {json.dumps(chunk)}\n\n"
+ 
+             async def stream_call(call):
+-                cancel_event = threading.Event()
++                call_cancel_event = threading.Event()
+ 
+                 def invoke(sink):
+                     chunk_ctx = (
+@@ -2253,13 +2276,13 @@ async def openai_chat_completions(
+                         else nullcontext()
+                     )
+                     with primitives.request_context(
+-                        cancel_check=cancel_event.is_set,
++                        cancel_check=lambda: cancel_event.is_set() or call_cancel_event.is_set(),
+                         session_id=request.x_session_id or v1_session_id,
+                     ), chunk_ctx:
+                         return call(sink)
+ 
+                 async with aclosing(_iter_thread_call_chunks(
+-                    invoke, cancel_event=cancel_event
++                    invoke, cancel_event=call_cancel_event
+                 )) as chunks:
+                     async for kind, value in chunks:
+                         if kind == "chunk":
+@@ -2340,7 +2363,8 @@ async def openai_chat_completions(
+                                             raise value
+                             else:
+                                 response_text, client_tool_calls, finish_reason, client_usage = (
+-                                    _run_client_tool_completion(
++                                    await asyncio.to_thread(
++                                        _run_client_tool_completion,
+                                         primitives, request, client_messages,
+                                         role=role, sampling_kwargs=sampling_kwargs,
+                                     )
+@@ -2432,15 +2456,20 @@ async def openai_chat_completions(
+                             direct_prompt = _direct_call_prompt(
+                                 combined_context, role, getattr(state, "registry", None),
+                             )
++                            call_reasoning: str | None = None
+                             if can_stream_model_text:
+-                                async with aclosing(stream_call(
+-                                    lambda sink: primitives.llm_call(
++                                def _direct_stream_call(sink):
++                                    nonlocal call_reasoning
++                                    text = primitives.llm_call(
+                                         direct_prompt, role=role,
+                                         n_tokens=request.max_tokens,
+                                         skip_suffix=True, on_chunk=sink,
+                                         **sampling_kwargs,
+                                     )
+-                                )) as chunks:
++                                    call_reasoning = _last_call_reasoning(primitives)
++                                    return text
++
++                                async with aclosing(stream_call(_direct_stream_call)) as chunks:
+                                     async for kind, value in chunks:
+                                         if kind == "event":
+                                             yield value
+@@ -2449,7 +2478,9 @@ async def openai_chat_completions(
+                                         else:
+                                             raise value
+                             else:
+-                                response_text = primitives.llm_call(
++                                response_text, call_reasoning = await asyncio.to_thread(
++                                    _llm_call_with_reasoning,
++                                    primitives,
+                                     direct_prompt,
+                                     role=role,
+                                     n_tokens=request.max_tokens,
+@@ -2507,7 +2538,7 @@ async def openai_chat_completions(
+                         )
+                         if response_reasoning is None:
+                             # RI-23: chat lane — the server already split it off.
+-                            response_reasoning = _last_call_reasoning(primitives)
++                            response_reasoning = call_reasoning or _last_call_reasoning(primitives)
+                         total_tokens = primitives.total_tokens_generated
+                     else:
+                         # Create REPL environment
+@@ -2517,6 +2548,7 @@ async def openai_chat_completions(
+                             tool_registry=state.tool_registry,
+                             script_registry=state.script_registry,
+                             role=role,
++                            tool_context=tool_context_for(task_type_for_role(role)),
+                             **_repl_memrl_kwargs(state),
+                         )
+                         repl_for_metadata = repl
+@@ -2547,14 +2579,15 @@ async def openai_chat_completions(
+                             )
+ 
+                             try:
+-                                code = primitives.llm_call(
++                                code, turn_reasoning = await asyncio.to_thread(
++                                    _llm_call_with_reasoning,
++                                    primitives,
+                                     root_prompt,
+                                     role=role,
+                                     n_tokens=call_n_tokens,
+                                     **sampling_kwargs,
+                                 )
+                                 _raise_admission_denied_text(code)
+-                                turn_reasoning = _last_call_reasoning(primitives)
+                                 # In-band guard: "[ERROR: ...]" at start-of-answer
+                                 # is a backend failure, not a generation — do not
+                                 # extract/auto-wrap/execute it as the answer.
+@@ -2608,7 +2641,7 @@ async def openai_chat_completions(
+                                 return
+ 
+                             # Execute in REPL
+-                            result = _execute_repl_turn(repl, code)
++                            result = await _execute_repl_turn(repl, code)
+                             turn_finish = repl_budget_state.settle_after_turn(
+                                 primitives, is_final=bool(result.is_final)
+                             )
+@@ -2810,16 +2843,28 @@ async def openai_chat_completions(
+             yield "data: [DONE]\n\n"
+ 
+         stream = generate_stream()
+-        try:
+-            first = await anext(stream, None)
+-        except BaseException:
++        # The first generation is consumed before StreamingResponse is returned,
++        # so Starlette's response disconnect handling cannot observe it yet.
++        watcher = asyncio.create_task(watch_disconnect(http_request, cancel_event))
++
++        async def _cleanup_stream_resources(target_stream: Any) -> None:
++            cancel_event.set()
++            watcher.cancel()
+             try:
+-                await stream.aclose()
++                await asyncio.gather(watcher, return_exceptions=True)
+             finally:
+                 try:
+-                    _clear_request_trace_keys(primitives, request_keys)
++                    await target_stream.aclose()
+                 finally:
+-                    await _release_v1_lease()
++                    try:
++                        _clear_request_trace_keys(primitives, request_keys)
++                    finally:
++                        await _release_v1_lease()
++
++        try:
++            first = await anext(stream, None)
++        except BaseException:
++            await _cleanup_stream_resources(stream)
+             raise
+         if first is not None and first.startswith("data: "):
+             event = json.loads(first[6:])
+@@ -2827,13 +2872,7 @@ async def openai_chat_completions(
+             if error.get("code") == 503 and error.get("type") in {
+                 "admission_denied", "contention_denied", "context_overflow"
+             }:
+-                try:
+-                    await stream.aclose()
+-                finally:
+-                    try:
+-                        _clear_request_trace_keys(primitives, request_keys)
+-                    finally:
+-                        await _release_v1_lease()
++                await _cleanup_stream_resources(stream)
+                 if dynamic_bp_enabled:
+                     from src.scheduling.queue_backpressure import (
+                         DEFAULT_CONTENTION_FALLBACK_S,
+@@ -2881,24 +2920,12 @@ async def openai_chat_completions(
+                 async for event in stream:
+                     yield event
+             finally:
+-                try:
+-                    await stream.aclose()
+-                finally:
+-                    try:
+-                        _clear_request_trace_keys(primitives, request_keys)
+-                    finally:
+-                        await _release_v1_lease()
++                await _cleanup_stream_resources(stream)
+ 
+         replay = replay_stream()
+ 
+         async def _cleanup_replay() -> None:
+-            try:
+-                await replay.aclose()
+-            finally:
+-                try:
+-                    _clear_request_trace_keys(primitives, request_keys)
+-                finally:
+-                    await _release_v1_lease()
++            await _cleanup_stream_resources(replay)
+ 
+         return StreamingResponse(
+             replay,
+@@ -2928,6 +2955,7 @@ async def openai_chat_completions(
+                 # Real orchestration
+                 repl_for_metadata = None
+                 repl_budget_state = None
++                watcher = asyncio.create_task(watch_disconnect(http_request, cancel_event))
+                 try:
+                     if primitives is None:
+                         raise HTTPException(
+@@ -2940,7 +2968,8 @@ async def openai_chat_completions(
+ 
+                     if client_mode:
+                         response_text, client_tool_calls, finish_reason, client_usage = (
+-                            _run_client_tool_completion(
++                            await asyncio.to_thread(
++                                _run_client_tool_completion,
+                                 primitives, request, client_messages,
+                                 role=role, sampling_kwargs=sampling_kwargs,
+                             )
+@@ -2958,7 +2987,9 @@ async def openai_chat_completions(
+                     elif disable_repl:
+                         # Direct LLM call — no REPL, no code execution.
+                         # /chat's direct-stage prompt contract (_direct_call_prompt).
+-                        response_text = primitives.llm_call(
++                        response_text, call_reasoning = await asyncio.to_thread(
++                            _llm_call_with_reasoning,
++                            primitives,
+                             _direct_call_prompt(
+                                 combined_context, role, getattr(state, "registry", None),
+                             ),
+@@ -2983,7 +3014,7 @@ async def openai_chat_completions(
+                         )
+                         if response_reasoning is None:
+                             # RI-23: chat lane — the server already split it off.
+-                            response_reasoning = _last_call_reasoning(primitives)
++                            response_reasoning = call_reasoning or _last_call_reasoning(primitives)
+                     else:
+                         repl = REPLEnvironment(
+                             context=combined_context,
+@@ -2991,6 +3022,7 @@ async def openai_chat_completions(
+                             tool_registry=state.tool_registry,
+                             script_registry=state.script_registry,
+                             role=role,
++                            tool_context=tool_context_for(task_type_for_role(role)),
+                             **_repl_memrl_kwargs(state),
+                         )
+                         repl_for_metadata = repl
+@@ -3020,14 +3052,15 @@ async def openai_chat_completions(
+                                 turn=turn,
+                             )
+ 
+-                            code = primitives.llm_call(
++                            code, turn_reasoning = await asyncio.to_thread(
++                                _llm_call_with_reasoning,
++                                primitives,
+                                 root_prompt,
+                                 role=role,
+                                 n_tokens=call_n_tokens,
+                                 **sampling_kwargs,
+                             )
+                             _raise_admission_denied_text(code)
+-                            turn_reasoning = _last_call_reasoning(primitives)
+                             # Same in-band guard as the direct path: an "[ERROR: ...]"
+                             # generation is a backend failure, not code to auto-wrap
+                             # and execute as the model's final answer.
+@@ -3040,7 +3073,7 @@ async def openai_chat_completions(
+                             code = extract_code_from_response(code)
+                             code = auto_wrap_final(code)
+ 
+-                            result = _execute_repl_turn(repl, code)
++                            result = await _execute_repl_turn(repl, code)
+                             turn_finish = repl_budget_state.settle_after_turn(
+                                 primitives, is_final=bool(result.is_final)
+                             )
+@@ -3141,7 +3174,12 @@ async def openai_chat_completions(
+                         status_code=502, detail=f"Backend failed: {e}"
+                     ) from e
+                 finally:
+-                    _clear_request_trace_keys(primitives, request_keys)
++                    cancel_event.set()
++                    watcher.cancel()
++                    try:
++                        await asyncio.gather(watcher, return_exceptions=True)
++                    finally:
++                        _clear_request_trace_keys(primitives, request_keys)
+ 
+             _persist_v1_assistant_turn(response_text or "", finish=finish_reason)
+         finally:
+diff --git a/src/api/routes/voice.py b/src/api/routes/voice.py
+index 504fff53..483527e8 100644
+--- a/src/api/routes/voice.py
++++ b/src/api/routes/voice.py
+@@ -286,6 +286,7 @@ async def voice_turn(
+             registry=state.registry,
+             health_tracker=state.health_tracker,
+             admission_controller=getattr(state, "admission", None),
++            backend_pool=getattr(state, "backend_pool", None),
+         )
+     except Exception as exc:
+         await lease_guard.__aexit__(None, None, None)
+diff --git a/src/api/state.py b/src/api/state.py
+index dd143a62..893ecac9 100644
+--- a/src/api/state.py
++++ b/src/api/state.py
+@@ -87,6 +87,11 @@ class AppState:
+     # Session store (persistent SQLite storage)
+     session_store: Any | None = None  # SQLiteSessionStore (avoid circular import)
+ 
++    # Per-worker real-mode primitives shared by /chat requests (_init_primitives).
++    _real_primitives: LLMPrimitives | None = None
++    # Built backend graphs shared by every LLMPrimitives this worker constructs (A2-04).
++    backend_pool: dict = field(default_factory=dict)
++
+     # Backend health tracking (circuit breaker)
+     health_tracker: BackendHealthTracker = field(default_factory=BackendHealthTracker)
+ 
+diff --git a/src/backends/concurrency_aware.py b/src/backends/concurrency_aware.py
+index c82661b2..51d59334 100644
+--- a/src/backends/concurrency_aware.py
++++ b/src/backends/concurrency_aware.py
+@@ -59,6 +59,9 @@ logger = logging.getLogger(__name__)
+ # Slot save/restore timeout — KV state can be 2-16 GB for production conversations
+ _SLOT_SAVE_TIMEOUT = 30.0  # seconds
+ _SLOT_RESTORE_TIMEOUT = 30.0
++# Session-affinity maps live as long as the (pooled, A2-04) backend; past this many
++# tracked sessions the least recently seen half is forgotten (A2-12).
++_MAX_TRACKED_SESSIONS = 4096
+ 
+ _STATE_UNASSIGNED = "unassigned"
+ _STATE_ASSIGNED_FULL = "assigned_full"
+@@ -1255,6 +1258,20 @@ class ConcurrencyAwareBackend:
+             with self._lock:
+                 self._reverse_migration_in_flight.pop(session_id, None)
+ 
++    def _forget_idle_sessions_locked(self) -> None:
++        """Drop the least recently seen half of tracked sessions. Caller holds ``self._lock``."""
++        seen = self._session_last_seen
++        for sid in sorted(seen, key=seen.__getitem__)[: len(seen) // 2]:
++            if (
++                sid == self._full_last_session
++                or self._reverse_migration_in_flight.get(sid)
++                or self._session_state.get(sid, {}).get("state") == _STATE_MIGRATION_PENDING
++            ):
++                continue
++            for per_session in (seen, self._session_quarter, self._session_state,
++                                self._reverse_migration_counts):
++                per_session.pop(sid, None)
++
+     def clear_session(self, session_id: str) -> None:
+         """Remove session affinity (call when session completes)."""
+         with self._lock:
+@@ -1612,6 +1629,8 @@ class ConcurrencyAwareBackend:
+         if session_id:
+             with self._lock:
+                 self._session_last_seen[session_id] = time.monotonic()
++                if len(self._session_last_seen) > _MAX_TRACKED_SESSIONS:
++                    self._forget_idle_sessions_locked()
+         if not self._per_region_locks_enabled():
+             backend, idx, is_full = self._select(session_id=session_id, request=request)
+             try:
+@@ -1682,21 +1701,20 @@ class ConcurrencyAwareBackend:
+                 shared=True,
+                 capacity=self._native_batch_width,
+             )
+-            shared_ctx.__enter__()
+-            with self._lock:
+-                self._total_requests += 1
+-                self._full_requests += 1
+-                self._native_full_active += 1
+-                self._full_active = True
+-            try:
+-                yield (self._full, -1, True)
+-            finally:
++            with shared_ctx:
+                 with self._lock:
+-                    self._native_full_active = max(0, self._native_full_active - 1)
+-                    self._full_active = self._native_full_active > 0
+-                    if not self._full_active:
+-                        self._full_idle_since = time.monotonic()
+-                shared_ctx.__exit__(None, None, None)
++                    self._total_requests += 1
++                    self._full_requests += 1
++                    self._native_full_active += 1
++                    self._full_active = True
++                try:
++                    yield (self._full, -1, True)
++                finally:
++                    with self._lock:
++                        self._native_full_active = max(0, self._native_full_active - 1)
++                        self._full_active = self._native_full_active > 0
++                        if not self._full_active:
++                            self._full_idle_since = time.monotonic()
+             return
+ 
+         deadline_s = None  # caller's deadline carried in via request.timeout
+@@ -2044,6 +2062,43 @@ class ConcurrencyAwareBackend:
+                     blocking_ctx.__enter__()
+                     chosen_idx = first_q
+ 
++        is_full = chosen_idx == -1
++        try:
++            # Inside the try: a failure here (e.g. a migration Thread that cannot
++            # start) must still release the region lock just taken (A2-13).
++            self._record_placement(
++                chosen_idx,
++                session_id,
++                placement_policy,
++                migration_budget_ms,
++                plr_record=_plr_record,
++            )
++            backend = self._full if is_full else self._quarters[chosen_idx]
++            yield (backend, chosen_idx, is_full)
++        finally:
++            # In-process release
++            self._release(chosen_idx, is_full)
++            # Region-lock release
++            try:
++                chosen_ctx.__exit__(None, None, None)
++            except Exception as exc:
++                logger.warning(
++                    "region-lock release failed (role=%s idx=%d): %s",
++                    self._role, chosen_idx, exc,
++                )
++
++    def _record_placement(
++        self,
++        chosen_idx: int,
++        session_id: str,
++        placement_policy: Any,
++        migration_budget_ms: Optional[int],
++        *,
++        plr_record: Any = None,
++    ) -> None:
++        """Per-region _dispatch: account the acquired instance and kick off any KV migration."""
++        from src.scheduling.placement_policy import RolePlacementPolicy
++
+         # Update in-process telemetry (best-effort; not authoritative).
+         # 2026-05-24 Phase E port: when full is acquired by a DIFFERENT session
+         # than the previous holder AND legacy migration is enabled (via
+@@ -2056,7 +2111,7 @@ class ConcurrencyAwareBackend:
+         # WP-3 policy gate: FULL_DISABLED + QUEUE_ONLY skip migration; the
+         # other two policies (SOLO_PREFER_FULL = default, BURST_PREFER_SPLIT)
+         # leave the existing session-handover migration trigger active.
+-        # Reuse the policy resolved during candidate construction (same scope).
++        # Reuses the policy _dispatch resolved during candidate construction.
+         _migration_allowed_by_policy = placement_policy in (
+             RolePlacementPolicy.SOLO_PREFER_FULL,
+             RolePlacementPolicy.BURST_PREFER_SPLIT,
+@@ -2141,31 +2196,14 @@ class ConcurrencyAwareBackend:
+                     quarter=chosen_idx,
+                 )
+ 
+-        backend = self._full if chosen_idx == -1 else self._quarters[chosen_idx]
+-        is_full = (chosen_idx == -1)
+-
+-        if _plr_record is not None:
+-            _plr_router, _plr_prompt_text = _plr_record
++        if plr_record is not None:
++            _plr_router, _plr_prompt_text = plr_record
+             _chosen_id = (
+                 self._endpoint_url_for_idx(chosen_idx)
+                 or f"{self._role or 'ca'}:idx:{chosen_idx}"
+             )
+             _plr_router.record_dispatch(_chosen_id, prompt=_plr_prompt_text)
+ 
+-        try:
+-            yield (backend, chosen_idx, is_full)
+-        finally:
+-            # In-process release
+-            self._release(chosen_idx, is_full)
+-            # Region-lock release
+-            try:
+-                chosen_ctx.__exit__(None, None, None)
+-            except Exception as exc:
+-                logger.warning(
+-                    "region-lock release failed (role=%s idx=%d): %s",
+-                    self._role, chosen_idx, exc,
+-                )
+-
+     # === Dispatch log (WP-15.1 / HSF-3.1a; additive, failures swallowed) ===
+ 
+     def _build_dispatch_log(self) -> "dispatch_log.DispatchLog | None":
+diff --git a/src/harness_loop/credibility_judge.py b/src/harness_loop/credibility_judge.py
+index d21daa1a..d553f5af 100644
+--- a/src/harness_loop/credibility_judge.py
++++ b/src/harness_loop/credibility_judge.py
+@@ -268,6 +268,7 @@ def local_sidecar_judge_transport(
+     """
+     import json
+ 
++    from src.security.control_tokens import neutralise_control_tokens
+     from src.typed_decisions.runner import _extract_json_object
+     from src.typed_decisions.sidecar_profiles import (
+         QuestionFamily,
+@@ -287,7 +288,7 @@ def local_sidecar_judge_transport(
+         try:
+             raw = str(
+                 primitives.llm_call(
+-                    prompt,
++                    neutralise_control_tokens(prompt),
+                     role=eff_role,
+                     n_tokens=n_tokens,
+                     json_schema=dict(schema),
+diff --git a/src/llm_primitives/backend.py b/src/llm_primitives/backend.py
+index 269c373b..62ffbb71 100644
+--- a/src/llm_primitives/backend.py
++++ b/src/llm_primitives/backend.py
+@@ -195,7 +195,46 @@ def _infer_topology_role_for_urls(
+ class BackendMixin:
+     """Mixin for backend initialization and access methods."""
+ 
+-    def _init_caching_backends(self, server_urls: dict[str, str], num_slots: int) -> None:
++    def _init_caching_backends(
++        self,
++        server_urls: dict[str, str],
++        num_slots: int,
++        backend_pool: dict | None = None,
++    ) -> None:
++        """Build the per-role backends, or reuse a pooled build of the same inputs.
++
++        ``backend_pool`` (``AppState.backend_pool``) holds one build per distinct
++        config-sourced inputs, so per-request primitives (/v1, voice, /chat/stream)
++        share keep-alive connection pools and prefix routers instead of rebuilding
++        ~30 httpx clients per request (A2-04). Request-sourced URLs never pool.
++        """
++        key = owners = None
++        if isinstance(backend_pool, dict) and getattr(self, "server_urls_source", "config") == "config":
++            from src.chat_completions_roles import static_chat_completions_roles
++
++            owners = (
++                getattr(self, "registry", None),
++                getattr(self, "admission_controller", None),
++                getattr(self, "health_tracker", None),
++            )
++            key = (
++                tuple(sorted(server_urls.items())),
++                num_slots,
++                tuple(sorted(static_chat_completions_roles())),
++                os.environ.get("ORCHESTRATOR_FLEET_LAYER"),
++                os.environ.get("ORCHESTRATOR_NATIVE_BATCH_SHARED_ROLES"),
++                tuple(id(o) for o in owners),
++            )
++            entry = backend_pool.get(key)
++            if entry is not None and all(a is b for a, b in zip(entry[0], owners)):
++                self._backends.update(entry[1])
++                server_urls.update(entry[2])  # fleet-layer URL rewrites
++                return
++        self._build_caching_backends(server_urls, num_slots)
++        if key is not None:
++            backend_pool[key] = (owners, dict(self._backends), dict(server_urls))
++
++    def _build_caching_backends(self, server_urls: dict[str, str], num_slots: int) -> None:
+         """Initialize CachingBackend instances for each role.
+ 
+         Args:
+diff --git a/src/llm_primitives/inference.py b/src/llm_primitives/inference.py
+index 727b2bac..6b75082e 100644
+--- a/src/llm_primitives/inference.py
++++ b/src/llm_primitives/inference.py
+@@ -1347,11 +1347,15 @@ class InferenceMixin:
+                 result.http_overhead_ms,
+             )
+ 
+-        self.total_tokens_generated += _server_count(getattr(result, "output_tokens_reported", None)) or 0
+-        self.total_prompt_eval_ms += result.prompt_eval_ms
+-        self.total_generation_ms += result.generation_ms
+-        if result.predicted_per_second > 0:
+-            self._last_predicted_tps = result.predicted_per_second
++        scope = self._request_scope()
++        with scope.lock:
++            scope.total_tokens_generated += (
++                _server_count(getattr(result, "output_tokens_reported", None)) or 0
++            )
++            scope.total_prompt_eval_ms += result.prompt_eval_ms
++            scope.total_generation_ms += result.generation_ms
++            if result.predicted_per_second > 0:
++                scope.last_predicted_tps = result.predicted_per_second
+         return result.output
+ 
+     def _call_caching_backend(
+@@ -2112,20 +2116,22 @@ class InferenceMixin:
+             # Pareto/HV speed objective is derived from this count, so it must equal
+             # MODEL-decoded tokens counted exactly once — tool output is never included
+             # here (effective tool-output throughput is log-only, eval_log_format.py).
+-            self.total_tokens_generated += _server_count(getattr(result, "output_tokens_reported", None)) or 0
+-            self.total_prompt_eval_ms += result.prompt_eval_ms
+-            self.total_generation_ms += result.generation_ms
+-            self.total_http_overhead_ms += result.http_overhead_ms
+             # Server-reported prompt tokens (same provenance as the tap's
+             # server_terminal count) — summed so /v1 can report measured usage
+             # instead of a chars/4 estimate. Calls that reported none add 0.
+             _reported_prompt = getattr(result, "prompt_tokens", None)
+-            if isinstance(_reported_prompt, int) and _reported_prompt > 0:
+-                self.total_prompt_tokens_reported = (
+-                    getattr(self, "total_prompt_tokens_reported", 0) + _reported_prompt
++            scope = self._request_scope()
++            with scope.lock:
++                scope.total_tokens_generated += (
++                    _server_count(getattr(result, "output_tokens_reported", None)) or 0
+                 )
+-            if result.predicted_per_second > 0:
+-                self._last_predicted_tps = result.predicted_per_second
++                scope.total_prompt_eval_ms += result.prompt_eval_ms
++                scope.total_generation_ms += result.generation_ms
++                scope.total_http_overhead_ms += result.http_overhead_ms
++                if isinstance(_reported_prompt, int) and _reported_prompt > 0:
++                    scope.total_prompt_tokens_reported += _reported_prompt
++                if result.predicted_per_second > 0:
++                    scope.last_predicted_tps = result.predicted_per_second
+             return result.output
+         finally:
+             reset_lifecycle_context(lifecycle_token)
+diff --git a/src/llm_primitives/primitives.py b/src/llm_primitives/primitives.py
+index 2d1e1855..098b1ac0 100644
+--- a/src/llm_primitives/primitives.py
++++ b/src/llm_primitives/primitives.py
+@@ -19,6 +19,7 @@ from .cost_tracking import CostTrackingMixin
+ from .inference import InferenceMixin
+ from .mock import MockMixin
+ from .persona import PersonaMixin
++from .request_scope import RequestScope, ScopeField
+ from .stats import StatsMixin
+ from .tokens import TokensMixin
+ from .teleport import TeleportDecision, TeleportInputs, TeleportPolicy, decide_teleport
+@@ -182,6 +183,23 @@ class LLMPrimitives(
+     _DEFAULT_DEPTH_ROLE_OVERRIDES = {1: str(Role.WORKER_GENERAL)}
+     _DEFAULT_DEPTH_OVERRIDE_MAX_DEPTH = 3
+ 
++    # Per-request state, stored on the context's RequestScope (see request_scope.py).
++    call_log = ScopeField()
++    total_calls = ScopeField()
++    total_batch_calls = ScopeField()
++    total_tokens_generated = ScopeField()
++    total_prompt_tokens_reported = ScopeField()
++    total_prompt_eval_ms = ScopeField()
++    total_generation_ms = ScopeField()
++    total_http_overhead_ms = ScopeField()
++    _last_predicted_tps = ScopeField()
++    _max_recursion_depth_reached = ScopeField()
++    cache_prompt = ScopeField()
++    _current_query = ScopeField()
++    _completed_queries = ScopeField()
++    _budget_diagnostics = ScopeField()
++    _request_trace_keys = ScopeField()
++
+     def __init__(
+         self,
+         model_server: Any | None = None,
+@@ -198,6 +216,7 @@ class LLMPrimitives(
+         gpu_lease_manager: Any | None = None,
+         teleport_policy: TeleportPolicy | None = None,
+         server_urls_source: str = "config",
++        backend_pool: dict | None = None,
+     ):
+         """Initialize LLM primitives.
+ 
+@@ -216,7 +235,22 @@ class LLMPrimitives(
+             admission_controller: Optional AdmissionController for per-backend queue limiting.
+             gpu_lease_manager: Optional process-local lease manager for AXA-2 decisions.
+             teleport_policy: Optional default-off AXA-2 teleport policy.
++            backend_pool: Optional shared pool of built backends (see
++                BackendMixin._init_caching_backends).
+         """
++        # Unbound contexts (scripts, tests, /v1's per-request instance) share the
++        # instance-level default scope; begin_request() binds a fresh one.
++        self._default_scope = RequestScope()
++        self._request_scope_ctx: contextvars.ContextVar[RequestScope | None] = (
++            contextvars.ContextVar("llm_primitives_request_scope", default=None)
++        )
++        # Nesting depth follows the call stack, not the instance (A1-M2).
++        self._recursion_depth_ctx: contextvars.ContextVar[int] = contextvars.ContextVar(
++            "llm_primitives_recursion_depth", default=0
++        )
++        self._early_stop_ctx: contextvars.ContextVar[Callable[[str], bool] | None] = (
++            contextvars.ContextVar("llm_primitives_early_stop", default=None)
++        )
+         self.model_server = model_server
+         self.mock_mode = mock_mode
+         self.health_tracker = health_tracker
+@@ -241,7 +275,7 @@ class LLMPrimitives(
+ 
+         # Initialize backends if server URLs provided and not mock mode
+         if not mock_mode and server_urls:
+-            self._init_caching_backends(server_urls, num_slots)
++            self._init_caching_backends(server_urls, num_slots, backend_pool)
+ 
+         # Accurate token counting via llama-server /tokenize (C2)
+         self._tokenizer = None
+@@ -258,29 +292,6 @@ class LLMPrimitives(
+         except Exception:
+             self._tokenizer = None
+ 
+-        # Call log for debugging and testing
+-        self.call_log: list[CallLogEntry] = []
+-
+-        # Stats
+-        self.total_calls = 0
+-        self.total_batch_calls = 0
+-        self.total_tokens_generated = 0
+-        # Sum of server-REPORTED prompt tokens (never estimated; see inference.py).
+-        self.total_prompt_tokens_reported = 0
+-        # Clean timing accumulators from llama.cpp timings
+-        self.total_prompt_eval_ms = 0.0
+-        self.total_generation_ms = 0.0
+-        self._last_predicted_tps = 0.0  # Most recent call's clean t/s
+-
+-        # Recursion depth tracking
+-        self._recursion_depth = 0
+-        self._max_recursion_depth_reached = 0
+-
+-        # HTTP overhead tracking (server-side overhead not captured in inference timings)
+-        self.total_http_overhead_ms = 0.0
+-
+-        # Per-request cache_prompt override (None = backend default)
+-        self.cache_prompt: bool | None = None
+         # Per-request cancellation/deadline hooks (set by API layer).
+         self._request_cancel_check = None
+         self._request_deadline_s = None
+@@ -371,10 +382,9 @@ class LLMPrimitives(
+             contextvars.ContextVar("llm_primitives_request_output_usage", default=None)
+         )
+         # HS-4 P0.2: typed /v1 request keys stamped onto the inference trace.
+-        # Instance-level (not a contextvar) because /v1 builds one primitives
+-        # object per request and its streaming body runs in a different context
+-        # from the endpoint function.
+-        self._request_trace_keys: dict[str, Any] = {}
++        # Stored on RequestScope: /v1 per-request instances share _default_scope
++        # across the streaming body task, while shared /chat instances isolate
++        # per-request scopes via begin_request().
+         self._usage_ledger = UsageLedger()
+         self._bound_request_usage: UsageLedger | None = None
+         self._usage_ledger_ctx: contextvars.ContextVar[UsageLedger | None] = (
+@@ -383,18 +393,6 @@ class LLMPrimitives(
+         self._usage_parent_ctx: contextvars.ContextVar[str | None] = (
+             contextvars.ContextVar("llm_primitives_usage_parent", default=None)
+         )
+-        self._budget_diagnostics: dict[str, Any] = {
+-            "deadline_present": False,
+-            "budget_applied": False,
+-            "deadline_remaining_ms_start": None,
+-            "deadline_remaining_ms_end": None,
+-            "timeout_clamp_events": 0,
+-            "depth_override_enabled": False,
+-            "depth_override_events": 0,
+-            "depth_override_roles": [],
+-            "depth_override_skip_events": 0,
+-            "depth_override_skip_reasons": [],
+-        }
+         self._depth_model_overrides_enabled = False
+         self._depth_role_overrides: dict[int, str] = {}
+         self._depth_override_max_depth = self._DEFAULT_DEPTH_OVERRIDE_MAX_DEPTH
+@@ -408,10 +406,6 @@ class LLMPrimitives(
+             self._depth_role_overrides = self._load_depth_role_overrides()
+             self._depth_override_max_depth = self._load_depth_override_max_depth()
+ 
+-        # Per-query cost tracking
+-        self._current_query = None
+-        self._completed_queries: list = []
+-
+         # Concurrency policy (small workers only)
+         from src.concurrency import get_role_max_concurrency
+ 
+@@ -449,6 +443,32 @@ class LLMPrimitives(
+                 )
+         return decide_teleport(self.teleport_policy, effective_inputs)
+ 
++    def _request_scope(self) -> RequestScope:
++        return self._request_scope_ctx.get() or self._default_scope
++
++    def begin_request(self, *, cache_prompt: bool | None = None) -> RequestScope:
++        """Bind a fresh RequestScope to the calling context (one per API request).
++
++        Call it in the request's own task, before any `asyncio.to_thread` hop, so
++        every thread the request spawns inherits the scope.
++        """
++        scope = RequestScope(cache_prompt=cache_prompt)
++        self._request_scope_ctx.set(scope)
++        return scope
++
++    @property
++    def _recursion_depth(self) -> int:
++        return self._recursion_depth_ctx.get()
++
++    @property
++    def _early_stop_check(self) -> Callable[[str], bool] | None:
++        """Streaming early-stop predicate of the calling context (never another request's)."""
++        return self._early_stop_ctx.get()
++
++    @_early_stop_check.setter
++    def _early_stop_check(self, predicate: Callable[[str], bool] | None) -> None:
++        self._early_stop_ctx.set(predicate)
++
+     def _get_role_limit(self, role: str) -> int:
+         """Return per-role concurrency limit (defaults to 1)."""
+         from src.concurrency import get_role_max_concurrency
+@@ -1050,17 +1070,16 @@ class LLMPrimitives(
+         Raises:
+             RecursionError: If max recursion depth exceeded.
+         """
+-        # Check recursion depth
+-        if self._recursion_depth >= self.config.max_recursion_depth:
++        depth = self._recursion_depth_ctx.get()
++        if depth >= self.config.max_recursion_depth:
+             raise RecursionError(
+                 f"Maximum recursion depth ({self.config.max_recursion_depth}) exceeded. "
+                 f"Sub-LM calls cannot be nested more than {self.config.max_recursion_depth} levels deep."
+             )
+ 
+-        self._recursion_depth += 1
+-        self._max_recursion_depth_reached = max(
+-            self._max_recursion_depth_reached, self._recursion_depth
+-        )
++        depth_token = self._recursion_depth_ctx.set(depth + 1)
++        scope = self._request_scope()
++        scope.max_recursion_depth_reached = max(scope.max_recursion_depth_reached, depth + 1)
+ 
+         try:
+             sampling_kwargs: dict[str, float | int | bool] = {}
+@@ -1083,7 +1102,7 @@ class LLMPrimitives(
+                 on_chunk=on_chunk,
+             )
+         finally:
+-            self._recursion_depth -= 1
++            self._recursion_depth_ctx.reset(depth_token)
+ 
+     def get_request_chat_payload(self) -> dict[str, Any] | None:
+         """HS-4 P0.1: structured payload bound by ``chat_completion_call``."""
+diff --git a/src/llm_primitives/request_scope.py b/src/llm_primitives/request_scope.py
+new file mode 100644
+index 00000000..2e6b74a6
+--- /dev/null
++++ b/src/llm_primitives/request_scope.py
+@@ -0,0 +1,68 @@
++"""Per-request state of a shared LLMPrimitives (A1-02/A2-01).
++
++`_init_primitives` reuses one instance for every concurrent /chat request on a
++worker, so per-request counters, the call log, cache_prompt, request_trace_keys
++and the budget diagnostics live on a RequestScope bound in a ContextVar by
++`begin_request()`. `asyncio.to_thread` and the batch paths copy the context, so
++every thread of one request shares (by reference) the same scope; `lock` guards
++its accumulators.
++"""
++
++from __future__ import annotations
++
++import threading
++from dataclasses import dataclass, field
++from typing import Any
++
++
++def _initial_budget_diagnostics() -> dict[str, Any]:
++    return {
++        "deadline_present": False,
++        "budget_applied": False,
++        "deadline_remaining_ms_start": None,
++        "deadline_remaining_ms_end": None,
++        "timeout_clamp_events": 0,
++        "depth_override_enabled": False,
++        "depth_override_events": 0,
++        "depth_override_roles": [],
++        "depth_override_skip_events": 0,
++        "depth_override_skip_reasons": [],
++    }
++
++
++@dataclass
++class RequestScope:
++    call_log: list = field(default_factory=list)
++    total_calls: int = 0
++    total_batch_calls: int = 0
++    total_tokens_generated: int = 0
++    # Sum of server-REPORTED prompt tokens (never estimated; see inference.py).
++    total_prompt_tokens_reported: int = 0
++    # Clean timing accumulators from llama.cpp timings.
++    total_prompt_eval_ms: float = 0.0
++    total_generation_ms: float = 0.0
++    # Server-side overhead not captured in inference timings.
++    total_http_overhead_ms: float = 0.0
++    last_predicted_tps: float = 0.0  # Most recent call's clean t/s
++    max_recursion_depth_reached: int = 0
++    cache_prompt: bool | None = None  # None = backend default
++    current_query: Any = None
++    completed_queries: list = field(default_factory=list)
++    budget_diagnostics: dict[str, Any] = field(default_factory=_initial_budget_diagnostics)
++    request_trace_keys: dict[str, Any] = field(default_factory=dict)
++    lock: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
++
++
++class ScopeField:
++    """An LLMPrimitives attribute stored on the context's current RequestScope."""
++
++    def __set_name__(self, owner: type, name: str) -> None:
++        self.field = name.lstrip("_")
++
++    def __get__(self, obj: Any, objtype: type | None = None) -> Any:
++        if obj is None:
++            return self
++        return getattr(obj._request_scope(), self.field)
++
++    def __set__(self, obj: Any, value: Any) -> None:
++        setattr(obj._request_scope(), self.field, value)
+diff --git a/src/llm_primitives/stats.py b/src/llm_primitives/stats.py
+index e428f8e4..82862cab 100644
+--- a/src/llm_primitives/stats.py
++++ b/src/llm_primitives/stats.py
+@@ -72,23 +72,3 @@ class StatsMixin:
+         self.call_log.clear()
+         self._max_recursion_depth_reached = 0
+         # Note: _recursion_depth is not reset as it tracks current call stack
+-
+-    def reset_counters(self) -> None:
+-        """Reset per-request counters for reuse across requests.
+-
+-        Call this when reusing a shared LLMPrimitives instance across
+-        multiple API requests to get accurate per-request metrics.
+-        """
+-        self.call_log.clear()
+-        self.total_calls = 0
+-        self.total_batch_calls = 0
+-        self.total_tokens_generated = 0
+-        self.total_prompt_tokens_reported = 0
+-        self.total_prompt_eval_ms = 0.0
+-        self.total_generation_ms = 0.0
+-        self.total_http_overhead_ms = 0.0
+-        self._last_predicted_tps = 0.0
+-        self._recursion_depth = 0
+-        self._max_recursion_depth_reached = 0
+-        self._current_query = None
+-        self._completed_queries.clear()
+diff --git a/src/parallel_step_executor.py b/src/parallel_step_executor.py
+index d17b81c3..22c53fa7 100644
+--- a/src/parallel_step_executor.py
++++ b/src/parallel_step_executor.py
+@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, TYPE_CHECKING
+ 
++from src.security.control_tokens import neutralise_control_tokens
+ from src.registry.stack_priors import (
+     DEFAULT_OUTPUT as DEFAULT_STACK_PRIORS,
+     live_warm_worker_slots,
+@@ -555,7 +556,9 @@ class StepExecutor:
+         context_parts: list[str] = []
+         for input_key in inputs:
+             if input_key in self.step_outputs:
+-                context_parts.append(f"### Output from {input_key}\n{self.step_outputs[input_key]}")
++                # CT-12.3c: prior step outputs are model text; break control-token spellings.
++                output = neutralise_control_tokens(str(self.step_outputs[input_key]))
++                context_parts.append(f"### Output from {input_key}\n{output}")
+         if context_parts:
+             parts.append("## Prior Context\n" + "\n\n".join(context_parts))
+ 
+diff --git a/src/tool_policy.py b/src/tool_policy.py
+index f9e569a5..c7c5462e 100644
+--- a/src/tool_policy.py
++++ b/src/tool_policy.py
+@@ -65,6 +65,11 @@ NO_WEB_TASK_TYPES: frozenset[str] = frozenset({
+ })
+ 
+ 
++def tool_context_for(task_type: str | None) -> dict[str, bool]:
++    """REPL ``tool_context`` for a request's task type: no web for NO_WEB_TASK_TYPES."""
++    return {"no_web": True} if str(task_type) in NO_WEB_TASK_TYPES else {}
++
++
+ @dataclass(frozen=True)
+ class PolicyLayer:
+     """A single layer in the cascading policy chain.
+diff --git a/tests/unit/test_api_event_loop_responsiveness.py b/tests/unit/test_api_event_loop_responsiveness.py
+new file mode 100644
+index 00000000..273a73ac
+--- /dev/null
++++ b/tests/unit/test_api_event_loop_responsiveness.py
+@@ -0,0 +1,144 @@
++"""Model calls on request paths must not run on the uvicorn event loop (A1-01).
++
++A blocking llm_call inline in an async handler freezes every other request on that
++worker (health checks, SSE frames, disconnect watchers) for the whole generation.
++Each case blocks the fake model call for up to 2 s and checks that the loop noticed
++the call start promptly, i.e. it kept running while the call was in flight.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import threading
++import time
++from types import SimpleNamespace
++from unittest.mock import MagicMock
++
++import httpx
++
++from src.api.models import ChatRequest
++
++
++class _BlockingCall:
++    def __init__(self, answer: str) -> None:
++        self.answer = answer
++        self.started = threading.Event()
++        self.release = threading.Event()
++        self.started_at = 0.0
++
++    def __call__(self, *_args, **_kwargs) -> str:
++        self.started_at = time.perf_counter()
++        self.started.set()
++        self.release.wait(2)
++        return self.answer
++
++
++async def _loop_lag_during(call: _BlockingCall, coro) -> float:
++    """Seconds between the call starting and the event loop observing it."""
++    task = asyncio.ensure_future(coro)
++    deadline = time.perf_counter() + 5
++    while not call.started.is_set() and time.perf_counter() < deadline:
++        await asyncio.sleep(0.01)
++    lag = time.perf_counter() - call.started_at
++    call.release.set()
++    await task
++    return lag
++
++
++def test_v1_non_streaming_direct_call_runs_off_the_event_loop(monkeypatch):
++    from src.api import app
++    from src.api.state import get_state, reset_state
++    from src.features import reset_features
++    import src.llm_primitives as llm_primitives_module
++
++    monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++    reset_features()
++    reset_state()
++    get_state().registry = MagicMock()
++    call = _BlockingCall("hello")
++    primitives = MagicMock()
++    primitives.llm_call.side_effect = call
++    primitives.total_tokens_generated = 1
++    primitives.get_request_usage.return_value = {
++        "prompt_tokens": 1,
++        "completion_tokens": 1,
++        "total_tokens": 2,
++    }
++    primitives.get_last_inference_meta.return_value = None
++    monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++
++    async def request():
++        transport = httpx.ASGITransport(app=app)
++        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
++            resp = await client.post(
++                "/v1/chat/completions",
++                json={
++                    "model": "frontdoor",
++                    "messages": [{"role": "user", "content": "hi"}],
++                    "x_disable_repl": True,
++                },
++            )
++            assert resp.status_code == 200, resp.text
++
++    try:
++        lag = asyncio.run(_loop_lag_during(call, request()))
++    finally:
++        reset_features()
++    assert lag < 0.5
++
++
++def test_cheap_first_call_runs_off_the_event_loop():
++    from src.api.routes.chat import _try_cheap_first
++
++    call = _BlockingCall("<answer>" + "a sufficiently long cheap answer " * 3 + "</answer>")
++    primitives = MagicMock()
++    primitives.llm_call.side_effect = call
++    primitives.total_tokens_generated = 1
++    routing = SimpleNamespace(
++        task_id="t", factual_risk_band="low", routing_strategy="rules", skill_ids=[]
++    )
++    state = SimpleNamespace(progress_logger=None, hybrid_router=None, registry=None)
++
++    coro = _try_cheap_first(
++        ChatRequest(prompt="write a haiku about the sea", real_mode=True),
++        routing, primitives, state, time.perf_counter(), "frontdoor", "direct",
++    )
++    lag = asyncio.run(_loop_lag_during(call, coro))
++    assert lag < 0.5
++
++
++def test_chat_routing_runs_off_the_event_loop(monkeypatch):
++    """_route_request does embedder HTTP + FAISS on every real /chat."""
++    from src.api import app
++    from src.api.routes import chat
++    from src.api.state import reset_state
++
++    reset_state()
++    call = _BlockingCall(None)
++    real_route = chat._route_request
++
++    def blocking_route(request, state):
++        call()
++        return real_route(request, state)
++
++    monkeypatch.setattr(chat, "_route_request", blocking_route)
++
++    async def request():
++        transport = httpx.ASGITransport(app=app)
++        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
++            resp = await client.post("/chat", json={"prompt": "hi", "mock_mode": True})
++            assert resp.status_code == 200, resp.text
++
++    assert asyncio.run(_loop_lag_during(call, request())) < 0.5
++
++
++def test_to_thread_keeping_context_keeps_vars_set_in_the_thread():
++    from src.api.routes.chat_utils import to_thread_keeping_context
++    from src.runtime import routing_stage_timing
++
++    async def main():
++        timing = await to_thread_keeping_context(routing_stage_timing.begin, "t1", "chat")
++        return timing, routing_stage_timing.current()
++
++    timing, current = asyncio.run(main())
++    assert current is timing
+diff --git a/tests/unit/test_backend_pool.py b/tests/unit/test_backend_pool.py
+new file mode 100644
+index 00000000..f12b18ef
+--- /dev/null
++++ b/tests/unit/test_backend_pool.py
+@@ -0,0 +1,74 @@
++"""Per-request primitives share one backend build per AppState (A2-04, A2-12).
++
++/v1, voice and /chat/stream built a fresh LLMPrimitives per request, and with it
++one LlamaServerBackend + httpx.Client per (role, URL) that nothing ever closed.
++"""
++
++from __future__ import annotations
++
++from types import SimpleNamespace
++from unittest.mock import patch
++
++import src.backends.concurrency_aware as CA
++from src.backends.llama_server import LlamaServerBackend
++from src.llm_primitives import LLMPrimitives
++
++URLS = {
++    "frontdoor": "full:http://localhost:18070,http://localhost:18080,http://localhost:18180",
++    "worker_general": "http://localhost:18072,http://localhost:18172",
++    "architect_general": "http://localhost:18083",
++}
++
++
++def _build(pool, **kwargs) -> LLMPrimitives:
++    return LLMPrimitives(mock_mode=False, server_urls=dict(URLS), backend_pool=pool, **kwargs)
++
++
++def test_config_builds_reuse_the_pooled_backends():
++    pool: dict = {}
++    real_init = LlamaServerBackend.__init__
++    built: list[str] = []
++
++    def counting_init(self, *args, **kwargs):
++        real_init(self, *args, **kwargs)
++        built.append(self.config.base_url)
++
++    with patch.object(LlamaServerBackend, "__init__", counting_init):
++        first = _build(pool)
++        n_first = len(built)
++        others = [_build(pool) for _ in range(10)]
++
++    assert n_first == 6
++    assert len(built) == n_first, "warm builds must not create HTTP clients"
++    for prims in others:
++        assert prims._backends.keys() == first._backends.keys()
++        assert all(prims._backends[r] is first._backends[r] for r in first._backends)
++        assert prims._backends is not first._backends
++
++
++def test_request_urls_owner_change_and_no_pool_build_fresh():
++    pool: dict = {}
++    shared = _build(pool)
++    fresh = [
++        _build(pool, server_urls_source="request"),
++        _build(pool, registry=SimpleNamespace(_raw={})),
++        _build(None),
++    ]
++    for prims in fresh:
++        assert all(prims._backends[r] is not shared._backends[r] for r in shared._backends)
++
++
++def test_session_maps_stay_bounded(monkeypatch):
++    monkeypatch.setenv("ORCHESTRATOR_PER_REGION_LOCKS", "0")
++    monkeypatch.setattr(CA, "_MAX_TRACKED_SESSIONS", 8)
++    stub = SimpleNamespace(config=SimpleNamespace(base_url="http://localhost:18080"))
++    cab = CA.ConcurrencyAwareBackend(None, [stub], role="worker_general")
++
++    for i in range(50):
++        with cab._dispatch(session_id=f"s{i}"):
++            pass
++        cab._set_session_state(f"s{i}", state="assigned_quarter", quarter=0)
++
++    assert len(cab._session_last_seen) <= 8
++    assert set(cab._session_state) <= set(cab._session_last_seen) | {"s49"}
++    assert "s49" in cab._session_last_seen
+diff --git a/tests/unit/test_binding_router_routing.py b/tests/unit/test_binding_router_routing.py
+index 0cb5d16f..e71986e8 100644
+--- a/tests/unit/test_binding_router_routing.py
++++ b/tests/unit/test_binding_router_routing.py
+@@ -86,7 +86,7 @@ async def test_flag_off_keeps_heuristic_route_and_leaves_router_unset(
+     )
+ 
+     async with _isolated_lifespan(monkeypatch, tmp_path, enabled=False) as state:
+-        route, strategy, _ = routing_decision.select_initial_route(
++        route, strategy, _, _ = routing_decision.select_initial_route(
+             _request(), state, {}, False, {}, _classify_and_route
+         )
+ 
+@@ -115,7 +115,7 @@ async def test_flag_on_lifespan_router_applies_declared_binding_through_real_rou
+                 source="test-declared-override",
+             )
+         )
+-        route, strategy, _ = routing_decision.select_initial_route(
++        route, strategy, _, _ = routing_decision.select_initial_route(
+             _request(), state, {}, False, {}, _classify_and_route
+         )
+ 
+@@ -140,7 +140,7 @@ async def test_flag_on_preserves_forced_and_explicit_role_targets(
+         state.binding_router.add(
+             RoutingBinding("reasoning", "worker_general", BindingPriority.SESSION)
+         )
+-        route, strategy, _ = routing_decision.select_initial_route(
++        route, strategy, _, _ = routing_decision.select_initial_route(
+             _request(**request_kwargs), state, {}, False, {}, _classify_and_route
+         )
+ 
+diff --git a/tests/unit/test_control_token_assemblers.py b/tests/unit/test_control_token_assemblers.py
+index ce144d12..1c3d3524 100644
+--- a/tests/unit/test_control_token_assemblers.py
++++ b/tests/unit/test_control_token_assemblers.py
+@@ -48,21 +48,24 @@ ACCOUNTED_ELSEWHERE = {
+     "api/routes/chat.py::_try_cheap_first": "request.prompt/context neutralised by ChatRequest",
+     "api/routes/chat.py::chat_stream": "request.prompt neutralised by ChatRequest / builder",
+     "api/routes/chat.py::generate": "request.prompt neutralised by ChatRequest / builder",
+-    "api/routes/chat_pipeline/stages.py::_quality_escalate": "request.prompt neutralised by ChatRequest",
+     "api/routes/chat_pipeline/stages.py::_execute_react": "build_root_lm_prompt neutralises its inputs",
+     "api/routes/chat_pipeline/stream_adapter.py::_stream_repl": "build_root_lm_prompt/build_escalation_prompt neutralise",
+     "api/routes/chat_pipeline/proactive_stage.py::_request_plan_steps": "plan_prompt comes from build_task_decomposition_prompt (called in _execute_proactive), which neutralises",
+-    "api/routes/openai_compat.py::openai_chat_completions": "OpenAIChatRequest messages neutralised (CT-12.3a)",
++    "api/routes/openai_compat.py::_llm_call_with_reasoning": "pass-through for openai_chat_completions prompts (CT-12.3a)",
++    "api/routes/openai_compat.py::_direct_stream_call": "closure inside openai_chat_completions streaming direct branch: sends direct_prompt derived from OpenAIChatRequest (CT-12.3a)",
+     "api/routes/openai_compat.py::_run_client_tool_completion": "messages come from OpenAIChatRequest (content + tool_calls neutralised, CT-12.3a)",
+     "api/routes/openai_compat.py::_call": "closure inside _run_client_tool_completion (picker re-call): sends the same already-neutralised OpenAIChatRequest messages, plus server-executed list_tools/search_tools/describe_tool results rendered from the CLIENT's own tool definitions (names/descriptions the same client already supplied in this request; no tool-output text)",
+     "api/routes/openai_compat.py::generate_stream": "OpenAIChatRequest messages neutralised (CT-12.3a)",
+     "api/routes/chat_utils.py::_formalize_output": "build_formalizer_prompt neutralises",
+     "api/routes/voice.py::response_events": "prompt neutralised in voice_turn before templating",
++    "api/routes/voice.py::invoke_turn": "closure inside response_events: prompt neutralised in voice_turn before templating",
+     "api/routes/chat_delegation.py::_run_specialist_loop": "_build_compact_specialist_prompt / build_root_lm_prompt / corpus ctx neutralise",
+     "api/routes/chat_summarization.py::_worker_digest_with_fallback": "prompts neutralised by _run_two_stage_summarization",
+-    # session-log prompt builders neutralise the records they embed
++    # session-log prompt builders and compactor neutralise the records they embed
++    "graph/context_arm_ab.py::_call_compactor": "closure inside irc_calibrate_summary, which neutralises segment_text and prev_summary before building messages",
+     "graph/session_log.py::consolidate_segment": "build_consolidation_prompt neutralises",
+     "graph/session_log.py::summarize_session_with_worker": "build_session_summary_prompt / build_scratchpad_extraction_prompt neutralise",
++    "trace/approval_live.py::call_escalation": "re-answers with request.prompt neutralised by ChatRequest",
+     # worker pool: the single sink (_http_call) neutralises; these are pass-throughs
+     "services/worker_pool.py::call": "pass-through to _http_call, which neutralises",
+     "services/worker_pool.py::batch": "pass-through to _http_call, which neutralises",
+@@ -72,6 +75,8 @@ ACCOUNTED_ELSEWHERE = {
+     "typed_decisions/native.py::_score_native_batch": "build_native_prompt neutralises STATE",
+     "typed_decisions/native.py::run_typed_decisions_native_parallel": "build_native_prompt neutralises STATE",
+     "typed_decisions/native.py::worker": "build_native_prompt neutralises STATE",
++    "parallel_step_executor.py::_execute_step": "_build_step_prompt neutralises prior step outputs",
++    "trace/replay/record.py::_wrap_llm_call": "recording pass-through around llm_call; sends nothing itself",
+     # offline measurement fixtures authored in-repo; not request-derived
+     "typed_decisions/judge_redundancy.py::_run_llm_case": "repo-authored judge fixtures (hashed prompts)",
+     "typed_decisions/tool_args_pilot.py::_run_free_case": "repo-authored pilot cases (hashed prompts)",
+@@ -91,10 +96,11 @@ def _function_sink_sites() -> dict[str, bool]:
+         for node in ast.walk(tree):
+             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                 continue
++            # A loaded sink attribute: a call, or a callable handed to asyncio.to_thread.
+             calls_sink = any(
+-                isinstance(c, ast.Call)
+-                and isinstance(c.func, ast.Attribute)
+-                and c.func.attr in SINK_CALLS
++                isinstance(c, ast.Attribute)
++                and isinstance(c.ctx, ast.Load)
++                and c.attr in SINK_CALLS
+                 for c in ast.walk(node)
+             )
+             if not calls_sink:
+@@ -281,6 +287,15 @@ def test_step_prompt_is_clean_in_both_forms():
+     assert not has_control_tokens(structured.to_string())
+ 
+ 
++def test_parallel_step_prompt_neutralises_prior_step_outputs():
++    from src.parallel_step_executor import StepExecutor
++
++    ex = StepExecutor(primitives=MagicMock())
++    ex.step_outputs = {"a": INJ}
++    prompt = ex._build_step_prompt({"objective": "o"}, {"action": "x", "inputs": ["a"]})
++    assert "### Output from a" in prompt and not has_control_tokens(prompt)
++
++
+ def test_delegation_prompts_are_clean():
+     from src.api.routes.chat_delegation_reports import _build_compact_specialist_prompt
+ 
+@@ -357,9 +372,12 @@ def test_repl_data_functions_return_raw_text(tmp_path):
+ 
+ 
+ def test_data_plane_modules_do_not_neutralise():
+-    """Source/data modules stay raw; only model-bound boundaries neutralise."""
++    """Source/data modules do not unconditionally neutralise via control_tokens (CT-12.3c);
++    opt-in CT-12.3(a) apply_boundary_neutraliser hooks remain raw by default."""
+     for rel in ("repl_document.py", "tools/web/fetch.py", "tools/web/search.py", "retrieval/kb_rag.py"):
+-        assert "neutralis" not in (SRC / rel).read_text(), rel
++        text = (SRC / rel).read_text()
++        for tok in ("neutralise_control_tokens", "neutralise_result", "neutralise_llm_args"):
++            assert tok not in text, (rel, tok)
+ 
+ 
+ def test_same_text_is_neutralised_when_it_reaches_the_model(tmp_path):
+diff --git a/tests/unit/test_dispatch_region_lock_release.py b/tests/unit/test_dispatch_region_lock_release.py
+new file mode 100644
+index 00000000..811d52e8
+--- /dev/null
++++ b/tests/unit/test_dispatch_region_lock_release.py
+@@ -0,0 +1,84 @@
++"""_dispatch releases the region lock it took even when post-acquisition setup raises (A2-13).
++
++The per-region path entered the lock by hand and only exited it in the finally around
++the yield, so an exception from the migration kick-off (MigrationTransaction, a
++Thread that cannot start) left the flock to the GC and the in-process active flag stuck.
++"""
++
++from __future__ import annotations
++
++import threading
++
++import pytest
++
++import src.backends.concurrency_aware as ca_mod
++
++
++class _Stub:
++    def __init__(self, url: str):
++        self.config = type("C", (), {"base_url": url})()
++
++
++class _RecordingLock:
++    def __init__(self, log: list[str]):
++        self.log = log
++
++    def __enter__(self):
++        self.log.append("enter")
++        return ["mock.lock"]
++
++    def __exit__(self, *exc):
++        self.log.append("exit")
++        return False
++
++
++@pytest.fixture
++def backend(monkeypatch):
++    log: list[str] = []
++    monkeypatch.setenv("ORCHESTRATOR_PER_REGION_LOCKS", "1")
++    monkeypatch.setattr(
++        "src.runtime.cpu_region_lock.cpu_region_lock_for_instance",
++        lambda role, idx, **kw: _RecordingLock(log),
++    )
++    monkeypatch.setattr("src.runtime.cpu_region_lock.active_region_holders", lambda: {})
++    monkeypatch.setattr("src.runtime.instance_topology.get_instance_regions", lambda: {})
++    cab = ca_mod.ConcurrencyAwareBackend(
++        full_backend=_Stub("http://localhost:8070"),
++        quarter_backends=[_Stub(f"http://localhost:80{80 + i * 100}") for i in range(4)],
++        role="frontdoor",
++        full_port=8070,
++    )
++    cab._full_last_session = "old-sess"  # next full holder triggers a migration kick-off
++    return cab, log
++
++
++def _boom(*_a, **_kw):
++    raise RuntimeError("can't start new thread")
++
++
++@pytest.mark.parametrize(
++    "target",
++    ["threading.Thread.start", "src.scheduling.migration_transaction.MigrationTransaction"],
++)
++def test_lock_released_when_migration_kickoff_raises(backend, monkeypatch, target):
++    cab, log = backend
++    monkeypatch.setattr(target, _boom)
++
++    with pytest.raises(RuntimeError):
++        with cab._dispatch(session_id="new-sess"):
++            pytest.fail("must not reach the caller")
++
++    assert log == ["enter", "exit"]
++    assert cab._full_active is False
++
++
++def test_success_path_still_enters_and_exits_once(backend, monkeypatch):
++    cab, log = backend
++    monkeypatch.setattr(threading.Thread, "start", lambda self: None)
++
++    with cab._dispatch(session_id="new-sess") as (_backend, idx, is_full):
++        assert (idx, is_full) == (-1, True)
++        assert log == ["enter"]
++
++    assert log == ["enter", "exit"]
++    assert cab._full_active is False
+diff --git a/tests/unit/test_episodic_switch.py b/tests/unit/test_episodic_switch.py
+index 2bbcaa35..46f638dc 100644
+--- a/tests/unit/test_episodic_switch.py
++++ b/tests/unit/test_episodic_switch.py
+@@ -70,7 +70,7 @@ def test_default_and_unset_request_field_run_lookups():
+ 
+ def test_initial_route_default_uses_router(no_long_context):
+     router = _router()
+-    route, strategy, _ = _route(ChatRequest(prompt="hello", real_mode=True, mock_mode=False), router)
++    route, strategy, _, _ = _route(ChatRequest(prompt="hello", real_mode=True, mock_mode=False), router)
+     assert (route, strategy) == (["worker_general"], "learned")
+     router.route.assert_called_once()
+ 
+@@ -78,7 +78,7 @@ def test_initial_route_default_uses_router(no_long_context):
+ def test_initial_route_request_off_skips_router(no_long_context):
+     router = _router()
+     req = ChatRequest(prompt="hello", real_mode=True, mock_mode=False, episodic_lookups=False)
+-    route, strategy, _ = _route(req, router)
++    route, strategy, _, _ = _route(req, router)
+     assert strategy == "rules"
+     router.route.assert_not_called()
+     router.route_with_skills.assert_not_called()
+diff --git a/tests/unit/test_no_web_tool_context.py b/tests/unit/test_no_web_tool_context.py
+new file mode 100644
+index 00000000..0a9c7496
+--- /dev/null
++++ b/tests/unit/test_no_web_tool_context.py
+@@ -0,0 +1,136 @@
++"""WS-3 no_web reaches every request REPL, not only the /chat REPL/react/stream ones (A4-M1).
++
++The delegated-specialist and architect REPLs (default structured path), both /v1
++REPL loops and the legacy /chat/stream REPL used to pass no tool_context, so a
++math/thinking task could still CALL('web_search', ...).
++"""
++
++from __future__ import annotations
++
++import time
++from types import SimpleNamespace
++from unittest.mock import MagicMock, patch
++
++import pytest
++
++from src.api.models import ChatRequest
++from src.tool_policy import tool_context_for
++
++NO_WEB = {"no_web": True}
++
++
++class _Stop(BaseException):
++    """Escapes the callee's `except Exception` blocks once construction is recorded."""
++
++
++def _recording_repl(seen: list[dict]):
++    def factory(*_args, **kwargs):
++        seen.append(kwargs.get("tool_context"))
++        raise _Stop
++
++    return factory
++
++
++@pytest.mark.parametrize(
++    ("task_type", "expected"),
++    [("math", NO_WEB), ("thinking", NO_WEB), ("chat", {}), ("coder", {}), (None, {})],
++)
++def test_tool_context_for(task_type, expected):
++    assert tool_context_for(task_type) == expected
++
++
++def test_architect_and_specialist_repls_get_tool_context():
++    from src.api.routes import chat_delegation
++
++    seen: list[dict] = []
++    with patch.object(chat_delegation, "REPLEnvironment", _recording_repl(seen)):
++        with pytest.raises(_Stop):
++            chat_delegation._run_architect_decision(
++                "p", "q", MagicMock(), "architect_general", None, tool_context=NO_WEB
++            )
++        with pytest.raises(_Stop):
++            chat_delegation._run_specialist_loop(
++                "q", "", "brief", "worker_math", "repl", MagicMock(), None, tool_context=NO_WEB
++            )
++    assert seen == [NO_WEB, NO_WEB]
++
++
++def test_architect_delegation_threads_tool_context_to_both_phases():
++    from src.api.routes import chat_delegation
++
++    decisions = iter([("I|brief:check|to:coder_escalation", 1, 0), ("D|done", 1, 0)])
++    arch = MagicMock(side_effect=lambda *a, **kw: next(decisions))
++    spec = MagicMock(return_value=("report", 0, [], [], False, False, {}, []))
++    primitives = MagicMock()
++    primitives.total_tokens_generated = 0
++    with patch.object(chat_delegation, "_run_architect_decision", arch), patch.object(
++        chat_delegation, "_run_specialist_loop", spec
++    ):
++        chat_delegation._architect_delegated_answer(
++            question="q", context="", primitives=primitives,
++            state=SimpleNamespace(tool_registry=None), tool_context=NO_WEB,
++        )
++    assert arch.call_count == 2
++    assert all(c.kwargs.get("tool_context") == NO_WEB for c in arch.call_args_list)
++    assert spec.call_args.kwargs["tool_context"] == NO_WEB
++
++
++def test_delegated_stage_derives_tool_context_from_task_ir():
++    from src.api.routes.chat_pipeline import delegation_stage
++
++    seen: list[dict] = []
++
++    def record(**kwargs):
++        seen.append(kwargs.get("tool_context"))
++        raise _Stop
++
++    routing = SimpleNamespace(task_id="t", task_ir={"task_type": "math"})
++    with patch.object(delegation_stage, "_architect_delegated_answer", record):
++        with pytest.raises(_Stop):
++            delegation_stage._execute_delegated(
++                ChatRequest(prompt="2+2", real_mode=True), routing, MagicMock(),
++                SimpleNamespace(), time.perf_counter(), "architect_general", "delegated",
++            )
++    assert seen == [NO_WEB]
++
++
++def test_v1_repl_gets_tool_context_for_math_role(monkeypatch):
++    from fastapi.testclient import TestClient
++
++    from src.api import app
++    from src.api.routes import openai_compat
++    from src.api.state import get_state, reset_state
++    from src.features import reset_features
++    import src.llm_primitives as llm_primitives_module
++
++    monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++    reset_features()
++    reset_state()
++    primitives = MagicMock()
++    primitives.llm_call.return_value = 'FINAL("4")'
++    primitives.total_tokens_generated = 1
++    monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++    seen: list[dict] = []
++    real_repl = openai_compat.REPLEnvironment
++
++    def recording(*args, **kwargs):
++        seen.append(kwargs.get("tool_context"))
++        return real_repl(*args, **kwargs)
++
++    monkeypatch.setattr(openai_compat, "REPLEnvironment", recording)
++    try:
++        with TestClient(app, raise_server_exceptions=False) as client:
++            get_state().registry = MagicMock()
++            for stream in (False, True):
++                resp = client.post(
++                    "/v1/chat/completions",
++                    json={
++                        "model": "worker_math",
++                        "messages": [{"role": "user", "content": "2+2"}],
++                        "stream": stream,
++                    },
++                )
++                assert resp.status_code == 200, resp.text
++    finally:
++        reset_features()
++    assert seen == [NO_WEB, NO_WEB]
+diff --git a/tests/unit/test_pipeline_routing.py b/tests/unit/test_pipeline_routing.py
+index a8da48f4..e46376a8 100644
+--- a/tests/unit/test_pipeline_routing.py
++++ b/tests/unit/test_pipeline_routing.py
+@@ -1015,7 +1015,7 @@ class TestInitPrimitives:
+         result = _init_primitives(request, state)
+ 
+         assert result is cached_primitives
+-        cached_primitives.reset_counters.assert_called_once()
++        cached_primitives.begin_request.assert_called_once_with(cache_prompt=None)
+ 
+     def test_real_mode_no_cache_with_custom_urls(self):
+         """Custom server_urls bypass cache."""
+@@ -1198,7 +1198,7 @@ class TestInitPrimitives:
+ 
+             _init_primitives(request, state)
+ 
+-        assert mock_primitives.cache_prompt is True
++        mock_primitives.begin_request.assert_called_once_with(cache_prompt=True)
+ 
+ 
+ class TestPlanReviewGate:
+diff --git a/tests/unit/test_prefix_len_router.py b/tests/unit/test_prefix_len_router.py
+index bc7fe9e2..ded485d1 100644
+--- a/tests/unit/test_prefix_len_router.py
++++ b/tests/unit/test_prefix_len_router.py
+@@ -727,15 +727,15 @@ class TestBackendAndPipelineIntegration:
+         long_req = ChatRequest(prompt="x" * 210_000, real_mode=True)  # ~70k + 4k > 64k
+ 
+         # Flag OFF: conservative min limit (16k) kicks 24k prompt out to ingest_long_context
+-        roles_off, strat_off, _ = select_initial_route(med_req, state, {}, False, {})
++        roles_off, strat_off, _, _ = select_initial_route(med_req, state, {}, False, {})
+         assert (roles_off, strat_off) == (["ingest_long_context"], "long_context_guard")
+ 
+         # Flag ON: widest frontdoor limit (64k) keeps 24k on frontdoor, routes 70k to ingest
+         _enable_flag(monkeypatch)
+-        _roles_on_med, strat_on_med, _ = select_initial_route(med_req, state, {}, False, {})
++        _roles_on_med, strat_on_med, _, _ = select_initial_route(med_req, state, {}, False, {})
+         assert strat_on_med != "long_context_guard"
+ 
+-        roles_on_long, strat_on_long, _ = select_initial_route(long_req, state, {}, False, {})
++        roles_on_long, strat_on_long, _, _ = select_initial_route(long_req, state, {}, False, {})
+         assert (roles_on_long, strat_on_long) == (["ingest_long_context"], "long_context_guard")
+ 
+     def test_orchestration_dispatcher_flag_off_vs_on(self, monkeypatch, tmp_path):
+diff --git a/tests/unit/test_primitives_request_scope.py b/tests/unit/test_primitives_request_scope.py
+new file mode 100644
+index 00000000..71e7e898
+--- /dev/null
++++ b/tests/unit/test_primitives_request_scope.py
+@@ -0,0 +1,199 @@
++"""Per-request state on a SHARED LLMPrimitives (A1-02 / A2-01 / A1-M2).
++
++`_init_primitives` hands one per-worker instance to every concurrent /chat request,
++so counters, cache_prompt, recursion depth, early-stop, request_trace_keys, and
++budget diagnostics must not leak between requests.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import threading
++from types import SimpleNamespace
++
++import pytest
++
++from src.api.models import ChatRequest
++from src.api.routes.chat_pipeline.routing import _init_primitives
++from src.llm_primitives import LLMPrimitives
++
++
++def _shared_primitives(real_call) -> LLMPrimitives:
++    prims = LLMPrimitives(mock_mode=False)
++    prims._backends = {"frontdoor": object(), "worker_general": object()}
++    prims._real_call = real_call
++    return prims
++
++
++def test_concurrent_requests_keep_independent_counters_and_cache_prompt():
++    """A (3 calls x 10 tokens) and B (1 call x 7 tokens, starting mid-A) on one instance."""
++    a_first_done = threading.Event()
++    b_done = threading.Event()
++    seen_cache_prompt: dict[str, list] = {"A": [], "B": []}
++    holder: dict[str, LLMPrimitives] = {}
++
++    def fake_real_call(prompt, role, n_tokens, stop, **_kw):
++        prims = holder["p"]
++        who, tokens = prompt.split(":")
++        seen_cache_prompt[who].append(prims.cache_prompt)
++        prims.total_tokens_generated += int(tokens)
++        return "ok"
++
++    prims = _shared_primitives(fake_real_call)
++    holder["p"] = prims
++    state = SimpleNamespace(_real_primitives=prims, registry=None)
++
++    async def request_a():
++        p = _init_primitives(ChatRequest(prompt="a", real_mode=True, cache_prompt=True), state)
++        await asyncio.to_thread(p.llm_call, "A:10", role="frontdoor")
++        a_first_done.set()
++        await asyncio.to_thread(b_done.wait, 5)
++        for _ in range(2):
++            await asyncio.to_thread(p.llm_call, "A:10", role="frontdoor")
++        return p.total_tokens_generated, p.total_calls, len(p.call_log)
++
++    async def request_b():
++        await asyncio.to_thread(a_first_done.wait, 5)
++        p = _init_primitives(ChatRequest(prompt="b", real_mode=True, cache_prompt=False), state)
++        await asyncio.to_thread(p.llm_call, "B:7", role="frontdoor")
++        b_done.set()
++        return p.total_tokens_generated, p.total_calls, len(p.call_log)
++
++    async def main():
++        return await asyncio.gather(request_a(), request_b())
++
++    a_stats, b_stats = asyncio.run(main())
++    assert a_stats == (30, 3, 3)
++    assert b_stats == (7, 1, 1)
++    assert seen_cache_prompt == {"A": [True, True, True], "B": [False]}
++
++
++def test_concurrent_top_level_calls_neither_recurse_nor_reroute():
++    """7 in-flight top-level calls: no RecursionError, no depth override, depth back to 0."""
++    release = threading.Event()
++    entered = threading.Semaphore(0)
++    roles: list[str] = []
++
++    def blocking_real_call(prompt, role, n_tokens, stop, **_kw):
++        roles.append(role)
++        entered.release()
++        release.wait(5)
++        return "ok"
++
++    prims = _shared_primitives(blocking_real_call)
++    prims._depth_model_overrides_enabled = True
++    prims._depth_role_overrides = {1: "worker_general"}
++    errors: list[BaseException] = []
++
++    def call():
++        try:
++            prims.llm_call("q", role="frontdoor")
++        except BaseException as exc:  # noqa: BLE001 - the assertion is that nothing raises
++            errors.append(exc)
++            entered.release()
++
++    threads = [threading.Thread(target=call) for _ in range(7)]
++    for t in threads:
++        t.start()
++    for _ in threads:
++        assert entered.acquire(timeout=5)
++    release.set()
++    for t in threads:
++        t.join(5)
++
++    assert errors == []
++    assert roles == ["frontdoor"] * 7
++    assert prims._recursion_depth == 0
++
++
++def test_nested_chain_still_hits_the_recursion_limit():
++    prims = LLMPrimitives(mock_mode=True)
++    original = prims._llm_call_impl
++
++    def nest(*args, **kwargs):
++        return prims.llm_call("deeper")
++
++    prims._llm_call_impl = nest
++    with pytest.raises(RecursionError, match="Maximum recursion depth"):
++        prims.llm_call("start")
++    prims._llm_call_impl = original
++    assert prims._recursion_depth == 0
++    assert prims._max_recursion_depth_reached == prims.config.max_recursion_depth
++
++
++def test_early_stop_and_budget_diagnostics_are_request_local():
++    prims = LLMPrimitives(mock_mode=True)
++    a_set = threading.Event()
++    b_checked = threading.Event()
++    seen: dict[str, object] = {}
++
++    def request_a():
++        prims.begin_request()
++        with prims.request_context(deadline_s=10_000.0, request_id="A"):
++            prims._early_stop_check = lambda text: True
++            a_set.set()
++            b_checked.wait(5)
++            seen["a_stop"] = prims._early_stop_check
++            seen["a_diag"] = prims.get_budget_diagnostics()["request_id"]
++
++    def request_b():
++        a_set.wait(5)
++        prims.begin_request()
++        with prims.request_context(request_id="B"):
++            seen["b_stop"] = prims._early_stop_check
++            seen["b_diag"] = prims.get_budget_diagnostics()["request_id"]
++        b_checked.set()
++
++    threads = [threading.Thread(target=request_a), threading.Thread(target=request_b)]
++    for t in threads:
++        t.start()
++    for t in threads:
++        t.join(5)
++
++    assert callable(seen["a_stop"])
++    assert seen["b_stop"] is None
++    assert seen["a_diag"] == "A"
++    assert seen["b_diag"] == "B"
++
++
++def test_request_trace_keys_are_isolated_per_scope_and_shared_when_unbound():
++    """Shared /chat scopes isolate trace keys; unbound /v1 per-request instances keep cross-task access."""
++    shared = LLMPrimitives(mock_mode=True)
++    a_set = threading.Event()
++    b_checked = threading.Event()
++    seen: dict[str, dict] = {}
++
++    def chat_request_a():
++        shared.begin_request()
++        shared.set_request_trace_keys({"escalation_to_role": "architect_general"})
++        a_set.set()
++        b_checked.wait(5)
++        seen["chat_a"] = shared.get_request_trace_keys()
++
++    def chat_request_b():
++        a_set.wait(5)
++        shared.begin_request()
++        seen["chat_b_initial"] = shared.get_request_trace_keys()
++        shared.set_request_trace_keys({"escalation_to_role": "coder_escalation"})
++        seen["chat_b_after"] = shared.get_request_trace_keys()
++        b_checked.set()
++
++    t1 = threading.Thread(target=chat_request_a)
++    t2 = threading.Thread(target=chat_request_b)
++    t1.start()
++    t2.start()
++    t1.join(5)
++    t2.join(5)
++
++    assert seen["chat_a"] == {"escalation_to_role": "architect_general"}
++    assert seen["chat_b_initial"] == {}
++    assert seen["chat_b_after"] == {"escalation_to_role": "coder_escalation"}
++
++    # Unbound /v1 per-request instance shares _default_scope across threads/tasks.
++    v1_prims = LLMPrimitives(mock_mode=True)
++    v1_prims.set_request_trace_keys({"x_session_id": "v1-s1"})
++
++    async def read_in_other_task():
++        return v1_prims.get_request_trace_keys()
++
++    assert asyncio.run(read_in_other_task()) == {"x_session_id": "v1-s1"}
+diff --git a/tests/unit/test_skill_integration.py b/tests/unit/test_skill_integration.py
+index add061f0..7135458b 100644
+--- a/tests/unit/test_skill_integration.py
++++ b/tests/unit/test_skill_integration.py
+@@ -99,13 +99,14 @@ class TestSkillAugmentedRouter:
+         embedder = self._make_mock_embedder()
+         router = SkillAugmentedRouter(hybrid, skill_retriever, embedder)
+ 
+-        decision, strategy, skill_context = router.route_with_skills(
++        decision, strategy, skill_context, skill_ids = router.route_with_skills(
+             {"task_type": "code"}
+         )
+         assert decision == ["frontdoor"]
+         assert strategy == "rules"
+         assert "Test General Skill" in skill_context
+         assert "Always test your code" in skill_context
++        assert skill_ids == [skill.id]
+ 
+     def test_route_with_skills_empty_bank(self, skill_bank, skill_retriever):
+         from orchestration.repl_memory.retriever import SkillAugmentedRouter
+@@ -114,10 +115,11 @@ class TestSkillAugmentedRouter:
+         embedder = self._make_mock_embedder()
+         router = SkillAugmentedRouter(hybrid, skill_retriever, embedder)
+ 
+-        decision, strategy, skill_context = router.route_with_skills(
++        decision, strategy, skill_context, skill_ids = router.route_with_skills(
+             {"task_type": "chat"}
+         )
+         assert skill_context == ""
++        assert skill_ids == []
+ 
+     def test_route_with_skills_embedder_failure_graceful(
+         self, skill_bank, skill_retriever
+@@ -132,11 +134,12 @@ class TestSkillAugmentedRouter:
+         router = SkillAugmentedRouter(hybrid, skill_retriever, FailingEmbedder())
+ 
+         # Should not raise — graceful degradation
+-        decision, strategy, skill_context = router.route_with_skills(
++        decision, strategy, skill_context, skill_ids = router.route_with_skills(
+             {"task_type": "code"}
+         )
+         assert decision == ["frontdoor"]
+         assert skill_context == ""
++        assert skill_ids == []
+ 
+     def test_route_with_mode_delegates(self, skill_bank, skill_retriever):
+         from orchestration.repl_memory.retriever import SkillAugmentedRouter
+@@ -284,3 +287,36 @@ class TestMemrlSkillBankImports:
+         # These are None by default (no feature flags set in test env)
+         # Just verify they exist as module-level attributes
+         assert memrl.SkillBank is None or memrl.SkillBank is not None  # exists
++
++
++def test_route_request_reports_the_retrieved_skill_ids():
++    """A1-17: skill_ids came from an attribute nothing ever wrote, so it was always []."""
++    import dataclasses
++    from types import SimpleNamespace
++    from unittest.mock import MagicMock
++
++    from orchestration.repl_memory.retriever import SkillAugmentedRouter
++    from src.api.models import ChatRequest
++    from src.api.routes.chat_pipeline.routing import _route_request
++    from src.features import get_features, reset_features, set_features
++
++    class FakeSkillRetriever:
++        def retrieve_for_task(self, embedding, task_type):
++            return [SimpleNamespace(skill=SimpleNamespace(id=i)) for i in ("gen_001", "route_002")]
++
++        def format_for_prompt(self, results):
++            return "## Skills\n- one\n- two"
++
++    hybrid = TestSkillAugmentedRouter._make_mock_hybrid_router(None)
++    embedder = TestSkillAugmentedRouter._make_mock_embedder(None)
++    state = MagicMock()
++    state.hybrid_router = SkillAugmentedRouter(hybrid, FakeSkillRetriever(), embedder)
++    state.failure_graph = None
++    state.progress_logger = None
++    set_features(dataclasses.replace(get_features(), skillbank=True))
++    try:
++        routing = _route_request(ChatRequest(prompt="hi", real_mode=True), state)
++    finally:
++        reset_features()
++    assert routing.skill_context
++    assert routing.skill_ids == ["gen_001", "route_002"]
+diff --git a/tests/unit/test_v1_request_context.py b/tests/unit/test_v1_request_context.py
+new file mode 100644
+index 00000000..84d6b886
+--- /dev/null
++++ b/tests/unit/test_v1_request_context.py
+@@ -0,0 +1,82 @@
++"""/v1/chat/completions binds per-request cancellation and task id on every mode (A1-M1).
++
++Before, only the streamed client/direct chunk path bound a request context, so the
++non-streaming dispatch and the REPL loops ran with cancel_check=None and
++task_id=None (region-lock holders and tap rows tagged 'None:<hex>').
++"""
++
++from __future__ import annotations
++
++from unittest.mock import MagicMock
++
++import pytest
++from fastapi.testclient import TestClient
++
++from src.api import app
++from src.api.state import get_state, reset_state
++from src.features import reset_features
++from src.llm_primitives import LLMPrimitives
++
++
++@pytest.fixture
++def client(monkeypatch):
++    monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++    reset_features()
++    reset_state()
++    get_state()
++    with TestClient(app, raise_server_exceptions=False) as c:
++        state = get_state()
++        if state.registry is None:
++            state.registry = MagicMock()
++        yield c
++    reset_features()
++
++
++def _install(monkeypatch) -> list[tuple[str | None, object]]:
++    seen: list[tuple[str | None, object]] = []
++    primitives = LLMPrimitives(mock_mode=True)
++
++    def record():
++        seen.append((primitives.get_request_task_id(), primitives.get_request_cancel_check()))
++
++    def llm_call(*_args, **_kwargs):
++        record()
++        return 'FINAL("ok")'
++
++    def chat_completion_call(*_args, **_kwargs):
++        record()
++        return {"content": "ok", "tool_calls": [], "finish_reason": "stop", "usage": {}}
++
++    primitives.llm_call = llm_call
++    primitives.chat_completion_call = chat_completion_call
++
++    import src.llm_primitives as llm_primitives_module
++
++    monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++    return seen
++
++
++@pytest.mark.parametrize(
++    "extra",
++    [
++        {"x_disable_repl": True},
++        {"x_tool_mode": "client", "x_session_id": "s-1"},
++        {},
++        {"stream": True},
++    ],
++    ids=["direct", "client", "repl", "repl_stream"],
++)
++def test_every_v1_mode_binds_task_id_and_cancel_check(client, monkeypatch, extra):
++    seen = _install(monkeypatch)
++    body = {"model": "frontdoor", "messages": [{"role": "user", "content": "hi"}], **extra}
++
++    resp = client.post("/v1/chat/completions", json=body)
++
++    assert resp.status_code == 200, resp.text
++    assert seen, "no model call was made"
++    chat_id = resp.json()["id"] if not extra.get("stream") else None
++    for task_id, cancel_check in seen:
++        assert task_id is not None and task_id.startswith("chatcmpl-")
++        if chat_id is not None:
++            assert task_id == chat_id
++        assert callable(cancel_check)
+diff --git a/tests/unit/test_v1_stream_initial_disconnect.py b/tests/unit/test_v1_stream_initial_disconnect.py
+new file mode 100644
+index 00000000..6dc12e1d
+--- /dev/null
++++ b/tests/unit/test_v1_stream_initial_disconnect.py
+@@ -0,0 +1,90 @@
++"""A client disconnect during the first streamed model call cancels that call."""
++
++from __future__ import annotations
++
++import asyncio
++import threading
++import time
++from contextlib import contextmanager
++from unittest.mock import MagicMock
++
++from src.api.models import OpenAIChatRequest
++from src.api.routes import openai_compat
++from src.api.state import get_state, reset_state
++from src.features import reset_features
++
++
++def test_disconnect_during_first_streamed_generation_sets_backend_cancel(monkeypatch):
++    """The route has not returned StreamingResponse while it awaits its first event."""
++    started = threading.Event()
++    observed_cancel = threading.Event()
++
++    class BlockingPrimitives:
++        total_tokens_generated = 0
++
++        def set_request_trace_keys(self, _keys):
++            pass
++
++        def bind_request_usage(self, _request_id=None):
++            pass
++
++        @contextmanager
++        def request_context(self, *, cancel_check, session_id=None):
++            previous = getattr(self, "_active_cancel_check", None)
++            self._active_cancel_check = cancel_check
++            try:
++                yield self
++            finally:
++                self._active_cancel_check = previous
++
++        def get_request_cancel_check(self):
++            return getattr(self, "_active_cancel_check", lambda: False)
++
++        def chat_completion_call(self, *_args, **_kwargs):
++            started.set()
++            deadline = time.monotonic() + 2
++            while time.monotonic() < deadline:
++                if self.get_request_cancel_check()():
++                    observed_cancel.set()
++                    break
++                time.sleep(0.01)
++            return {"content": "answer", "tool_calls": [], "finish_reason": "stop", "usage": {}}
++
++    primitives = BlockingPrimitives()
++    monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++    reset_features()
++    reset_state()
++    state = get_state()
++    state.registry = MagicMock()
++    import src.llm_primitives as llm_primitives_module
++
++    monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kwargs: primitives)
++
++    class DisconnectingRequest:
++        headers = {}
++
++        async def is_disconnected(self):
++            return started.is_set()
++
++    body = OpenAIChatRequest(
++        model="frontdoor",
++        messages=[{"role": "user", "content": "hello"}],
++        stream=True,
++        x_tool_mode="client",
++        x_session_id="disconnect-test",
++    )
++
++    async def _run():
++        response = await openai_compat.openai_chat_completions(body, DisconnectingRequest(), state)
++        async for _ in response.body_iterator:
++            pass
++
++    try:
++        asyncio.run(_run())
++    finally:
++        reset_features()
++
++    assert observed_cancel.is_set(), (
++        "the backend call remained live after the request disconnected while the "
++        "route was awaiting its first streaming event"
++    )

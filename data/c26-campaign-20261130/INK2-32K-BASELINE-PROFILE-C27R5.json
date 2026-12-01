@@ -1,0 +1,130 @@
+{
+  "schema": "epyc.ink2.32k_baseline_profile.v1",
+  "timestamp_utc": "2026-12-01T17:56:14Z",
+  "commit": "0x857d70ad1",
+  "model": "/mnt/raid0/llm/tmp/c26-campaign-20261130/Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+  "rc": 0,
+  "bench_d32768_p8_n16": [
+    {
+      "n_depth": 32768,
+      "n_prompt": 8,
+      "n_gen": 0,
+      "avg_ts": 110.432487
+    },
+    {
+      "n_depth": 32768,
+      "n_prompt": 0,
+      "n_gen": 16,
+      "avg_ts": 44.832735
+    }
+  ],
+  "total_kernel_ms": 47704.370674,
+  "bias_or_mask_top15_share_pct": 2.154478,
+  "top15_kernels": [
+    {
+      "kernel": "void mul_mat_q<",
+      "calls": 6777,
+      "total_ms": 13107.069361,
+      "mean_us": 1934.051846,
+      "share_pct": 27.475615
+    },
+    {
+      "kernel": "void cpy_scalar<&",
+      "calls": 12383,
+      "total_ms": 7247.755458,
+      "mean_us": 585.298834,
+      "share_pct": 15.193064
+    },
+    {
+      "kernel": "void k_get_rows_float<float, float>",
+      "calls": 8946,
+      "total_ms": 6521.262732,
+      "mean_us": 728.958499,
+      "share_pct": 13.670158
+    },
+    {
+      "kernel": "void flash_attn_ext_f16<128, 128, 64, 1, false, false>",
+      "calls": 3072,
+      "total_ms": 3990.844715,
+      "mean_us": 1299.103097,
+      "share_pct": 8.365784
+    },
+    {
+      "kernel": "mul_mat_f32_tiny_k",
+      "calls": 607,
+      "total_ms": 2094.147767,
+      "mean_us": 3449.996321,
+      "share_pct": 4.389845
+    },
+    {
+      "kernel": "void k_bin_bcast<&",
+      "calls": 18622,
+      "total_ms": 1665.766675,
+      "mean_us": 89.451545,
+      "share_pct": 3.491853
+    },
+    {
+      "kernel": "k_ink2_ctrl_apply_batched",
+      "calls": 3216,
+      "total_ms": 1292.664278,
+      "mean_us": 401.947848,
+      "share_pct": 2.70974
+    },
+    {
+      "kernel": "void k_set_rows<float, int, __half>",
+      "calls": 8192,
+      "total_ms": 1102.272651,
+      "mean_us": 134.554767,
+      "share_pct": 2.310632
+    },
+    {
+      "kernel": "void k_ink2_conv_k4<false, true, true>",
+      "calls": 7586,
+      "total_ms": 1080.948552,
+      "mean_us": 142.492559,
+      "share_pct": 2.265932
+    },
+    {
+      "kernel": "k_ink2_ctrl_down_batched",
+      "calls": 3216,
+      "total_ms": 1050.107181,
+      "mean_us": 326.525865,
+      "share_pct": 2.201281
+    },
+    {
+      "kernel": "void k_ink2_rel_bias_fa_mask<true, true>",
+      "calls": 4193,
+      "total_ms": 1027.780174,
+      "mean_us": 245.118095,
+      "share_pct": 2.154478
+    },
+    {
+      "kernel": "void k_ink2_conv_k4_head_post<0, 0, false, true, 2>",
+      "calls": 3905,
+      "total_ms": 903.3985,
+      "mean_us": 231.344046,
+      "share_pct": 1.893744
+    },
+    {
+      "kernel": "void k_ink2_conv_k4_head_post<1, 0, false, true, 2>",
+      "calls": 3905,
+      "total_ms": 849.204718,
+      "mean_us": 217.465997,
+      "share_pct": 1.78014
+    },
+    {
+      "kernel": "Cijk_Alik_Bljk_HSS_BH_MT128x160x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS256_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_160_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM2",
+      "calls": 6144,
+      "total_ms": 569.575417,
+      "mean_us": 92.704332,
+      "share_pct": 1.193969
+    },
+    {
+      "kernel": "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_96_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM2",
+      "calls": 3072,
+      "total_ms": 387.930429,
+      "mean_us": 126.279437,
+      "share_pct": 0.813197
+    }
+  ]
+}

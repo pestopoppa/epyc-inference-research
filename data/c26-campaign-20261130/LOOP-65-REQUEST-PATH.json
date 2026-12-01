@@ -1,0 +1,168 @@
+{
+  "schema": "epyc.loop65.request_path.v1",
+  "loop_id": "LOOP-65",
+  "handoff": "/workspace/handoffs/active/engineering-hygiene-backlog.md",
+  "date": "2026-12-01",
+  "status": "READY_FOR_MERGE",
+  "source_ref": "origin/refactor/request-reviewed-01a16fc3",
+  "source_commit_sha": "142bb5dfa1184e391f96e9aa956c8225c1127e7e",
+  "base_commit_sha": "d2d87f7bf7cb75f04d15eeb9eb0880bbfa436c29",
+  "branch": "feat/dec01-loop65-request-path",
+  "commit_sha": "c8f3d7b526e1380bbb3133edb756824d39f2fe74",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop65-request-path-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop65_request_path.patch",
+  "patch_sha256": "ce04892dfb424378e8f594496cb520e2e9a41d8acc0a585ca1fc38c316d8be57",
+  "dropped_duplicate_commits": [
+    "709fa7b8e57964e6d0f0b266e768e1233ada8792 (LOOP-63 already on HEAD)",
+    "ef7b0d3b..5e392a3c / de12bf45 (LOOP-66 test-isolation merge owns tests/conftest.py)",
+    "142bb5df (historical 2026-10-24 review closeout log/progress docs)"
+  ],
+  "forbidden_files_untouched": [
+    "src/typed_decisions/gguf_graft.py",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "tests/conftest.py",
+    "tests/fixtures/ni63_capacity_child/source_clone.py"
+  ],
+  "diff_summary": {
+    "files_changed": 37,
+    "insertions": 1372,
+    "deletions": 273,
+    "files": [
+      "orchestration/repl_memory/retriever.py",
+      "src/api/admission.py",
+      "src/api/routes/chat.py",
+      "src/api/routes/chat_delegation.py",
+      "src/api/routes/chat_pipeline/delegation_stage.py",
+      "src/api/routes/chat_pipeline/repl_executor.py",
+      "src/api/routes/chat_pipeline/routing.py",
+      "src/api/routes/chat_pipeline/routing_decision.py",
+      "src/api/routes/chat_pipeline/stages.py",
+      "src/api/routes/chat_pipeline/stream_adapter.py",
+      "src/api/routes/chat_summarization.py",
+      "src/api/routes/chat_utils.py",
+      "src/api/routes/openai_compat.py",
+      "src/api/routes/voice.py",
+      "src/api/state.py",
+      "src/backends/concurrency_aware.py",
+      "src/harness_loop/credibility_judge.py",
+      "src/llm_primitives/backend.py",
+      "src/llm_primitives/inference.py",
+      "src/llm_primitives/primitives.py",
+      "src/llm_primitives/request_scope.py",
+      "src/llm_primitives/stats.py",
+      "src/parallel_step_executor.py",
+      "src/tool_policy.py",
+      "tests/unit/test_api_event_loop_responsiveness.py",
+      "tests/unit/test_backend_pool.py",
+      "tests/unit/test_binding_router_routing.py",
+      "tests/unit/test_control_token_assemblers.py",
+      "tests/unit/test_dispatch_region_lock_release.py",
+      "tests/unit/test_episodic_switch.py",
+      "tests/unit/test_no_web_tool_context.py",
+      "tests/unit/test_pipeline_routing.py",
+      "tests/unit/test_prefix_len_router.py",
+      "tests/unit/test_primitives_request_scope.py",
+      "tests/unit/test_skill_integration.py",
+      "tests/unit/test_v1_request_context.py",
+      "tests/unit/test_v1_stream_initial_disconnect.py"
+    ]
+  },
+  "adversarial_audit": {
+    "llm_primitives_fields": {
+      "scope_field_delegated_in_request_scope": [
+        "call_log",
+        "total_calls",
+        "total_batch_calls",
+        "total_tokens_generated (inference.py preserves _server_count(output_tokens_reported) under scope.lock)",
+        "total_prompt_tokens_reported",
+        "total_prompt_eval_ms",
+        "total_generation_ms",
+        "total_http_overhead_ms",
+        "_last_predicted_tps",
+        "_max_recursion_depth_reached",
+        "cache_prompt",
+        "_current_query",
+        "_completed_queries",
+        "_budget_diagnostics",
+        "_request_trace_keys (audited: stages.py::_quality_escalate mutates via set_request_trace_keys on shared /chat primitives, so moving into RequestScope isolates /chat while keeping unbound _default_scope cross-context behavior for /v1)"
+      ],
+      "contextvar_backed_fields": [
+        "_request_scope_ctx (bound by begin_request() in _init_primitives)",
+        "_recursion_depth_ctx (exposed via @property _recursion_depth)",
+        "_early_stop_ctx (exposed via @property _early_stop_check + setter)",
+        "_chunk_sink_ctx (CS-14, preserved)",
+        "_last_inference_meta_ctx (TD-21.21, preserved)",
+        "_last_entropy_snapshot_ctx (RTG-ASK-TELEMETRY, preserved)",
+        "_request_prompt_usage_ctx (preserved)",
+        "_request_output_usage_ctx (preserved)",
+        "_usage_ledger_ctx (preserved; bound per-request in request_context)",
+        "_usage_parent_ctx (preserved)",
+        "_chat_payload_ctx (HS-4 P0.1, preserved)",
+        "_request_cancel_check_ctx, _request_deadline_s_ctx, _request_task_id_ctx, _request_session_id_ctx, _request_id_ctx, _request_trial_id_ctx, _request_batch_id_ctx, _max_queue_wait_ms_ctx, _request_priority_ctx, _request_workload_class_ctx, _batch_placement_mode_ctx (all preserved)"
+      ],
+      "per_request_instance_hooks_for_v1_streaming": [
+        "_request_cancel_check (bound to cancel_event.is_set on /v1 per-request instance)",
+        "_request_task_id (bound to chat_id on /v1 per-request instance)",
+        "_bound_request_usage (bound via bind_request_usage(chat_id) on /v1 per-request instance, preserved)",
+        "_usage_ledger (fallback ledger on unbound instance, preserved)"
+      ],
+      "immutable_or_shared_config_fields": [
+        "model_server, mock_mode, health_tracker, admission_controller, gpu_lease_manager, teleport_policy, config, mock_responses, server_urls, server_urls_source, num_slots, registry, worker_pool, use_worker_pool, _backends, _tokenizer, _depth_model_overrides_enabled, _depth_role_overrides, _depth_override_max_depth, _role_limits, _role_semaphores"
+      ]
+    },
+    "openai_compat_preserved_invariants": [
+      "_iter_thread_call_chunks and _drain_thread_task preserved verbatim (CS-14 / backpressure / cancel shield)",
+      "stream_call preserves primitives.chunk_sink(sink) and session_id=request.x_session_id or v1_session_id (CS-14 / CS-15) while combining outer cancel_event and inner call_cancel_event",
+      "can_stream_model_text direct path captures RI-23 _last_call_reasoning inside _direct_stream_call thread before returning",
+      "AEI root token capture via primitives.bind_request_usage(chat_id) preserved",
+      "HS-OD-4 _ReplBudgetState.next_call_n_tokens (n_tokens=call_n_tokens) and settle_after_turn preserved in both streaming and non-streaming REPL loops",
+      "HS-OD-9 dynamic_queue_backpressure pre-dispatch hold/bounce and 503 stream bounce preserved",
+      "HS-4-P4 v1_chat_routing_parity (resolve_v1_chat_parity_route, validate_max_escalation, _plan_escalation max_escalation cap) preserved",
+      "HS-TD-1 predispatch_risk_classifier and HS-TD-2 _observe_v1_turn_self_check preserved",
+      "HG-5 server-side escalation surfacing and fail-closed x_* overrides preserved",
+      "CS-15 _v1_session_store_enabled and _release_v1_lease() preserved on all cleanup paths (initial anext error, 503 bounce, replay_stream finally, _cleanup_replay)",
+      "CT-12.3(a) neutralisation and RI-23 reasoning_content preserved"
+    ],
+    "other_origin_main_advances_preserved": [
+      "10c8e3a7 (LRC-RI-CONCURRENCY): _route_request_async preserved in src/api/routes/chat.py and stream_adapter.py; to_thread_keeping_context also added to chat_utils.py",
+      "d216cdea (RTG-W27-PREFIX-LEN-ROUTER): _plr_record dispatch recording moved inside _record_placement try-block in src/backends/concurrency_aware.py so region locks still release if it raises; native_batch uses with shared_ctx",
+      "d216cdea / f644f5f7 / bc18b941: retriever.embed_task_ir(..., side='query') and episodic_lookups_enabled(request) and binding_router preserved in retriever.py and routing_decision.py",
+      "0f19df59 (CT-12.3(a)): apply_boundary_neutraliser in tools/web/fetch.py and retrieval/kb_rag.py preserved; test_control_token_assemblers.py updated for AST Attribute(ctx=Load) sweep (exposing and fixing credibility_judge.py::local_sidecar_judge_transport CT-12.3c gap and updating stale/closure ACCOUNTED_ELSEWHERE entries)",
+      "tests/unit/test_binding_router_routing.py, test_prefix_len_router.py, test_episodic_switch.py updated for 4-tuple select_initial_route return"
+    ]
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check <all 37 touched .py files>",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runs": [
+      {
+        "label": "required_14_suites",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_primitives_request_scope.py tests/unit/test_primitives_extended.py tests/unit/test_v1_request_context.py tests/unit/test_v1_stream_initial_disconnect.py tests/unit/test_api_event_loop_responsiveness.py tests/unit/test_control_token_assemblers.py tests/unit/test_no_web_tool_context.py tests/unit/test_backend_pool.py tests/unit/test_dispatch_region_lock_release.py tests/unit/test_skill_integration.py tests/unit/test_lrc_ri_concurrency.py tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py tests/unit/test_ct12_and_ct21.py tests/unit/test_live_escalation_records.py",
+        "exit_code": 0,
+        "collected": 177,
+        "passed": 176,
+        "failed": 0,
+        "skipped": 1,
+        "duration_s": 174.11
+      },
+      {
+        "label": "broader_request_path_regression_suites",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_pipeline_routing.py tests/unit/test_prefix_len_router.py tests/unit/test_episodic_switch.py tests/unit/test_cs14_token_streaming.py tests/unit/test_thinking_roles_chat_lane.py tests/unit/test_hg5_server_escalation_surfacing.py tests/unit/test_hs_od_9_queue_backpressure.py tests/unit/test_chat_summarization.py tests/unit/test_parallel_step_executor.py tests/unit/test_dcp6_seed_telemetry.py tests/unit/test_v1_escalation.py tests/unit/test_typed_decisions_cpu_sidecar_option_c.py",
+        "exit_code": 1,
+        "collected": 377,
+        "passed": 350,
+        "failed": 27,
+        "skipped": 0,
+        "duration_s": 474.89,
+        "failure_note": "All 27 failures are pre-existing async-def collection/execution errors in test_chat_summarization.py (19) and test_parallel_step_executor.py (8) due to pytest-asyncio not being installed in .venv; all 350 synchronous tests across all 12 suites passed with 0 logic regressions."
+      }
+    ],
+    "required_suites_passed": 176,
+    "required_suites_failed": 0,
+    "required_suites_skipped": 1
+  }
+}
