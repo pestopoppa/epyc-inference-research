@@ -1,0 +1,3633 @@
+diff --git a/scripts/autopilot/actions.py b/scripts/autopilot/actions.py
+index 135ac93b..4172d22c 100644
+--- a/scripts/autopilot/actions.py
++++ b/scripts/autopilot/actions.py
+@@ -846,9 +846,6 @@ def _action_seed_batch(action: dict[str, Any], ctx: _ActionContext):
+     # asks for 10 questions every time and a 240s/question rate gives
+     # ~40-min batches that crowd out other trials.
+     try:
+-        import sys
+-
+-        sys.path.insert(0, str(ORCH_ROOT / "scripts/benchmark"))
+         from seeding_telemetry import (
+             adaptive_batch_size as _adaptive_n,
+             record_batch_duration as _record_batch,
+diff --git a/scripts/autopilot/autopilot.py b/scripts/autopilot/autopilot.py
+index c1ec4ae4..1ba21c2a 100755
+--- a/scripts/autopilot/autopilot.py
++++ b/scripts/autopilot/autopilot.py
+@@ -181,6 +181,7 @@ from operator_hypotheses import (
+ from vidya_planner_bridge import build_settled_ground_block as _build_vidya_settled_ground_block
+ from vidya_planner_bridge import build_kvq_context as _build_vidya_kvq_context
+ from state_lock import (
++    DAEMON_HALT_PAUSE_OWNER,
+     OPERATOR_PAUSE_OWNER,
+     PAUSE_COLLISION_FIELD,
+     PAUSE_LEASE_FIELDS,
+@@ -5871,6 +5872,28 @@ def _record_baseline_infra_fingerprint(
+     state[BASELINE_INFRA_FINGERPRINTS_STATE_KEY] = refs
+ 
+ 
++def _selection_rationale_for_journal(
++    rationale: Mapping[str, Any] | None,
++) -> dict[str, Any]:
++    """Project only small, explicitly-owned selection annotations into journal rows."""
++    if not isinstance(rationale, Mapping):
++        return {}
++    allowed = ("frontier_rerun_", "p0_3_blacklist_reexploration_")
++    selected: dict[str, Any] = {}
++    for key, value in rationale.items():
++        if not isinstance(key, str):
++            continue
++        if key != "p0_3_blacklist_reexploration" and not key.startswith(allowed):
++            continue
++        try:
++            encoded = json.dumps(value, allow_nan=False, separators=(",", ":"))
++        except (TypeError, ValueError):
++            continue
++        if len(key) <= 96 and len(encoded.encode("utf-8")) <= 2048:
++            selected[key] = value
++    return selected
++
++
+ def _record_skip_trial(
+     journal: Any,
+     trial_id: int,
+@@ -5885,6 +5908,7 @@ def _record_skip_trial(
+     run_manifest: dict[str, Any] | None = None,
+     parent_id: int | None = None,
+     lh_annotations: dict[str, Any] | None = None,
++    rationale: Mapping[str, Any] | None = None,
+ ) -> None:
+     """Journal a non-executing trial so it leaves durable residue (audit + planner).
+ 
+@@ -5922,7 +5946,14 @@ def _record_skip_trial(
+         parent_id=parent_id,  # AP-63(a)
+         # AP-LH-DISTILL: harness_layer / trace_replay_precheck records (absent with both flags off).
+         # Under "details" so a skipped row uses the same eval_details.details.<record> path as an executed trial.
+-        eval_details={"details": dict(lh_annotations)} if lh_annotations else {},
++        eval_details={
++            **({"details": dict(lh_annotations)} if lh_annotations else {}),
++            **(
++                {"selection_rationale": selected_rationale}
++                if (selected_rationale := _selection_rationale_for_journal(rationale))
++                else {}
++            ),
++        },
+     )
+     journal.record(entry)
+     _record_reproposal_rate_windows(journal)
+@@ -7590,9 +7621,7 @@ def _reject_in_flight_manifest_drift(state: dict[str, Any]) -> None:
+     if not reasons:
+         return
+     detail = ",".join(reasons)
+-    state["paused"] = True
+-    state["_dispatch_deficiency"] = f"run_manifest_drift:{detail}"
+-    save_state(state)
++    _latch_daemon_halt(state, f"run_manifest_drift:{detail}")
+     raise RuntimeError("Refusing in-flight trial recovery after run-manifest drift: " + detail)
+ 
+ 
+@@ -7848,6 +7877,25 @@ def save_state(
+         _write()
+ 
+ 
++def _latch_daemon_halt(
++    state: dict[str, Any], deficiency: str, **fields: Any
++) -> None:
++    """Persist a daemon halt without retaining a releasable automated pause lease.
++
++    The lock covers merge, lease supersession, latch mutation and write as one H4
++    read-modify-write. An operator-owned pause keeps ownership; config-applicator
++    and host-health leases lose the right to clear a daemon safety halt.
++    """
++    with state_write_lock(STATE_PATH):
++        _merge_external_control_fields(state)
++        if state.get(PAUSE_OWNER_FIELD) != OPERATOR_PAUSE_OWNER:
++            supersede_pause_lease(state, DAEMON_HALT_PAUSE_OWNER)
++        state["paused"] = True
++        state["_dispatch_deficiency"] = deficiency
++        state.update(fields)
++        save_state(state, _lock=False)
++
++
+ # Control-plane fields owned OUT-OF-BAND of the autopilot daemon: a dashboard
+ # pause click, the host_health / config_applicator cache-flush pause, and the
+ # operator `autopilot.py pause` all write these directly to disk while the
+@@ -7929,7 +7977,7 @@ def clear_halt_latch_on_resume_edge(state: dict[str, Any]) -> dict[str, Any]:
+             latch.get("deficiency") or "unattributed",
+             ", ".join(latch["fields"]),
+         )
+-        save_state(state)
++        save_state(state, merge_control=True)
+     return latch
+ 
+ 
+@@ -8192,6 +8240,28 @@ def _clean_trial_representatives_enabled() -> bool:
+     }
+ 
+ 
++def _is_clean_trial_representative(
++    action: Mapping[str, Any],
++    *,
++    learning_excluded_by: str,
++    verdict_passed: bool,
++    rate_measured: bool,
++    tier: int,
++    regime_digest: str,
++    served: Any,
++) -> bool:
++    """Re-review B1: only an action that names its served-config delta may join a
++    reproduction cluster; measurement actions (seed_batch, deep_eval, ...) stay raw points."""
++    return (
++        _clean_trial_representatives_enabled()
++        and not learning_excluded_by
++        and verdict_passed
++        and rate_measured
++        and tier >= MIN_FRONTIER_EVAL_TIER
++        and action_config_identity(action, regime_digest, served) is not None
++    )
++
++
+ def _install_promotion_guard_scope(journal: Any, state: Mapping[str, Any]) -> None:
+     """Gate-frontier (2026-09-16): promotion evidence reads the LIVE frontier.
+ 
+@@ -9166,7 +9236,7 @@ def _run_loop_inner(
+     # boundary opened (code-path migration, never a hand-edit of the human-owned registry).
+     # Persist immediately so a crash before the first save cannot lose the fence.
+     if _migrate_eval_quality_era(state):
+-        save_state(state)
++        save_state(state, merge_control=True)
+     # Fail-closed startup check (mirrors the speed axis): raise NOW if the quality fence is
+     # half-declared (era present, exclude timestamp missing/invalid) rather than silently
+     # running unfenced mid-loop.
+@@ -9198,14 +9268,14 @@ def _run_loop_inner(
+         journal=journal, state=state, prompt_forge_module=_prompt_forge_module
+     ).install()
+     if not leakage_monitor.preflight():
+-        save_state(state)
++        save_state(state, merge_control=True)
+     # Clear the deliberate-rebase bypass ONLY once the frontier has actually rebuilt
+     # (a prior run admitted >=1 point). Clearing it at startup while the frontier is
+     # still empty would re-arm the frontier-lost guard before the bootstrap lands —
+     # crash-looping any restart that happens before the first trial is admitted. Once
+     # a point exists the guard never fires anyway, so this safely re-arms it.
+     if rebase_completed:
+-        save_state(state)
++        save_state(state, merge_control=True)
+         log.info(
+             "Rebase complete (frontier rebuilt) — cleared _allow_empty_frontier_rebase; guard re-armed."
+         )
+@@ -9333,14 +9403,16 @@ def _run_loop_inner(
+     # normal startup) so downstream watchers can detect autopilot
+     # restarts the same way they detect orchestrator/llama restarts.
+     state["autopilot_fleet_started_at"] = time.time()
+-    save_state(state)
++    save_state(state, merge_control=True)
+ 
+     # Graceful shutdown handler
+     shutdown_requested = False
++    exit_trigger: str | None = None
+ 
+     def signal_handler(signum, frame):
+         nonlocal shutdown_requested
+         if breadcrumb is not None:
++            breadcrumb.set_context(trial_id=trial_counter)
+             breadcrumb.write(
+                 "signal_received",
+                 signal_number=signum,
+@@ -9443,6 +9515,8 @@ def _run_loop_inner(
+ 
+     while not shutdown_requested:
+         async_tasks.reap(logger=log)
++        if breadcrumb is not None:
++            breadcrumb.set_context(trial_id=trial_counter)
+         phase.set("loop_start", trial_id=trial_counter)
+         if trial_stop_at is not None and trial_counter >= trial_stop_at:
+             log.info(
+@@ -9458,6 +9532,7 @@ def _run_loop_inner(
+                 max_trials=max_trials,
+                 ran=trial_counter - trial_budget_start,
+             )
++            exit_trigger = "max_trials"
+             break
+ 
+         # 2026-05-24 pause-bug fix: re-read state from disk at the top of
+@@ -9472,13 +9547,7 @@ def _run_loop_inner(
+         # externally-set fields (paused, _in_cache_flush) without losing the
+         # in-memory trial counters that get written back at end of iteration.
+         was_paused = bool(state.get("paused"))
+-        try:
+-            disk_state = load_state()
+-            for key in _EXTERNAL_CONTROL_FIELDS:
+-                if key in disk_state:
+-                    state[key] = disk_state[key]
+-        except Exception as _exc:
+-            log.warning("Failed to reload state at iteration top: %s", _exc)
++        _merge_external_control_fields(state)
+ 
+         # Operator resumed (paused True→False): clear the halt latch here, in the
+         # daemon, because this is the only process whose write of it lasts.
+@@ -9782,6 +9851,7 @@ def _run_loop_inner(
+                     "than planning against unknown models: %s",
+                     exc,
+                 )
++                exit_trigger = "model_signatures_unavailable"
+                 break
+             model_signatures_text = format_model_signatures(model_sigs)
+ 
+@@ -9791,12 +9861,6 @@ def _run_loop_inner(
+             # rather than asking for 10 every time and getting silently
+             # scaled to 3 by _action_seed_batch's adaptive_batch_size().
+             try:
+-                import sys as _sys
+-
+-                _sys.path.insert(
+-                    0,
+-                    str(_REPO_ROOT / "scripts/benchmark"),
+-                )
+                 from seeding_telemetry import (
+                     batch_summary as _batch_summary,
+                     adaptive_batch_size as _adaptive_n,
+@@ -10157,6 +10221,18 @@ def _run_loop_inner(
+                 vidya_kvq_context=vidya_kvq_context,
+                 belief_context=belief_ready,
+             )
++            state["session_id"] = planner_decision.session_id
++            if shutdown_requested:
++                log.info("Shutdown requested during selection; discarding selected action")
++                exit_trigger = "signal"
++                break
++            if _merge_external_control_fields(state) and state.get("paused"):
++                log.info(
++                    "Pause landed during planner turn %d; discarding selection before dispatch",
++                    trial_counter,
++                )
++                save_state(state, merge_control=True)
++                continue
+             if isinstance(planner_decision.action, dict):
+                 belief_premise_action = dict(planner_decision.action)
+                 belief_premise_ids = _loop_beliefs.declared_premises(planner_decision.rationale)
+@@ -10184,7 +10260,6 @@ def _run_loop_inner(
+                     planner_decision.critique.confidence,
+                     planner_decision.critique.issues,
+                 )
+-            state["session_id"] = planner_decision.session_id
+             action = planner_decision.action
+             predicted_objectives = planner_decision.predicted_objectives
+             rationale = planner_decision.rationale
+@@ -10224,9 +10299,8 @@ def _run_loop_inner(
+                 is_repeated=_gate_is_rep,
+             )
+             if _uncritiqued_block:
+-                state["paused"] = True
+-                state["_dispatch_deficiency"] = _uncritiqued_block
+-                save_state(state)
++                _latch_daemon_halt(state, _uncritiqued_block)
++                exit_trigger = _uncritiqued_block
+                 log.error(
+                     "Planner ran degraded with NO critic verdict and drafted a "
+                     "non-observational action %r — pausing (%s) for operator review "
+@@ -10266,12 +10340,14 @@ def _run_loop_inner(
+                     )
+                 )
+                 if critic_fallback_skip is not None:
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "critic_reject_no_safe_fallback"
+-                    state["last_invalid_action"] = action
+-                    state["last_invalid_reason"] = critic_fallback_skip.reason
+-                    state["last_invalid_status"] = "critic_reject_no_safe_fallback"
+-                    save_state(state)
++                    _latch_daemon_halt(
++                        state,
++                        "critic_reject_no_safe_fallback",
++                        last_invalid_action=action,
++                        last_invalid_reason=critic_fallback_skip.reason,
++                        last_invalid_status="critic_reject_no_safe_fallback",
++                    )
++                    exit_trigger = "critic_reject_no_safe_fallback"
+                     log.error(
+                         "Critic rejected/revised planner draft but the safe fallback "
+                         "is unavailable — pausing before dispatch instead of "
+@@ -10291,9 +10367,8 @@ def _run_loop_inner(
+                 ):
+                     # Durable halt mirroring the meta/skip breakers: the planner
+                     # keeps drafting actions the critic overrides — operator call.
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "critic_reject_loop"
+-                    save_state(state)
++                    _latch_daemon_halt(state, "critic_reject_loop")
++                    exit_trigger = "critic_reject_loop"
+                     log.error(
+                         "Critic rejected/revised %d consecutive planner drafts — "
+                         "pausing for operator review (stuck planner the critic "
+@@ -10309,7 +10384,7 @@ def _run_loop_inner(
+                 # dispatch clears it — otherwise isolated blocks spread across unrelated
+                 # trials would eventually halt a perfectly healthy planner.
+                 state["consecutive_planner_deterministic_blocks"] = 0
+-        elif not use_controller:
++        elif not use_controller and action is None:
+             # Autonomous mode: species selection by budget
+             phase.set("autonomous_select", trial_id=trial_counter)
+             species = meta.select_species()
+@@ -10385,9 +10460,10 @@ def _run_loop_inner(
+                         _det_surface,
+                     )
+                 else:
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "planners_offline_no_deterministic_fallback"
+-                    save_state(state)
++                    _latch_daemon_halt(
++                        state, "planners_offline_no_deterministic_fallback"
++                    )
++                    exit_trigger = "planners_offline_no_deterministic_fallback"
+                     log.error(
+                         "Both planner models offline and no deterministic fallback "
+                         "available — pausing for operator."
+@@ -10402,9 +10478,8 @@ def _run_loop_inner(
+                 if decision == "halt":
+                     # A RUN of these is a genuinely stuck planner — halt for the operator,
+                     # mirroring the critic-reject-loop breaker.
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "planner_deterministic_guard"
+-                    save_state(state)
++                    _latch_daemon_halt(state, "planner_deterministic_guard")
++                    exit_trigger = "planner_deterministic_guard"
+                     log.error(
+                         "Planner action blocked deterministically %d consecutive times "
+                         "— pausing for operator review. Last reason: %s",
+@@ -10413,7 +10488,7 @@ def _run_loop_inner(
+                     )
+                     phase.set("planner_deterministic_guard_halt", trial_id=trial_counter)
+                     break
+-                save_state(state)
++                save_state(state, merge_control=True)
+                 log.warning(
+                     "Planner action blocked deterministically (%d/%d consecutive): %s "
+                     "— substituting seed_batch and continuing. The rejected draft still "
+@@ -10561,15 +10636,14 @@ def _run_loop_inner(
+                     seq_gate_preflight
+                 )
+                 if seq_gate_block_reason:
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "seq_gate_preflight_blocked"
+-                    state["last_invalid_action"] = seq_gate_preflight.get(
+-                        "original_action",
+-                        action,
++                    _latch_daemon_halt(
++                        state,
++                        "seq_gate_preflight_blocked",
++                        last_invalid_action=seq_gate_preflight.get("original_action", action),
++                        last_invalid_reason=seq_gate_block_reason,
++                        last_invalid_status="seq_gate_preflight_blocked",
+                     )
+-                    state["last_invalid_reason"] = seq_gate_block_reason
+-                    state["last_invalid_status"] = "seq_gate_preflight_blocked"
+-                    save_state(state)
++                    exit_trigger = "seq_gate_preflight_blocked"
+                     log.error(
+                         "Seq gate preflight blocked trial %d before dispatch (%s): %s",
+                         trial_counter,
+@@ -10671,6 +10745,21 @@ def _run_loop_inner(
+                 prompt_preview = json.dumps(action, indent=2)[:500]
+             tui.set_prompt(prompt_preview)
+ 
++        # Selection can include autonomous and forced-action paths that never
++        # enter the planner branch above. Recheck stop and external pause after
++        # every selector/forcer, immediately before creating a dispatch WAL row.
++        if shutdown_requested:
++            log.info("Shutdown requested during action selection; not dispatching")
++            exit_trigger = "signal"
++            break
++        if _merge_external_control_fields(state) and state.get("paused"):
++            log.info(
++                "Pause landed during action selection for trial %d; discarding selection",
++                trial_counter,
++            )
++            save_state(state, merge_control=True)
++            continue
++
+         # Phase 6b — write in_flight_trial marker BEFORE dispatch_action.
+         # Atomic save_state (Phase 6a) guarantees this either lands fully
+         # or not at all. The marker is cleared after the final save_state
+@@ -10685,7 +10774,7 @@ def _run_loop_inner(
+         trial_prompt_lint: list[str] | None = None  # MHS-15 warn-only lint findings
+         if pre_dispatch_skip is None:
+             dispatch_infra_fingerprint = _infra_fingerprint_for_trial()  # AP-55
+-            state["in_flight_trial"] = {
++            wal_marker = {
+                 "trial_id": trial_counter,
+                 "action": action,
+                 "run_manifest": build_run_manifest(
+@@ -10697,7 +10786,27 @@ def _run_loop_inner(
+                 "host_pid": os.getpid(),
+                 "host_started_at": state.get("autopilot_fleet_started_at"),
+             }
+-            save_state(state)
++            # Admission is one H4 transaction: a pause that wins the lock before
++            # this point prevents the WAL marker and dispatch; one that arrives
++            # after the marker is durably committed applies at the next boundary.
++            admitted = False
++            with state_write_lock(STATE_PATH):
++                _merge_external_control_fields(state)
++                if shutdown_requested:
++                    exit_trigger = "signal"
++                elif state.get("paused"):
++                    log.info(
++                        "Pause landed before dispatch admission for trial %d; discarding selection",
++                        trial_counter,
++                    )
++                else:
++                    state["in_flight_trial"] = wal_marker
++                    admitted = True
++                save_state(state, _lock=False)
++            if shutdown_requested:
++                break
++            if not admitted:
++                continue
+             if not dry_run:
+                 trial_ap70_served_identity = _capture_ap70_write_side_identity_if_enabled(
+                     ORCHESTRATOR_URL
+@@ -10786,7 +10895,7 @@ def _run_loop_inner(
+                 meta_streak = int(state.get("consecutive_meta_actions", 0)) + 1
+                 state["consecutive_meta_actions"] = meta_streak
+                 state["in_flight_trial"] = None
+-                save_state(state)
++                save_state(state, merge_control=True)
+                 log.info(
+                     "Meta action '%s' executed (no eval, no metrics) — not counted "
+                     "as a trial (consecutive meta=%d, trial stays at %d)",
+@@ -10800,22 +10909,22 @@ def _run_loop_inner(
+                     # then restarted the process straight back into the same
+                     # gate-locked state (consecutive_meta_actions persisted on
+                     # disk), so it re-halted on meta action #1 (2026-05-31).
+-                    # Setting paused=True LATCHES the halt: the iteration-top
+-                    # paused gate idles this process AND any restart until the
+-                    # operator explicitly resumes (clearing paused resets the
+-                    # counter — see top of loop), so a supervisor cannot re-enter
+-                    # the no-op loop.
++                    # The durable pause latch makes the next launch idle until the
++                    # operator resumes. This process exits after shutdown cleanup;
++                    # a clean supervisor exit does not restart it.
+                     halt_record = _classify_meta_halt_record(journal)
+                     halt_reason = halt_record.reason.value
+-                    state["paused"] = True
+-                    state["_dispatch_deficiency"] = "meta_action_loop"
+-                    state["_meta_halt_reason"] = halt_reason
+-                    state["_meta_halt_record"] = {
+-                        **halt_record.to_dict(),
+-                        "trial_id": trial_counter,
+-                        "meta_streak": meta_streak,
+-                    }
+-                    save_state(state)
++                    _latch_daemon_halt(
++                        state,
++                        "meta_action_loop",
++                        _meta_halt_reason=halt_reason,
++                        _meta_halt_record={
++                            **halt_record.to_dict(),
++                            "trial_id": trial_counter,
++                            "meta_streak": meta_streak,
++                        },
++                    )
++                    exit_trigger = "meta_action_loop"
+                     if halt_reason == "converged":
+                         log.warning(
+                             "Planner emitted %d consecutive metric-free meta actions; "
+@@ -10887,9 +10996,16 @@ def _run_loop_inner(
+                     bug_corrupted_reason=skip_bug_corrupted_reason,
+                     run_manifest=_in_flight_run_manifest(state, trial_counter),  # AP-63(a)
+                     lh_annotations=getattr(eval_result, "lh_annotations", None),  # AP-LH-DISTILL
++                    rationale=rationale,
+                 )
+             except Exception:
+-                log.debug("skip-trial journal write failed", exc_info=True)
++                log.error(
++                    "skip-trial journal write failed for trial %d; preserving in-flight "
++                    "marker for startup recovery",
++                    trial_counter,
++                    exc_info=True,
++                )
++                raise
+ 
+             if skip_bug_corrupted_by:
+                 log.warning(
+@@ -10938,16 +11054,15 @@ def _run_loop_inner(
+             trial_counter += 1
+             state["trial_counter"] = trial_counter
+             state["in_flight_trial"] = None
+-            save_state(state)
++            save_state(state, merge_control=True)
+ 
+             # Hard circuit-breaker mirroring MAX_CONSECUTIVE_META: a run of
+             # non-executing actions means a stuck planner / impossible action
+             # space. Latch paused=True so a supervisor restart cannot re-enter
+             # the loop (same durable-halt semantics as the meta-action guard).
+             if not skip_bug_corrupted_by and skip_streak >= MAX_CONSECUTIVE_SKIP:
+-                state["paused"] = True
+-                state["_dispatch_deficiency"] = "skip_action_loop"
+-                save_state(state)
++                _latch_daemon_halt(state, "skip_action_loop")
++                exit_trigger = "skip_action_loop"
+                 log.error(
+                     "Planner emitted %d consecutive non-executing actions "
+                     "(last: %s — %s); pausing for operator review (stuck planner "
+@@ -11239,16 +11354,14 @@ def _run_loop_inner(
+         trial_identity = action_config_identity(effective_action, trial_regime_digest, trial_served)
+         # B5-M2: the same key as the replay's representative_cluster_key on this trial's row.
+         trial_cluster_key = trial_identity or _config_fingerprint(effective_action)
+-        # Re-review B1: only an action that names its served-config delta may join a
+-        # reproduction cluster; measurement actions (seed_batch, deep_eval, ...) stay raw
+-        # per-trial points exactly as before.
+-        clean_representative = (
+-            _clean_trial_representatives_enabled()
+-            and not learning_excluded_by
+-            and bool(verdict.passed)
+-            and rate_measured
+-            and eval_result.tier >= MIN_FRONTIER_EVAL_TIER
+-            and trial_identity is not None
++        clean_representative = _is_clean_trial_representative(
++            effective_action,
++            learning_excluded_by=learning_excluded_by,
++            verdict_passed=bool(verdict.passed),
++            rate_measured=rate_measured,
++            tier=eval_result.tier,
++            regime_digest=trial_regime_digest,
++            served=trial_served,
+         )
+         frontier_admission = FRONTIER_ADMISSION_REPRESENTATIVE if clean_representative else ""
+         provisional_row = _provisional_trial_row(
+@@ -11852,6 +11965,9 @@ def _run_loop_inner(
+             "tool_helpfulness": getattr(eval_result, "tool_helpfulness", float("nan")),
+             "per_suite_tool_helpfulness": getattr(eval_result, "per_suite_tool_helpfulness", {}),
+         }
++        selection_rationale = _selection_rationale_for_journal(rationale)
++        if selection_rationale:
++            eval_details_dict["selection_rationale"] = selection_rationale
+         # D6 / FIELD-1 journal leg: persist the documented diversity_* / rubric_* /
+         # reviewer_* / branching_density / instruction_token_* / avg_prompt_tokens /
+         # compaction_events families that were previously dropped from the journal
+@@ -12205,15 +12321,18 @@ def _run_loop_inner(
+                 }
+                 state.pop("multitier_production_checkpoint_due", None)
+             except Exception as exc:  # noqa: BLE001 - promotion must fail closed
+-                state["paused"] = True
+-                state["pause_reason"] = (
+-                    "accepted multitier candidate could not advance production checkpoint: "
+-                    f"{type(exc).__name__}: {exc}"
++                _latch_daemon_halt(
++                    state,
++                    "multitier_checkpoint_failure",
++                    pause_reason=(
++                        "accepted multitier candidate could not advance production checkpoint: "
++                        f"{type(exc).__name__}: {exc}"
++                    ),
++                    multitier_checkpoint_failure={
++                        **checkpoint_due,
++                        "error": f"{type(exc).__name__}: {exc}",
++                    },
+                 )
+-                state["multitier_checkpoint_failure"] = {
+-                    **checkpoint_due,
+-                    "error": f"{type(exc).__name__}: {exc}",
+-                }
+                 log.exception("Multitier production checkpoint advancement failed")
+             _save_state_with_journal_archive_authority(
+                 state,
+@@ -12238,7 +12357,7 @@ def _run_loop_inner(
+         if should_generate_today(state):
+             try:
+                 state["last_digest_date"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+-                save_state(state)
++                save_state(state, merge_control=True)
+                 async_tasks.submit_subprocess(
+                     f"digest-{state['last_digest_date']}",
+                     [
+@@ -12260,7 +12379,8 @@ def _run_loop_inner(
+                 log.warning("Daily digest generation failed: %s", e)
+ 
+     # Shutdown: checkpoint + save
+-    phase.set("shutting_down", trial_id=trial_counter)
++    exit_trigger = exit_trigger or ("signal" if shutdown_requested else "loop_completed")
++    phase.set("shutting_down", trial_id=trial_counter, exit_trigger=exit_trigger)
+     async_tasks.reap(logger=log)
+     async_tasks.shutdown()
+     log.info("AutoPilot shutting down (trial=%d)", trial_counter)
+@@ -12281,11 +12401,11 @@ def _run_loop_inner(
+         strategy_store.close()
+     if not dry_run:
+         lab.checkpoint_state(trial_id=trial_counter, notes="Shutdown checkpoint")
+-    phase.clear("autopilot process exiting")
++    phase.clear(f"autopilot process exiting: {exit_trigger}")
+     if breadcrumb is not None:
+         breadcrumb.mark_terminal(
+             "loop_exit",
+-            exit_trigger="signal" if shutdown_requested else "loop_completed",
++            exit_trigger=exit_trigger,
+             trial_id=trial_counter,
+         )
+ 
+@@ -12694,6 +12814,29 @@ def cmd_pause(args: argparse.Namespace) -> None:
+         )
+ 
+ 
++def _daemon_singleton_is_running() -> bool | None:
++    """Probe the daemon's singleton flock without creating or truncating its file."""
++    try:
++        fd = os.open(LOCK_PATH, os.O_RDONLY)
++    except FileNotFoundError:
++        return False
++    except OSError as exc:
++        log.warning("Could not inspect AutoPilot singleton lock %s: %s", LOCK_PATH, exc)
++        return None
++    try:
++        try:
++            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            return True
++        except OSError as exc:
++            log.warning("Could not claim AutoPilot singleton lock %s: %s", LOCK_PATH, exc)
++            return None
++        fcntl.flock(fd, fcntl.LOCK_UN)
++        return False
++    finally:
++        os.close(fd)
++
++
+ def cmd_resume(args: argparse.Namespace) -> None:
+     # Operator control write — same single-writer discipline as cmd_pause: the
+     # read-modify-write is one locked critical section; we own the control fields.
+@@ -12715,6 +12858,14 @@ def cmd_resume(args: argparse.Namespace) -> None:
+     message = halt_latch_message(latch)
+     if message:
+         print(message)
++    daemon_running = _daemon_singleton_is_running()
++    if daemon_running is False:
++        print(
++            "AutoPilot daemon is not running; relaunch it with "
++            "scripts/autopilot/start_authority_daemon.py."
++        )
++    elif daemon_running is None:
++        print("AutoPilot daemon status could not be checked; verify its process before relying on resume.")
+ 
+ 
+ def cmd_report(args: argparse.Namespace) -> None:
+diff --git a/scripts/autopilot/state_lock.py b/scripts/autopilot/state_lock.py
+index b49fd284..0b643841 100644
+--- a/scripts/autopilot/state_lock.py
++++ b/scripts/autopilot/state_lock.py
+@@ -137,6 +137,9 @@ PAUSE_COLLISION_FIELD = "pause_collision"
+ #: this owner holds.
+ OPERATOR_PAUSE_OWNER = "operator"
+ 
++#: Daemon safety halts outrank automated pause leases, but never operator pauses.
++DAEMON_HALT_PAUSE_OWNER = "autopilot_halt"
++
+ PAUSE_LEASE_FIELDS = (PAUSE_OWNER_FIELD, PAUSE_TOKEN_FIELD, PAUSE_COLLISION_FIELD)
+ 
+ 
+diff --git a/tests/unit/autopilot_loop_harness.py b/tests/unit/autopilot_loop_harness.py
+new file mode 100644
+index 00000000..4b7f79e9
+--- /dev/null
++++ b/tests/unit/autopilot_loop_harness.py
+@@ -0,0 +1,932 @@
++"""Run the real ``autopilot._run_loop_inner`` against in-memory fakes.
++
++Not collected (no ``test_`` prefix). Every collaborator that would reach the host is a fake
++or is redirected under a temp dir: the state/lock/outbox/breadcrumb/blacklist paths,
++subprocesses, git tags, plots, checkpoints and the reproposal-rate hook. The loop's
++process-global hooks are captured or undone after each run (B1-15): SIGINT/SIGTERM handlers
++are recorded instead of installed, and the promotion-guard provider and eval-leakage observer
++are reset. Each run also asserts it left ORCH_ROOT/orchestration, ORCH_ROOT/logs and the
++blacklist file untouched.
++
++``run_loop_inner`` returns a :class:`LoopRun` whose ``events`` list records, in call order,
++every call the loop made into an instrumented seam, so tests assert behaviour and ordering
++instead of reading autopilot.py as text.
++"""
++
++from __future__ import annotations
++
++import ast
++import copy
++import os
++import signal
++import sys
++import tempfile
++from collections.abc import Callable, Iterable, Iterator
++from contextlib import contextmanager
++from dataclasses import dataclass
++from pathlib import Path
++from types import SimpleNamespace
++from typing import Any
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++for _p in (REPO_ROOT, REPO_ROOT / "scripts" / "autopilot"):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++import alert_push  # type: ignore[import-not-found]  # noqa: E402
++import autopilot  # type: ignore[import-not-found]  # noqa: E402
++import safety_gate  # type: ignore[import-not-found]  # noqa: E402
++import state_ownership  # type: ignore[import-not-found]  # noqa: E402
++from config_applicator import HealthCheckResult  # noqa: E402
++from experiment_journal import JournalEntry  # noqa: E402
++from planner_coordinator import PlannerCritique, PlannerDecision  # noqa: E402
++
++from src.autopilot_core import mutation_guards  # noqa: E402
++
++__all__ = ["PlannerCritique", "PlannerDecision"]
++
++Event = tuple[str, dict[str, Any]]
++# Captured at import so repeated runs in one test wrap the real functions, not a prior spy.
++_REAL = SimpleNamespace(
++    guard_scope=autopilot._install_promotion_guard_scope,
++    reconcile=autopilot._reconcile_promotion_with_journal,
++    lineage=autopilot.select_lineage_parent,
++    monitor=autopilot.EvalLeakageMonitor,
++    signal=signal.signal,
++    time=autopilot.time,
++)
++DEFAULT_SEQ: dict[str, Any] = {"candidate": "candidate-a", "confirmed": False, "state": "accumulating"}
++HARNESS_TARGETS = [{"kind": "harness", "id": "t"}]
++lb = autopilot._loop_beliefs
++
++
++def measured_result(*, tier: int = 2, quality: float = 2.5, n: int = 50) -> Any:
++    """An EvalResult carrying every live dominance axis, so the loop's ``rate_measured`` holds."""
++    return autopilot.EvalResult(
++        tier=tier,
++        quality=quality,
++        speed=10.0,
++        cost=0.2,
++        reliability=0.98,
++        per_suite_quality={"coder": quality},
++        n_questions=n,
++        eval_wall_s=900.0,
++        question_results=[{"qid": f"q{i}", "correct": True} for i in range(n)],
++    )
++
++
++def fresh_state(**extra: Any) -> dict[str, Any]:
++    state: dict[str, Any] = {
++        "trial_counter": 0,
++        "paused": False,
++        "td_errors": [],
++        "seeder_state": {},
++        "consecutive_failures": 0,
++        "quality_history": [],
++        "quality_history_by_tier": {},
++        "baseline_state": {},
++    }
++    state.update(extra)
++    return state
++
++
++def multitier_final_t1_state(candidate_action: dict[str, Any], **extra: Any) -> dict[str, Any]:
++    """A ratified multitier bundle whose candidate is due its final T1 confirmation."""
++    from src.autopilot_core.multitier_decision import (
++        MULTITIER_POLICY_VERSION,
++        build_tier_baseline_evidence,
++    )
++
++    def evidence(tier: int) -> dict[str, Any]:
++        rows = [{"qid": f"t{tier}q{i}", "correct": True} for i in range(10)]
++        return build_tier_baseline_evidence(
++            SimpleNamespace(
++                tier=tier, quality=3.0, reliability=1.0, core_id=f"core-t{tier}",
++                dataset_content_sha256=f"dataset-t{tier}", test_profile=f"profile-t{tier}",
++                question_results=rows, details={},
++            )
++        )
++
++    return fresh_state(
++        multitier_promotion_policy={"enabled": True, "policy_version": MULTITIER_POLICY_VERSION},
++        **{
++            autopilot.MULTITIER_BASELINE_STATE_KEY: {
++                "policy_version": MULTITIER_POLICY_VERSION,
++                "tiers": {"2": evidence(2), "3": evidence(3)},
++            },
++            autopilot.MULTITIER_PENDING_STATE_KEY: {
++                "policy_version": MULTITIER_POLICY_VERSION,
++                "status": "pending",
++                "candidate": "cand",
++                "candidate_action": dict(candidate_action),
++                "source_trial_id": 7,
++                "next_tier": "final_t1",
++                "higher_tier_improvements": [2, 3],
++                "final_t1_attempts": 0,
++            },
++        },
++        **extra,
++    )
++
++
++def planner_decision(action: dict[str, Any] | None, **fields: Any) -> PlannerDecision:
++    values: dict[str, Any] = {
++        "rationale": {"falsifier": "f"},
++        "session_id": "s",
++        "canonical_text": "",
++        "draft_text": "",
++        "draft_provider": "local",
++        "mode": "draft_critique",
++    }
++    values.update(fields)
++    return PlannerDecision(action=action, **values)
++
++
++def autopilot_calls(name: str) -> list[tuple[str, ast.Call]]:
++    """``(enclosing function, call)`` for every call of ``name`` or ``*.name`` in autopilot.py.
++
++    For structural rules that must hold at every call site however the loop is split into
++    helpers or reformatted (an AST walk, never a text slice of ``_run_loop_inner``).
++    """
++    tree = ast.parse(Path(autopilot.__file__).read_text())
++    found: list[tuple[str, ast.Call]] = []
++
++    def visit(node: ast.AST, scope: str) -> None:
++        for child in ast.iter_child_nodes(node):
++            inner = child.name if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) else scope
++            if isinstance(child, ast.Call):
++                func = child.func
++                callee = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
++                if callee == name:
++                    found.append((scope, child))
++            visit(child, inner)
++
++    visit(tree, "<module>")
++    return found
++
++
++@dataclass
++class LoopRun:
++    state: dict[str, Any]
++    events: list[Event]
++    baseline_update_calls: list[tuple[bool, int]]
++    handlers: dict[int, Any]
++
++    def of(self, name: str) -> list[dict[str, Any]]:
++        return [payload for event, payload in self.events if event == name]
++
++    def index(self, name: str, start: int = 0) -> int:
++        for i in range(start, len(self.events)):
++            if self.events[i][0] == name:
++                return i
++        raise AssertionError(f"no {name!r} event at or after {start}: {self.names}")
++
++    @property
++    def names(self) -> list[str]:
++        return [event for event, _ in self.events]
++
++    @property
++    def phases(self) -> list[str]:
++        return [payload["name"] for payload in self.of("phase")]
++
++    @property
++    def journal_entries(self) -> list[JournalEntry]:
++        return [payload["entry"] for payload in self.of("record")]
++
++    @property
++    def dispatched(self) -> list[dict[str, Any]]:
++        return [payload["action"] for payload in self.of("dispatch")]
++
++    def saves(self) -> list[tuple[int, dict[str, Any]]]:
++        """``(event index, payload)`` of every state persistence, plain or journal-authority."""
++        return [(i, p) for i, (n, p) in enumerate(self.events) if n in ("save_state", "save_authority")]
++
++
++def _scripted(items: Iterable[Any] | None, default: Any) -> Callable[[], Any]:
++    """Successive items; the last one repeats. ``None`` -> always ``default``."""
++    queue = list(items) if items is not None else [default]
++    position = {"i": 0}
++
++    def _next() -> Any:
++        item = queue[min(position["i"], len(queue) - 1)]
++        position["i"] += 1
++        return item
++
++    return _next
++
++
++def _host_snapshot() -> dict[str, tuple[int, int]]:
++    snap: dict[str, tuple[int, int]] = {}
++    for directory in (autopilot.ORCH_ROOT / "orchestration", autopilot.ORCH_ROOT / "logs"):
++        if directory.is_dir():
++            for entry in os.scandir(directory):
++                info = entry.stat(follow_symlinks=False)
++                snap[entry.path] = (info.st_mtime_ns, info.st_size)
++    blacklist = autopilot.SCRIPT_DIR / "failure_blacklist.yaml"
++    if blacklist.exists():
++        info = blacklist.stat()
++        snap[str(blacklist)] = (info.st_mtime_ns, info.st_size)
++    return snap
++
++
++@contextmanager
++def _sandbox(tmp_path: Path | None) -> Iterator[Path]:
++    if tmp_path is not None:
++        yield tmp_path
++        return
++    with tempfile.TemporaryDirectory(prefix="autopilot-loop-") as tmp:
++        yield Path(tmp)
++
++
++def _ready_answer(evidence: dict[str, Any] | None) -> dict[str, Any]:
++    return {
++        "schema": lb.ANSWER_SCHEMA,
++        "consumer": lb.CONSUMER,
++        "as_of": "2026-10-21T12:00:00+00:00",
++        "status": "ready",
++        "reason": None,
++        "known_good_path": "",
++        "targets": [],
++        "ledger_state": {
++            "schema": lb.LEDGER_STATE_SCHEMA,
++            "ledger_path": "/nonexistent/ledger.jsonl",
++            "frame_count": 1,
++            "head_seq": 0,
++            "head_hash": "sha256:" + "ab" * 32,
++            "verified_at": "2026-10-21T12:00:00Z",
++            "fresh": True,
++            "freshness": {"sync_action": "already-fresh", "was_fresh": True, "frames_emitted": 0},
++        },
++        "ledger_state_digest": "sha256:" + "cd" * 32,
++        "evidence": {
++            "status": "omitted",
++            "reasons": ["inapplicable_target"],
++            "claim_ids": [],
++            "contested_claim_ids": [],
++            "withdrawn_claim_ids": [],
++            "section": "",
++            "section_sha256": "",
++            **(evidence or {}),
++        },
++    }
++
++
++def run_loop_inner(
++    monkeypatch: pytest.MonkeyPatch,
++    *,
++    state: dict[str, Any],
++    verdict_seq: dict[str, Any] | None = DEFAULT_SEQ,
++    verdict_passed: bool = True,
++    should_rollback: bool = False,
++    baseline_updated: bool = True,
++    force_fresh_eval_context: dict[str, Any] | None = None,
++    seq_gate_preflight_payload: dict[str, Any] | None = None,
++    learning_exclusion: tuple[str | None, str, Any] = (None, "", None),
++    use_controller: bool = False,
++    planner_should_not_run: bool = False,
++    planner_decisions: Iterable[PlannerDecision] | None = None,
++    belief_refused: str = "",
++    belief_evidence: dict[str, Any] | None = None,
++    auto_actions: Iterable[dict[str, Any]] | None = None,
++    blacklisted: str = "",
++    higher_tier_probe: bool = True,
++    dispatch_results: Iterable[Any] | None = None,
++    health: Iterable[bool] | None = None,
++    stop_after_sleeps: int | None = None,
++    multitier: bool = False,
++    max_trials: int | None = 1,
++    journal_entries_out: list[JournalEntry] | None = None,
++    dispatch_actions_out: list[dict[str, Any]] | None = None,
++    gate_check_raises_on_seq: bool = False,
++    tmp_path: Path | None = None,
++    real_state_io: bool = False,
++    planner_hook: Callable[[PlannerDecision, dict[int, Any]], None] | None = None,
++    selection_hook: Callable[[dict[str, Any], dict[int, Any]], None] | None = None,
++    breadcrumb: Any | None = None,
++) -> LoopRun:
++    """Drive ``_run_loop_inner`` with scripted collaborators.
++
++    ``dispatch_results`` items are an outcome (EvalResult | SkipOutcome | None), an
++    ``(outcome, species)`` tuple, or ``callable(action, state)`` returning either.
++    ``auto_actions`` (autonomous mode), ``planner_decisions`` (controller mode), ``health``
++    and ``dispatch_results`` are scripts whose last item repeats. ``stop_after_sleeps``
++    delivers SIGTERM to the loop's own handler on that sleep. ``higher_tier_probe=False``
++    turns off the forcer that rewrites any action into a T2 deep_eval on an empty journal.
++    """
++    events: list[Event] = []
++    baseline_update_calls: list[tuple[bool, int]] = []
++    installed: list[Any] = []
++    handlers: dict[int, Any] = {}
++    sleeps: list[float] = []
++
++    def emit(event: str, /, **payload: Any) -> None:
++        events.append((event, payload))
++
++    def marker() -> Any:
++        flight = state.get("in_flight_trial")
++        return flight.get("trial_id") if isinstance(flight, dict) else flight
++
++    class FakeJournal:
++        def __init__(self) -> None:
++            self._entries: list[JournalEntry] = []
++            self._promotions: list[dict[str, Any]] = []
++            self._ledger_events: list[dict[str, Any]] = []
++            self.prefix_verification_cache: dict[str, Any] = {}
++
++        def record(self, entry: JournalEntry) -> None:
++            self._entries.append(entry)
++            if journal_entries_out is not None:
++                journal_entries_out.append(entry)
++            emit(
++                "record",
++                entry=entry,
++                eval_details=copy.deepcopy(entry.eval_details),
++                belief_scope=copy.deepcopy(entry.belief_scope),
++            )
++
++        def all_entries(self) -> list[JournalEntry]:
++            return list(self._entries)
++
++        def entries_with_supersessions(self) -> list[JournalEntry]:
++            return list(self._entries)
++
++        def by_species(self, species: str) -> list[JournalEntry]:
++            return [entry for entry in self._entries if entry.species == species]
++
++        def recent(self, n: int = 10) -> list[JournalEntry]:
++            return list(self._entries[-n:])
++
++        def species_effectiveness(self, window: int = 50) -> dict[str, float]:
++            return {}
++
++        def summary_text(self, *args: Any, **kwargs: Any) -> str:
++            return ""
++
++        def suite_quality_trend(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
++            return {}
++
++        def baseline_promotion_events(self) -> list[dict[str, Any]]:
++            return list(self._promotions)
++
++        def baseline_ledger_events(self) -> list[dict[str, Any]]:
++            return list(self._promotions)
++
++        def append_baseline_promotion_event(self, **payload: Any) -> dict[str, Any]:
++            self._promotions.append(payload)
++            return payload
++
++        def supersession_events(self) -> list[dict[str, Any]]:
++            return []
++
++        def append_ledger_event(self, event: dict[str, Any]) -> None:
++            self._ledger_events.append(dict(event))
++
++        def ledger_events(self, event_type: str | None = None) -> list[dict[str, Any]]:
++            if event_type is None:
++                return list(self._ledger_events)
++            return [e for e in self._ledger_events if e.get("type") == event_type]
++
++    class FakeVerdict:
++        def __init__(self, seq: dict[str, Any] | None) -> None:
++            self.seq = dict(seq) if seq is not None else None
++            self.passed = verdict_passed
++            self.categories: list[str] = []
++            self.violations: list[str] = [] if verdict_passed else ["harness: verdict failed"]
++            self.warnings: list[str] = []
++            # Mirror safety_gate.SafetyVerdict (ETR-5 0399c3fef: reliability_blocked /
++            # quality_unmeasured; autopilot.py reads `retry_not_revert` since 15e5b52ec).
++            self.reliability_blocked = False
++            self.quality_unmeasured = False
++
++        @property
++        def retry_not_revert(self) -> bool:
++            return self.reliability_blocked or self.quality_unmeasured
++
++        def __bool__(self) -> bool:
++            return self.passed
++
++    class FakeCriticism:
++        keep_or_revert = "keep"
++
++        def as_text(self) -> str:
++            return "ok"
++
++        def directions_text(self) -> str:
++            return ""
++
++    class FakeBaseline:
++        def __init__(self, state_dict: dict[str, Any] | None) -> None:
++            self.state_dict = dict(state_dict or {})
++
++        def quality_for_tier(self, *args: Any, **kwargs: Any) -> float:
++            return 0.0
++
++        def to_state_dict(self) -> dict[str, Any]:
++            return dict(self.state_dict)
++
++    class FakeSafetyGate:
++        def __init__(
++            self,
++            consecutive_failures: int = 0,
++            quality_history: list[Any] | None = None,
++            quality_history_by_tier: dict[str, Any] | None = None,
++            baseline_state: dict[str, Any] | None = None,
++            *args: Any,
++            **kwargs: Any,
++        ) -> None:
++            emit("safety_gate")
++            self.consecutive_failures = consecutive_failures
++            self.quality_history = quality_history if quality_history is not None else []
++            # A copy, so state only reflects the gate when the loop writes it back.
++            self.quality_history_by_tier = copy.deepcopy(quality_history_by_tier or {})
++            # Defect #4: real SafetyGate now exposes the provenance-bearing window that
++            # _run_loop_inner persists to state["quality_history_provenance_by_tier"].
++            self.quality_history_provenance_by_tier = (
++                kwargs.get("quality_history_provenance_by_tier") or {}
++            )
++            self.baseline = FakeBaseline(baseline_state)
++            self.use_sequential = True
++
++        def check(self, eval_result: Any, *args: Any, **kwargs: Any) -> FakeVerdict:
++            # SEQ-3b: when opted in, raise on the SEQUENTIAL check (the call that
++            # threads baseline_profile) but succeed on the bare legacy fallback call
++            # (`gate.check(eval_result)`, no kwargs) so the main loop must catch and
++            # fall back instead of crashing.
++            if gate_check_raises_on_seq and "baseline_profile" in kwargs:
++                raise RuntimeError("corrupt sequential inputs (SEQ-3b test)")
++            if not verdict_passed:
++                self.consecutive_failures += 1
++            self.quality_history_by_tier.setdefault(str(eval_result.tier), []).append(
++                eval_result.quality
++            )
++            return FakeVerdict(verdict_seq)
++
++        def analyze_failure(self, *args: Any, **kwargs: Any) -> str:
++            return ""
++
++        def should_rollback(self) -> bool:
++            return should_rollback
++
++        def reset_failures(self) -> None:
++            self.consecutive_failures = 0
++
++        def update_baseline(
++            self,
++            *_args: Any,
++            seq_confirmed: bool | None = None,
++            source_trial_id: int | None = None,
++            **kwargs: Any,
++        ) -> Any:
++            baseline_update_calls.append((bool(seq_confirmed), int(source_trial_id or 0)))
++            emit(
++                "update_baseline",
++                source_trial_id=source_trial_id,
++                seq_confirmed=seq_confirmed,
++                **kwargs,
++            )
++            if baseline_updated:  # the decision moves the in-memory baseline, as the real one does
++                self.baseline.state_dict["promoted_by_trial"] = source_trial_id
++            return safety_gate.BaselineUpdateResult(
++                updated=baseline_updated, reason="", tier=2, previous_quality=2.0, new_quality=2.5
++            )
++
++    class FakeMetaOptimizer:
++        def __init__(self, *args: Any, **kwargs: Any) -> None:
++            self.budget = autopilot.SpeciesBudget()
++
++        def select_species(self) -> str:
++            return "seed_batch"
++
++        def should_rebalance(self, _trial_counter: int) -> bool:
++            return False
++
++        def rebalance(self, *args: Any, **kwargs: Any) -> None:
++            return None
++
++    class FakeSeeder:
++        def __init__(self, *args: Any, **kwargs: Any) -> None:
++            pass
++
++        def get_memory_count(self) -> int:
++            return 0
++
++        def restore_state(self, _state: dict[str, Any]) -> None:
++            return None
++
++        def export_state(self) -> dict[str, Any]:
++            return {"td_errors": []}
++
++        def convergence_status(self) -> dict[str, Any]:
++            return {}
++
++        @property
++        def is_converged(self) -> bool:
++            return False
++
++    class FakeEvalTower:
++        def __init__(self, *args: Any, **kwargs: Any) -> None:
++            pass
++
++        def capture_recent_traces(self, _limit: int = 50) -> str:
++            return ""
++
++        def observe_serving_phases(self, *_args: Any, **_kwargs: Any) -> Any:
++            return None
++
++    class FakeNumericSwarm(list):
++        def mark_failed(self, *_args: Any, **_kwargs: Any) -> None:
++            return None
++
++        def report_result(self, *_args: Any, **_kwargs: Any) -> None:
++            return None
++
++    class FakeStructuralLab:
++        def __init__(self, *args: Any, **kwargs: Any) -> None:
++            pass
++
++        def restore_checkpoint(self) -> None:
++            emit("restore_checkpoint")
++
++        def checkpoint_state(self, *args: Any, **kwargs: Any) -> None:
++            emit("checkpoint", **kwargs)
++
++        def current_flags(self) -> dict[str, Any]:
++            return {}
++
++    class FakeParetoArchive:
++        def frontier_size(self, *_args: Any, **_kwargs: Any) -> int:
++            return 1
++
++        def add(self, *args: Any, **kwargs: Any) -> bool:
++            return True
++
++        def update(self, *args: Any, **kwargs: Any) -> str:
++            return "frontier"
++
++        def upsert_representative(self, *args: Any, **kwargs: Any) -> tuple[str, list[float]]:
++            return "frontier", [0.0, 0.0, 0.0, 0.0]
++
++        def reproduction_count(self, *args: Any, **kwargs: Any) -> int:
++            return 1
++
++        def hypervolume_slope(self, *_args: Any, **_kwargs: Any) -> float:
++            return 0.0
++
++        def hypervolume(self, *_args: Any, **_kwargs: Any) -> float:
++            return 0.0
++
++        def get_frontier(self, *args: Any, **kwargs: Any) -> list[Any]:
++            return []
++
++        def summary(self) -> dict[str, Any]:
++            return {}
++
++        def summary_text(self, *args: Any, **kwargs: Any) -> str:
++            return ""
++
++    class FakeShortTermMemory:
++        def refresh_from_journal(self, _journal: Any) -> str:
++            return ""
++
++    class FakeStrategyStore:
++        def count(self) -> int:
++            return 0
++
++        def search_index_health(self) -> dict[str, Any]:
++            return {"healthy": True, "summary": "fake"}
++
++        def store(self, *args: Any, **kwargs: Any) -> None:
++            return None
++
++        def store_frontier_journal_entry(self, *_args: Any, **_kwargs: Any) -> None:
++            return None
++
++        def store_consult_gate_journal_entry(self, *_args: Any, **_kwargs: Any) -> None:
++            return None
++
++        def close(self) -> None:
++            return None
++
++    class FakePhaseTracker:
++        def set(self, phase: str, **fields: Any) -> dict[str, Any]:
++            emit("phase", name=phase, **fields)
++            return {}
++
++        def clear(self, *args: Any, **kwargs: Any) -> None:
++            return None
++
++    class FakeAsyncTaskRunner:
++        def reap(self, *args: Any, **kwargs: Any) -> None:
++            return None
++
++        def submit_subprocess(self, name: str, *args: Any, **kwargs: Any) -> None:
++            emit("subprocess", task=name)
++
++        def submit(self, *args: Any, **kwargs: Any) -> Any:
++            return None
++
++        def shutdown(self) -> None:
++            return None
++
++    class SpyLeakageMonitor(_REAL.monitor):
++        def install(self) -> Any:
++            emit("leakage_install")
++            installed.append(self)
++            return super().install()
++
++        def preflight(self) -> bool:
++            emit("leakage_preflight")
++            return super().preflight()
++
++    fake_journal = FakeJournal()
++    next_health = _scripted(health, True)
++    next_auto_action = _scripted(auto_actions, {"type": "seed_batch"})
++    next_decision = _scripted(planner_decisions, None)
++    next_result = _scripted(
++        dispatch_results,
++        autopilot.EvalResult(tier=2, quality=2.5, speed=10.0, cost=0.1, reliability=1.0),
++    )
++
++    def fake_save_state(*args: Any, **kwargs: Any) -> None:
++        emit(
++            "save_state",
++            in_flight=marker(),
++            paused=bool(state.get("paused")),
++            merge_control=bool(kwargs.get("merge_control")),
++        )
++
++    def fake_save_authority(*args: Any, context: str = "", **kwargs: Any) -> None:
++        emit("save_authority", context=context, in_flight=marker(), paused=bool(state.get("paused")))
++
++    def fake_dispatch_action(action: dict[str, Any], *args: Any, **kwargs: Any) -> tuple[Any, str]:
++        if dispatch_actions_out is not None:
++            dispatch_actions_out.append(dict(action))
++        flight = state.get("in_flight_trial")
++        emit(
++            "dispatch",
++            action=dict(action),
++            in_flight=marker(),
++            run_manifest=copy.deepcopy(flight.get("run_manifest")) if isinstance(flight, dict) else None,
++            served_content_present=autopilot.SERVED_CONTENT_STATE_KEY in state,
++        )
++        result = next_result()
++        if callable(result):
++            result = result(action, state)
++        if isinstance(result, tuple):
++            return result
++        return result, "seed_batch"
++
++    def fake_health_check(*args: Any, **kwargs: Any) -> Any:
++        healthy = bool(next_health())
++        return HealthCheckResult(ok=healthy, failure_reason="" if healthy else "connect_error")
++
++    def fake_sleep(seconds: float) -> None:
++        sleeps.append(seconds)
++        emit("sleep", seconds=seconds)
++        if stop_after_sleeps is not None and len(sleeps) >= stop_after_sleeps:
++            handlers[signal.SIGTERM](signal.SIGTERM, None)
++
++    def capture_signal(signum: int, handler: Any) -> Any:
++        if signum in (signal.SIGINT, signal.SIGTERM):
++            handlers[signum] = handler
++            return signal.getsignal(signum)
++        return _REAL.signal(signum, handler)
++
++    def fake_plan_with_providers(*args: Any, **kwargs: Any) -> PlannerDecision:
++        if planner_should_not_run:
++            raise AssertionError("planner should be bypassed for forced seq action")
++        decision = next_decision()
++        if decision is None:
++            raise AssertionError("controller turn reached the planner without planner_decisions")
++        emit("plan", belief_context=kwargs.get("belief_context"))
++        if planner_hook is not None:
++            planner_hook(copy.deepcopy(decision), handlers)
++        return copy.deepcopy(decision)
++
++    def fake_prepare(settings: Any, targets: Any = None, **kwargs: Any) -> Any:
++        emit("belief_prepare", targets=targets)
++        if belief_refused:
++            return lb.PrepareOutcome("refused", None, belief_refused, "harness refusal")
++        answer = _ready_answer(belief_evidence)
++        return lb.PrepareOutcome("ready", lb.validate_ready(copy.deepcopy(answer)), answer=answer)
++
++    def fake_derive_targets(**kwargs: Any) -> list[dict[str, Any]]:
++        emit("derive_targets", kwargs=sorted(kwargs))
++        return list(HARNESS_TARGETS)
++
++    def spy_guard_scope(journal: Any, live_state: Any) -> None:
++        emit("guard_scope")
++        _REAL.guard_scope(journal, live_state)
++
++    def spy_reconcile(gate: Any, update: Any, *args: Any) -> Any:
++        result = _REAL.reconcile(gate, update, *args)
++        emit("reconcile", rolled_back=result is not update)
++        return result
++
++    def spy_lineage(
++        journal: Any, species: str, *, before_trial_id: int, **kwargs: Any
++    ) -> Any:
++        lineage = _REAL.lineage(
++            journal, species, before_trial_id=before_trial_id, **kwargs
++        )
++        emit("lineage", before_trial_id=before_trial_id, lineage=copy.deepcopy(lineage))
++        return lineage
++
++    def spy_promotion_event(*, baseline_update: Any, source_trial_id: int, **kwargs: Any) -> None:
++        emit(
++            "promotion_event",
++            source_trial_id=source_trial_id,
++            updated=bool(getattr(baseline_update, "updated", False)),
++        )
++
++    def fake_maybe_force_seq_promotion_fresh_eval(
++        action: dict[str, Any],
++        state: dict[str, Any],  # noqa: ARG001
++        blacklist: list[dict[str, Any]],  # noqa: ARG001
++        rationale: dict[str, Any] | None,
++        trial_counter: int,  # noqa: ARG001
++        enabled: bool,  # noqa: ARG001
++    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
++        if force_fresh_eval_context is None:
++            return action, rationale, None
++        forced_action = {"type": "deep_eval", "tier": 2}
++        if selection_hook is not None:
++            selection_hook(copy.deepcopy(forced_action), handlers)
++        return (
++            forced_action,
++            (rationale or {}) | {"seq_promotion_fresh_eval": True},
++            dict(force_fresh_eval_context),
++        )
++
++    def fake_maybe_defer_seq_unreachable_candidate_action(
++        action: dict[str, Any], *, state: dict[str, Any], rationale: Any, **_kwargs: Any
++    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
++        payload = dict(seq_gate_preflight_payload or {})
++        payload.setdefault("original_action", dict(action))
++        state["seq_gate_reachability_preflight"] = payload
++        return action, rationale, payload
++
++    def no_seq_context(action: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
++        return action, kwargs.get("rationale"), None
++
++    m = monkeypatch.setattr
++    if not real_state_io:
++        m(autopilot, "load_state", lambda: state)
++        m(autopilot, "save_state", fake_save_state)
++    m(autopilot, "_save_state_with_journal_archive_authority", fake_save_authority)
++    m(autopilot, "ExperimentJournal", lambda: fake_journal)
++    m(autopilot, "ParetoArchive", FakeParetoArchive)
++    m(autopilot, "SafetyGate", FakeSafetyGate)
++    m(autopilot, "MetaOptimizer", FakeMetaOptimizer)
++    m(autopilot, "Seeder", FakeSeeder)
++    m(autopilot, "NumericSwarm", lambda *_args, **_kwargs: FakeNumericSwarm())
++    m(autopilot, "PromptForge", lambda *_args, **_kwargs: SimpleNamespace())
++    m(autopilot, "StructuralLab", FakeStructuralLab)
++    m(autopilot, "EvolutionManager", lambda *_args, **_kwargs: SimpleNamespace())
++    m(autopilot, "ShortTermMemory", FakeShortTermMemory)
++    m(autopilot, "StrategyStore", FakeStrategyStore)
++    m(autopilot, "EvalTower", FakeEvalTower)
++    m(autopilot, "AsyncTaskRunner", FakeAsyncTaskRunner)
++    m(autopilot, "PhaseTracker", FakePhaseTracker)
++    m(autopilot, "EvalLeakageMonitor", SpyLeakageMonitor)
++    m(autopilot, "_install_promotion_guard_scope", spy_guard_scope)
++    m(autopilot, "_reconcile_promotion_with_journal", spy_reconcile)
++    m(autopilot, "select_lineage_parent", spy_lineage)
++    m(autopilot, "_append_baseline_promotion_event", spy_promotion_event)
++    m(autopilot, "_record_reproposal_rate_windows", lambda _journal: emit("reproposal_rate"))
++    m(autopilot, "append_blacklist", lambda *a, **kw: emit("append_blacklist", **kw))
++    m(autopilot, "_append_operator_outbox_item", lambda *a, **kw: False)
++    m(autopilot, "check_blacklist", lambda action, blacklist: blacklisted or None)
++    m(
++        autopilot,
++        "_replace_blacklisted_seed_fallback",
++        lambda action, blacklist, rationale, reason_label="": (action, rationale),
++    )
++    m(
++        autopilot,
++        "_replace_blacklisted_autonomous_action",
++        lambda action, blacklist, rationale: (action, rationale),
++    )
++    m(
++        autopilot,
++        "_enforce_experiment_quota",
++        lambda action, state, memory_count, rationale, trial, blacklist: (action, rationale),
++    )
++    m(
++        autopilot,
++        "_force_metric_action_after_meta",
++        lambda action, state, rationale, blacklist: (action, rationale),
++    )
++    def fake_auto_action(*args: Any, **kwargs: Any) -> dict[str, Any]:
++        emit("auto_action")
++        action = dict(next_auto_action())
++        if selection_hook is not None:
++            selection_hook(copy.deepcopy(action), handlers)
++        return action
++
++    m(autopilot, "_auto_action", fake_auto_action)
++    m(autopilot, "_maybe_force_seq_promotion_fresh_eval", fake_maybe_force_seq_promotion_fresh_eval)
++    m(autopilot, "_maybe_force_seq_baseline_draw", no_seq_context)
++    if seq_gate_preflight_payload is not None:
++        m(
++            autopilot,
++            "_maybe_defer_seq_unreachable_candidate_action",
++            fake_maybe_defer_seq_unreachable_candidate_action,
++        )
++    if not higher_tier_probe:
++        m(autopilot, "HIGHER_TIER_PROBE_GUARD", False)
++    m(autopilot, "dispatch_action", fake_dispatch_action)
++    m(autopilot, "plan_with_providers", fake_plan_with_providers)
++    m(autopilot, "_journal_archive_payload_for_authority", lambda *args, **kwargs: None)
++    m(autopilot, "_sync_startup_archive_from_journal_authority", lambda *args, **kwargs: False)
++    m(
++        autopilot,
++        "_recover_from_in_flight_trial",
++        lambda _state, _journal, _archive, trial_counter: trial_counter,
++    )
++    m(autopilot, "health_check", fake_health_check)
++    m(autopilot, "should_generate_today", lambda _state: False)
++    def fake_subprocess_run(cmd: Any, *args: Any, **kwargs: Any) -> Any:
++        emit("subprocess_run", cmd=list(cmd))
++        # subprocess is a shared module object, so returning None here also breaks
++        # newly-added read-only planner bridges that consume CompletedProcess output.
++        return SimpleNamespace(
++            returncode=1,
++            stdout="",
++            stderr="subprocesses disabled by the loop harness",
++        )
++
++    m(autopilot.subprocess, "run", fake_subprocess_run)
++    m(autopilot, "_git_tag", lambda *args, **kwargs: None)
++    m(autopilot, "generate_self_criticism", lambda *args, **kwargs: FakeCriticism())
++    m(autopilot, "classify_learning_exclusion", lambda *args, **kwargs: learning_exclusion)
++    m(autopilot.peaf, "compute_surprise", lambda *args, **kwargs: 0.0)
++    m(autopilot.peaf, "actual_objectives_from_eval", lambda *args, **kwargs: {})
++    m(autopilot, "get_preflight_diagnostics", None)
++    m(autopilot, "time", SimpleNamespace(**{**vars(_REAL.time), "sleep": fake_sleep}))
++    m(signal, "signal", capture_signal)
++    m(autopilot, "MULTITIER_PROMOTION_ENABLED", multitier)
++    m(lb, "prepare", fake_prepare)
++    m(lb, "derive_targets", fake_derive_targets)
++    m(autopilot, "load_model_signatures", lambda: {})
++
++    if "AUTOPILOT_WATCHER_DISABLED" not in os.environ:
++        monkeypatch.setenv("AUTOPILOT_WATCHER_DISABLED", "1")
++    prior_denylisted_flags = set(autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS)
++    prior_suppressed_surfaces = set(autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES)
++    prior_io_suppressed = set(autopilot.controller_io._SUPPRESSED_NUMERIC_SURFACES)
++    prior_pool_cache = autopilot._POOL_QUESTION_COUNT_CACHE
++    alert_push.reset()
++
++    before = _host_snapshot()
++    sandbox_state_path: Path | None = None
++    try:
++        with _sandbox(tmp_path) as sandbox:
++            sandbox_state_path = sandbox / "autopilot_state.json"
++            for name, filename in (
++                ("STATE_PATH", "autopilot_state.json"),
++                ("LOCK_PATH", ".autopilot.lock"),
++                ("OPERATOR_OUTBOX_PATH", "autopilot_operator_outbox.jsonl"),
++                ("EXIT_BREADCRUMB_PATH", "autopilot_exit_breadcrumb.jsonl"),
++                ("BLACKLIST_PATH", "failure_blacklist.yaml"),
++                ("STRUCTURAL_CHECKPOINT_DIR", "checkpoints"),
++            ):
++                m(autopilot, name, sandbox / filename)
++            m(alert_push, "FLAG_DIR", sandbox / "alerts")
++            if real_state_io:
++                autopilot.save_state(state)
++            belief_settings = lb.BeliefSettings(
++                root_repo=sandbox / "root",
++                degraded_log=sandbox / "degraded.jsonl",
++                review_flags=sandbox / "review.jsonl",
++            )
++            autopilot._run_loop_inner(
++                max_trials, False, use_controller, None, breadcrumb, belief_settings
++            )
++    finally:
++        for monitor in installed:
++            monitor.uninstall()
++        safety_gate.configure_promotion_guard_archive(None)
++        alert_push.reset()
++        autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS.clear()
++        autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS.update(prior_denylisted_flags)
++        autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES.clear()
++        autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES.update(prior_suppressed_surfaces)
++        autopilot.controller_io.set_suppressed_numeric_surfaces(prior_io_suppressed)
++        autopilot._POOL_QUESTION_COUNT_CACHE = prior_pool_cache
++        if sandbox_state_path is not None:
++            state_ownership.forget_writes(sandbox_state_path)
++    assert _host_snapshot() == before, "the loop harness wrote to the live tree"
++    assert mutation_guards._EVAL_LEAKAGE_OBSERVER is None
++    assert alert_push._active == {}
++    return LoopRun(state, events, baseline_update_calls, handlers)
++
++
++def _run_loop_inner_seq_harness(
++    monkeypatch: pytest.MonkeyPatch, **kwargs: Any
++) -> tuple[dict[str, Any], list[tuple[bool, int]]]:
++    """The original callers' shape: ``(state, [(seq_confirmed, source_trial_id), ...])``."""
++    run = run_loop_inner(monkeypatch, **kwargs)
++    return run.state, run.baseline_update_calls
+diff --git a/tests/unit/test_ap63_run_manifest_lineage.py b/tests/unit/test_ap63_run_manifest_lineage.py
+index ebcb61eb..9c48c546 100644
+--- a/tests/unit/test_ap63_run_manifest_lineage.py
++++ b/tests/unit/test_ap63_run_manifest_lineage.py
+@@ -238,16 +238,22 @@ def test_killed_placeholder_carries_the_marker_manifest(journal, tmp_path, manif
+     assert state["in_flight_trial"] is None
+ 
+ 
+-def test_main_loop_row_passes_manifest_and_lineage():
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    call = body[body.index("journal_entry = JournalEntry(") :]
+-    call = call[: call.index("journal.record(journal_entry)")]
+-    assert "run_manifest=_in_flight_run_manifest(state, trial_counter)" in call
+-    assert "lineage=trial_lineage" in call
++def test_main_loop_row_passes_manifest_and_lineage(monkeypatch):
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
++
++    run = run_loop_inner(monkeypatch, state=fresh_state(trial_counter=5))
++    [dispatch] = run.of("dispatch")
++    [lineage] = run.of("lineage")
++    [entry] = run.journal_entries
++    recorded = run.index("record")
++    # the row carries the in-flight marker's manifest and the selected lineage
++    assert dispatch["in_flight"] == entry.trial_id == 5
++    assert entry.run_manifest == dispatch["run_manifest"] and entry.run_manifest["sources"]
++    assert entry.lineage == lineage["lineage"] and lineage["before_trial_id"] == 5
+     # the selection is computed before the row is journaled
+-    assert body.index("select_lineage_parent(") < body.index("journal.record(journal_entry)")
+-    # and the WAL marker is cleared only after the row is written
+-    assert body.index("journal.record(journal_entry)") < body.index(
+-        'state["in_flight_trial"] = None\n        _save_state_with_journal_archive_authority'
+-    )
++    assert run.index("lineage") < recorded
++    # and the WAL marker is written before dispatch and cleared only after the row is written
++    saves = run.saves()
++    assert [p["in_flight"] for i, p in saves if i < run.index("dispatch")][-1] == 5
++    cleared = next(i for i, p in saves if i > run.index("dispatch") and p["in_flight"] is None)
++    assert cleared > recorded
+diff --git a/tests/unit/test_autopilot_actions.py b/tests/unit/test_autopilot_actions.py
+index d398ce32..e815e7f6 100644
+--- a/tests/unit/test_autopilot_actions.py
++++ b/tests/unit/test_autopilot_actions.py
+@@ -1253,6 +1253,40 @@ def test_seed_batch_handler_runs_eval_after_seed(monkeypatch, tmp_path) -> None:
+     _assert_isolated_seed_batch_record(history_path, canonical_write_attempts)
+ 
+ 
++def test_seed_batch_handler_does_not_grow_benchmark_sys_path(monkeypatch) -> None:
++    calls = []
++    monkeypatch.setitem(
++        sys.modules,
++        "seeding_telemetry",
++        SimpleNamespace(
++            adaptive_batch_size=lambda requested: (requested, "test"),
++            record_batch_duration=lambda *_args: None,
++        ),
++    )
++
++    class FakeSeeder:
++        def run_batch(self, *, n_questions, suites, watcher=None):
++            calls.append(("seed", n_questions, suites))
++            return None
++
++    class FakeTower:
++        def hybrid_eval(self):
++            calls.append(("eval",))
++            return "EVAL_RESULT"
++
++    path = str(actions.ORCH_ROOT / "scripts" / "benchmark")
++    before = sys.path.count(path)
++    ctx = _ctx(seeder=FakeSeeder(), tower=FakeTower())
++    for _ in range(3):
++        result, species = actions._action_seed_batch(
++            {"type": "seed_batch", "n_questions": 12, "suites": ["math"]}, ctx
++        )
++        assert result == "EVAL_RESULT" and species == "seeder"
++
++    assert calls == [("seed", 12, ["math"]), ("eval",)] * 3
++    assert sys.path.count(path) == before
++
++
+ def test_seed_batch_handler_does_not_inject_strategy_hints_into_prompts(monkeypatch, tmp_path) -> None:
+     history_path, canonical_write_attempts = _isolate_seed_batch_telemetry(monkeypatch, tmp_path)
+     monkeypatch.setattr(actions, "_PLANNER_HINTS_ENABLED", True)
+diff --git a/tests/unit/test_autopilot_exit_breadcrumb.py b/tests/unit/test_autopilot_exit_breadcrumb.py
+index 4b650f6b..5e7b8b04 100644
+--- a/tests/unit/test_autopilot_exit_breadcrumb.py
++++ b/tests/unit/test_autopilot_exit_breadcrumb.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import json
++import signal
+ import sys
+ from pathlib import Path
+ 
+@@ -12,6 +13,11 @@ sys.path.insert(0, str(REPO_ROOT))
+ sys.path.insert(0, str(REPO_ROOT / "scripts" / "autopilot"))
+ 
+ import autopilot  # type: ignore[import-not-found]  # noqa: E402
++from tests.unit.autopilot_loop_harness import (  # noqa: E402
++    fresh_state,
++    planner_decision,
++    run_loop_inner,
++)
+ 
+ 
+ def _records(path: Path) -> list[dict[str, object]]:
+@@ -55,3 +61,52 @@ def test_run_loop_records_unhandled_exception_before_reraising(
+     ]
+     assert records[-1]["terminal"] is True
+     assert records[-1]["exception_type"] == "RuntimeError"
++
++
++def test_loop_breadcrumb_tracks_current_trial_when_signal_arrives(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    path = tmp_path / "autopilot_exit_breadcrumb.jsonl"
++    breadcrumb = autopilot.ExitBreadcrumb(path)
++    turns = {"count": 0}
++
++    def stop_after_two_trials(_decision: object, handlers: dict[int, object]) -> None:
++        turns["count"] += 1
++        if turns["count"] == 3:
++            handlers[signal.SIGTERM](signal.SIGTERM, None)  # type: ignore[operator]
++
++    run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision({"type": "seed_batch"})],
++        planner_hook=stop_after_two_trials,
++        breadcrumb=breadcrumb,
++        max_trials=3,
++    )
++
++    records = _records(path)
++    signal_record = next(record for record in records if record["reason"] == "signal_received")
++    terminal = next(record for record in records if record.get("terminal") is True)
++    assert signal_record["trial_id"] == 2
++    assert terminal["exit_trigger"] == "signal"
++
++
++def test_loop_breadcrumb_names_the_durable_halt(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    path = tmp_path / "autopilot_exit_breadcrumb.jsonl"
++    breadcrumb = autopilot.ExitBreadcrumb(path)
++
++    run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision({"type": "seed_batch"}, degraded=True, critique=None)],
++        breadcrumb=breadcrumb,
++    )
++
++    terminal = next(record for record in _records(path) if record.get("terminal") is True)
++    assert terminal["exit_trigger"] == "critic_unavailable"
+diff --git a/tests/unit/test_autopilot_loop_beliefs.py b/tests/unit/test_autopilot_loop_beliefs.py
+index 766dd77e..1bfde646 100644
+--- a/tests/unit/test_autopilot_loop_beliefs.py
++++ b/tests/unit/test_autopilot_loop_beliefs.py
+@@ -283,14 +283,26 @@ def test_missing_reader_falls_back_to_the_root_alarm_channel(tmp_path: Path) ->
+     assert outcome.consumer_alarm["fallback"]["invoked"] is True
+ 
+ 
+-def test_loop_prepares_before_planning_and_backs_off_without_planner() -> None:
+-    body = inspect.getsource(autopilot._run_loop_inner)
+-    prepare_at = body.index("_loop_beliefs.prepare(")
+-    plan_at = body.index("planner_decision = plan_with_providers(")
+-    backoff_at = body.index("time.sleep(_loop_beliefs.DEGRADED_BACKOFF_S)")
+-    assert prepare_at < backoff_at < plan_at
+-    assert "belief_context=belief_ready" in body
+-    assert body.index("continue", backoff_at) < plan_at
++def _controller_turn(monkeypatch: pytest.MonkeyPatch, **kwargs: Any) -> Any:
++    from tests.unit.autopilot_loop_harness import fresh_state, planner_decision, run_loop_inner
++
++    kwargs.setdefault("planner_decisions", [planner_decision({"type": "seed_batch"})])
++    return run_loop_inner(
++        monkeypatch, state=fresh_state(), use_controller=True, higher_tier_probe=False, **kwargs
++    )
++
++
++def test_loop_prepares_before_planning_and_backs_off_without_planner(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    ready = _controller_turn(monkeypatch)
++    assert ready.index("belief_prepare") < ready.index("plan")
++    assert ready.of("plan")[0]["belief_context"] is not None
++    # Refused with nothing admissible: back off and retry, never plan or dispatch.
++    refused = _controller_turn(monkeypatch, belief_refused="reader_missing", stop_after_sleeps=1)
++    assert [p["seconds"] for p in refused.of("sleep")] == [lb.DEGRADED_BACKOFF_S]
++    assert "plan" not in refused.names and refused.dispatched == []
++    assert "belief_degraded_backoff" in refused.phases
+ 
+ 
+ # ------------------------------------------------------------------------------ (iii) degraded
+@@ -852,9 +864,15 @@ def test_unreadable_stack_or_hypotheses_never_crash_target_derivation(
+     assert "live stack unreadable" in caplog.text and "hypotheses unreadable" in caplog.text
+ 
+ 
+-def test_run_loop_asks_prepare_for_derived_targets_not_an_empty_list() -> None:
+-    source = inspect.getsource(autopilot._run_loop_inner)
+-    assert "derive_targets(" in source and "targets=[]" not in source
++def test_run_loop_asks_prepare_for_derived_targets_not_an_empty_list(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    from tests.unit.autopilot_loop_harness import HARNESS_TARGETS
++
++    run = _controller_turn(monkeypatch)
++    [derive] = run.of("derive_targets")
++    assert {"hypotheses_loader", "stack_regime_loader"} <= set(derive["kwargs"])
++    assert run.of("belief_prepare")[0]["targets"] == HARNESS_TARGETS
+ 
+ 
+ # ------------------------------------------------------------------------------ Phase 1 P1-G
+@@ -1064,11 +1082,15 @@ def test_journal_entry_round_trips_belief_scope_and_old_rows_stay_empty() -> Non
+     assert ej.JournalEntry.__dataclass_fields__["belief_scope"].default_factory() == {}
+ 
+ 
+-def test_the_post_trial_hook_records_belief_scope_before_journal_record() -> None:
+-    source = inspect.getsource(autopilot._run_loop_inner)
+-    hook = source.index("trial_belief_scope(")
+-    assert hook < source.index("journal.record(journal_entry)", hook)
+-    assert "stack_regime_loader" in source
++def test_the_post_trial_hook_records_belief_scope_before_journal_record(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
++
++    monkeypatch.setattr(lb, "trial_belief_scope", lambda fp, action: {"for": action["type"]})
++    run = run_loop_inner(monkeypatch, state=fresh_state())
++    # the recorder snapshots the row at journal.record time
++    assert [r["belief_scope"] for r in run.of("record")] == [{"for": run.dispatched[0]["type"]}]
+ 
+ 
+ # ------------------------------------------------------------------------------ P1-N (DP-4 = A)
+@@ -1207,13 +1229,25 @@ def test_plan_with_providers_archives_the_counterfactual_without_dispatching(
+     assert receipt["accepted_reliance_claims"][0]["knob_family"] == "orchestrator"
+ 
+ 
+-def test_premise_skip_is_recorded_as_one_confirmed_reliance() -> None:
++def test_premise_skip_is_recorded_as_one_confirmed_reliance(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
++
+     rows: list[dict[str, Any]] = []
+     row = lb.record_premise_skip(7, "vidya premise withdrawn: claim_id=c1", NUMERIC, ["c1"],
+                                  sink=rows.append)
+     assert rows == [row] and row["reliance_confirmed"] is True and row["trial_id"] == 7
+     assert row["type"] == "belief_premise_skip"
+-    assert "record_premise_skip(" in inspect.getsource(autopilot._run_loop_inner)
++    # The loop records the reliance when the premise check blocks a dispatch.
++    reason = "vidya premise withdrawn: claim_id=c1"
++    skip = autopilot.SkipOutcome("invalid", reason, "numeric_trial")
++    monkeypatch.setattr(autopilot, "_vidya_premise_skip", lambda *args: skip)
++    calls: list[tuple[Any, ...]] = []
++    monkeypatch.setattr(lb, "record_premise_skip", lambda *args: calls.append(args))
++    run = run_loop_inner(monkeypatch, state=fresh_state(), auto_actions=[NUMERIC],
++                         higher_tier_probe=False)
++    assert run.dispatched == [] and [c[:3] for c in calls] == [(0, reason, NUMERIC)]
+ 
+ 
+ def test_pass_checker_counts_confirmed_turns_and_skips() -> None:
+diff --git a/tests/unit/test_autopilot_loop_halts.py b/tests/unit/test_autopilot_loop_halts.py
+new file mode 100644
+index 00000000..f5b391bf
+--- /dev/null
++++ b/tests/unit/test_autopilot_loop_halts.py
+@@ -0,0 +1,465 @@
++"""Every durable halt in ``_run_loop_inner``, driven through the real loop (B1-03).
++
++A halt latches ``paused=True`` plus ``_dispatch_deficiency``, persists both, publishes its
++phase and leaves the loop. Each case asserts all four; the pre-dispatch halts also assert
++nothing was dispatched. Mutation-checked by deleting each site's ``state["paused"] = True``
++line in turn: exactly the matching case goes red.
++"""
++
++from __future__ import annotations
++
++import json
++import logging
++import signal
++import sys
++from contextlib import contextmanager
++from typing import Any
++
++import pytest
++
++from tests.unit.autopilot_loop_harness import (
++    PlannerCritique,
++    autopilot,
++    fresh_state,
++    measured_result,
++    planner_decision,
++    run_loop_inner,
++)
++
++SEED = {"type": "seed_batch", "n_questions": 3}
++NUMERIC = {"type": "numeric_trial", "surface": "s", "params": {"x": 1}}
++
++
++def test_pause_during_planner_turn_is_merged_before_wal_or_dispatch(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
++) -> None:
++    def pause_during_plan(_decision: Any, _handlers: dict[int, Any]) -> None:
++        autopilot.cmd_pause(None)
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED)],
++        planner_hook=pause_during_plan,
++        real_state_io=True,
++        stop_after_sleeps=1,
++        tmp_path=tmp_path,
++        dispatch_actions_out=[],
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert run.dispatched == []
++    assert on_disk["paused"] is True
++    assert on_disk.get("in_flight_trial") is None
++
++
++def test_sigterm_during_planner_turn_does_not_dispatch_selected_action(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
++) -> None:
++    breadcrumb = autopilot.ExitBreadcrumb(tmp_path / "exit.jsonl")
++
++    def terminate_during_plan(_decision: Any, handlers: dict[int, Any]) -> None:
++        handlers[signal.SIGTERM](signal.SIGTERM, None)
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED)],
++        planner_hook=terminate_during_plan,
++        real_state_io=True,
++        breadcrumb=breadcrumb,
++        tmp_path=tmp_path,
++        dispatch_actions_out=[],
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert run.dispatched == []
++    assert on_disk.get("in_flight_trial") is None
++    assert run.names.count("plan") == 1
++
++
++@pytest.mark.parametrize("use_controller", [False, True], ids=["no-controller", "forced-controller"])
++def test_sigterm_during_final_selection_does_not_write_wal_or_dispatch(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any, use_controller: bool
++) -> None:
++    def terminate_after_selection(_action: dict[str, Any], handlers: dict[int, Any]) -> None:
++        handlers[signal.SIGTERM](signal.SIGTERM, None)
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=use_controller,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED)] if use_controller else None,
++        auto_actions=[SEED],
++        force_fresh_eval_context=(
++            {"candidate": "candidate-a", "source_trial_id": 11}
++            if use_controller
++            else None
++        ),
++        selection_hook=terminate_after_selection,
++        real_state_io=True,
++        tmp_path=tmp_path,
++        dispatch_actions_out=[],
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert run.dispatched == []
++    assert on_disk.get("in_flight_trial") is None
++    assert "dispatch" not in run.names
++
++
++def test_late_pause_during_no_controller_selection_is_merged_before_wal(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
++) -> None:
++    def pause_after_selection(_action: dict[str, Any], _handlers: dict[int, Any]) -> None:
++        autopilot.cmd_pause(None)
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=False,
++        higher_tier_probe=False,
++        auto_actions=[SEED],
++        selection_hook=pause_after_selection,
++        real_state_io=True,
++        stop_after_sleeps=1,
++        tmp_path=tmp_path,
++        dispatch_actions_out=[],
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert run.dispatched == []
++    assert on_disk["paused"] is True
++    assert on_disk.get("in_flight_trial") is None
++
++
++def test_pause_winning_admission_lock_prevents_wal_and_dispatch(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
++) -> None:
++    original_lock = autopilot.state_write_lock
++    armed = {"value": False}
++    injected = {"value": False}
++
++    @contextmanager
++    def pause_before_admission_lock(path: Any):
++        if armed["value"] and not injected["value"]:
++            injected["value"] = True
++            # cmd_pause is the competing writer. It acquires and releases the
++            # real lock before the loop gets its admission lock.
++            autopilot.cmd_pause(None)
++        with original_lock(path):
++            yield
++
++    monkeypatch.setattr(autopilot, "state_write_lock", pause_before_admission_lock)
++
++    def arm_before_admission(_action: dict[str, Any], _handlers: dict[int, Any]) -> None:
++        armed["value"] = True
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=False,
++        higher_tier_probe=False,
++        auto_actions=[SEED],
++        selection_hook=arm_before_admission,
++        real_state_io=True,
++        stop_after_sleeps=1,
++        tmp_path=tmp_path,
++        dispatch_actions_out=[],
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert injected["value"] is True
++    assert run.dispatched == []
++    assert on_disk["paused"] is True
++    assert on_disk.get("in_flight_trial") is None
++
++
++def test_no_controller_keeps_preplanner_multitier_forced_action(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    forced = {"type": "deep_eval", "tier": 2}
++    context = {
++        "stage": "tier_2",
++        "candidate": "candidate-a",
++        "candidate_action": {"type": "numeric_trial", "surface": "candidate-a"},
++    }
++    monkeypatch.setattr(
++        autopilot,
++        "_maybe_force_multitier_due_action",
++        lambda **_kwargs: (forced, {"multitier_validation": True}, context),
++    )
++
++    run = run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=False,
++        higher_tier_probe=False,
++        auto_actions=[SEED],
++    )
++
++    assert run.dispatched == [forced]
++    assert "auto_action" not in run.names
++
++
++def test_skip_journal_failure_keeps_wal_for_startup_recovery(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any, caplog: pytest.LogCaptureFixture
++) -> None:
++    def fail_skip_record(*_args: Any, **_kwargs: Any) -> None:
++        raise OSError("journal unavailable")
++
++    monkeypatch.setattr(autopilot, "_record_skip_trial", fail_skip_record)
++    with caplog.at_level(logging.ERROR, logger="autopilot"):
++        with pytest.raises(OSError, match="journal unavailable"):
++            run_loop_inner(
++                monkeypatch,
++                state=fresh_state(),
++                use_controller=True,
++                higher_tier_probe=False,
++                planner_decisions=[planner_decision(SEED)],
++                dispatch_results=[autopilot.SkipOutcome("skipped", "validator rejected", "seed_batch")],
++                real_state_io=True,
++                tmp_path=tmp_path,
++            )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert on_disk["in_flight_trial"]["trial_id"] == 0
++    assert "skip-trial journal write failed" in caplog.text
++
++
++def test_loop_persists_only_allowlisted_selection_rationale(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    rationale = {
++        "falsifier": "not selection metadata",
++        "p0_3_blacklist_reexploration": True,
++        "p0_3_blacklist_reexploration_target": "target-a",
++        "p0_3_blacklist_reexploration_source_trial": 42,
++        "p0_3_blacklist_reexploration_reason": "new instrument era",
++        "p0_3_blacklist_reexploration_scope": "audit-only",
++        "private_planner_note": "do not persist",
++    }
++    monkeypatch.setattr(
++        autopilot,
++        "_p0_3_retryable_blacklist_match",
++        lambda *_args, **_kwargs: {
++            "target_key": "target-a",
++            "source_trial": 42,
++            "reason": "new instrument era",
++            "retry_scope": "audit-only",
++        },
++    )
++    entries: list[Any] = []
++
++    run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED, rationale=rationale)],
++        blacklisted="matching blacklist row",
++        journal_entries_out=entries,
++    )
++
++    persisted = entries[-1].eval_details["selection_rationale"]
++    assert persisted["p0_3_blacklist_reexploration_target"] == "target-a"
++    assert persisted["p0_3_blacklist_reexploration_source_trial"] == 42
++    assert "private_planner_note" not in persisted
++    assert "falsifier" not in persisted
++
++
++def test_skip_trial_persists_allowlisted_selection_rationale(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    rationale = {
++        "frontier_rerun_forced": True,
++        "frontier_rerun_reason": "new measurement era",
++        "frontier_rerun_completed_numeric_trials": 2,
++        "frontier_rerun_min_numeric_trials": 4,
++        "planner_private": {"large": "not persisted"},
++    }
++    entries: list[Any] = []
++
++    run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED, rationale=rationale)],
++        dispatch_results=[autopilot.SkipOutcome("skipped", "blocked by validator", "seed_batch")],
++        journal_entries_out=entries,
++    )
++
++    persisted = entries[-1].eval_details["selection_rationale"]
++    assert persisted["frontier_rerun_reason"] == "new measurement era"
++    assert "planner_private" not in persisted
++
++
++def test_controller_iterations_do_not_duplicate_benchmark_path(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    benchmark_path = str(autopilot.ORCH_ROOT / "scripts" / "benchmark")
++    before = sys.path.count(benchmark_path)
++
++    run_loop_inner(
++        monkeypatch,
++        state=fresh_state(),
++        use_controller=True,
++        higher_tier_probe=False,
++        planner_decisions=[planner_decision(SEED)],
++        max_trials=3,
++    )
++
++    assert sys.path.count(benchmark_path) == before
++
++
++def _reject(action: dict[str, Any], draft: dict[str, Any]) -> Any:
++    return planner_decision(
++        action, draft_action=draft, critique=PlannerCritique(decision="reject", issues=["no"])
++    )
++
++
++def _critic_unavailable(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    # Degraded with no critique object: the draft is uncritiqued and untrusted.
++    return {"planner_decisions": [planner_decision(SEED, degraded=True, critique=None)]}
++
++
++def _critic_reject_no_safe_fallback(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    skip = autopilot.SkipOutcome("skipped", "no metric fallback", "seed_batch")
++    monkeypatch.setattr(
++        autopilot,
++        "_repair_critic_reject_fallback_for_w8",
++        lambda action, blacklist, rationale, **_kw: (action, rationale, skip, False),
++    )
++    return {"planner_decisions": [_reject(SEED, NUMERIC)]}
++
++
++def _critic_reject_loop(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    return {
++        "planner_decisions": [_reject(SEED, NUMERIC)],
++        "state": {"consecutive_rejected_drafts": autopilot.MAX_CONSECUTIVE_REJECTED_DRAFTS - 1},
++    }
++
++
++def _planners_offline(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    import species.numeric_swarm as numeric_swarm
++
++    monkeypatch.setattr(numeric_swarm, "SURFACES", {})
++    return {"planner_decisions": [planner_decision(None, providers_unavailable=True)]}
++
++
++def _planner_deterministic_guard(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    blocks = autopilot.MAX_CONSECUTIVE_PLANNER_DETERMINISTIC_BLOCKS - 1
++    # The 2026-08-04 trial-1472 shape: a binding 'revise' whose action equals the draft.
++    revise = PlannerCritique(decision="revise", issues=["same action"])
++    return {
++        "planner_decisions": [
++            planner_decision(
++                None, draft_action=NUMERIC, critique=revise, deterministic_block_reason="same"
++            )
++        ],
++        "state": {autopilot.PLANNER_DETERMINISTIC_BLOCK_STATE_KEY: blocks},
++    }
++
++
++def _seq_gate_preflight(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    return {
++        "use_controller": False,
++        "seq_gate_preflight_payload": {
++            "status": "blocked_unreachable",
++            "reason": "alpha_wealth_exhausted",
++            "original_action": NUMERIC,
++            "replacement_action": None,
++        },
++    }
++
++
++def _meta_loop(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    # Without the halt the loop would spin on metric-free meta actions, so the second
++    # action is a metric trial that spends the one-trial budget instead.
++    return {
++        "use_controller": False,
++        "auto_actions": [{"type": "distill_knowledge"}, NUMERIC],
++        "dispatch_results": [None, measured_result()],
++        "state": {"consecutive_meta_actions": autopilot.MAX_CONSECUTIVE_META - 1},
++    }
++
++
++def _skip_loop(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
++    return {
++        "use_controller": False,
++        "auto_actions": [NUMERIC],
++        "dispatch_results": [autopilot.SkipOutcome("skipped", "handler no-op", "numeric_trial")],
++        "state": {"consecutive_skip_actions": autopilot.MAX_CONSECUTIVE_SKIP - 1},
++    }
++
++
++# (deficiency, halt phase, scenario, dispatches before halting)
++HALTS = [
++    ("critic_unavailable", "critic_unavailable_halt", _critic_unavailable, 0),
++    (
++        "critic_reject_no_safe_fallback",
++        "critic_reject_no_safe_fallback_halt",
++        _critic_reject_no_safe_fallback,
++        0,
++    ),
++    ("critic_reject_loop", "critic_reject_loop_halt", _critic_reject_loop, 0),
++    (
++        "planners_offline_no_deterministic_fallback",
++        "planners_offline_halt",
++        _planners_offline,
++        0,
++    ),
++    ("planner_deterministic_guard", "planner_deterministic_guard_halt", _planner_deterministic_guard, 0),
++    ("seq_gate_preflight_blocked", "seq_gate_preflight_halt", _seq_gate_preflight, 0),
++    ("meta_action_loop", "meta_loop_halt", _meta_loop, 1),
++    ("skip_action_loop", "skip_loop_halt", _skip_loop, 1),
++]
++
++
++@pytest.mark.parametrize(
++    "deficiency, halt_phase, scenario, dispatches", HALTS, ids=[h[1] for h in HALTS]
++)
++def test_halt_latches_pause_persists_it_and_exits(
++    monkeypatch: pytest.MonkeyPatch, deficiency: str, halt_phase: str, scenario: Any, dispatches: int
++) -> None:
++    kwargs = {"use_controller": True, "higher_tier_probe": False, **scenario(monkeypatch)}
++    state = fresh_state(**kwargs.pop("state", {}))
++
++    run = run_loop_inner(monkeypatch, state=state, **kwargs)
++
++    assert state["paused"] is True
++    assert state["_dispatch_deficiency"] == deficiency
++    halted_at = next(
++        i for i, (name, p) in enumerate(run.events) if name == "phase" and p["name"] == halt_phase
++    )
++    # The latch reached disk before the halt was announced, and the loop then shut down.
++    assert any(p["paused"] for i, p in run.saves() if i < halted_at)
++    assert run.phases[-2:] == [halt_phase, "shutting_down"]
++    assert len(run.dispatched) == dispatches
++
++
++def test_meta_loop_halt_preserves_jev2_record_and_daemon_halt_lease(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
++) -> None:
++    kwargs = {"higher_tier_probe": False, **_meta_loop(monkeypatch)}
++    state = fresh_state(**kwargs.pop("state", {}))
++
++    run = run_loop_inner(
++        monkeypatch, state=state, real_state_io=True, tmp_path=tmp_path, **kwargs
++    )
++
++    on_disk = json.loads((tmp_path / "autopilot_state.json").read_text())
++    assert on_disk["paused"] is True
++    assert on_disk["pause_owner"] == autopilot.DAEMON_HALT_PAUSE_OWNER
++    assert on_disk["_dispatch_deficiency"] == "meta_action_loop"
++    assert on_disk["_meta_halt_reason"] == "stuck"
++    assert on_disk["_meta_halt_record"]["reason"] == "stuck"
++    assert on_disk["_meta_halt_record"]["meta_streak"] == autopilot.MAX_CONSECUTIVE_META
++    halt_phase = next(p for n, p in run.events if n == "phase" and p["name"] == "meta_loop_halt")
++    assert halt_phase["halt_record"]["reason"] == "stuck"
+diff --git a/tests/unit/test_autopilot_loop_lifecycle.py b/tests/unit/test_autopilot_loop_lifecycle.py
+new file mode 100644
+index 00000000..cbc52f20
+--- /dev/null
++++ b/tests/unit/test_autopilot_loop_lifecycle.py
+@@ -0,0 +1,119 @@
++"""Multi-trial and loop-top behaviour of the real ``_run_loop_inner`` (B5-02).
++
++Characterization tests for the paths a decomposition of the loop must keep: state carried
++across trials, the plot/checkpoint cadence, the pause poll at the loop top, the
++consecutive-failure rollback and the pre-dispatch blacklist skip. Mutation-checked: dropping
++each carried key, cadence, poll, restore or skip in autopilot.py turns its case red.
++"""
++
++from __future__ import annotations
++
++import signal
++
++import pytest
++
++from src.autopilot_core import mutation_guards
++from tests.unit.autopilot_loop_harness import (
++    alert_push,
++    autopilot,
++    fresh_state,
++    measured_result,
++    run_loop_inner,
++    safety_gate,
++)
++
++NUMERIC = {"type": "numeric_trial", "surface": "s", "params": {"x": 1}}
++
++
++def _sync_plot_renders(run) -> int:
++    return sum(p["cmd"][-1] == "plot" for p in run.of("subprocess_run"))
++
++
++def _autonomous(monkeypatch: pytest.MonkeyPatch, **kwargs):
++    kwargs.setdefault("state", fresh_state())
++    return run_loop_inner(
++        monkeypatch, auto_actions=[NUMERIC], higher_tier_probe=False, **kwargs
++    )
++
++
++def test_three_trials_carry_state_and_fire_the_cadence(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setattr(autopilot, "PLOT_INTERVAL", 2)
++    results = [measured_result(quality=q) for q in (2.1, 2.2, 2.3)]
++
++    run = _autonomous(
++        monkeypatch, state=fresh_state(trial_counter=24), max_trials=3,
++        dispatch_results=results, verdict_passed=False,
++    )
++
++    assert [e.trial_id for e in run.journal_entries] == [24, 25, 26]
++    assert run.state["trial_counter"] == 27
++    assert run.state["consecutive_failures"] == 3
++    assert run.state["quality_history_by_tier"] == {"2": [2.1, 2.2, 2.3]}
++    # Plots on the first trial (stale clock) and every PLOT_INTERVAL; the auto-checkpoint
++    # every 25 trials; one synchronous render and one checkpoint at shutdown.
++    assert [p["task"] for p in run.of("subprocess")] == ["plots-trial-24", "plots-trial-26"]
++    assert [p["trial_id"] for p in run.of("checkpoint")] == [25, 27]
++    assert _sync_plot_renders(run) == 1
++    assert run.phases[-2:] == ["max_trials_reached", "shutting_down"]
++
++
++def test_paused_loop_polls_without_dispatching(monkeypatch: pytest.MonkeyPatch) -> None:
++    run = _autonomous(monkeypatch, state=fresh_state(paused=True), stop_after_sleeps=2)
++
++    assert [p["seconds"] for p in run.of("sleep")] == [autopilot.PAUSE_POLL_S] * 2
++    assert run.phases.count("paused") == 2 and "health_check" not in run.phases
++    assert run.dispatched == [] and run.journal_entries == []
++    # One synchronous plot render on entering the episode, one at shutdown.
++    assert _sync_plot_renders(run) == 2
++    assert run.state["paused"] is True
++
++
++def test_consecutive_failure_limit_rolls_back(monkeypatch: pytest.MonkeyPatch) -> None:
++    run = _autonomous(
++        monkeypatch, dispatch_results=[measured_result()], verdict_passed=False,
++        should_rollback=True,
++    )
++
++    [blacklisted] = run.of("append_blacklist")
++    assert blacklisted["reason_class"] == "safety_failure"
++    assert run.index("append_blacklist") < run.index("restore_checkpoint") < run.index("record")
++    [entry] = run.journal_entries
++    assert entry.deficiency_category == "consecutive_failures"  # AP-14, via the dispatch side channel
++    assert run.state["consecutive_failures"] == 0  # gate.reset_failures() after the restore
++    assert run.state["paused"] is False
++
++
++def test_blacklisted_action_is_journaled_invalid_and_never_dispatched(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    run = _autonomous(monkeypatch, blacklisted="known bad config")
++
++    assert run.dispatched == []
++    [entry] = run.journal_entries
++    assert (entry.outcome_status, entry.pareto_status) == ("invalid", "skipped")
++    assert entry.failure_analysis == "action blacklisted: known bad config"
++    assert run.state["last_invalid_status"] == "invalid"
++
++
++def test_loop_hooks_do_not_leak_into_the_test_process(monkeypatch: pytest.MonkeyPatch) -> None:
++    """B1-15: the loop installs signal handlers, the promotion-guard provider and the
++    eval-leakage observer and never removes them; the harness must contain all of them
++    along with module-level planner bindings and alert_push state."""
++    before = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
++    before_denylisted = set(autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS)
++    before_suppressed = set(autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES)
++    before_io_suppressed = set(autopilot.controller_io._SUPPRESSED_NUMERIC_SURFACES)
++    before_pool_cache = autopilot._POOL_QUESTION_COUNT_CACHE
++
++    run = _autonomous(monkeypatch)
++
++    assert set(run.handlers) == {signal.SIGINT, signal.SIGTERM}  # the loop did install them
++    assert {"guard_scope", "leakage_install"} <= set(run.names)
++    assert {sig: signal.getsignal(sig) for sig in before} == before
++    assert safety_gate._PROMOTION_GUARD_PROVIDER is None
++    assert mutation_guards._EVAL_LEAKAGE_OBSERVER is None
++    assert alert_push._active == {}
++    assert set(autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS) == before_denylisted
++    assert set(autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES) == before_suppressed
++    assert set(autopilot.controller_io._SUPPRESSED_NUMERIC_SURFACES) == before_io_suppressed
++    assert autopilot._POOL_QUESTION_COUNT_CACHE is before_pool_cache
+diff --git a/tests/unit/test_autopilot_phase_status.py b/tests/unit/test_autopilot_phase_status.py
+index 2eebfcfe..54be7d87 100644
+--- a/tests/unit/test_autopilot_phase_status.py
++++ b/tests/unit/test_autopilot_phase_status.py
+@@ -1028,8 +1028,8 @@ def test_phase_tracker_publishes_escalation_fields_the_report_reads(tmp_path):
+ 
+ # ── Loop wiring ─────────────────────────────────────────────────────────────
+ # The tracker above is only useful if autopilot._run_loop_inner actually drives
+-# it. That function is a ~2000-line loop that cannot be invoked in a unit test,
+-# so the call sites are pinned by source inspection. Without these, deleting the
++# it. These run the real loop (tests/unit/autopilot_loop_harness.py) against a
++# scripted dead-then-alive orchestrator. Without them, deleting the
+ # record_failure() call restores the original silent spin with every other test
+ # in this file still green.
+ 
+@@ -1061,33 +1061,40 @@ def test_autopilot_health_escalate_after_is_env_overridable(monkeypatch):
+     assert autopilot._env_int("AUTOPILOT_HEALTH_ESCALATE_AFTER", 30) == 1
+ 
+ 
+-def test_autopilot_retry_branch_drives_the_escalation_tracker():
+-    import inspect
++def _dead_then_alive_loop(monkeypatch, failures: int):
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
+ 
++    return run_loop_inner(
++        monkeypatch, state=fresh_state(), health=[False] * failures + [True]
++    )
++
++
++def test_autopilot_retry_branch_drives_the_escalation_tracker(monkeypatch):
+     autopilot = _autopilot_module()
+-    source = inspect.getsource(autopilot._run_loop_inner)
++    monkeypatch.setattr(autopilot, "HEALTH_ESCALATE_AFTER", 2)
++
++    run = _dead_then_alive_loop(monkeypatch, failures=3)
+ 
+-    assert "HealthEscalationTracker(escalate_after=HEALTH_ESCALATE_AFTER)" in source
+-    assert "health_escalation.record_failure()" in source
+-    assert "health_escalation.record_success()" in source
+     # The escalation must reach the heartbeat, which is the only thing the
+     # dashboard and the restart advisor can see.
+-    assert "**_escalation.phase_fields" in source
+-    assert "**_recovery.phase_fields" in source
++    backoffs = [p for p in run.of("phase") if p["name"] == "health_backoff"]
++    assert [p["health_consecutive_failures"] for p in backoffs] == [1, 2, 3]
++    assert [p["health_escalated"] for p in backoffs] == [False, True, True]
++    assert {p["health_escalate_after"] for p in backoffs} == {2}
++    [recovered] = [p for p in run.of("phase") if p["name"] == "health_recovered"]
++    assert recovered["health_recovered_after_failures"] == 3
++    assert recovered["health_escalation_cleared"] is True
+ 
+ 
+-def test_autopilot_retry_branch_still_retries_forever():
++def test_autopilot_retry_branch_still_retries_forever(monkeypatch):
+     """Operator ruling 2026-08-12: escalate loudly, do NOT latch off."""
+-    import inspect
+-
+     autopilot = _autopilot_module()
+-    source = inspect.getsource(autopilot._run_loop_inner)
+-    branch = source.split("Orchestrator unhealthy")[1].split("# Check preflight")[0]
+-
+-    assert "time.sleep(HEALTH_BACKOFF_S)" in branch
+-    assert "continue" in branch
+-    # No halt latch, no self-pause, no exit on the health path.
+-    assert 'state["paused"] = True' not in branch
+-    assert "_dispatch_deficiency" not in branch
+-    assert "break" not in branch
+-    assert "sys.exit" not in branch
++
++    run = _dead_then_alive_loop(monkeypatch, failures=3)
++
++    assert [p["seconds"] for p in run.of("sleep")] == [autopilot.HEALTH_BACKOFF_S] * 3
++    # No halt latch, no self-pause, no exit on the health path: the loop came back
++    # and ran its trial once the orchestrator answered.
++    assert not run.state.get("paused") and "_dispatch_deficiency" not in run.state
++    assert not any(p["paused"] for _, p in run.saves())
++    assert len(run.dispatched) == 1
+diff --git a/tests/unit/test_autopilot_resume_halt_latch.py b/tests/unit/test_autopilot_resume_halt_latch.py
+index e279d0d2..eee6a95f 100644
+--- a/tests/unit/test_autopilot_resume_halt_latch.py
++++ b/tests/unit/test_autopilot_resume_halt_latch.py
+@@ -311,6 +311,39 @@ def test_cli_resume_halt_latch_survives_the_daemons_next_save(tmp_path: Path) ->
+     assert "_dispatch_deficiency" not in on_disk
+ 
+ 
++def test_cli_resume_reports_relaunch_when_daemon_lock_is_free(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
++) -> None:
++    import autopilot
++
++    state_path, lock_path = _state_dir(tmp_path)
++    state_path.write_text(json.dumps(_halted_state()))
++    monkeypatch.setattr(autopilot, "STATE_PATH", state_path)
++    monkeypatch.setattr(autopilot, "LOCK_PATH", lock_path)
++
++    autopilot.cmd_resume(None)
++
++    output = capsys.readouterr().out.lower()
++    assert "daemon is not running" in output
++    assert "start_authority_daemon.py" in output
++    assert json.loads(state_path.read_text())["paused"] is False
++
++
++def test_singleton_probe_reports_live_lock_holder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    import fcntl
++    import autopilot
++
++    _state_path, lock_path = _state_dir(tmp_path)
++    lock_path.touch()
++    monkeypatch.setattr(autopilot, "LOCK_PATH", lock_path)
++
++    with lock_path.open("r") as holder:
++        fcntl.flock(holder.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
++        assert autopilot._daemon_singleton_is_running() is True
++
++    assert autopilot._daemon_singleton_is_running() is False
++
++
+ def test_meta_halt_latch_also_survives_the_daemons_next_save(tmp_path: Path) -> None:
+     """The meta breaker must not regress while the skip breaker is being fixed.
+ 
+diff --git a/tests/unit/test_autopilot_sequential_wiring.py b/tests/unit/test_autopilot_sequential_wiring.py
+index c7fca46d..9b362196 100644
+--- a/tests/unit/test_autopilot_sequential_wiring.py
++++ b/tests/unit/test_autopilot_sequential_wiring.py
+@@ -22,6 +22,7 @@ from src.autopilot_core.authority_consent import (  # noqa: E402
+     SEQ_P0_2_BRIDGE_ENV,
+     SEQ_P0_2_BRIDGE_MODE,
+ )
++from tests.unit.autopilot_loop_harness import _run_loop_inner_seq_harness  # noqa: E402
+ 
+ 
+ @pytest.fixture(autouse=True)
+@@ -2048,469 +2049,6 @@ def test_seq_promotion_fresh_eval_blacklist_suppresses_retry() -> None:
+     assert state["seq_pending_promotion_fresh_eval"]["blocked_at_trial"] == 21
+ 
+ 
+-def _run_loop_inner_seq_harness(
+-    monkeypatch: pytest.MonkeyPatch,
+-    *,
+-    state: dict[str, Any],
+-    verdict_seq: dict[str, Any],
+-    force_fresh_eval_context: dict[str, Any] | None = None,
+-    seq_gate_preflight_payload: dict[str, Any] | None = None,
+-    learning_exclusion: tuple[str | None, str, Any] = (None, "", None),
+-    use_controller: bool = False,
+-    planner_should_not_run: bool = False,
+-    journal_entries_out: list[JournalEntry] | None = None,
+-    dispatch_actions_out: list[dict[str, Any]] | None = None,
+-    gate_check_raises_on_seq: bool = False,
+-) -> tuple[dict[str, Any], list[tuple[bool, int]]]:
+-    baseline_update_calls: list[tuple[bool, int]] = []
+-
+-    class FakeJournal:
+-        def __init__(self) -> None:
+-            self._entries: list[JournalEntry] = []
+-            self._promotions: list[dict[str, Any]] = []
+-
+-        def record(self, entry: JournalEntry) -> None:
+-            self._entries.append(entry)
+-            if journal_entries_out is not None:
+-                journal_entries_out.append(entry)
+-
+-        def all_entries(self) -> list[JournalEntry]:
+-            return list(self._entries)
+-
+-        def entries_with_supersessions(self) -> list[JournalEntry]:
+-            return list(self._entries)
+-
+-        def by_species(self, species: str) -> list[JournalEntry]:
+-            return [entry for entry in self._entries if entry.species == species]
+-
+-        def species_effectiveness(self, window: int = 50) -> dict[str, float]:
+-            return {}
+-
+-        def baseline_promotion_events(self) -> list[dict[str, Any]]:
+-            return list(self._promotions)
+-
+-        def baseline_ledger_events(self) -> list[dict[str, Any]]:
+-            return list(self._promotions)
+-
+-        def append_baseline_promotion_event(self, **payload: Any) -> dict[str, Any]:
+-            self._promotions.append(payload)
+-            return payload
+-
+-        def supersession_events(self) -> list[dict[str, Any]]:
+-            return []
+-
+-    class FakeVerdict:
+-        def __init__(self, seq: dict[str, Any]) -> None:
+-            self.seq = dict(seq)
+-            self.passed = True
+-            self.categories: list[str] = []
+-            self.violations: list[str] = []
+-            self.warnings: list[str] = []
+-            # Mirror safety_gate.SafetyVerdict (ETR-5 0399c3fef: reliability_blocked /
+-            # quality_unmeasured; autopilot.py reads `retry_not_revert` since 15e5b52ec).
+-            self.reliability_blocked = False
+-            self.quality_unmeasured = False
+-
+-        @property
+-        def retry_not_revert(self) -> bool:
+-            return self.reliability_blocked or self.quality_unmeasured
+-
+-        def __bool__(self) -> bool:
+-            return self.passed
+-
+-    class FakeCriticism:
+-        keep_or_revert = "keep"
+-
+-        def as_text(self) -> str:
+-            return "ok"
+-
+-        def directions_text(self) -> str:
+-            return ""
+-
+-    class FakeSafetyGate:
+-        def __init__(
+-            self,
+-            consecutive_failures: int = 0,
+-            quality_history: list[Any] | None = None,
+-            quality_history_by_tier: dict[str, Any] | None = None,
+-            baseline_state: dict[str, Any] | None = None,
+-            *args: Any,
+-            **kwargs: Any,
+-        ) -> None:
+-            self.consecutive_failures = consecutive_failures
+-            self.quality_history = quality_history if quality_history is not None else []
+-            self.quality_history_by_tier = (
+-                quality_history_by_tier if quality_history_by_tier is not None else {}
+-            )
+-            # Defect #4: real SafetyGate now exposes the provenance-bearing window that
+-            # _run_loop_inner persists to state["quality_history_provenance_by_tier"].
+-            self.quality_history_provenance_by_tier = (
+-                kwargs.get("quality_history_provenance_by_tier") or {}
+-            )
+-            self.baseline = SimpleNamespace(
+-                quality_for_tier=lambda *_args: 0.0,
+-                to_state_dict=lambda: baseline_state or {},
+-            )
+-            self.use_sequential = True
+-
+-        def check(self, *args: Any, **kwargs: Any) -> FakeVerdict:
+-            # SEQ-3b: when opted in, raise on the SEQUENTIAL check (the call that
+-            # threads baseline_profile) but succeed on the bare legacy fallback call
+-            # (`gate.check(eval_result)`, no kwargs) so the main loop must catch and
+-            # fall back instead of crashing.
+-            if gate_check_raises_on_seq and "baseline_profile" in kwargs:
+-                raise RuntimeError("corrupt sequential inputs (SEQ-3b test)")
+-            return FakeVerdict(verdict_seq)
+-
+-        def analyze_failure(self, *args: Any, **kwargs: Any) -> str:
+-            return ""
+-
+-        def should_rollback(self) -> bool:
+-            return False
+-
+-        def reset_failures(self) -> None:
+-            self.consecutive_failures = 0
+-
+-        def update_baseline(
+-            self,
+-            *_args: Any,
+-            seq_confirmed: bool | None = None,
+-            source_trial_id: int | None = None,
+-            **kwargs: Any,
+-        ) -> Any:
+-            baseline_update_calls.append((bool(seq_confirmed), int(source_trial_id or 0)))
+-            return SimpleNamespace(
+-                updated=True,
+-                reason="",
+-                tier=2,
+-                previous_quality=2.0,
+-                new_quality=2.5,
+-                proof=None,
+-            )
+-
+-    class FakeMetaOptimizer:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            self.budget = autopilot.SpeciesBudget()
+-
+-        def select_species(self) -> str:
+-            return "seed_batch"
+-
+-        def should_rebalance(self, _trial_counter: int) -> bool:
+-            return False
+-
+-        def rebalance(self, *args: Any, **kwargs: Any) -> None:
+-            return None
+-
+-    class FakeSeeder:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            pass
+-
+-        def get_memory_count(self) -> int:
+-            return 0
+-
+-        def restore_state(self, _state: dict[str, Any]) -> None:
+-            return None
+-
+-        def export_state(self) -> dict[str, Any]:
+-            return {"td_errors": []}
+-
+-        @property
+-        def is_converged(self) -> bool:
+-            return False
+-
+-    class FakeEvalTower:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            pass
+-
+-        def capture_recent_traces(self, _limit: int = 50) -> str:
+-            return ""
+-
+-    class FakePromptForge:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            pass
+-
+-    class FakeStructuralLab:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            pass
+-
+-        def restore_checkpoint(self) -> None:
+-            return None
+-
+-        def checkpoint_state(self, *args: Any, **kwargs: Any) -> None:
+-            return None
+-
+-    class FakeEvolutionManager:
+-        def __init__(self, *args: Any, **kwargs: Any) -> None:
+-            pass
+-
+-    class FakeParetoArchive:
+-        def frontier_size(self, *_args: Any, **_kwargs: Any) -> int:
+-            return 1
+-
+-        def add(self, *args: Any, **kwargs: Any) -> bool:
+-            return True
+-
+-        def update(self, *args: Any, **kwargs: Any) -> str:
+-            return "frontier"
+-
+-        def hypervolume_slope(self, *_args: Any, **_kwargs: Any) -> float:
+-            return 0.0
+-
+-        def hypervolume(self, *_args: Any, **_kwargs: Any) -> float:
+-            return 0.0
+-
+-        def get_frontier(self, *args: Any, **kwargs: Any) -> list[Any]:
+-            return []
+-
+-        def summary(self) -> dict[str, Any]:
+-            return {}
+-
+-    class FakeShortTermMemory:
+-        def __init__(self) -> None:
+-            pass
+-
+-        def refresh_from_journal(self, _journal: Any) -> None:
+-            return None
+-
+-    class FakeStrategyStore:
+-        def count(self) -> int:
+-            return 0
+-
+-        def store(self, *args: Any, **kwargs: Any) -> None:
+-            return None
+-
+-        def close(self) -> None:
+-            return None
+-
+-    class FakePhaseTracker:
+-        def set(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+-            return {}
+-
+-        def clear(self, *args: Any, **kwargs: Any) -> None:
+-            return None
+-
+-    class FakeAsyncTaskRunner:
+-        def reap(self, *args: Any, **kwargs: Any) -> None:
+-            return None
+-
+-        def submit_subprocess(
+-            self,
+-            *args: Any,
+-            **kwargs: Any,
+-        ) -> None:
+-            return None
+-
+-        def submit(self, *args: Any, **kwargs: Any) -> Any:
+-            return None
+-
+-        def shutdown(self) -> None:
+-            return None
+-
+-    fake_journal = FakeJournal()
+-
+-    def fake_check_blacklist(action: dict[str, Any], _blacklist: list[dict[str, Any]]) -> None:
+-        return None
+-
+-    def fake_replace_blacklisted_seed_fallback(
+-        action: dict[str, Any],
+-        blacklist: list[dict[str, Any]],  # noqa: ARG001
+-        rationale: dict[str, Any] | None,
+-        reason_label: str = "",  # noqa: ARG001
+-    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+-        return action, rationale
+-
+-    def fake_replace_blacklisted_autonomous_action(
+-        action: dict[str, Any], _blacklist: list[dict[str, Any]], rationale: dict[str, Any]
+-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+-        return action, rationale
+-
+-    def fake_enforce_experiment_quota(
+-        action: dict[str, Any],
+-        _state: dict[str, Any],
+-        _memory_count: int,
+-        rationale: dict[str, Any],
+-        _trial_counter: int,
+-        _blacklist: list[dict[str, Any]],
+-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+-        return action, rationale
+-
+-    def fake_force_metric_action_after_meta(
+-        action: dict[str, Any],
+-        _state: dict[str, Any],
+-        rationale: dict[str, Any],
+-        _blacklist: list[dict[str, Any]],
+-    ) -> tuple[dict[str, Any], dict[str, Any]]:
+-        return action, rationale
+-
+-    def fake_maybe_force_seq_promotion_fresh_eval(
+-        action: dict[str, Any],
+-        state: dict[str, Any],  # noqa: ARG001
+-        blacklist: list[dict[str, Any]],  # noqa: ARG001
+-        rationale: dict[str, Any] | None,
+-        trial_counter: int,  # noqa: ARG001
+-        enabled: bool,  # noqa: ARG001
+-    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
+-        if force_fresh_eval_context is None:
+-            return action, rationale, None
+-        return (
+-            {"type": "deep_eval", "tier": 2},
+-            (rationale or {}) | {"seq_promotion_fresh_eval": True},
+-            dict(force_fresh_eval_context),
+-        )
+-
+-    def fake_maybe_force_seq_baseline_draw(
+-        action: dict[str, Any],
+-        state: dict[str, Any],  # noqa: ARG001
+-        journal: Any,  # noqa: ARG001
+-        tier: int,  # noqa: ARG001
+-        blacklist: list[dict[str, Any]],  # noqa: ARG001
+-        rationale: dict[str, Any] | None,
+-        trial_counter: int,  # noqa: ARG001
+-        enabled: bool,  # noqa: ARG001
+-    ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
+-        return action, rationale, None
+-
+-    def fake_dispatch_action(*args: Any, **kwargs: Any) -> tuple[Any, str]:
+-        if dispatch_actions_out is not None and args:
+-            dispatch_actions_out.append(dict(args[0]))
+-        return (
+-            autopilot.EvalResult(
+-                tier=2,
+-                quality=2.5,
+-                speed=10.0,
+-                cost=0.1,
+-                reliability=1.0,
+-            ),
+-            "seed_batch",
+-        )
+-
+-    class FakeSelfCriticism:
+-        def __call__(self, *args: Any, **kwargs: Any) -> FakeCriticism:
+-            return FakeCriticism()
+-
+-    monkeypatch.setattr(autopilot, "load_state", lambda: state)
+-    monkeypatch.setattr(autopilot, "save_state", lambda *args: None)
+-    monkeypatch.setattr(autopilot, "ExperimentJournal", lambda: fake_journal)
+-    monkeypatch.setattr(autopilot, "ParetoArchive", FakeParetoArchive)
+-    monkeypatch.setattr(autopilot, "SafetyGate", FakeSafetyGate)
+-    monkeypatch.setattr(autopilot, "MetaOptimizer", FakeMetaOptimizer)
+-    monkeypatch.setattr(autopilot, "Seeder", FakeSeeder)
+-    monkeypatch.setattr(autopilot, "NumericSwarm", lambda *_args, **_kwargs: [])
+-    monkeypatch.setattr(autopilot, "PromptForge", FakePromptForge)
+-    monkeypatch.setattr(autopilot, "StructuralLab", FakeStructuralLab)
+-    monkeypatch.setattr(autopilot, "EvolutionManager", FakeEvolutionManager)
+-    monkeypatch.setattr(autopilot, "ShortTermMemory", FakeShortTermMemory)
+-    monkeypatch.setattr(autopilot, "StrategyStore", FakeStrategyStore)
+-    monkeypatch.setattr(autopilot, "EvalTower", FakeEvalTower)
+-    monkeypatch.setattr(autopilot, "AsyncTaskRunner", FakeAsyncTaskRunner)
+-    monkeypatch.setattr(autopilot, "PhaseTracker", FakePhaseTracker)
+-    monkeypatch.setattr(autopilot, "check_blacklist", fake_check_blacklist)
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_replace_blacklisted_seed_fallback",
+-        fake_replace_blacklisted_seed_fallback,
+-    )
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_replace_blacklisted_autonomous_action",
+-        fake_replace_blacklisted_autonomous_action,
+-    )
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_enforce_experiment_quota",
+-        fake_enforce_experiment_quota,
+-    )
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_force_metric_action_after_meta",
+-        fake_force_metric_action_after_meta,
+-    )
+-    monkeypatch.setattr(autopilot, "_auto_action", lambda *args, **kwargs: {"type": "seed_batch"})
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_maybe_force_seq_promotion_fresh_eval",
+-        fake_maybe_force_seq_promotion_fresh_eval,
+-    )
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_maybe_force_seq_baseline_draw",
+-        fake_maybe_force_seq_baseline_draw,
+-    )
+-    if seq_gate_preflight_payload is not None:
+-
+-        def fake_maybe_defer_seq_unreachable_candidate_action(
+-            action: dict[str, Any],
+-            *,
+-            state: dict[str, Any],
+-            journal: Any,  # noqa: ARG001
+-            blacklist: list[dict[str, Any]],  # noqa: ARG001
+-            rationale: dict[str, Any] | None,
+-            trial_counter: int,  # noqa: ARG001
+-            tier: int,  # noqa: ARG001
+-            enabled: bool,  # noqa: ARG001
+-        ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any] | None]:
+-            payload = dict(seq_gate_preflight_payload)
+-            payload.setdefault("original_action", dict(action))
+-            state["seq_gate_reachability_preflight"] = payload
+-            return action, rationale, payload
+-
+-        monkeypatch.setattr(
+-            autopilot,
+-            "_maybe_defer_seq_unreachable_candidate_action",
+-            fake_maybe_defer_seq_unreachable_candidate_action,
+-        )
+-    monkeypatch.setattr(autopilot, "dispatch_action", fake_dispatch_action)
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_journal_archive_payload_for_authority",
+-        lambda *args, **kwargs: None,
+-    )
+-    monkeypatch.setattr(
+-        autopilot, "_sync_startup_archive_from_journal_authority", lambda *args, **kwargs: False
+-    )
+-    monkeypatch.setattr(
+-        autopilot,
+-        "_recover_from_in_flight_trial",
+-        lambda _state, _journal, _archive, trial_counter: trial_counter,
+-    )
+-    monkeypatch.setattr(
+-        autopilot, "_save_state_with_journal_archive_authority", lambda *args, **kwargs: None
+-    )
+-    monkeypatch.setattr(autopilot, "_append_baseline_promotion_event", lambda *args, **kwargs: None)
+-    monkeypatch.setattr(autopilot, "health_check", lambda *args, **kwargs: object())
+-    monkeypatch.setattr(autopilot, "should_generate_today", lambda _state: False)
+-    monkeypatch.setattr(autopilot.subprocess, "run", lambda *args, **kwargs: None)
+-    monkeypatch.setattr(autopilot, "_git_tag", lambda *args, **kwargs: None)
+-    monkeypatch.setattr(autopilot, "generate_self_criticism", FakeSelfCriticism())
+-    monkeypatch.setattr(
+-        autopilot,
+-        "classify_learning_exclusion",
+-        lambda *args, **kwargs: learning_exclusion,
+-    )
+-    monkeypatch.setattr(autopilot.peaf, "compute_surprise", lambda *args, **kwargs: 0.0)
+-    monkeypatch.setattr(
+-        autopilot.peaf,
+-        "actual_objectives_from_eval",
+-        lambda *args, **kwargs: {},
+-    )
+-    monkeypatch.setattr(autopilot, "get_preflight_diagnostics", None)
+-    if planner_should_not_run:
+-
+-        def fail_plan_with_providers(*args: Any, **kwargs: Any) -> Any:
+-            raise AssertionError("planner should be bypassed for forced seq action")
+-
+-        monkeypatch.setattr(autopilot, "plan_with_providers", fail_plan_with_providers)
+-
+-    autopilot._run_loop_inner(
+-        max_trials=1,
+-        dry_run=False,
+-        use_controller=use_controller,
+-        tui=None,
+-    )
+-
+-    return state, baseline_update_calls
+-
+-
+ def test_run_loop_inner_journals_report_only_rlvr_reward(
+     monkeypatch: pytest.MonkeyPatch,
+ ) -> None:
+diff --git a/tests/unit/test_autopilot_state_single_writer_h4.py b/tests/unit/test_autopilot_state_single_writer_h4.py
+index f5185f16..8e325187 100644
+--- a/tests/unit/test_autopilot_state_single_writer_h4.py
++++ b/tests/unit/test_autopilot_state_single_writer_h4.py
+@@ -116,6 +116,97 @@ def test_daemon_merge_does_not_clobber_daemon_internal_pause(
+     assert out["trial_counter"] == 6
+ 
+ 
++def test_daemon_halt_supersedes_applicator_lease_and_survives_restore(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """A later lease release must not resume a daemon-owned safety halt."""
++    sp = tmp_path / "autopilot_state.json"
++    monkeypatch.setattr(autopilot, "STATE_PATH", sp)
++    autopilot.save_state({"trial_counter": 5, "paused": False})
++
++    lease = config_applicator._pause_autopilot_dispatch(state_path=sp, grace_s=0)
++    assert lease["status"] == "ok" and lease["pause_token"]
++    daemon_state = autopilot.load_state()
++
++    autopilot._latch_daemon_halt(daemon_state, "critic_reject_loop")
++    restored = config_applicator._restore_autopilot_dispatch_pause(lease)
++
++    on_disk = json.loads(sp.read_text())
++    assert restored["status"] == "superseded"
++    assert on_disk["paused"] is True
++    assert on_disk["pause_owner"] == "autopilot_halt"
++    assert on_disk["pause_token"] != lease["pause_token"]
++    assert on_disk["_dispatch_deficiency"] == "critic_reject_loop"
++
++
++def test_daemon_halt_preserves_operator_pause_ownership(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
++) -> None:
++    sp = tmp_path / "autopilot_state.json"
++    monkeypatch.setattr(autopilot, "STATE_PATH", sp)
++    autopilot.save_state({"trial_counter": 5, "paused": False})
++    autopilot.cmd_pause(argparse.Namespace())
++    operator_state = autopilot.load_state()
++    operator_token = operator_state["pause_token"]
++
++    autopilot._latch_daemon_halt(operator_state, "critic_reject_loop")
++
++    on_disk = json.loads(sp.read_text())
++    assert on_disk["paused"] is True
++    assert on_disk["pause_owner"] == state_lock.OPERATOR_PAUSE_OWNER
++    assert on_disk["pause_token"] == operator_token
++    assert on_disk["_dispatch_deficiency"] == "critic_reject_loop"
++    capsys.readouterr()
++
++
++def test_daemon_halt_stays_latched_across_next_merged_save(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """The checkpoint failure path's follow-up merge cannot undo its halt."""
++    sp = tmp_path / "autopilot_state.json"
++    monkeypatch.setattr(autopilot, "STATE_PATH", sp)
++    autopilot.save_state({"trial_counter": 5, "paused": False})
++    daemon_state = autopilot.load_state()
++    daemon_state["pause_reason"] = "accepted candidate checkpoint failed"
++
++    autopilot._latch_daemon_halt(
++        daemon_state,
++        "multitier_checkpoint_failure",
++        multitier_checkpoint_failure={"candidate": "candidate-a"},
++    )
++    autopilot.save_state(daemon_state, merge_control=True)
++
++    on_disk = json.loads(sp.read_text())
++    assert on_disk["paused"] is True
++    assert on_disk["pause_reason"] == "accepted candidate checkpoint failed"
++    assert on_disk["_dispatch_deficiency"] == "multitier_checkpoint_failure"
++    assert on_disk["multitier_checkpoint_failure"] == {"candidate": "candidate-a"}
++
++
++def test_daemon_merge_save_preserves_active_pause_lease(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """Ordinary daemon saves merge the complete pause control tuple."""
++    sp = tmp_path / "autopilot_state.json"
++    monkeypatch.setattr(autopilot, "STATE_PATH", sp)
++    autopilot.save_state({"trial_counter": 5, "paused": False})
++    with state_lock.state_write_lock(sp):
++        disk = json.loads(sp.read_text())
++        token = state_lock.claim_pause_lease(disk, config_applicator.DISPATCH_PAUSE_OWNER)
++        tmp = sp.with_suffix(sp.suffix + ".tmp")
++        tmp.write_text(json.dumps(disk))
++        os.replace(tmp, sp)
++
++    daemon_state = {"trial_counter": 6, "paused": False}
++    autopilot.save_state(daemon_state, merge_control=True)
++
++    on_disk = json.loads(sp.read_text())
++    assert on_disk["paused"] is True
++    assert on_disk["pause_owner"] == config_applicator.DISPATCH_PAUSE_OWNER
++    assert on_disk["pause_token"] == token
++    assert on_disk["trial_counter"] == 6
++
++
+ # ───────── STEP 2: every wrapped writer serializes on the lock ──────────
+ 
+ 
+diff --git a/tests/unit/test_eval_leakage_operability.py b/tests/unit/test_eval_leakage_operability.py
+index 6be8abc4..eaff04cc 100644
+--- a/tests/unit/test_eval_leakage_operability.py
++++ b/tests/unit/test_eval_leakage_operability.py
+@@ -342,12 +342,11 @@ def test_prose_and_comparison_references_still_leak(text):
+ # ── wiring ────────────────────────────────────────────────────────────────
+ 
+ 
+-def test_autopilot_startup_wires_preflight_and_observer():
+-    source = (ROOT / "scripts" / "autopilot" / "autopilot.py").read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    assert "EvalLeakageMonitor(" in body and ".install()" in body
+-    assert "leakage_monitor.preflight()" in body
+-    assert body.index("leakage_monitor.preflight()") < body.index("gate = SafetyGate(")
++def test_autopilot_startup_wires_preflight_and_observer(monkeypatch):
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
++
++    run = run_loop_inner(monkeypatch, state=fresh_state())
++    assert run.index("leakage_install") < run.index("leakage_preflight") < run.index("safety_gate")
+ 
+ 
+ def test_dashboard_summary_exposes_guard_status(tmp_path):
+diff --git a/tests/unit/test_gate_frontier_c_and_b.py b/tests/unit/test_gate_frontier_c_and_b.py
+index a31e48e2..e8503711 100644
+--- a/tests/unit/test_gate_frontier_c_and_b.py
++++ b/tests/unit/test_gate_frontier_c_and_b.py
+@@ -12,6 +12,7 @@ Every test uses the REAL autopilot provider (``_install_promotion_guard_scope``)
+ 
+ from __future__ import annotations
+ 
++import ast
+ import json
+ import sys
+ from dataclasses import asdict
+@@ -45,6 +46,13 @@ from src.autopilot_core.learning_exclusions import (  # noqa: E402
+ )
+ from src.autopilot_core.live_reproductions import live_reproductions  # noqa: E402
+ from src.autopilot_core.tier_specs import RATE_4D_OBJECTIVE_POLICY  # noqa: E402
++from tests.unit.autopilot_loop_harness import (  # noqa: E402
++    autopilot_calls,
++    fresh_state,
++    measured_result,
++    multitier_final_t1_state,
++    run_loop_inner,
++)
+ 
+ FENCE = datetime(2026, 9, 17, tzinfo=timezone.utc)
+ FIXTURE = ROOT / "tests" / "fixtures" / "gate_frontier_replay.json"
+@@ -59,7 +67,11 @@ def _reset(monkeypatch):
+ 
+ 
+ class Loop:
+-    """The slice of the trial loop around the promotion decision, with real components."""
++    """The slice of the trial loop around the promotion decision, with real components.
++
++    Admission and the provisional row come from autopilot's own functions; the loop itself
++    is pinned by the real-loop tests below (``_loop_trial``).
++    """
+ 
+     def __init__(self, tmp_path, *, baseline=1.5):
+         self.journal = ExperimentJournal(journal_dir=tmp_path / "journal")
+@@ -107,9 +119,10 @@ class Loop:
+             eval_wall_s=wall_s,
+             question_results=[{"qid": f"q{i}", "correct": True} for i in range(50)],
+         )
+-        clean = (
+-            not exclusion
+-            and action_config_identity(action, infra_digest, served) is not None
++        clean = autopilot._is_clean_trial_representative(
++            action, learning_excluded_by=exclusion, verdict_passed=True,
++            rate_measured=autopilot.objectives_measurable(result), tier=result.tier,
++            regime_digest=infra_digest, served=served,
+         )
+         admission = FRONTIER_ADMISSION_REPRESENTATIVE if clean else ""
+         comp = {"status": comparability}
+@@ -212,20 +225,80 @@ def test_representative_predicate_shared_by_replay_and_snapshot():
+     assert not row_is_representative_member({"eval_details": {}})
+ 
+ 
+-def test_within_noise_reproduction_reaches_update_baseline_without_multitier():
+-    source = Path(autopilot.__file__).read_text()
+-    block = source[source.index("if not MULTITIER_PROMOTION_ENABLED and rate_measured and bool(verdict):"):]
+-    block = block[: block.index("criticism = learning_exclusion_criticism")]
+-    assert "pending_journal_rows=(provisional_row,)" in block
++# ── the real loop (tests/unit/autopilot_loop_harness.py) ─────────────────
++
++CANDIDATE = {"type": "numeric_trial", "surface": "s", "params": {"cfg": "A"}}
++WITHIN_NOISE = ("mad_noise", "within noise", "within_noise")
++
++
++def _loop_trial(monkeypatch, *, multitier=False, **kwargs):
++    """One trial of ``_run_loop_inner`` on a rate-measured T1 candidate.
++
++    ``multitier`` runs the production configuration: a ratified bundle whose candidate is
++    due its final T1 confirmation, forced past the planner as in controller mode.
++    """
++    kwargs.setdefault("dispatch_results", [measured_result(tier=1, quality=1.8)])
++    if multitier:
++        return run_loop_inner(
++            monkeypatch, state=multitier_final_t1_state(CANDIDATE), multitier=True,
++            use_controller=True, higher_tier_probe=False, **kwargs,
++        )
++    kwargs.setdefault("auto_actions", [CANDIDATE])
++    return run_loop_inner(monkeypatch, state=fresh_state(), higher_tier_probe=False, **kwargs)
++
++
++def _assert_decided_on_the_journaled_row(run):
++    [call] = run.of("update_baseline")
++    [row] = call["pending_journal_rows"]
++    [entry] = run.journal_entries
++    assert row["trial_id"] == call["source_trial_id"] == entry.trial_id
++    assert autopilot._provisional_row_mismatch(row, asdict(entry)) == []
++
++
++# The three promotion sites: clean keep, within-noise reproduction (no multitier), and the
++# multitier final T1 confirmation (clean, or within noise via the post-branch fallback).
++PROMOTION_PATHS = [
++    {},
++    {"learning_exclusion": WITHIN_NOISE},
++    {"multitier": True},
++    {"multitier": True, "learning_exclusion": WITHIN_NOISE},
++]
++
+ 
++UNMEASURED_RATE = EvalResult(tier=1, quality=1.8, speed=10.0, cost=0.2, reliability=0.98)
++ADMISSION = {
++    "clean": ({}, True),
++    "within_noise": ({"learning_exclusion": WITHIN_NOISE}, False),
++    "measurement_action": ({"auto_actions": [{"type": "seed_batch", "n_questions": 3}]}, False),
++    "verdict_failed": ({"verdict_passed": False}, False),
++    "rate_unmeasured": ({"dispatch_results": [UNMEASURED_RATE]}, False),
++    "disabled": ({"env_off": True}, False),
++}
+ 
+-def test_every_update_baseline_call_in_the_loop_passes_the_pending_row():
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    calls = body.split("gate.update_baseline(\n")[1:]
+-    assert len(calls) == 3
+-    for call in calls:
+-        assert "pending_journal_rows=(provisional_row,)" in call[: call.index(")\n")]
++
++@pytest.mark.parametrize("case", ADMISSION)
++def test_loop_admits_only_clean_passing_measured_config_trials(monkeypatch, case):
++    kwargs, admitted = ADMISSION[case]
++    kwargs = dict(kwargs)
++    if kwargs.pop("env_off", False):
++        monkeypatch.setenv(autopilot.CLEAN_TRIAL_REPRESENTATIVES_ENV, "0")
++    [entry] = _loop_trial(monkeypatch, **kwargs).journal_entries
++    expected = FRONTIER_ADMISSION_REPRESENTATIVE if admitted else None
++    assert entry.eval_details.get(FRONTIER_ADMISSION_KEY) == expected
++
++
++def test_within_noise_reproduction_reaches_update_baseline_without_multitier(monkeypatch):
++    _assert_decided_on_the_journaled_row(_loop_trial(monkeypatch, learning_exclusion=WITHIN_NOISE))
++
++
++def test_every_update_baseline_call_in_the_loop_passes_the_pending_row(monkeypatch):
++    calls = autopilot_calls("update_baseline")
++    assert calls
++    for scope, call in calls:
++        rows = {kw.arg: kw.value for kw in call.keywords}.get("pending_journal_rows")
++        assert rows is not None and ast.unparse(rows) == "(provisional_row,)", (scope, call.lineno)
++    for path in PROMOTION_PATHS:
++        _assert_decided_on_the_journaled_row(_loop_trial(monkeypatch, **path))
+ 
+ 
+ # ── (b) ───────────────────────────────────────────────────────────────────
+@@ -418,16 +491,14 @@ def sg_archive():
+     return ParetoArchive.from_archive_payload({}, read_only=False)
+ 
+ 
+-def test_loop_persists_nothing_between_decision_and_record():
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    first_decision = body.index("gate.update_baseline(")
+-    record = body.index("journal.record(journal_entry)")
+-    between = body[first_decision:record]
+-    for forbidden in ("save_state(", "_save_state_with_journal_archive_authority(",
+-                      "append_baseline_promotion_event", "_append_baseline_promotion_event("):
+-        assert forbidden not in between, forbidden
+-    assert body.index("_append_baseline_promotion_event(", record) > record
++def test_loop_persists_nothing_between_decision_and_record(monkeypatch):
++    for path in PROMOTION_PATHS:
++        run = _loop_trial(monkeypatch, **path)
++        decided = run.index("update_baseline")
++        recorded = run.index("record", decided)
++        between = set(run.names[decided:recorded])
++        assert not between & {"save_state", "save_authority", "promotion_event"}, path
++        assert run.index("promotion_event") > recorded
+ 
+ 
+ def test_recovered_representative_is_not_raw_reimported(tmp_path):
+@@ -566,29 +637,31 @@ def test_matching_row_keeps_the_promotion(tmp_path):
+     assert result is update and loop.gate.baseline.baselines_by_tier[1] == pytest.approx(1.8)
+ 
+ 
+-def test_loop_reconciles_before_any_persistence():
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    record = body.index("journal.record(journal_entry)")
+-    reconcile = body.index("_reconcile_promotion_with_journal(", record)
+-    event = body.index("_append_baseline_promotion_event(", record)
+-    state_write = body.index('state["baseline_state"] = baseline_state', record)
+-    assert record < reconcile < min(event, state_write)
+-    assert body.index("baseline_before_decision = copy.deepcopy(gate.baseline)") < body.index(
+-        "gate.update_baseline(\n"
+-    )
++def test_loop_reconciles_before_any_persistence(monkeypatch):
++    promoted = _loop_trial(monkeypatch)
++    assert promoted.state["baseline_state"] == {"promoted_by_trial": 0}
++    # A journaled row that differs from the evaluated one rolls the decision back before
++    # anything persists: no committed ledger event and the PRE-decision baseline is saved.
++    monkeypatch.setattr(autopilot, "_provisional_row_mismatch", lambda provisional, recorded: ["x"])
++    run = _loop_trial(monkeypatch)
++    recorded = run.index("record")
++    reconciled = run.index("reconcile", recorded)
++    first_save = min(i for i, _ in run.saves() if i > recorded)
++    assert reconciled < min(run.index("promotion_event"), first_save)
++    assert run.of("reconcile") == [{"rolled_back": True}]
++    assert run.of("promotion_event")[0]["updated"] is False
++    assert run.state["baseline_state"] == {}
+ 
+ 
+ # ── re-review B3: the row records a pending commit, confirmed by the ledger ─
+ 
+ 
+-def test_row_stamps_pending_commit_and_ledger_is_the_commit_record():
+-    source = Path(autopilot.__file__).read_text()
+-    assert '"pending_commit" if getattr(baseline_update, "updated", False) else "refused"' in source
+-    body = source[source.index("def _run_loop_inner(") :]
+-    assert body.index('eval_details_dict["promotion_status"]') < body.index(
+-        "journal.record(journal_entry)"
+-    ) < body.index("_append_baseline_promotion_event(")
++def test_row_stamps_pending_commit_and_ledger_is_the_commit_record(monkeypatch):
++    for updated, status in ((True, "pending_commit"), (False, "refused")):
++        run = _loop_trial(monkeypatch, baseline_updated=updated)
++        [recorded] = run.of("record")
++        assert recorded["eval_details"]["promotion_status"] == status
++        assert run.index("record") < run.index("promotion_event")
+ 
+ 
+ # ── operator decision 2026-09-16: mutated-file sha is the content identity ─
+@@ -768,13 +841,24 @@ def test_handlers_hash_after_apply_and_before_eval_without_touching_the_action()
+         assert 'action["served_content"]' not in body
+ 
+ 
+-def test_loop_clears_and_pops_the_served_content_around_dispatch():
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    clear = body.index("state.pop(SERVED_CONTENT_STATE_KEY, None)")
+-    dispatch = body.index("eval_result, species_name = dispatch_action(")
+-    take = body.index("trial_served_content = state.pop(SERVED_CONTENT_STATE_KEY, None)")
+-    assert clear < dispatch < take
++def test_loop_clears_and_pops_the_served_content_around_dispatch(monkeypatch):
++    import actions
++
++    served = {"files": {"orchestration/prompts/frontdoor.md": _sha("v2")}, "captured_at": "t"}
++
++    def handler(action, state):
++        state[actions.SERVED_CONTENT_STATE_KEY] = served
++        return measured_result(tier=1)
++
++    state = fresh_state(**{actions.SERVED_CONTENT_STATE_KEY: {"files": {"stale.md": _sha("v1")}}})
++    run = run_loop_inner(
++        monkeypatch, state=state, higher_tier_probe=False, dispatch_results=[handler],
++        auto_actions=[{"type": "prompt_mutation", "target_file": "frontdoor.md"}],
++    )
++    assert [d["served_content_present"] for d in run.of("dispatch")] == [False]
++    assert actions.SERVED_CONTENT_STATE_KEY not in state
++    [entry] = run.journal_entries
++    assert entry.eval_details["served_content"] == autopilot._served_content_for_row(served)
+ 
+ 
+ def test_record_served_content_on_state(tmp_path):
+diff --git a/tests/unit/test_gate_frontier_live_scope.py b/tests/unit/test_gate_frontier_live_scope.py
+index 03767f0e..848f6af6 100644
+--- a/tests/unit/test_gate_frontier_live_scope.py
++++ b/tests/unit/test_gate_frontier_live_scope.py
+@@ -335,11 +335,11 @@ def test_autopilot_installs_live_scope_from_state(monkeypatch):
+     state["pareto_exclude_before_ts"] = 1790000000.0
+     sg._promotion_guard_view()
+     assert calls[-1]["exclude_before_ts"] == pytest.approx(1790000000.0)
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    assert body.index("_install_promotion_guard_scope(journal, state)") < body.index(
+-        "gate = SafetyGate("
+-    )
++    # The live loop installs that scope before it constructs the gate.
++    from tests.unit.autopilot_loop_harness import fresh_state, run_loop_inner
++
++    run = run_loop_inner(monkeypatch, state=fresh_state())
++    assert run.index("guard_scope") < run.index("safety_gate")
+ 
+ 
+ # ── replay of the stored journal ──────────────────────────────────────────
+diff --git a/tests/unit/test_multitier_mutation_candidates.py b/tests/unit/test_multitier_mutation_candidates.py
+index f58e07d3..d3ed031f 100644
+--- a/tests/unit/test_multitier_mutation_candidates.py
++++ b/tests/unit/test_multitier_mutation_candidates.py
+@@ -27,6 +27,7 @@ from src.autopilot_core.multitier_decision import (  # noqa: E402
+     MULTITIER_POLICY_VERSION,
+     build_tier_baseline_evidence,
+ )
++from tests.unit.autopilot_loop_harness import autopilot_calls  # noqa: E402
+ 
+ REL = "orchestration/prompts/frontdoor.md"
+ PROMPT = {"type": "prompt_mutation", "file": "frontdoor.md", "mutation": "targeted_fix"}
+@@ -399,17 +400,17 @@ def test_numeric_and_structural_blocker_unchanged(action, expected):
+ def test_seq_paths_still_block_mutations():
+     """Only multitier staging passes an identity; seq fresh-eval / replay selection do not."""
+     assert "no served-file identity" in autopilot._seq_promotion_replay_blocker(dict(PROMPT))
+-    source = Path(autopilot.__file__).read_text()
+-    assert "replay_blocker = _seq_promotion_replay_blocker(candidate_action)\n" in source
+-    assert "if _seq_promotion_replay_blocker(action):\n" in source
++    calls = autopilot_calls("_seq_promotion_replay_blocker")
++    with_identity = {scope for scope, call in calls if len(call.args) + len(call.keywords) > 1}
++    assert with_identity == {"_multitier_candidate_is_eligible", "_maybe_force_multitier_due_action"}
++    seq_scopes = {scope for scope, _ in calls} - with_identity
++    assert {"_maybe_force_seq_promotion_fresh_eval", "_seq_candidate_replay_payload"} <= seq_scopes
+ 
+ 
+ def test_no_new_promotion_call_site_for_the_ap55_hold_pattern():
+     """Mutation candidates promote through the existing final_t1 call, which the AP-55
+-    merge train guards; the loop still has exactly three update_baseline call sites."""
+-    source = Path(autopilot.__file__).read_text()
+-    body = source[source.index("def _run_loop_inner(") :]
+-    assert body.count("gate.update_baseline(\n") == 3
++    merge train guards; the module still has exactly three update_baseline call sites."""
++    assert len(autopilot_calls("update_baseline")) == 3
+ 
+ 
+ # ── review of c12f17f5 ────────────────────────────────────────────────────
+diff --git a/tests/unit/test_vb_ap53_reproposal_rate.py b/tests/unit/test_vb_ap53_reproposal_rate.py
+index c81a66f1..65ed5f3f 100644
+--- a/tests/unit/test_vb_ap53_reproposal_rate.py
++++ b/tests/unit/test_vb_ap53_reproposal_rate.py
+@@ -96,7 +96,7 @@ def test_first_call_arms_and_writes_no_window(tmp_path):
+     j = _journal(tmp_path, 3)
+     assert rr.record_closed_windows(j, window=4) == []
+     lines = rr.read_lines(rr.rate_path(tmp_path))
+-    assert [(l["record"], l["armed_from_trial"]) for l in lines] == [("armed", 4)]
++    assert [(line["record"], line["armed_from_trial"]) for line in lines] == [("armed", 4)]
+ 
+ 
+ def test_closed_windows_are_written_once_with_stated_denominators(tmp_path):
+@@ -107,8 +107,8 @@ def test_closed_windows_are_written_once_with_stated_denominators(tmp_path):
+         over = fail if tid == 4 else {}
+         j.record(_entry(tid, FLAG if tid % 2 == 0 else OTHER, **over))
+         rr.record_closed_windows(j, window=4)
+-    lines = [l for l in rr.read_lines(rr.rate_path(tmp_path)) if l["record"] == "window"]
+-    assert [l["window"]["start"] for l in lines] == [4, 8]
++    lines = [line for line in rr.read_lines(rr.rate_path(tmp_path)) if line["record"] == "window"]
++    assert [line["window"]["start"] for line in lines] == [4, 8]
+     assert rr.record_closed_windows(j, window=4) == []   # idempotent
+     w8 = lines[1]
+     assert w8["retrospective"] is False and w8["armed_from_trial"] == 4
+@@ -139,7 +139,7 @@ def test_ledger_records_add_the_diff_repeat_rate(tmp_path):
+     for tid in range(1, 8):
+         j.record(_entry(tid, OTHER))
+     assert rr.record_closed_windows(j, window=4) == [4]
+-    line = [l for l in rr.read_lines(rr.rate_path(tmp_path)) if l["record"] == "window"][0]
++    line = [row for row in rr.read_lines(rr.rate_path(tmp_path)) if row["record"] == "window"][0]
+     row = {r["metric"]: r for r in line["belief_measurements"]}[rr.METRIC_DIFF_REPEAT]
+     assert (row["extra"]["numerator"], row["extra"]["denominator"]) == (1, 2)
+ 
+@@ -150,7 +150,7 @@ def test_zero_keyed_window_writes_no_keyed_row(tmp_path):
+     for tid in range(2):
+         j.record(_entry(tid, {"type": "seed_batch"}))
+     assert rr.record_closed_windows(j, window=2) == [0]
+-    line = [l for l in rr.read_lines(rr.rate_path(tmp_path)) if l["record"] == "window"][0]
++    line = [row for row in rr.read_lines(rr.rate_path(tmp_path)) if row["record"] == "window"][0]
+     assert [r["metric"] for r in line["belief_measurements"]] == [rr.METRIC_ALL]
+ 
+ 
+@@ -181,9 +181,9 @@ def test_backfill_is_retrospective_with_zero_belief_rows(tmp_path):
+     assert report["retrospective_lines"] == 2 and report["belief_rows"] == 0
+     assert report["totals"] == {"all_trials": 8, "keyed_trials": 8, "reproposals": 3}
+     lines = rr.read_lines(out)
+-    assert all(l["retrospective"] is True and l["record"] == "retrospective_window"
+-               and l["belief_measurements"] == [] and "4.7" in l["no_warrant_reason"]
+-               for l in lines)
++    assert all(line["retrospective"] is True and line["record"] == "retrospective_window"
++               and line["belief_measurements"] == [] and "4.7" in line["no_warrant_reason"]
++               for line in lines)
+     assert not rr.rate_path(tmp_path).exists()
+     with pytest.raises(FileExistsError):
+         rr.backfill(tmp_path, out, window=4)
+@@ -200,10 +200,15 @@ def test_backfill_stops_at_the_armed_boundary(tmp_path):
+     assert report["windows_before_trial"] == 6 and report["retrospective_lines"] == 3
+ 
+ 
+-def test_autopilot_trial_paths_call_the_hook():
+-    src = (ROOT / "scripts" / "autopilot" / "autopilot.py").read_text()
+-    assert src.count("_record_reproposal_rate_windows(journal)") == 2
++def test_autopilot_trial_paths_call_the_hook(monkeypatch):
++    from tests.unit.autopilot_loop_harness import fresh_state, measured_result, run_loop_inner
++
+     autopilot = importlib.import_module("autopilot")
++    skip = autopilot.SkipOutcome("skipped", "handler no-op", "numeric_trial")
++    for outcome in (measured_result(), skip):  # the metric trial and the skip-trial paths
++        run = run_loop_inner(monkeypatch, state=fresh_state(), dispatch_results=[outcome])
++        assert run.names.count("reproposal_rate") == 1
++        assert run.index("record") < run.index("reproposal_rate")
+ 
+     class Broken:
+         journal_dir = None
+@@ -229,7 +234,7 @@ def test_journal_rewind_rotates_the_rate_file_and_rearms(tmp_path, caplog):
+         j.record(_entry(tid, FLAG))
+         rr.record_closed_windows(j, window=4)
+     path = rr.rate_path(tmp_path)
+-    assert [l["window"]["start"] for l in rr.read_lines(path) if l["record"] == "window"] == [4]
++    assert [line["window"]["start"] for line in rr.read_lines(path) if line["record"] == "window"] == [4]
+ 
+     # Rewind: keep trials 0-2 only, then re-run ids 3.. with different content.
+     shard = tmp_path / "autopilot_journal.jsonl"
+@@ -240,17 +245,17 @@ def test_journal_rewind_rotates_the_rate_file_and_rearms(tmp_path, caplog):
+     with caplog.at_level("WARNING", logger="autopilot"):
+         assert rr.record_closed_windows(j2, window=4) == []
+     [rotated] = list(tmp_path.glob(rr.RATE_FILENAME + ".rewound-*"))
+-    assert [l["window"]["start"] for l in rr.read_lines(rotated) if l["record"] == "window"] == [4]
++    assert [line["window"]["start"] for line in rr.read_lines(rotated) if line["record"] == "window"] == [4]
+     assert "rotated" in caplog.text
+     fresh = rr.read_lines(path)
+-    assert [(l["record"], l["armed_from_trial"]) for l in fresh] == [("armed", 4)]
++    assert [(line["record"], line["armed_from_trial"]) for line in fresh] == [("armed", 4)]
+ 
+     for tid in range(4, 8):
+         j2.record(_entry(tid, OTHER))
+         rr.record_closed_windows(j2, window=4)
+-    windows = [l for l in rr.read_lines(path) if l["record"] == "window"]
++    windows = [line for line in rr.read_lines(path) if line["record"] == "window"]
+     assert [w["window"]["start"] for w in windows] == [4]    # the re-run window is written
+-    old = [l for l in rr.read_lines(rotated) if l["record"] == "window"][0]
++    old = [line for line in rr.read_lines(rotated) if line["record"] == "window"][0]
+     assert windows[0]["counts"]["fold_sha256"] != old["counts"]["fold_sha256"]   # new trials
+     assert len(list(tmp_path.glob(rr.RATE_FILENAME + ".rewound-*"))) == 1
+ 

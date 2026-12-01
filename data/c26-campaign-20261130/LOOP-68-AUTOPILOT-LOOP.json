@@ -1,0 +1,138 @@
+{
+  "schema": "epyc.loop68.autopilot_loop.v1",
+  "loop_id": "LOOP-68",
+  "handoff": "/workspace/handoffs/active/engineering-hygiene-backlog.md",
+  "date": "2026-12-01",
+  "status": "READY_FOR_MERGE",
+  "source_ref": "origin/refactor/autopilot-loop-reviewed-01a16fc3",
+  "source_commit_sha": "36e1bc55aa40f35965a941e81fdc593a22abd520",
+  "base_commit_sha": "52c5a0b2058a6335baff786094be197d37c1e61a",
+  "branch": "feat/dec01-loop68-autopilot-loop",
+  "head_commit_sha": "31e4690d65492fc7c1e6bab04188d91b6e193d2a",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop68-autopilot-loop-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop68_autopilot_loop.patch",
+  "patch_sha256": "8af27b12e6fb3f21a59bffe3fa450b1fdd7f089c0f2d7cfdc1e911899bb2668e",
+  "commits": [
+    {
+      "sha": "62072bff",
+      "source_sha": "05008a32fa1814e724b7477486453a91f98be4c1",
+      "subject": "tests/autopilot: drive the real loop instead of slicing its source text (B1-03, B5-02)"
+    },
+    {
+      "sha": "53457e28",
+      "source_sha": "1cea8e450ee0897db6cb265876823fe7ef8c11f0",
+      "subject": "tests/autopilot: port the loop-beliefs source-text checks to the loop harness (B1-03)"
+    },
+    {
+      "sha": "1a09a5c6",
+      "source_sha": "fa3983524afbbe3c53f8dfb8d25a9cc30c9559a9",
+      "subject": "tests/autopilot: multi-trial and loop-top characterization tests (B5-02)"
+    },
+    {
+      "sha": "1a6688df",
+      "source_sha": "205060ee304915317e7b6fd43570e5f87b4c19a7",
+      "subject": "autopilot: one frontier-admission predicate shared by the loop and its test mirror (B5-08)"
+    },
+    {
+      "sha": "ff159e75",
+      "source_sha": "cf6c4fab64e4cfeba58215038ae3be7d179ee23d",
+      "subject": "tests/autopilot: prove the loop harness contains the loop's process-global hooks (B1-15)"
+    },
+    {
+      "sha": "8d66c99d",
+      "source_sha": "36e1bc55aa40f35965a941e81fdc593a22abd520",
+      "subject": "autopilot: close P1 loop halt and lease regressions"
+    },
+    {
+      "sha": "31e4690d",
+      "source_sha": null,
+      "subject": "tests/autopilot: refresh loop harness containment and fakes for origin/main drift"
+    }
+  ],
+  "dropped_duplicate_commits": [
+    "8ab055b7d9759e538a9b959c51aa0bd4de1253ed (LOOP-63 already on main)",
+    "ef7b0d3b..5e392a3c via bdd3f4c4 (LOOP-66 test isolation already on main)"
+  ],
+  "forbidden_files_untouched": [
+    "src/typed_decisions/gguf_graft.py",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "tests/conftest.py",
+    "tests/fixtures/ni63_capacity_child/source_clone.py"
+  ],
+  "diff_summary": {
+    "files_changed": 19,
+    "insertions": 2253,
+    "deletions": 699,
+    "files": [
+      "scripts/autopilot/actions.py",
+      "scripts/autopilot/autopilot.py",
+      "scripts/autopilot/state_lock.py",
+      "tests/unit/autopilot_loop_harness.py",
+      "tests/unit/test_ap63_run_manifest_lineage.py",
+      "tests/unit/test_autopilot_actions.py",
+      "tests/unit/test_autopilot_exit_breadcrumb.py",
+      "tests/unit/test_autopilot_loop_beliefs.py",
+      "tests/unit/test_autopilot_loop_halts.py",
+      "tests/unit/test_autopilot_loop_lifecycle.py",
+      "tests/unit/test_autopilot_phase_status.py",
+      "tests/unit/test_autopilot_resume_halt_latch.py",
+      "tests/unit/test_autopilot_sequential_wiring.py",
+      "tests/unit/test_autopilot_state_single_writer_h4.py",
+      "tests/unit/test_eval_leakage_operability.py",
+      "tests/unit/test_gate_frontier_c_and_b.py",
+      "tests/unit/test_gate_frontier_live_scope.py",
+      "tests/unit/test_multitier_mutation_candidates.py",
+      "tests/unit/test_vb_ap53_reproposal_rate.py"
+    ]
+  },
+  "reconciliations_with_main": {
+    "b5_08_and_b5_m2": "Preserved B5-M2 trial_identity/trial_cluster_key in scripts/autopilot/autopilot.py while routing clean_representative through shared _is_clean_trial_representative().",
+    "p1_halt_lease_and_jev2": "Merged _latch_daemon_halt(state, 'meta_action_loop', ...) with JEV-2 _classify_meta_halt_record(journal), state['_meta_halt_record'], and phase.set(..., halt_record=...). Preserved DAEMON_HALT_PAUSE_OWNER superseding automated leases (e.g. W3 config_applicator) while keeping OPERATOR_PAUSE_OWNER intact.",
+    "p1_wal_admission_and_ap70": "Ordered H4 locked in_flight_trial admission transaction before AP-70 write-side identity and core-rotation observation capture so paused/signaled turns are discarded before AP-70 runs.",
+    "skip_trial_ap63_ap_lh_distill": "Merged _record_skip_trial signature and eval_details to carry parent_id (AP-63(a)), lh_annotations under eval_details['details'] (AP-LH-DISTILL), and allowlisted selection_rationale.",
+    "harness_containment_refresh": {
+      "spy_lineage": "Updated spy_lineage to forward AP-DGM-PROV kwargs (capture_menu, proposal_menu, dispatched_action).",
+      "fake_collaborators": "Added FakeJournal ledger_events/append_ledger_event/prefix_verification_cache (B5-M1/AP-70/serving phases), FakeEvalTower.observe_serving_phases, FakeStrategyStore search_index_health/store_frontier_journal_entry/store_consult_gate_journal_entry, and FakeNumericSwarm.mark_failed/report_result.",
+      "globals_and_hooks_contained": [
+        "alert_push.reset() and alert_push.FLAG_DIR sandboxed",
+        "autopilot._PLANNER_DENYLISTED_FEATURE_FLAGS snapshot/restore",
+        "autopilot._PLANNER_SUPPRESSED_NUMERIC_SURFACES and controller_io._SUPPRESSED_NUMERIC_SURFACES snapshot/restore",
+        "autopilot._POOL_QUESTION_COUNT_CACHE snapshot/restore",
+        "autopilot.STRUCTURAL_CHECKPOINT_DIR sandboxed",
+        "AUTOPILOT_WATCHER_DISABLED=1 defaulted inside harness",
+        "state_ownership.forget_writes(sandbox_state_path) cleanup"
+      ]
+    }
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check $(git diff --name-only 52c5a0b2..HEAD -- '*.py')",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runs": [
+      {
+        "name": "core_11_suites",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_autopilot_loop_halts.py tests/unit/test_autopilot_loop_lifecycle.py tests/unit/test_autopilot_loop_beliefs.py tests/unit/test_autopilot_sequential_wiring.py tests/unit/test_autopilot_actions.py tests/unit/test_autopilot_exit_breadcrumb.py tests/unit/test_autopilot_resume_halt_latch.py tests/unit/test_autopilot_state_single_writer_h4.py tests/unit/test_gate_frontier_c_and_b.py tests/unit/test_w4_promotion_workflow.py tests/unit/test_meta_halt_classification.py",
+        "exit_code": 0,
+        "passed": 431,
+        "failed": 0,
+        "skipped": 0,
+        "duration_s": 158.83
+      },
+      {
+        "name": "ported_w3_alert_8_suites",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ap63_run_manifest_lineage.py tests/unit/test_autopilot_phase_status.py tests/unit/test_eval_leakage_operability.py tests/unit/test_gate_frontier_live_scope.py tests/unit/test_multitier_mutation_candidates.py tests/unit/test_vb_ap53_reproposal_rate.py tests/unit/test_autopilot_alert_push.py tests/unit/test_w3_safe_role_restart_applicator.py",
+        "exit_code": 0,
+        "passed": 170,
+        "failed": 0,
+        "skipped": 1,
+        "duration_s": 158.76
+      }
+    ],
+    "total_passed": 601,
+    "total_failed": 0,
+    "total_skipped": 1
+  }
+}
