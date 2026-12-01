@@ -393,3 +393,90 @@ def test_cli_validate_all_show_and_audit_registry() -> None:
     assert audit_out["ok"] is True
     assert audit_out["status"] == "IN_SYNC"
     assert audit_out["drift_count"] == 0
+
+
+EXPECTED_8_SLOTS = {
+    "c27r5-27b-df2-mi210-vram": "mi210-run",
+    "c27r5-35b-a3b-mi210-vram": "mi210-run",
+    "c27r5-ink2-dspark-mi210-vram": "mi210-run",
+    "c27r5-35b-a3b-cpu-24t-optimal": "node1-24t",
+    "c27r5-vl-30b-a3b-cpu-48t-optimal": "nodes23-48t",
+    "c27r5-q38fn-125b-cpu-48t-optimal": "nodes23-48t",
+    "c27r5-q38fn-125b-hybrid-mi210": "mi210-run",
+    "c27r5-ds41f-460b-cpu-and-hybrid": "fullbox-96t",
+}
+
+
+def test_slot_for_profile_all_8_canonical_profiles_and_variants() -> None:
+    catalog = sp.load_catalog()
+    by_id = {c["config_id"]: c for c in catalog["configs"]}
+    assert set(by_id) == set(EXPECTED_8_SLOTS)
+    for config_id, expected_slot in EXPECTED_8_SLOTS.items():
+        assert sp.slot_for_profile(by_id[config_id]) == expected_slot
+
+    assert sp.slot_for_profile({"surface": "mi210_vram"}) == "mi210-run"
+    assert sp.slot_for_profile({"surface": "mi210_hybrid"}) == "mi210-run"
+    assert sp.slot_for_profile({"surface": "CPU_HOST", "numa_binding": "numactl --cpunodebind=1 --membind=1"}) == "node1-24t"
+    assert sp.slot_for_profile({"surface": "CPU_HOST", "numa_binding": "numactl --cpunodebind=2,3 --membind=2,3"}) == "nodes23-48t"
+    assert sp.slot_for_profile({"surface": "CPU_HOST", "numa_binding": "numactl --interleave=all"}) == "fullbox-96t"
+
+    with pytest.raises(sp.ServingProfileError) as exc_slot:
+        sp.slot_for_profile({"surface": "UNKNOWN_SURFACE"})
+    assert exc_slot.value.code == "UNKNOWN_SLOT"
+
+
+def test_build_region_lock_cmd_variants() -> None:
+    catalog = sp.load_catalog()
+    by_id = {c["config_id"]: c for c in catalog["configs"]}
+    inner = ["llama-server", "--port", "18301"]
+    default_bin = "/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock"
+
+    cmd_default = sp.build_region_lock_cmd(by_id["c27r5-27b-df2-mi210-vram"], inner)
+    assert cmd_default == [default_bin, "run", "--slot", "mi210-run", "--pin", "--", *inner]
+
+    cmd_wt = sp.build_region_lock_cmd(
+        by_id["c27r5-35b-a3b-cpu-24t-optimal"],
+        inner,
+        worktree="/mnt/raid0/llm/worktrees-cow/worktrees/cand1",
+        pin=True,
+    )
+    assert cmd_wt == [
+        default_bin,
+        "run",
+        "--slot",
+        "node1-24t",
+        "--pin",
+        "--worktree",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/cand1",
+        "--worktree-mode",
+        "exec",
+        "--",
+        *inner,
+    ]
+
+    cmd_nopin = sp.build_region_lock_cmd(
+        by_id["c27r5-vl-30b-a3b-cpu-48t-optimal"],
+        inner,
+        pin=False,
+        region_lock_bin="/custom/region-lock",
+    )
+    assert cmd_nopin == ["/custom/region-lock", "run", "--slot", "nodes23-48t", "--", *inner]
+
+    cmd_wt_nopin = sp.build_region_lock_cmd(
+        by_id["c27r5-ds41f-460b-cpu-and-hybrid"],
+        inner,
+        worktree="/tmp/wt",
+        pin=False,
+    )
+    assert cmd_wt_nopin == [
+        default_bin,
+        "run",
+        "--slot",
+        "fullbox-96t",
+        "--worktree",
+        "/tmp/wt",
+        "--worktree-mode",
+        "exec",
+        "--",
+        *inner,
+    ]

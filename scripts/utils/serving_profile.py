@@ -961,6 +961,68 @@ def build_launch_spec(
     )
 
 
+def slot_for_profile(profile: dict[str, Any]) -> str:
+    """Return the deterministic 4-slot region-lock partition name for a serving profile."""
+    surface = str(profile.get("surface") or "").strip()
+    surface_u = surface.upper()
+    surface_l = surface.lower()
+
+    numa_binding = str(profile.get("numa_binding") or "")
+    if not numa_binding and isinstance(profile.get("numa_prefix"), list):
+        numa_binding = " ".join(str(x) for x in profile["numa_prefix"])
+    numa_l = numa_binding.lower()
+
+    flags = profile.get("flags") or {}
+    threads = flags.get("threads")
+
+    if (
+        "96T" in surface_u
+        or "INTERLEAVE_ALL" in surface_u
+        or "interleave=all" in numa_l
+        or "0-95" in numa_l
+        or threads == 96
+    ):
+        return "fullbox-96t"
+
+    if surface_l in ("mi210_vram", "mi210_hybrid") or _is_gpu_or_hybrid_surface(surface):
+        return "mi210-run"
+
+    if "24T" in surface_u or "cpunodebind=1" in numa_l or "24-47" in numa_l or threads == 24:
+        return "node1-24t"
+    if (
+        "48T" in surface_u
+        or "cpunodebind=2,3" in numa_l
+        or "interleave=2,3" in numa_l
+        or "48-95" in numa_l
+        or threads == 48
+    ):
+        return "nodes23-48t"
+
+    raise ServingProfileError(
+        "UNKNOWN_SLOT",
+        f"Cannot map profile surface={surface!r} numa_binding={numa_binding!r} to a region-lock slot.",
+    )
+
+
+def build_region_lock_cmd(
+    profile: dict[str, Any],
+    inner_cmd: list[str],
+    *,
+    worktree: str | None = None,
+    pin: bool = True,
+    region_lock_bin: str = "/mnt/raid0/llm/epyc-orchestrator/scripts/region-lock",
+) -> list[str]:
+    """Wrap an inner command with `region-lock run --slot <NAME>` for a serving profile."""
+    cmd = [region_lock_bin, "run", "--slot", slot_for_profile(profile)]
+    if pin:
+        cmd.append("--pin")
+    if worktree:
+        cmd.extend(["--worktree", worktree, "--worktree-mode", "exec"])
+    cmd.append("--")
+    cmd.extend(inner_cmd)
+    return cmd
+
+
 def _extract_cli_flag_map(cli_flags: list[Any]) -> dict[str, Any]:
     """Parse list of CLI flags from champion_kernel_profiles into normalized dict."""
     out: dict[str, Any] = {}
