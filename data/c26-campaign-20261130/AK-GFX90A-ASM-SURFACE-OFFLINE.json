@@ -1,0 +1,461 @@
+{
+  "cpu_affinity": "taskset -c 1",
+  "date_utc": "2026-12-01",
+  "fail_closed_controls": {
+    "invalid_elf_rejected": true,
+    "invalid_elf_rules": [
+      "amdhsa_target_mismatch",
+      "gfx90a_elf_arch_mismatch",
+      "missing_amdhsa_metadata",
+      "valid_elf"
+    ],
+    "synthetic_bad_arch_rejected": true,
+    "synthetic_bad_arch_rules": [
+      "amdhsa_target_mismatch",
+      "gfx90a_elf_arch_mismatch",
+      "kernel_target_mismatch"
+    ],
+    "synthetic_spill_rejected": true,
+    "synthetic_spill_rules": [
+      "nonzero_scratch_or_spill",
+      "vgpr_budget_exceeded"
+    ]
+  },
+  "gpu_touched": false,
+  "handoff_ref": "handoffs/active/autokernel-loop.md:193",
+  "offline_env": {
+    "HIP_VISIBLE_DEVICES": "",
+    "ROCR_VISIBLE_DEVICES": ""
+  },
+  "offline_only": true,
+  "schema": "epyc.autokernel.gfx90a_asm_surface_receipt.v1",
+  "subtier_a_hip_builtins": {
+    "artifact": {
+      "bundle_path": "subtier_a/ak-gfx90a-subtier-a-ref.hipfb",
+      "candidate_id": "ak-gfx90a-subtier-a-ref",
+      "code_object_bytes": 4640,
+      "code_object_path": "subtier_a/ak-gfx90a-subtier-a-ref.co",
+      "code_object_sha256": "ce148706486795b760815d2dd6910f7127eb703239d16ab4d3efb8585c9aaff2",
+      "compile_commands": [
+        [
+          "/opt/rocm/llvm/bin/clang++",
+          "-x",
+          "hip",
+          "--offload-arch=gfx90a",
+          "--cuda-device-only",
+          "-O3",
+          "subtier_a/ak-gfx90a-subtier-a-ref.hip",
+          "-o",
+          "subtier_a/ak-gfx90a-subtier-a-ref.hipfb"
+        ],
+        [
+          "/opt/rocm/llvm/bin/clang-offload-bundler",
+          "--unbundle",
+          "--targets=hipv4-amdgcn-amd-amdhsa--gfx90a",
+          "--type=o",
+          "--input=subtier_a/ak-gfx90a-subtier-a-ref.hipfb",
+          "--output=subtier_a/ak-gfx90a-subtier-a-ref.co"
+        ]
+      ],
+      "kernel_name": "ak_subtier_a_mfma_sched",
+      "object_path": null,
+      "source_path": "subtier_a/ak-gfx90a-subtier-a-ref.hip",
+      "sub_tier": "a_hip_builtins"
+    },
+    "candidate": {
+      "artifact_path": null,
+      "asm_source_sha256": null,
+      "candidate_id": "ak-gfx90a-subtier-a-ref",
+      "description": "Reference sub-tier (a) HIP kernel with MFMA + LLVM scheduling builtins.",
+      "extra_flags": [],
+      "hip_source_sha256": "e79847f93b3d4bb7fe31e837f092b8cfbe0aa922923bc8fa3e7f0b97d39525d9",
+      "kernel_name": "ak_subtier_a_mfma_sched",
+      "mechanism_id": "gfx90a.sched_group_barrier",
+      "mutations": [
+        {
+          "intrinsic": "__builtin_amdgcn_mfma_f32_16x16x4f32",
+          "kind": "mfma_builtin",
+          "mechanism_id": "gfx90a.mfma_before_barrier",
+          "params": {},
+          "rendered_snippet": "__builtin_amdgcn_mfma_f32_16x16x4f32(...)",
+          "target_symbol": "ak_subtier_a_mfma_sched"
+        },
+        {
+          "intrinsic": null,
+          "kind": "iglp_opt",
+          "mechanism_id": "gfx90a.iglp_opt0",
+          "params": {
+            "mode": 0
+          },
+          "rendered_snippet": "__builtin_amdgcn_iglp_opt(0);",
+          "target_symbol": "ak_subtier_a_mfma_sched"
+        },
+        {
+          "intrinsic": null,
+          "kind": "sched_group_barrier",
+          "mechanism_id": "gfx90a.sched_group_barrier",
+          "params": {
+            "mask": 32,
+            "size": 2,
+            "sync_id": 0
+          },
+          "rendered_snippet": "__builtin_amdgcn_sched_group_barrier(0x0020, 2, 0);",
+          "target_symbol": "ak_subtier_a_mfma_sched"
+        },
+        {
+          "intrinsic": null,
+          "kind": "sched_barrier",
+          "mechanism_id": "gfx90a.sched_barrier",
+          "params": {
+            "mask": 0
+          },
+          "rendered_snippet": "__builtin_amdgcn_sched_barrier(0x0000);",
+          "target_symbol": "ak_subtier_a_mfma_sched"
+        },
+        {
+          "intrinsic": null,
+          "kind": "s_setprio",
+          "mechanism_id": "gfx90a.s_setprio",
+          "params": {
+            "priority": 1
+          },
+          "rendered_snippet": "__builtin_amdgcn_s_setprio(1);",
+          "target_symbol": "ak_subtier_a_mfma_sched"
+        }
+      ],
+      "occupancy_constraint": {
+        "allow_agpr": true,
+        "max_lds_bytes": 65536,
+        "max_total_vgpr": null,
+        "max_vgpr": 64,
+        "mfma_targeted": true,
+        "min_waves_per_simd": 4,
+        "wavefront_size": 64
+      },
+      "schema": "epyc.autokernel.gfx90a_low_level_candidate.v1",
+      "source_path": null,
+      "sub_tier": "a_hip_builtins",
+      "target_arch": "gfx90a"
+    },
+    "candidate_digest": "432aca93ab613c9ebbdac09d10a235fb79ac22a3a9570b80e25739c3da65ff69",
+    "isa_evidence": {
+      "amdhsa_target": "amdgcn-amd-amdhsa--gfx90a",
+      "artifact": "ak-gfx90a-subtier-a-ref.co",
+      "artifact_sha256": "ce148706486795b760815d2dd6910f7127eb703239d16ab4d3efb8585c9aaff2",
+      "elf_header": {
+        "e_flags": 1343,
+        "e_flags_hex": "0x53f",
+        "e_machine": 224,
+        "e_phnum": 9,
+        "e_shnum": 15,
+        "e_type": 3,
+        "e_type_name": "ET_DYN",
+        "e_version": 1,
+        "ei_abiversion": 3,
+        "ei_class": 2,
+        "ei_data": 1,
+        "ei_osabi": 64,
+        "file_bytes": 4640,
+        "is_hsaco_shared": true,
+        "mach_id": 63,
+        "mach_name": "gfx90a",
+        "valid_elf": true
+      },
+      "gate": {
+        "checks": {
+          "gfx90a_target_match": true,
+          "valid_amdhsa_metadata": true,
+          "valid_elf": true,
+          "wave64_occupancy_constraints": true,
+          "zero_scratch_spills": true
+        },
+        "fail_closed": true,
+        "failures": [],
+        "kernel_count": 1,
+        "passed": true,
+        "target_arch": "gfx90a"
+      },
+      "kernels": [
+        {
+          "agpr_count": 4,
+          "arch_vgpr_count": 8,
+          "instruction_mix": {
+            "body_instructions": 45,
+            "buffer_load_count": 0,
+            "buffer_store_count": 0,
+            "ds_read_count": 0,
+            "ds_write_count": 0,
+            "global_load_count": 2,
+            "global_store_count": 1,
+            "hot_loop_instructions": 13,
+            "hot_loop_mem_load_count": 2,
+            "hot_loop_mfma_count": 1,
+            "mem_load_count": 2,
+            "mfma_count": 1,
+            "s_barrier_count": 0,
+            "s_setprio_count": 2,
+            "s_waitcnt_lgkmcnt0": 3,
+            "s_waitcnt_total": 4,
+            "s_waitcnt_vmcnt0": 1,
+            "scratch_inst_count": 0,
+            "scratch_load": 0,
+            "scratch_store": 0,
+            "total_instructions": 304,
+            "v_accvgpr_mov": 0,
+            "v_accvgpr_read": 0,
+            "v_accvgpr_total": 5,
+            "v_accvgpr_write": 5,
+            "v_dot_count": 0
+          },
+          "lds_bytes": 0,
+          "mfma_load_interleave": {
+            "all_load_count": 2,
+            "interleave_fraction": 1.0,
+            "interleaved_mfma_count": 1,
+            "lds_read_count": 0,
+            "mfma_count": 1,
+            "mfma_load_transitions": 1,
+            "mfma_to_all_load_ratio": 0.5,
+            "mfma_to_load_gap_hist": {
+              "0": 0,
+              "1": 0,
+              "17-32": 0,
+              "2": 0,
+              "3-4": 0,
+              "33+": 0,
+              "5-8": 0,
+              "9-16": 0,
+              "none": 1
+            },
+            "mfma_to_vmem_load_ratio": 0.5,
+            "vmem_load_count": 2
+          },
+          "name": "ak_subtier_a_mfma_sched",
+          "occupancy": {
+            "cliff_headroom": {
+              "current_waves_per_simd": 8,
+              "lds_to_next_drop": 2048,
+              "lds_waves_per_simd": 8,
+              "next_lds_drop_waves": 7,
+              "next_vgpr_drop_waves": 7,
+              "occupancy_limiter": "max",
+              "vgpr_to_next_drop": 52,
+              "vgpr_waves_per_simd": 8
+            },
+            "lds_waves_per_simd_gfx90a": 8,
+            "max_waves_per_simd_gfx90a": 8,
+            "sgpr_waves_per_simd_gfx90a": 8,
+            "vgpr_waves_per_simd_gfx90a": 8
+          },
+          "scratch_size": 0,
+          "sgpr_count": 16,
+          "sgpr_spill": 0,
+          "target": "amdgcn-amd-amdhsa--gfx90a",
+          "total_vgpr_count": 12,
+          "uses_dynamic_stack": false,
+          "vgpr_count": 12,
+          "vgpr_spill": 0,
+          "wavefront_size": 64
+        }
+      ],
+      "schema": "epyc.autokernel.gfx90a_isa_evidence.v1"
+    }
+  },
+  "subtier_b_hand_asm_co": {
+    "artifact": {
+      "bundle_path": null,
+      "candidate_id": "ak-gfx90a-subtier-b-ref",
+      "code_object_bytes": 2960,
+      "code_object_path": "subtier_b/ak-gfx90a-subtier-b-ref.co",
+      "code_object_sha256": "7830def71617ef63fc3c115318e7b267ae17a9e123f6dc604ebba894ec004995",
+      "compile_commands": [
+        [
+          "/opt/rocm/llvm/bin/llvm-mc",
+          "-triple",
+          "amdgcn-amd-amdhsa",
+          "-mcpu=gfx90a",
+          "--amdhsa-code-object-version=5",
+          "-filetype=obj",
+          "-o",
+          "subtier_b/ak-gfx90a-subtier-b-ref.o",
+          "subtier_b/ak-gfx90a-subtier-b-ref.s"
+        ],
+        [
+          "/opt/rocm/llvm/bin/ld.lld",
+          "-shared",
+          "-o",
+          "subtier_b/ak-gfx90a-subtier-b-ref.co",
+          "subtier_b/ak-gfx90a-subtier-b-ref.o"
+        ]
+      ],
+      "kernel_name": "ak_subtier_b_vec_dot_asm",
+      "object_path": "subtier_b/ak-gfx90a-subtier-b-ref.o",
+      "source_path": "subtier_b/ak-gfx90a-subtier-b-ref.s",
+      "sub_tier": "b_hand_asm_co"
+    },
+    "candidate": {
+      "artifact_path": null,
+      "asm_source_sha256": "f0234027dd607e9816c8983f3dbe57fe69e118bab308a2120fa6b15999022147",
+      "candidate_id": "ak-gfx90a-subtier-b-ref",
+      "description": "Reference sub-tier (b) hand-written gfx90a .s kernel assembled to HSACO .co.",
+      "extra_flags": [],
+      "hip_source_sha256": null,
+      "kernel_name": "ak_subtier_b_vec_dot_asm",
+      "mechanism_id": "gfx90a.sched_group_barrier",
+      "mutations": [],
+      "occupancy_constraint": {
+        "allow_agpr": true,
+        "max_lds_bytes": 65536,
+        "max_total_vgpr": null,
+        "max_vgpr": 64,
+        "mfma_targeted": true,
+        "min_waves_per_simd": 8,
+        "wavefront_size": 64
+      },
+      "schema": "epyc.autokernel.gfx90a_low_level_candidate.v1",
+      "source_path": null,
+      "sub_tier": "b_hand_asm_co",
+      "target_arch": "gfx90a"
+    },
+    "candidate_digest": "7ab770d26df8c2ca39ca8d1c044fa987b5bcd5163b7890dabb6629e8568a7928",
+    "isa_evidence": {
+      "amdhsa_target": "amdgcn-amd-amdhsa--gfx90a",
+      "artifact": "ak-gfx90a-subtier-b-ref.co",
+      "artifact_sha256": "7830def71617ef63fc3c115318e7b267ae17a9e123f6dc604ebba894ec004995",
+      "elf_header": {
+        "e_flags": 1343,
+        "e_flags_hex": "0x53f",
+        "e_machine": 224,
+        "e_phnum": 8,
+        "e_shnum": 14,
+        "e_type": 3,
+        "e_type_name": "ET_DYN",
+        "e_version": 1,
+        "ei_abiversion": 3,
+        "ei_class": 2,
+        "ei_data": 1,
+        "ei_osabi": 64,
+        "file_bytes": 2960,
+        "is_hsaco_shared": true,
+        "mach_id": 63,
+        "mach_name": "gfx90a",
+        "valid_elf": true
+      },
+      "gate": {
+        "checks": {
+          "gfx90a_target_match": true,
+          "valid_amdhsa_metadata": true,
+          "valid_elf": true,
+          "wave64_occupancy_constraints": true,
+          "zero_scratch_spills": true
+        },
+        "fail_closed": true,
+        "failures": [],
+        "kernel_count": 1,
+        "passed": true,
+        "target_arch": "gfx90a"
+      },
+      "kernels": [
+        {
+          "agpr_count": 0,
+          "arch_vgpr_count": 16,
+          "instruction_mix": {
+            "body_instructions": 23,
+            "buffer_load_count": 0,
+            "buffer_store_count": 0,
+            "ds_read_count": 0,
+            "ds_write_count": 0,
+            "global_load_count": 1,
+            "global_store_count": 1,
+            "hot_loop_instructions": 0,
+            "hot_loop_mem_load_count": 0,
+            "hot_loop_mfma_count": 0,
+            "mem_load_count": 1,
+            "mfma_count": 1,
+            "s_barrier_count": 0,
+            "s_setprio_count": 0,
+            "s_waitcnt_lgkmcnt0": 1,
+            "s_waitcnt_total": 3,
+            "s_waitcnt_vmcnt0": 2,
+            "scratch_inst_count": 0,
+            "scratch_load": 0,
+            "scratch_store": 0,
+            "total_instructions": 23,
+            "v_accvgpr_mov": 0,
+            "v_accvgpr_read": 0,
+            "v_accvgpr_total": 0,
+            "v_accvgpr_write": 0,
+            "v_dot_count": 1
+          },
+          "lds_bytes": 0,
+          "mfma_load_interleave": {
+            "all_load_count": 1,
+            "interleave_fraction": 1.0,
+            "interleaved_mfma_count": 1,
+            "lds_read_count": 0,
+            "mfma_count": 1,
+            "mfma_load_transitions": 1,
+            "mfma_to_all_load_ratio": 1.0,
+            "mfma_to_load_gap_hist": {
+              "0": 0,
+              "1": 0,
+              "17-32": 0,
+              "2": 0,
+              "3-4": 0,
+              "33+": 0,
+              "5-8": 0,
+              "9-16": 0,
+              "none": 1
+            },
+            "mfma_to_vmem_load_ratio": 1.0,
+            "vmem_load_count": 1
+          },
+          "name": "ak_subtier_b_vec_dot_asm",
+          "occupancy": {
+            "cliff_headroom": {
+              "current_waves_per_simd": 8,
+              "lds_to_next_drop": 8192,
+              "lds_waves_per_simd": 8,
+              "next_lds_drop_waves": 7,
+              "next_vgpr_drop_waves": 7,
+              "occupancy_limiter": "max",
+              "vgpr_to_next_drop": 48,
+              "vgpr_waves_per_simd": 8
+            },
+            "lds_waves_per_simd_gfx90a": 8,
+            "max_waves_per_simd_gfx90a": 8,
+            "sgpr_waves_per_simd_gfx90a": 8,
+            "vgpr_waves_per_simd_gfx90a": 8
+          },
+          "scratch_size": 0,
+          "sgpr_count": 16,
+          "sgpr_spill": 0,
+          "target": "amdgcn-amd-amdhsa--gfx90a",
+          "total_vgpr_count": 16,
+          "uses_dynamic_stack": false,
+          "vgpr_count": 16,
+          "vgpr_spill": 0,
+          "wavefront_size": 64
+        }
+      ],
+      "schema": "epyc.autokernel.gfx90a_isa_evidence.v1"
+    }
+  },
+  "surface_module": "scripts/kernel_rnd/autokernel/gfx90a_asm_surface.py",
+  "task_id": "AK-GFX90A-ASM-SURFACE",
+  "test_module": "tests/test_ak_gfx90a_asm_surface.py",
+  "toolchain": {
+    "clang_version": "AMD clang version 18.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-6.2.0 24292 26466ce804ac523b398608f17388eb6d605a3f09)",
+    "llvm_bin": "/opt/rocm/llvm/bin",
+    "llvm_mc_version": "AMD LLVM version 18.0.0git",
+    "tools": {
+      "clang++": "/opt/rocm/llvm/bin/clang++",
+      "clang-offload-bundler": "/opt/rocm/llvm/bin/clang-offload-bundler",
+      "ld.lld": "/opt/rocm/llvm/bin/ld.lld",
+      "llvm-mc": "/opt/rocm/llvm/bin/llvm-mc",
+      "llvm-objdump": "/opt/rocm/llvm/bin/llvm-objdump",
+      "llvm-readelf": "/opt/rocm/llvm/bin/llvm-readelf"
+    }
+  },
+  "verdict": "OFFLINE_SURFACE_READY"
+}
