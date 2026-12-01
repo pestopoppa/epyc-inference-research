@@ -1,0 +1,267 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV-TYPED-OUTCOME",
+  "handoff_source": "handoffs/active/eval-tower-program.md:372-375",
+  "intake_grounding": [
+    "intake-2791#record"
+  ],
+  "dive_report": "research/deep-dives/pm-intake-nanocode-20261122/nanocode-org-dive.md",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "16b2d63c99598989b01f38f347a8973c04555418",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "schema_summary": {
+    "report_schema": "epyc.typed_outcome_regression.v1",
+    "suite_digest_schema": "epyc-suite-digest-v1",
+    "task_digest_schema": "epyc-task-digest-v1",
+    "outcomes": [
+      "passed",
+      "failed",
+      "errored"
+    ],
+    "error_classes": [
+      "timeout",
+      "agent_timeout",
+      "verifier_timeout",
+      "infra",
+      "environment",
+      "sandbox_error",
+      "verifier",
+      "parse_error",
+      "budget",
+      "cancelled",
+      "internal",
+      "unknown_error"
+    ],
+    "errored_excluded_from_pass_rate": true,
+    "etr1_task_failed_policy": "DISPOSITION_TASK_FAILED classifies as failed (in denominator); DISPOSITION_INFRA_FAILED, DISPOSITION_SCORING_FAILED, and legacy unstamped error=True rows classify as errored (excluded from denominator and counted by error_class).",
+    "suite_digest_algorithm": "Deterministic SHA-256 over domain-separated canonical JSON of task definitions sorted by (suite, task_id, task_digest), plus optional pinned source and verifier_config; ephemeral _eval_batch_id stripped.",
+    "stratified_test_method": "exact_stratified_hypergeometric_convolution",
+    "per_task_test_method": "exact_one_sided_fisher_2x2_excluding_errored",
+    "governance": {
+      "decision_authority": "descriptive_only",
+      "gate_class": "futility_only",
+      "formal_gate_eligible": false,
+      "pending_operator_decisions": [
+        "OP-ABSEQ",
+        "OP-PQP",
+        "OP-ALPHAWIN"
+      ],
+      "existing_formal_gates_modified": false
+    }
+  },
+  "hand_computed_fixtures": {
+    "errored_exclusion_10_attempts": {
+      "n_total": 10,
+      "n_scored": 8,
+      "n_passed": 6,
+      "n_failed": 2,
+      "n_errored": 2,
+      "error_class_counts": {
+        "infra": 1,
+        "timeout": 1
+      },
+      "pass_rate_excl_errored": 0.75,
+      "naive_pass_rate_if_folded": 0.6,
+      "error_rate": 0.2
+    },
+    "micro_vs_macro_with_all_errored_task": {
+      "n_total": 9,
+      "n_scored": 6,
+      "n_passed": 3,
+      "n_failed": 3,
+      "n_errored": 3,
+      "tasks_total": 3,
+      "tasks_scored": 2,
+      "tasks_all_errored": 1,
+      "micro_pass_rate": 0.5,
+      "macro_pass_rate": 0.625,
+      "error_class_counts": {
+        "parse_error": 1,
+        "sandbox_error": 1,
+        "timeout": 1
+      }
+    },
+    "all_errored_run": {
+      "n_total": 3,
+      "n_scored": 0,
+      "n_errored": 3,
+      "pass_rate": null,
+      "macro_pass_rate": null,
+      "error_rate": 1.0
+    },
+    "per_task_fisher_exact_cases": {
+      "3_of_3_to_0_of_3_at_alpha_0_05": {
+        "p_worse_exact": "1/20",
+        "p_worse": 0.05,
+        "p_better_exact": "1/1",
+        "p_better": 1.0,
+        "p_floor": 0.05,
+        "call": "lost"
+      },
+      "0_of_3_to_3_of_3_at_alpha_0_05": {
+        "p_better_exact": "1/20",
+        "p_better": 0.05,
+        "p_worse_exact": "1/1",
+        "p_worse": 1.0,
+        "call": "gained"
+      },
+      "3_of_3_to_1_of_3_at_alpha_0_05": {
+        "p_worse_exact": "1/5",
+        "p_worse": 0.2,
+        "call": "unchanged"
+      },
+      "2_of_3_to_0_of_3_at_alpha_0_05": {
+        "p_worse_exact": "1/5",
+        "p_worse": 0.2,
+        "call": "unchanged"
+      },
+      "3_of_3_to_0_of_6_unbalanced": {
+        "p_worse_exact": "1/84",
+        "p_worse": 0.01190476,
+        "call": "lost"
+      },
+      "4_of_4_to_0_of_4_with_2_errored_excluded": {
+        "p_worse_exact": "1/70",
+        "p_worse": 0.01428571,
+        "candidate_scored": 4,
+        "candidate_errored": 2,
+        "call": "lost"
+      },
+      "5_of_5_to_0_of_5_at_alpha_0_01": {
+        "p_worse_exact": "1/252",
+        "p_worse": 0.00396825,
+        "call": "lost"
+      }
+    },
+    "stratified_exact_cases": {
+      "intake_2791_single_lost_task_not_overall_regression": {
+        "strata": [
+          [3, 3, 0, 3],
+          [2, 3, 2, 3]
+        ],
+        "support_min": 1,
+        "support_max": 6,
+        "observed_candidate_passed": 2,
+        "expected_candidate_passed": 3.5,
+        "p_worse_exact": "13/100",
+        "p_worse": 0.13,
+        "p_better_exact": "99/100",
+        "p_better": 0.99,
+        "lost_tasks": [
+          "s/tA"
+        ],
+        "descriptive_signal": "none"
+      },
+      "three_task_coordinated_regression": {
+        "strata": [
+          [3, 3, 0, 3],
+          [3, 3, 0, 3],
+          [3, 3, 0, 3]
+        ],
+        "p_worse_exact": "1/8000",
+        "p_worse": 0.000125,
+        "descriptive_signal": "regression"
+      },
+      "single_attempt_mcnemar_equivalence_b8_c0": {
+        "strata_used": 12,
+        "strata_informative": 8,
+        "p_worse_exact": "1/256",
+        "p_worse": 0.00390625
+      },
+      "single_attempt_mcnemar_equivalence_b7_c1": {
+        "p_worse_exact": "9/256",
+        "p_worse": 0.03515625,
+        "p_better_exact": "255/256",
+        "p_better": 0.99609375
+      },
+      "two_suite_stratified_pooled": {
+        "strata": [
+          [4, 5, 1, 5],
+          [3, 4, 3, 4]
+        ],
+        "p_worse_exact": "589/3528",
+        "p_worse": 0.16695011
+      }
+    }
+  },
+  "real_journal_replay_observation": {
+    "source_file": "epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+    "read_only": true,
+    "folded_rows": 493,
+    "rows_with_question_results": 361,
+    "n_total": 25925,
+    "n_scored": 22699,
+    "n_passed": 15337,
+    "n_failed": 7362,
+    "n_errored": 3226,
+    "pass_rate_excl_errored": 0.67566853,
+    "naive_pass_rate_incl_errored": 0.59159113,
+    "error_rate": 0.12443587,
+    "error_class_counts": {
+      "infra": 1861,
+      "internal": 45,
+      "timeout": 263,
+      "unknown_error": 1057
+    }
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/stat_tests.py",
+      "change_type": "modified",
+      "sha256": "a3a21e3c4c2f5cbc011193008043e306c257f557d415fe769fe3607594162a60"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/typed_outcome.py",
+      "change_type": "created",
+      "sha256": "03726e6c52b62102637658393e6721977e37af56de6efecfb00805eb6fec3a31"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/paired_stats.py",
+      "change_type": "modified",
+      "sha256": "c290a33c8b6e1c7c228d233e9f03bd8bb4970cdd13a3775f7c9849fa1e194a35"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/eval_tower.py",
+      "change_type": "modified",
+      "sha256": "c76efd99781665b4266a2dd90cf3930dea518c30c1967381a77abe5914c17c90"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/test_typed_outcome_regression.py",
+      "change_type": "created",
+      "sha256": "f9921f0d2a20e8eebe1f51ba3f9eb910f62c9ebc83381e92c8d51563961523a3"
+    }
+  ],
+  "verification": {
+    "ruff_command": "ruff check src/llm_primitives/stat_tests.py src/autopilot_core/typed_outcome.py scripts/autopilot/paired_stats.py scripts/autopilot/eval_tower.py tests/test_typed_outcome_regression.py",
+    "ruff_files_checked": 5,
+    "ruff_errors": 0,
+    "pytest_new_suite": {
+      "command": ".venv/bin/python -m pytest -q tests/test_typed_outcome_regression.py",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_targeted_regression_suite": {
+      "command": ".venv/bin/python -m pytest -q tests/test_typed_outcome_regression.py tests/unit/test_paired_stats.py tests/unit/test_paired_stats_rerun.py tests/unit/test_stat_tests.py tests/unit/test_ev5_launcher_guard_parity.py tests/unit/test_disposition_survives_to_paired_stats.py tests/unit/test_infra_failed_disposition.py tests/unit/test_eval_tower*.py tests/unit/test_e5_eval_tower_lows.py tests/unit/test_etr4_rubric_threshold_source_guard.py tests/unit/test_eval_details_field_parity.py tests/unit/test_eval_verifier_mode.py tests/unit/test_eval_pipeline_scoring.py tests/unit/test_eval_resume_incomplete.py tests/unit/test_eval_instrument_ledger.py tests/test_run_paired_ab.py -k 'not asyncio'",
+      "collected": 478,
+      "passed": 473,
+      "failed": 0,
+      "skipped": 5
+    },
+    "pytest_ap54_compact_row_exact_parity": {
+      "command": ".venv/bin/python -m pytest -q tests/unit/test_ap54_eval_knowledge_fence.py -k 'test_control_arm_is_distinguishable_from_an_old_api'",
+      "passed": 1,
+      "failed": 0
+    },
+    "ev5_decorator_baseline_preserved": true
+  }
+}
