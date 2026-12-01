@@ -1,0 +1,146 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HS-OD-4-AND-EV13-REVIEW-F1",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:62",
+    "handoffs/active/eval-tower-program.md:41"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-hsod4-ev13-20261201",
+  "branch": "feat/dec01-hsod4-ev13",
+  "base_head_sha": "907040b27c9b98f34f907aba3131b8095d572278",
+  "commit_sha": "e726f8295682ed5cc09ec1c2ab41477938a8cbc6",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_hsod4_ev13.patch",
+  "patch_sha256": "b6d8fccdac036f1fe6556d2a70869622d7882bb6464dcfa4a765c38344db66ba",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "hs_od_4_contract": {
+    "option_implemented": "Option A (behind default-False runtime flag)",
+    "feature_flag": "explicit_repl_max_tokens_contract",
+    "env_var": "ORCHESTRATOR_EXPLICIT_REPL_MAX_TOKENS_CONTRACT",
+    "default_test": false,
+    "default_prod": false,
+    "behavior_when_off": "100% unchanged legacy turn-count mapping (max_tokens // 500 clamped 1..5), fixed n_tokens=1024 per outer REPL call, legacy token_budget metadata",
+    "behavior_when_on": {
+      "max_tokens_semantics": "cumulative_generation_budget",
+      "per_call_ceiling": 1024,
+      "safety_max_turns": 5,
+      "accounting_source": "primitives.get_request_usage()",
+      "exhaustion_finish_reason": "length",
+      "unknown_usage_policy": "fail_closed_stop_without_length_claim",
+      "response_metadata_fields": [
+        "max_tokens_semantics",
+        "effective_n_tokens",
+        "max_turns",
+        "token_budget"
+      ],
+      "preserved_paths": [
+        "image_request_422_hs_od_5",
+        "x_disable_repl_direct_n_tokens",
+        "x_tool_mode_client_n_tokens"
+      ]
+    }
+  },
+  "ev13_review_finding_f1": {
+    "script": "scripts/benchmark/review_finding_f1.py",
+    "report_schema": "ev13.review_finding_f1_report.v1",
+    "matching_algorithms": [
+      "hungarian",
+      "greedy"
+    ],
+    "ev6_integration": "src.autopilot_core.verification_families.cross_family_status (identical backend to scripts/autopilot/eval_tower.py::check_cross_family)",
+    "judge_swap_threshold_pp": 2.0,
+    "stub_metrics": {
+      "reader_model": "Qwen3.8-27B-Q8_0",
+      "judge_a": "gemma-4-26B-A4B-Q4_K_M",
+      "judge_b": "Llama-3.3-70B-Instruct",
+      "n_cases": 7,
+      "n_golden_scored": 14,
+      "n_golden_low_severity": 2,
+      "languages": [
+        "cpp",
+        "go",
+        "python",
+        "rust",
+        "sql",
+        "typescript"
+      ],
+      "n_runs": 3,
+      "protocol_ok": true,
+      "judge_a_mean_precision": 0.802381,
+      "judge_a_mean_recall": 0.857143,
+      "judge_a_mean_f1": 0.828243,
+      "judge_a_std_f1": 0.023333,
+      "judge_b_mean_f1": 0.819048,
+      "judge_swap_delta_pp": 0.9195,
+      "judge_swap_gate_passed": true
+    }
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "change_type": "modified",
+      "sha256": "31926f0e066fdbcdc7d61435cbf3dfb86e6aac7bf024913e17cca94b8548b786"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "change_type": "modified",
+      "sha256": "12494e374accdad4bf082414f1bd30dab1fbe486c484b9652c354b492f35b3f3"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/openai_compat.py",
+      "change_type": "modified",
+      "sha256": "c5690a3ad4021fcc58a276dfb73be5fcfe963da57e74db69d2eb85ba7ebc0540"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/review_finding_f1.py",
+      "change_type": "created",
+      "sha256": "3f5a26a13e900c7c664c82042195778066335e646c0b928be9d80a452a567ce3"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_hs_od_4_max_tokens_contract.py",
+      "change_type": "created",
+      "sha256": "30f033f9d89dd3e646178743bb2c682c7b8d17af2e48985ae3b9c3c6d407539a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ev13_review_finding_f1.py",
+      "change_type": "created",
+      "sha256": "9fdc3b8179a308d3a12670f3954344a6900f7864682acd92a5e372c4c712f4dc"
+    }
+  ],
+  "verification": {
+    "pytest_serial": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_hs_od_4_max_tokens_contract.py tests/unit/test_ev13_review_finding_f1.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_hs_od_4_contract_candidate.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_api_models_openai.py tests/unit/test_openai_direct_prompt_contract.py tests/unit/test_openai_semantic_field_refusal.py",
+      "passed": 222,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 150.78,
+      "prior_client_tool_mode_run_passed": 107
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/features.py src/api/routes/openai_compat.py scripts/benchmark/review_finding_f1.py tests/unit/test_hs_od_4_max_tokens_contract.py tests/unit/test_ev13_review_finding_f1.py",
+      "errors": 0
+    }
+  },
+  "scope_boundaries_respected": {
+    "primary_epyc_orchestrator_untouched": true,
+    "handoffs_active_untouched": true,
+    "scripts_coordination_untouched": true,
+    "claude_md_and_agents_md_untouched": true,
+    "gguf_graft_untouched": true,
+    "pushes_executed": 0,
+    "live_inference_executed": false
+  }
+}
