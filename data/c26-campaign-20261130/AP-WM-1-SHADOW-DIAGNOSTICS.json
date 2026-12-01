@@ -1,0 +1,840 @@
+{
+  "schema": "epyc.ap_wm1_shadow_diagnostics.v1",
+  "protocol_id": "AP-WM-1/loop-native-shadow-v1",
+  "task_id": "AP-WM-1",
+  "handoff_source": "handoffs/active/autopilot-program.md:222",
+  "generated_utc": "2026-12-01T19:14:40Z",
+  "authority": "observe_only",
+  "live_selector_modified": false,
+  "authority_granted": false,
+  "live_authority": false,
+  "read_only": true,
+  "inference_executed": false,
+  "gpu_touches": 0,
+  "inputs": {
+    "journal_dir": "epyc-orchestrator/orchestration",
+    "shard_count": 2,
+    "shards": [
+      {
+        "filename": "autopilot_journal.jsonl",
+        "batch_index": 0,
+        "raw_lines": 883,
+        "trial_rows": 879,
+        "event_counts": {
+          "baseline_promotion": 1,
+          "journal_snapshot": 3
+        },
+        "malformed_line_count": 0
+      },
+      {
+        "filename": "autopilot_journal_1.jsonl",
+        "batch_index": 1,
+        "raw_lines": 507,
+        "trial_rows": 493,
+        "event_counts": {
+          "journal_snapshot": 4,
+          "supersession": 10
+        },
+        "malformed_line_count": 0
+      }
+    ],
+    "raw_trial_count": 1372,
+    "folded_trial_count": 1372,
+    "supersession_event_count": 10,
+    "superseded_unique_trial_count": 105,
+    "event_counts": {
+      "baseline_promotion": 1,
+      "journal_snapshot": 7,
+      "supersession": 10
+    },
+    "autokernel_archive": {
+      "present": false,
+      "path": null,
+      "row_count": 0,
+      "schema": null
+    }
+  },
+  "cohort_summary": {
+    "folded_trial_count": 1372,
+    "measured_trial_count": 1147,
+    "clean_measured_trial_count": 689,
+    "tier_counts": {
+      "tier_0": 458,
+      "tier_1": 886,
+      "tier_2": 23,
+      "tier_3": 5
+    }
+  },
+  "lineage_graph": {
+    "total_nodes": 1372,
+    "root_count": 232,
+    "resolved_parent_edges": 1140,
+    "branch_point_count": 0,
+    "branch_point_ids_sample": [],
+    "leaf_count": 232,
+    "missing_parent_count": 2,
+    "back_edge_cycle_breaks": 1,
+    "back_edges_sample": [
+      {
+        "trial_id": 0,
+        "parent_trial": 568
+      }
+    ],
+    "max_depth": 596,
+    "median_depth": 42.5,
+    "p90_depth": 458.9
+  },
+  "option_preservation_and_branching": {
+    "primary_tier_ge_1": {
+      "clean_measured_trial_count": 503,
+      "multi_option_decision_steps": 376,
+      "nondominated_sibling_lineage_preserved_steps": 317,
+      "collapsed_to_single_lineage_steps": 59,
+      "nondominated_sibling_preservation_rate": 0.843085,
+      "single_branch_collapse_rate": 0.156915,
+      "nondominated_at_insertion_count": 64,
+      "nondominated_kept_count": 22,
+      "nondominated_reverted_count": 41,
+      "nondominated_other_count": 1,
+      "nondominated_reverted_rate": 0.640625,
+      "nondominated_reverted_trial_ids_sample": [
+        10,
+        16,
+        18,
+        29,
+        52,
+        53,
+        56,
+        63,
+        64,
+        68,
+        70,
+        71,
+        74,
+        77,
+        86,
+        87,
+        91,
+        93,
+        94,
+        109,
+        118,
+        121,
+        146,
+        166,
+        207
+      ],
+      "reverted_trial_count": 394,
+      "reverted_family_revisited_count": 325,
+      "reversibility_revisit_rate": 0.824873,
+      "final_frontier_sizes_by_tier": {
+        "tier_1": 11,
+        "tier_2": 4,
+        "tier_3": 1
+      },
+      "final_frontier_distinct_families_by_tier": {
+        "tier_1": 4,
+        "tier_2": 1,
+        "tier_3": 1
+      }
+    },
+    "all_clean_measured_sensitivity": {
+      "clean_measured_trial_count": 689,
+      "multi_option_decision_steps": 456,
+      "nondominated_sibling_lineage_preserved_steps": 395,
+      "collapsed_to_single_lineage_steps": 61,
+      "nondominated_sibling_preservation_rate": 0.866228,
+      "single_branch_collapse_rate": 0.133772,
+      "nondominated_at_insertion_count": 88,
+      "nondominated_kept_count": 32,
+      "nondominated_reverted_count": 55,
+      "nondominated_other_count": 1,
+      "nondominated_reverted_rate": 0.625,
+      "nondominated_reverted_trial_ids_sample": [
+        0,
+        1,
+        10,
+        16,
+        18,
+        29,
+        38,
+        52,
+        53,
+        56,
+        57,
+        60,
+        63,
+        64,
+        67,
+        68,
+        70,
+        71,
+        74,
+        76,
+        77,
+        86,
+        87,
+        91,
+        93
+      ],
+      "reverted_trial_count": 458,
+      "reverted_family_revisited_count": 389,
+      "reversibility_revisit_rate": 0.849345,
+      "final_frontier_sizes_by_tier": {
+        "tier_0": 3,
+        "tier_1": 11,
+        "tier_2": 4,
+        "tier_3": 1
+      },
+      "final_frontier_distinct_families_by_tier": {
+        "tier_0": 2,
+        "tier_1": 4,
+        "tier_2": 1,
+        "tier_3": 1
+      }
+    },
+    "parent_tree_branch_points": {
+      "branch_points_with_ge2_clean_children": 0,
+      "branch_points_with_ge2_nondominated_siblings": 0,
+      "branch_points_keeping_ge2_nondominated_siblings": 0,
+      "branch_points_collapsed_to_single_kept_branch": 0,
+      "tree_sibling_preservation_rate": null
+    }
+  },
+  "lineage_entropy_and_operator_diversity": {
+    "window_size": 50,
+    "window_stride": 25,
+    "collapsed_neff_threshold": 1.5,
+    "collapsed_dominance_threshold": 0.85,
+    "global_all_trials": {
+      "species": {
+        "total": 1372,
+        "unique": 16,
+        "shannon_entropy": 1.517647,
+        "normalized_entropy": 0.547375,
+        "effective_count": 4.561478,
+        "simpson_diversity": 0.711345,
+        "top1_label": "seeder",
+        "top1_share": 0.435131
+      },
+      "operator": {
+        "total": 1372,
+        "unique": 28,
+        "shannon_entropy": 1.813811,
+        "normalized_entropy": 0.544327,
+        "effective_count": 6.133776,
+        "simpson_diversity": 0.741538,
+        "top1_label": "seeder::seed_batch",
+        "top1_share": 0.409621
+      },
+      "family": {
+        "total": 1372,
+        "unique": 111,
+        "shannon_entropy": 2.901778,
+        "normalized_entropy": 0.61615,
+        "effective_count": 18.206482,
+        "simpson_diversity": 0.815488,
+        "top1_label": "seeder::seed_batch",
+        "top1_share": 0.409621
+      },
+      "lineage_root": {
+        "total": 1372,
+        "unique": 232,
+        "shannon_entropy": 2.91181,
+        "normalized_entropy": 0.534597,
+        "effective_count": 18.390053,
+        "simpson_diversity": 0.792989,
+        "top1_label": "0",
+        "top1_share": 0.435131
+      }
+    },
+    "global_clean_measured": {
+      "operator": {
+        "total": 689,
+        "unique": 11,
+        "shannon_entropy": 1.278702,
+        "normalized_entropy": 0.53326,
+        "effective_count": 3.591974,
+        "simpson_diversity": 0.643928,
+        "top1_label": "seeder::seed_batch",
+        "top1_share": 0.509434
+      },
+      "family": {
+        "total": 689,
+        "unique": 79,
+        "shannon_entropy": 2.465021,
+        "normalized_entropy": 0.564149,
+        "effective_count": 11.763726,
+        "simpson_diversity": 0.728466,
+        "top1_label": "seeder::seed_batch",
+        "top1_share": 0.509434
+      }
+    },
+    "rolling_windows": {
+      "window_count": 54,
+      "species_collapsed_windows": 10,
+      "species_collapsed_window_rate": 0.185185,
+      "family_collapsed_windows": 9,
+      "family_collapsed_window_rate": 0.166667,
+      "species_effective_count_summary": {
+        "min": 1.0,
+        "median": 2.823357,
+        "mean": 2.968813,
+        "max": 8.353555
+      },
+      "operator_effective_count_summary": {
+        "min": 1.0,
+        "median": 3.479526,
+        "mean": 3.661447,
+        "max": 10.377146
+      },
+      "family_effective_count_summary": {
+        "min": 1.0,
+        "median": 8.782853,
+        "mean": 8.684469,
+        "max": 21.889696
+      },
+      "family_entropy_summary": {
+        "min": 0.0,
+        "median": 2.172637,
+        "mean": 1.831537,
+        "max": 3.086016
+      },
+      "lineage_root_effective_count_summary": {
+        "min": 1.0,
+        "median": 4.0689,
+        "mean": 5.179633,
+        "max": 18.414639
+      },
+      "windows_preview": [
+        {
+          "trial_id_start": 0,
+          "trial_id_end": 49,
+          "count": 50,
+          "species_effective_count": 1.842023,
+          "species_shannon_entropy": 0.610864,
+          "species_top1_share": 0.7,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.842023,
+          "family_effective_count": 1.842023,
+          "family_shannon_entropy": 0.610864,
+          "family_top1_share": 0.7,
+          "lineage_root_effective_count": 4.15071,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 25,
+          "trial_id_end": 74,
+          "count": 50,
+          "species_effective_count": 1.773681,
+          "species_shannon_entropy": 0.573057,
+          "species_top1_share": 0.74,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.773681,
+          "family_effective_count": 1.773681,
+          "family_shannon_entropy": 0.573057,
+          "family_top1_share": 0.74,
+          "lineage_root_effective_count": 3.455419,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 50,
+          "trial_id_end": 99,
+          "count": 50,
+          "species_effective_count": 1.182871,
+          "species_shannon_entropy": 0.167944,
+          "species_top1_share": 0.96,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.182871,
+          "family_effective_count": 1.182871,
+          "family_shannon_entropy": 0.167944,
+          "family_top1_share": 0.96,
+          "lineage_root_effective_count": 1.216126,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 75,
+          "trial_id_end": 124,
+          "count": 50,
+          "species_effective_count": 1.0,
+          "species_shannon_entropy": 0.0,
+          "species_top1_share": 1.0,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.0,
+          "family_effective_count": 1.0,
+          "family_shannon_entropy": 0.0,
+          "family_top1_share": 1.0,
+          "lineage_root_effective_count": 1.0,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 100,
+          "trial_id_end": 149,
+          "count": 50,
+          "species_effective_count": 1.0,
+          "species_shannon_entropy": 0.0,
+          "species_top1_share": 1.0,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.0,
+          "family_effective_count": 1.0,
+          "family_shannon_entropy": 0.0,
+          "family_top1_share": 1.0,
+          "lineage_root_effective_count": 1.0,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 125,
+          "trial_id_end": 174,
+          "count": 50,
+          "species_effective_count": 1.0,
+          "species_shannon_entropy": 0.0,
+          "species_top1_share": 1.0,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.0,
+          "family_effective_count": 1.0,
+          "family_shannon_entropy": 0.0,
+          "family_top1_share": 1.0,
+          "lineage_root_effective_count": 1.0,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 150,
+          "trial_id_end": 201,
+          "count": 50,
+          "species_effective_count": 2.130535,
+          "species_shannon_entropy": 0.756373,
+          "species_top1_share": 0.8,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 2.542616,
+          "family_effective_count": 2.614099,
+          "family_shannon_entropy": 0.960919,
+          "family_top1_share": 0.8,
+          "lineage_root_effective_count": 2.275705,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 175,
+          "trial_id_end": 226,
+          "count": 50,
+          "species_effective_count": 2.46497,
+          "species_shannon_entropy": 0.90218,
+          "species_top1_share": 0.74,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 3.146533,
+          "family_effective_count": 3.234994,
+          "family_shannon_entropy": 1.174027,
+          "family_top1_share": 0.74,
+          "lineage_root_effective_count": 3.008117,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 202,
+          "trial_id_end": 251,
+          "count": 50,
+          "species_effective_count": 1.321503,
+          "species_shannon_entropy": 0.278769,
+          "species_top1_share": 0.92,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.321503,
+          "family_effective_count": 1.321503,
+          "family_shannon_entropy": 0.278769,
+          "family_top1_share": 0.92,
+          "lineage_root_effective_count": 1.476498,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 227,
+          "trial_id_end": 276,
+          "count": 50,
+          "species_effective_count": 1.321503,
+          "species_shannon_entropy": 0.278769,
+          "species_top1_share": 0.92,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.321503,
+          "family_effective_count": 1.321503,
+          "family_shannon_entropy": 0.278769,
+          "family_top1_share": 0.92,
+          "lineage_root_effective_count": 1.476498,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 252,
+          "trial_id_end": 301,
+          "count": 50,
+          "species_effective_count": 1.321503,
+          "species_shannon_entropy": 0.278769,
+          "species_top1_share": 0.92,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.321503,
+          "family_effective_count": 1.321503,
+          "family_shannon_entropy": 0.278769,
+          "family_top1_share": 0.92,
+          "lineage_root_effective_count": 1.476498,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 277,
+          "trial_id_end": 326,
+          "count": 50,
+          "species_effective_count": 1.103006,
+          "species_shannon_entropy": 0.098039,
+          "species_top1_share": 0.98,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 1.103006,
+          "family_effective_count": 1.103006,
+          "family_shannon_entropy": 0.098039,
+          "family_top1_share": 0.98,
+          "lineage_root_effective_count": 1.103006,
+          "species_collapsed": true,
+          "family_collapsed": true
+        },
+        {
+          "trial_id_start": 1371,
+          "trial_id_end": 1420,
+          "count": 50,
+          "species_effective_count": 3.538508,
+          "species_shannon_entropy": 1.263705,
+          "species_top1_share": 0.48,
+          "species_top1_label": "seeder",
+          "operator_effective_count": 3.538508,
+          "family_effective_count": 8.156648,
+          "family_shannon_entropy": 2.098833,
+          "family_top1_share": 0.48,
+          "lineage_root_effective_count": 3.885874,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 1396,
+          "trial_id_end": 1445,
+          "count": 50,
+          "species_effective_count": 2.050703,
+          "species_shannon_entropy": 0.718182,
+          "species_top1_share": 0.8,
+          "species_top1_label": "numeric_swarm",
+          "operator_effective_count": 2.130535,
+          "family_effective_count": 16.545505,
+          "family_shannon_entropy": 2.806114,
+          "family_top1_share": 0.12,
+          "lineage_root_effective_count": 6.926696,
+          "species_collapsed": false,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 1421,
+          "trial_id_end": 1483,
+          "count": 50,
+          "species_effective_count": 1.522129,
+          "species_shannon_entropy": 0.42011,
+          "species_top1_share": 0.9,
+          "species_top1_label": "numeric_swarm",
+          "operator_effective_count": 1.522129,
+          "family_effective_count": 14.733996,
+          "family_shannon_entropy": 2.690157,
+          "family_top1_share": 0.16,
+          "lineage_root_effective_count": 9.460643,
+          "species_collapsed": true,
+          "family_collapsed": false
+        },
+        {
+          "trial_id_start": 1443,
+          "trial_id_end": 1505,
+          "count": 50,
+          "species_effective_count": 2.167376,
+          "species_shannon_entropy": 0.773517,
+          "species_top1_share": 0.78,
+          "species_top1_label": "numeric_swarm",
+          "operator_effective_count": 2.376848,
+          "family_effective_count": 16.429796,
+          "family_shannon_entropy": 2.799097,
+          "family_top1_share": 0.14,
+          "lineage_root_effective_count": 9.054836,
+          "species_collapsed": false,
+          "family_collapsed": false
+        }
+      ]
+    }
+  },
+  "premature_commitment_regret": {
+    "family_lineage_regret": {
+      "scope": "clean_measured_tier_ge_1",
+      "evaluated_revert_events": 239,
+      "premature_commitment_regret_count": 44,
+      "premature_commitment_regret_rate": 0.1841,
+      "unique_regret_families": [
+        "seeder::deep_eval",
+        "seeder::seed_batch",
+        "structural_lab::structural_experiment::flag:approval_gates"
+      ],
+      "examples_sample": [
+        {
+          "reverted_trial_id": 715,
+          "committed_trial_id": 714,
+          "later_outperforming_trial_id": 775,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:semantic_classifiers",
+          "quality_delta": 0.069767,
+          "speed_delta": 10.96371,
+          "reliability_delta": 0.0
+        },
+        {
+          "reverted_trial_id": 723,
+          "committed_trial_id": 722,
+          "later_outperforming_trial_id": 976,
+          "tier": 1,
+          "abandoned_family": "structural_lab::structural_experiment::flag:approval_gates",
+          "committed_family": "structural_lab::structural_experiment::flag:react_mode",
+          "quality_delta": 0.036279,
+          "speed_delta": 11.55534,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 724,
+          "committed_trial_id": 722,
+          "later_outperforming_trial_id": 730,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:react_mode",
+          "quality_delta": 0.0,
+          "speed_delta": 1.044155,
+          "reliability_delta": 0.0
+        },
+        {
+          "reverted_trial_id": 737,
+          "committed_trial_id": 736,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "seeder::seed_batch",
+          "quality_delta": 0.036279,
+          "speed_delta": 2.437155,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 741,
+          "committed_trial_id": 736,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "seeder::seed_batch",
+          "quality_delta": 0.036279,
+          "speed_delta": 2.437155,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 742,
+          "committed_trial_id": 736,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "seeder::seed_batch",
+          "quality_delta": 0.036279,
+          "speed_delta": 2.437155,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 743,
+          "committed_trial_id": 736,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "seeder::seed_batch",
+          "quality_delta": 0.036279,
+          "speed_delta": 2.437155,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 746,
+          "committed_trial_id": 736,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "seeder::seed_batch",
+          "quality_delta": 0.036279,
+          "speed_delta": 2.437155,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 751,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 4.220897,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 752,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 4.220897,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 756,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 4.220897,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 759,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 976,
+          "tier": 1,
+          "abandoned_family": "structural_lab::structural_experiment::flag:approval_gates",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 8.681555,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 760,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 4.220897,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 761,
+          "committed_trial_id": 750,
+          "later_outperforming_trial_id": 975,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:langgraph_ingest",
+          "quality_delta": 0.036279,
+          "speed_delta": 4.220897,
+          "reliability_delta": 0.003256
+        },
+        {
+          "reverted_trial_id": 766,
+          "committed_trial_id": 764,
+          "later_outperforming_trial_id": 775,
+          "tier": 1,
+          "abandoned_family": "seeder::seed_batch",
+          "committed_family": "structural_lab::structural_experiment::flag:streaming",
+          "quality_delta": 0.069767,
+          "speed_delta": 0.007081,
+          "reliability_delta": 0.0
+        }
+      ]
+    },
+    "tree_branch_regret": {
+      "branch_points_with_keep_and_revert": 0,
+      "tree_regret_count": 0,
+      "tree_premature_commitment_regret_rate": null,
+      "examples_sample": []
+    }
+  },
+  "shadow_comparison": {
+    "authority": "observe_only",
+    "live_selector_modified": false,
+    "authority_granted": false,
+    "live_authority": false,
+    "observed_decision_counts_all_trials": {
+      "(empty)": 226,
+      "excluded": 415,
+      "keep": 229,
+      "revert": 497,
+      "unchanged": 5
+    },
+    "clean_tier_ge_1_nondominated_vs_decision": {
+      "nondominated_keep": 22,
+      "nondominated_revert": 41,
+      "dominated_keep": 81,
+      "dominated_revert": 353,
+      "total_decided_clean_trials": 497,
+      "shadow_agreement_rate": 0.754527
+    },
+    "ap_wm1_protocol_metrics": {
+      "unsupported_scope_width": {
+        "direction": "lower",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": -0.184876,
+        "conditional_predictive_value": 0.123915,
+        "mean_sign_error": 0.330986,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 0.848449
+      },
+      "compatible_future_mass": {
+        "direction": "higher",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": 0.530079,
+        "conditional_predictive_value": 0.333171,
+        "mean_sign_error": 0.182093,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 0.756303
+      },
+      "k_rho": {
+        "direction": "lower",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": -0.184418,
+        "conditional_predictive_value": -0.077293,
+        "mean_sign_error": 0.292757,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 1.0
+      },
+      "information_gain": {
+        "direction": "higher",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": -0.520478,
+        "conditional_predictive_value": -0.262404,
+        "mean_sign_error": 0.209256,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 1.0
+      },
+      "novelty": {
+        "direction": "higher",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": -0.076676,
+        "conditional_predictive_value": 0.035383,
+        "mean_sign_error": 0.201207,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 0.60146
+      },
+      "raw_impurity": {
+        "direction": "lower",
+        "effective_pair_count": 497,
+        "kendall_tau_vs_keep": 0.461449,
+        "conditional_predictive_value": 0.180253,
+        "mean_sign_error": 0.173038,
+        "p90_sign_error": 0.5,
+        "worst_sign_error": 0.5,
+        "recoding_kendall_stability": 0.727033
+      }
+    },
+    "independent_new_diagnostics": [],
+    "protocol_recommendation": "retain_simpler_baseline"
+  }
+}
