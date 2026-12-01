@@ -1,0 +1,244 @@
+{
+  "schema": "epyc.mmid_helper_n10_gate.v1",
+  "timestamp": "2026-12-01T09:04:27Z",
+  "commit": "18913861b",
+  "verify_ggml_linkage_rc": 0,
+  "tbo": {
+    "readlane0": {
+      "rc": 0,
+      "passed": 872,
+      "total": 872
+    },
+    "readlane1": {
+      "rc": 0,
+      "passed": 872,
+      "total": 872
+    }
+  },
+  "bench_pp2048": {
+    "a3b_n8": {
+      "rl0_mean_pp2048": 3508.32,
+      "rl1_mean_pp2048": 3502.61,
+      "delta_pct": -0.163,
+      "legs": [
+        {
+          "rep": 1,
+          "readlane": 0,
+          "avg_ts": 3512.78,
+          "stddev_ts": 11.54,
+          "samples_ts": [
+            3493.63,
+            3516.25,
+            3517.75,
+            3512.14,
+            3524.13
+          ]
+        },
+        {
+          "rep": 1,
+          "readlane": 1,
+          "avg_ts": 3512.48,
+          "stddev_ts": 9.16,
+          "samples_ts": [
+            3496.51,
+            3516.36,
+            3517.54,
+            3513.23,
+            3518.77
+          ]
+        },
+        {
+          "rep": 2,
+          "readlane": 1,
+          "avg_ts": 3505.01,
+          "stddev_ts": 12.15,
+          "samples_ts": [
+            3486.27,
+            3502.38,
+            3511.36,
+            3506.24,
+            3518.81
+          ]
+        },
+        {
+          "rep": 2,
+          "readlane": 0,
+          "avg_ts": 3505.89,
+          "stddev_ts": 9.97,
+          "samples_ts": [
+            3490.97,
+            3503.08,
+            3509.51,
+            3507.72,
+            3518.16
+          ]
+        },
+        {
+          "rep": 3,
+          "readlane": 0,
+          "avg_ts": 3506.3,
+          "stddev_ts": 17.74,
+          "samples_ts": [
+            3488.44,
+            3507.97,
+            3519.0,
+            3488.44,
+            3527.66
+          ]
+        },
+        {
+          "rep": 3,
+          "readlane": 1,
+          "avg_ts": 3490.35,
+          "stddev_ts": 64.25,
+          "samples_ts": [
+            3501.35,
+            3377.06,
+            3522.72,
+            3519.66,
+            3530.96
+          ]
+        }
+      ]
+    },
+    "q38fn_n10": {
+      "rl0_mean_pp2048": 1233.53,
+      "rl1_mean_pp2048": 1228.36,
+      "delta_pct": -0.419,
+      "legs": [
+        {
+          "rep": 1,
+          "readlane": 0,
+          "avg_ts": 1234.96,
+          "stddev_ts": 22.73,
+          "samples_ts": [
+            1244.26,
+            1201.32,
+            1250.44,
+            1256.26,
+            1222.51
+          ]
+        },
+        {
+          "rep": 1,
+          "readlane": 1,
+          "avg_ts": 1217.34,
+          "stddev_ts": 29.78,
+          "samples_ts": [
+            1229.27,
+            1186.59,
+            1248.93,
+            1237.2,
+            1184.69
+          ]
+        },
+        {
+          "rep": 2,
+          "readlane": 1,
+          "avg_ts": 1239.91,
+          "stddev_ts": 7.79,
+          "samples_ts": [
+            1231.81,
+            1250.98,
+            1235.94,
+            1236.03,
+            1244.79
+          ]
+        },
+        {
+          "rep": 2,
+          "readlane": 0,
+          "avg_ts": 1225.62,
+          "stddev_ts": 36.31,
+          "samples_ts": [
+            1178.68,
+            1250.23,
+            1240.32,
+            1196.11,
+            1262.75
+          ]
+        },
+        {
+          "rep": 3,
+          "readlane": 0,
+          "avg_ts": 1240.02,
+          "stddev_ts": 12.7,
+          "samples_ts": [
+            1217.92,
+            1247.79,
+            1248.78,
+            1241.39,
+            1244.2
+          ]
+        },
+        {
+          "rep": 3,
+          "readlane": 1,
+          "avg_ts": 1227.84,
+          "stddev_ts": 14.62,
+          "samples_ts": [
+            1217.91,
+            1207.79,
+            1232.98,
+            1237.17,
+            1243.36
+          ]
+        }
+      ]
+    }
+  },
+  "rocprof_mm_ids_helper": {
+    "a3b_n8": {
+      "rl0": {
+        "rc": 127,
+        "matches": []
+      },
+      "rl1": {
+        "rc": 127,
+        "matches": []
+      }
+    },
+    "q38fn_n10": {
+      "rl0": {
+        "rc": 127,
+        "matches": []
+      },
+      "rl1": {
+        "rc": 127,
+        "matches": []
+      }
+    }
+  },
+  "rocprofv3_mm_ids_helper": {
+    "a3b_n8": {
+      "baseline_kernel": "void mm_ids_helper<8>(...)",
+      "baseline_calls": 160,
+      "baseline_total_us": 31028.371,
+      "baseline_avg_us": 193.927,
+      "baseline_gpu_pct": 2.69,
+      "readlane_kernel": "void mm_ids_helper_readlane<8>(...)",
+      "readlane_calls": 160,
+      "readlane_total_us": 30776.531,
+      "readlane_avg_us": 192.353,
+      "readlane_gpu_pct": 2.67,
+      "delta_us_pct": -0.81
+    },
+    "q38fn_n10": {
+      "baseline_kernel": "void mm_ids_helper<10>(...)",
+      "baseline_calls": 200,
+      "baseline_total_us": 77628.199,
+      "baseline_avg_us": 388.141,
+      "baseline_gpu_pct": 2.86,
+      "readlane_kernel": "void mm_ids_helper_readlane<10>(...)",
+      "readlane_calls": 200,
+      "readlane_total_us": 76655.682,
+      "readlane_avg_us": 383.278,
+      "readlane_gpu_pct": 2.82,
+      "delta_us_pct": -1.25
+    }
+  },
+  "verdict": {
+    "mmid_helper_n10": "KEEP (TBO 872/872 PASS; specialized <10> dispatched on MI210; A3B -0.16% & Q38FN -0.41% within 0.84% noise floor)",
+    "mmid_helper_readlane": "DROP_OR_KEEP_DEFAULT_OFF (rocprofv3 -1.25% on <10> and -0.81% on <8>, below >= 3.0% keep bar)"
+  }
+}
