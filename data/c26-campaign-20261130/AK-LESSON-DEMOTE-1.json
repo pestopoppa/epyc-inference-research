@@ -1,0 +1,2445 @@
+{
+  "acceptance_rule": {
+    "any_non_baseline_zero_false_reproposals": false,
+    "any_utility_gated_saves_ge_unused_5": false,
+    "best_utility_gated_arm": "utility_gated_n1_beta0.5",
+    "reasons": [
+      "Zero explicit prose-lesson admission/retrieval records exist on disk: 0 LESSON_ADMISSION_EVALUATED events (journal.py:1199 notes lesson admission is write-only pending AK-PM-11), 0/3581 experiments.db rows carry reflexion.v1 lessons/avoid_patterns/try_patterns, 0/48 session exports used variable-mode actor_context bundles, and all 10 program.md Learnings sections (2026-11-20..26) post-date the recorded experiments.db window (2026-08-28..2026-10-22).",
+      "Proxy bundle replay over 2382 non-transient iterations (58 store-epochs): all evaluated demote arms incur false_demotion_reproposals > 0 (unused_5=151, periodic_alpha_0_W5=193, best utility_gated=utility_gated_n1_beta0.5 has 219).",
+      "Utility-gated char savings never reach unused_5 (181,270,570 chars): best utility_gated arm (utility_gated_n1_beta0.5) saves 17,352,377 chars (7.975%) vs unused_5's 181,270,570 chars (83.315%), because utility_gated leaves unretrieved prose lessons undemoted."
+    ],
+    "rule": "Adopt a rule ONLY if it has 0 false-demotion re-proposals AND the utility-gated arm saves at least as many chars as unused-5, else NO-GO.",
+    "verdict": "NO-GO"
+  },
+  "explicit_lesson_audit": {
+    "experiments_db_rows_with_reflexion": 0,
+    "explicit_verdict": "NO-GO",
+    "journal_lesson_admission_evaluated_events": 0,
+    "journal_reflexion_events": 0,
+    "program_md_learnings_bullets": 111,
+    "program_md_learnings_chars": 39287,
+    "program_md_learnings_date_range": [
+      "2026-11-20",
+      "2026-11-26"
+    ],
+    "program_md_learnings_journal_overlap_iters": 0,
+    "program_md_learnings_sections": 10,
+    "reason": "Zero explicit prose-lesson admission/retrieval records exist on disk: 0 LESSON_ADMISSION_EVALUATED events (journal.py:1199 notes lesson admission is write-only pending AK-PM-11), 0/3581 experiments.db rows carry reflexion.v1 lessons/avoid_patterns/try_patterns, 0/48 session exports used variable-mode actor_context bundles, and all 10 program.md Learnings sections (2026-11-20..26) post-date the recorded experiments.db window (2026-08-28..2026-10-22).",
+    "session_exports_inline_mode": 48,
+    "session_exports_planner_tool_peeks_inbox_or_experiments_md": 5,
+    "session_exports_planner_tool_reads_program_or_negatives": 0,
+    "session_exports_variable_mode": 0,
+    "session_exports_with_lessons_from_recent_rounds_section": 0,
+    "sufficient_explicit_lesson_retrieval_history": false
+  },
+  "gate_backed_negative_protection": {
+    "gate_backed_negatives_demoted_any_arm": 0,
+    "gate_backed_negatives_protected_skips_any_arm": 146603,
+    "invariant": "Gate-backed negatives consumed by controller/do_not_repeat.py (seeds/negatives.json + measured_null/regression/measured_divergence with mechanism_id) and head-lock keeps (kept/keep_candidate) are never demoted.",
+    "protected_mechanism_ids_from_negatives_json": 42
+  },
+  "handoff": "handoffs/active/autokernel-loop.md",
+  "journal_digest": {
+    "composite_sha256": "b91f08e18a111de219e180b5a99cbcbf9b992bb3bb2f2671483f3efac66898fe",
+    "input_count": 242,
+    "inputs": [
+      {
+        "bytes": 274432,
+        "entry_count": 13,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/experiments.db",
+        "sha256": "aa0e5f5a9d7ddb869a9cb8660db15f9cdfa138b67bdd0533f9c1b7ff3d3cfe70"
+      },
+      {
+        "bytes": 3276,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/00-campaign-brief-27b-gpu-verify.md",
+        "sha256": "8e67de44907de0513b20d6130af9f7e494c2cd31ef83222dfebc97a7ad57e11f"
+      },
+      {
+        "bytes": 18555,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/00-retired-mechanisms.md",
+        "sha256": "a82b1a98eaa55b03d48271e435a97d33bf56f24c0c4387a32ee28566dfa44beb"
+      },
+      {
+        "bytes": 45044,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/10-fable-gpu-multirow-gemv-20261004.md",
+        "sha256": "9ee2f989a7acf50349e9ffe3cb426ac245ffd993bc9eb36d1bab404190767625"
+      },
+      {
+        "bytes": 39965,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/20-lb1-hypotheses-fable-20261003.md",
+        "sha256": "cec7aecba170aca44524cde2f4856098d83a2f38bbcbc00c91a863ae3ffcc9da"
+      },
+      {
+        "bytes": 3463,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/30-seed1-kqroute-289cbafa3.md",
+        "sha256": "ad1a44b0734686feebc21439d92c48a9555a7e874453ad9ec7b98fc27fac6416"
+      },
+      {
+        "bytes": 2106,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/40-27b-verify-cost-curve-akC-20261006.md",
+        "sha256": "afb1c1aaed8c9dd52e889a1c9c395bd846cf85bf3ff83b9889e67b7d098507be"
+      },
+      {
+        "bytes": 2043,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/41-27b-gdn-raw-gates-hip-akD-20261006.md",
+        "sha256": "ada17fef33553736be9b2ffef3ab6d79ab5bce8faa8f94c94b6804b92e5cc426"
+      },
+      {
+        "bytes": 18020,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/inbox/50-locals-smallbatch-ports-20261022.md",
+        "sha256": "8597403053f7adcfd512cc12d3f2a5159b21c144724d2bd107e6ea7c30ba35df"
+      },
+      {
+        "bytes": 672,
+        "entry_count": 1,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/journal/events.jsonl",
+        "sha256": "2b68d8a22dea04514b4e588885ec15fe99a43e02cdacaf089d59c85bec5ba245"
+      },
+      {
+        "bytes": 824799,
+        "entry_count": 49,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T184919-export-ses_f26527e36ffeDCP2DOJT2Shnuw.json",
+        "sha256": "dfc2ac2fa90ed94360d16ea781efbda41d2484a015862b5ef3529a97c5e41e52"
+      },
+      {
+        "bytes": 616351,
+        "entry_count": 34,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10b/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T194753-export-ses_f2608e720ffe4gdJcCksGY5psy.json",
+        "sha256": "fc319fe53c2aca1f71e0746e5a092270676b69b3b01cd72d20872f21eb237cdf"
+      },
+      {
+        "bytes": 305738,
+        "entry_count": 13,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10b/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T195853-export-ses_f25e307e8ffesy9RmKebax3vwd.json",
+        "sha256": "f60a294ffdc3693e7a9f58116aeed833f1a0b59db24faeadc052ab28812de1bc"
+      },
+      {
+        "bytes": 495541,
+        "entry_count": 16,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10c/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T215725-export-ses_f25966da0ffew9sIIYOjdv1DDx.json",
+        "sha256": "493798448f68176e5ed49879f15eff4c8a8aa3554731fbd4db2519ffa723af3f"
+      },
+      {
+        "bytes": 967377,
+        "entry_count": 78,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10d/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T223945-export-ses_f255e3a99ffeviZOttUsYtN4oQ.json",
+        "sha256": "5359b58a48ee8a3eb243ed01beb3387f0dcf24ead7fe02d2d88a238421654e1b"
+      },
+      {
+        "bytes": 629774,
+        "entry_count": 44,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260925T230931-export-ses_f25370731ffeG0thR0mFGewbR1.json",
+        "sha256": "7e9ca02421a08ba945c96e1e6a29e96c856087718df1c1abc35356da759e0b02"
+      },
+      {
+        "bytes": 377699,
+        "entry_count": 18,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T025545-export-ses_f2477546fffeXlIvzfph3mPRBS.json",
+        "sha256": "8c758be05cea1857681bc77a3b20e6da6a0907ab4454df923412d60ca3e4cb90"
+      },
+      {
+        "bytes": 187467,
+        "entry_count": 12,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T030013-export-ses_f245b6473ffeytz022QsL0y8Lq.json",
+        "sha256": "bc3f484ddf77a20146f5ded9ae8ddbca244573c3bbbcca6b70722f4b1bf15e5b"
+      },
+      {
+        "bytes": 309662,
+        "entry_count": 28,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T030700-export-ses_f24574329ffeJojkGAZOa2zegW.json",
+        "sha256": "ed696585c566bd405c67226206f065cd030fd951deb9f45fdd73b0eacd6857b2"
+      },
+      {
+        "bytes": 293048,
+        "entry_count": 15,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T032652-export-ses_f24515061ffeKDPRjKNVzi27Ei.json",
+        "sha256": "b03d659d626b7f3e8d771482aca0f5bd3114a6ae183430cab6ffe230b4ddccaf"
+      },
+      {
+        "bytes": 725135,
+        "entry_count": 87,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T034842-export-ses_f243bf0d6ffevtxBsIfC8fthRl.json",
+        "sha256": "d1c1c5a5eea834fc6f55c8d7b0411989205b1d2f454d76c18db12229853008a0"
+      },
+      {
+        "bytes": 341245,
+        "entry_count": 19,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T035719-export-ses_f242b555affeg575tedG2CaDP1.json",
+        "sha256": "96fb67c867284354b57a45492fa473b1cbfd02b1ed7cbc27563d0c28eac10931"
+      },
+      {
+        "bytes": 403325,
+        "entry_count": 27,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T041828-export-ses_f2423659dffe0S3Hhpdc2napXW.json",
+        "sha256": "8a3eb6f6b22cf4779355d22af2967e529d585efa14418a9ac798e669f17b727e"
+      },
+      {
+        "bytes": 203851,
+        "entry_count": 5,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T043408-export-ses_f240ca461ffetE3wHik7mpQNqG.json",
+        "sha256": "c4c2ece878c0fc7d881c1da9b3180812fdbac44cefdb0e5db6bdad6de9cb9f44"
+      },
+      {
+        "bytes": 182736,
+        "entry_count": 3,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T044744-export-ses_f23fe6b78ffe8a5qPQA5hCgww5.json",
+        "sha256": "bfef60e7c1884e4fef3acafe15011492bc834e78cd40906287ecd0a101556a7d"
+      },
+      {
+        "bytes": 184069,
+        "entry_count": 5,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10e/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T050425-export-ses_f23f1f375ffexRjVxyj6wOuCfY.json",
+        "sha256": "79b151cddd17e98793d7274e2a0044fb301e5b4d9a3b4bb0b029ecd139f6e381"
+      },
+      {
+        "bytes": 616758,
+        "entry_count": 21,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10f/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T055307-export-ses_f23d7e4aaffemmgBLPjMBbZkS5.json",
+        "sha256": "1a300b1cb02041c013efab29ee91009733497a360e9bfb7308c23d964b6d2a75"
+      },
+      {
+        "bytes": 91969,
+        "entry_count": 2,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10f/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T060037-export-ses_f23b60305ffetC9thDLQ7PcgHD.json",
+        "sha256": "c42e3133cfd9f883967f780e68d01d993fd5dc8525c4c2ef29eee112df116e26"
+      },
+      {
+        "bytes": 531573,
+        "entry_count": 31,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T060920-export-ses_f23ae9d61ffexdaZcEWqHVGi75.json",
+        "sha256": "4b757e1e448e421f31f8010c4b3cbdc79dd2fea17801c9955b96bd80ccf86fa6"
+      },
+      {
+        "bytes": 354220,
+        "entry_count": 23,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T061641-export-ses_f23aad7c4ffebvqxYgLuMVI4ZS.json",
+        "sha256": "e3f53392abb84a1e34f9607059a95531687bbfa8b95c9abf4a8c4abecfaaa79a"
+      },
+      {
+        "bytes": 342150,
+        "entry_count": 13,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T061840-export-ses_f23a41e61ffe6oxvkGkAYG5iVY.json",
+        "sha256": "15d80d778f3c84753ce314d448c7cf45631e4494d6c56996aea41fdaf6944ee3"
+      },
+      {
+        "bytes": 544414,
+        "entry_count": 25,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T065353-export-ses_f23a24e67ffeupMMoYfcRnFGVQ.json",
+        "sha256": "08c6e8cd17cdd7b8f27f988a5e0df44565ac854d525f69d36f16abda140a88aa"
+      },
+      {
+        "bytes": 171399,
+        "entry_count": 6,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T070731-export-ses_f237e73a4ffemZHD0Fee6k6hDP.json",
+        "sha256": "cfe927dc74ce162d8435a2e0a47f476f02c063351010eef733c5df29987fdc8d"
+      },
+      {
+        "bytes": 256808,
+        "entry_count": 6,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T072648-export-ses_f23720cffffea0d3JXZCWWIAqu.json",
+        "sha256": "8250c130c050d5bdf94d8d2f54461701347ab07fcab68ed8cfffe9f9bd8d3f7f"
+      },
+      {
+        "bytes": 303196,
+        "entry_count": 11,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T074744-export-ses_f23607fb8ffeEkW76VQzpwLTdi.json",
+        "sha256": "c51be44a8acd8a8a9d4fee5893eaf299c7b3fb7bdc600b88b513b40607a197e2"
+      },
+      {
+        "bytes": 291554,
+        "entry_count": 9,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T080508-export-ses_f234d5dd3ffeP3ux3nDUimmg4r.json",
+        "sha256": "0ab1302c391b08361c3e2e1375ae1163e6582a79b1f60ea7e550692677be145e"
+      },
+      {
+        "bytes": 276201,
+        "entry_count": 12,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T082259-export-ses_f233d430dffeG7J43kstKBLEku.json",
+        "sha256": "f5a105af56e63af95d8195f7d03e39a536a2b67c0915fce564538fe1decd18bf"
+      },
+      {
+        "bytes": 322013,
+        "entry_count": 13,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T084220-export-ses_f232d123affeai3FyjBx8UvT7Z.json",
+        "sha256": "b2639db30b4474d13756cdb5e41861d8a59adafe919007e6f41100583ee38fea"
+      },
+      {
+        "bytes": 204415,
+        "entry_count": 6,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T085840-export-ses_f231b7475ffexwHPS2E5y8Htap.json",
+        "sha256": "c4b4c3ee295b4e3473f2ea7963784e7346c59fa81880a6e93da2bfa69bddad95"
+      },
+      {
+        "bytes": 309969,
+        "entry_count": 11,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T092022-export-ses_f230c7ef9ffeJkjIUEXmLLezwM.json",
+        "sha256": "524042d8fb7f8cabaebb5377c690021b150b82cb8cb0a9a58fb6904cb33b95ad"
+      },
+      {
+        "bytes": 219245,
+        "entry_count": 8,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T093444-export-ses_f22f884b0ffeeev6wSQgVTNkJ6.json",
+        "sha256": "4f781ae5ec0733de439d377a87cdd109d6c38cfc858eaa52c70ab8676d2a74e5"
+      },
+      {
+        "bytes": 166431,
+        "entry_count": 3,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T094809-export-ses_f22eb765fffeRIERJJeCfQC05z.json",
+        "sha256": "264b5a112707ea2f1b6df0bd7601fdb99b7a0b3932620f112b80215b4ce984c1"
+      },
+      {
+        "bytes": 230163,
+        "entry_count": 7,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T100325-export-ses_f22df4404ffeyOFatA6DJS2qhC.json",
+        "sha256": "44c0aa6c4638364ee9b9302ab5bb3674e30504f11f36b919403a7f2d3db346ad"
+      },
+      {
+        "bytes": 356275,
+        "entry_count": 16,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T103824-export-ses_f22d137dbffezx8eQV4h7Nn2bg.json",
+        "sha256": "b99f476afa13dad793a71b0b24845f419280040116b84a3b21b1497b8e68ce96"
+      },
+      {
+        "bytes": 162353,
+        "entry_count": 5,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T105055-export-ses_f22b13e08ffeQMqSNSmWJv1Osh.json",
+        "sha256": "7691724925f5dd4ce688987171b538e953016ac80b08c38ee7b717c9d4d13814"
+      },
+      {
+        "bytes": 128498,
+        "entry_count": 2,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10g/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T105450-export-ses_f22a5b84bffeE7NPwdiQ4K9PRK.json",
+        "sha256": "0d0004a627584bdd64b434eb89f23522ef4cbdd346cd9a79cfd22e6a904fac09"
+      },
+      {
+        "bytes": 417004,
+        "entry_count": 16,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T124612-export-ses_f225c4026ffel1y41llP24Sy1V.json",
+        "sha256": "012bd524bb038cbc6602d3e8604207ae29ec0e1b0c910f92fb6b30db302e3599"
+      },
+      {
+        "bytes": 484777,
+        "entry_count": 24,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T124946-export-ses_f223f7feaffeWJk3QsyFSjU5Vl.json",
+        "sha256": "a639bf14e4143bc113539fd9ee14ca0bf9c200b6ab37c2a14558ff6d625982a2"
+      },
+      {
+        "bytes": 359668,
+        "entry_count": 12,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T131816-export-ses_f2238c588ffetExVUvoshmcPGY.json",
+        "sha256": "381247c33a49456533f0af18aab67d09eb602ea6fdb92ea6c2b3acd8a35dd1dd"
+      },
+      {
+        "bytes": 300153,
+        "entry_count": 8,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T132044-export-ses_f22222574ffeGqGhEP0xAhUoRn.json",
+        "sha256": "62313fc69a86f1b57bf95d88b4a2469c354965b78e2a099323e324dad2abd772"
+      },
+      {
+        "bytes": 387801,
+        "entry_count": 12,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T133731-export-ses_f221298adffe7SpSOg6fdoBIng.json",
+        "sha256": "4ed3be2c2bb28b1581555142a893b09e2276fa322732b7cef8573bfa7eaad5a0"
+      },
+      {
+        "bytes": 290086,
+        "entry_count": 7,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run10h/targets/9816ea2726c4219abe1e6d2079365768818e1ae2fc3f4c7121a0ae5c82ce8868/workers/actor-replies/20260926T135434-export-ses_f2202d088ffei9faep1A1b3gyg.json",
+        "sha256": "64f26a839ecb735f9927044f0c8008aacdaf5e5582ad0a31e435cdc780ae0b0d"
+      },
+      {
+        "bytes": 285744,
+        "entry_count": 13,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9b/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T042656-export-ses_f293f2e6bffef7hzE5qGdM3b2L.json",
+        "sha256": "bb42431504c82a74d5b1b20bda665cbf8ce369bc9dfc70e5160f1e5fa81b0086"
+      },
+      {
+        "bytes": 468023,
+        "entry_count": 30,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9c/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T075801-export-ses_f288f639cffer5HW8JogPQjCYW.json",
+        "sha256": "b788cad0cf2ae63355fe672145ca5841892c02c852b6e04cffa163ab2d2ac14c"
+      },
+      {
+        "bytes": 468023,
+        "entry_count": 30,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9c/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T075947-export-ses_f288f639cffer5HW8JogPQjCYW.json",
+        "sha256": "b788cad0cf2ae63355fe672145ca5841892c02c852b6e04cffa163ab2d2ac14c"
+      },
+      {
+        "bytes": 814740,
+        "entry_count": 37,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9c/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T083225-export-ses_f286af725ffekSxIlGrU4Ne0y6.json",
+        "sha256": "330325570bc805cb6617eed74b0d137a30f4ddc94fb89e2ecc0f88c7e5117e36"
+      },
+      {
+        "bytes": 619188,
+        "entry_count": 24,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9c/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T084840-export-ses_f284dae94ffetPHxc9zM4gEAIi.json",
+        "sha256": "6f44dcf7fe86068f6b1646ec0b6913c65d82b203c04084a5adfe6316b795d348"
+      },
+      {
+        "bytes": 88945,
+        "entry_count": 2,
+        "kind": "session_export_json",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/state-run9c/targets/674cc00c0a4ae9f9a241195fda2adb00c208ef3a9fff980c0b2740162ccfe13d/workers/actor-replies/20260925T085357-export-ses_f283f0b06ffeOr2TNfYibzvsPx.json",
+        "sha256": "a03c68f1ba589db7c2ec503b25f14bce3b4fdd2eeb99c04ac90821c519e867a2"
+      },
+      {
+        "bytes": 1139998720,
+        "entry_count": 444,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db",
+        "sha256": "7a2bf2ecc51cb97af3491155e621e02c40e28bd0ea73785c8016f2e33e93aded"
+      },
+      {
+        "bytes": 2755,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/10-ds41-cpu-node-profile.md",
+        "sha256": "bedb809aa95e6153cb5f1d0f126a4ff41b746b0d65f52bb6809a849993c89ec7"
+      },
+      {
+        "bytes": 1956,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/20-ds41-instrument-invocation.md",
+        "sha256": "04c168a99757894b03def1b7f253e9434ecd124b0651cef892af025f31eeffd6"
+      },
+      {
+        "bytes": 4939,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/30-ds41-seeded-hypotheses.md",
+        "sha256": "703675266b4d6f5a0e41a494c425957b6c356e1d58432eefe065c64009329c13"
+      },
+      {
+        "bytes": 4468,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/40-ds41-scope-widening-20260926.md",
+        "sha256": "39c66387c96d05cdb6720259982d152d9b2a62767a02e1d2a5518b100fc3e531"
+      },
+      {
+        "bytes": 2049,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/41-ds41-gemm-ladder-hypotheses-20260926.md",
+        "sha256": "114235dc4cc3419d16e57fedf64ed17cbe39dc3b1dbc4f027d0f5bad1c4f6c58"
+      },
+      {
+        "bytes": 1167,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/42-ds41-dsv4-gfx90a-lessons-20260926.md",
+        "sha256": "fe776534fe1405c371c64476cb5b4c1215c0833dee07f56764b065aebae0d3f3"
+      },
+      {
+        "bytes": 4680,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/50-numa-repack-interleave-reassess-20260926.md",
+        "sha256": "e88a0bed9f1d2d12e55cb6259f50974f65a8ea4a19c312a208f4112ee28605de"
+      },
+      {
+        "bytes": 7230,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/51-ds41-attn-wo-a-grouped-projection-20260926.md",
+        "sha256": "6734fde0ce71ba18bf3ea54854251051d61d1b10dacaef06f2f28382286ed576"
+      },
+      {
+        "bytes": 11625,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/52-ds41-hc-mixes-20260926.md",
+        "sha256": "5d94613823d91b0f76c95fa28fc64e787016257e6c4bba99f5f9be07f14a6169"
+      },
+      {
+        "bytes": 1524,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/53-ds41-dense-q8-iqk-flip-settled-20260929.md",
+        "sha256": "3773b34b86fc90b3b9c199b19fe3ad6a2a4671a2eff440fb2bc5164e976e3cee"
+      },
+      {
+        "bytes": 1282,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/54-ds41-float-tinyblas-plan-settled-20260929.md",
+        "sha256": "0f11096cca24a6383490af2e7b1dda5ce2aa38c6b32200e63f8da5981e17c6ca"
+      },
+      {
+        "bytes": 2021,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/55-ds41-graph-sync-blocked-do-not-abstain-20260930.md",
+        "sha256": "85ad6ea527cc709ba63f0874f33cc14578348ca51bb61d3c15b430eb1b2ce496"
+      },
+      {
+        "bytes": 4013,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/56-ds41-fable-cpu-lowbit-seeds-20261003.md",
+        "sha256": "27dee597510fbc1e7b4715afb08f83492d232d4995ad32c6577bca8aec51f1a5"
+      },
+      {
+        "bytes": 5297,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/57-ds41-structural-sync-numa-seeds-20261004.md",
+        "sha256": "794497f1a5b9d88d181a0682ecfb58eddf2a3a01f7e0c63e80a1b1c3bb91ce3e"
+      },
+      {
+        "bytes": 3195,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/58-ds41-new-base-champion-b0ba1d427-20261005.md",
+        "sha256": "7f5bc39cc8a7a27d9cbfa86aace348edd990ac3e6668a81db3955e5c30984081"
+      },
+      {
+        "bytes": 4875,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/70-ds41-reseed-after-exhaustion-20261006.md",
+        "sha256": "bbf997fdf2990663ceec3674c4c0319fc771cbd90fbc27aa8ee66b1c81239612"
+      },
+      {
+        "bytes": 5557,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/71-ds41-lowbit-kernels-20261006.md",
+        "sha256": "01fcc0f07e1fe73686ff256fbb8355b0e5edec248dc88ab03613748e042be33b"
+      },
+      {
+        "bytes": 1414,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/72-routed-expert-l2-prefetch-20261006.md",
+        "sha256": "bbaebb452dd8e95ded71f8408cb1abccf7cb603e17bca44dd3ff73d28f44805f"
+      },
+      {
+        "bytes": 1392,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/73-ds41-verify-cost-curve-akC-20261006.md",
+        "sha256": "7bbfc243b9cafcb61401355be88433bedde2629149dcc6854c8be1ca5e53ea17"
+      },
+      {
+        "bytes": 2050,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/inbox/74-ds41-expert-skew-counters-akG-20261006.md",
+        "sha256": "59c7b8bf77c17054e9ef12f59fce65cdd2ace7acd2e254e52612b5e4bc8c9526"
+      },
+      {
+        "bytes": 6679,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/journal/events.jsonl",
+        "sha256": "1963ba5ffae00015daaea87d422e047d42b64567f63cbc997fd5288589a741eb"
+      },
+      {
+        "bytes": 1354,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run1-ad932bbd9/journal/events.jsonl",
+        "sha256": "fc1593eb7b805e42c21182d054a33015cd931720d88951649d0904873e821587"
+      },
+      {
+        "bytes": 69632,
+        "entry_count": 5,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db",
+        "sha256": "b31369b08e1d6d6d5856408965dfccb6cdcd654c06dc70cd6a5c9f80afbab834"
+      },
+      {
+        "bytes": 2755,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/inbox/10-ds41-cpu-node-profile.md",
+        "sha256": "bedb809aa95e6153cb5f1d0f126a4ff41b746b0d65f52bb6809a849993c89ec7"
+      },
+      {
+        "bytes": 1956,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/inbox/20-ds41-instrument-invocation.md",
+        "sha256": "04c168a99757894b03def1b7f253e9434ecd124b0651cef892af025f31eeffd6"
+      },
+      {
+        "bytes": 4939,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/inbox/30-ds41-seeded-hypotheses.md",
+        "sha256": "703675266b4d6f5a0e41a494c425957b6c356e1d58432eefe065c64009329c13"
+      },
+      {
+        "bytes": 672,
+        "entry_count": 1,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/journal/events.jsonl",
+        "sha256": "c86567032e75560a54ff8d3c71de48e4fdfa5216f3e620b6122e248e9ca527b1"
+      },
+      {
+        "bytes": 4290445312,
+        "entry_count": 385,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "sha256": "b7a409a698255cd7fe83dbf5c774cc958dc239efb69e4d67df02026be99cbc01"
+      },
+      {
+        "bytes": 2755,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/10-ds41-cpu-node-profile.md",
+        "sha256": "bedb809aa95e6153cb5f1d0f126a4ff41b746b0d65f52bb6809a849993c89ec7"
+      },
+      {
+        "bytes": 1956,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/20-ds41-instrument-invocation.md",
+        "sha256": "04c168a99757894b03def1b7f253e9434ecd124b0651cef892af025f31eeffd6"
+      },
+      {
+        "bytes": 4939,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/30-ds41-seeded-hypotheses.md",
+        "sha256": "703675266b4d6f5a0e41a494c425957b6c356e1d58432eefe065c64009329c13"
+      },
+      {
+        "bytes": 4468,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/40-ds41-scope-widening-20260926.md",
+        "sha256": "39c66387c96d05cdb6720259982d152d9b2a62767a02e1d2a5518b100fc3e531"
+      },
+      {
+        "bytes": 2049,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/41-ds41-gemm-ladder-hypotheses-20260926.md",
+        "sha256": "114235dc4cc3419d16e57fedf64ed17cbe39dc3b1dbc4f027d0f5bad1c4f6c58"
+      },
+      {
+        "bytes": 1167,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/42-ds41-dsv4-gfx90a-lessons-20260926.md",
+        "sha256": "fe776534fe1405c371c64476cb5b4c1215c0833dee07f56764b065aebae0d3f3"
+      },
+      {
+        "bytes": 4680,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/50-numa-repack-interleave-reassess-20260926.md",
+        "sha256": "e88a0bed9f1d2d12e55cb6259f50974f65a8ea4a19c312a208f4112ee28605de"
+      },
+      {
+        "bytes": 7230,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/51-ds41-attn-wo-a-grouped-projection-20260926.md",
+        "sha256": "6734fde0ce71ba18bf3ea54854251051d61d1b10dacaef06f2f28382286ed576"
+      },
+      {
+        "bytes": 11625,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/52-ds41-hc-mixes-20260926.md",
+        "sha256": "5d94613823d91b0f76c95fa28fc64e787016257e6c4bba99f5f9be07f14a6169"
+      },
+      {
+        "bytes": 1524,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/53-ds41-dense-q8-iqk-flip-settled-20260929.md",
+        "sha256": "3773b34b86fc90b3b9c199b19fe3ad6a2a4671a2eff440fb2bc5164e976e3cee"
+      },
+      {
+        "bytes": 1282,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/54-ds41-float-tinyblas-plan-settled-20260929.md",
+        "sha256": "0f11096cca24a6383490af2e7b1dda5ce2aa38c6b32200e63f8da5981e17c6ca"
+      },
+      {
+        "bytes": 2021,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/55-ds41-graph-sync-blocked-do-not-abstain-20260930.md",
+        "sha256": "85ad6ea527cc709ba63f0874f33cc14578348ca51bb61d3c15b430eb1b2ce496"
+      },
+      {
+        "bytes": 4013,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/56-ds41-fable-cpu-lowbit-seeds-20261003.md",
+        "sha256": "27dee597510fbc1e7b4715afb08f83492d232d4995ad32c6577bca8aec51f1a5"
+      },
+      {
+        "bytes": 5297,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/57-ds41-structural-sync-numa-seeds-20261004.md",
+        "sha256": "794497f1a5b9d88d181a0682ecfb58eddf2a3a01f7e0c63e80a1b1c3bb91ce3e"
+      },
+      {
+        "bytes": 3195,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/inbox/58-ds41-new-base-champion-b0ba1d427-20261005.md",
+        "sha256": "7f5bc39cc8a7a27d9cbfa86aace348edd990ac3e6668a81db3955e5c30984081"
+      },
+      {
+        "bytes": 29392,
+        "entry_count": 26,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/journal/events.jsonl",
+        "sha256": "7c431e4b3cdfc670f455e9f3906c990441768588c49c2d45be0924532f040b3c"
+      },
+      {
+        "bytes": 13979,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260811/events.jsonl",
+        "sha256": "1fc3c20e15359054c8390b6b2a29377dc53a6b20c2b603602f5c2fe26697374a"
+      },
+      {
+        "bytes": 15869,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260812-r3/events.jsonl",
+        "sha256": "c6c9f4d02cabae4818ed34cf658549c67737fdea94fa77ea76a45ad64d4cfdce"
+      },
+      {
+        "bytes": 13776,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260812-r4/events.jsonl",
+        "sha256": "bb85ee48b2e003a6139de27bad97b6c26a3fed68b53441985e7ee25e865ef253"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260812-r5/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 16770,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260812-r6/events.jsonl",
+        "sha256": "2597799c71126904de6a358b0c7633fc9592f51a323c17104f852f78c3a4c1f6"
+      },
+      {
+        "bytes": 15904,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260812-r7/events.jsonl",
+        "sha256": "8da6d9a249c59f39fe9cf02fa6cde855d49df4152c37c028b14730c8ec17b481"
+      },
+      {
+        "bytes": 15582,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r10/events.jsonl",
+        "sha256": "4441b7ee509566071158b70a53cad657ae89bb049b452e02b1d9310fefb809cf"
+      },
+      {
+        "bytes": 16762,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r11/events.jsonl",
+        "sha256": "439f73dc893764a04d868e6735cf248c18f657d41a1b4ed3dde67909bc323f22"
+      },
+      {
+        "bytes": 15912,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r12/events.jsonl",
+        "sha256": "f4f43550bc5fa35d149a99032cff65fd9506bad3a34e16e0c77adf01c789d8fe"
+      },
+      {
+        "bytes": 13247,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r13/events.jsonl",
+        "sha256": "4791d411f6638af7a1e339d2865b22abbab2329513d7b36338dca54fc50e164f"
+      },
+      {
+        "bytes": 15292,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r14/events.jsonl",
+        "sha256": "436a51c2e08c9c9c6840c4e77fb9684778f37c084f5a1daa7220f1177f3222ba"
+      },
+      {
+        "bytes": 14609,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r15/events.jsonl",
+        "sha256": "513e167b2347468e71e6eb6b64ec66b38178764a9fbd58b96668ff6fb99cf321"
+      },
+      {
+        "bytes": 14078,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r16/events.jsonl",
+        "sha256": "d33ebefe3e50b064a89f99921bbb882f5b753a5efd786a491e47874e92eba95e"
+      },
+      {
+        "bytes": 15690,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r17/events.jsonl",
+        "sha256": "f9697c9224b6f70d8b16b988bf3eaaa6265bcf42c2b5e9ead65f6882887365a4"
+      },
+      {
+        "bytes": 15130,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r18/events.jsonl",
+        "sha256": "0469f42834a491e4dddb24e8387e746118dba5f986af73213bdce7b0fea5dd75"
+      },
+      {
+        "bytes": 14458,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r19/events.jsonl",
+        "sha256": "feef6525695bdd74516b82929957c8f0c5d682b5ccdff6f85f2e058e603627be"
+      },
+      {
+        "bytes": 80967,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r20/events.jsonl",
+        "sha256": "601c0ad9686f669b61d74aff6edf73926fe7383c21910f58c0a4e2761e2be418"
+      },
+      {
+        "bytes": 81158,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r21/events.jsonl",
+        "sha256": "c5711d0c60769b2cc3d1545cf5573e2625563fcaebc346cf13b2d5b034ca7695"
+      },
+      {
+        "bytes": 13318,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r22/events.jsonl",
+        "sha256": "5cae56791f7022746e1834882c14d4d39e003494050aa09c04f634e214ffb1c5"
+      },
+      {
+        "bytes": 80078,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r23/events.jsonl",
+        "sha256": "6e7e8393f3f236bed99718f4cb7928ff31f6b8696d701e4b5982fef7944e99b0"
+      },
+      {
+        "bytes": 11969,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r24/events.jsonl",
+        "sha256": "b107310168c7a93d83440b5c54bc6177e95586ea4200c6013b21032a079b255d"
+      },
+      {
+        "bytes": 79936,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r25/events.jsonl",
+        "sha256": "dcc9fb825b07e0b088865af0e41dfd8ae0102eb95239326aca60caa2b8eb9fb7"
+      },
+      {
+        "bytes": 79634,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r26/events.jsonl",
+        "sha256": "5ab1ef60d17062f1d10008efaff19059b89e65e59a993e1947f7492124be7d43"
+      },
+      {
+        "bytes": 13291,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r27/events.jsonl",
+        "sha256": "bb7a780601851e6e15aedfb5db5cd8cbf19648c207f1b896c607adccc4560a0a"
+      },
+      {
+        "bytes": 34877,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r28/events.jsonl",
+        "sha256": "4726da0b89eb76558740069bc68c025534d73f09100c686a3f8df7a8f75d58b6"
+      },
+      {
+        "bytes": 504612,
+        "entry_count": 6,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r29/events.jsonl",
+        "sha256": "c9af04980f41563cdf8609a250001c9b8fc58c4bbeb97205ba13ee107f798e0c"
+      },
+      {
+        "bytes": 501283,
+        "entry_count": 6,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r30/events.jsonl",
+        "sha256": "0a98aaec43bf96dcf674ac67ef3d577917e79de6d0b57c6caa8e810448e0a8be"
+      },
+      {
+        "bytes": 514929,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r31/events.jsonl",
+        "sha256": "b7508839cd603cfd60d03d5e60e5facb5a0ee46bb078814e3c3843a5d3eaf200"
+      },
+      {
+        "bytes": 514643,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r32/events.jsonl",
+        "sha256": "e654d4e52fc3fee7d8f3c2db765e13030068d388a4ece303fe28b23b2b0ff0bd"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r34/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 13292,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r35/events.jsonl",
+        "sha256": "5d75e8535f16b4baefb630f9465a3aa57cb8654c3394b0032a06bc70821b7b72"
+      },
+      {
+        "bytes": 80096,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r36/events.jsonl",
+        "sha256": "00b0153b1f7404d488b44805ad639429b73d6392b0ad80701763d25d1cb295f9"
+      },
+      {
+        "bytes": 1205134,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r37/events.jsonl",
+        "sha256": "390505895d51b6df610f102925b5fd5bd57697a76d5ba005f402020d1152417f"
+      },
+      {
+        "bytes": 1216575,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r38/events.jsonl",
+        "sha256": "6c995a253cefa0ea8033f0ed23c2a6a87bab7a41de546abd7d884dd74d48181e"
+      },
+      {
+        "bytes": 1216018,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r39/events.jsonl",
+        "sha256": "d3317ab8a3c1bf2db1e23929132f31edda94e347bfd3d30dfce25f70b3cfa7aa"
+      },
+      {
+        "bytes": 1215540,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r40/events.jsonl",
+        "sha256": "7fe10225df5611d6eeea681980a43ed3eb8021968726ca397208f3d49020b548"
+      },
+      {
+        "bytes": 1206531,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r41/events.jsonl",
+        "sha256": "7085ab228ae0839d0c82301cfd573db519113981c5c9d42ce7613f69c6cba469"
+      },
+      {
+        "bytes": 12284,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r42/events.jsonl",
+        "sha256": "21b8ed851dc9b75e701394610cee9140191fea8cd06a9bfc5503623f508f7431"
+      },
+      {
+        "bytes": 1198966,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r43/events.jsonl",
+        "sha256": "a3ec73eb505a20aee9665db244355363204df34fa51a50adebebdc8028ade622"
+      },
+      {
+        "bytes": 15903,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-20260813-r9/events.jsonl",
+        "sha256": "54ad091870c94dffbf9fd8f3c6048d3968c04610f2b87fd4cbf9db4989b017a5"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260812-r3/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260812-r4/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260812-r5/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260812-r6/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260812/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r22/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r24/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r25/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r26/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r27/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r28/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 12018,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r29/events.jsonl",
+        "sha256": "064ca4bacfa329b66e1503452a0fff0676a50f955b73aa06d81c15540bcc9128"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r30/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r31/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r34/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r35/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 1207192,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r37/events.jsonl",
+        "sha256": "8a6ac9916a13f88e71a240d8e75a8db535dea70d05d75c8cecfa8abc39d361ba"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r38/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 13622,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r39/events.jsonl",
+        "sha256": "60d33f388d2d38c1fc5d6e5f5bb80d7a0d83c18236b085772fde766c74a18f06"
+      },
+      {
+        "bytes": 13577,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r40/events.jsonl",
+        "sha256": "5856f9aabaf0139f57cd934ed9cb688bb6a9b71dc3463678383debbc3005e56c"
+      },
+      {
+        "bytes": 94241,
+        "entry_count": 4,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r41/events.jsonl",
+        "sha256": "4aa9786a4ba24dd8d6909fde9170e17bea12afec88df6719819b1b158488d353"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r42/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 12447,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r43/events.jsonl",
+        "sha256": "f57236c458d424bc8e7979055724270deb2ffbb0301e16745e789378a8775e80"
+      },
+      {
+        "bytes": 1199364,
+        "entry_count": 7,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-20260813-r44/events.jsonl",
+        "sha256": "9830ca7736a3240fd00aa375c67a3a2130ba88dc851bde973f4dda750f8d29fe"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-decode-20260813-r45/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-decode-20260813-r47/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 0,
+        "entry_count": 0,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-aa-control-decode-20260813-r49/events.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "bytes": 80140,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-decode-20260813-r45/events.jsonl",
+        "sha256": "934f5014374347657db7748f7ae5d5864717b6eacd519a4ebf5af181e491fb56"
+      },
+      {
+        "bytes": 11807,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-decode-20260813-r47/events.jsonl",
+        "sha256": "cc865c52f1eddc2443786ef5ce14cb7acf8f30ffc30f57e7ec5d725796f85ad3"
+      },
+      {
+        "bytes": 16139,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-iqk-v9-decode-20260813-r49/events.jsonl",
+        "sha256": "c713f91ae8dbf18067f123ce2ff0813987719fc574d145201032b57585c0834b"
+      },
+      {
+        "bytes": 317218816,
+        "entry_count": 337,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "sha256": "aea4cf3e9332c3c134295fd2614e13e59b2b9773e101978f900b5e08cb2fc998"
+      },
+      {
+        "bytes": 1057,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/00-gate-d0a61d080ab9-a1.md",
+        "sha256": "25455786f36627d973c7590ad5f327d8ebf375e484c621eadf0cb67f608c516b"
+      },
+      {
+        "bytes": 12761,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/00-retired-mechanisms.md",
+        "sha256": "afc6075952fadbb8002418e75f4215aa1bcc6ffea89bb79fe577948c5ab8d515"
+      },
+      {
+        "bytes": 8915,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/60-q38fn-bandwidth-ceiling-seeds-20261003.md",
+        "sha256": "b556fe07b31b7ef908b1771ad6cfdb4b7133d299f728fa8a4cc16b6ba6512663"
+      },
+      {
+        "bytes": 5376,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/61-q38fn-structural-seeds-20261004.md",
+        "sha256": "88c4d55c4faf3a2d12daa8bf044e384b4362b272442fbd4e1690886039844e3e"
+      },
+      {
+        "bytes": 1437,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/62-q38fn-structural-falsifier-verdicts-20261004.md",
+        "sha256": "4dd222aba38c7df8cf327aa6ada27969e3f62b5adec0ac5c8a2cb184a79323c5"
+      },
+      {
+        "bytes": 1865,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/63-q38fn-new-base-champion-b0ba1d427-20261005.md",
+        "sha256": "5936d41156824aa1f01cb01f2d4653e8b10ac1741efb49e8865c75c95935d04b"
+      },
+      {
+        "bytes": 2055,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/64-q38fn-longctx-attention-target-20261005.md",
+        "sha256": "a29fcd8166819a53b8e6ebf00aa1fb4b0a2fe9b4855b65e1503f453bb0722c08"
+      },
+      {
+        "bytes": 6305,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/66-q38fn-lowbit-kernels-20261006.md",
+        "sha256": "d5f3e6880f6f50149919b0a11619083c20e2e85f8937d31adf6f1c9fae792276"
+      },
+      {
+        "bytes": 1641,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/67-cpu-fa-long-kv-throughput-20261006.md",
+        "sha256": "31c4a5a2447718812659f5520ababf5ed1db313646dd8c5a845386eff6a7e721"
+      },
+      {
+        "bytes": 1444,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/68-routed-expert-l2-prefetch-20261006.md",
+        "sha256": "b72fdf3f0d65c212c29365a51f5e0d31c701807338106dbe80d0911ee175d740"
+      },
+      {
+        "bytes": 2498,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/69-q38fn-gdn-raw-gates-akA-20261006.md",
+        "sha256": "1b54f94d17fdf7735713d665e4536677d6694d81297e5ed4e802591a1849b9c9"
+      },
+      {
+        "bytes": 2568,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/70-q38fn-gdn-state-rows-akB-20261006.md",
+        "sha256": "9d42009e00dd647412ae90f941470a043ee8b69f5bcd364422a8ae5e082fd8cb"
+      },
+      {
+        "bytes": 1536,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/71-q38fn-verify-cost-curve-akC-20261006.md",
+        "sha256": "1589d2477095da6aad464941f0433f39e52b028476caacae0fc1213a51e21fb4"
+      },
+      {
+        "bytes": 2130,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/72-q38fn-expert-skew-counters-akG-20261006.md",
+        "sha256": "c0184be3687b302646d651b26c8cdceded46bccf655149a2d0f5710c5ee76fa3"
+      },
+      {
+        "bytes": 3673,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/73-cpu-decode-matmul-iq3s-candidates-20261108.md",
+        "sha256": "3a1790455ff28d6e75c15f27725305bc4106aadc9176fee6e84a35786292658f"
+      },
+      {
+        "bytes": 1072,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/inbox/74-stale-seed-status-20261109.md",
+        "sha256": "7d8ea22c65799b21b6007d3c8f6577821759a253e226fef352067f7ffb5efd4a"
+      },
+      {
+        "bytes": 2036,
+        "entry_count": 3,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/journal/events.jsonl",
+        "sha256": "e42363c84116407a5568272216eac33c8420bc42af2b91b885c4403e89419463"
+      },
+      {
+        "bytes": 28672,
+        "entry_count": 0,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/experiments.db",
+        "sha256": "127f6be15ba4fd038d9b40bdb3dc7bc87a01724beae88a56891e9e951a6fbf50"
+      },
+      {
+        "bytes": 8915,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/inbox/60-q38fn-bandwidth-ceiling-seeds-20261003.md",
+        "sha256": "b556fe07b31b7ef908b1771ad6cfdb4b7133d299f728fa8a4cc16b6ba6512663"
+      },
+      {
+        "bytes": 5376,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/inbox/61-q38fn-structural-seeds-20261004.md",
+        "sha256": "88c4d55c4faf3a2d12daa8bf044e384b4362b272442fbd4e1690886039844e3e"
+      },
+      {
+        "bytes": 1437,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/inbox/62-q38fn-structural-falsifier-verdicts-20261004.md",
+        "sha256": "4dd222aba38c7df8cf327aa6ada27969e3f62b5adec0ac5c8a2cb184a79323c5"
+      },
+      {
+        "bytes": 1865,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/inbox/63-q38fn-new-base-champion-b0ba1d427-20261005.md",
+        "sha256": "5936d41156824aa1f01cb01f2d4653e8b10ac1741efb49e8865c75c95935d04b"
+      },
+      {
+        "bytes": 1246,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/inbox/64-q38fn-longctx-attention-target-20261005.md",
+        "sha256": "1f723fafb4a7db4cbbb586a298bc9f23558f77048d31fd920d8b6b972c14d1e3"
+      },
+      {
+        "bytes": 672,
+        "entry_count": 1,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-q38fn-cpu-decode-20261003/store/journal/events.jsonl",
+        "sha256": "c547977ce459fcd3806d64acb8099ff4f8d5d20c36837c163dc30705f9c50e52"
+      },
+      {
+        "bytes": 672,
+        "entry_count": 1,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/akagg-ch27-c5-private-codex-20261102/store/journal/events.jsonl",
+        "sha256": "909bb3023073842ace2b35fa5a2b4201482fa3da943c7dfcae4d33ed025c70f3"
+      },
+      {
+        "bytes": 9011200,
+        "entry_count": 2397,
+        "kind": "experiments_db",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/experiments.db",
+        "sha256": "7f0509beada296550a229c8c8e5ab8587df9442a7743d8f7349caabc4a6a96ee"
+      },
+      {
+        "bytes": 3920,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/01-quant-ladder-occupancy-knee.md",
+        "sha256": "0ccd4cd4501561c23254422a414cbc8e509db24094a43e2fa045447fbdd8ae1c"
+      },
+      {
+        "bytes": 6468,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/02-dequant-gap-tier1.md",
+        "sha256": "db45d6ef35bde3c68fa5290eadbd47bb9664da6ee799932e0c6b224212f21cb4"
+      },
+      {
+        "bytes": 5917,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/03-mmq-dispatch-threshold.md",
+        "sha256": "6966ae1e199477074f79d40355c73708fabee01a0e5c68903280c939593c5bed"
+      },
+      {
+        "bytes": 1707,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/04-q8-sum-sidecar-undemonstrated.md",
+        "sha256": "a008326c5ad190b39535ecb681716d5bbb38fe3cc4a95a2db495b440b5cfe85b"
+      },
+      {
+        "bytes": 5064,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/05-mtp-batched-verify-mmvq.md",
+        "sha256": "8f0c3fdad87e5d8796d143fb3e51913b64a094207eb6edbcf60ec88e5a926e18"
+      },
+      {
+        "bytes": 2721,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/06-quantized-kv-fattn-gap.md",
+        "sha256": "9be8196663e366ac304a9bf1eae7735a597bc4d5392ee026ee6a1b54cebf33a8"
+      },
+      {
+        "bytes": 4942,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/07-q8-0-gemv-bandwidth-ceiling.md",
+        "sha256": "17590f1b214f5bd21e1c5444e8a114e68753b9e4998af0d7647f746a47161951"
+      },
+      {
+        "bytes": 4027,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/08-mmvq-nwarps-widening-bs1-dense.md",
+        "sha256": "ce4f28d370bb44edb59f32a27f2424fb3c5a2a8011d18a0eefb30ece0f98ef5c"
+      },
+      {
+        "bytes": 2508,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/09-graph-enable-predicate-mul-mat-id.md",
+        "sha256": "5aed9f8d15789ed9e65a655745f98be311244a68f0a53f2ba576233d7dde8c66"
+      },
+      {
+        "bytes": 4320,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/10-mvq-mmq-decode-crossover-cdna2.md",
+        "sha256": "fdbcbbf44e418f65c41e2390aabfc954a7ede034a21f1963cb3448f7a851c0b4"
+      },
+      {
+        "bytes": 1987,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/11-moe-fusion-beyond-one-token.md",
+        "sha256": "04b67a55e8ff1dd27fe45d30e1c35ce907d80557693dd6d5125aeb9c679aeca1"
+      },
+      {
+        "bytes": 3176,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/12-hip-unsafe-math-flag-removed-upstream.md",
+        "sha256": "c8a253913f451ee45e1e46fa16092054efa3f2af2a21109076a78c66d2f8f9d1"
+      },
+      {
+        "bytes": 1558,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/13-fattn-vec-per-device-tuning-table.md",
+        "sha256": "6b9c4be2227f11f3aa9037cb71d44a0b223e41bf8755e46878ec4d054d9c1a82"
+      },
+      {
+        "bytes": 1268,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/14-causal-tile-skip-prefill.md",
+        "sha256": "675c284487a8ffd2c9b4fab87417d3eafd4567f4cec7644645a22b8025622f1e"
+      },
+      {
+        "bytes": 1011,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/15-dequant-into-consumer.md",
+        "sha256": "7760b59ced734edaf7be85fd268bf5da22cdc92de454eb8d1b67bdc2ba7c6146"
+      },
+      {
+        "bytes": 810,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/16-register-resident-glue-fusion.md",
+        "sha256": "776bb1402280a1926e634e3aa40592912e742534cda525f6b5fdff695af0d2bc"
+      },
+      {
+        "bytes": 824,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/17-kv-compressed-to-point-of-use.md",
+        "sha256": "86558ef2afcc08ca7b49d0432f8fa3d48ae633a26555badb509cbb754131fbe1"
+      },
+      {
+        "bytes": 3411,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/18-b8-regression-repair.md",
+        "sha256": "baff97c464edb0bdeae18500b0f860a838380f933e26054c4a0dc336683bdd7e"
+      },
+      {
+        "bytes": 3000,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/19-mmq-spec-verify-tile-granularity.md",
+        "sha256": "bf03b348e9424eb44e2c00b989711c09493d5d1559c35c08f64d4d4693c5306d"
+      },
+      {
+        "bytes": 1759,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/20-q8-f16act-no-requant.md",
+        "sha256": "b76bfea907b25291d8cfe0df8bf883ec108964c591eed8bb4d12de3d7e74d040"
+      },
+      {
+        "bytes": 1594,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/21-q8-block-vector-load-contiguity.md",
+        "sha256": "998671a1cbfa6e2f30d0159ac9080addeb0030bca9bc2526c026b54c819a6124"
+      },
+      {
+        "bytes": 1351,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/22-decode-step-copies.md",
+        "sha256": "bf1ae2656463c85f4007a636ac8d41ca735eca1375fcb6b010eefff931bd61bc"
+      },
+      {
+        "bytes": 3622,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/23-recover-q8-1-quantize-cdna2-wave-vectorized.md",
+        "sha256": "786f0a802ee76f062d08b8e3fa49a09fb0d16e4a7aadf5f2344d780811a2ce20"
+      },
+      {
+        "bytes": 1516,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/24-glm53-core-c463-external.md",
+        "sha256": "36febdf81774907b731c913c9712fc989e9377d0b3f4c68fe9ccfa3cd4fff17f"
+      },
+      {
+        "bytes": 1130,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-27B-DF2-GPU-LAUNCH-BOUND-TAIL-ELTWISE-NORM-COPY-ROPE.md",
+        "sha256": "f362459c1a22c264f97ad35292cd8c08cb07c47eb4c86636ab9908bf3f9522a6"
+      },
+      {
+        "bytes": 1071,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-27B-DF2-GPU-LM-HEAD-248320X5120.md",
+        "sha256": "57627e536401f162b43e3b42c05fc100c53d3ad32ce465bc89fed7c0c54f7d2b"
+      },
+      {
+        "bytes": 1040,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-A3B-MTP-CPU-FULLATTN-PROJ.md",
+        "sha256": "20919a5e1d6a800dfc187be7a7084f704a484cf6857e947cdb5e1b8fe0cd7beb"
+      },
+      {
+        "bytes": 1021,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-A3B-MTP-CPU-GDN-PROJ.md",
+        "sha256": "6c742851184455671ebfe92e75c72656286e57812ed3ce366aa0d8fe6db40362"
+      },
+      {
+        "bytes": 1016,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-A3B-MTP-CPU-LM-HEAD.md",
+        "sha256": "1166a607484696f3020a2e7e80c6a5573b6194a5bd8e39c24ffb6fc7e73d4a26"
+      },
+      {
+        "bytes": 1055,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-A3B-MTP-CPU-MUL-MAT-ID-EXPS-DOWN.md",
+        "sha256": "3ea3b6b206cb4e9c10f872c1732b5de463e493d366197b8a94438f1e659e291d"
+      },
+      {
+        "bytes": 1172,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-EXPS-DOWN.md",
+        "sha256": "14d07e780f9498d06eb3e0dbcdab906696b32359c0a8b15204c76d91ca1d4d57"
+      },
+      {
+        "bytes": 1195,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-FULLATTN-PROJ.md",
+        "sha256": "234daa1280a430c1efbb1f6fd560dd6ad730d223d837ab7491c5611fe8cd540b"
+      },
+      {
+        "bytes": 1166,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-GDN-PROJ.md",
+        "sha256": "49022f43017c3c90c10cc8f9a7a34cc11d62a621562e17cd63fe88c57bfa3952"
+      },
+      {
+        "bytes": 1151,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-INDEXER.md",
+        "sha256": "09b29ead1a99601d6b88c638eaba645c3d946d73edc61ab06a9fffcf14079c02"
+      },
+      {
+        "bytes": 1155,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-LM-HEAD.md",
+        "sha256": "9190d717f16d969f50dc38410465b7216eecb223a238c3e558993236a0fa21d4"
+      },
+      {
+        "bytes": 1171,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-MOE-ROUTER.md",
+        "sha256": "d42868efd13e226d6ee56cd04c1f3462e08934c6b3b1663202ffc3fe47747f54"
+      },
+      {
+        "bytes": 1190,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-OTHER-WEIGHT.md",
+        "sha256": "b5f8ef2c733acdaa70228db4f17a4ac9dc582f0088ef0ae11d6a0d2496ceb81c"
+      },
+      {
+        "bytes": 1195,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/BWS-FLASH-NEXT-CPU-SHARED-EXPERT.md",
+        "sha256": "3b8ba18e4faebc0137732165e338abb689db8de38b08d5907d9faa70f5ee1e7f"
+      },
+      {
+        "bytes": 5076,
+        "entry_count": 1,
+        "kind": "inbox_markdown",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/inbox/MANIFEST.md",
+        "sha256": "5dad5ca892ce0e09d266e2d1acadda72f10f2ee6853d13cd55d988d51947ec5c"
+      },
+      {
+        "bytes": 1650,
+        "entry_count": 2,
+        "kind": "journal_events_jsonl",
+        "path": "/mnt/raid0/llm/autokernel/loop-memory/journal/events.jsonl",
+        "sha256": "b13a53aa06d90dd955938e32d140259f95ba9420c8b42b796d9fcc571eca51da"
+      },
+      {
+        "bytes": 129521,
+        "entry_count": 34,
+        "kind": "program_md",
+        "path": "/mnt/raid0/llm/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/program.md",
+        "sha256": "2e9f77d72cb5c2ae768a7a8e51d9b81e41b5b99238b0d2c2754d3004caaa65eb"
+      },
+      {
+        "bytes": 44936,
+        "entry_count": 42,
+        "kind": "negatives_json",
+        "path": "/mnt/raid0/llm/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/seeds/negatives.json",
+        "sha256": "01a02fc74e8d0b5847f4aa12047ec153115d42f51cd5de4d75f27378cd1a9ff5"
+      }
+    ],
+    "totals": {
+      "epochs_ge_5_non_transient_iters": 51,
+      "epochs_total": 58,
+      "experiments_db_files": 7,
+      "experiments_db_gate_backed_negatives": 889,
+      "experiments_db_rows_non_transient": 2382,
+      "experiments_db_rows_unique": 3581,
+      "inbox_markdown_files": 106,
+      "journal_events_jsonl_entries": 223,
+      "journal_events_jsonl_files": 79,
+      "journal_time_range": {
+        "max_recorded_at": "2026-10-22T16:46:11.986096Z",
+        "min_recorded_at": "2026-08-28T19:23:12.193041Z"
+      },
+      "negatives_json_keyed_for_do_not_repeat": 17,
+      "negatives_json_records": 42,
+      "session_exports_planner": 31,
+      "session_exports_total": 48
+    }
+  },
+  "proxy_bundle_replay": {
+    "arms": [
+      {
+        "arm_adoptable": false,
+        "arm_id": "baseline_no_demote",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 0.0,
+        "bundle_chars_saved_pct": 0.0,
+        "bundle_chars_saved_total": 0,
+        "demotions_triggered": 0,
+        "false_demotion_reproposals": 0,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 0,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": null,
+        "params": {
+          "max_keep_rate": null,
+          "min_retrievals": null,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 0,
+          "rate": null,
+          "total": 0
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 42,
+          "rate": 0.066038,
+          "total": 636
+        },
+        "rule": "baseline",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": true
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "unused_5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 76100.155,
+        "bundle_chars_saved_pct": 83.315,
+        "bundle_chars_saved_total": 181270570,
+        "demotions_triggered": 2234,
+        "false_demotion_reproposals": 151,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 11742,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.056835,
+        "params": {
+          "max_keep_rate": null,
+          "min_retrievals": null,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 21,
+          "rate": 0.105,
+          "total": 200
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 21,
+          "rate": 0.048165,
+          "total": 436
+        },
+        "rule": "unused_5",
+        "saves_at_least_unused_5": true,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "periodic_alpha_0_W5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 77272.528,
+        "bundle_chars_saved_pct": 84.598,
+        "bundle_chars_saved_total": 184063161,
+        "demotions_triggered": 2304,
+        "false_demotion_reproposals": 193,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 2167,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.03447,
+        "params": {
+          "max_keep_rate": null,
+          "min_retrievals": null,
+          "window": 5
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 21,
+          "rate": 0.0875,
+          "total": 240
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 21,
+          "rate": 0.05303,
+          "total": 396
+        },
+        "rule": "periodic_alpha_0",
+        "saves_at_least_unused_5": true,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "periodic_alpha_0_W10",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 69311.403,
+        "bundle_chars_saved_pct": 75.883,
+        "bundle_chars_saved_total": 165099763,
+        "demotions_triggered": 1973,
+        "false_demotion_reproposals": 157,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 1104,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.013081,
+        "params": {
+          "max_keep_rate": null,
+          "min_retrievals": null,
+          "window": 10
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 13,
+          "rate": 0.075581,
+          "total": 172
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 29,
+          "rate": 0.0625,
+          "total": 464
+        },
+        "rule": "periodic_alpha_0",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "periodic_alpha_0_W20",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 56845.678,
+        "bundle_chars_saved_pct": 62.235,
+        "bundle_chars_saved_total": 135406405,
+        "demotions_triggered": 1570,
+        "false_demotion_reproposals": 126,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 490,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.0,
+        "params": {
+          "max_keep_rate": null,
+          "min_retrievals": null,
+          "window": 20
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 7,
+          "rate": 0.066038,
+          "total": 106
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 35,
+          "rate": 0.066038,
+          "total": 530
+        },
+        "rule": "periodic_alpha_0",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n1_beta0.0",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 6053.934,
+        "bundle_chars_saved_pct": 6.628,
+        "bundle_chars_saved_total": 14420471,
+        "demotions_triggered": 399,
+        "false_demotion_reproposals": 217,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7473,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.019767,
+        "params": {
+          "max_keep_rate": 0.0,
+          "min_retrievals": 1,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 6,
+          "rate": 0.05,
+          "total": 120
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 36,
+          "rate": 0.069767,
+          "total": 516
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n1_beta0.1",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 6395.297,
+        "bundle_chars_saved_pct": 7.002,
+        "bundle_chars_saved_total": 15233597,
+        "demotions_triggered": 402,
+        "false_demotion_reproposals": 217,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7473,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.019767,
+        "params": {
+          "max_keep_rate": 0.1,
+          "min_retrievals": 1,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 6,
+          "rate": 0.05,
+          "total": 120
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 36,
+          "rate": 0.069767,
+          "total": 516
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n1_beta0.25",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 7220.861,
+        "bundle_chars_saved_pct": 7.905,
+        "bundle_chars_saved_total": 17200090,
+        "demotions_triggered": 403,
+        "false_demotion_reproposals": 217,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7473,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.010716,
+        "params": {
+          "max_keep_rate": 0.25,
+          "min_retrievals": 1,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 7,
+          "rate": 0.057377,
+          "total": 122
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 35,
+          "rate": 0.068093,
+          "total": 514
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n1_beta0.5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 7284.793,
+        "bundle_chars_saved_pct": 7.975,
+        "bundle_chars_saved_total": 17352377,
+        "demotions_triggered": 408,
+        "false_demotion_reproposals": 219,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7473,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.010716,
+        "params": {
+          "max_keep_rate": 0.5,
+          "min_retrievals": 1,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 7,
+          "rate": 0.057377,
+          "total": 122
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 35,
+          "rate": 0.068093,
+          "total": 514
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n2_beta0.0",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 2333.212,
+        "bundle_chars_saved_pct": 2.554,
+        "bundle_chars_saved_total": 5557711,
+        "demotions_triggered": 230,
+        "false_demotion_reproposals": 139,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 9171,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.023406,
+        "params": {
+          "max_keep_rate": 0.0,
+          "min_retrievals": 2,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.043478,
+          "total": 23
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.066884,
+          "total": 613
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n2_beta0.1",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 2902.326,
+        "bundle_chars_saved_pct": 3.177,
+        "bundle_chars_saved_total": 6913341,
+        "demotions_triggered": 234,
+        "false_demotion_reproposals": 139,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 9171,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.025327,
+        "params": {
+          "max_keep_rate": 0.1,
+          "min_retrievals": 2,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.041667,
+          "total": 24
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.066993,
+          "total": 612
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n2_beta0.25",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 4557.201,
+        "bundle_chars_saved_pct": 4.989,
+        "bundle_chars_saved_total": 10855252,
+        "demotions_triggered": 239,
+        "false_demotion_reproposals": 139,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 9276,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.011349,
+        "params": {
+          "max_keep_rate": 0.25,
+          "min_retrievals": 2,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 2,
+          "rate": 0.076923,
+          "total": 26
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 40,
+          "rate": 0.065574,
+          "total": 610
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n2_beta0.5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 4706.801,
+        "bundle_chars_saved_pct": 5.153,
+        "bundle_chars_saved_total": 11211600,
+        "demotions_triggered": 250,
+        "false_demotion_reproposals": 142,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 9279,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.005639,
+        "params": {
+          "max_keep_rate": 0.5,
+          "min_retrievals": 2,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 2,
+          "rate": 0.071429,
+          "total": 28
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 40,
+          "rate": 0.065789,
+          "total": 608
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n3_beta0.0",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 1550.296,
+        "bundle_chars_saved_pct": 1.697,
+        "bundle_chars_saved_total": 3692804,
+        "demotions_triggered": 148,
+        "false_demotion_reproposals": 91,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 8657,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.066456,
+        "params": {
+          "max_keep_rate": 0.0,
+          "min_retrievals": 3,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 0,
+          "rate": 0.0,
+          "total": 4
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 42,
+          "rate": 0.066456,
+          "total": 632
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n3_beta0.1",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 2259.378,
+        "bundle_chars_saved_pct": 2.474,
+        "bundle_chars_saved_total": 5381838,
+        "demotions_triggered": 153,
+        "false_demotion_reproposals": 91,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 8657,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.0672,
+        "params": {
+          "max_keep_rate": 0.1,
+          "min_retrievals": 3,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 0,
+          "rate": 0.0,
+          "total": 11
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 42,
+          "rate": 0.0672,
+          "total": 625
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n3_beta0.25",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 4008.796,
+        "bundle_chars_saved_pct": 4.389,
+        "bundle_chars_saved_total": 9548952,
+        "demotions_triggered": 159,
+        "false_demotion_reproposals": 92,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 8848,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.013819,
+        "params": {
+          "max_keep_rate": 0.25,
+          "min_retrievals": 3,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.052632,
+          "total": 19
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.066451,
+          "total": 617
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n3_beta0.5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 4063.142,
+        "bundle_chars_saved_pct": 4.448,
+        "bundle_chars_saved_total": 9678404,
+        "demotions_triggered": 164,
+        "false_demotion_reproposals": 94,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 8849,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.013819,
+        "params": {
+          "max_keep_rate": 0.5,
+          "min_retrievals": 3,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.052632,
+          "total": 19
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.066451,
+          "total": 617
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n5_beta0.0",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 916.809,
+        "bundle_chars_saved_pct": 1.004,
+        "bundle_chars_saved_total": 2183839,
+        "demotions_triggered": 65,
+        "false_demotion_reproposals": 36,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7230,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": null,
+        "params": {
+          "max_keep_rate": 0.0,
+          "min_retrievals": 5,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 0,
+          "rate": null,
+          "total": 0
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 42,
+          "rate": 0.066038,
+          "total": 636
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n5_beta0.1",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 1625.891,
+        "bundle_chars_saved_pct": 1.78,
+        "bundle_chars_saved_total": 3872873,
+        "demotions_triggered": 70,
+        "false_demotion_reproposals": 36,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7230,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": -0.066773,
+        "params": {
+          "max_keep_rate": 0.1,
+          "min_retrievals": 5,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 0,
+          "rate": 0.0,
+          "total": 7
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 42,
+          "rate": 0.066773,
+          "total": 629
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n5_beta0.25",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 3141.344,
+        "bundle_chars_saved_pct": 3.439,
+        "bundle_chars_saved_total": 7482682,
+        "demotions_triggered": 76,
+        "false_demotion_reproposals": 37,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7420,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.011112,
+        "params": {
+          "max_keep_rate": 0.25,
+          "min_retrievals": 5,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.076923,
+          "total": 13
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.065811,
+          "total": 623
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      },
+      {
+        "arm_adoptable": false,
+        "arm_id": "utility_gated_n5_beta0.5",
+        "bundle_chars_baseline_total": 217572874,
+        "bundle_chars_saved_mean_per_iter": 3141.344,
+        "bundle_chars_saved_pct": 3.439,
+        "bundle_chars_saved_total": 7482682,
+        "demotions_triggered": 76,
+        "false_demotion_reproposals": 37,
+        "gate_backed_negatives_demoted": 0,
+        "gate_backed_negatives_protected_skips": 7420,
+        "iterations_replayed": 2382,
+        "keep_rate_delta_absent_minus_present": 0.011112,
+        "params": {
+          "max_keep_rate": 0.5,
+          "min_retrievals": 5,
+          "window": null
+        },
+        "proposal_keep_rate_absent": {
+          "keeps": 1,
+          "rate": 0.076923,
+          "total": 13
+        },
+        "proposal_keep_rate_present": {
+          "keeps": 41,
+          "rate": 0.065811,
+          "total": 623
+        },
+        "rule": "utility_gated",
+        "saves_at_least_unused_5": false,
+        "zero_false_demotion_reproposals": false
+      }
+    ],
+    "scope": "Reconstructed actor_render.render_context prose entries (Already tried, Formed but never measured, Pinned abstained, store inbox/*.md) across 58 store-epochs and 2382 non-transient iterations."
+  },
+  "schema": "epyc.autokernel.lesson_demote_replay.v1",
+  "sources": [
+    "intake-2874",
+    "intake-2903"
+  ],
+  "task_id": "AK-LESSON-DEMOTE-1",
+  "zero_inference": true
+}
