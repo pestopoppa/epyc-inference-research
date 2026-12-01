@@ -1,0 +1,244 @@
+{
+  "commit": "a4dec2d77",
+  "bench_legs": [
+    {
+      "rep": 1,
+      "sublayer": 0,
+      "tg128": 33.13,
+      "witness": []
+    },
+    {
+      "rep": 1,
+      "sublayer": 1,
+      "tg128": 33.84,
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=16, state=f32)"
+      ]
+    },
+    {
+      "rep": 2,
+      "sublayer": 1,
+      "tg128": 33.94,
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=16, state=f32)"
+      ]
+    },
+    {
+      "rep": 2,
+      "sublayer": 0,
+      "tg128": 33.07,
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "sublayer": 0,
+      "tg128": 32.94,
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "sublayer": 1,
+      "tg128": 34.01,
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=1, B=1, K_state=1, K_conv=1, ctas=2, ops_fused=16, state=f32)"
+      ]
+    }
+  ],
+  "serve_legs": [
+    {
+      "rep": 1,
+      "sublayer": 0,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 85.54,
+      "pp_tps": 838.54,
+      "draft_acc": 94,
+      "draft_n": 219,
+      "sha12": "3852fe84c799",
+      "witness": []
+    },
+    {
+      "rep": 1,
+      "sublayer": 0,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 81.81,
+      "pp_tps": 857.49,
+      "draft_acc": 93,
+      "draft_n": 233,
+      "sha12": "2035123ac7d6",
+      "witness": []
+    },
+    {
+      "rep": 1,
+      "sublayer": 1,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 92.09,
+      "pp_tps": 833.17,
+      "draft_acc": 95,
+      "draft_n": 215,
+      "sha12": "58d087d7d2dc",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.462.637 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    },
+    {
+      "rep": 1,
+      "sublayer": 1,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 82.45,
+      "pp_tps": 853.57,
+      "draft_acc": 92,
+      "draft_n": 240,
+      "sha12": "2035123ac7d6",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.462.637 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    },
+    {
+      "rep": 2,
+      "sublayer": 1,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 92.97,
+      "pp_tps": 833.84,
+      "draft_acc": 95,
+      "draft_n": 215,
+      "sha12": "58d087d7d2dc",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.549.059 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    },
+    {
+      "rep": 2,
+      "sublayer": 1,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 82.89,
+      "pp_tps": 849.91,
+      "draft_acc": 92,
+      "draft_n": 240,
+      "sha12": "2035123ac7d6",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.549.059 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    },
+    {
+      "rep": 2,
+      "sublayer": 0,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 89.48,
+      "pp_tps": 841.91,
+      "draft_acc": 94,
+      "draft_n": 219,
+      "sha12": "3852fe84c799",
+      "witness": []
+    },
+    {
+      "rep": 2,
+      "sublayer": 0,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 84.15,
+      "pp_tps": 850.42,
+      "draft_acc": 93,
+      "draft_n": 233,
+      "sha12": "2035123ac7d6",
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "sublayer": 0,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 85.86,
+      "pp_tps": 849.24,
+      "draft_acc": 94,
+      "draft_n": 219,
+      "sha12": "3852fe84c799",
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "sublayer": 0,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 80.79,
+      "pp_tps": 840.27,
+      "draft_acc": 93,
+      "draft_n": 233,
+      "sha12": "2035123ac7d6",
+      "witness": []
+    },
+    {
+      "rep": 3,
+      "sublayer": 1,
+      "depth": "d4k",
+      "prompt_n": 4006,
+      "tg_tps": 91.12,
+      "pp_tps": 824.87,
+      "draft_acc": 95,
+      "draft_n": 215,
+      "sha12": "58d087d7d2dc",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.244.512 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    },
+    {
+      "rep": 3,
+      "sublayer": 1,
+      "depth": "d16k",
+      "prompt_n": 15786,
+      "tg_tps": 83.16,
+      "pp_tps": 832.28,
+      "draft_acc": 92,
+      "draft_n": 240,
+      "sha12": "2035123ac7d6",
+      "witness": [
+        "[GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)",
+        "0.05.244.512 W [GGML_HIP_GDN_SUBLAYER] fused 10-op GDN decode/verify sub-layer active (call 1, S_v=128, H_k=16, H_v=48, T=2, B=1, K_state=8, K_conv=8, ctas=2, ops_fused=23, state=f32)"
+      ]
+    }
+  ],
+  "summary": {
+    "bench_tg128_off": 33.05,
+    "bench_tg128_on": 33.93,
+    "bench_delta_pct": 2.67,
+    "df2_d4k": {
+      "off_tg": 86.96,
+      "on_tg": 92.06,
+      "delta_pct": 5.86,
+      "shas_off": [
+        "3852fe84c799"
+      ],
+      "shas_on": [
+        "58d087d7d2dc"
+      ],
+      "bit_exact_all6": false
+    },
+    "df2_d16k": {
+      "off_tg": 82.25,
+      "on_tg": 82.83,
+      "delta_pct": 0.71,
+      "shas_off": [
+        "2035123ac7d6"
+      ],
+      "shas_on": [
+        "2035123ac7d6"
+      ],
+      "bit_exact_all6": true
+    }
+  },
+  "parity_log": "C26-GDN-SUBLAYER parity & isolated op-latency test (backend=ROCm0, warmup=5, reps=40)\ncase                     T  B  K reg        O_rel      S_rel   conv_rel  det calls  base_ms  fuse_ms speedup status\n-----------------------------------------------------------------------------------------------------------------------\n27B_T1_K1_norm           1  1  1 norm    1.41e-07   4.47e-08   0.00e+00   OK     2   0.0589   0.0302   1.95x PASS\n27B_T1_K1_weak           1  1  1 weak    1.42e-07   3.98e-08   0.00e+00   OK     2   0.0593   0.0306   1.94x PASS\n27B_T4_K1_norm           4  1  1 norm    1.50e-07   8.83e-08   0.00e+00   OK     2   0.0792   0.0354   2.24x PASS\n27B_T4_K1_weak           4  1  1 weak    1.49e-07   8.14e-08   0.00e+00   OK     2   0.0796   0.0356   2.24x PASS\n27B_T7_K1_norm           7  1  1 norm    1.56e-07   1.14e-07   0.00e+00   OK     2   0.0885   0.0414   2.14x PASS\n27B_T7_K1_weak           7  1  1 weak    1.61e-07   1.08e-07   0.00e+00   OK     2   0.0888   0.0412   2.15x PASS\n27B_T8_K1_norm           8  1  1 norm    1.55e-07   1.21e-07   0.00e+00   OK     2   0.0918   0.0428   2.15x PASS\n27B_T8_K1_weak           8  1  1 weak    1.64e-07   1.16e-07   0.00e+00   OK     2   0.0916   0.0430   2.13x PASS\n27B_T16_K1_norm         16  1  1 norm    1.62e-07   9.76e-08   0.00e+00   OK     2   0.1179   0.0588   2.00x PASS\n27B_T16_K1_weak         16  1  1 weak    1.86e-07   1.66e-07   0.00e+00   OK     2   0.1169   0.0588   1.99x PASS\n27B_T8_K1_ctas1          8  1  1 norm    1.57e-07   1.19e-07   0.00e+00   OK     2   0.0913   0.0463   1.97x PASS\n27B_T7_K8_B1_norm        7  1  8 norm    9.77e-08   1.82e-08   0.00e+00   OK     2   0.1043   0.0651   1.60x PASS\n27B_T8_K8_B1_norm        8  1  8 norm    1.04e-07   2.23e-08   0.00e+00   OK     2   0.1077   0.0680   1.58x PASS\n27B_T8_K8_B1_weak        8  1  8 weak    1.00e-07   2.51e-08   0.00e+00   OK     2   0.1078   0.0678   1.59x PASS\n27B_T8_K8_B2_norm        8  2  8 norm    9.97e-08   1.70e-08   0.00e+00   OK     2   0.1602   0.0918   1.74x PASS\n27B_T16_K8_B1_norm      16  1  8 norm    1.10e-07   6.31e-08   0.00e+00   OK     2   0.1214   0.0858   1.42x PASS\n27B_T8_K8_BF16_norm      8  1  8 norm    2.48e-07   2.36e-06   0.00e+00   OK     2   0.1328   0.0692   1.92x PASS\n27B_T8_K8_BF16_weak      8  1  8 weak    1.51e-05   2.18e-06   0.00e+00   OK     2   0.1332   0.0692   1.93x PASS\nSv64_T8_K1_norm          8  1  1 norm    1.31e-07   6.96e-08   0.00e+00   OK     2   0.0607   0.0340   1.78x PASS\n27B_T1_inplace_conv      1  1  1 norm    1.40e-07   4.45e-08   0.00e+00   OK     2   0.0000   0.0000   0.00x PASS\n27B_T8_inplace_conv      8  1  1 norm    1.57e-07   1.21e-07   0.00e+00   OK     2   0.0000   0.0000   0.00x PASS\n27B_T8_K8_sched_dep      8  1  8 norm    1.01e-07   1.94e-08   0.00e+00   OK     2   0.0000   0.0000   0.00x PASS\n-----------------------------------------------------------------------------------------------------------------------\nSUMMARY: 22/22 cases PASSED -> PASS\n",
+  "tbo_rocm0_gated_delta_net": "329/329 PASS",
+  "static_resource_gate": "PASS (matched=6477, new=12, violations=0, 0 spills, 0 scratch)",
+  "verdict": "KEEP"
+}
