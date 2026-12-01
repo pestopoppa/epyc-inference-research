@@ -1,0 +1,148 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "NIB2-98-HOST-MEMORY-PREFLIGHT",
+  "handoff_source": "handoffs/active/engineering-hygiene-backlog.md:38",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "server_reloads_or_kills_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "8e251b5d103356b35283ff5dd96ab2bbc40f7e2a",
+  "status": "IMPLEMENTED_AND_VERIFIED_UNCOMMITTED",
+  "ratified_rule_provenance": {
+    "ratification_id": "RATIFY-HOST-MEMORY-RULES-20261021",
+    "decision": "HOST-MEMORY-RULES-LARGE-LOADS-ADMITTED-DRIVERS-DETACHED-NO-NESTED-REGION-LOCK",
+    "ratified_at": "2026-11-26T10:52:00Z",
+    "operator": "Daniele",
+    "incident": "INC-20261021-earlyoom-session-kills",
+    "authoritative_artifacts": [
+      "artifacts/operator/ratify_host_memory_rules_20261021.json",
+      "artifacts/operator/host-memory-rules-20261021.patch",
+      "artifacts/operator/host-memory-rules-opconst3c4-20261126.patch"
+    ],
+    "enforced_rules": [
+      "Single concurrent DS41-class CPU server exclusivity (private-RAM footprint >= 200.0 GiB or DS41 target cmdline match, across all sessions)",
+      "MemAvailable (/proc/meminfo) minus expected_footprint_gib >= 100.0 GiB safety floor (fail-closed on breach or unreadable /proc/meminfo or /proc)",
+      "DS41-1017 MXFP4 CPU repack footprint model (~276.0 GiB RssAnon floor / 0.60x multi-shard GGUF footprint, plus --no-mmap/--mlock and explicit --expected-gib override)"
+    ]
+  },
+  "files_touched": {
+    "epyc-orchestrator": {
+      "created": [
+        "scripts/server/host_memory_preflight.py",
+        "tests/unit/test_nib2_98_host_memory_preflight.py"
+      ],
+      "modified": [
+        "scripts/server/preflight_gate.py",
+        "scripts/server/stack_commands.py",
+        "scripts/server/orchestrator_stack.py"
+      ]
+    },
+    "epyc-inference-research": {
+      "created": [
+        "data/c26-campaign-20261130/NIB2-98-HOST-MEMORY-PREFLIGHT.json"
+      ]
+    }
+  },
+  "live_host_readonly_probes": {
+    "ds41_1017_mxfp4_9shard": {
+      "command": ".venv/bin/python scripts/server/host_memory_preflight.py --model /mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf --json",
+      "returncode": 0,
+      "decision": {
+        "allowed": true,
+        "reason_code": "ALLOWED",
+        "mem_available_gib": 1031.835007,
+        "expected_footprint_gib": 280.2923,
+        "projected_headroom_gib": 751.542707,
+        "floor_gib": 100.0,
+        "active_ds41_pids": [],
+        "ratification_id": "RATIFY-HOST-MEMORY-RULES-20261021",
+        "is_ds41_class": true,
+        "footprint_source": "ds41_mxfp4_repack_gguf",
+        "meminfo_source": "/proc/meminfo"
+      }
+    },
+    "qwen36_35b_a3b_q8": {
+      "command": ".venv/bin/python scripts/server/host_memory_preflight.py --model /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf --json",
+      "returncode": 0,
+      "decision": {
+        "allowed": true,
+        "reason_code": "ALLOWED",
+        "mem_available_gib": 1031.975269,
+        "expected_footprint_gib": 38.7255,
+        "projected_headroom_gib": 993.249769,
+        "floor_gib": 100.0,
+        "active_ds41_pids": [],
+        "ratification_id": "RATIFY-HOST-MEMORY-RULES-20261021",
+        "is_ds41_class": false,
+        "footprint_source": "gguf_size_multiplier",
+        "meminfo_source": "/proc/meminfo"
+      }
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "files": [
+        "scripts/server/host_memory_preflight.py",
+        "scripts/server/preflight_gate.py",
+        "scripts/server/stack_commands.py",
+        "scripts/server/orchestrator_stack.py",
+        "tests/unit/test_nib2_98_host_memory_preflight.py"
+      ],
+      "errors": 0,
+      "passed": true
+    },
+    "pytest_runs": [
+      {
+        "name": "nib2_98_unit_and_integration",
+        "targets": [
+          "tests/unit/test_nib2_98_host_memory_preflight.py"
+        ],
+        "passed": 25,
+        "failed": 0
+      },
+      {
+        "name": "preflight_and_stack_launch_gates",
+        "targets": [
+          "tests/test_preflight_gate.py",
+          "tests/unit/test_orchestrator_stack_option_consumption.py",
+          "tests/unit/test_scg_inert_flags.py",
+          "tests/unit/test_ev5_launcher_guard_parity.py",
+          "tests/unit/test_explicit_serving_capacity.py",
+          "tests/unit/test_diag_env_override.py",
+          "tests/unit/test_active_model_path_preflight.py",
+          "tests/unit/test_stack_template_launch_gate.py"
+        ],
+        "passed": 148,
+        "failed": 0
+      },
+      {
+        "name": "launch_env_banner_and_affinity",
+        "targets": [
+          "tests/unit/test_launch_env_every_branch.py",
+          "tests/unit/test_launch_env_strip_preserve.py",
+          "tests/unit/test_stack_processes.py",
+          "tests/unit/test_stack_log_banner.py",
+          "tests/unit/test_orchestrator_stack_validate_only.py",
+          "tests/unit/test_orchestrator_stack_import_is_argv_safe.py",
+          "tests/unit/test_launch_affinity.py"
+        ],
+        "passed": 146,
+        "failed": 0
+      },
+      {
+        "name": "stack_reload_command_helpers_and_state_merge",
+        "targets": [
+          "tests/unit/test_orchestrator_stack_reload.py",
+          "tests/unit/test_build_server_command_helpers.py",
+          "tests/unit/test_cmd_start_facts_state_merge.py"
+        ],
+        "passed": 162,
+        "failed": 0
+      }
+    ],
+    "total_pytest_passed": 481,
+    "total_pytest_failed": 0
+  }
+}
