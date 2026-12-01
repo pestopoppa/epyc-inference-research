@@ -1048,7 +1048,6 @@ server_mode:
     benchmark_score: 170/183 (92.9%)
     model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
     model_path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-    draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
     # kv_quant MOVED 2026-08-02 into `serving_shape` above — it is one third of the
     # KV-feasibility group, not a free-standing knob. The flat key is still READ for
     # rows that have not migrated; leaving a second copy here would be the duplication
@@ -1067,8 +1066,6 @@ server_mode:
       type: speculative_decoding
       # CANONICAL: see top-level `speculative_decoding_policy`. MTP self-draft ALONE
       # is the production recipe (was `draft-mtp` alone until 2026-07-31).
-      spec_type: draft-mtp
-      draft_max: 4
       # 2026-11-23 CAFE-1-SERVED-T: --draft-p-min (== --spec-draft-p-min). 0.5 signed RATIFY-A3B-PMIN05-20261123;
       # AMENDED to 0.75 by RATIFY-A3B-PMIN075-20261123. A3B CPU MTP decode vs p-min 0: 0.75 +23.0 % (T0.3) /
       # +35.2 % (T1.0); 0.5 was +22.1 / +27.9 %; A/A floors 0.8 / 2.9 %. The r2 rank chi2 FAIL of 0.75 at
@@ -1076,7 +1073,6 @@ server_mode:
       # matched + request-level permutation p = 0.53/0.71 (T0.3), 0.63/0.79 (T1.0); KS-PIT passes every arm.
       # Evidence: data/pmin-dist-investigation-20261123/results.json. Applies to EVERY role
       # on this process (shared_with list below).
-      draft_p_min: 0.75
       lookup: false
       corpus_retrieval: false
     throughput: 40.22  # category=OPTIMUM t/s, full instance canonical placement, draft-mtp, short ctx.
@@ -1241,10 +1237,7 @@ server_mode:
       # and depth is per-model AND per-drafter.
       type: none
       inherits_spec_from: frontdoor
-      spec_type: draft-mtp        # the INHERITED recipe, stated so a reader of this row alone
                                   # does not conclude the role serves without speculation
-      draft_max: 4
-      draft_p_min: 0.75           # INHERITED from server_mode.frontdoor (CAFE-1-SERVED-T, RATIFY-A3B-PMIN075-20261123); documentation only
       lookup: false
       corpus_retrieval: false
       # numa_instances/numa_ports DELETED 2026-09-22. They were retained as explicit
@@ -2078,7 +2071,6 @@ server_mode:
     # self-contained head (mtp-Qwen3.8-Flash-Next-Q8_0.gguf, 4,137,429,120 B) exists and is
     # the WRONG choice — B12 measured +64.8% head working set and a SLOWER wall clock.
     # Canonical: scripts/lib/qwen38_flash_next_recipe.py MTP_HEAD_GGUF / MTP_HEAD_REJECTED.
-    draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
     memory_gb: 90   # 87.25 GiB UD-IQ4_XS trunk (93,682,584,224 B over 3 shards, verified on
                     # disk) + 2.60 GiB MTP head (2,786,568,256 B). Was 69 (the 122B).
                     # ⚠ WARNING for whoever changes this: src/registry/stack_priors.py
@@ -2093,18 +2085,14 @@ server_mode:
       type: speculative_decoding
       # CANONICAL: top-level speculative_decoding_policy. draft-mtp ALONE; no ngram lane.
       # 2026-09-22: EXTERNAL head via -md (see the draft_model note above), not self-draft.
-      spec_type: draft-mtp
-      draft_max: 4        # MTP_N_MAX, scripts/lib/qwen38_flash_next_recipe.py. Measured alpha
                           # 0.8274 at f16 KV, reproducing to 4 dp across all seven n-max-4 arms.
                           # NOT inherited from the 122B (whose 4 happened to match — coincidence,
                           # not derivation; depth is per-model AND per-drafter). Operator ruling
                           # 2026-09-04: 4 is the CODING-ROLE value; the fleet default is 3.
-      draft_p_min: 0.5    # MTP_P_MIN. MEASURED THROUGHPUT PEAK, and it is NOT the acceptance peak:
                           # alpha rises monotonically 0.752 / 0.827 / 0.920 / 0.963 at p_min
                           # 0 / 0.5 / 0.75 / 0.9, but throughput turns over at 0.5. Do not "improve"
                           # this by chasing alpha. NOTE the fleet's other draft-mtp roles carry
                           # draft_p_min 0.0 or omit it — this one is 0.5 on purpose.
-      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
       lookup: false
     # ── CODIFIED LAUNCH RECIPE — DO NOT RETYPE THESE, IMPORT THEM ──────────────────────────
     # RECIPE_ID qwen38-flash-next-cpu-mtp, revision 2026-09-14, SURFACE "cpu-decode".
@@ -2917,10 +2905,6 @@ roles:
       type: speculative_decoding
       # CANONICAL: see top-level `speculative_decoding_policy`. MTP self-draft ALONE
       # is the production recipe (was `draft-mtp` alone until 2026-07-31).
-      spec_type: draft-mtp
-      draft_max: 4
-      draft_p_min: 0.75  # CAFE-1-SERVED-T P075 (row ak-cafe1-served-t-cpu-20261123-r2 + corrected dist gate; RATIFY-A3B-PMIN075-20261123): parity with server_mode.frontdoor
-      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
       lookup: false
       corpus_retrieval: false
     performance:
@@ -3434,11 +3418,6 @@ roles:
       # registry whose draft is a different file from its target. See the extended note on
       # server_mode.architect_general.draft_model.
       type: speculative_decoding
-      spec_type: draft-mtp
-      draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
-      draft_max: 4
-      draft_p_min: 0.5                            # measured throughput peak; NOT the alpha peak
-      k: 4
       p_split: 0                                  # linear only
       lookup: false
       kv_cache:
@@ -6604,14 +6583,11 @@ roles:
       #                         verbatim, so that commit silently un-deployed
       #                         composed speculation on every worker.
       # `ngram_candidate_spec_type` is RETIRED — do not reintroduce it.
-      spec_type: draft-mtp
       # 2026-09-22: `draft_role: draft_gemma4_26b_a4b_assistant_q8` DELETED — that drafter is a
       # gemma4-assistant-arch GGUF and is ORPHANED by this change (see the deprecation markers
       # on draft_gemma4_26b_a4b_assistant_q8). The 35B self-drafts from its own NEXTN head;
       # the launcher omits -md. `threads_draft`/`ubatch` deleted with it: both were tuning for
       # a separate 441 MB drafter process that no longer exists.
-      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf   # self-draft = same file
-      draft_max: 4
     constraints:
       forbid:
       - prompt_lookup
@@ -6708,11 +6684,6 @@ roles:
     acceleration:
       type: none
       inherits_spec_from: frontdoor
-      spec_type: draft-mtp
-      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      draft_max: 4
-      draft_p_min: 0.75
-      k: 4
     performance:
       baseline_tps: 12.44
       optimized_tps: 48.5
@@ -7084,11 +7055,6 @@ roles:
     acceleration:
       type: none
       inherits_spec_from: frontdoor
-      spec_type: draft-mtp
-      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
-      draft_max: 4
-      draft_p_min: 0.75
-      k: 4
       lookup: false
     performance:
       baseline_tps: 43.4
@@ -9203,6 +9169,12 @@ roles:
         d4096; :8074 declares 262144, so a load proof at the served shape is required before
         cutover. No critic-suite or long-context quality gate has ever been run on qwen4exp.
         KV quantisation is refused by the recipe's own assert_kv_f16()."
+    drafters:
+      mtp:
+        spec_type: draft-mtp
+        draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf
+        draft_max: 4
+        draft_p_min: 0.5
     memory:
       residency: hot
       pinned: true
@@ -12054,6 +12026,12 @@ roles:
       forbid:
       - production_stack_registration_without_mtp_quality_gate
       reason: "GPU-side numbers are observation-grade until P-GPU-1 ratification; role admission needs the role quality gates."
+    drafters:
+      mtp:
+        spec_type: draft-mtp
+        draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+        draft_max: 4
+        draft_p_min: 0.75
     memory:
       residency: cold
       pinned: false
