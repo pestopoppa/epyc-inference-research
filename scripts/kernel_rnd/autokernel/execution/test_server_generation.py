@@ -6,7 +6,7 @@ import pytest
 from ..evaluator import correctness
 from . import server_generation as sg
 from . import t0_provider as t0
-from .test_t0_provider import (FakeClaim, anchor_capture, evaluation_request,
+from .t0_fixtures import (FakeClaim, anchor_capture, evaluation_request,
                                execution_plan, t0_policy)
 
 
