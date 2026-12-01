@@ -1,0 +1,124 @@
+{
+  "schema": "epyc.kvq_kmean_sim_1_offline_prep.v1",
+  "task_id": "KVQ-KMEAN-SIM-1",
+  "handoff_path": "handoffs/active/quantization-and-low-bit.md",
+  "brief_path": "handoffs/active/briefs/KVQ-KMEAN-SIM-1.md",
+  "verified_at_utc": "2026-12-01T18:19:45Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touches": 0,
+  "research_base_commit": "5d2c6326f94f132f4ad941ccb91a5dfacb4b6dbb",
+  "research_branch": "feat/dec01-kvq-kmean-sim",
+  "research_commit": "0cd0f4b54535c5260a52c857b3d6212c28350a82",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-kvq-kmean-sim-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_kvq_kmean_sim.patch",
+  "patch_sha256": "51f13336b6e1beeef2d49c6ca44acf481a7d0cb11d7495b2dda2f2e770b80143",
+  "files_created": [
+    {
+      "repo": "epyc-inference-research",
+      "path": "scripts/benchmark/kvq_kmean_sim.py",
+      "sha256": "a06bf80fdfe78e075c8a83f04999ae9b8978b156c925a34eb2e0082f761af9ed"
+    },
+    {
+      "repo": "epyc-inference-research",
+      "path": "tests/test_kvq_kmean_sim.py",
+      "sha256": "c6ca96ade134c0b7fdf3f3bc52cb180d65c2dd47e405c12e20342d2e0df899be"
+    }
+  ],
+  "synthetic_smoke_summary": {
+    "layer_ids": [
+      3,
+      7,
+      11,
+      15
+    ],
+    "first_full_attn_layer_id": 3,
+    "mean_energy_share_distribution": {
+      "mean": 0.782939,
+      "median": 0.778141,
+      "min": 0.742849,
+      "max": 0.832624,
+      "layers_above_30pct": [
+        3,
+        7,
+        11,
+        15
+      ]
+    },
+    "aggregate_arms": {
+      "plain_q4_0": {
+        "mean_kl": 0.012187,
+        "median_kl": 0.008505,
+        "min_kl": 0.006968,
+        "max_kl": 0.024772,
+        "first_full_attn_layer_kl": 0.024772,
+        "kl_reduction_vs_plain": 0.0
+      },
+      "static_mean_removal_q4_0": {
+        "mean_kl": 0.002257,
+        "median_kl": 0.001893,
+        "min_kl": 0.001871,
+        "max_kl": 0.003371,
+        "first_full_attn_layer_kl": 0.003371,
+        "kl_reduction_vs_plain": 0.814806
+      },
+      "first4_exact_q4_0": {
+        "mean_kl": 0.009379,
+        "median_kl": 0.006519,
+        "min_kl": 0.005339,
+        "max_kl": 0.019138,
+        "first_full_attn_layer_kl": 0.019138,
+        "kl_reduction_vs_plain": 0.230473
+      },
+      "keys_selective_rot_q4_0": {
+        "mean_kl": 0.00939,
+        "median_kl": 0.008721,
+        "min_kl": 0.007009,
+        "max_kl": 0.013111,
+        "first_full_attn_layer_kl": 0.013111,
+        "kl_reduction_vs_plain": 0.229505
+      },
+      "mean_removal_plus_first4_exact_q4_0": {
+        "mean_kl": 0.00174,
+        "median_kl": 0.001445,
+        "min_kl": 0.001438,
+        "max_kl": 0.00263,
+        "first_full_attn_layer_kl": 0.00263,
+        "kl_reduction_vs_plain": 0.857255
+      }
+    },
+    "static_mean_removal_leakage_comparison": {
+      "held_out_mean_kl": 0.002257,
+      "held_out_kl_reduction_vs_plain": 0.814806,
+      "in_sample_mean_kl": 0.002247,
+      "in_sample_kl_reduction_vs_plain": 0.815625
+    },
+    "m5_monitor": {
+      "primary_arm": "plain_q4_0",
+      "first_full_attn_layer_id": 3,
+      "first_full_attn_layer_kl": 0.024772,
+      "median_layer_kl": 0.008505,
+      "ratio_first_to_median": 2.912607,
+      "triggered": true
+    },
+    "verdicts": {
+      "implement_static_mean_subtraction": true,
+      "keep_selective_rotation": false,
+      "m5_first_full_attn_layer_override_triggered": true
+    },
+    "fwht_orthogonality_check": {
+      "max_dot_product_error": 0.0,
+      "max_hadamard_orthogonality_error": 0.0
+    }
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check scripts/benchmark/kvq_kmean_sim.py tests/test_kvq_kmean_sim.py",
+    "ruff_exit_code": 0,
+    "pytest_kvq_kmean_command": ".venv/bin/pytest -q -p no:cacheprovider tests/test_kvq_kmean_sim.py",
+    "pytest_kvq_kmean_passed": 9,
+    "pytest_kvq_kmean_failed": 0,
+    "pytest_related_command": ".venv/bin/pytest -q -p no:cacheprovider tests/test_kvq_kmean_sim.py tests/test_kvq_causal_leak_gate.py tests/test_gvfattn_q4kv_mfma_oracle.py tests/test_quant_rot_probe.py",
+    "pytest_related_passed": 39,
+    "pytest_related_failed": 0
+  }
+}
