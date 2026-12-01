@@ -1,0 +1,223 @@
+{
+  "schema": "epyc.tf_dupid_and_cf_ab_a7.v1",
+  "created_utc": "2026-12-01T04:37:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "mode": "non_inference_governance_and_documentation_cleanup",
+  "gpu_or_cpu_inference_executed": false,
+  "repo_heads": {
+    "epyc_root": "1563303dfe30b02f48e45bb50a56302f13f4662b",
+    "epyc_orchestrator": "1c78f46aee7dda03e6da206d3e31d5bed1b5ef8c",
+    "epyc_inference_research": "a5b1e123a5773c8771293fcfb4f12b00f3fa93c8"
+  },
+  "boxes_executed": [
+    {
+      "task_id": "TF-DUPID-HS4",
+      "source_anchor": "handoffs/active/churn-pipeline.md:71",
+      "brief_path": "handoffs/active/briefs/TF-DUPID-HS4.md",
+      "status": "READY_TO_TICK",
+      "ticked_by_this_agent": false,
+      "modified_file": "handoffs/active/harness-program.md",
+      "before_duplicate_count": 3,
+      "after_duplicate_count": 0,
+      "id_map": [
+        {
+          "before_id": "HS-4",
+          "after_id": "HS-4-P4",
+          "file": "handoffs/active/harness-program.md",
+          "line": 177,
+          "box_index_key": "HS-4-P4",
+          "text_sha": "82bb8e7104ac3e50",
+          "diff_gate_done_when_added": true
+        },
+        {
+          "before_id": "HS-4",
+          "after_id": "HS-4-P6",
+          "file": "handoffs/active/harness-program.md",
+          "line": 180,
+          "box_index_key": "HS-4-P6",
+          "text_sha": "dfa5229814947565",
+          "diff_gate_done_when_added": true
+        },
+        {
+          "before_id": "HS-4",
+          "after_id": "HS-4-P0.4-CARRY",
+          "file": "handoffs/active/harness-program.md",
+          "line": 380,
+          "box_index_key": "HS-4-P0.4-CARRY",
+          "text_sha": "5d59b7500273cf43",
+          "diff_gate_done_when_added": true,
+          "cross_ref_updated": "see P4 routing parity -> see HS-4-P4 routing parity"
+        }
+      ],
+      "gate_references_updated": 0,
+      "dangling_gate_references": 0,
+      "index_files_needing_owner_diff": []
+    },
+    {
+      "task_id": "TF-DUPID-KPF-64-3",
+      "source_anchor": "handoffs/active/churn-pipeline.md:73",
+      "brief_path": "handoffs/active/briefs/TF-DUPID-KPF-64-3.md",
+      "status": "READY_TO_TICK",
+      "ticked_by_this_agent": false,
+      "modified_file": "handoffs/active/kv-cache-program.md",
+      "before_duplicate_count": 2,
+      "after_duplicate_count": 0,
+      "id_map": [
+        {
+          "before_id": "KPF-64.3",
+          "after_id": "KPF-64.3",
+          "file": "handoffs/active/kv-cache-program.md",
+          "line": 377,
+          "box_index_key": "KPF-64.3",
+          "text_sha": "4542f2e6de789596",
+          "role": "canonical_parent_rollup_unchanged"
+        },
+        {
+          "before_id": "KPF-64.3",
+          "after_id": "KPF-64.3-REDESIGN",
+          "file": "handoffs/active/kv-cache-program.md",
+          "line": 385,
+          "box_index_key": "KPF-64.3-REDESIGN",
+          "text_sha": "dbaa86c6f90be6d2",
+          "diff_gate_done_when_already_present": true
+        }
+      ],
+      "gate_references_updated": 0,
+      "dangling_gate_references": 0,
+      "index_files_needing_owner_diff": []
+    },
+    {
+      "task_id": "TF-DUPID-DCP6",
+      "source_anchor": "handoffs/active/churn-pipeline.md:74",
+      "brief_path": "handoffs/active/briefs/TF-DUPID-DCP6.md",
+      "status": "READY_TO_TICK",
+      "ticked_by_this_agent": false,
+      "modified_file": "handoffs/active/autopilot-program.md",
+      "primary_owner_unchanged": "handoffs/active/context-and-token-economy.md:90",
+      "before_duplicate_count": 2,
+      "after_duplicate_count": 0,
+      "id_map": [
+        {
+          "before_id": "DCP-6",
+          "after_id": "DCP-6",
+          "file": "handoffs/active/context-and-token-economy.md",
+          "line": 90,
+          "box_index_key": "DCP-6",
+          "text_sha": "f676fad47dfad924",
+          "role": "canonical_primary_owner_unchanged"
+        },
+        {
+          "before_id": "DCP-6",
+          "after_id": "DCP-6-AP",
+          "file": "handoffs/active/autopilot-program.md",
+          "line": 541,
+          "box_index_key": "DCP-6-AP",
+          "text_sha": "e21ff523153be726",
+          "diff_gate_done_when_added": true,
+          "cross_ref_updated": "handoffs/active/autopilot-program.md:45 (RTG-02 NEEDS-RUN boxes list: DCP-6 -> DCP-6-AP)"
+        }
+      ],
+      "gate_references_updated": 0,
+      "dangling_gate_references": 0,
+      "index_files_needing_owner_diff": []
+    },
+    {
+      "task_id": "CF-AB-A7-SURFACE",
+      "source_anchor": "handoffs/active/context-and-token-economy.md:302-304",
+      "brief_path": "handoffs/active/briefs/CF-AB-A7-SURFACE.md",
+      "status": "READY_TO_TICK",
+      "ticked_by_this_agent": false,
+      "modified_file": "handoffs/active/context-and-token-economy.md",
+      "inserted_section": "### CF-AB-1 Frame — A7 Lossless-Log Arm Declaration (Amended 2026-12-01, CF-AB-A7-SURFACE)",
+      "inserted_lines": "314-327",
+      "gate_verification": {
+        "gate_id": "UTM-B2-GREP-HISTORY",
+        "gate_satisfied": true,
+        "box_index_gate_open": false,
+        "closed_handoff_evidence": "handoffs/archived/2026-11-pre-reset/context-and-token-economy.md:3159 ([x] 2026-11-26)",
+        "orchestrator_commit": "332ceb2e14d16f2031bd17b1f7c839ce8276a24b",
+        "orchestrator_main_contains_commit": true,
+        "orchestrator_main_head": "1c78f46aee7dda03e6da206d3e31d5bed1b5ef8c",
+        "verified_files": [
+          "repos/epyc-orchestrator/src/repl_environment/history_search.py",
+          "repos/epyc-orchestrator/src/graph/context_arm_ab.py",
+          "repos/epyc-orchestrator/docs/experiments/utm-b2-grep-history.md",
+          "repos/epyc-orchestrator/tests/unit/test_grep_history.py"
+        ],
+        "unit_test_command": ".venv/bin/pytest tests/unit/test_grep_history.py -q",
+        "unit_test_passed": 4,
+        "unit_test_failed": 0
+      },
+      "amendment_coverage": {
+        "archived_frame_link": "handoffs/archived/2026-11-pre-reset/context-and-token-economy.md#L183-L196",
+        "tool_surface_named": [
+          "grep_history(pattern, context_lines=0, offset=0, count=False, page_size=10)",
+          "peek(n, file_path=..., offset=...)"
+        ],
+        "log_format_named": "session.verbatim.md ([Turn <N> role=<role>] / Code: / Output: / Error:, with output_char_offset, output_byte_offset, output_byte_length)",
+        "limits_named": {
+          "pattern_max_chars": 1024,
+          "page_size_default": 10,
+          "page_size_min": 1,
+          "page_size_max": 30,
+          "context_lines_min": 0,
+          "context_lines_max": 3,
+          "line_clip_chars": 300,
+          "oversized_first_match_fallback_clip_chars": 80,
+          "response_cap_chars": 6000,
+          "timeout_seconds": 10
+        },
+        "generic_bare_search_control_registered": true,
+        "inline_vs_pointer_delivery_precondition_required": true,
+        "intake_citations": [
+          "intake-1011#record",
+          "intake-117#record",
+          "intake-2729#record",
+          "intake-2737#record",
+          "intake-2738#record"
+        ]
+      },
+      "brief_acceptance_check": {
+        "command": "grep -Eq '^ +- \\*\\*A7, .*grep_history.*bare-search' handoffs/active/context-and-token-economy.md",
+        "matched_line": 318,
+        "passed": true
+      }
+    }
+  ],
+  "ruling_b_compliance": {
+    "index_files_modified": [],
+    "index_files_checked": [
+      "handoffs/active/master-handoff-index.md",
+      "handoffs/active/inference-research-index.md",
+      "handoffs/active/pipeline-integration-index.md",
+      "handoffs/active/research-evaluation-index.md",
+      "handoffs/active/reviewer-control-plane-index.md",
+      "handoffs/active/routing-and-optimization-index.md",
+      "handoffs/active/user-facing-harness-index.md"
+    ],
+    "owner_index_diffs_required": [],
+    "note": "user-facing-harness-index.md:3 mentions '(HS-4, 2026-09-16)' referring to the closed 2026-09-16 shell-selection decision, not any of the three renamed open sub-boxes."
+  },
+  "modified_files_sha256": {
+    "handoffs/active/harness-program.md": "38921011a554f5a316f47f808ac258ef58965b47d18d532c79509e5233598433",
+    "handoffs/active/kv-cache-program.md": "f04a790e712dc959984577d63c0cef43ec98aa367436440d78bce33efcbb03f9",
+    "handoffs/active/autopilot-program.md": "55155b06b03c7e9e9521892af574ea755866cd428988debcd8354ed045bf93f6",
+    "handoffs/active/context-and-token-economy.md": "28166fc8364fc8a61887c549d71f485a1c713004d2ca1bd585629c67588c6500"
+  },
+  "verification": {
+    "index_state_check_command": "python3 /workspace/scripts/handoffs/index_state.py --check",
+    "index_state_exit_code": 0,
+    "index_state_problems": 0,
+    "diff_gate_summary": "DIFF-GATE (default; HANDOFF_BOX_GATE=off|warn|enforce|default): 5 touched open box(es), 5 failing a/f/k, 0 error(s)",
+    "diff_gate_errors": 0,
+    "task_lint_failing_open_boxes_before": 879,
+    "task_lint_failing_open_boxes_after": 878,
+    "target_duplicate_ids_remaining": {
+      "HS-4": 0,
+      "KPF-64.3": 0,
+      "DCP-6": 0
+    },
+    "target_box_index_fallback_sha_keys_remaining": 0,
+    "total_open_boxes_indexed": 1287
+  }
+}
