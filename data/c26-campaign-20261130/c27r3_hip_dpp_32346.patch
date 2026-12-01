@@ -1,0 +1,919 @@
+From f9c0c1a231b9f910b2ab365b78fb0d2fd96d18b6 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 10:12:13 +0000
+Subject: [PATCH 1/4] ggml-hip: add PR #32346 inline-asm DPP warp_reduce_max
+ and lane-63 wave64 sum helpers
+
+Implements C24-HIP-DPP-REDUCE-SMOKE core reduction primitives for gfx90a:
+- Add GGML_HIP_DPP_ROW_ROR_4 (0x124) in vendors/hip.h.
+- Implement inline-asm volatile v_max_f32_dpp warp_reduce_max (0 v_nop, s_nop
+  hazard spacing, ds_swizzle 0x401F first for sNaN canonicalization on width=32,
+  pure DPP + wave_ror:1 for width=64 lane0, XOR-32 + ds_swizzle + 4-DPP for
+  width=64 broadcast, and strided DPP for fattn-vec).
+- Add 1/2/4-way interleaved ggml_hip_wave64_reduce_sum_lane63 helpers on gfx90a
+  (0 v_readlane, 0 wave_ror:1, 0 s_nop between 4-way interleaved DPP ops).
+- Wire fattn-common.cuh (quantize_q8_1_to_shared) and fattn-vec.cuh strided max
+  through warp_reduce_max/sum; opt register-saturated fattn-tile.cuh cpw loop
+  out of asm volatile barrier (use_dpp=false) for 0 VGPR spill regressions.
+---
+ ggml/src/ggml-cuda/common.cuh       | 190 +++++++++++++++++++++++++++-
+ ggml/src/ggml-cuda/fattn-common.cuh |   7 +-
+ ggml/src/ggml-cuda/fattn-tile.cuh   |   4 +-
+ ggml/src/ggml-cuda/fattn-vec.cuh    |   5 +-
+ ggml/src/ggml-cuda/vendors/hip.h    |   3 +-
+ 5 files changed, 194 insertions(+), 15 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/common.cuh b/ggml/src/ggml-cuda/common.cuh
+index fd6c852e1..d3a95bfa1 100644
+--- a/ggml/src/ggml-cuda/common.cuh
++++ b/ggml/src/ggml-cuda/common.cuh
+@@ -538,13 +538,195 @@ static __device__ __forceinline__ int warp_reduce_any(int x) {
+     }
+ }
+ 
+-template<int width = WARP_SIZE>
++#if defined(__gfx90a__)
++// Interleaved wave64 FP32 DPP sum reductions landing on lane 63 (0 wave_ror:1, 0 v_readlane_b32, 0 LDS, 0 v_nop).
++// Entry s_nop 2 covers VOP3P DLOPS producers (3 wait states); internal spacing provides 2 wait states for VOP2->DPP.
++static __device__ __forceinline__ void ggml_hip_wave64_reduce_sum_lane63(float & v0) {
++    asm volatile(
++        "s_nop 2\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0"
++        : "+v"(v0));
++}
++
++static __device__ __forceinline__ void ggml_hip_wave64_reduce_sum_lane63(float & v0, float & v1) {
++    asm volatile(
++        "s_nop 2\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0"
++        : "+v"(v0), "+v"(v1));
++}
++
++static __device__ __forceinline__ void ggml_hip_wave64_reduce_sum_lane63(
++        float & v0, float & v1, float & v2, float & v3) {
++    // 4 independent chains provide 3 intervening VALU ops -> 0 s_nop between stages!
++    asm volatile(
++        "s_nop 2\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %2, %2, %2 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %3, %3, %3 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0"
++        : "+v"(v0), "+v"(v1), "+v"(v2), "+v"(v3));
++}
++#endif // defined(__gfx90a__)
++
++// PR #32346 inline-asm DPP warp_reduce_max (restores asm volatile, replaces v_nop with s_nop,
++// uses ds_swizzle 0x401F first for width=32 sNaN canonicalization, and pure DPP for width=64 lane0).
++template<int width = WARP_SIZE, bool only_lane0_is_used = false, int stride = 1, bool use_dpp = true>
+ static __device__ __forceinline__ float warp_reduce_max(float x) {
++    if constexpr (width == 1) {
++        return x;
++    } else
++#if defined(GGML_USE_HIP) && (defined(CDNA) || defined(__gfx900__) || defined(__gfx906__))
++    if constexpr (use_dpp && width * stride <= 64 && width * stride <= ggml_cuda_get_physical_warp_size()) {
++        static_assert(width >= 2 && (width & (width - 1)) == 0, "width must be a power of two >= 2");
++        static_assert(stride >= 1 && (stride & (stride - 1)) == 0, "stride must be a power of two >= 1");
++        constexpr int span         = width * stride;
++        constexpr int offset_first = span / 2;
++
++        if constexpr (stride == 1) {
++            if constexpr (width == 64 && !only_lane0_is_used) {
++                // For full-wave64 broadcast max, run XOR-32 + ds_swizzle XOR-16 first (canonicalizes sNaN,
++                // avoids SGPR-uniformity live-range expansion in register-saturated FA/QSA loops), then 4 pure DPP ops.
++                x = fmaxf(x, __shfl_xor_sync(0xffffffff, x, 32, 64));
++                x = fmaxf(x, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(x));
++                asm volatile(
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++                    : "+v"(x));
++                return x;
++            } else if constexpr (width == 64) {
++                // only_lane0_is_used == true: 100% pure DPP + wave_ror:1 (0 LDS, 0 ds_bpermute).
++                asm volatile(
++                    "s_nop 2\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_bcast:15 row_mask:0xa bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_bcast:31 row_mask:0xc bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_mov_b32_dpp %0, %0 wave_ror:1 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++                    : "+v"(x));
++                return x;
++            } else if constexpr (width == 32) {
++                // ds_swizzle 0x401F + fmaxf first canonicalizes sNaN before the 4 pure DPP stages.
++                x = fmaxf(x, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(x));
++                asm volatile(
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++                    "s_nop 1\n\t"
++                    "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++                    : "+v"(x));
++                return x;
++            } else {
++                // width in {2, 4, 8, 16}: 100% pure DPP (0 LDS, 0 ds_bpermute).
++                asm volatile("s_nop 2\n\tv_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                if constexpr (width >= 4) {
++                    asm volatile("s_nop 1\n\tv_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++                if constexpr (width >= 8) {
++                    asm volatile("s_nop 1\n\tv_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++                if constexpr (width >= 16) {
++                    asm volatile("s_nop 1\n\tv_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++                return x;
++            }
++        } else {
++            // Strided reduction (stride > 1): handle XOR-32 and XOR-16 first, then pure DPP within 16-lane rows.
++            if constexpr (offset_first >= 32) {
++                x = fmaxf(x, __shfl_xor_sync(0xffffffff, x, 32, span));
++            }
++            if constexpr (offset_first >= 16 && stride <= 16) {
++                x = fmaxf(x, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(x));
++            }
++            if constexpr (offset_first >= 8 && stride <= 8) {
++                asm volatile("s_nop 2\n\tv_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                if constexpr (stride <= 4) {
++                    asm volatile("s_nop 1\n\tv_max_f32_dpp %0, %0, %0 row_ror:4 row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++                if constexpr (stride == 2) {
++                    asm volatile("s_nop 1\n\tv_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++            } else {
++                if constexpr (offset_first == 4) {
++                    x = fmaxf(x, __shfl_xor_sync(0xffffffff, x, 4, span));
++                }
++                if constexpr (stride == 2) {
++                    asm volatile("s_nop 2\n\tv_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0" : "+v"(x));
++                }
++            }
++            return x;
++        }
++    } else
++#endif // defined(GGML_USE_HIP) && (defined(CDNA) || defined(__gfx900__) || defined(__gfx906__))
++    {
+ #pragma unroll
+-    for (int offset = width/2; offset > 0; offset >>= 1) {
+-        x = fmaxf(x, __shfl_xor_sync(0xffffffff, x, offset, width));
++        for (int offset = width*stride/2; offset >= stride; offset >>= 1) {
++            x = fmaxf(x, __shfl_xor_sync(0xffffffff, x, offset, width*stride));
++        }
++        return x;
+     }
+-    return x;
+ }
+ 
+ template<typename T, int width = WARP_SIZE>
+diff --git a/ggml/src/ggml-cuda/fattn-common.cuh b/ggml/src/ggml-cuda/fattn-common.cuh
+index 101329cbf..92bb89114 100644
+--- a/ggml/src/ggml-cuda/fattn-common.cuh
++++ b/ggml/src/ggml-cuda/fattn-common.cuh
+@@ -363,11 +363,8 @@ static __device__ __forceinline__ void quantize_q8_1_to_shared(
+         amax = fmaxf(amax, fabsf(vals[l]));
+         sum += vals[l];
+     }
+-#pragma unroll
+-    for (int mask = QI8_1/2; mask > 0; mask >>= 1) {
+-        amax = fmaxf(amax, __shfl_xor_sync(0xFFFFFFFF, amax, mask, 32));
+-        sum +=             __shfl_xor_sync(0xFFFFFFFF, sum,  mask, 32);
+-    }
++    amax = warp_reduce_max<QI8_1>(amax);
++    sum  = warp_reduce_sum<QI8_1>(sum);
+ 
+     const float d = amax / 127;
+     int q32 = 0;
+diff --git a/ggml/src/ggml-cuda/fattn-tile.cuh b/ggml/src/ggml-cuda/fattn-tile.cuh
+index 8bf10fe7a..284a0e6df 100644
+--- a/ggml/src/ggml-cuda/fattn-tile.cuh
++++ b/ggml/src/ggml-cuda/fattn-tile.cuh
+@@ -644,7 +644,9 @@ static __device__ __forceinline__ void flash_attn_tile_iter(
+             }
+         }
+ 
+-        KQ_max_new[jc0] = warp_reduce_max<warp_size>(KQ_max_new[jc0]);
++        // Non-MFMA fallback kernel is already VGPR-saturated (spills 31-1416 VGPRs on dkq72/96/512);
++        // avoid an opaque asm volatile scheduling barrier inside the unrolled cpw loop.
++        KQ_max_new[jc0] = warp_reduce_max<warp_size, false, 1, false>(KQ_max_new[jc0]);
+     }
+ 
+     if constexpr (np == 1) {
+diff --git a/ggml/src/ggml-cuda/fattn-vec.cuh b/ggml/src/ggml-cuda/fattn-vec.cuh
+index 8b07577a0..f0117d0ed 100644
+--- a/ggml/src/ggml-cuda/fattn-vec.cuh
++++ b/ggml/src/ggml-cuda/fattn-vec.cuh
+@@ -307,10 +307,7 @@ static __global__ void flash_attn_ext_vec(
+ 
+ #pragma unroll
+         for (int j = 0; j < ncols; ++j) {
+-#pragma unroll
+-            for (int offset = nthreads_KQ; offset < WARP_SIZE; offset <<= 1) {
+-                KQ_max_new[j] = fmaxf(KQ_max_new[j], __shfl_xor_sync(0xFFFFFFFF, KQ_max_new[j], offset, WARP_SIZE));
+-            }
++            KQ_max_new[j] = warp_reduce_max<WARP_SIZE/nthreads_KQ, false, nthreads_KQ>(KQ_max_new[j]);
+             const float KQ_max_scale = expf(KQ_max[j] - KQ_max_new[j]);
+             KQ_max[j] = KQ_max_new[j];
+ 
+diff --git a/ggml/src/ggml-cuda/vendors/hip.h b/ggml/src/ggml-cuda/vendors/hip.h
+index 9e1f954cd..2b2568399 100644
+--- a/ggml/src/ggml-cuda/vendors/hip.h
++++ b/ggml/src/ggml-cuda/vendors/hip.h
+@@ -309,9 +309,10 @@ static __device__ __forceinline__ unsigned int __vcmpne4(unsigned int a, unsigne
+     return c;
+ }
+ 
+-// DPP control codes (PR #32215 — GCN/CDNA wave64 reductions without LDS ds_bpermute).
++// DPP control codes (PR #32215 / #32346 — GCN/CDNA wave64 reductions without LDS ds_bpermute).
+ #define GGML_HIP_DPP_QUAD_PERM_1032  0x0b1 // quad_perm:[1,0,3,2]
+ #define GGML_HIP_DPP_QUAD_PERM_2301  0x04e // quad_perm:[2,3,0,1]
++#define GGML_HIP_DPP_ROW_ROR_4       0x124 // row_ror:4
+ #define GGML_HIP_DPP_ROW_HALF_MIRROR 0x141 // row_half_mirror
+ #define GGML_HIP_DPP_ROW_ROR_8       0x128 // row_ror:8
+ #define GGML_HIP_DPP_ROW_BCAST_15    0x142 // row_bcast:15, GCN/CDNA only
+-- 
+2.56.0
+
+
+From 7ff4f96f2686ee0d1704c06bf0f8b12b556f3190 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 10:12:13 +0000
+Subject: [PATCH 2/4] ggml-hip: upgrade quantize.cu reductions to
+ single-swizzle interleaved DPP
+
+- Replace 3x ds_swizzle (16/8/4) + 2 DPP in quantize_q8_1 and quantize_q8_1_1d
+  with 1x ds_swizzle 0x401F (sNaN-safe) + 4 pure DPP stages, interleaved 2-way
+  for ds_mode==1 (amax + sum).
+- Tighten quantize_q8_1_vec4 VOP2->DPP wait states from over-padded s_nop 2/1
+  to exact gfx90a s_nop 1 (single-chain) and s_nop 0 (2-way interleaved).
+- Replace __shfl_xor_sync loops in quantize_mmq_q8_1 and quantize_mmq_mxfp4
+  with warp_reduce_max / warp_reduce_sum (0 ds_bpermute).
+- Embed host-visible build freshness marker in libggml-hip.so.
+---
+ ggml/src/ggml-cuda/quantize.cu | 171 +++++++++++++--------------------
+ 1 file changed, 69 insertions(+), 102 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/quantize.cu b/ggml/src/ggml-cuda/quantize.cu
+index 954c94dea..ee2e655b6 100644
+--- a/ggml/src/ggml-cuda/quantize.cu
++++ b/ggml/src/ggml-cuda/quantize.cu
+@@ -2,20 +2,60 @@
+ #include "unary.cuh"
+ #include <cstdint>
+ 
++#if defined(GGML_USE_HIP)
++static const char hip_dpp_32346_build_marker[] __attribute__((used)) =
++    "ggml-hip: C24-HIP-DPP-REDUCE-SMOKE PR #32346 inline-asm DPP warp_reduce_max + interleaved wave64/wave16/wave32 reductions";
++#endif // defined(GGML_USE_HIP)
++
+ #if defined(__gfx90a__)
+-template<int offset>
+-static __device__ __forceinline__ float quantize_q8_1_shuffle_xor_gfx90a(float x) {
+-    static_assert(offset == 4 || offset == 8 || offset == 16,
+-        "unsupported XOR shuffle offset");
+ 
+-    union {
+-        float f;
+-        int32_t i;
+-    } value = {x};
++// 32-lane gfx90a reductions: 1x ds_swizzle 0x401F first (canonicalizes sNaN for fmaxf under ieee_mode=1)
++// followed by 4 pure DPP stages (0 v_nop, 1 LDS swizzle instead of 3).
++static __device__ __forceinline__ void quantize_q8_1_reduce32_max_gfx90a(float & amax) {
++    amax = fmaxf(amax, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(amax));
++    asm volatile(
++        "s_nop 1\n\t"
++        "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++        : "+v"(amax));
++}
+ 
+-    value.i = __builtin_amdgcn_ds_swizzle(value.i, (offset << 10) | 0x1f);
++static __device__ __forceinline__ void quantize_q8_1_reduce32_max_sum_gfx90a(float & amax, float & sum) {
++    amax = fmaxf(amax, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(amax));
++    sum += ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(sum);
++    asm volatile(
++        "s_nop 1\n\t"
++        "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 0\n\t"
++        "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "v_add_f32_dpp %1, %1, %1 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++        : "+v"(amax), "+v"(sum));
++}
+ 
+-    return value.f;
++static __device__ __forceinline__ void quantize_q8_1_reduce32_sum_gfx90a(float & sum) {
++    sum += ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(sum);
++    asm volatile(
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++        "s_nop 1\n\t"
++        "v_add_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
++        : "+v"(sum));
+ }
+ #endif // defined(__gfx90a__)
+ 
+@@ -67,45 +107,15 @@ static __global__ void quantize_q8_1(
+ #if defined(__gfx90a__)
+     if constexpr (ds_mode == 1) {
+         sum = xi;
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<16>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<16>(sum);
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<8>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<8>(sum);
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<4>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<4>(sum);
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 0\n\t"
+-            "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 0\n\t"
+-            "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(amax), "+v"(sum));
++        quantize_q8_1_reduce32_max_sum_gfx90a(amax, sum);
+     } else {
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<16>(amax));
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<8>(amax));
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<4>(amax));
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(amax));
++        quantize_q8_1_reduce32_max_gfx90a(amax);
+     }
+     __builtin_amdgcn_wave_barrier();
+     if constexpr (ds_mode == 2) {
+         const float d_q = amax / 127.0f;
+         float qs_sum = !(d_q > 0.0f) ? 0.0f : float(int8_t(roundf(xi / d_q)));
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<16>(qs_sum);
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<8>(qs_sum);
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<4>(qs_sum);
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
+-            "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(qs_sum));
++        quantize_q8_1_reduce32_sum_gfx90a(qs_sum);
+         __builtin_amdgcn_wave_barrier();
+         sum = qs_sum;
+     }
+@@ -177,32 +187,9 @@ static __global__ void quantize_q8_1_1d(
+ #if defined(__gfx90a__)
+     if constexpr (ds_mode == 1) {
+         sum = xi;
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<16>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<16>(sum);
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<8>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<8>(sum);
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<4>(amax));
+-        sum += quantize_q8_1_shuffle_xor_gfx90a<4>(sum);
+-        // DPP reads need two wait states after a VGPR write on gfx90a.
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 0\n\t"
+-            "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 0\n\t"
+-            "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(amax), "+v"(sum));
++        quantize_q8_1_reduce32_max_sum_gfx90a(amax, sum);
+     } else {
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<16>(amax));
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<8>(amax));
+-        amax = fmaxf(amax, quantize_q8_1_shuffle_xor_gfx90a<4>(amax));
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
+-            "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(amax));
++        quantize_q8_1_reduce32_max_gfx90a(amax);
+     }
+     __builtin_amdgcn_wave_barrier();
+     if constexpr (ds_mode == 2) {
+@@ -210,15 +197,7 @@ static __global__ void quantize_q8_1_1d(
+         // (float adds of int8 values are exact). Replaces the float sum, which this layout does not store.
+         const float d_q = amax / 127.0f;
+         float qs_sum = !(d_q > 0.0f) ? 0.0f : float(int8_t(roundf(xi / d_q)));
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<16>(qs_sum);
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<8>(qs_sum);
+-        qs_sum += quantize_q8_1_shuffle_xor_gfx90a<4>(qs_sum);
+-        asm volatile(
+-            "s_nop 1\n\t"
+-            "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
+-            "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0"
+-            : "+v"(qs_sum));
++        quantize_q8_1_reduce32_sum_gfx90a(qs_sum);
+         __builtin_amdgcn_wave_barrier();
+         sum = qs_sum;
+     }
+@@ -294,23 +273,23 @@ static __global__ void quantize_q8_1_vec4(
+     if constexpr (ds_mode == 1) {
+         sum = (v.x + v.y) + (v.z + v.w);
+         asm volatile(
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_add_f32_dpp %1, %1, %1 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
++            "s_nop 0\n\t"
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 1\n\t"
++            "s_nop 0\n\t"
+             "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_add_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0"
+             : "+v"(amax), "+v"(sum));
+     } else {
+         asm volatile(
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0"
+             : "+v"(amax));
+     }
+@@ -326,11 +305,11 @@ static __global__ void quantize_q8_1_vec4(
+     if constexpr (ds_mode == 2) {
+         float qs_sum = (float) ((int) q4.x + (int) q4.y + (int) q4.z + (int) q4.w);
+         asm volatile(
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "s_nop 2\n\t"
++            "s_nop 1\n\t"
+             "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0"
+             : "+v"(qs_sum));
+         sum = qs_sum;
+@@ -554,10 +533,7 @@ static __global__ void quantize_mmq_mxfp4(const float * __restrict__ x,
+         const float xi = (i0 < ne00) ? x[base_pos + i0] : 0.0f;
+ 
+         float amax = fabsf(xi);
+-#pragma unroll
+-        for (int mask = 16; mask > 0; mask >>= 1) {
+-            amax = fmaxf(amax, __shfl_xor_sync(0xFFFFFFFF, amax, mask, WARP_SIZE));
+-        }
++        amax = warp_reduce_max<vals_per_scale>(amax);
+ 
+         const uint8_t e = compute_e8m0_scale(amax);
+         scales[b] = e;
+@@ -697,20 +673,14 @@ static __global__ void quantize_mmq_q8_1(
+     amax = fmaxf(amax, fabsf(xi.w));
+ 
+     // Exchange max. abs. value between vals_per_scale/4 threads.
+-#pragma unroll
+-    for (int offset = vals_per_scale/8; offset > 0; offset >>= 1) {
+-        amax = fmaxf(amax, __shfl_xor_sync(0xFFFFFFFF, amax, offset, WARP_SIZE));
+-    }
++    amax = warp_reduce_max<vals_per_scale/4>(amax);
+ 
+     float sum = 0.0f;
+     if (ds_layout == MMQ_Q8_1_DS_LAYOUT_D2S6) {
+         sum = xi.x + xi.y + xi.z + xi.w;
+ 
+         // Calculate sums across vals_per_sum/4 threads.
+-#pragma unroll
+-        for (int offset = vals_per_sum/8; offset > 0; offset >>= 1) {
+-            sum += __shfl_xor_sync(0xFFFFFFFF, sum, offset, WARP_SIZE);
+-        }
++        sum = warp_reduce_sum<vals_per_sum/4>(sum);
+     }
+ 
+     const float d_inv_raw = amax > 0.0f ? 127.0f / amax : 0.0f;
+@@ -729,10 +699,7 @@ static __global__ void quantize_mmq_q8_1(
+     int qsum = 0;
+     if constexpr (ds_layout == MMQ_Q8_1_DS_LAYOUT_DS4) {
+         qsum = int(q.x) + int(q.y) + int(q.z) + int(q.w);
+-#pragma unroll
+-        for (int offset = 4; offset > 0; offset >>= 1) {
+-            qsum += __shfl_xor_sync(0xFFFFFFFF, qsum, offset, WARP_SIZE);
+-        }
++        qsum = warp_reduce_sum<8>(qsum);
+     }
+ 
+     // write the block once (normal) or to each of the token's compact rows (scatter)
+-- 
+2.56.0
+
+
+From 10f9069f7a49a93daea549f27b70335cc0e86dd3 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 10:12:13 +0000
+Subject: [PATCH 3/4] ggml-hip: complete pure interleaved DPP reductions in
+ fattn-gqa-verify
+
+- Extend both 4-way interleaved asm volatile blocks in gv_compute_chunk
+  (rmax[0..3], rsum[0..3]) with row_half_mirror + row_ror:8: 16 pure DPP ops
+  with 0 s_nop between stages, 0 v_nop, 0 ds_swizzle, and 0 fcanonicalize.
+- Replace __shfl_xor(..., 16) in gv7_softmax, gv7_kernel, and gv7_mt_kernel
+  with ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16> (cuts ds_bpermute in half).
+- Replace 6-step __shfl_xor max loop in gv7_merge_kernel with pure-DPP
+  warp_reduce_max<64, true> (6 -> 0 ds_bpermute).
+---
+ ggml/src/ggml-cuda/fattn-gqa-verify.cu | 43 +++++++++++++++++---------
+ 1 file changed, 29 insertions(+), 14 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/fattn-gqa-verify.cu b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+index 595d32510..6685ab327 100644
+--- a/ggml/src/ggml-cuda/fattn-gqa-verify.cu
++++ b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+@@ -198,7 +198,8 @@ static __device__ __forceinline__ void gv_compute_chunk(
+             }
+         }
+ #if defined(__gfx90a__)
+-        // Interleaved 4-chain DPP quad_perm (0 s_nop!) + ds_swizzle XOR-4/8 (replaces 16 ds_bpermutes)
++        // Pure 4-chain interleaved width-16 DPP (quad_perm + row_half_mirror + row_ror:8):
++        // 0 ds_bpermute, 0 ds_swizzle, 0 fcanonicalize, 0 s_nop between all 16 DPP ops, 0 v_nop.
+         asm volatile(
+             "s_nop 1\n\t"
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+@@ -208,13 +209,16 @@ static __device__ __forceinline__ void gv_compute_chunk(
+             "v_max_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_max_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_max_f32_dpp %2, %2, %2 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "v_max_f32_dpp %3, %3, %3 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0"
++            "v_max_f32_dpp %3, %3, %3 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %2, %2, %2 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %3, %3, %3 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %1, %1, %1 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %2, %2, %2 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_max_f32_dpp %3, %3, %3 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
+             : "+v"(rmax[0]), "+v"(rmax[1]), "+v"(rmax[2]), "+v"(rmax[3]));
+-#pragma unroll
+-        for (int v = 0; v < 4; ++v) {
+-            rmax[v] = fmaxf(rmax[v], __int_as_float(__builtin_amdgcn_ds_swizzle(__float_as_int(rmax[v]), (4 << 10) | 0x1f)));
+-            rmax[v] = fmaxf(rmax[v], __int_as_float(__builtin_amdgcn_ds_swizzle(__float_as_int(rmax[v]), (8 << 10) | 0x1f)));
+-        }
+ #else
+ #pragma unroll
+         for (int v = 0; v < 4; ++v) {
+@@ -241,7 +245,8 @@ static __device__ __forceinline__ void gv_compute_chunk(
+             m_run[v] = m_new;
+         }
+ #if defined(__gfx90a__)
+-        // Interleaved 4-chain DPP quad_perm (0 s_nop!) + ds_swizzle XOR-4/8 (replaces 16 ds_bpermutes)
++        // Pure 4-chain interleaved width-16 DPP (quad_perm + row_half_mirror + row_ror:8):
++        // 0 ds_bpermute, 0 ds_swizzle, 0 s_nop between all 16 DPP ops, 0 v_nop.
+         asm volatile(
+             "s_nop 1\n\t"
+             "v_add_f32_dpp %0, %0, %0 quad_perm:[1,0,3,2] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+@@ -251,12 +256,18 @@ static __device__ __forceinline__ void gv_compute_chunk(
+             "v_add_f32_dpp %0, %0, %0 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_add_f32_dpp %1, %1, %1 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+             "v_add_f32_dpp %2, %2, %2 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
+-            "v_add_f32_dpp %3, %3, %3 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0"
++            "v_add_f32_dpp %3, %3, %3 quad_perm:[2,3,0,1] row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %0, %0, %0 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %1, %1, %1 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %2, %2, %2 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %3, %3, %3 row_half_mirror row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %0, %0, %0 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %1, %1, %1 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %2, %2, %2 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0\n\t"
++            "v_add_f32_dpp %3, %3, %3 row_ror:8 row_mask:0xf bank_mask:0xf bound_ctrl:0"
+             : "+v"(rsum[0]), "+v"(rsum[1]), "+v"(rsum[2]), "+v"(rsum[3]));
+ #pragma unroll
+         for (int v = 0; v < 4; ++v) {
+-            rsum[v] += __int_as_float(__builtin_amdgcn_ds_swizzle(__float_as_int(rsum[v]), (4 << 10) | 0x1f));
+-            rsum[v] += __int_as_float(__builtin_amdgcn_ds_swizzle(__float_as_int(rsum[v]), (8 << 10) | 0x1f));
+             l_run[v] = l_run[v] * alpha[v] + rsum[v];
+         }
+ #else
+@@ -955,7 +966,7 @@ static __device__ __forceinline__ gv_halfx4 gv7_softmax(const gv_floatx4 S, cons
+     sv[2] = S[2] * scale + (float) mk23.x;
+     sv[3] = S[3] * scale + (float) mk23.y;
+     float mx = fmaxf(fmaxf(sv[0], sv[1]), fmaxf(sv[2], sv[3]));
+-    mx = fmaxf(mx, __shfl_xor(mx, 16));
++    mx = fmaxf(mx, ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(mx));
+     mx = fmaxf(mx, __shfl_xor(mx, 32));
+     const float m_new = fmaxf(m_run, mx);          // m_run starts at -FLT_MAX: finite even for an all -inf chunk
+     alpha = __expf(m_run - m_new);
+@@ -1211,7 +1222,7 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, 2) gv7_kernel(
+ #undef GV7_MC_PTR
+ 
+     // row sum over the 4 kq lane groups (m_run is already uniform across them)
+-    l_run += __shfl_xor(l_run, 16);
++    l_run += ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(l_run);
+     l_run += __shfl_xor(l_run, 32);
+ 
+     // ---- combine the 4 wave partials of this workgroup in a fixed order ((O3 + O2) + O1) + O0 -> deterministic
+@@ -1534,7 +1545,7 @@ static __global__ void __launch_bounds__(64 * GV7_WAVES, NT == 2 ? 2 : 1) gv7_mt
+ #pragma unroll
+     for (int mt = 0; mt < NT; ++mt) {
+         const int r_i = 16 * (tile_base + mt) + li;
+-        l_run[mt] += __shfl_xor(l_run[mt], 16);
++        l_run[mt] += ggml_hip_swizzle<GGML_HIP_SWIZZLE_SWAP16>(l_run[mt]);
+         l_run[mt] += __shfl_xor(l_run[mt], 32);
+         if (kq == 0) {
+             sml[w * 32 + li]      = m_run[mt];
+@@ -1645,10 +1656,14 @@ static __global__ void __launch_bounds__(GV_D) gv7_merge_kernel(
+         m  = lv > 0.0f ? ml.x : -FLT_MAX;
+     }
+     float mx = m;
++#if defined(__gfx90a__)
++    mx = warp_reduce_max<64, true>(mx);
++#else
+ #pragma unroll
+     for (int off = 32; off >= 1; off >>= 1) {
+         mx = fmaxf(mx, __shfl_xor(mx, off));
+     }
++#endif
+     if (t % 64 == 0) {
+         swm[t / 64] = mx;
+     }
+-- 
+2.56.0
+
+
+From 31870ac894aeb94717a3b7cb5c28f9fbebfe8180 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 10:12:13 +0000
+Subject: [PATCH 4/4] ggml-hip: use interleaved lane-63 wave64 DPP reductions
+ in mmvq and gated_delta_net
+
+- Use ggml_hip_wave64_reduce_sum_lane63 (1/2/4-way interleaved) in
+  mul_mat_vec_q (non-C23-specialized wave64 paths and gate_only_swiglu),
+  mul_mat_vec_q_moe (rpb 1/2/4), mul_mat_vec_q_lowquant_wpr (IQ3_S/IQ4_NL/
+  IQ4_XS/MXFP4/Q4_0 c_rpw 1/2 & fused SwiGLU), and gated_delta_net_cuda
+  (attn_col), storing directly from lane 63.
+- Eliminates wave_ror:1, v_readlane_b32, redundant double s_nop 2+1 pairs,
+  and serialized inter-stage s_nop bubbles while leaving existing C23/C27
+  Q4_K/Q6_K/Q8_0/GDN inline-asm DPP paths untouched.
+---
+ ggml/src/ggml-cuda/gated_delta_net.cu | 32 ++++++++--
+ ggml/src/ggml-cuda/mmvq.cu            | 86 +++++++++++++++++++++++++++
+ 2 files changed, 112 insertions(+), 6 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/gated_delta_net.cu b/ggml/src/ggml-cuda/gated_delta_net.cu
+index 6ab26a886..e0d732eae 100644
+--- a/ggml/src/ggml-cuda/gated_delta_net.cu
++++ b/ggml/src/ggml-cuda/gated_delta_net.cu
+@@ -746,10 +746,20 @@ gated_delta_net_cuda(const float * q,
+                 attn_partial += s_shard[r] * q_reg[r];
+             }
+ 
+-            float attn_col = warp_reduce_sum<warp_size, true>(attn_partial);
++#if defined(__gfx90a__)
++            if constexpr (warp_size == 64) {
++                ggml_hip_wave64_reduce_sum_lane63(attn_partial);
++                if (lane == 63) {
++                    attn_data[col] = gdn_store<state_t>(attn_partial * scale);
++                }
++            } else
++#endif
++            {
++                float attn_col = warp_reduce_sum<warp_size, true>(attn_partial);
+ 
+-            if (lane == 0) {
+-                attn_data[col] = gdn_store<state_t>(attn_col * scale);
++                if (lane == 0) {
++                    attn_data[col] = gdn_store<state_t>(attn_col * scale);
++                }
+             }
+         } else {
+             // kv[col] = sum_i g[i] * S[i][col] * k[i]
+@@ -775,10 +785,20 @@ gated_delta_net_cuda(const float * q,
+                 attn_partial += s_shard[r] * q_reg[r];
+             }
+ 
+-            float attn_col = warp_reduce_sum<warp_size, true>(attn_partial);
++#if defined(__gfx90a__)
++            if constexpr (warp_size == 64) {
++                ggml_hip_wave64_reduce_sum_lane63(attn_partial);
++                if (lane == 63) {
++                    attn_data[col] = gdn_store<state_t>(attn_partial * scale);
++                }
++            } else
++#endif
++            {
++                float attn_col = warp_reduce_sum<warp_size, true>(attn_partial);
+ 
+-            if (lane == 0) {
+-                attn_data[col] = gdn_store<state_t>(attn_col * scale);
++                if (lane == 0) {
++                    attn_data[col] = gdn_store<state_t>(attn_col * scale);
++                }
+             }
+         }
+ 
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index e32232e8b..c857fcb83 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -1591,6 +1591,45 @@ static __global__ void mul_mat_vec_q(
+ #endif // defined(__gfx90a__)
+ 
+     // finish the per-row reduction and write back result
++#if defined(__gfx90a__)
++    if constexpr (!dpp_halfwave_reduce && !dpp_q6_K_reduce && !dpp_q8_0_quadrow_reduce &&
++                  reduction_width == 64 && !has_fusion &&
++                  (rows_per_thread == 1 || rows_per_thread == 2 || rows_per_thread == 4)) {
++        // Interleaved lane-63 wave64 DPP reduction per output column (0 v_readlane, 0 wave_ror:1).
++#pragma unroll
++        for (int j = 0; j < ncols_dst; ++j) {
++            if constexpr (rows_per_thread == 4) {
++                ggml_hip_wave64_reduce_sum_lane63(tmp[j][0][0], tmp[j][1][0], tmp[j][2][0], tmp[j][3][0]);
++            } else if constexpr (rows_per_thread == 2) {
++                ggml_hip_wave64_reduce_sum_lane63(tmp[j][0][0], tmp[j][1][0]);
++            } else {
++                ggml_hip_wave64_reduce_sum_lane63(tmp[j][0][0]);
++            }
++            if (lane == 63) {
++#pragma unroll
++                for (int i = 0; i < rows_per_thread; ++i) {
++                    if (rows_per_cuda_block == 1 || uint32_t(row0 + row + i) < stride_col_dst) {
++                        dst[j*stride_col_dst + row + i] = tmp[j][i][0];
++                    }
++                }
++            }
++        }
++    } else if constexpr (!dpp_halfwave_reduce && !dpp_q6_K_reduce && !dpp_q8_0_quadrow_reduce &&
++                         reduction_width == 64 && gate_only_swiglu) {
++        // Interleaved (value, gate) lane-63 wave64 DPP reduction for fused SwiGLU.
++#pragma unroll
++        for (int j = 0; j < ncols_dst; ++j) {
++#pragma unroll
++            for (int i = 0; i < rows_per_thread; ++i) {
++                ggml_hip_wave64_reduce_sum_lane63(tmp[j][i][0], tmp_gate[j][i][0]);
++                if (lane == 63 && (rows_per_cuda_block == 1 || uint32_t(row0 + row + i) < stride_col_dst)) {
++                    dst[j*stride_col_dst + row + i] = tmp[j][i][0] * ggml_cuda_op_silu_single(tmp_gate[j][i][0]);
++                }
++            }
++        }
++    } else
++#endif // defined(__gfx90a__)
++    {
+ #pragma unroll
+     for (int j = 0; j < ncols_dst; ++j) {
+ #pragma unroll
+@@ -1682,6 +1721,7 @@ static __global__ void mul_mat_vec_q(
+             }
+         }
+     }
++    }
+ 
+     if constexpr (!has_fusion) {
+         GGML_UNUSED_VARS(use_gate, use_bias, use_gate_bias, use_scale, use_gate_scale, active_glu, gate_bias, x_bias, x_scale, gate_scale, tmp_gate);
+@@ -1851,6 +1891,32 @@ static __global__ void mul_mat_vec_q_moe(
+     ggml_cuda_pdl_lc();
+ 
+     // Warp-level reduction only - no shared memory needed
++#if defined(__gfx90a__)
++    if constexpr (warp_size == 64 && c_rows_per_block == 1) {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0]);
++        if (threadIdx.x == 63) {
++            dst[channel_dst*stride_channel_dst + token_idx*stride_col_dst + row0] = tmp[0];
++        }
++    } else if constexpr (warp_size == 64 && c_rows_per_block == 2) {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0], tmp[1]);
++        if (threadIdx.x == 63) {
++            dst[channel_dst*stride_channel_dst + token_idx*stride_col_dst + row0 + 0] = tmp[0];
++            if (uint32_t(row0 + 1) < nrows_x) {
++                dst[channel_dst*stride_channel_dst + token_idx*stride_col_dst + row0 + 1] = tmp[1];
++            }
++        }
++    } else if constexpr (warp_size == 64 && c_rows_per_block == 4) {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0], tmp[1], tmp[2], tmp[3]);
++        if (threadIdx.x == 63) {
++#pragma unroll
++            for (int i = 0; i < 4; ++i) {
++                if (uint32_t(row0 + i) < nrows_x) {
++                    dst[channel_dst*stride_channel_dst + token_idx*stride_col_dst + row0 + i] = tmp[i];
++                }
++            }
++        }
++    } else
++#endif // defined(__gfx90a__)
+     if constexpr (c_rows_per_block <= 2) {
+ #pragma unroll
+         for (int i = 0; i < c_rows_per_block; ++i) {
+@@ -2075,6 +2141,25 @@ static __global__ void mul_mat_vec_q_lowquant_wpr(
+     ggml_cuda_pdl_lc();
+ 
+     dst += sample_dst*stride_sample_dst + channel_dst*stride_channel_dst + row0;
++#if defined(__gfx90a__)
++    if constexpr (c_gate_swiglu) {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0], tmp_gate);
++        if (threadIdx.x == 63) {
++            dst[0] = tmp[0] * ggml_cuda_op_silu_single(tmp_gate);
++        }
++    } else if constexpr (c_rpw == 2) {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0], tmp[1]);
++        if (threadIdx.x == 63) {
++            dst[0] = tmp[0];
++            dst[1] = tmp[1];
++        }
++    } else {
++        ggml_hip_wave64_reduce_sum_lane63(tmp[0]);
++        if (threadIdx.x == 63) {
++            dst[0] = tmp[0];
++        }
++    }
++#else
+     if constexpr (c_gate_swiglu) {
+         const float val  = warp_reduce_sum<warp_size, true>(tmp[0]);
+         const float gate = warp_reduce_sum<warp_size, true>(tmp_gate);
+@@ -2090,6 +2175,7 @@ static __global__ void mul_mat_vec_q_lowquant_wpr(
+             }
+         }
+     }
++#endif // defined(__gfx90a__)
+     GGML_UNUSED_VARS(stride_col_y, stride_col_dst);
+     if constexpr (!c_gate_swiglu) {
+         GGML_UNUSED_VARS(vgate);
+-- 
+2.56.0
+

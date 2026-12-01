@@ -1,0 +1,157 @@
+{
+  "schema": "c24_a3b_quant_q81_multirow_mi210.v1",
+  "timestamp": "2026-12-01T10:18:23Z",
+  "commit": "dc7f6eb49",
+  "build": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+  "tbo_mul_mat_id": {
+    "op": "MUL_MAT_ID",
+    "rc": 0,
+    "passed": true,
+    "wall_s": 63.02,
+    "summary_tail": [
+      "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+      "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+      "AK_SEED_SCHEME=ak-served-shape-fnv1a64-casekey-v1"
+    ]
+  },
+  "toggled_knobs": [
+    "GGML_HIP_LOWQUANT_RPB4",
+    "GGML_HIP_QUANT_Q81_VEC4"
+  ],
+  "summary": {
+    "off": {
+      "d1k_tg_mean": 165.71,
+      "d1k_pp_mean": 2245.28,
+      "d8k_tg_mean": 99.23,
+      "d8k_pp_mean": 2432.95,
+      "d1k_shas": [
+        "752eb1f24393",
+        "9a8d9e863a11",
+        "c12100d6d3d3"
+      ],
+      "d8k_shas": [
+        "2ea6c20bc9bd",
+        "492abe6271e9",
+        "c60c8e578c0f",
+        "e5a726045479"
+      ]
+    },
+    "on": {
+      "d1k_tg_mean": 159.44,
+      "d1k_pp_mean": 2213.75,
+      "d8k_tg_mean": 110.97,
+      "d8k_pp_mean": 2439.44,
+      "d1k_shas": [
+        "f0d9380bb878"
+      ],
+      "d8k_shas": [
+        "457fba6feb0f",
+        "6dd4102eaeda",
+        "85beea1452a2",
+        "cf862603da2b"
+      ]
+    }
+  },
+  "deltas": {
+    "d1k_tg_pct": -3.78,
+    "d8k_tg_pct": 11.83,
+    "d1k_pp_pct": -1.4,
+    "d8k_pp_pct": 0.27,
+    "d1k_bit_exact": false,
+    "d8k_bit_exact": false
+  },
+  "raw": {
+    "off": [
+      {
+        "block": 1,
+        "d1k_pp": 2275.07,
+        "d1k_tg": 171.14,
+        "d1k_acc": 0.9535,
+        "d1k_sha": "752eb1f24393",
+        "d8k_pp": 2420.55,
+        "d8k_tg": 124.01,
+        "d8k_acc": 0.8175,
+        "d8k_sha": "e5a726045479"
+      },
+      {
+        "block": 2,
+        "d1k_pp": 2255.48,
+        "d1k_tg": 164.46,
+        "d1k_acc": 0.9531,
+        "d1k_sha": "9a8d9e863a11",
+        "d8k_pp": 2436.37,
+        "d8k_tg": 95.35,
+        "d8k_acc": 0.7519,
+        "d8k_sha": "492abe6271e9"
+      },
+      {
+        "block": 3,
+        "d1k_pp": 2229.77,
+        "d1k_tg": 170.15,
+        "d1k_acc": 0.9462,
+        "d1k_sha": "752eb1f24393",
+        "d8k_pp": 2445.79,
+        "d8k_tg": 89.06,
+        "d8k_acc": 0.6403,
+        "d8k_sha": "c60c8e578c0f"
+      },
+      {
+        "block": 4,
+        "d1k_pp": 2220.8,
+        "d1k_tg": 157.09,
+        "d1k_acc": 0.9453,
+        "d1k_sha": "c12100d6d3d3",
+        "d8k_pp": 2429.08,
+        "d8k_tg": 88.51,
+        "d8k_acc": 0.687,
+        "d8k_sha": "2ea6c20bc9bd"
+      }
+    ],
+    "on": [
+      {
+        "block": 1,
+        "d1k_pp": 2247.83,
+        "d1k_tg": 161.58,
+        "d1k_acc": 0.9098,
+        "d1k_sha": "f0d9380bb878",
+        "d8k_pp": 2452.06,
+        "d8k_tg": 123.37,
+        "d8k_acc": 0.8519,
+        "d8k_sha": "457fba6feb0f"
+      },
+      {
+        "block": 2,
+        "d1k_pp": 2229.99,
+        "d1k_tg": 149.04,
+        "d1k_acc": 0.9167,
+        "d1k_sha": "f0d9380bb878",
+        "d8k_pp": 2433.74,
+        "d8k_tg": 89.02,
+        "d8k_acc": 0.65,
+        "d8k_sha": "6dd4102eaeda"
+      },
+      {
+        "block": 3,
+        "d1k_pp": 2296.89,
+        "d1k_tg": 170.56,
+        "d1k_acc": 0.9313,
+        "d1k_sha": "f0d9380bb878",
+        "d8k_pp": 2444.58,
+        "d8k_tg": 147.59,
+        "d8k_acc": 0.9242,
+        "d8k_sha": "85beea1452a2"
+      },
+      {
+        "block": 4,
+        "d1k_pp": 2080.3,
+        "d1k_tg": 156.58,
+        "d1k_acc": 0.9308,
+        "d1k_sha": "f0d9380bb878",
+        "d8k_pp": 2427.39,
+        "d8k_tg": 83.9,
+        "d8k_acc": 0.6894,
+        "d8k_sha": "cf862603da2b"
+      }
+    ]
+  }
+}

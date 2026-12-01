@@ -1,0 +1,154 @@
+{
+  "schema": "c24_i8pc_direct_f16_prefill_mi210.v1",
+  "timestamp": "2026-12-01T10:14:51Z",
+  "commit": "dc7f6eb49",
+  "build": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+  "tbo_mul_mat": {
+    "op": "MUL_MAT",
+    "rc": 0,
+    "passed": true,
+    "wall_s": 213.48,
+    "summary_tail": [
+      "ggml_backend_cuda_graph_compute: CUDA graph warmup complete",
+      "ggml_backend_cuda_graph_compute: CUDA graph warmup reset",
+      "ggml_backend_cuda_graph_compute: CUDA graph warmup reset"
+    ]
+  },
+  "summary": {
+    "i8pc_direct_off": {
+      "p1024_pp_mean": 746.77,
+      "d4k_pp_mean": 820.8,
+      "d4k_tg_mean": 79.81,
+      "np4_agg_mean": 18.2,
+      "np4_pp_mean": 329.53,
+      "shas": [
+        "b7165bdaaeac"
+      ]
+    },
+    "i8pc_direct_on": {
+      "p1024_pp_mean": 776.0,
+      "d4k_pp_mean": 863.66,
+      "d4k_tg_mean": 82.53,
+      "np4_agg_mean": 18.67,
+      "np4_pp_mean": 342.43,
+      "shas": [
+        "b7165bdaaeac"
+      ]
+    },
+    "c27_i8pc_off": {
+      "p1024_pp_mean": 783.07,
+      "d4k_pp_mean": 876.79,
+      "d4k_tg_mean": 75.2,
+      "np4_agg_mean": 18.49,
+      "np4_pp_mean": 348.36,
+      "shas": [
+        "700c65163bfd"
+      ]
+    }
+  },
+  "deltas": {
+    "p1024_pp_pct_vs_i8pc_unpack": 3.91,
+    "d4k_pp_pct_vs_i8pc_unpack": 5.22,
+    "np4_agg_pct_vs_c27_default": 0.97,
+    "d4k_tg_ratio_vs_i8pc_unpack": 1.0341
+  },
+  "verdict": "KEEP",
+  "raw": {
+    "i8pc_direct_off": [
+      {
+        "block": 1,
+        "p1024_pp_tps": 756.59,
+        "d4k_pp_tps": 829.41,
+        "d4k_tg_tps": 80.49,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 18.65,
+        "np4_mean_pp_tps": 337.94,
+        "np4_wall_s": 27.453
+      },
+      {
+        "block": 2,
+        "p1024_pp_tps": 745.51,
+        "d4k_pp_tps": 819.1,
+        "d4k_tg_tps": 81.67,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 18.05,
+        "np4_mean_pp_tps": 324.87,
+        "np4_wall_s": 28.366
+      },
+      {
+        "block": 3,
+        "p1024_pp_tps": 738.22,
+        "d4k_pp_tps": 813.89,
+        "d4k_tg_tps": 77.27,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 17.89,
+        "np4_mean_pp_tps": 325.78,
+        "np4_wall_s": 28.615
+      }
+    ],
+    "i8pc_direct_on": [
+      {
+        "block": 1,
+        "p1024_pp_tps": 791.41,
+        "d4k_pp_tps": 878.91,
+        "d4k_tg_tps": 83.98,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 19.01,
+        "np4_mean_pp_tps": 350.2,
+        "np4_wall_s": 26.935
+      },
+      {
+        "block": 2,
+        "p1024_pp_tps": 753.5,
+        "d4k_pp_tps": 852.6,
+        "d4k_tg_tps": 82.49,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 18.64,
+        "np4_mean_pp_tps": 338.91,
+        "np4_wall_s": 27.463
+      },
+      {
+        "block": 3,
+        "p1024_pp_tps": 783.08,
+        "d4k_pp_tps": 859.48,
+        "d4k_tg_tps": 81.11,
+        "d4k_sha12": "b7165bdaaeac",
+        "np4_agg_tg_tps": 18.36,
+        "np4_mean_pp_tps": 338.17,
+        "np4_wall_s": 27.894
+      }
+    ],
+    "c27_i8pc_off": [
+      {
+        "block": 1,
+        "p1024_pp_tps": 786.21,
+        "d4k_pp_tps": 882.29,
+        "d4k_tg_tps": 76.71,
+        "d4k_sha12": "700c65163bfd",
+        "np4_agg_tg_tps": 18.63,
+        "np4_mean_pp_tps": 351.16,
+        "np4_wall_s": 27.484
+      },
+      {
+        "block": 2,
+        "p1024_pp_tps": 756.59,
+        "d4k_pp_tps": 874.31,
+        "d4k_tg_tps": 75.53,
+        "d4k_sha12": "700c65163bfd",
+        "np4_agg_tg_tps": 18.64,
+        "np4_mean_pp_tps": 349.81,
+        "np4_wall_s": 27.467
+      },
+      {
+        "block": 3,
+        "p1024_pp_tps": 806.4,
+        "d4k_pp_tps": 873.77,
+        "d4k_tg_tps": 73.35,
+        "d4k_sha12": "700c65163bfd",
+        "np4_agg_tg_tps": 18.2,
+        "np4_mean_pp_tps": 344.12,
+        "np4_wall_s": 28.133
+      }
+    ]
+  }
+}
