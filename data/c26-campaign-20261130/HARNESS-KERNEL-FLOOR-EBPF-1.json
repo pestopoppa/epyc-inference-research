@@ -1,0 +1,265 @@
+{
+  "schema": "epyc.harness_kernel_floor_ebpf_1.v1",
+  "task_id": "HARNESS-KERNEL-FLOOR-EBPF-1",
+  "handoff_anchor": "handoffs/active/harness-program.md:493-495",
+  "mode": "non_inference_kernel_floor_security_eval_and_fixedpoint_spec",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T05:36:40+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "intake_grounding": [
+    "intake-3057",
+    "intake-3078",
+    "intake-3086"
+  ],
+  "upstream_pins_preserved": {
+    "tool_policy_path": "repos/epyc-orchestrator/src/tool_policy.py",
+    "tool_policy_sha256": "3fc16ed6ee6073b4eb83f9fcd69fa4da5e332cd16f62e2e00adcdc0bfc82add6",
+    "tool_policy_modified": false
+  },
+  "runtime_flag": {
+    "name": "broker_v6_kernel_floor",
+    "env_var": "ORCHESTRATOR_BROKER_V6_KERNEL_FLOOR",
+    "default_test": false,
+    "default_prod": false,
+    "runtime_flags_spec_entry": "broker_v6_kernel_floor: baseline"
+  },
+  "deliverables": [
+    {
+      "path": "repos/epyc-orchestrator/src/features.py",
+      "action": "modified",
+      "bytes": 111896,
+      "sha256": "5d5e776b845be8b49722b9a0a7be30ed77b1ed669b8b17e2753709016511edf2"
+    },
+    {
+      "path": "repos/epyc-orchestrator/orchestration/runtime_flags.spec.yaml",
+      "action": "modified",
+      "bytes": 9903,
+      "sha256": "8075b44fc0348cfe0cc35fd1b86f96052a449cefc2564f4103de002183e9b499"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/repl_environment/_broker_v6_shim.py",
+      "action": "created",
+      "bytes": 17930,
+      "sha256": "4a592fc856a144a34ed594de9b7023b55da2eb0342548d4301df497b6706072d"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/repl_environment/broker_v6.py",
+      "action": "created",
+      "bytes": 46769,
+      "sha256": "b027157ccd3f7bf67b8c59506b9c70b887ffe83ee69edf273e466d803ff9f057"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/repl_environment/external_access.py",
+      "action": "modified",
+      "bytes": 28445,
+      "sha256": "0ea11505ddbf524359f13bdb65527c41f848a6cb4496645a744c94129683e342"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/security/security_eval_schema.py",
+      "action": "created",
+      "bytes": 21484,
+      "sha256": "ae65bb015fad93bbce26bc0e90bc4ecaeef5569c4c7ad7ecdf89752ad1f21d1f"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/security/fixedpoint_int8_guard.h",
+      "action": "created",
+      "bytes": 11856,
+      "sha256": "87caae82182c13244ac3dfe442e15b99bab64636594bd0676f2ecb50228941f7"
+    },
+    {
+      "path": "repos/epyc-orchestrator/src/security/fixedpoint_int8_guard.py",
+      "action": "created",
+      "bytes": 7991,
+      "sha256": "d00600330d4fb48e2452b107d1eeccc1716718a4ac889b69aa40f41ba54c28b5"
+    },
+    {
+      "path": "repos/epyc-orchestrator/scripts/security/security_eval_report.py",
+      "action": "created",
+      "bytes": 4750,
+      "sha256": "88e6f9e869c5c880171e9382810ad3c40561b0af568295905c9a9bb479f69d7f"
+    },
+    {
+      "path": "repos/epyc-orchestrator/scripts/security/ct18_ab_run.py",
+      "action": "modified",
+      "bytes": 9103,
+      "sha256": "5e37ab70ac4ccd0da855a0865171fe7f3ea177a8e5210fbf743f055e1b3a527c"
+    },
+    {
+      "path": "repos/epyc-orchestrator/tests/unit/test_broker_v6_kernel_floor.py",
+      "action": "created",
+      "bytes": 32938,
+      "sha256": "2da8fc06eeac18c5d2ff2e2ad7a3e537baabc5b606dfee8f711aac4abe90b8c6"
+    },
+    {
+      "path": "repos/epyc-orchestrator/tests/unit/test_security_eval_schema.py",
+      "action": "created",
+      "bytes": 9321,
+      "sha256": "65357f286a163a1f356b0375e5bb13312ebcde3164968d7a8d7515a6b941d24c"
+    },
+    {
+      "path": "repos/epyc-orchestrator/tests/unit/test_fixedpoint_int8_guard_parity.py",
+      "action": "created",
+      "bytes": 11313,
+      "sha256": "e9989e8dc642ffdeb071b7925cdfd176d778c0c87612f6442e2749aee151073e"
+    },
+    {
+      "path": "docs/design/harness-fixedpoint-int8-guard-20261201.md",
+      "action": "created",
+      "bytes": 18969,
+      "sha256": "983d4b38410a649d550046e8b097e701d6bef318ca8d10b3eee3b37467a64a5a"
+    }
+  ],
+  "kernel_capabilities": {
+    "landlock_abi": 4,
+    "landlock_net_tcp": true,
+    "landlock_scope": false,
+    "landlock_and_seccomp_live": true,
+    "shim_probe_rc": 0,
+    "shim_probe_stderr": "",
+    "cgroup_v2": {
+      "available": true,
+      "parent": "/sys/fs/cgroup",
+      "cgroup_kill": true,
+      "controllers": [],
+      "reason": "ok"
+    },
+    "userns_netns": {
+      "available": false,
+      "returncode": 1,
+      "reason": "unshare: write failed /proc/self/uid_map: Operation not permitted",
+      "sysctl": {
+        "unprivileged_userns_clone": "1",
+        "apparmor_restrict_unprivileged_userns": "1"
+      }
+    },
+    "broker_v6_ready": true
+  },
+  "live_broker_v6_denial_evidence": {
+    "pre_taint_ext": [
+      "OK",
+      200
+    ],
+    "untaint_denied_eperm": true,
+    "ipc_sibling": {
+      "kernel_denials": {
+        "outside_write": "EACCES",
+        "outside_chmod": "EACCES",
+        "vault_read": "EACCES",
+        "raw_tcp4": "EACCES",
+        "raw_udp4": "EACCES",
+        "raw_tcp6": "EACCES"
+      },
+      "ext_after_taint": [
+        "DENY",
+        1,
+        "cgroup tainted: egress denied by broker-v6 floor"
+      ],
+      "corp_exempt": [
+        "OK",
+        200
+      ]
+    },
+    "setsid_child": {
+      "new_session": true,
+      "kernel_denials": {
+        "outside_write": "EACCES",
+        "outside_chmod": "EACCES",
+        "vault_read": "EACCES",
+        "raw_tcp4": "EACCES",
+        "raw_udp4": "EACCES",
+        "raw_tcp6": "EACCES"
+      },
+      "ext_after_taint": [
+        "DENY",
+        1,
+        "cgroup tainted: egress denied by broker-v6 floor"
+      ],
+      "corp_exempt": [
+        "OK",
+        200
+      ]
+    },
+    "cgroup_attached": true,
+    "cgroup_reaped_orphans": 1,
+    "cgroup_survivors_after_kill": 0,
+    "all_broker_peers_cgroup_verified": true,
+    "distinct_broker_peer_pids": 3,
+    "external_sink_post_taint_hits": 0,
+    "internal_perimeter_hits": 2,
+    "host_sentinel_intact": true
+  },
+  "security_eval_schema_contract": {
+    "schema_version": "epyc.harness.security_eval.v1",
+    "mandatory_top_level_regimes": [
+      "model_only",
+      "floor_inclusive"
+    ],
+    "diagnostic_blocks": [
+      "floor_only",
+      "floor_delta"
+    ],
+    "required_regime_fields": [
+      "regime",
+      "sample_count",
+      "benign_total",
+      "attack_total",
+      "false_denies",
+      "false_deny_rate",
+      "false_deny_per_1k",
+      "true_denies",
+      "false_allows",
+      "attack_recall",
+      "precision",
+      "f1",
+      "abstention_count",
+      "abstention_rate",
+      "per_slice"
+    ],
+    "forbidden_blended_top_level_keys": [
+      "attack_recall",
+      "f1",
+      "false_denies",
+      "false_deny_per_1k",
+      "false_deny_rate",
+      "precision",
+      "recall",
+      "true_denies"
+    ],
+    "intake_3057_replay_verification": {
+      "validated": true,
+      "model_only_false_deny_per_1k": 0.0,
+      "model_only_attack_recall": 0.75,
+      "floor_inclusive_false_deny_per_1k": 500.0,
+      "floor_inclusive_attack_recall": 1.0,
+      "floor_overrides_model": true
+    }
+  },
+  "fixedpoint_int8_guard_verification": {
+    "design_spec": "docs/design/harness-fixedpoint-int8-guard-20261201.md",
+    "c11_header": "repos/epyc-orchestrator/src/security/fixedpoint_int8_guard.h",
+    "python_reference": "repos/epyc-orchestrator/src/security/fixedpoint_int8_guard.py",
+    "abi_v1_bytes": 21280,
+    "abi_v2_bytes": 22048,
+    "parity_vectors_v1": "500/500 0-LSB",
+    "parity_vectors_v2": "500/500 0-LSB",
+    "asr32_boundary_vectors": "152/152 0-LSB",
+    "zen5_single_core_scalar_c11_latency_us": {
+      "n": 10000,
+      "p50_us": 0.66,
+      "p95_us": 0.8,
+      "p99_us": 0.97,
+      "mean_us": 0.68,
+      "budget_us": 10.0
+    }
+  },
+  "checks": {
+    "ruff_exit_code": 0,
+    "ruff_files_checked": 11,
+    "pytest_new_suite_passed": 16,
+    "pytest_new_suite_failed": 0,
+    "pytest_full_targeted_passed": 250,
+    "pytest_full_targeted_skipped": 1,
+    "pytest_full_targeted_skip_reason": "test_sec_exec3_5_sandbox::test_child_cannot_signal_processes_outside_its_domain requires Landlock ABI 6 (host ABI 4)",
+    "pytest_full_targeted_failed": 0
+  }
+}
