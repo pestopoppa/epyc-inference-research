@@ -1,0 +1,185 @@
+{
+  "schema": "epyc.utm_b2_recovery_pointers.v1",
+  "task_id": "UTM-B2-RECOVERY-POINTERS",
+  "handoff_row": "RTG-08",
+  "handoff_path": "handoffs/active/context-and-token-economy.md",
+  "handoff_lines": "312-314",
+  "gate_verified": {
+    "gate_id": "UTM-B2-GREP-HISTORY",
+    "commit": "332ceb2e14d16f2031bd17b1f7c839ce8276a24b",
+    "test_grep_history_passed": 4,
+    "test_grep_history_failed": 0
+  },
+  "intake_refs": [
+    "intake-2729#record"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T05:24:00Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "71348d6fdf5cf92ddb707fd018b7c42444d737db",
+  "feature_flag_gating": {
+    "new_flags_added": 0,
+    "existing_flags_reused": [
+      "session_log_verbatim",
+      "trace_navigation_tools",
+      "tool_result_clearing",
+      "session_compaction",
+      "output_spill_to_file",
+      "context_arm_ab"
+    ],
+    "default_off_verified": {
+      "session_log_verbatim": false,
+      "trace_navigation_tools": false,
+      "context_arm_ab": false,
+      "tool_result_clearing_default_test": false,
+      "session_compaction_default_test": false,
+      "output_spill_to_file_default_test": false
+    },
+    "reset_directive_compliant": true
+  },
+  "contract_proof": {
+    "byte_addressed_peek_pointer": {
+      "format": "peek(file_path=\"<verbatim_or_spill_path>\", offset=<utf8_byte_offset>, length=<utf8_byte_length>)",
+      "repl_support": "REPLEnvironment._peek(..., length=None) preserves char semantics when length is None and reads exact UTF-8 byte spans [offset:offset+length] when length is provided (with O_NOFOLLOW, inode verification, knowledge fence, and tool_arg_validation).",
+      "tool_result_clearing": "_clear_stale_tool_outputs resolves exact UTF-8 byte offsets and byte lengths against recorded state.history_turns in session.verbatim.md (with unrecorded append fallback and owner-only capability enforcement) behind session_log_verbatim; emits unchanged '[Tool result cleared]' when session_log_verbatim is off.",
+      "spill_truncation": "_spill_if_truncated emits byte-addressed peek pointers into session.verbatim.md (when the spilled output matches a recorded turn) or the spill file behind session_log_verbatim; preserves exact pre-change char peek marker when session_log_verbatim is off.",
+      "prune_pointer_arm": "context_arm_ab._prune_at_boundary appends exact UTF-8 byte peek pointers (offset + length) to soft-trim and hard-clear placeholders behind trace_navigation_tools; byte-identical when trace_navigation_tools is off."
+    },
+    "conditional_grep_history_mention": {
+      "predicate": "history_search.is_registered(repl) checks actual registration of 'grep_history' on repl._globals or repl.tool_registry._tools.",
+      "normal_compaction": "_maybe_compact_context installs grep_history on the owning REPL before emitting the recovery footer and mentions grep_history(pattern) iff is_registered(repl) is True; omits grep_history when trace_navigation_tools is off, when repl is None/unowned, or when unregistered.",
+      "session_log_prompt_block": "_session_log_prompt_block appends compaction_recovery_note behind session_log_verbatim and names grep_history iff is_registered(repl) is True.",
+      "context_arms": "pointer_only, summary_pointer, prune_pointer, and digest_unfold/digest_unfold_compressor emit boundary-stable byte recovery notes naming grep_history iff is_registered(repl) is True; summary_only, persistence_floor, and prose_only_frozen_append never emit grep_history."
+    },
+    "ascii_and_multibyte_utf8_roundtrip_verified": true
+  },
+  "golden_output_parity": {
+    "captured_before_edits": true,
+    "byte_identical": true,
+    "pre_and_post_sha256_matches": {
+      "clear_all_off": "11e063caabb99f3b5e94df34b5b5de9be3d21e8c9774eebdc08830c33d46df15",
+      "clear_legacy_no_verbatim": "a348d594fc4539a4905d1e0d9f7ae9639c612339ad5c025210be5002d02b24e3",
+      "spill_off": "d29dfcd0c161ac1049f4c063aa8c238a0b49f33b12e6b241d45f440bbee7e0b2",
+      "spill_legacy_no_verbatim": "b6e1ab901b2ed749593e8c2263787111d2cc80d276ba597814e68ffd696ce754",
+      "compact_off": "c591c44ac7a6e0f19c23426677be478b7ac51a78d837b9c304dd0cbea4e2745f",
+      "compact_legacy_no_verbatim": "bba05322b5e6f8421871ca10a93499184044c53ddab9056e537b36ad6e3b3ec3",
+      "session_block_legacy_no_verbatim": "2528817482a753887084bfa704d2212c8ef0d8eed69e13a0783523be0034e447",
+      "ab_persistence_floor_nav_off": "f09254e8c05f1285477315296cf1c99400b2560d097b27261a2ddf16a9f59e99",
+      "ab_pointer_only_nav_off": "24f724864518c80f946ab14a346f8d7accf906793fb94f31fca1a00100565d82",
+      "ab_prune_pointer_nav_off": "d982d837701453e853be746e970e659ae785c89dad24d59dcbf0018d6ee0903f",
+      "ab_summary_only_nav_off": "f8c97688bfdcbe10ad557c60d90896dd3220159a8c2abcce9314c9bb7ad0fc48",
+      "ab_summary_pointer_nav_off": "9ef25ef20aa75f7908834b2af5b8446dbcdc374bd1712545946e108f90b6be2b"
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_utm_b2_recovery_pointers.py",
+      "sha256": "f7413890d8ffe913aa2a222ce7b186282426bf7f69a11418c22364aa7fd065ec",
+      "bytes": 32547
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/history_search.py",
+      "sha256": "3ee3ccdfdf961254875d9ac0c76ec36679fcd1bbb8a9c50aa8d80c51441ba3be",
+      "bytes": 7304
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/exploration_core.py",
+      "sha256": "b31d4a823401210810ee564a3c588d49f6611f89f9a1deef148497a0dc23f46f",
+      "bytes": 15299
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/file_exploration.py",
+      "sha256": "663ec5d1d3460917983b0ac76304802def36a224f69259fcb153d2c7458d0c0a",
+      "bytes": 29977
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/environment.py",
+      "sha256": "3988ffe5f0a6b489158cddfb77c51eba034628c2b1719ee7a29d6b0fac36ddcd",
+      "bytes": 93694
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/tool_arg_validation.py",
+      "sha256": "1ff91a52369844d0ef710dc84920541ddf59b1cf7a898f67b123b71392d1ff47",
+      "bytes": 15034
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/helpers.py",
+      "sha256": "5d9148451a7dc672e7f73129dd99dcbebf4937255f6b4e77fdfdb1998b53da7c",
+      "bytes": 129317
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/file_artifacts.py",
+      "sha256": "df267b3fd2a405781d3eeab9c6e5a942507b4fe74d5499d28d2b667ddceda606",
+      "bytes": 9119
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/compaction.py",
+      "sha256": "b9754b520477689142d3a0e4b61904785ef151e061bc839f90f96bff6b4d3456",
+      "bytes": 21263
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/session_summary.py",
+      "sha256": "ea4a65395149517eea9b396313659a4db6418d156c7c26c7c5be5f82e1c72dd2",
+      "bytes": 20184
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/context_arm_ab.py",
+      "sha256": "0e0540cd5cfb2ad23108e74a54c7f3ba0f2a25b348fab96cbf0190aba3cc0c31",
+      "bytes": 34922
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/context_fold_digest.py",
+      "sha256": "addb0976e03f9888ffc2234fd30df3156f2297e1f1801df3e3d51fb7b529037f",
+      "bytes": 7170
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/repl_environment/history_search.py src/repl_environment/exploration_core.py src/repl_environment/file_exploration.py src/repl_environment/environment.py src/repl_environment/tool_arg_validation.py src/graph/helpers.py src/graph/file_artifacts.py src/graph/compaction.py src/graph/session_summary.py src/graph/context_arm_ab.py src/graph/context_fold_digest.py tests/unit/test_utm_b2_recovery_pointers.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_required_suites": {
+      "passed": 172,
+      "failed": 0,
+      "skipped": 0,
+      "per_file": {
+        "tests/unit/test_utm_b2_recovery_pointers.py": {"passed": 15, "failed": 0, "skipped": 0},
+        "tests/unit/test_grep_history.py": {"passed": 4, "failed": 0, "skipped": 0},
+        "tests/unit/test_verbatim_with_compaction.py": {"passed": 2, "failed": 0, "skipped": 0},
+        "tests/unit/test_toc_cmp_arm_prose_frozen.py": {"passed": 10, "failed": 0, "skipped": 0},
+        "tests/unit/test_toc_mp2i_context_arms.py": {"passed": 58, "failed": 0, "skipped": 0},
+        "tests/unit/test_context_fold_digest.py": {"passed": 13, "failed": 0, "skipped": 0},
+        "tests/unit/test_features.py": {"passed": 48, "failed": 0, "skipped": 0},
+        "tests/unit/test_runtime_flag_spec.py": {"passed": 22, "failed": 0, "skipped": 0}
+      }
+    },
+    "pytest_extended_regression_run": {
+      "passed": 267,
+      "failed": 0,
+      "skipped": 1,
+      "duration_seconds": 151.37,
+      "extra_suites_per_file": {
+        "tests/unit/test_context_compactor.py": {"passed": 22, "failed": 0, "skipped": 0},
+        "tests/unit/test_toc_mp1_artifact_pointers.py": {"passed": 50, "failed": 0, "skipped": 1},
+        "tests/unit/test_compaction_failed_action_ledger.py": {"passed": 21, "failed": 0, "skipped": 0},
+        "tests/unit/test_bench_repl_prefix_stability.py": {"passed": 2, "failed": 0, "skipped": 0}
+      }
+    }
+  }
+}
