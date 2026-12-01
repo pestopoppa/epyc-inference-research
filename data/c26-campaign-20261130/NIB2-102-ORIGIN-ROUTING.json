@@ -1,0 +1,78 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "NIB2-102-ORIGIN-ROUTING",
+  "handoff_source": "handoffs/active/engineering-hygiene-backlog.md:42",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "server_reloads_or_kills_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "isolated_worktree": "/mnt/raid0/llm/worktrees/orch-dec01-nib2-102-20261201",
+  "branch": "feat/dec01-nib2-102",
+  "base_head_sha": "907040b27c9b98f34f907aba3131b8095d572278",
+  "commit_sha": "8fdb5bd1adbba850dc69a998b35840a397697ed9",
+  "prior_partial_commits": [
+    "17db9a6ba89728af820cb8d14360cb0abc0253ae",
+    "b4f209aa0364615785b2890e1b476d25a618cc85"
+  ],
+  "patch_artifact": "data/c26-campaign-20261130/orch_dec01_nib2_102.patch",
+  "status": "COMMITTED_AND_VERIFIED_ON_ISOLATED_BRANCH",
+  "changes_summary": [
+    "src/registry/registry_loader.py: routed RegistryLoader config-unavailable fallback through src.registry.research_origin.resolve_research_registry (origin/main or $EPYC_RESEARCH_MASTER_REGISTRY) instead of stale DEFAULT_REGISTRY_PATH, with temp-dir cleanup and fail-closed ResearchOriginError -> RegistryError (honoring allow_missing=True).",
+    "src/registry/registry_compiler.py: allowed compile_lean(None, ...) and load_or_compile(None, ...) Python API calls to resolve via resolve_research_registry with provenance-preserving cleanup, while preserving explicit Path overrides and ORCHESTRATOR_REGISTRY_NO_COMPILE=1.",
+    "src/registry/model_descriptors.py: replaced DEFAULT_RESEARCH_REGISTRY default in compile_model_descriptors and write_model_descriptors with _UNSET_RESEARCH_REGISTRY sentinel routing omitted research_registry_path through resolve_research_registry (origin/main), preserving explicit Path overrides and research_registry_path=None opt-out.",
+    "scripts/validate/stack_change_guard.py: routed standalone derive_retired_live_roles() (when master_registry_path is omitted) through resolve_research_registry with fail-closed RetiredRoleDerivationError on ResearchOriginError, preserving explicit master_registry_path and use_master_registry() overrides.",
+    "tests/unit/test_nib2_102_research_origin_routing.py: added 8 end-to-end unit tests covering cmd_start, registry_compiler, registry_loader, model_descriptors, and stack_change_guard origin/main routing, explicit/env overrides, cleanup, and fail-closed behavior."
+  ],
+  "files_touched": {
+    "epyc-orchestrator": {
+      "created": [
+        "tests/unit/test_nib2_102_research_origin_routing.py"
+      ],
+      "modified": [
+        "src/registry/registry_loader.py",
+        "src/registry/registry_compiler.py",
+        "src/registry/model_descriptors.py",
+        "scripts/validate/stack_change_guard.py"
+      ]
+    },
+    "epyc-inference-research": {
+      "created": [
+        "data/c26-campaign-20261130/orch_dec01_nib2_102.patch",
+        "data/c26-campaign-20261130/NIB2-102-ORIGIN-ROUTING.json"
+      ]
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/registry/registry_loader.py src/registry/registry_compiler.py src/registry/model_descriptors.py scripts/validate/stack_change_guard.py tests/unit/test_nib2_102_research_origin_routing.py",
+      "returncode": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_runs": [
+      {
+        "name": "nib2_102_new_unit_tests",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_nib2_102_research_origin_routing.py",
+        "passed": 8,
+        "failed": 0,
+        "summary": "8 passed, 3 warnings in 1.44s"
+      },
+      {
+        "name": "registry_and_stack_suite",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_nib2_102_research_origin_routing.py tests/unit/test_*registry*.py tests/unit/test_*research_origin*.py tests/unit/test_scg_inert_flags.py tests/unit/test_model_descriptor_compiler.py tests/unit/test_stack_change_pipeline_origin_default.py",
+        "passed": 422,
+        "failed": 0,
+        "summary": "422 passed, 3 warnings in 260.81s (0:04:20)"
+      },
+      {
+        "name": "stack_change_guard_retired_roles",
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_stack_change_guard.py -k retired",
+        "passed": 12,
+        "failed": 0,
+        "deselected": 148,
+        "summary": "12 passed, 148 deselected, 3 warnings in 4.93s"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1131 @@
+From 8fdb5bd1adbba850dc69a998b35840a397697ed9 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:42:41 +0000
+Subject: [PATCH] registry(NIB2-102): route remaining default readers through
+ research_origin
+
+---
+ scripts/validate/stack_change_guard.py        |  44 +-
+ src/registry/model_descriptors.py             | 219 ++++----
+ src/registry/registry_compiler.py             | 124 +++--
+ src/registry/registry_loader.py               |  77 ++-
+ .../test_nib2_102_research_origin_routing.py  | 488 ++++++++++++++++++
+ 5 files changed, 767 insertions(+), 185 deletions(-)
+ create mode 100644 tests/unit/test_nib2_102_research_origin_routing.py
+
+diff --git a/scripts/validate/stack_change_guard.py b/scripts/validate/stack_change_guard.py
+index cb3bf0c6..3e7d7297 100644
+--- a/scripts/validate/stack_change_guard.py
++++ b/scripts/validate/stack_change_guard.py
+@@ -251,14 +251,16 @@ def _registry_role_names(path: Path, label: str) -> set[str]:
+ 
+ def derive_retired_live_roles(
+     *,
+-    master_registry_path: Path = DEFAULT_MASTER_REGISTRY,
++    master_registry_path: Path | None = None,
+     lean_registry_path: Path = DEFAULT_REGISTRY,
+     floor: frozenset[str] = RETIRED_LIVE_ROLE_FLOOR,
+ ) -> frozenset[str]:
+     """Derive "historic roles minus live roles" instead of restating it by hand.
+ 
+     Historic names come from the MASTER registry, where a decommissioned entry
+-    keeps its row and gains a retirement marker. Live names come from the
++    keeps its row and gains a retirement marker. When ``master_registry_path`` is
++    omitted, resolves via :func:`src.registry.research_origin.resolve_research_registry`
++    (``origin/main``, never the stale shared clone). Live names come from the
+     COMPILED lean registry — deliberately not from the stack priors under
+     validation, because the priors are the artifact being checked: sourcing
+     "live" from them would make "a retired role reappeared in the priors"
+@@ -268,20 +270,36 @@ def derive_retired_live_roles(
+     wrong. Falling back to the floor would hand back a guard that looks like it
+     is checking 40+ names while actually checking one.
+     """
++    resolved = None
++    if master_registry_path is None:
++        from src.registry.research_origin import ResearchOriginError, resolve_research_registry
++
++        try:
++            resolved = resolve_research_registry()
++        except ResearchOriginError as exc:
++            raise RetiredRoleDerivationError(str(exc)) from exc
++        effective_master = resolved.path
++    else:
++        effective_master = Path(master_registry_path)
++
+     try:
+-        master = _load_yaml(master_registry_path)
+-    except FileNotFoundError as exc:
+-        raise RetiredRoleDerivationError(
+-            f"master registry is missing: {master_registry_path}"
+-        ) from exc
+-    except (OSError, ValueError, yaml.YAMLError) as exc:
+-        raise RetiredRoleDerivationError(
+-            f"master registry is unreadable ({master_registry_path}): {exc}"
+-        ) from exc
++        try:
++            master = _load_yaml(effective_master)
++        except FileNotFoundError as exc:
++            raise RetiredRoleDerivationError(
++                f"master registry is missing: {effective_master}"
++            ) from exc
++        except (OSError, ValueError, yaml.YAMLError) as exc:
++            raise RetiredRoleDerivationError(
++                f"master registry is unreadable ({effective_master}): {exc}"
++            ) from exc
++    finally:
++        if resolved is not None:
++            resolved.cleanup()
+     master_roles = master.get("roles")
+     if not isinstance(master_roles, dict) or not master_roles:
+         raise RetiredRoleDerivationError(
+-            f"master registry has no mapping-valued 'roles' section: {master_registry_path}"
++            f"master registry has no mapping-valued 'roles' section: {effective_master}"
+         )
+ 
+     live_roles = _registry_role_names(lean_registry_path, "compiled lean")
+@@ -299,7 +317,7 @@ def derive_retired_live_roles(
+ _RETIRED_LIVE_ROLES_CACHE: frozenset[str] | None = None
+ # Set by a caller that has already resolved the research master (the stack-change
+ # pipeline CLI, which the start-time launch gate runs, materializes origin/main).
+-# None keeps DEFAULT_MASTER_REGISTRY for standalone use.
++# None routes standalone derivation through research_origin.resolve_research_registry().
+ _RETIRED_ROLES_MASTER_OVERRIDE: Path | None = None
+ 
+ 
+diff --git a/src/registry/model_descriptors.py b/src/registry/model_descriptors.py
+index 83fa6a09..ca594a17 100644
+--- a/src/registry/model_descriptors.py
++++ b/src/registry/model_descriptors.py
+@@ -2128,9 +2128,12 @@ def migrate_descriptors_add_variants(
+     return migrated
+ 
+ 
++_UNSET_RESEARCH_REGISTRY: Any = object()
++
++
+ def compile_model_descriptors(
+     lean_registry_path: Path = DEFAULT_LEAN_REGISTRY,
+-    research_registry_path: Path | None = DEFAULT_RESEARCH_REGISTRY,
++    research_registry_path: Path | None = _UNSET_RESEARCH_REGISTRY,
+     *,
+     active_roles: set[str] | None = None,
+     allow_incomplete: bool = False,
+@@ -2151,118 +2154,138 @@ def compile_model_descriptors(
+     pinned stack-change artifacts remain untouched until an operator stack-change
+     refresh.
+ 
++    When ``research_registry_path`` is omitted, resolves via
++    :func:`src.registry.research_origin.resolve_research_registry` (``origin/main``,
++    never the stale shared clone). Pass ``None`` to skip research enrichment or an
++    explicit :class:`Path` to override.
++
+     The current W2 compiler is intentionally conservative: it derives model identity,
+     role bindings, serving, acceleration, and registry-carried quality/speed evidence
+     from the lean registry. It records research registry provenance in the metadata so
+     W2 follow-up work can promote richer benchmark artifacts without rewriting source
+     registries in place.
+     """
+-    registry = _load_yaml(lean_registry_path)
+-    research_registry: dict[str, Any] | None = None
+-    if research_registry_path is not None and research_registry_path.exists():
+-        research_registry = _load_yaml(research_registry_path)
+-    enrichment_index = _build_enrichment_index(research_registry)
++    resolved_research = None
++    if research_registry_path is _UNSET_RESEARCH_REGISTRY:
++        from src.registry.research_origin import resolve_research_registry
++
++        resolved_research = resolve_research_registry()
++        effective_research_path: Path | None = resolved_research.path
++    elif research_registry_path is None:
++        effective_research_path = None
++    else:
++        effective_research_path = Path(research_registry_path)
+ 
+-    roles = registry.get("roles") or {}
+-    server_mode = registry.get("server_mode") or {}
+-    if not isinstance(roles, dict) or not isinstance(server_mode, dict):
+-        raise ValueError("registry must contain mapping-valued roles and server_mode sections")
+-
+-    descriptors: dict[str, dict[str, Any]] = {}
+-    for role in sorted(_expanded_active_roles(active_roles, registry)):
+-        role_cfg = roles.get(role)
+-        server_role, server_cfg, binding_kind = _server_for_role(role, server_mode)
+-        alias_override: dict[str, str] | None = None
+-        if binding_kind == "shared_with" and isinstance(server_cfg, dict):
+-            role_model_id = _model_id_from_configs(role_cfg if isinstance(role_cfg, dict) else None)
+-            server_model_id = _model_id_from_configs(server_cfg)
+-            model_role = server_cfg.get("model_role")
+-            primary_role_cfg = roles.get(model_role) if model_role else None
+-            if role_model_id and server_model_id and role_model_id != server_model_id:
+-                if isinstance(primary_role_cfg, dict):
+-                    role_cfg = primary_role_cfg
+-                else:
+-                    role_cfg = {}
+-                primary = str(model_role) if model_role else str(server_role)
+-                alias_override = {
+-                    "role": role,
+-                    "served_by": primary,
+-                    "ignored_model_id": role_model_id,
+-                    "reason": "server_mode.shared_with runtime takes precedence",
+-                }
+-        if not isinstance(role_cfg, dict) and isinstance(server_cfg, dict):
+-            model_role = server_cfg.get("model_role")
+-            role_cfg = roles.get(model_role) if model_role else {}
+-        if not isinstance(role_cfg, dict):
+-            role_cfg = {}
+-
+-        descriptor = _descriptor_for_role(
+-            role,
+-            role_cfg,
+-            server_role,
+-            server_cfg,
+-            binding_kind,
+-            enrichment_index,
+-        )
+-        if descriptor is None:
+-            continue
+-        if alias_override:
+-            descriptor["role_bindings"].setdefault("alias_overrides", []).append(alias_override)
+-        existing = descriptors.get(descriptor["model_id"])
+-        if existing:
+-            _merge_descriptor(existing, descriptor)
+-        else:
+-            descriptors[descriptor["model_id"]] = descriptor
++    try:
++        registry = _load_yaml(lean_registry_path)
++        research_registry: dict[str, Any] | None = None
++        if effective_research_path is not None and effective_research_path.exists():
++            research_registry = _load_yaml(effective_research_path)
++        enrichment_index = _build_enrichment_index(research_registry)
++
++        roles = registry.get("roles") or {}
++        server_mode = registry.get("server_mode") or {}
++        if not isinstance(roles, dict) or not isinstance(server_mode, dict):
++            raise ValueError("registry must contain mapping-valued roles and server_mode sections")
++
++        descriptors: dict[str, dict[str, Any]] = {}
++        for role in sorted(_expanded_active_roles(active_roles, registry)):
++            role_cfg = roles.get(role)
++            server_role, server_cfg, binding_kind = _server_for_role(role, server_mode)
++            alias_override: dict[str, str] | None = None
++            if binding_kind == "shared_with" and isinstance(server_cfg, dict):
++                role_model_id = _model_id_from_configs(role_cfg if isinstance(role_cfg, dict) else None)
++                server_model_id = _model_id_from_configs(server_cfg)
++                model_role = server_cfg.get("model_role")
++                primary_role_cfg = roles.get(model_role) if model_role else None
++                if role_model_id and server_model_id and role_model_id != server_model_id:
++                    if isinstance(primary_role_cfg, dict):
++                        role_cfg = primary_role_cfg
++                    else:
++                        role_cfg = {}
++                    primary = str(model_role) if model_role else str(server_role)
++                    alias_override = {
++                        "role": role,
++                        "served_by": primary,
++                        "ignored_model_id": role_model_id,
++                        "reason": "server_mode.shared_with runtime takes precedence",
++                    }
++            if not isinstance(role_cfg, dict) and isinstance(server_cfg, dict):
++                model_role = server_cfg.get("model_role")
++                role_cfg = roles.get(model_role) if model_role else {}
++            if not isinstance(role_cfg, dict):
++                role_cfg = {}
++
++            descriptor = _descriptor_for_role(
++                role,
++                role_cfg,
++                server_role,
++                server_cfg,
++                binding_kind,
++                enrichment_index,
++            )
++            if descriptor is None:
++                continue
++            if alias_override:
++                descriptor["role_bindings"].setdefault("alias_overrides", []).append(alias_override)
++            existing = descriptors.get(descriptor["model_id"])
++            if existing:
++                _merge_descriptor(existing, descriptor)
++            else:
++                descriptors[descriptor["model_id"]] = descriptor
+ 
+-    for descriptor in descriptors.values():
+-        manual_gaps = [gap for gap in descriptor["known_gaps"] if not gap.startswith("Missing ")]
+-        descriptor["known_gaps"] = sorted(set(manual_gaps + _descriptor_gaps(descriptor)))
++        for descriptor in descriptors.values():
++            manual_gaps = [gap for gap in descriptor["known_gaps"] if not gap.startswith("Missing ")]
++            descriptor["known_gaps"] = sorted(set(manual_gaps + _descriptor_gaps(descriptor)))
+ 
+-    missing_by_model = {
+-        model_id: descriptor["known_gaps"]
+-        for model_id, descriptor in descriptors.items()
+-        if descriptor["known_gaps"]
+-    }
+-    if missing_by_model and not allow_incomplete:
+-        raise DescriptorCompileError(missing_by_model)
+-
+-    status = "compiled_with_gaps" if missing_by_model else "compiled"
+-    metadata: dict[str, Any] = {
+-        "descriptor_version": 3,
+-        "compiled_at": _timestamp(),
+-        "status": status,
+-        "coverage_scope": "active_roles_from_stack_manifest",
+-        "source_registries": {"lean": _source_metadata(lean_registry_path)},
+-        "model_id_policy": {
+-            "canonical_shape": "family-params-active-quant",
+-            "invariant": "model records are keyed by physical model identity, never by role name",
+-        },
+-        "known_global_gaps": [
+-            "Research registry and bench-artifact enrichment is provenance-recorded but not yet field-promoted.",
+-            "Source registry comments remain the measurement witness; do not reformat them in place.",
+-        ],
+-        "models": [descriptors[key] for key in sorted(descriptors)],
+-    }
+-    if research_registry_path is not None:
+-        metadata["source_registries"]["research"] = _source_metadata(research_registry_path)
+-    if host_capabilities_path is not None:
+-        from src.registry.host_capabilities import load_host_capabilities
+-
+-        metadata["host_capabilities"] = load_host_capabilities(host_capabilities_path)
+-    if include_variants:
+-        metadata = migrate_descriptors_add_variants(
+-            metadata,
+-            lean_registry=registry,
+-            ledger_path=ledger_path,
+-        )
+-    return metadata
++        missing_by_model = {
++            model_id: descriptor["known_gaps"]
++            for model_id, descriptor in descriptors.items()
++            if descriptor["known_gaps"]
++        }
++        if missing_by_model and not allow_incomplete:
++            raise DescriptorCompileError(missing_by_model)
++
++        status = "compiled_with_gaps" if missing_by_model else "compiled"
++        metadata: dict[str, Any] = {
++            "descriptor_version": 3,
++            "compiled_at": _timestamp(),
++            "status": status,
++            "coverage_scope": "active_roles_from_stack_manifest",
++            "source_registries": {"lean": _source_metadata(lean_registry_path)},
++            "model_id_policy": {
++                "canonical_shape": "family-params-active-quant",
++                "invariant": "model records are keyed by physical model identity, never by role name",
++            },
++            "known_global_gaps": [
++                "Research registry and bench-artifact enrichment is provenance-recorded but not yet field-promoted.",
++                "Source registry comments remain the measurement witness; do not reformat them in place.",
++            ],
++            "models": [descriptors[key] for key in sorted(descriptors)],
++        }
++        if effective_research_path is not None:
++            metadata["source_registries"]["research"] = _source_metadata(effective_research_path)
++        if host_capabilities_path is not None:
++            from src.registry.host_capabilities import load_host_capabilities
++
++            metadata["host_capabilities"] = load_host_capabilities(host_capabilities_path)
++        if include_variants:
++            metadata = migrate_descriptors_add_variants(
++                metadata,
++                lean_registry=registry,
++                ledger_path=ledger_path,
++            )
++        return metadata
++    finally:
++        if resolved_research is not None:
++            resolved_research.cleanup()
+ 
+ 
+ def write_model_descriptors(
+     output_path: Path,
+     *,
+     lean_registry_path: Path = DEFAULT_LEAN_REGISTRY,
+-    research_registry_path: Path | None = DEFAULT_RESEARCH_REGISTRY,
++    research_registry_path: Path | None = _UNSET_RESEARCH_REGISTRY,
+     active_roles: set[str] | None = None,
+     allow_incomplete: bool = False,
+     host_capabilities_path: Path | None = None,
+diff --git a/src/registry/registry_compiler.py b/src/registry/registry_compiler.py
+index 8105346d..8b71cb00 100644
+--- a/src/registry/registry_compiler.py
++++ b/src/registry/registry_compiler.py
+@@ -284,22 +284,39 @@ def active_roles_from_launch_meta(launch_meta: dict[str, Any]) -> set[str]:
+ 
+ 
+ def compile_lean(
+-    master_path: Path,
++    master_path: Path | None,
+     active_roles: set[str],
+     topology_path: Path | None = None,
+ ) -> dict:
+     """Project master registry through the active stack manifest AND the topology's
+     drafter selection.
+ 
++    When ``master_path`` is ``None``, resolves via
++    :func:`src.registry.research_origin.resolve_research_registry` (``origin/main``,
++    never the stale shared clone).
++
+     Returns a dict in the same shape RegistryLoader expects. Raises
+     DrafterSelectionError when the master/topology pair does not determine exactly
+     one drafter for every launching server whose model declares `drafters`
+     (src/registry/drafter_selection.py has the rules).
+     """
+-    with master_path.open("r", encoding="utf-8") as f:
+-        master = yaml.safe_load(f)
++    resolved = None
++    if master_path is None:
++        from src.registry.research_origin import resolve_research_registry
++
++        resolved = resolve_research_registry()
++        effective_master = resolved.path
++    else:
++        effective_master = Path(master_path)
++
++    try:
++        with effective_master.open("r", encoding="utf-8") as f:
++            master = yaml.safe_load(f)
++    finally:
++        if resolved is not None:
++            resolved.cleanup()
+     if not isinstance(master, dict):
+-        raise ValueError(f"master registry at {master_path} did not parse to a dict")
++        raise ValueError(f"master registry at {effective_master} did not parse to a dict")
+ 
+     needed = _resolve_role_dependencies(master, active_roles)
+ 
+@@ -396,7 +413,7 @@ def _format_header_banner(
+ 
+ 
+ def load_or_compile(
+-    master_path: Path,
++    master_path: Path | None,
+     active_roles: set[str],
+     output_path: Path,
+     cache_key_path: Path,
+@@ -406,6 +423,8 @@ def load_or_compile(
+ 
+     On cache hit (key matches) returns the existing `output_path` parsed.
+     On miss, recompiles, writes `output_path`, updates `cache_key_path`.
++    When ``master_path`` is ``None``, resolves via
++    :func:`src.registry.research_origin.resolve_research_registry`.
+     """
+     if os.environ.get("ORCHESTRATOR_REGISTRY_NO_COMPILE") == "1":
+         # Escape hatch — read whatever's on disk, no compile.
+@@ -416,50 +435,63 @@ def load_or_compile(
+             f"ORCHESTRATOR_REGISTRY_NO_COMPILE=1 set but {output_path} does not exist"
+         )
+ 
+-    if not master_path.exists():
+-        raise FileNotFoundError(f"master registry not found: {master_path}")
++    resolved = None
++    if master_path is None:
++        from src.registry.research_origin import resolve_research_registry
+ 
+-    current_key = cache_key(master_path, active_roles, topology_path)
+-    cached_key = (
+-        cache_key_path.read_text().strip()
+-        if cache_key_path.exists()
+-        else None
+-    )
++        resolved = resolve_research_registry()
++        effective_master = resolved.path
++    else:
++        effective_master = Path(master_path)
+ 
+-    if cached_key == current_key and output_path.exists():
+-        with output_path.open("r", encoding="utf-8") as f:
+-            cached = yaml.safe_load(f)
+-        if isinstance(cached, dict):
+-            return cached
+-        # Cached file unparseable — fall through to recompile.
+-
+-    # Compile, then avoid rewriting an already-current generated file when only
+-    # the external cache-key file is missing or stale. This keeps default-on
+-    # startup from dirtying the tracked registry via timestamp-only banner churn.
+-    compiled = compile_lean(master_path, active_roles, topology_path)
+-    if output_path.exists():
+-        with output_path.open("r", encoding="utf-8") as f:
+-            existing = yaml.safe_load(f)
+-        if existing == compiled:
+-            cache_key_path.parent.mkdir(parents=True, exist_ok=True)
+-            cache_key_path.write_text(current_key)
+-            return compiled
+-
+-    banner = _format_header_banner(master_path, active_roles, current_key, topology_path)
+-    output_path.parent.mkdir(parents=True, exist_ok=True)
+-    with output_path.open("w", encoding="utf-8") as f:
+-        f.write(banner)
+-        yaml.safe_dump(
+-            compiled,
+-            f,
+-            sort_keys=False,
+-            default_flow_style=False,
+-            allow_unicode=True,
+-            width=200,
++    try:
++        if not effective_master.exists():
++            raise FileNotFoundError(f"master registry not found: {effective_master}")
++
++        current_key = cache_key(effective_master, active_roles, topology_path)
++        cached_key = (
++            cache_key_path.read_text().strip()
++            if cache_key_path.exists()
++            else None
+         )
+-    cache_key_path.parent.mkdir(parents=True, exist_ok=True)
+-    cache_key_path.write_text(current_key)
+-    return compiled
++
++        if cached_key == current_key and output_path.exists():
++            with output_path.open("r", encoding="utf-8") as f:
++                cached = yaml.safe_load(f)
++            if isinstance(cached, dict):
++                return cached
++            # Cached file unparseable — fall through to recompile.
++
++        # Compile, then avoid rewriting an already-current generated file when only
++        # the external cache-key file is missing or stale. This keeps default-on
++        # startup from dirtying the tracked registry via timestamp-only banner churn.
++        compiled = compile_lean(effective_master, active_roles, topology_path)
++        if output_path.exists():
++            with output_path.open("r", encoding="utf-8") as f:
++                existing = yaml.safe_load(f)
++            if existing == compiled:
++                cache_key_path.parent.mkdir(parents=True, exist_ok=True)
++                cache_key_path.write_text(current_key)
++                return compiled
++
++        banner = _format_header_banner(effective_master, active_roles, current_key, topology_path)
++        output_path.parent.mkdir(parents=True, exist_ok=True)
++        with output_path.open("w", encoding="utf-8") as f:
++            f.write(banner)
++            yaml.safe_dump(
++                compiled,
++                f,
++                sort_keys=False,
++                default_flow_style=False,
++                allow_unicode=True,
++                width=200,
++            )
++        cache_key_path.parent.mkdir(parents=True, exist_ok=True)
++        cache_key_path.write_text(current_key)
++        return compiled
++    finally:
++        if resolved is not None:
++            resolved.cleanup()
+ 
+ 
+ # --- CLI for diagnostic / dry-run inspection -------------------------------
+diff --git a/src/registry/registry_loader.py b/src/registry/registry_loader.py
+index 3705a225..68ec20b6 100644
+--- a/src/registry/registry_loader.py
++++ b/src/registry/registry_loader.py
+@@ -25,24 +25,20 @@ import yaml
+ 
+ logger = logging.getLogger(__name__)
+ 
+-# Default registry locations (static fallback; config preferred in __init__).
++# Default registry location (static fallback for lean mode; full fallback resolves via
++# `src.registry.research_origin.resolve_research_registry` from `origin/main`).
+ #
+-# 2026-08-01: both constants used to resolve to `src/orchestration/model_registry*.yaml`
++# 2026-08-01: used to resolve to `src/orchestration/model_registry*.yaml`
+ # — `parent.parent` from `src/registry/` is `src/`, which is a Python package with no
+ # `orchestration/` directory. Neither file has ever existed, so
+ # `ORCHESTRATOR_REGISTRY_MODE=lean` raised RegistryError on every start.
+ #
+-# The real artifacts, and the single source of truth for their locations, live in
+-# `src/registry/model_descriptors.py` (also imported by
+-# `scripts/registry/stack_change_pipeline.py`):
+-#   * DEFAULT_RESEARCH_REGISTRY — the MASTER registry in epyc-inference-research.
+-#   * DEFAULT_LEAN_REGISTRY     — `<repo>/orchestration/model_registry.yaml`, the
++# The lean artifact lives in `src/registry/model_descriptors.py`:
++#   * DEFAULT_LEAN_REGISTRY — `<repo>/orchestration/model_registry.yaml`, the
+ #     lean runtime view that `src/registry/registry_compiler.py` compiles from the
+-#     master at every stack start.
+-# Re-exported here rather than restated so there is no fourth copy to drift.
++#     research `origin/main` master at every stack start.
+ from src.registry.model_descriptors import (  # noqa: E402
+     DEFAULT_LEAN_REGISTRY as DEFAULT_LEAN_REGISTRY_PATH,
+-    DEFAULT_RESEARCH_REGISTRY as DEFAULT_REGISTRY_PATH,
+ )
+ 
+ 
+@@ -304,11 +300,26 @@ class RegistryLoader:
+             allow_missing: If True, don't error if registry file doesn't exist.
+         """
+         self._allow_missing = allow_missing
++        self._raw: dict[str, Any] = {}
++        self._roles: dict[str, RoleConfig] = {}
++        self._routing_hints: list[RoutingHint] = []
++        self._command_templates: dict[str, str] = {}
++        self._escalation_chains: dict[str, EscalationChain] = {}
++        self._runtime_defaults: dict[str, Any] = {}
++        self._missing_models: list[str] = []
++        self.registry_origin: str | None = None
++        try:
++            from src.config import get_config
++
++            self._model_base_path: Path = get_config().paths.model_base
++        except Exception as e:
++            logger.debug("Config unavailable, using default model base path: %s", e)
++            self._model_base_path = Path("/mnt/raid0/llm/models")
++
++        resolved = None
+         if registry_path is not None:
+             self.registry_path = Path(registry_path)
+         else:
+-            import os
+-
+             registry_mode = os.environ.get("ORCHESTRATOR_REGISTRY_MODE", "full")
+             if registry_mode == "lean":
+                 self.registry_path = DEFAULT_LEAN_REGISTRY_PATH
+@@ -319,24 +330,34 @@ class RegistryLoader:
+ 
+                     self.registry_path = get_config().paths.registry_path
+                 except Exception as e:
+-                    logger.debug("Config unavailable, using default registry path: %s", e)
+-                    self.registry_path = DEFAULT_REGISTRY_PATH
+-        self._raw: dict[str, Any] = {}
+-        self._roles: dict[str, RoleConfig] = {}
+-        self._routing_hints: list[RoutingHint] = []
+-        self._command_templates: dict[str, str] = {}
+-        self._escalation_chains: dict[str, EscalationChain] = {}
+-        try:
+-            from src.config import get_config
++                    logger.debug(
++                        "Config unavailable, resolving research origin/main registry: %s",
++                        e,
++                    )
++                    from src.registry.research_origin import (
++                        ResearchOriginError,
++                        resolve_research_registry,
++                    )
+ 
+-            self._model_base_path: Path = get_config().paths.model_base
+-        except Exception as e:
+-            logger.debug("Config unavailable, using default model base path: %s", e)
+-            self._model_base_path: Path = Path("/mnt/raid0/llm/models")
+-        self._runtime_defaults: dict[str, Any] = {}
+-        self._missing_models: list[str] = []
++                    try:
++                        resolved = resolve_research_registry(warn=logger.warning)
++                    except ResearchOriginError as origin_exc:
++                        if self._allow_missing:
++                            self.registry_path = DEFAULT_LEAN_REGISTRY_PATH
++                            logger.warning(
++                                "Research origin unavailable (%s); returning empty registry",
++                                origin_exc,
++                            )
++                            return
++                        raise RegistryError(str(origin_exc)) from origin_exc
++                    self.registry_path = resolved.path
++                    self.registry_origin = resolved.description
+ 
+-        self._load(validate_paths)
++        try:
++            self._load(validate_paths)
++        finally:
++            if resolved is not None:
++                resolved.cleanup()
+ 
+     def _load(self, validate_paths: bool) -> None:
+         """Load and parse the registry YAML."""
+diff --git a/tests/unit/test_nib2_102_research_origin_routing.py b/tests/unit/test_nib2_102_research_origin_routing.py
+new file mode 100644
+index 00000000..5591b63d
+--- /dev/null
++++ b/tests/unit/test_nib2_102_research_origin_routing.py
+@@ -0,0 +1,488 @@
++"""NIB2-102: route all default research master registry readers through research_origin.
++
++Verifies that:
++- `stack_commands.cmd_start` / `_start_registry_prelude`
++- `src/registry/registry_compiler.py` (`compile_lean`, `load_or_compile`, `_main`)
++- `src/registry/registry_loader.py` (`RegistryLoader` config-unavailable fallback)
++- `src/registry/model_descriptors.py` (`compile_model_descriptors`, `write_model_descriptors`, `main`)
++- `scripts/validate/stack_change_guard.py` (`derive_retired_live_roles`, `retired_live_roles`)
++
++all resolve via `src/registry/research_origin.py` (`origin/main`) rather than a stale
++shared research clone working copy when no explicit override is given, while preserving
++explicit path / env overrides and failing closed when `origin/main` is unavailable.
++"""
++
++from __future__ import annotations
++
++import argparse
++import builtins
++import subprocess
++from pathlib import Path
++
++import pytest
++import yaml
++
++from scripts.server import stack_commands
++from scripts.validate import stack_change_guard
++from src.registry import (
++    model_descriptors,
++    registry_compiler,
++    registry_loader,
++    registry_validator,
++    research_origin as ro,
++)
++
++REL = ro.REGISTRY_RELPATH
++
++
++def _git(cwd: Path, *args: str) -> str:
++    return subprocess.run(
++        ["git", "-C", str(cwd), "-c", "user.email=test@test", "-c", "user.name=test", *args],
++        check=True,
++        capture_output=True,
++        text=True,
++    ).stdout.strip()
++
++
++def _make_origin_and_stale_clone(
++    tmp_path: Path,
++    *,
++    stale_yaml: str,
++    origin_yaml: str,
++) -> tuple[Path, Path]:
++    """Create a bare origin + behind-origin clone pair."""
++    origin = tmp_path / "origin.git"
++    seed = tmp_path / "seed"
++    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
++    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
++    (seed / "orchestration").mkdir(parents=True, exist_ok=True)
++    (seed / REL).write_text(stale_yaml, encoding="utf-8")
++    _git(seed, "add", REL)
++    _git(seed, "commit", "-q", "-m", "v1-stale")
++    _git(seed, "remote", "add", "origin", str(origin))
++    _git(seed, "push", "-q", "origin", "main")
++
++    clone = tmp_path / "research-clone"
++    subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True)
++
++    (seed / REL).write_text(origin_yaml, encoding="utf-8")
++    _git(seed, "commit", "-q", "-am", "v2-origin")
++    _git(seed, "push", "-q", "origin", "main")
++    return clone, seed
++
++
++def _minimal_master_yaml(*, role_name: str = "frontdoor", ctx_checkpoints: int | None = None, max_context: int | None = None, retired_role: str | None = None) -> str:
++    roles: dict[str, object] = {
++        role_name: {
++            "tier": "A",
++            "description": "Test frontdoor role",
++            "model": {
++                "name": "Qwen3.6-35B-A3B-Q8_0",
++                "path": "Qwen_Qwen3.6-35B-A3B-Q8_0.gguf",
++                "quant": "Q8_0",
++                "architecture": "qwen35moe",
++                "size_gb": 37,
++                **({"max_context": max_context} if max_context is not None else {}),
++            },
++            "acceleration": {"type": "none", "lookup": False},
++            "performance": {"quality_pct": 93, "baseline_tps": 24.3},
++            "memory": {"residency": "hot", "pinned": True},
++        }
++    }
++    if retired_role:
++        roles[retired_role] = {
++            "deprecated": True,
++            "deprecated_reason": "retired on origin/main",
++        }
++    server_entry: dict[str, object] = {
++        "port": 8070,
++        "model": "Qwen_Qwen3.6-35B-A3B-Q8_0.gguf",
++        "model_path": "/models/Qwen_Qwen3.6-35B-A3B-Q8_0.gguf",
++        "model_role": role_name,
++        "memory_gb": 37,
++        "throughput": 24.3,
++        "benchmark_score": "170/183 (92.9%)",
++        "chat_template_kwargs": {"enable_thinking": False},
++        "numa_instances": 1,
++    }
++    if ctx_checkpoints is not None:
++        server_entry["ctx_checkpoints"] = ctx_checkpoints
++    doc = {
++        "runtime_defaults": {
++            "model_base_path": "/models",
++            "threads": 96,
++            "context_length": 8192,
++        },
++        "roles": roles,
++        "server_mode": {role_name: server_entry},
++    }
++    return yaml.safe_dump(doc, sort_keys=False)
++
++
++def _write_minimal_topology(path: Path) -> Path:
++    path.write_text(yaml.safe_dump({"drafter_selection": {}}, sort_keys=False), encoding="utf-8")
++    return path
++
++
++# ---------------------------------------------------------------------------
++# 1. cmd_start & _start_registry_prelude
++# ---------------------------------------------------------------------------
++
++
++def test_cmd_start_compiles_lean_and_descriptors_from_origin_main(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    stale_yaml = _minimal_master_yaml(ctx_checkpoints=8, max_context=32768)
++    origin_yaml = _minimal_master_yaml(ctx_checkpoints=32, max_context=262144)
++    clone, _ = _make_origin_and_stale_clone(
++        tmp_path, stale_yaml=stale_yaml, origin_yaml=origin_yaml
++    )
++    topology = _write_minimal_topology(tmp_path / "stack_topology.yaml")
++
++    monkeypatch.setattr(ro, "RESEARCH_REPO", clone)
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_REGISTRY_NO_COMPILE", raising=False)
++
++    # Wire cmd_start up to _start_registry_prelude and halt right after via launch gate.
++    fake_repo = tmp_path / "orch_repo"
++    (fake_repo / "orchestration").mkdir(parents=True)
++    monkeypatch.setattr(stack_commands, "_validate_active_template_for_launch", lambda _a: True)
++    monkeypatch.setattr(stack_commands, "_capacity_launch_gate", lambda: True)
++    monkeypatch.setattr(stack_commands, "ROLE_LAUNCH_META", {"frontdoor": {"tier": "hot"}})
++    monkeypatch.setattr(stack_commands, "_descriptor_active_roles", lambda: {"frontdoor"})
++    monkeypatch.setattr(registry_validator, "validate_or_raise", lambda _p: None)
++
++    orig_load_or_compile = registry_compiler.load_or_compile
++    monkeypatch.setattr(
++        registry_compiler,
++        "load_or_compile",
++        lambda master_path, active_roles, output_path, cache_key_path, topology_path=None: (
++            orig_load_or_compile(
++                master_path,
++                active_roles,
++                output_path,
++                cache_key_path,
++                topology_path=topology,
++            )
++        ),
++    )
++
++    seen_paths: dict[str, Path] = {}
++    orig_prelude = stack_commands._start_registry_prelude
++
++    def fake_prelude(args, *, registry_yaml, descriptor_yaml, cache_key_path):
++        seen_paths["registry_yaml"] = fake_repo / "orchestration" / "model_registry.yaml"
++        seen_paths["descriptor_yaml"] = fake_repo / "orchestration" / "model_descriptors.yaml"
++        return orig_prelude(
++            args,
++            registry_yaml=seen_paths["registry_yaml"],
++            descriptor_yaml=seen_paths["descriptor_yaml"],
++            cache_key_path=fake_repo / "orchestration" / ".lean_cache_key",
++        )
++
++    monkeypatch.setattr(stack_commands, "_start_registry_prelude", fake_prelude)
++    monkeypatch.setattr(stack_commands, "_run_stack_change_launch_gate", lambda _a: False)
++
++    args = argparse.Namespace(
++        migrate_to=None,
++        validate_only=False,
++        allow_during_bench=False,
++        compile_registry=True,
++        compile_descriptors=True,
++        allow_incomplete_descriptors=False,
++        research_registry=None,
++        numa_mode=None,
++    )
++    rc = stack_commands.cmd_start(args)
++    assert rc == 2  # halted cleanly at mocked launch gate AFTER prelude ran
++
++    lean = yaml.safe_load(seen_paths["registry_yaml"].read_text(encoding="utf-8"))
++    assert lean["server_mode"]["frontdoor"]["ctx_checkpoints"] == 32
++    assert "origin/main:" in seen_paths["registry_yaml"].read_text(encoding="utf-8")
++
++    desc = yaml.safe_load(seen_paths["descriptor_yaml"].read_text(encoding="utf-8"))
++    assert desc["models"][0]["ctx_max"] == 262144
++    assert desc["source_registries"]["research"]["path"] == f"origin/main:{REL}"
++    assert desc["source_registries"]["research"]["repo_commit"] == _git(
++        clone, "rev-parse", "--short", "origin/main"
++    )
++    # Shared clone working copy remains untouched.
++    assert yaml.safe_load((clone / REL).read_text(encoding="utf-8"))["server_mode"]["frontdoor"]["ctx_checkpoints"] == 8
++
++
++# ---------------------------------------------------------------------------
++# 2. registry_compiler (Python API + CLI)
++# ---------------------------------------------------------------------------
++
++
++def test_registry_compiler_python_api_defaults_to_origin_main(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    stale_yaml = _minimal_master_yaml(ctx_checkpoints=8)
++    origin_yaml = _minimal_master_yaml(ctx_checkpoints=32)
++    clone, _ = _make_origin_and_stale_clone(
++        tmp_path, stale_yaml=stale_yaml, origin_yaml=origin_yaml
++    )
++    topology = _write_minimal_topology(tmp_path / "topology.yaml")
++
++    monkeypatch.setattr(ro, "RESEARCH_REPO", clone)
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_REGISTRY_NO_COMPILE", raising=False)
++
++    lean = registry_compiler.compile_lean(None, {"frontdoor"}, topology_path=topology)
++    assert lean["server_mode"]["frontdoor"]["ctx_checkpoints"] == 32
++
++    out_path = tmp_path / "out" / "model_registry.yaml"
++    cache_path = tmp_path / "out" / ".lean_cache_key"
++    compiled = registry_compiler.load_or_compile(
++        None,
++        {"frontdoor"},
++        out_path,
++        cache_path,
++        topology_path=topology,
++    )
++    assert compiled["server_mode"]["frontdoor"]["ctx_checkpoints"] == 32
++    banner_text = out_path.read_text(encoding="utf-8")
++    assert f"# master registry materialized from research origin/main:{REL}" in banner_text
++
++
++def test_registry_compiler_explicit_override_and_fail_closed(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    explicit = tmp_path / "explicit_master.yaml"
++    explicit.write_text(_minimal_master_yaml(ctx_checkpoints=64), encoding="utf-8")
++    topology = _write_minimal_topology(tmp_path / "topology.yaml")
++
++    monkeypatch.setattr(
++        ro, "materialize_research_registry", lambda **_: pytest.fail("must not materialize")
++    )
++    lean = registry_compiler.compile_lean(explicit, {"frontdoor"}, topology_path=topology)
++    assert lean["server_mode"]["frontdoor"]["ctx_checkpoints"] == 64
++
++    out_path = tmp_path / "lean.yaml"
++    cache_path = tmp_path / ".lean_cache_key"
++    rc = registry_compiler._main(
++        [
++            "--master",
++            str(explicit),
++            "--output",
++            str(out_path),
++            "--cache-key",
++            str(cache_path),
++            "--topology",
++            str(topology),
++            "--roles",
++            "frontdoor",
++        ]
++    )
++    assert rc == 0
++    assert yaml.safe_load(out_path.read_text(encoding="utf-8"))["server_mode"]["frontdoor"]["ctx_checkpoints"] == 64
++
++    # When origin/main is unavailable and no explicit override is passed, fail closed.
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++    nogit = tmp_path / "no-git"
++    nogit.mkdir()
++    monkeypatch.setenv("PATH", str(nogit))
++
++    def _boom(**_k):
++        raise ro.ResearchOriginError("git is unavailable")
++
++    monkeypatch.setattr(ro, "materialize_research_registry", _boom)
++    with pytest.raises(ro.ResearchOriginError):
++        registry_compiler.compile_lean(None, {"frontdoor"}, topology_path=topology)
++
++
++# ---------------------------------------------------------------------------
++# 3. registry_loader (config-unavailable fallback + explicit override)
++# ---------------------------------------------------------------------------
++
++
++def test_registry_loader_config_unavailable_fallback_routes_via_origin_main(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    stale_yaml = _minimal_master_yaml(ctx_checkpoints=8, max_context=16384)
++    origin_yaml = _minimal_master_yaml(ctx_checkpoints=32, max_context=262144)
++    clone, _ = _make_origin_and_stale_clone(
++        tmp_path, stale_yaml=stale_yaml, origin_yaml=origin_yaml
++    )
++
++    monkeypatch.setattr(ro, "RESEARCH_REPO", clone)
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++    monkeypatch.setenv("ORCHESTRATOR_REGISTRY_MODE", "full")
++
++    # Force config import inside RegistryLoader.__init__ to fail so the fallback triggers.
++    real_import = builtins.__import__
++
++    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
++        if name == "src.config":
++            raise RuntimeError("synthetic config unavailable")
++        return real_import(name, globals, locals, fromlist, level)
++
++    monkeypatch.setattr(builtins, "__import__", fake_import)
++
++    loader = registry_loader.RegistryLoader(validate_paths=False)
++    assert loader.registry_origin is not None
++    assert loader.registry_origin.startswith(f"origin/main:{REL} @ ")
++    assert loader._raw["server_mode"]["frontdoor"]["ctx_checkpoints"] == 32
++    # Temp directory materialized from origin/main must be cleaned up after load.
++    assert not loader.registry_path.exists()
++    # Stale clone working copy was never modified or read.
++    assert yaml.safe_load((clone / REL).read_text(encoding="utf-8"))["server_mode"]["frontdoor"]["ctx_checkpoints"] == 8
++
++
++def test_registry_loader_fallback_env_override_explicit_and_fail_closed(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    explicit = tmp_path / "override.yaml"
++    explicit.write_text(_minimal_master_yaml(ctx_checkpoints=128), encoding="utf-8")
++
++    monkeypatch.setattr(
++        ro, "materialize_research_registry", lambda **_: pytest.fail("must not materialize")
++    )
++
++    # 1) Explicit registry_path bypasses config and research_origin completely.
++    explicit_loader = registry_loader.RegistryLoader(explicit, validate_paths=False)
++    assert explicit_loader.registry_path == explicit
++    assert explicit_loader._raw["server_mode"]["frontdoor"]["ctx_checkpoints"] == 128
++
++    # 2) Config unavailable + EPYC_RESEARCH_MASTER_REGISTRY override uses env path.
++    real_import = builtins.__import__
++
++    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
++        if name == "src.config":
++            raise RuntimeError("synthetic config unavailable")
++        return real_import(name, globals, locals, fromlist, level)
++
++    monkeypatch.setattr(builtins, "__import__", fake_import)
++    monkeypatch.setenv("ORCHESTRATOR_REGISTRY_MODE", "full")
++    monkeypatch.setenv(ro.RESEARCH_REGISTRY_ENV, str(explicit))
++
++    env_loader = registry_loader.RegistryLoader(validate_paths=False)
++    assert env_loader.registry_path == explicit
++    assert env_loader._raw["server_mode"]["frontdoor"]["ctx_checkpoints"] == 128
++
++    # 3) Config unavailable + no env + origin/main unavailable -> fail closed (unless allow_missing).
++    empty = tmp_path / "empty-repo"
++    subprocess.run(["git", "init", "-q", str(empty)], check=True)
++    monkeypatch.undo()
++    monkeypatch.setattr(builtins, "__import__", fake_import)
++    monkeypatch.setenv("ORCHESTRATOR_REGISTRY_MODE", "full")
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++    monkeypatch.setattr(ro, "RESEARCH_REPO", empty)
++
++    with pytest.raises(registry_loader.RegistryError, match="origin/main"):
++        registry_loader.RegistryLoader(validate_paths=False)
++
++    empty_allowed = registry_loader.RegistryLoader(validate_paths=False, allow_missing=True)
++    assert empty_allowed.roles == {}
++
++
++# ---------------------------------------------------------------------------
++# 4. model_descriptors (Python API + CLI)
++# ---------------------------------------------------------------------------
++
++
++def test_model_descriptors_python_api_and_cli_default_to_origin_main(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    stale_yaml = _minimal_master_yaml(max_context=32768)
++    origin_yaml = _minimal_master_yaml(max_context=262144)
++    clone, _ = _make_origin_and_stale_clone(
++        tmp_path, stale_yaml=stale_yaml, origin_yaml=origin_yaml
++    )
++    lean_path = tmp_path / "lean.yaml"
++    lean_path.write_text(_minimal_master_yaml(), encoding="utf-8")
++
++    monkeypatch.setattr(ro, "RESEARCH_REPO", clone)
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++
++    descriptors = model_descriptors.compile_model_descriptors(
++        lean_registry_path=lean_path,
++        active_roles={"frontdoor"},
++    )
++    assert descriptors["models"][0]["ctx_max"] == 262144
++    assert descriptors["source_registries"]["research"]["path"] == f"origin/main:{REL}"
++    assert descriptors["source_registries"]["research"]["repo_commit"] == _git(
++        clone, "rev-parse", "--short", "origin/main"
++    )
++
++    out_path = tmp_path / "model_descriptors.yaml"
++    rc = model_descriptors.main(
++        [
++            "--lean",
++            str(lean_path),
++            "--output",
++            str(out_path),
++            "--roles",
++            "frontdoor",
++        ]
++    )
++    assert rc == 0
++    written = yaml.safe_load(out_path.read_text(encoding="utf-8"))
++    assert written["models"][0]["ctx_max"] == 262144
++    assert written["source_registries"]["research"]["path"] == f"origin/main:{REL}"
++
++
++def test_model_descriptors_explicit_override_and_none_opt_out(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    lean_path = tmp_path / "lean.yaml"
++    lean_path.write_text(_minimal_master_yaml(), encoding="utf-8")
++    explicit = tmp_path / "explicit_research.yaml"
++    explicit.write_text(_minimal_master_yaml(max_context=65536), encoding="utf-8")
++
++    monkeypatch.setattr(
++        ro, "materialize_research_registry", lambda **_: pytest.fail("must not materialize")
++    )
++
++    with_override = model_descriptors.compile_model_descriptors(
++        lean_registry_path=lean_path,
++        research_registry_path=explicit,
++        active_roles={"frontdoor"},
++    )
++    assert with_override["models"][0]["ctx_max"] == 65536
++    assert with_override["source_registries"]["research"]["path"] == str(explicit)
++
++    without_research = model_descriptors.compile_model_descriptors(
++        lean_registry_path=lean_path,
++        research_registry_path=None,
++        active_roles={"frontdoor"},
++        allow_incomplete=True,
++    )
++    assert "research" not in without_research["source_registries"]
++
++
++# ---------------------------------------------------------------------------
++# 5. stack_change_guard (standalone retired-role derivation)
++# ---------------------------------------------------------------------------
++
++
++def test_stack_change_guard_standalone_derivation_routes_via_origin_main(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    stale_yaml = _minimal_master_yaml(retired_role="stale_retired_only")
++    origin_yaml = _minimal_master_yaml(retired_role="origin_retired_role")
++    clone, _ = _make_origin_and_stale_clone(
++        tmp_path, stale_yaml=stale_yaml, origin_yaml=origin_yaml
++    )
++    lean_path = tmp_path / "lean.yaml"
++    lean_path.write_text(_minimal_master_yaml(), encoding="utf-8")
++
++    monkeypatch.setattr(ro, "RESEARCH_REPO", clone)
++    monkeypatch.delenv(ro.RESEARCH_REGISTRY_ENV, raising=False)
++
++    derived = stack_change_guard.derive_retired_live_roles(lean_registry_path=lean_path)
++    assert "origin_retired_role" in derived
++    assert "stale_retired_only" not in derived
++
++    # Explicit override still wins without touching git.
++    explicit = tmp_path / "explicit_guard_master.yaml"
++    explicit.write_text(_minimal_master_yaml(retired_role="explicit_retired"), encoding="utf-8")
++    monkeypatch.setattr(
++        ro, "materialize_research_registry", lambda **_: pytest.fail("must not materialize")
++    )
++    derived_explicit = stack_change_guard.derive_retired_live_roles(
++        master_registry_path=explicit,
++        lean_registry_path=lean_path,
++    )
++    assert "explicit_retired" in derived_explicit
+-- 
+2.56.0
+
