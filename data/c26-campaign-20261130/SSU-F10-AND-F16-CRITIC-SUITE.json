@@ -1,0 +1,72 @@
+{
+  "task": "SSU-F10-AND-F16-CRITIC-SUITE",
+  "generated_at": "2026-12-01T14:22:30Z",
+  "worktree": {
+    "path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ssuf10-f16-20261201",
+    "branch": "feat/dec01-ssuf10-f16",
+    "base_commit_sha": "907040b27c9b98f34f907aba3131b8095d572278",
+    "commit_sha": "6bb9c825e062f5d434c21a7e1cec35807eee6f43",
+    "pushed": false,
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ssuf10_f16.patch",
+    "patch_sha256": "d694c3bd37859ba86fc362a31f659de1855ec4c0cf4dd98da02807299c5f46af"
+  },
+  "task_1_ssu_f10_gpu_vram_verbosity_and_audit": {
+    "status": "COMPLETE_OFFLINE",
+    "root_cause_verified": {
+      "llama_cpp_source": "/mnt/raid0/llm/llama.cpp/common/log.cpp",
+      "mechanism": "llama.cpp maps GGML_LOG_LEVEL_INFO (used by LLAMA_LOG_INFO in load_tensors, llama_kv_cache, llama_memory_recurrent, sched_reserve) to LOG_LEVEL_TRACE=4 while common_log_verbosity_thold defaults to LOG_DEFAULT_LLAMA=3. Confirmed in /mnt/raid0/llm/epyc-orchestrator/logs/llama-server-8083.log where verbosity=3 suppressed all 4 buffer classes and verbosity=4 emitted them.",
+      "launcher_fix": "Added GPU_LOG_VERBOSITY_LEVEL='4', _is_gpu_role_launch, and _append_gpu_verbosity_args in scripts/server/orchestrator_stack.py (called in build_server_command after _append_device_args) emitting '--verbosity 4' for GPU role launches without affecting CPU-only roles or duplicating an existing verbosity flag.",
+      "binary_cli_verified": "/mnt/raid0/llm/kernels/production/gpu/llama-server --verbosity 4 --version exited 0 (version: 10303 (ffc1bac82))"
+    },
+    "vram_audit_module": "scripts/server/vram_audit.py",
+    "exported_functions": [
+      "parse_gpu_vram_breakdown",
+      "check_vram_budget",
+      "declared_role_vram_budget_gib",
+      "audit_role_log"
+    ],
+    "unit_tests": "tests/unit/test_ssu_f10_gpu_vram_audit.py (16 passed)"
+  },
+  "task_2_ssu_f16_critic_suite": {
+    "status": "COMPLETE_OFFLINE",
+    "instrument_path": "scripts/benchmark/critic_suite.py",
+    "corpus_size": 14,
+    "flawed_cases": 12,
+    "clean_controls": 2,
+    "features": [
+      "Adversarial plan-critique corpus aligned to orchestration/interaction_skills.yaml architect_critic.critique_plan schema",
+      "DELETE-lens scoring (should_not_build precision/recall, rubber-stamp rate, additive complexity-pump detection)",
+      "Fail-closed truncation audit per promotion_gates.yaml gates.quality.truncation_audit (finish_reason=length, incomplete JSON, missing verdict sections, empty response, degenerate shingle repetition; reportable_quality_score=None when truncated_n > 0)",
+      "Offline deterministic --stub runner and live OpenAI-compatible --base-url (default http://127.0.0.1:8074/v1) runner",
+      "Machine-readable JSON output compatible with roles.architect_critic.performance.quality_score (zero Vidya [belief:] tags)"
+    ],
+    "stub_smoke_good": {
+      "gate_status": "PASS",
+      "reportable_quality_score": 0.9924,
+      "flaw_f1": 1.0,
+      "delete_f1": 1.0,
+      "verdict_accuracy": 1.0,
+      "truncated_n": 0
+    },
+    "unit_tests": "tests/unit/test_ssu_f16_critic_suite.py (12 passed)"
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/server/orchestrator_stack.py scripts/server/vram_audit.py scripts/benchmark/critic_suite.py tests/unit/test_ssu_f10_gpu_vram_audit.py tests/unit/test_ssu_f16_critic_suite.py",
+      "result": "All checks passed!",
+      "exit_code": 0
+    },
+    "required_serial_pytest": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ssu_f10_gpu_vram_audit.py tests/unit/test_ssu_f16_critic_suite.py tests/unit/test_build_server_command_helpers.py tests/unit/test_stack_change_guard.py tests/unit/test_scg_inert_flags.py",
+      "result": "293 passed, 3 warnings in 1001.04s (0:16:41)",
+      "exit_code": 0
+    },
+    "extra_regression_pytest": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ev5_launcher_guard_parity.py tests/unit/test_gpu_shadow_lane_compile_contract.py tests/unit/test_orchestrator_stack_reload.py tests/unit/test_launch_env_every_branch.py",
+      "result": "125 passed, 3 warnings in 47.74s",
+      "exit_code": 0
+    },
+    "gpu_touches": 0,
+    "live_inference": 0
+  }
+}
