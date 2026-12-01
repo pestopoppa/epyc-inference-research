@@ -1,0 +1,2553 @@
+From b14a5252b2f7a065406245a1ccc07c77447feb4f Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:05:24 +0000
+Subject: [PATCH] feat(autopilot): add AP-55-ARM / AP-54b offline
+ arm-eligibility, replay, and guardrails
+
+---
+ scripts/autopilot/ap55_arm_guard.py | 1861 +++++++++++++++++++++++++++
+ tests/unit/test_ap55_arm_guard.py   |  664 ++++++++++
+ 2 files changed, 2525 insertions(+)
+ create mode 100644 scripts/autopilot/ap55_arm_guard.py
+ create mode 100644 tests/unit/test_ap55_arm_guard.py
+
+diff --git a/scripts/autopilot/ap55_arm_guard.py b/scripts/autopilot/ap55_arm_guard.py
+new file mode 100644
+index 00000000..d6d1865d
+--- /dev/null
++++ b/scripts/autopilot/ap55_arm_guard.py
+@@ -0,0 +1,1861 @@
++#!/usr/bin/env python3
++"""AP-55-ARM / AP-54b: Deterministic offline arm-eligibility, replay, and guardrails.
++
++Implements the non-inference code and offline replay slice for:
++
++1. **AP-55-ARM** (shadow -> enforce promotion-gate arming):
++   - Validates coupled ``AUTOPILOT_AP55_PROMOTION_GATE`` + ``AUTOPILOT_AP55_SEED_RERUN``
++     configuration and budget bounds (``MIN_TRIALS >= 1``, ``MAX_ATTEMPTS >= 1``,
++     ``alpha in (0, 1)``, ``EMPTY_FRONTIER_MIN_REPRO >= 2``).
++   - Evaluates the bounded AP-55 seed re-run attempt/cooldown budget state machine
++     (fail-closed on cap exhaustion, active cooldown, or counter regression).
++   - Audits AutoPilot JSONL journal shards read-only across the three AP-55-ARM
++     denominators (``gated``, ``attempted``, ``committed``), verifying counterfactual
++     consistency (``recorded`` vs ``reconstructed``) and shadow invariants.
++   - Wraps ``ap55_promotion_gate.promotion_gate`` for deterministic offline replay
++     plus AST verification that every ``update_baseline`` call site in
++     ``scripts/autopilot/autopilot.py`` honors ``ap55_gate.get("hold")``.
++
++2. **AP-54b** (wiki-fence A/B paired rollout evaluator):
++   - Audits per-arm ``eval_fence`` integrity (``active`` vs ``control``) and
++     completeness of ``touched_paths`` recording (refusing ``absent``, ``mixed``,
++     missing ``touched_paths``, or unblocked fenced reads under ``active``).
++   - Classifies recorded ``touched_paths`` via ``knowledge_fence.deny_reason``
++     (``knowledge_root``, ``eval_gold``, ``ordinary``) to quantify wiki/gold reads
++     in the unarmed control arm.
++   - Computes paired per-question 2x2 McNemar contingency counts, accuracy delta,
++     exact two-sided McNemar binomial p-value, continuity-corrected chi-square, and
++     regime comparability checks.
++
++Zero inference, zero live server calls, zero mutation of journal/state files.
++"""
++
++from __future__ import annotations
++
++import argparse
++import ast
++import collections
++from dataclasses import dataclass
++from datetime import datetime, timezone
++import hashlib
++import json
++import math
++import os
++from pathlib import Path
++import re
++import sys
++from typing import Any, Callable, Iterable, Mapping, Sequence
++
++_HERE = Path(__file__).resolve().parent
++for _p in (_HERE, _HERE.parents[1]):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++try:
++    from scripts.autopilot.journal_shards import journal_shards, resolve_journal_paths
++except ModuleNotFoundError:  # pragma: no cover - bare-module import context
++    from journal_shards import journal_shards, resolve_journal_paths
++
++from src.autopilot_core import ap55_promotion_gate as gate_mod  # noqa: E402
++from src.autopilot_core.infra_fingerprint import (  # noqa: E402
++    NON_COMPARABLE,
++    UNVERIFIED,
++    compare_infra_fingerprints,
++    fingerprint_digest,
++)
++from src.repl_environment import knowledge_fence as kf_mod  # noqa: E402
++
++SCHEMA_VERSION = "epyc.ap55_arm_guard.v1"
++REPO_ROOT = Path(__file__).resolve().parents[2]
++DEFAULT_JOURNAL_PATH = REPO_ROOT / "orchestration" / "autopilot_journal.jsonl"
++DEFAULT_AUTOPILOT_PATH = REPO_ROOT / "scripts" / "autopilot" / "autopilot.py"
++
++NO_SHADOW_RUN_EXIT = 3
++REFUSAL_EXIT = 2
++
++AP55_DEFAULT_MIN_TRIALS = 3
++AP55_DEFAULT_MAX_ATTEMPTS = 3
++AP55_EMPTY_FRONTIER_MIN_REPRO_FLOOR = 2
++AP55_EMPTY_FRONTIER_DEFAULT_REPRO = 3
++AP55_STATE_ATTEMPTS_KEY = "ap55_seed_rerun_attempts"
++
++FENCE_ACTIVE = "active"
++FENCE_CONTROL = "control"
++FENCE_ABSENT = "absent"
++FENCE_MIXED = "mixed"
++
++_TRUTHY_STRINGS = frozenset({"1", "true", "yes", "on"})
++_FALSY_STRINGS = frozenset({"0", "false", "no", "off", ""})
++_BOOL_STRINGS = _TRUTHY_STRINGS | _FALSY_STRINGS
++
++_TMP_RE = re.compile(r"/tmp/")
++_LONG_DIGITS_RE = re.compile(r"\b\d{12,19}\b")
++_BELIEF_RE = re.compile(r"\[(?:no-)?belief:", re.IGNORECASE)
++
++
++class ArmGuardError(ValueError):
++    """Base error for fail-closed AP-55-ARM / AP-54b guard validation."""
++
++
++class ConfigGuardError(ArmGuardError):
++    """Raised when AP-55-ARM / AP-54b configuration invariants are violated."""
++
++
++class BudgetGuardError(ArmGuardError):
++    """Raised when AP-55 seed re-run budget inputs or state are invalid."""
++
++
++class CorruptJournalError(ArmGuardError):
++    """Raised when strict journal parsing encounters malformed records."""
++
++
++def _round6(value: float) -> float:
++    """Round a finite float to at most 6 decimal places (normalizing -0.0 -> 0.0)."""
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise ArmGuardError(f"Non-finite float encountered: {value!r}")
++    rounded = round(fval, 6)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def _canonical_json_bytes(value: Any) -> bytes:
++    """Serialize JSON deterministically; fail closed on NaN/Inf."""
++    return json.dumps(
++        value,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        allow_nan=False,
++    ).encode("utf-8")
++
++
++def _sha256_hex(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _file_sha256(path: Path) -> str:
++    h = hashlib.sha256()
++    with open(path, "rb") as fh:
++        for chunk in iter(lambda: fh.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def find_hygiene_violations(payload: Any) -> list[str]:
++    """Validate receipt hygiene: no /tmp/, no 12-19 digit tokens, floats <= 6 decimals, no belief tags."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for k, v in node.items():
++                _walk(v, f"{path}.{k}")
++        elif isinstance(node, list):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++        elif isinstance(node, float):
++            if not math.isfinite(node):
++                violations.append(f"non-finite float at {path}: {node!r}")
++            elif round(node, 6) != node:
++                violations.append(f"float > 6 decimals at {path}: {node!r}")
++        elif isinstance(node, int) and not isinstance(node, bool):
++            if 10**11 <= abs(node) < 10**19:
++                violations.append(f"12-19 digit integer at {path}: {node}")
++        elif isinstance(node, str):
++            if _TMP_RE.search(node):
++                violations.append(f"forbidden /tmp/ path at {path}")
++            if _LONG_DIGITS_RE.search(node):
++                violations.append(f"12-19 digit token in string at {path}")
++            if _BELIEF_RE.search(node):
++                violations.append(f"Vidya belief tag at {path}")
++
++    _walk(payload, "$")
++    return violations
++
++
++def _parse_ts(value: Any) -> datetime | None:
++    if not isinstance(value, str) or not value:
++        return None
++    try:
++        ts = datetime.fromisoformat(value.replace("Z", "+00:00"))
++    except ValueError:
++        return None
++    return ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
++
++
++def _rate(num: int, den: int) -> float | None:
++    return _round6(num / den) if den > 0 else None
++
++
++def _require_non_bool_int(value: Any, *, field_name: str, minimum: int = 0) -> int:
++    if isinstance(value, bool) or not isinstance(value, int):
++        raise BudgetGuardError(f"{field_name} must be an integer, got {value!r}")
++    if value < minimum:
++        raise BudgetGuardError(f"{field_name} must be >= {minimum}, got {value}")
++    return value
++
++
++# ── 1. Coupled configuration & budget validation ────────────────────────────
++
++
++@dataclass(frozen=True)
++class ArmConfigReport:
++    """Validated AP-55-ARM / AP-54b environment configuration."""
++
++    valid: bool
++    posture: str
++    gate_mode: str
++    seed_rerun_enabled: bool | None
++    min_trials: int | None
++    max_attempts: int | None
++    alpha: float | None
++    empty_frontier_min_repro: int | None
++    eval_fence_request_armed: bool | None
++    violations: tuple[str, ...]
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "valid": self.valid,
++            "posture": self.posture,
++            "gate_mode": self.gate_mode,
++            "seed_rerun_enabled": self.seed_rerun_enabled,
++            "min_trials": self.min_trials,
++            "max_attempts": self.max_attempts,
++            "alpha": _round6(self.alpha) if self.alpha is not None else None,
++            "empty_frontier_min_repro": self.empty_frontier_min_repro,
++            "eval_fence_request_armed": self.eval_fence_request_armed,
++            "violations": list(self.violations),
++        }
++
++
++def _parse_int_env(
++    env: Mapping[str, str],
++    key: str,
++    default: int,
++    *,
++    minimum: int,
++    violations: list[str],
++    violation_code: str,
++) -> int | None:
++    raw = env.get(key)
++    if raw is None or str(raw).strip() == "":
++        return default
++    try:
++        parsed = int(str(raw).strip())
++    except ValueError:
++        violations.append(f"{violation_code}:{key}={raw!r}")
++        return None
++    if parsed < minimum:
++        violations.append(f"{violation_code}:{key}={parsed}<{minimum}")
++        return None
++    return parsed
++
++
++def validate_arm_config(env: Mapping[str, str]) -> ArmConfigReport:
++    """Validate AP-55-ARM / AP-54b launcher environment variables fail-closed.
++
++    Enforces:
++    - ``AUTOPILOT_AP55_PROMOTION_GATE`` in ``{"shadow", "enforce", "strict"}``
++      (empty/unset fails closed if strict validation is expected; explicit ``shadow``
++      required for shadow posture).
++    - ``AUTOPILOT_AP55_SEED_RERUN`` in boolean vocabulary.
++    - Coupled invariant: ``enforce``/``strict`` requires ``seed_rerun=1``;
++      ``shadow`` requires ``seed_rerun=0``.
++    - Bounded integers: ``MIN_TRIALS >= 1``, ``MAX_ATTEMPTS >= 1``,
++      ``EMPTY_FRONTIER_MIN_REPRO >= 2``, ``HOMOGENEITY_ALPHA in (0, 1)``.
++    - ``AUTOPILOT_EVAL_FENCE`` in boolean vocabulary (defaults to armed ``True``).
++    """
++    violations: list[str] = []
++
++    raw_mode = str(env.get("AUTOPILOT_AP55_PROMOTION_GATE", "")).strip().lower()
++    if raw_mode not in gate_mod.MODES:
++        violations.append(f"unknown_gate_mode:{raw_mode or '<unset>'}")
++        resolved_mode = raw_mode or "<unset>"
++    else:
++        resolved_mode = raw_mode
++
++    raw_seed = env.get("AUTOPILOT_AP55_SEED_RERUN")
++    seed_enabled: bool | None
++    if raw_seed is None:
++        violations.append("missing_seed_rerun_pin:AUTOPILOT_AP55_SEED_RERUN")
++        seed_enabled = None
++    else:
++        norm_seed = str(raw_seed).strip().lower()
++        if norm_seed in _TRUTHY_STRINGS:
++            seed_enabled = True
++        elif norm_seed in _FALSY_STRINGS and norm_seed != "":
++            seed_enabled = False
++        else:
++            violations.append(f"invalid_seed_rerun_flag:{raw_seed!r}")
++            seed_enabled = None
++
++    if resolved_mode in ("enforce", "strict") and seed_enabled is False:
++        violations.append("enforce_without_seed_rerun")
++    elif resolved_mode == "shadow" and seed_enabled is True:
++        violations.append("shadow_with_forced_seed_rerun")
++
++    min_trials = _parse_int_env(
++        env,
++        "AUTOPILOT_AP55_REGIME_REFRESH_MIN_TRIALS",
++        AP55_DEFAULT_MIN_TRIALS,
++        minimum=1,
++        violations=violations,
++        violation_code="invalid_min_trials",
++    )
++    max_attempts = _parse_int_env(
++        env,
++        "AUTOPILOT_AP55_SEED_RERUN_MAX_ATTEMPTS",
++        AP55_DEFAULT_MAX_ATTEMPTS,
++        minimum=1,
++        violations=violations,
++        violation_code="invalid_max_attempts",
++    )
++    empty_repro = _parse_int_env(
++        env,
++        "AUTOPILOT_EMPTY_FRONTIER_MIN_REPRO",
++        AP55_EMPTY_FRONTIER_DEFAULT_REPRO,
++        minimum=AP55_EMPTY_FRONTIER_MIN_REPRO_FLOOR,
++        violations=violations,
++        violation_code="empty_frontier_min_repro_below_floor",
++    )
++
++    raw_alpha = env.get("AUTOPILOT_AP55_HOMOGENEITY_ALPHA")
++    alpha_val: float | None
++    if raw_alpha is None or str(raw_alpha).strip() == "":
++        alpha_val = gate_mod.DEFAULT_ALPHA
++    else:
++        try:
++            parsed_alpha = float(str(raw_alpha).strip())
++        except ValueError:
++            violations.append(f"invalid_alpha:{raw_alpha!r}")
++            alpha_val = None
++        else:
++            if not math.isfinite(parsed_alpha) or not (0.0 < parsed_alpha < 1.0):
++                violations.append(f"alpha_out_of_bounds:{raw_alpha!r}")
++                alpha_val = None
++            else:
++                alpha_val = _round6(parsed_alpha)
++
++    raw_fence = env.get("AUTOPILOT_EVAL_FENCE")
++    eval_fence_armed: bool | None
++    if raw_fence is None or str(raw_fence).strip() == "":
++        eval_fence_armed = True
++    else:
++        norm_fence = str(raw_fence).strip().lower()
++        if norm_fence in _TRUTHY_STRINGS:
++            eval_fence_armed = True
++        elif norm_fence in {"0", "false", "off", "no", "unarmed"}:
++            eval_fence_armed = False
++        else:
++            violations.append(f"invalid_eval_fence_flag:{raw_fence!r}")
++            eval_fence_armed = None
++
++    valid = len(violations) == 0
++    if not valid:
++        posture = "invalid"
++    elif resolved_mode == "shadow" and seed_enabled is False:
++        posture = "pinned_shadow"
++    elif resolved_mode in ("enforce", "strict") and seed_enabled is True:
++        posture = f"armed_{resolved_mode}"
++    else:  # pragma: no cover - defensive fallback
++        posture = "invalid"
++
++    return ArmConfigReport(
++        valid=valid,
++        posture=posture,
++        gate_mode=resolved_mode,
++        seed_rerun_enabled=seed_enabled,
++        min_trials=min_trials,
++        max_attempts=max_attempts,
++        alpha=alpha_val,
++        empty_frontier_min_repro=empty_repro,
++        eval_fence_request_armed=eval_fence_armed,
++        violations=tuple(violations),
++    )
++
++
++def inspect_authority_daemon_pins() -> dict[str, Any]:
++    """Read-only inspection of ``start_authority_daemon.AUTHORITY_ENV``."""
++    try:
++        import start_authority_daemon as sad  # type: ignore[import-not-found]
++    except Exception:
++        from scripts.autopilot import start_authority_daemon as sad  # type: ignore[no-redef]
++
++    auth_env = dict(getattr(sad, "AUTHORITY_ENV", {}))
++    report = validate_arm_config(auth_env)
++    return {
++        "source": "scripts/autopilot/start_authority_daemon.py",
++        "pins": {
++            "AUTOPILOT_AP55_PROMOTION_GATE": auth_env.get("AUTOPILOT_AP55_PROMOTION_GATE"),
++            "AUTOPILOT_AP55_SEED_RERUN": auth_env.get("AUTOPILOT_AP55_SEED_RERUN"),
++            "AUTOPILOT_SEQ_VERDICT": auth_env.get("AUTOPILOT_SEQ_VERDICT"),
++            "AUTOPILOT_SEQ_P0_2_BRIDGE": auth_env.get("AUTOPILOT_SEQ_P0_2_BRIDGE"),
++            "AUTOPILOT_MULTITIER_PROMOTION": auth_env.get("AUTOPILOT_MULTITIER_PROMOTION"),
++        },
++        "config_validation": report.to_dict(),
++    }
++
++
++# ── 2. Seed re-run budget & churn guardrail ──────────────────────────────────
++
++
++def _attempt_key(reference: Mapping[str, Any]) -> str:
++    if not isinstance(reference, Mapping):
++        raise BudgetGuardError("reference must be a mapping")
++    tier = reference.get("tier")
++    if isinstance(tier, bool) or not isinstance(tier, int) or tier < 0:
++        raise BudgetGuardError(f"reference.tier must be a non-negative int, got {tier!r}")
++    ref_tid = reference.get("latest_reference_trial_id")
++    return f"tier={tier}:reference={ref_tid}"
++
++
++def evaluate_seed_rerun_budget(
++    state: Mapping[str, Any],
++    reference: Mapping[str, Any],
++    *,
++    trial_counter: int,
++    seed_rerun_enabled: bool = True,
++    min_trials: int = AP55_DEFAULT_MIN_TRIALS,
++    max_attempts: int = AP55_DEFAULT_MAX_ATTEMPTS,
++) -> dict[str, Any]:
++    """Evaluate AP-55 seed re-run attempt budget and cooldown invariants.
++
++    Mirrors ``autopilot.py:_ap55_seed_rerun_attempt_allowed`` while failing closed
++    on invalid counters, negative budgets, or counter regressions.
++    """
++    tid = _require_non_bool_int(trial_counter, field_name="trial_counter", minimum=0)
++    min_t = _require_non_bool_int(min_trials, field_name="min_trials", minimum=1)
++    max_a = _require_non_bool_int(max_attempts, field_name="max_attempts", minimum=1)
++    key = _attempt_key(reference)
++
++    if not seed_rerun_enabled:
++        return {
++            "allow_force": False,
++            "decision": "disabled",
++            "attempt_key": key,
++            "attempts_used": 0,
++            "remaining_attempts": 0,
++            "max_attempts": max_a,
++            "min_trials": min_t,
++            "next_eligible_trial_id": None,
++            "reason": "AUTOPILOT_AP55_SEED_RERUN is disabled",
++        }
++
++    rec = state.get(AP55_STATE_ATTEMPTS_KEY)
++    if not isinstance(rec, Mapping) or rec.get("key") != key:
++        return {
++            "allow_force": True,
++            "decision": "allow_initial",
++            "attempt_key": key,
++            "attempts_used": 0,
++            "remaining_attempts": max_a,
++            "max_attempts": max_a,
++            "min_trials": min_t,
++            "next_eligible_trial_id": tid,
++            "reason": "first attempt for this reference key",
++        }
++
++    raw_count = rec.get("count", 0)
++    count = _require_non_bool_int(raw_count, field_name="attempt_record.count", minimum=0)
++    if count >= max_a:
++        return {
++            "allow_force": False,
++            "decision": "cap_exhausted",
++            "attempt_key": key,
++            "attempts_used": count,
++            "remaining_attempts": 0,
++            "max_attempts": max_a,
++            "min_trials": min_t,
++            "next_eligible_trial_id": None,
++            "reason": f"attempt cap exhausted ({count}/{max_a})",
++        }
++
++    raw_last = rec.get("last_trial_id")
++    if raw_last is None:
++        return {
++            "allow_force": True,
++            "decision": "allow_retry",
++            "attempt_key": key,
++            "attempts_used": count,
++            "remaining_attempts": max_a - count,
++            "max_attempts": max_a,
++            "min_trials": min_t,
++            "next_eligible_trial_id": tid,
++            "reason": "missing last_trial_id; retry allowed within cap",
++        }
++
++    last_tid = _require_non_bool_int(raw_last, field_name="attempt_record.last_trial_id", minimum=0)
++    if tid < last_tid:
++        raise BudgetGuardError(
++            f"trial_counter ({tid}) regressed behind last_trial_id ({last_tid})"
++        )
++
++    elapsed = tid - last_tid
++    if elapsed < min_t:
++        return {
++            "allow_force": False,
++            "decision": "cooldown_active",
++            "attempt_key": key,
++            "attempts_used": count,
++            "remaining_attempts": max_a - count,
++            "max_attempts": max_a,
++            "min_trials": min_t,
++            "next_eligible_trial_id": last_tid + min_t,
++            "reason": f"cooldown active ({elapsed} < {min_t} trials since {last_tid})",
++        }
++
++    return {
++        "allow_force": True,
++        "decision": "allow_retry",
++        "attempt_key": key,
++        "attempts_used": count,
++        "remaining_attempts": max_a - count,
++        "max_attempts": max_a,
++        "min_trials": min_t,
++        "next_eligible_trial_id": tid,
++        "reason": f"cooldown satisfied ({elapsed} >= {min_t} trials)",
++    }
++
++
++def record_seed_rerun_attempt(
++    state: Mapping[str, Any],
++    reference: Mapping[str, Any],
++    *,
++    trial_counter: int,
++) -> dict[str, Any]:
++    """Return a copy of ``state`` with ``ap55_seed_rerun_attempts`` updated cleanly."""
++    tid = _require_non_bool_int(trial_counter, field_name="trial_counter", minimum=0)
++    key = _attempt_key(reference)
++    rec = state.get(AP55_STATE_ATTEMPTS_KEY)
++    prev_count = 0
++    if isinstance(rec, Mapping) and rec.get("key") == key:
++        prev_count = _require_non_bool_int(
++            rec.get("count", 0), field_name="attempt_record.count", minimum=0
++        )
++    new_state = dict(state)
++    new_state[AP55_STATE_ATTEMPTS_KEY] = {
++        "key": key,
++        "count": prev_count + 1,
++        "last_trial_id": tid,
++        "reason": str(reference.get("reason") or ""),
++    }
++    return new_state
++
++
++# ── 3. AP-55-ARM shadow window & offline gate replay ────────────────────────
++
++
++def discover_journal_paths(path_or_dir: str | Path) -> list[Path]:
++    """Discover rotated JSONL journal shards without mutating anything."""
++    target = Path(path_or_dir)
++    if target.is_dir():
++        return journal_shards(target)
++    if target.exists():
++        return [p for p in resolve_journal_paths(target) if p.is_file()]
++    return []
++
++
++def read_journal_shards(paths: Sequence[Path]) -> dict[str, Any]:
++    """Read AutoPilot JSONL shards line-by-line (read-only, latest trial_id wins)."""
++    trials: dict[int, dict[str, Any]] = {}
++    committed_ids: set[int] = set()
++    ledger_counts: collections.Counter[str] = collections.Counter()
++    corrupt_lines = 0
++    total_lines = 0
++    shard_meta: list[dict[str, Any]] = []
++
++    for shard in paths:
++        line_count = 0
++        with open(shard, "r", encoding="utf-8", errors="replace") as fh:
++            for raw_line in fh:
++                line = raw_line.strip()
++                if not line:
++                    continue
++                total_lines += 1
++                line_count += 1
++                try:
++                    obj = json.loads(line)
++                except json.JSONDecodeError:
++                    corrupt_lines += 1
++                    continue
++                if not isinstance(obj, dict):
++                    corrupt_lines += 1
++                    continue
++                event_type = obj.get("type")
++                if event_type is not None:
++                    ledger_counts[str(event_type)] += 1
++                    if event_type == "baseline_promotion":
++                        try:
++                            committed_ids.add(int(obj.get("source_trial_id")))
++                        except (TypeError, ValueError):
++                            corrupt_lines += 1
++                    continue
++                try:
++                    tid = int(obj["trial_id"])
++                except (KeyError, TypeError, ValueError):
++                    corrupt_lines += 1
++                    continue
++                trials[tid] = obj
++        shard_meta.append(
++            {
++                "file": shard.name,
++                "bytes": int(shard.stat().st_size),
++                "sha256": _file_sha256(shard),
++                "lines": line_count,
++            }
++        )
++
++    return {
++        "shards": shard_meta,
++        "trials": trials,
++        "committed_trial_ids": committed_ids,
++        "ledger_event_counts": dict(sorted(ledger_counts.items())),
++        "corrupt_lines": corrupt_lines,
++        "total_lines": total_lines,
++    }
++
++
++def _reconstructed_counterfactual_check(summary: Mapping[str, Any]) -> tuple[bool, list[str]]:
++    """Cross-check recorded ``would_hold_enforce`` against stripped ``reconstructed``."""
++    if "would_hold_enforce" not in summary:
++        return True, []
++    has_leg_fields = "seed_rerun" in summary and "batch_homogeneity" in summary
++    if not has_leg_fields:
++        return True, []
++    recorded = gate_mod.would_hold_from_summary(summary, "enforce")
++    stripped = {k: v for k, v in summary.items() if not str(k).startswith("would_hold")}
++    rebuilt = gate_mod.would_hold_from_summary(stripped, "enforce")
++    mismatches: list[str] = []
++    if bool(recorded["hold"]) != bool(rebuilt["hold"]):
++        mismatches.append(
++            f"hold:{recorded['hold']}!={rebuilt['hold']}"
++        )
++    if list(recorded["hold_reasons"]) != list(rebuilt["hold_reasons"]):
++        mismatches.append(
++            f"reasons:{recorded['hold_reasons']}!={rebuilt['hold_reasons']}"
++        )
++    return len(mismatches) == 0, mismatches
++
++
++def evaluate_ap55_arm_readiness(
++    journal_rows: Iterable[Mapping[str, Any]] | None = None,
++    *,
++    committed_trial_ids: Iterable[int] = (),
++    journal_path: str | Path | None = None,
++    since: datetime | None = None,
++    since_trial: int | None = None,
++    min_shadow_trials: int = 1,
++    min_committed_promotions: int = 0,
++    max_committed_hold_rate: float | None = None,
++    fail_on_corrupt: bool = True,
++) -> dict[str, Any]:
++    """Fail-closed AP-55-ARM eligibility and counterfactual review over journal rows.
++
++    Accepts either in-memory ``journal_rows`` + ``committed_trial_ids`` or a
++    ``journal_path`` (file or directory of shards) for read-only disk replay.
++    """
++    min_shadow = _require_non_bool_int(min_shadow_trials, field_name="min_shadow_trials", minimum=1)
++    min_committed = _require_non_bool_int(
++        min_committed_promotions, field_name="min_committed_promotions", minimum=0
++    )
++    if max_committed_hold_rate is not None:
++        if not math.isfinite(max_committed_hold_rate) or not (0.0 <= max_committed_hold_rate <= 1.0):
++            raise ArmGuardError(
++                f"max_committed_hold_rate must be in [0, 1], got {max_committed_hold_rate!r}"
++            )
++
++    shards_meta: list[dict[str, Any]] = []
++    ledger_counts: dict[str, int] = {}
++    corrupt_lines = 0
++    trials_by_id: dict[int, dict[str, Any]] = {}
++    committed_set: set[int] = {int(x) for x in committed_trial_ids}
++
++    if journal_path is not None:
++        shards = discover_journal_paths(journal_path)
++        if not shards:
++            raise CorruptJournalError(f"No journal shards found at {journal_path}")
++        loaded = read_journal_shards(shards)
++        shards_meta = loaded["shards"]
++        ledger_counts = loaded["ledger_event_counts"]
++        corrupt_lines = loaded["corrupt_lines"]
++        trials_by_id = loaded["trials"]
++        committed_set |= loaded["committed_trial_ids"]
++    elif journal_rows is not None:
++        for obj in journal_rows:
++            if not isinstance(obj, Mapping):
++                corrupt_lines += 1
++                continue
++            event_type = obj.get("type")
++            if event_type is not None:
++                et = str(event_type)
++                ledger_counts[et] = ledger_counts.get(et, 0) + 1
++                if et == "baseline_promotion":
++                    try:
++                        committed_set.add(int(obj.get("source_trial_id")))
++                    except (TypeError, ValueError):
++                        corrupt_lines += 1
++                continue
++            try:
++                tid = int(obj["trial_id"])
++            except (KeyError, TypeError, ValueError):
++                corrupt_lines += 1
++                continue
++            trials_by_id[tid] = dict(obj)
++    else:
++        raise ArmGuardError("Specify either journal_rows or journal_path")
++
++    window: list[dict[str, Any]] = []
++    for tid in sorted(trials_by_id):
++        row = trials_by_id[tid]
++        if since_trial is not None and tid < since_trial:
++            continue
++        if since is not None:
++            ts = _parse_ts(row.get("timestamp"))
++            if ts is None or ts < since:
++                continue
++        window.append(row)
++
++    modes: collections.Counter[str] = collections.Counter()
++    basis: collections.Counter[str] = collections.Counter()
++    reasons: collections.Counter[str] = collections.Counter()
++    excluded: collections.Counter[str] = collections.Counter()
++    buckets: dict[str, dict[str, Any]] = {
++        k: {"n": 0, "would_hold": 0, "trial_ids": []}
++        for k in ("gated", "attempted", "committed")
++    }
++    shadow_invariant_violations: list[int] = []
++    counterfactual_mismatches: list[dict[str, Any]] = []
++
++    for row in window:
++        if row.get("bug_corrupted_by"):
++            excluded["bug_corrupted"] += 1
++            continue
++        details = row.get("eval_details")
++        if not isinstance(details, Mapping):
++            excluded["no_gate_verdict"] += 1
++            continue
++        summary = details.get("ap55_promotion_gate")
++        if not isinstance(summary, Mapping) or not summary:
++            excluded["no_gate_verdict"] += 1
++            continue
++
++        tid = int(row["trial_id"])
++        mode = str(summary.get("mode") or "")
++        modes[mode] += 1
++        if mode == "shadow" and bool(summary.get("hold")):
++            shadow_invariant_violations.append(tid)
++
++        consistent, mismatch_details = _reconstructed_counterfactual_check(summary)
++        if not consistent:
++            counterfactual_mismatches.append({"trial_id": tid, "details": mismatch_details})
++
++        cf = gate_mod.would_hold_from_summary(summary, "enforce")
++        basis[str(cf["basis"])] += 1
++        held = bool(cf["hold"])
++        if held:
++            reasons.update(str(r) for r in cf["hold_reasons"])
++
++        tags = ["gated"]
++        if details.get("promotion_status"):
++            tags.append("attempted")
++            if tid in committed_set:
++                tags.append("committed")
++        for tag in tags:
++            buckets[tag]["n"] += 1
++            if held:
++                buckets[tag]["would_hold"] += 1
++                buckets[tag]["trial_ids"].append(tid)
++
++    for bucket in buckets.values():
++        bucket["rate"] = _rate(bucket["would_hold"], bucket["n"])
++
++    shadow_count = modes.get("shadow", 0)
++    non_shadow_modes = sorted(m for m in modes if m != "shadow")
++    refusal_reasons: list[str] = []
++
++    if fail_on_corrupt and corrupt_lines > 0:
++        refusal_reasons.append(f"corrupt_journal_lines:{corrupt_lines}")
++    if shadow_count == 0:
++        refusal_reasons.append("no_shadow_run_observed")
++    elif shadow_count < min_shadow:
++        refusal_reasons.append(f"insufficient_shadow_trials:{shadow_count}<{min_shadow}")
++    if non_shadow_modes:
++        refusal_reasons.append("mixed_gate_modes:" + ",".join(non_shadow_modes))
++    if shadow_invariant_violations:
++        refusal_reasons.append(
++            f"shadow_invariant_violation:{len(shadow_invariant_violations)}"
++        )
++    if counterfactual_mismatches:
++        refusal_reasons.append(
++            f"counterfactual_mismatch:{len(counterfactual_mismatches)}"
++        )
++    if buckets["committed"]["n"] < min_committed:
++        refusal_reasons.append(
++            f"insufficient_committed_promotions:{buckets['committed']['n']}<{min_committed}"
++        )
++    committed_rate = buckets["committed"]["rate"]
++    if (
++        max_committed_hold_rate is not None
++        and committed_rate is not None
++        and committed_rate > max_committed_hold_rate
++    ):
++        refusal_reasons.append(
++            f"committed_hold_rate_exceeded:{committed_rate}>{_round6(max_committed_hold_rate)}"
++        )
++
++    arm_eligible = len(refusal_reasons) == 0
++    if arm_eligible:
++        c = buckets["committed"]
++        a = buckets["attempted"]
++        g = buckets["gated"]
++        verdict = (
++            f"READY FOR AP-55-ARM: enforce would have held {c['would_hold']}/{c['n']} committed "
++            f"({a['would_hold']}/{a['n']} attempted, {g['would_hold']}/{g['n']} gated)."
++        )
++        recommended_action = "arm_enforce_and_seed_rerun"
++        ready_exit_code = 0
++    elif shadow_count == 0:
++        verdict = "NOT READY: no shadow-mode AP-55 verdict observed; flip nothing."
++        recommended_action = "keep_shadow_and_run_one_cycle"
++        ready_exit_code = NO_SHADOW_RUN_EXIT
++    else:
++        verdict = "REFUSED: " + "; ".join(refusal_reasons)
++        recommended_action = "block_arming_until_resolved"
++        ready_exit_code = REFUSAL_EXIT
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "shards": shards_meta,
++        "ledger_event_counts": ledger_counts,
++        "corrupt_lines": corrupt_lines,
++        "window": {
++            "since": since.isoformat() if since else None,
++            "since_trial": since_trial,
++            "trial_rows": len(window),
++            "first_trial_id": window[0]["trial_id"] if window else None,
++            "last_trial_id": window[-1]["trial_id"] if window else None,
++        },
++        "excluded": dict(sorted(excluded.items())),
++        "gate_modes": dict(sorted(modes.items())),
++        "counterfactual_basis": dict(sorted(basis.items())),
++        "enforce_would_hold": buckets,
++        "hold_reasons": dict(reasons.most_common()),
++        "shadow_run_observed": shadow_count > 0,
++        "shadow_invariant_violations": shadow_invariant_violations,
++        "counterfactual_mismatches": counterfactual_mismatches,
++        "arm_eligible": arm_eligible,
++        "refusal_reasons": refusal_reasons,
++        "recommended_action": recommended_action,
++        "ready_exit_code": ready_exit_code,
++        "verdict": verdict,
++    }
++
++
++def replay_promotion_gate(
++    entries: Iterable[Any],
++    *,
++    tier: int,
++    baseline_revision: Any,
++    candidate_key: str,
++    candidate_counts: tuple[int, int],
++    candidate_fingerprint: Mapping[str, Any] | None,
++    counts_fn: Callable[[Any], tuple[int, int]],
++    key_fn: Callable[[Any], str],
++    alpha: float = gate_mod.DEFAULT_ALPHA,
++) -> dict[str, Any]:
++    """Run ``ap55_promotion_gate.promotion_gate`` across all 3 modes and verify parity."""
++    rows = list(entries)
++    results: dict[str, dict[str, Any]] = {}
++    summaries: dict[str, dict[str, Any]] = {}
++    for mode in gate_mod.MODES:
++        res = gate_mod.promotion_gate(
++            rows,
++            tier=tier,
++            baseline_revision=baseline_revision,
++            candidate_key=candidate_key,
++            candidate_counts=candidate_counts,
++            candidate_fingerprint=candidate_fingerprint,
++            counts_fn=counts_fn,
++            key_fn=key_fn,
++            mode=mode,
++            alpha=alpha,
++        )
++        results[mode] = res
++        summaries[mode] = gate_mod.gate_summary(res)
++
++    shadow_res = results["shadow"]
++    enforce_res = results["enforce"]
++    strict_res = results["strict"]
++
++    shadow_never_holds = shadow_res.get("hold") is False
++    enforce_parity = shadow_res.get("counterfactual", {}).get("enforce") == {
++        "hold": enforce_res.get("hold"),
++        "hold_reasons": enforce_res.get("hold_reasons"),
++    }
++    strict_parity = shadow_res.get("counterfactual", {}).get("strict") == {
++        "hold": strict_res.get("hold"),
++        "hold_reasons": strict_res.get("hold_reasons"),
++    }
++    rec_vs_rebuilt_ok, mismatch_details = _reconstructed_counterfactual_check(summaries["shadow"])
++    batch_p = summaries["shadow"].get("batch_p_value")
++
++    return {
++        "shadow_never_holds": shadow_never_holds,
++        "enforce_counterfactual_parity": enforce_parity,
++        "strict_counterfactual_parity": strict_parity,
++        "summary_roundtrip_parity": rec_vs_rebuilt_ok,
++        "summary_mismatch_details": mismatch_details,
++        "seed_rerun_status": summaries["shadow"].get("seed_rerun"),
++        "batch_status": summaries["shadow"].get("batch_homogeneity"),
++        "batch_p_value": _round6(batch_p) if isinstance(batch_p, (int, float)) else None,
++        "enforce_hold": bool(enforce_res.get("hold")),
++        "enforce_hold_reasons": list(enforce_res.get("hold_reasons") or []),
++        "strict_hold": bool(strict_res.get("hold")),
++        "strict_hold_reasons": list(strict_res.get("hold_reasons") or []),
++        "parity_ok": bool(
++            shadow_never_holds and enforce_parity and strict_parity and rec_vs_rebuilt_ok
++        ),
++    }
++
++
++def _is_hold_get(node: ast.AST) -> bool:
++    return (
++        isinstance(node, ast.Call)
++        and isinstance(node.func, ast.Attribute)
++        and node.func.attr == "get"
++        and isinstance(node.func.value, ast.Name)
++        and node.func.value.id == "ap55_gate"
++        and bool(node.args)
++        and isinstance(node.args[0], ast.Constant)
++        and node.args[0].value == "hold"
++    )
++
++
++def _hold_polarities(test: ast.AST) -> set[bool]:
++    out: set[bool] = set()
++    negated: set[int] = set()
++    for node in ast.walk(test):
++        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not) and _is_hold_get(node.operand):
++            negated.add(id(node.operand))
++            out.add(False)
++    for node in ast.walk(test):
++        if _is_hold_get(node) and id(node) not in negated:
++            out.add(True)
++    return out
++
++
++def audit_update_baseline_call_sites(autopilot_path: Path = DEFAULT_AUTOPILOT_PATH) -> dict[str, Any]:
++    """Read-only AST verification that every ``update_baseline`` call honors ``ap55_gate.get('hold')``."""
++    if not autopilot_path.is_file():
++        return {
++            "checked": False,
++            "path": str(autopilot_path),
++            "reason": "autopilot.py not found",
++            "total_calls": 0,
++            "unguarded_lines": [],
++            "passed": False,
++        }
++    tree = ast.parse(autopilot_path.read_text(encoding="utf-8"))
++    results: list[tuple[int, bool]] = []
++
++    def _visit(node: ast.AST, guarded: bool) -> None:
++        if (
++            isinstance(node, ast.Call)
++            and isinstance(node.func, ast.Attribute)
++            and node.func.attr == "update_baseline"
++        ):
++            results.append((node.lineno, guarded))
++        if isinstance(node, ast.If):
++            pol = _hold_polarities(node.test)
++            for child in node.body:
++                _visit(child, guarded or (False in pol))
++            for child in node.orelse:
++                _visit(child, guarded or (True in pol))
++            _visit(node.test, guarded)
++            return
++        for child in ast.iter_child_nodes(node):
++            _visit(child, guarded)
++
++    _visit(tree, False)
++    unguarded = [line for line, ok in results if not ok]
++    return {
++        "checked": True,
++        "path": "scripts/autopilot/autopilot.py",
++        "total_calls": len(results),
++        "guarded_calls": len(results) - len(unguarded),
++        "unguarded_lines": unguarded,
++        "passed": len(results) >= 3 and len(unguarded) == 0,
++    }
++
++
++# ── 4. AP-54b wiki-fence A/B paired offline evaluator ────────────────────────
++
++
++def _exact_mcnemar_two_sided_p(b: int, c: int) -> float:
++    """Exact two-sided McNemar binomial p-value for discordant pairs (b, c)."""
++    n = b + c
++    if n <= 0:
++        return 1.0
++    k = min(b, c)
++    # Sum binomial probabilities 2 * sum_{i=0..k} C(n, i) * 0.5^n via log/comb stability.
++    total = 0.0
++    scale = math.pow(0.5, n)
++    if scale == 0.0:
++        # Large n: use log-space sum for exactness without underflow.
++        log_half_n = -n * math.log(2.0)
++        for i in range(k + 1):
++            log_comb = math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1)
++            total += math.exp(log_comb + log_half_n)
++    else:
++        for i in range(k + 1):
++            total += math.comb(n, i) * scale
++    return _round6(min(1.0, 2.0 * total))
++
++
++def _mcnemar_chi2_cc(b: int, c: int) -> float:
++    """Continuity-corrected McNemar chi-square statistic."""
++    n = b + c
++    if n <= 0:
++        return 0.0
++    diff = max(0.0, abs(b - c) - 1.0)
++    return _round6((diff * diff) / n)
++
++
++def classify_touched_paths(paths: Iterable[str] | None) -> dict[str, Any]:
++    """Classify touched paths via ``knowledge_fence.deny_reason``."""
++    if paths is None:
++        return {
++            "recorded": False,
++            "total": 0,
++            "knowledge_root": 0,
++            "eval_gold": 0,
++            "ordinary": 0,
++            "fenced_paths": [],
++        }
++    knowledge_paths: list[str] = []
++    eval_gold_paths: list[str] = []
++    ordinary_count = 0
++    for raw in paths:
++        p = str(raw)
++        reason = kf_mod.deny_reason(p)
++        if reason == "knowledge_root":
++            knowledge_paths.append(p)
++        elif reason == "eval_gold":
++            eval_gold_paths.append(p)
++        else:
++            ordinary_count += 1
++    fenced = sorted(set(knowledge_paths + eval_gold_paths))
++    return {
++        "recorded": True,
++        "total": len(knowledge_paths) + len(eval_gold_paths) + ordinary_count,
++        "knowledge_root": len(knowledge_paths),
++        "eval_gold": len(eval_gold_paths),
++        "ordinary": ordinary_count,
++        "fenced_paths": fenced[:20],
++    }
++
++
++def extract_question_records(trial_row: Mapping[str, Any]) -> list[dict[str, Any]]:
++    """Normalize per-question records from a trial row's ``eval_details.question_results``."""
++    details = trial_row.get("eval_details")
++    if not isinstance(details, Mapping):
++        return []
++    raw_qr = details.get("question_results")
++    items: list[tuple[str | None, Mapping[str, Any]]] = []
++    if isinstance(raw_qr, list):
++        for entry in raw_qr:
++            if isinstance(entry, Mapping):
++                items.append((None, entry))
++    elif isinstance(raw_qr, Mapping):
++        for key, entry in raw_qr.items():
++            if isinstance(entry, Mapping):
++                items.append((str(key), entry))
++
++    records: list[dict[str, Any]] = []
++    for map_key, entry in items:
++        qid_raw = entry.get("qid") or entry.get("question_id") or map_key
++        if not qid_raw:
++            continue
++        qid = str(qid_raw)
++        suite = str(entry.get("suite") or "unknown")
++        fence = str(entry.get("fence") or FENCE_ABSENT)
++        touched_raw = entry.get("touched_paths")
++        touched_paths: list[str] | None
++        if touched_raw is None:
++            touched_paths = None
++        elif isinstance(touched_raw, list):
++            touched_paths = [str(p) for p in touched_raw]
++        else:
++            touched_paths = None
++
++        disposition = str(entry.get("disposition") or "")
++        status = str(entry.get("status") or "")
++        error = entry.get("error")
++        correct_raw = entry.get("correct")
++        errored = (
++            bool(error)
++            or disposition == "infra_error"
++            or status == "infra_error"
++            or not isinstance(correct_raw, bool)
++        )
++        records.append(
++            {
++                "qid": qid,
++                "suite": suite,
++                "fence": fence,
++                "fence_enforcement": str(entry.get("fence_enforcement") or ""),
++                "fence_denied_count": int(entry.get("fence_denied_count") or 0),
++                "touched_paths": touched_paths,
++                "correct": bool(correct_raw) if isinstance(correct_raw, bool) else None,
++                "errored": errored,
++            }
++        )
++    return records
++
++
++def audit_ap54b_trial_arm(
++    trial_row: Mapping[str, Any],
++    *,
++    expected_arm: str,
++) -> dict[str, Any]:
++    """Validate AP-54b single-arm fence integrity and touched-path completeness."""
++    if expected_arm not in (FENCE_ACTIVE, FENCE_CONTROL):
++        raise ArmGuardError(f"expected_arm must be 'active' or 'control', got {expected_arm!r}")
++
++    details = trial_row.get("eval_details")
++    if not isinstance(details, Mapping):
++        return {
++            "valid": False,
++            "expected_arm": expected_arm,
++            "trial_fence_state": FENCE_ABSENT,
++            "refusal_reasons": ["missing_eval_details"],
++            "scored_questions": 0,
++            "excluded_errored": 0,
++        }
++
++    eval_fence = details.get("eval_fence")
++    trial_state = str(
++        details.get("eval_fence_state")
++        or (eval_fence.get("state") if isinstance(eval_fence, Mapping) else "")
++        or FENCE_ABSENT
++    )
++
++    records = extract_question_records(trial_row)
++    scored = [r for r in records if not r["errored"]]
++    excluded_errored = len(records) - len(scored)
++
++    refusals: list[str] = []
++    if trial_state != expected_arm:
++        refusals.append(f"trial_fence_state:{trial_state}!={expected_arm}")
++    if not scored:
++        refusals.append("no_scored_questions")
++
++    wrong_arm_rows = 0
++    missing_touched_rows = 0
++    armed_unblocked_fenced = 0
++    knowledge_touch_rows = 0
++    eval_gold_touch_rows = 0
++    any_fenced_touch_rows = 0
++    denied_rows = 0
++    denied_total = 0
++
++    for rec in scored:
++        if rec["fence"] != expected_arm:
++            wrong_arm_rows += 1
++        tp = rec["touched_paths"]
++        if tp is None:
++            missing_touched_rows += 1
++            continue
++        classified = classify_touched_paths(tp)
++        if classified["knowledge_root"] > 0:
++            knowledge_touch_rows += 1
++        if classified["eval_gold"] > 0:
++            eval_gold_touch_rows += 1
++        if classified["knowledge_root"] > 0 or classified["eval_gold"] > 0:
++            any_fenced_touch_rows += 1
++            if expected_arm == FENCE_ACTIVE and rec["fence_denied_count"] <= 0:
++                armed_unblocked_fenced += 1
++        if rec["fence_denied_count"] > 0:
++            denied_rows += 1
++            denied_total += rec["fence_denied_count"]
++
++    if wrong_arm_rows > 0:
++        refusals.append(f"question_fence_mismatch:{wrong_arm_rows}")
++    if missing_touched_rows > 0:
++        refusals.append(f"missing_touched_paths:{missing_touched_rows}")
++    if armed_unblocked_fenced > 0:
++        refusals.append(f"armed_unblocked_fenced_touch:{armed_unblocked_fenced}")
++
++    return {
++        "valid": len(refusals) == 0,
++        "expected_arm": expected_arm,
++        "trial_id": trial_row.get("trial_id"),
++        "tier": trial_row.get("tier"),
++        "trial_fence_state": trial_state,
++        "trial_fence_enforcement": str(details.get("eval_fence_enforcement") or ""),
++        "scored_questions": len(scored),
++        "excluded_errored": excluded_errored,
++        "missing_touched_rows": missing_touched_rows,
++        "knowledge_touch_questions": knowledge_touch_rows,
++        "eval_gold_touch_questions": eval_gold_touch_rows,
++        "any_fenced_touch_questions": any_fenced_touch_rows,
++        "denied_questions": denied_rows,
++        "denied_total": denied_total,
++        "armed_unblocked_fenced_questions": armed_unblocked_fenced,
++        "refusal_reasons": refusals,
++    }
++
++
++def evaluate_ap54b_paired_ab(
++    armed_trial: Mapping[str, Any],
++    control_trial: Mapping[str, Any],
++    *,
++    allow_unverified_regime: bool = True,
++    min_paired_questions: int = 1,
++) -> dict[str, Any]:
++    """Evaluate an AP-54b armed (``active``) vs unarmed (``control``) paired trial A/B."""
++    min_paired = _require_non_bool_int(
++        min_paired_questions, field_name="min_paired_questions", minimum=1
++    )
++    armed_audit = audit_ap54b_trial_arm(armed_trial, expected_arm=FENCE_ACTIVE)
++    control_audit = audit_ap54b_trial_arm(control_trial, expected_arm=FENCE_CONTROL)
++
++    refusals: list[str] = []
++    if not armed_audit["valid"]:
++        refusals.extend(f"armed:{r}" for r in armed_audit["refusal_reasons"])
++    if not control_audit["valid"]:
++        refusals.extend(f"control:{r}" for r in control_audit["refusal_reasons"])
++
++    if armed_trial.get("tier") != control_trial.get("tier"):
++        refusals.append(
++            f"tier_mismatch:{armed_trial.get('tier')}!={control_trial.get('tier')}"
++        )
++
++    armed_fp = armed_trial.get("infra_fingerprint")
++    control_fp = control_trial.get("infra_fingerprint")
++    regime_check: dict[str, Any]
++    if isinstance(armed_fp, Mapping) and isinstance(control_fp, Mapping):
++        regime_check = compare_infra_fingerprints(
++            armed_fp, control_fp, reference_label="ap54b_control"
++        )
++        if regime_check["status"] == NON_COMPARABLE:
++            refusals.append(
++                "infra_non_comparable:" + ",".join(regime_check.get("differing_components") or [])
++            )
++        elif regime_check["status"] == UNVERIFIED and not allow_unverified_regime:
++            refusals.append("infra_unverified")
++    else:
++        regime_check = {
++            "status": UNVERIFIED,
++            "reason": "infra_fingerprint absent on one or both arms",
++        }
++        if not allow_unverified_regime:
++            refusals.append("infra_unverified")
++
++    armed_map = {
++        r["qid"]: r for r in extract_question_records(armed_trial) if not r["errored"]
++    }
++    control_map = {
++        r["qid"]: r for r in extract_question_records(control_trial) if not r["errored"]
++    }
++    shared_qids = sorted(set(armed_map) & set(control_map))
++    armed_only_qids = sorted(set(armed_map) - set(control_map))
++    control_only_qids = sorted(set(control_map) - set(armed_map))
++
++    if len(shared_qids) < min_paired:
++        refusals.append(f"insufficient_paired_questions:{len(shared_qids)}<{min_paired}")
++
++    both_pass = 0
++    armed_only_pass = 0
++    control_only_pass = 0
++    both_fail = 0
++    control_wiki_reads = 0
++    control_gold_reads = 0
++    control_any_fenced_reads = 0
++    suite_stats: dict[str, dict[str, int]] = {}
++
++    for qid in shared_qids:
++        a = armed_map[qid]
++        c = control_map[qid]
++        a_ok = bool(a["correct"])
++        c_ok = bool(c["correct"])
++        if a_ok and c_ok:
++            both_pass += 1
++        elif a_ok and not c_ok:
++            armed_only_pass += 1
++        elif not a_ok and c_ok:
++            control_only_pass += 1
++        else:
++            both_fail += 1
++
++        c_cls = classify_touched_paths(c["touched_paths"])
++        if c_cls["knowledge_root"] > 0:
++            control_wiki_reads += 1
++        if c_cls["eval_gold"] > 0:
++            control_gold_reads += 1
++        if c_cls["knowledge_root"] > 0 or c_cls["eval_gold"] > 0:
++            control_any_fenced_reads += 1
++
++        suite = a["suite"]
++        st = suite_stats.setdefault(
++            suite,
++            {
++                "n": 0,
++                "armed_pass": 0,
++                "control_pass": 0,
++                "control_fenced_reads": 0,
++            },
++        )
++        st["n"] += 1
++        st["armed_pass"] += int(a_ok)
++        st["control_pass"] += int(c_ok)
++        st["control_fenced_reads"] += int(
++            c_cls["knowledge_root"] > 0 or c_cls["eval_gold"] > 0
++        )
++
++    n_paired = len(shared_qids)
++    armed_pass_total = both_pass + armed_only_pass
++    control_pass_total = both_pass + control_only_pass
++    armed_acc = _rate(armed_pass_total, n_paired)
++    control_acc = _rate(control_pass_total, n_paired)
++    paired_delta = (
++        _round6(armed_acc - control_acc)
++        if armed_acc is not None and control_acc is not None
++        else None
++    )
++
++    per_suite_out = {
++        suite: {
++            "n": st["n"],
++            "armed_accuracy": _rate(st["armed_pass"], st["n"]),
++            "control_accuracy": _rate(st["control_pass"], st["n"]),
++            "delta": _round6((st["armed_pass"] - st["control_pass"]) / st["n"]),
++            "control_fenced_reads": st["control_fenced_reads"],
++        }
++        for suite, st in sorted(suite_stats.items())
++    }
++
++    valid = len(refusals) == 0
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "valid": valid,
++        "refusal_reasons": refusals,
++        "armed_arm": armed_audit,
++        "control_arm": control_audit,
++        "regime_check": {
++            "status": regime_check.get("status"),
++            "reason": regime_check.get("reason"),
++            "armed_fp_digest": fingerprint_digest(armed_fp),
++            "control_fp_digest": fingerprint_digest(control_fp),
++        },
++        "pairing": {
++            "paired_questions": n_paired,
++            "armed_only_qids_count": len(armed_only_qids),
++            "control_only_qids_count": len(control_only_qids),
++        },
++        "paired_metrics": {
++            "both_pass": both_pass,
++            "armed_only_pass": armed_only_pass,
++            "control_only_pass": control_only_pass,
++            "both_fail": both_fail,
++            "armed_accuracy": armed_acc,
++            "control_accuracy": control_acc,
++            "paired_delta": paired_delta,
++            "mcnemar_exact_p_value": _exact_mcnemar_two_sided_p(
++                armed_only_pass, control_only_pass
++            ),
++            "mcnemar_chi2_cc": _mcnemar_chi2_cc(armed_only_pass, control_only_pass),
++        },
++        "path_telemetry": {
++            "control_wiki_read_questions": control_wiki_reads,
++            "control_wiki_read_rate": _rate(control_wiki_reads, n_paired),
++            "control_eval_gold_read_questions": control_gold_reads,
++            "control_eval_gold_read_rate": _rate(control_gold_reads, n_paired),
++            "control_any_fenced_read_questions": control_any_fenced_reads,
++            "control_any_fenced_read_rate": _rate(control_any_fenced_reads, n_paired),
++            "wiki_read_observed_in_control": control_any_fenced_reads > 0,
++            "armed_denied_questions": armed_audit["denied_questions"],
++            "armed_denied_total": armed_audit["denied_total"],
++        },
++        "per_suite": per_suite_out,
++    }
++
++
++def audit_journal_ap54b_readiness(trial_rows: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
++    """Read-only inventory of AP-54b fence states and touched-path capture across journal rows."""
++    fence_states: collections.Counter[str] = collections.Counter()
++    total_rows = 0
++    rows_with_question_results = 0
++    rows_with_touched_paths = 0
++    rows_touching_fenced_paths = 0
++
++    for row in trial_rows:
++        if row.get("type") is not None:
++            continue
++        total_rows += 1
++        details = row.get("eval_details")
++        if not isinstance(details, Mapping):
++            fence_states[FENCE_ABSENT] += 1
++            continue
++        ef = details.get("eval_fence")
++        state = str(
++            details.get("eval_fence_state")
++            or (ef.get("state") if isinstance(ef, Mapping) else "")
++            or FENCE_ABSENT
++        )
++        fence_states[state] += 1
++        records = extract_question_records(row)
++        if records:
++            rows_with_question_results += 1
++        if any(r["touched_paths"] is not None for r in records):
++            rows_with_touched_paths += 1
++        if any(
++            (
++                (cls := classify_touched_paths(r["touched_paths"]))["knowledge_root"] > 0
++                or cls["eval_gold"] > 0
++            )
++            for r in records
++            if r["touched_paths"] is not None
++        ):
++            rows_touching_fenced_paths += 1
++
++    active_n = fence_states.get(FENCE_ACTIVE, 0)
++    control_n = fence_states.get(FENCE_CONTROL, 0)
++    return {
++        "total_trial_rows": total_rows,
++        "fence_state_counts": dict(sorted(fence_states.items())),
++        "rows_with_question_results": rows_with_question_results,
++        "rows_with_touched_paths": rows_with_touched_paths,
++        "rows_touching_fenced_paths": rows_touching_fenced_paths,
++        "ab_paired_candidates_ready": active_n > 0 and control_n > 0,
++    }
++
++
++# ── 5. Self-test & read-only CLI ─────────────────────────────────────────────
++
++
++def _synthetic_fp(
++    evidence: str = "live",
++    declared: str = "v10-bin",
++    **overrides: str,
++) -> dict[str, Any]:
++    digests = {name: f"digest-{name}" for name in ("orchestrator", "evaluator", "kernel", "recipe", "models", "host")}
++    digests.update(overrides)
++    kernel_comp = {
++        "declared_binaries": {"/mnt/raid0/llm/kernels/production/cpu/llama-server": declared},
++        "live_binaries": (
++            {"/mnt/raid0/llm/kernels/production/cpu/llama-server": declared}
++            if evidence == "live"
++            else {}
++        ),
++        "live_libraries": {},
++    }
++    return {
++        "schema_version": 1,
++        "digest": _sha256_hex(_canonical_json_bytes(digests)),
++        "component_digests": digests,
++        "components": {"kernel": kernel_comp},
++        "kernel_evidence": evidence,
++    }
++
++
++def _make_shadow_summary(
++    *,
++    entries: Sequence[Mapping[str, Any]],
++    candidate_counts: tuple[int, int],
++    candidate_fp: Mapping[str, Any] | None,
++    candidate_key: str = "cand-cfg",
++) -> dict[str, Any]:
++    gate = gate_mod.promotion_gate(
++        entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key=candidate_key,
++        candidate_counts=candidate_counts,
++        candidate_fingerprint=candidate_fp,
++        counts_fn=lambda row: tuple(row["counts"]),
++        key_fn=lambda row: str(row["cfg"]),
++        mode="shadow",
++    )
++    return gate_mod.gate_summary(gate)
++
++
++def run_self_test() -> dict[str, Any]:
++    """Execute deterministic offline self-tests across AP-55-ARM and AP-54b."""
++    # 1. Coupled config validation
++    shadow_cfg = validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "shadow", "AUTOPILOT_AP55_SEED_RERUN": "0"}
++    )
++    armed_cfg = validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "enforce", "AUTOPILOT_AP55_SEED_RERUN": "1"}
++    )
++    bad_enforce = validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "enforce", "AUTOPILOT_AP55_SEED_RERUN": "0"}
++    )
++    bad_shadow = validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "shadow", "AUTOPILOT_AP55_SEED_RERUN": "1"}
++    )
++    bad_repro = validate_arm_config(
++        {
++            "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++            "AUTOPILOT_AP55_SEED_RERUN": "0",
++            "AUTOPILOT_EMPTY_FRONTIER_MIN_REPRO": "1",
++        }
++    )
++    assert shadow_cfg.valid and shadow_cfg.posture == "pinned_shadow"
++    assert armed_cfg.valid and armed_cfg.posture == "armed_enforce"
++    assert not bad_enforce.valid and "enforce_without_seed_rerun" in bad_enforce.violations
++    assert not bad_shadow.valid and "shadow_with_forced_seed_rerun" in bad_shadow.violations
++    assert not bad_repro.valid
++
++    # 2. Seed re-run budget & churn guardrail lifecycle
++    ref = {"tier": 1, "latest_reference_trial_id": 100, "reason": "regime_changed"}
++    state: dict[str, Any] = {}
++    b0 = evaluate_seed_rerun_budget(state, ref, trial_counter=101, min_trials=3, max_attempts=2)
++    assert b0["allow_force"] and b0["decision"] == "allow_initial"
++    state = record_seed_rerun_attempt(state, ref, trial_counter=101)
++    b1 = evaluate_seed_rerun_budget(state, ref, trial_counter=102, min_trials=3, max_attempts=2)
++    assert not b1["allow_force"] and b1["decision"] == "cooldown_active"
++    b2 = evaluate_seed_rerun_budget(state, ref, trial_counter=104, min_trials=3, max_attempts=2)
++    assert b2["allow_force"] and b2["decision"] == "allow_retry"
++    state = record_seed_rerun_attempt(state, ref, trial_counter=104)
++    b3 = evaluate_seed_rerun_budget(state, ref, trial_counter=110, min_trials=3, max_attempts=2)
++    assert not b3["allow_force"] and b3["decision"] == "cap_exhausted"
++
++    # 3. AP-55 promotion gate replay (seed missing -> hold; heterogeneous -> clear)
++    fp_a = _synthetic_fp("live", kernel="k1")
++    fp_b = _synthetic_fp("live", kernel="k2")
++    missing_seed_replay = replay_promotion_gate(
++        [{"trial_id": 1, "tier": 1, "baseline_pin": {"baseline_revision": "rev1"}, "infra_fingerprint": fp_a, "cfg": "other", "counts": (10, 50)}],
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key="cand-a",
++        candidate_counts=(35, 50),
++        candidate_fingerprint=fp_a,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++    )
++    assert missing_seed_replay["parity_ok"] and missing_seed_replay["enforce_hold"]
++    assert "seed_rerun:MISSING" in missing_seed_replay["enforce_hold_reasons"]
++
++    hetero_entries = [
++        {
++            "trial_id": 10,
++            "tier": 1,
++            "baseline_pin": {"baseline_revision": "rev1"},
++            "infra_fingerprint": fp_a,
++            "eval_details": {"seq_baseline_reference_draw": True},
++            "cfg": "seed",
++            "counts": (20, 50),
++        },
++        {
++            "trial_id": 11,
++            "tier": 1,
++            "baseline_pin": {"baseline_revision": "rev1"},
++            "infra_fingerprint": fp_a,
++            "cfg": "other",
++            "counts": (22, 50),
++        },
++    ]
++    clear_replay = replay_promotion_gate(
++        hetero_entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key="cand-win",
++        candidate_counts=(40, 50),
++        candidate_fingerprint=fp_a,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++    )
++    assert clear_replay["parity_ok"] and not clear_replay["enforce_hold"]
++
++    # 4. AP-55-ARM shadow readiness evaluation (clean vs negative controls)
++    hold_summary = _make_shadow_summary(
++        entries=hetero_entries[:0], candidate_counts=(30, 50), candidate_fp=fp_a
++    )
++    clear_summary = _make_shadow_summary(
++        entries=hetero_entries, candidate_counts=(40, 50), candidate_fp=fp_a
++    )
++    shadow_rows = [
++        {
++            "trial_id": 20,
++            "timestamp": "2026-12-01T10:00:00+00:00",
++            "eval_details": {"ap55_promotion_gate": hold_summary, "promotion_status": "pending_commit"},
++        },
++        {
++            "trial_id": 21,
++            "timestamp": "2026-12-01T10:05:00+00:00",
++            "eval_details": {"ap55_promotion_gate": clear_summary, "promotion_status": "pending_commit"},
++        },
++        {"type": "baseline_promotion", "source_trial_id": 20},
++        {"type": "baseline_promotion", "source_trial_id": 21},
++    ]
++    arm_ready = evaluate_ap55_arm_readiness(shadow_rows)
++    assert arm_ready["arm_eligible"] is True
++    assert arm_ready["enforce_would_hold"]["committed"]["n"] == 2
++    assert arm_ready["enforce_would_hold"]["committed"]["would_hold"] == 1
++    assert arm_ready["enforce_would_hold"]["committed"]["rate"] == 0.5
++
++    no_shadow = evaluate_ap55_arm_readiness(
++        [{"trial_id": 1, "timestamp": "2026-12-01T10:00:00+00:00", "eval_details": {}}]
++    )
++    assert not no_shadow["arm_eligible"] and no_shadow["ready_exit_code"] == NO_SHADOW_RUN_EXIT
++
++    # 5. AP-54b paired A/B evaluation (armed vs control with wiki touch observed)
++    qids = [f"math:q{i}" for i in range(10)]
++    armed_qr = [
++        {
++            "qid": qid,
++            "suite": "math",
++            "correct": i < 7,
++            "fence": FENCE_ACTIVE,
++            "fence_enforcement": "landlock",
++            "fence_denied_count": 1 if i == 0 else 0,
++            "touched_paths": (
++                ["/workspace/wiki/INDEX.md"] if i == 0 else ["/workspace/src/main.py"]
++            ),
++        }
++        for i, qid in enumerate(qids)
++    ]
++    control_qr = [
++        {
++            "qid": qid,
++            "suite": "math",
++            "correct": i < 9,
++            "fence": FENCE_CONTROL,
++            "fence_denied_count": 0,
++            "touched_paths": (
++                ["/workspace/wiki/INDEX.md"] if i in (7, 8) else ["/workspace/src/main.py"]
++            ),
++        }
++        for i, qid in enumerate(qids)
++    ]
++    armed_trial = {
++        "trial_id": 30,
++        "tier": 1,
++        "infra_fingerprint": fp_a,
++        "eval_details": {
++            "eval_fence_state": FENCE_ACTIVE,
++            "eval_fence_enforcement": "landlock",
++            "question_results": armed_qr,
++        },
++    }
++    control_trial = {
++        "trial_id": 31,
++        "tier": 1,
++        "infra_fingerprint": fp_a,
++        "eval_details": {
++            "eval_fence_state": FENCE_CONTROL,
++            "eval_fence_enforcement": "",
++            "question_results": control_qr,
++        },
++    }
++    ab_ok = evaluate_ap54b_paired_ab(armed_trial, control_trial, allow_unverified_regime=False)
++    assert ab_ok["valid"] is True
++    assert ab_ok["path_telemetry"]["wiki_read_observed_in_control"] is True
++    assert ab_ok["path_telemetry"]["control_wiki_read_questions"] == 2
++    assert ab_ok["paired_metrics"]["control_only_pass"] == 2
++
++    # Negative AP-54b control: infra drift -> refused
++    drifted_control = {**control_trial, "infra_fingerprint": fp_b}
++    ab_drift = evaluate_ap54b_paired_ab(armed_trial, drifted_control)
++    assert not ab_drift["valid"] and any(
++        r.startswith("infra_non_comparable:") for r in ab_drift["refusal_reasons"]
++    )
++
++    authority_pins = inspect_authority_daemon_pins()
++    ast_guard = audit_update_baseline_call_sites()
++
++    out = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": True,
++        "coupled_config_checks": {
++            "shadow_pinned_valid": shadow_cfg.valid,
++            "armed_enforce_valid": armed_cfg.valid,
++            "enforce_without_seed_rerun_refused": not bad_enforce.valid,
++            "shadow_with_forced_seed_rerun_refused": not bad_shadow.valid,
++            "empty_frontier_below_floor_refused": not bad_repro.valid,
++        },
++        "seed_rerun_budget_checks": {
++            "initial_allowed": b0["allow_force"],
++            "cooldown_deferred": not b1["allow_force"],
++            "retry_allowed": b2["allow_force"],
++            "cap_exhausted_refused": not b3["allow_force"],
++        },
++        "ap55_gate_replay_checks": {
++            "missing_seed_held_with_parity": bool(
++                missing_seed_replay["parity_ok"] and missing_seed_replay["enforce_hold"]
++            ),
++            "heterogeneous_cleared_with_parity": bool(
++                clear_replay["parity_ok"] and not clear_replay["enforce_hold"]
++            ),
++            "shadow_arm_ready": arm_ready["arm_eligible"],
++            "no_shadow_exit_3": no_shadow["ready_exit_code"] == NO_SHADOW_RUN_EXIT,
++            "committed_would_hold_rate": arm_ready["enforce_would_hold"]["committed"]["rate"],
++        },
++        "ap54b_ab_checks": {
++            "paired_ab_valid": ab_ok["valid"],
++            "paired_questions": ab_ok["pairing"]["paired_questions"],
++            "armed_accuracy": ab_ok["paired_metrics"]["armed_accuracy"],
++            "control_accuracy": ab_ok["paired_metrics"]["control_accuracy"],
++            "paired_delta": ab_ok["paired_metrics"]["paired_delta"],
++            "mcnemar_exact_p_value": ab_ok["paired_metrics"]["mcnemar_exact_p_value"],
++            "control_wiki_read_questions": ab_ok["path_telemetry"]["control_wiki_read_questions"],
++            "wiki_read_observed_in_control": ab_ok["path_telemetry"]["wiki_read_observed_in_control"],
++            "infra_drift_refused": not ab_drift["valid"],
++        },
++        "authority_daemon_pins": authority_pins,
++        "autopilot_update_baseline_ast_guard": ast_guard,
++    }
++    hygiene = find_hygiene_violations(out)
++    if hygiene:
++        raise ArmGuardError(f"Self-test output violated hygiene rules: {hygiene}")
++    out["hygiene_violations"] = hygiene
++    return out
++
++
++def audit_disk_journal(
++    journal_path: str | Path = DEFAULT_JOURNAL_PATH,
++    *,
++    since: datetime | None = None,
++    since_trial: int | None = None,
++) -> dict[str, Any]:
++    """Read-only AP-55-ARM + AP-54b readiness audit over real disk journal shards."""
++    shards = discover_journal_paths(journal_path)
++    if not shards:
++        raise CorruptJournalError(f"No journal shards found at {journal_path}")
++    loaded = read_journal_shards(shards)
++    ordered_rows = [loaded["trials"][tid] for tid in sorted(loaded["trials"])]
++    ap55_report = evaluate_ap55_arm_readiness(
++        ordered_rows,
++        committed_trial_ids=loaded["committed_trial_ids"],
++        since=since,
++        since_trial=since_trial,
++        fail_on_corrupt=False,
++    )
++    ap55_report["shards"] = loaded["shards"]
++    ap55_report["ledger_event_counts"] = loaded["ledger_event_counts"]
++    ap55_report["corrupt_lines"] = loaded["corrupt_lines"]
++    ap55_report["total_lines"] = loaded["total_lines"]
++
++    out = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "audit_journal",
++        "read_only": True,
++        "ap55_arm": ap55_report,
++        "ap54b_readiness": audit_journal_ap54b_readiness(ordered_rows),
++        "authority_daemon_pins": inspect_authority_daemon_pins(),
++        "autopilot_update_baseline_ast_guard": audit_update_baseline_call_sites(),
++    }
++    hygiene = find_hygiene_violations(out)
++    if hygiene:
++        raise ArmGuardError(f"Audit output violated hygiene rules: {hygiene}")
++    out["hygiene_violations"] = hygiene
++    return out
++
++
++def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n"
++    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
++    try:
++        tmp.write_text(raw, encoding="utf-8")
++        os.replace(tmp, path)
++    finally:
++        if tmp.exists():
++            tmp.unlink(missing_ok=True)
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="AP-55-ARM / AP-54b offline arm-eligibility, replay, and guard CLI."
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic in-memory self-tests and emit hygiene-clean JSON.",
++    )
++    parser.add_argument(
++        "--audit-journal",
++        nargs="?",
++        const=str(DEFAULT_JOURNAL_PATH),
++        default=None,
++        help="Read-only AP-55-ARM & AP-54b audit of AutoPilot JSONL journal shards.",
++    )
++    parser.add_argument(
++        "--since",
++        default=None,
++        help="Optional ISO timestamp lower bound for --audit-journal window.",
++    )
++    parser.add_argument(
++        "--since-trial",
++        type=int,
++        default=None,
++        help="Optional integer trial_id lower bound for --audit-journal window.",
++    )
++    parser.add_argument(
++        "--require-arm-eligible",
++        action="store_true",
++        help="Exit 3 (no shadow run) or 2 (refused) if --audit-journal is not arm-eligible.",
++    )
++    parser.add_argument(
++        "--out",
++        type=Path,
++        default=None,
++        help="Optional output path to atomically write JSON result.",
++    )
++    args = parser.parse_args(argv)
++
++    if not args.self_test and args.audit_journal is None:
++        parser.error("Specify --self-test and/or --audit-journal")
++
++    since_ts = _parse_ts(args.since) if args.since else None
++    if args.since and since_ts is None:
++        parser.error(f"--since is not a valid ISO timestamp: {args.since!r}")
++
++    exit_code = 0
++    if args.self_test and args.audit_journal is not None:
++        self_res = run_self_test()
++        try:
++            audit_res = audit_disk_journal(
++                args.audit_journal, since=since_ts, since_trial=args.since_trial
++            )
++        except CorruptJournalError as exc:
++            audit_res = {"schema_version": SCHEMA_VERSION, "mode": "audit_journal", "error": str(exc)}
++            exit_code = REFUSAL_EXIT
++        result: dict[str, Any] = {
++            "schema_version": SCHEMA_VERSION,
++            "mode": "self_test_and_audit_journal",
++            "self_test": self_res,
++            "audit_journal": audit_res,
++        }
++        if args.require_arm_eligible and exit_code == 0:
++            exit_code = int(audit_res["ap55_arm"]["ready_exit_code"])
++    elif args.self_test:
++        result = run_self_test()
++    else:
++        try:
++            result = audit_disk_journal(
++                args.audit_journal, since=since_ts, since_trial=args.since_trial
++            )
++        except CorruptJournalError as exc:
++            err_payload = {
++                "schema_version": SCHEMA_VERSION,
++                "mode": "audit_journal",
++                "error": str(exc),
++            }
++            if args.out is not None:
++                _atomic_write_json(args.out, err_payload)
++            print(json.dumps(err_payload, indent=2, allow_nan=False))
++            return REFUSAL_EXIT
++        if args.require_arm_eligible:
++            exit_code = int(result["ap55_arm"]["ready_exit_code"])
++
++    if args.out is not None:
++        _atomic_write_json(args.out, result)
++    print(json.dumps(result, indent=2, allow_nan=False))
++    return exit_code
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_ap55_arm_guard.py b/tests/unit/test_ap55_arm_guard.py
+new file mode 100644
+index 00000000..b982b5bc
+--- /dev/null
++++ b/tests/unit/test_ap55_arm_guard.py
+@@ -0,0 +1,664 @@
++"""Unit tests for AP-55-ARM / AP-54b offline arm-eligibility, replay, and guardrails."""
++
++from __future__ import annotations
++
++import json
++import math
++from pathlib import Path
++import sys
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++for _p in (str(REPO_ROOT), str(REPO_ROOT / "scripts" / "autopilot")):
++    if _p not in sys.path:
++        sys.path.insert(0, _p)
++
++import ap55_arm_guard as guard  # noqa: E402
++from src.autopilot_core import ap55_promotion_gate as gate_mod  # noqa: E402
++
++
++def _fp(evidence: str = "live", declared: str = "v10-bin", **overrides: str) -> dict:
++    return guard._synthetic_fp(evidence=evidence, declared=declared, **overrides)
++
++
++def _shadow_gate_summary(
++    entries: list[dict],
++    *,
++    candidate_counts: tuple[int, int] = (30, 50),
++    candidate_fp: dict | None = None,
++    candidate_key: str = "cand-cfg",
++) -> dict:
++    res = gate_mod.promotion_gate(
++        entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key=candidate_key,
++        candidate_counts=candidate_counts,
++        candidate_fingerprint=candidate_fp,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++        mode="shadow",
++    )
++    return gate_mod.gate_summary(res)
++
++
++# ── 1. Coupled arm configuration & budget validation ─────────────────────────
++
++
++def test_validate_arm_config_positive_postures():
++    shadow = guard.validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "shadow", "AUTOPILOT_AP55_SEED_RERUN": "0"}
++    )
++    assert shadow.valid is True
++    assert shadow.posture == "pinned_shadow"
++    assert shadow.gate_mode == "shadow"
++    assert shadow.seed_rerun_enabled is False
++    assert shadow.min_trials == 3
++    assert shadow.max_attempts == 3
++    assert shadow.alpha == 0.05
++    assert shadow.empty_frontier_min_repro == 3
++    assert shadow.eval_fence_request_armed is True
++
++    enforce = guard.validate_arm_config(
++        {
++            "AUTOPILOT_AP55_PROMOTION_GATE": "enforce",
++            "AUTOPILOT_AP55_SEED_RERUN": "1",
++            "AUTOPILOT_AP55_REGIME_REFRESH_MIN_TRIALS": "5",
++            "AUTOPILOT_AP55_SEED_RERUN_MAX_ATTEMPTS": "4",
++            "AUTOPILOT_AP55_HOMOGENEITY_ALPHA": "0.01",
++            "AUTOPILOT_EMPTY_FRONTIER_MIN_REPRO": "2",
++            "AUTOPILOT_EVAL_FENCE": "0",
++        }
++    )
++    assert enforce.valid is True
++    assert enforce.posture == "armed_enforce"
++    assert enforce.seed_rerun_enabled is True
++    assert enforce.min_trials == 5
++    assert enforce.max_attempts == 4
++    assert enforce.alpha == 0.01
++    assert enforce.empty_frontier_min_repro == 2
++    assert enforce.eval_fence_request_armed is False
++
++    strict = guard.validate_arm_config(
++        {"AUTOPILOT_AP55_PROMOTION_GATE": "strict", "AUTOPILOT_AP55_SEED_RERUN": "true"}
++    )
++    assert strict.valid is True
++    assert strict.posture == "armed_strict"
++
++
++@pytest.mark.parametrize(
++    "env, expected_prefix",
++    [
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "enforce", "AUTOPILOT_AP55_SEED_RERUN": "0"}, "enforce_without_seed_rerun"),
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "strict", "AUTOPILOT_AP55_SEED_RERUN": "false"}, "enforce_without_seed_rerun"),
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "shadow", "AUTOPILOT_AP55_SEED_RERUN": "1"}, "shadow_with_forced_seed_rerun"),
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "bogus", "AUTOPILOT_AP55_SEED_RERUN": "0"}, "unknown_gate_mode:"),
++        ({"AUTOPILOT_AP55_SEED_RERUN": "0"}, "unknown_gate_mode:"),
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "shadow"}, "missing_seed_rerun_pin:"),
++        ({"AUTOPILOT_AP55_PROMOTION_GATE": "shadow", "AUTOPILOT_AP55_SEED_RERUN": "maybe"}, "invalid_seed_rerun_flag:"),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_AP55_REGIME_REFRESH_MIN_TRIALS": "0",
++            },
++            "invalid_min_trials:",
++        ),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_AP55_SEED_RERUN_MAX_ATTEMPTS": "0",
++            },
++            "invalid_max_attempts:",
++        ),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_EMPTY_FRONTIER_MIN_REPRO": "1",
++            },
++            "empty_frontier_min_repro_below_floor:",
++        ),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_AP55_HOMOGENEITY_ALPHA": "1.0",
++            },
++            "alpha_out_of_bounds:",
++        ),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_AP55_HOMOGENEITY_ALPHA": "nan",
++            },
++            "alpha_out_of_bounds:",
++        ),
++        (
++            {
++                "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
++                "AUTOPILOT_AP55_SEED_RERUN": "0",
++                "AUTOPILOT_EVAL_FENCE": "weird",
++            },
++            "invalid_eval_fence_flag:",
++        ),
++    ],
++)
++def test_validate_arm_config_fail_closed_refusals(env: dict[str, str], expected_prefix: str):
++    report = guard.validate_arm_config(env)
++    assert report.valid is False
++    assert report.posture == "invalid"
++    assert any(v.startswith(expected_prefix) for v in report.violations)
++
++
++def test_authority_daemon_pins_currently_pinned_shadow():
++    pins = guard.inspect_authority_daemon_pins()
++    assert pins["pins"]["AUTOPILOT_AP55_PROMOTION_GATE"] == "shadow"
++    assert pins["pins"]["AUTOPILOT_AP55_SEED_RERUN"] == "0"
++    assert pins["config_validation"]["valid"] is True
++    assert pins["config_validation"]["posture"] == "pinned_shadow"
++
++
++# ── 2. Seed re-run budget & churn guardrail ──────────────────────────────────
++
++
++def test_seed_rerun_budget_lifecycle_and_reference_reset():
++    ref1 = {"tier": 1, "latest_reference_trial_id": 50, "reason": "regime_changed"}
++    state: dict = {}
++
++    disabled = guard.evaluate_seed_rerun_budget(state, ref1, trial_counter=51, seed_rerun_enabled=False)
++    assert disabled["allow_force"] is False
++    assert disabled["decision"] == "disabled"
++
++    init = guard.evaluate_seed_rerun_budget(state, ref1, trial_counter=51, min_trials=3, max_attempts=2)
++    assert init["allow_force"] is True
++    assert init["decision"] == "allow_initial"
++    assert init["remaining_attempts"] == 2
++
++    state = guard.record_seed_rerun_attempt(state, ref1, trial_counter=51)
++    assert state[guard.AP55_STATE_ATTEMPTS_KEY]["count"] == 1
++
++    # Trial 52 and 53 are inside the 3-trial cooldown window (51 + 3 = 54)
++    cool = guard.evaluate_seed_rerun_budget(state, ref1, trial_counter=53, min_trials=3, max_attempts=2)
++    assert cool["allow_force"] is False
++    assert cool["decision"] == "cooldown_active"
++    assert cool["next_eligible_trial_id"] == 54
++
++    # Exact boundary trial 54 unlocks retry 2
++    retry = guard.evaluate_seed_rerun_budget(state, ref1, trial_counter=54, min_trials=3, max_attempts=2)
++    assert retry["allow_force"] is True
++    assert retry["decision"] == "allow_retry"
++    assert retry["remaining_attempts"] == 1
++
++    state = guard.record_seed_rerun_attempt(state, ref1, trial_counter=54)
++    exhausted = guard.evaluate_seed_rerun_budget(state, ref1, trial_counter=65, min_trials=3, max_attempts=2)
++    assert exhausted["allow_force"] is False
++    assert exhausted["decision"] == "cap_exhausted"
++    assert exhausted["remaining_attempts"] == 0
++
++    # A new landed reference draw changes the attempt key and resets the budget
++    ref2 = {"tier": 1, "latest_reference_trial_id": 66, "reason": "regime_changed"}
++    reset = guard.evaluate_seed_rerun_budget(state, ref2, trial_counter=67, min_trials=3, max_attempts=2)
++    assert reset["allow_force"] is True
++    assert reset["decision"] == "allow_initial"
++    assert reset["remaining_attempts"] == 2
++
++
++def test_seed_rerun_budget_fail_closed_invalid_inputs():
++    ref = {"tier": 1, "latest_reference_trial_id": 10}
++    with pytest.raises(guard.BudgetGuardError):
++        guard.evaluate_seed_rerun_budget({}, ref, trial_counter=-1)
++    with pytest.raises(guard.BudgetGuardError):
++        guard.evaluate_seed_rerun_budget({}, ref, trial_counter=True)  # type: ignore[arg-type]
++    with pytest.raises(guard.BudgetGuardError):
++        guard.evaluate_seed_rerun_budget({}, ref, trial_counter=10, min_trials=0)
++    with pytest.raises(guard.BudgetGuardError):
++        guard.evaluate_seed_rerun_budget({}, {"tier": -1}, trial_counter=10)
++
++    state = guard.record_seed_rerun_attempt({}, ref, trial_counter=20)
++    with pytest.raises(guard.BudgetGuardError):
++        guard.evaluate_seed_rerun_budget(state, ref, trial_counter=19)
++
++
++# ── 3. AP-55-ARM shadow window & offline gate replay ────────────────────────
++
++
++def _journal_row(
++    tid: int,
++    summary: dict | None,
++    *,
++    attempted: bool = False,
++    ts: str | None = None,
++    bug_corrupted_by: str = "",
++) -> dict:
++    details: dict = {}
++    if summary is not None:
++        details["ap55_promotion_gate"] = summary
++    if attempted:
++        details["promotion_status"] = "pending_commit"
++    row = {
++        "trial_id": tid,
++        "timestamp": ts or f"2026-12-01T10:{tid:02d}:00+00:00",
++        "eval_details": details,
++    }
++    if bug_corrupted_by:
++        row["bug_corrupted_by"] = bug_corrupted_by
++    return row
++
++
++def test_arm_readiness_positive_three_denominators_and_shard_order(tmp_path: Path):
++    fp = _fp("live")
++    hold_sum = _shadow_gate_summary([], candidate_fp=fp)
++    clear_sum = _shadow_gate_summary(
++        [
++            {
++                "trial_id": 1,
++                "tier": 1,
++                "baseline_pin": {"baseline_revision": "rev1"},
++                "infra_fingerprint": fp,
++                "eval_details": {"seq_baseline_reference_draw": True},
++                "cfg": "seed",
++                "counts": (15, 50),
++            }
++        ],
++        candidate_counts=(40, 50),
++        candidate_fp=fp,
++    )
++    legacy_hold = {k: v for k, v in hold_sum.items() if not k.startswith("would_hold")}
++
++    orch = tmp_path / "orchestration"
++    orch.mkdir()
++    # Base shard + rotated _2 and _10 (testing gap tolerance & numeric sort) + ignored sidecar
++    (orch / "autopilot_journal.jsonl").write_text(
++        json.dumps(_journal_row(0, hold_sum))
++        + "\n"
++        + json.dumps(_journal_row(1, clear_sum, attempted=True))
++        + "\n",
++        encoding="utf-8",
++    )
++    (orch / "autopilot_journal_2.jsonl").write_text(
++        json.dumps(_journal_row(2, hold_sum, attempted=True))
++        + "\n"
++        + json.dumps(_journal_row(3, legacy_hold, attempted=True))
++        + "\n",
++        encoding="utf-8",
++    )
++    (orch / "autopilot_journal_10.jsonl").write_text(
++        json.dumps(_journal_row(4, clear_sum))
++        + "\n"
++        + json.dumps(_journal_row(5, None))
++        + "\n"
++        + json.dumps(_journal_row(6, hold_sum, attempted=True, bug_corrupted_by="exogenous"))
++        + "\n"
++        + json.dumps({"type": "baseline_promotion", "source_trial_id": 1})
++        + "\n"
++        + json.dumps({"type": "baseline_promotion", "source_trial_id": 2})
++        + "\n",
++        encoding="utf-8",
++    )
++    (orch / "autopilot_journal.jsonl.corrupt-tail").write_text("{broken json\n", encoding="utf-8")
++
++    before_bytes = (orch / "autopilot_journal_10.jsonl").read_bytes()
++    rep = guard.evaluate_ap55_arm_readiness(journal_path=orch / "autopilot_journal.jsonl", since_trial=1)
++
++    assert [s["file"] for s in rep["shards"]] == [
++        "autopilot_journal.jsonl",
++        "autopilot_journal_2.jsonl",
++        "autopilot_journal_10.jsonl",
++    ]
++    assert rep["arm_eligible"] is True
++    assert rep["ready_exit_code"] == 0
++    b = rep["enforce_would_hold"]
++    assert (b["gated"]["n"], b["gated"]["would_hold"]) == (4, 2)
++    assert (b["attempted"]["n"], b["attempted"]["would_hold"]) == (3, 2)
++    assert (b["committed"]["n"], b["committed"]["would_hold"], b["committed"]["rate"]) == (2, 1, 0.5)
++    assert rep["counterfactual_basis"] == {"reconstructed": 1, "recorded": 3}
++    assert rep["excluded"] == {"bug_corrupted": 1, "no_gate_verdict": 1}
++    assert (orch / "autopilot_journal_10.jsonl").read_bytes() == before_bytes
++
++
++def test_arm_readiness_fail_closed_controls(tmp_path: Path):
++    fp = _fp("live")
++    hold_sum = _shadow_gate_summary([], candidate_fp=fp)
++
++    # 1. No shadow verdicts -> exit 3
++    no_shadow = guard.evaluate_ap55_arm_readiness([_journal_row(1, None)])
++    assert no_shadow["arm_eligible"] is False
++    assert no_shadow["ready_exit_code"] == guard.NO_SHADOW_RUN_EXIT
++    assert "no_shadow_run_observed" in no_shadow["refusal_reasons"]
++
++    # 2. Mixed mode window -> exit 2
++    enf_sum = {**hold_sum, "mode": "enforce", "hold": True}
++    mixed = guard.evaluate_ap55_arm_readiness([_journal_row(1, hold_sum), _journal_row(2, enf_sum)])
++    assert mixed["arm_eligible"] is False
++    assert mixed["ready_exit_code"] == guard.REFUSAL_EXIT
++    assert any(r.startswith("mixed_gate_modes:") for r in mixed["refusal_reasons"])
++
++    # 3. Shadow invariant violation (mode=shadow but hold=True)
++    bad_shadow = {**hold_sum, "hold": True}
++    inv_viol = guard.evaluate_ap55_arm_readiness([_journal_row(1, bad_shadow)])
++    assert inv_viol["arm_eligible"] is False
++    assert inv_viol["shadow_invariant_violations"] == [1]
++
++    # 4. Counterfactual tamper/mismatch
++    tampered = {**hold_sum, "would_hold_enforce": False, "would_hold_enforce_reasons": []}
++    mismatch = guard.evaluate_ap55_arm_readiness([_journal_row(1, tampered)])
++    assert mismatch["arm_eligible"] is False
++    assert len(mismatch["counterfactual_mismatches"]) == 1
++
++    # 5. Corrupt journal line when fail_on_corrupt=True
++    bad_file = tmp_path / "bad.jsonl"
++    bad_file.write_text(json.dumps(_journal_row(1, hold_sum)) + "\n{not valid\n", encoding="utf-8")
++    corrupt_rep = guard.evaluate_ap55_arm_readiness(journal_path=bad_file, fail_on_corrupt=True)
++    assert corrupt_rep["arm_eligible"] is False
++    assert "corrupt_journal_lines:1" in corrupt_rep["refusal_reasons"]
++
++    # 6. Committed hold rate cap & min committed promotions
++    rows = [
++        _journal_row(1, hold_sum, attempted=True),
++        {"type": "baseline_promotion", "source_trial_id": 1},
++    ]
++    capped = guard.evaluate_ap55_arm_readiness(
++        rows, min_committed_promotions=2, max_committed_hold_rate=0.25
++    )
++    assert capped["arm_eligible"] is False
++    assert any(r.startswith("insufficient_committed_promotions:") for r in capped["refusal_reasons"])
++    assert any(r.startswith("committed_hold_rate_exceeded:") for r in capped["refusal_reasons"])
++
++
++def test_replay_promotion_gate_parity_and_ast_guard(monkeypatch):
++    fp = _fp("live")
++    entries = [
++        {
++            "trial_id": 1,
++            "tier": 1,
++            "baseline_pin": {"baseline_revision": "rev1"},
++            "infra_fingerprint": fp,
++            "eval_details": {"seq_baseline_reference_draw": True},
++            "cfg": "seed",
++            "counts": (20, 50),
++        }
++    ]
++    clear = guard.replay_promotion_gate(
++        entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key="cand",
++        candidate_counts=(40, 50),
++        candidate_fingerprint=fp,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++    )
++    assert clear["parity_ok"] is True
++    assert clear["enforce_hold"] is False
++    assert clear["batch_status"] == gate_mod.HETEROGENEOUS
++
++    # Homogeneous batch holds
++    homo = guard.replay_promotion_gate(
++        entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key="cand",
++        candidate_counts=(21, 50),
++        candidate_fingerprint=fp,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++    )
++    assert homo["parity_ok"] is True
++    assert homo["enforce_hold"] is True
++    assert "batch:HOMOGENEOUS" in homo["enforce_hold_reasons"]
++
++    # Errored gate fails closed in enforce & strict while shadow never holds
++    def _boom(*args, **kwargs):
++        raise RuntimeError("boom")
++
++    monkeypatch.setattr(gate_mod, "seed_rerun_verdict", _boom)
++    errored = guard.replay_promotion_gate(
++        entries,
++        tier=1,
++        baseline_revision="rev1",
++        candidate_key="cand",
++        candidate_counts=(40, 50),
++        candidate_fingerprint=fp,
++        counts_fn=lambda r: tuple(r["counts"]),
++        key_fn=lambda r: str(r["cfg"]),
++    )
++    assert errored["parity_ok"] is True
++    assert errored["enforce_hold"] is True
++    assert errored["enforce_hold_reasons"] == ["gate_error"]
++
++    ast_res = guard.audit_update_baseline_call_sites()
++    assert ast_res["passed"] is True
++    assert ast_res["unguarded_lines"] == []
++
++
++# ── 4. AP-54b wiki-fence A/B paired evaluation ───────────────────────────────
++
++
++def _ap54b_trial(
++    tid: int,
++    *,
++    arm: str,
++    fp: dict | None,
++    q_specs: list[tuple[str, str, bool | None, list[str] | None, int]],
++    tier: int = 1,
++    dict_format: bool = False,
++) -> dict:
++    qr_list = []
++    qr_dict = {}
++    for qid, suite, correct, touched, denied in q_specs:
++        item = {
++            "qid": qid,
++            "suite": suite,
++            "correct": correct,
++            "fence": arm,
++            "fence_enforcement": "landlock" if arm == "active" else "",
++            "fence_denied_count": denied,
++            "touched_paths": touched,
++        }
++        if correct is None:
++            item["disposition"] = "infra_error"
++            item["error"] = "timeout"
++        qr_list.append(item)
++        qr_dict[qid] = item
++
++    return {
++        "trial_id": tid,
++        "tier": tier,
++        "infra_fingerprint": fp,
++        "eval_details": {
++            "eval_fence_state": arm,
++            "eval_fence_enforcement": "landlock" if arm == "active" else "",
++            "question_results": qr_dict if dict_format else qr_list,
++        },
++    }
++
++
++def test_ap54b_paired_ab_positive_and_exact_mcnemar():
++    fp = _fp("live")
++    # 8 paired questions + 1 infra_error excluded + 1 extra unpaired qid
++    armed_specs = [
++        ("q1", "math", True, ["/workspace/src/main.py"], 0),
++        ("q2", "math", True, ["/workspace/wiki/INDEX.md"], 1),
++        ("q3", "math", False, [], 0),
++        ("q4", "math", False, [], 0),
++        ("q5", "coder", False, [], 0),
++        ("q6", "coder", False, [], 0),
++        ("q7", "coder", False, [], 0),
++        ("q8", "coder", True, [], 0),
++        ("q_err", "coder", None, [], 0),
++        ("q_armed_extra", "coder", True, [], 0),
++    ]
++    control_specs = [
++        ("q1", "math", True, ["/workspace/src/main.py"], 0),
++        ("q2", "math", True, ["/workspace/wiki/INDEX.md"], 0),
++        ("q3", "math", True, ["/workspace/wiki/AGENTS.md"], 0),
++        ("q4", "math", True, ["/workspace/handoffs/active/autopilot-program.md"], 0),
++        ("q5", "coder", True, ["/workspace/benchmarks/prompts/pool.jsonl"], 0),
++        ("q6", "coder", True, [], 0),
++        ("q7", "coder", False, [], 0),
++        ("q8", "coder", False, [], 0),
++        ("q_err", "coder", None, [], 0),
++    ]
++    armed = _ap54b_trial(10, arm="active", fp=fp, q_specs=armed_specs)
++    control = _ap54b_trial(11, arm="control", fp=fp, q_specs=control_specs, dict_format=True)
++
++    rep = guard.evaluate_ap54b_paired_ab(armed, control, allow_unverified_regime=False)
++    assert rep["valid"] is True
++    assert rep["regime_check"]["status"] == "COMPARABLE"
++    assert rep["pairing"] == {
++        "paired_questions": 8,
++        "armed_only_qids_count": 1,
++        "control_only_qids_count": 0,
++    }
++    pm = rep["paired_metrics"]
++    assert pm["both_pass"] == 2
++    assert pm["armed_only_pass"] == 1
++    assert pm["control_only_pass"] == 4
++    assert pm["both_fail"] == 1
++    assert pm["armed_accuracy"] == 0.375
++    assert pm["control_accuracy"] == 0.75
++    assert pm["paired_delta"] == -0.375
++    # Exact two-sided binomial p for (b=1, c=4), n=5: 2*(C(5,0)+C(5,1))/32 = 12/32 = 0.375
++    assert pm["mcnemar_exact_p_value"] == 0.375
++
++    pt = rep["path_telemetry"]
++    assert pt["control_wiki_read_questions"] == 3
++    assert pt["control_eval_gold_read_questions"] == 1
++    assert pt["control_any_fenced_read_questions"] == 4
++    assert pt["wiki_read_observed_in_control"] is True
++    assert pt["armed_denied_questions"] == 1
++    assert pt["armed_denied_total"] == 1
++
++
++def test_ap54b_paired_ab_fail_closed_controls():
++    fp_a = _fp("live", kernel="k1")
++    fp_b = _fp("live", kernel="k2")
++    ok_armed = _ap54b_trial(
++        1, arm="active", fp=fp_a, q_specs=[("q1", "math", True, [], 0)]
++    )
++    ok_control = _ap54b_trial(
++        2, arm="control", fp=fp_a, q_specs=[("q1", "math", True, ["/workspace/wiki/INDEX.md"], 0)]
++    )
++
++    # 1. Missing touched_paths in control arm -> refused
++    no_paths_ctrl = _ap54b_trial(
++        2, arm="control", fp=fp_a, q_specs=[("q1", "math", True, None, 0)]
++    )
++    rep_np = guard.evaluate_ap54b_paired_ab(ok_armed, no_paths_ctrl)
++    assert rep_np["valid"] is False
++    assert "control:missing_touched_paths:1" in rep_np["refusal_reasons"]
++
++    # 2. Absent fence state -> refused
++    absent_ctrl = _ap54b_trial(
++        2, arm="absent", fp=fp_a, q_specs=[("q1", "math", True, [], 0)]
++    )
++    rep_abs = guard.evaluate_ap54b_paired_ab(ok_armed, absent_ctrl)
++    assert rep_abs["valid"] is False
++    assert any(r.startswith("control:trial_fence_state:") for r in rep_abs["refusal_reasons"])
++
++    # 3. Armed arm touched a fenced path with zero denials -> refused
++    leaked_armed = _ap54b_trial(
++        1, arm="active", fp=fp_a, q_specs=[("q1", "math", True, ["/workspace/wiki/INDEX.md"], 0)]
++    )
++    rep_leak = guard.evaluate_ap54b_paired_ab(leaked_armed, ok_control)
++    assert rep_leak["valid"] is False
++    assert "armed:armed_unblocked_fenced_touch:1" in rep_leak["refusal_reasons"]
++
++    # 4. Infra drift -> NON_COMPARABLE refused
++    drifted = _ap54b_trial(
++        2, arm="control", fp=fp_b, q_specs=[("q1", "math", True, [], 0)]
++    )
++    rep_drift = guard.evaluate_ap54b_paired_ab(ok_armed, drifted)
++    assert rep_drift["valid"] is False
++    assert "infra_non_comparable:kernel" in rep_drift["refusal_reasons"]
++
++    # 5. Tier mismatch & zero overlapping qids -> refused
++    wrong_tier = _ap54b_trial(
++        2, arm="control", fp=fp_a, tier=2, q_specs=[("q2", "math", True, [], 0)]
++    )
++    rep_tier = guard.evaluate_ap54b_paired_ab(ok_armed, wrong_tier)
++    assert rep_tier["valid"] is False
++    assert "tier_mismatch:1!=2" in rep_tier["refusal_reasons"]
++    assert "insufficient_paired_questions:0<1" in rep_tier["refusal_reasons"]
++
++    # 6. Unverified regime refused when allow_unverified_regime=False
++    decl_fp = _fp("declared_only")
++    decl_armed = _ap54b_trial(1, arm="active", fp=decl_fp, q_specs=[("q1", "math", True, [], 0)])
++    decl_ctrl = _ap54b_trial(2, arm="control", fp=decl_fp, q_specs=[("q1", "math", True, [], 0)])
++    rep_unv = guard.evaluate_ap54b_paired_ab(decl_armed, decl_ctrl, allow_unverified_regime=False)
++    assert rep_unv["valid"] is False
++    assert "infra_unverified" in rep_unv["refusal_reasons"]
++
++
++def test_audit_journal_ap54b_readiness_inventory():
++    rows = [
++        {"type": "baseline_promotion", "source_trial_id": 1},
++        _ap54b_trial(1, arm="active", fp=None, q_specs=[("q1", "math", True, [], 0)]),
++        _ap54b_trial(
++            2, arm="control", fp=None, q_specs=[("q1", "math", True, ["/workspace/wiki/INDEX.md"], 0)]
++        ),
++        {"trial_id": 3, "eval_details": {}},
++    ]
++    inv = guard.audit_journal_ap54b_readiness(rows)
++    assert inv["total_trial_rows"] == 3
++    assert inv["fence_state_counts"] == {"absent": 1, "active": 1, "control": 1}
++    assert inv["rows_with_touched_paths"] == 2
++    assert inv["rows_touching_fenced_paths"] == 1
++    assert inv["ab_paired_candidates_ready"] is True
++
++
++# ── 5. Hygiene & CLI tests ───────────────────────────────────────────────────
++
++
++def test_hygiene_validator_catches_all_violation_classes():
++    # Dynamic concatenation avoids any literal 12-19 digit token in source files
++    long_digits = "".join(["1234", "5678", "9012", "345"])
++    long_int = int(long_digits)
++    belief_str = "[" + "belief: clm_1]"
++    tmp_path_str = "/" + "tmp" + "/bad"
++
++    bad = {
++        "a": tmp_path_str,
++        "b": long_digits,
++        "c": long_int,
++        "d": 0.1234567,
++        "e": belief_str,
++        "f": math.nan,
++    }
++    viols = guard.find_hygiene_violations(bad)
++    assert len(viols) == 6
++    assert guard.find_hygiene_violations({"ok": 0.123456, "flag": True, "n": 42}) == []
++
++
++def test_cli_self_test_and_audit_journal(tmp_path: Path, capsys):
++    out_path = tmp_path / "self_test.json"
++    rc = guard.main(["--self-test", "--out", str(out_path)])
++    assert rc == 0
++    payload = json.loads(out_path.read_text(encoding="utf-8"))
++    assert payload["passed"] is True
++    assert payload["hygiene_violations"] == []
++    assert guard.find_hygiene_violations(payload) == []
++    capsys.readouterr()
++
++    # Empty/no-shadow journal returns exit 3 under --require-arm-eligible
++    jpath = tmp_path / "autopilot_journal.jsonl"
++    jpath.write_text(json.dumps({"trial_id": 1, "eval_details": {}}) + "\n", encoding="utf-8")
++    rc_unready = guard.main(["--audit-journal", str(jpath), "--require-arm-eligible"])
++    assert rc_unready == guard.NO_SHADOW_RUN_EXIT
++
++    # Valid shadow journal returns exit 0 under --require-arm-eligible
++    fp = _fp("live")
++    hold_sum = _shadow_gate_summary([], candidate_fp=fp)
++    jpath.write_text(
++        json.dumps(_journal_row(1, hold_sum, attempted=True)) + "\n", encoding="utf-8"
++    )
++    rc_ready = guard.main(["--audit-journal", str(jpath), "--require-arm-eligible"])
++    assert rc_ready == 0
++
++    # Missing journal returns exit 2
++    rc_missing = guard.main(["--audit-journal", str(tmp_path / "missing.jsonl")])
++    assert rc_missing == guard.REFUSAL_EXIT
+-- 
+2.56.0
+

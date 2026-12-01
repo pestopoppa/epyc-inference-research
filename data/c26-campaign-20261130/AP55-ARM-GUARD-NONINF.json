@@ -1,0 +1,264 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP55-ARM-GUARD-NONINF",
+  "date_utc": "2026-12-01T20:06:50Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_sources": [
+    "handoffs/active/autopilot-program.md:261",
+    "handoffs/active/autopilot-program.md:266",
+    "handoffs/active/autopilot-program.md:348"
+  ],
+  "box_ids": [
+    "AP-55-ARM",
+    "AP-54b"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap55-arm-guard-20261201",
+  "branch": "feat/dec01-ap55-arm-guard",
+  "base_commit_sha": "a7b34be4dd25ad049d4ce4f2b80a8a9e14a0a910",
+  "commit_sha": "b14a5252b2f7a065406245a1ccc07c77447feb4f",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap55_arm_guard.patch",
+  "patch_sha256": "bee802b31704ae5db1370fc6500e8c4ce97dbeee484c70bd092ed5c598396a3b",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/ap55_arm_guard.py",
+      "sha256": "b77dcb47c8f5fb2c8379768566a62145473b9d99a60046edf7a8e8ae017d0f19",
+      "lines": 1861
+    },
+    {
+      "path": "tests/unit/test_ap55_arm_guard.py",
+      "sha256": "daf3152c4981f93b60020687bb10c6cfc663f237649b7254e73ebbaf9f8a42cd",
+      "lines": 664
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/dgm_provenance.py",
+    "scripts/autopilot/seq_shinka_bandit.py",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ap55_arm_guard.py",
+    "pytest_passed": 25,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "related_ap55_suite_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ap55_arm_guard.py tests/unit/test_ap55_arm_review.py tests/unit/test_ap55_hold_call_sites.py tests/unit/test_ap55_promotion_gate.py",
+    "related_ap55_suite_passed": 74,
+    "related_ap55_suite_failed": 0,
+    "guard_schema": "epyc.ap55_arm_guard.v1"
+  },
+  "done_when_audit": {
+    "ap55_arm_coupled_config_validation": true,
+    "ap55_seed_rerun_budget_and_cooldown_guardrails": true,
+    "ap55_arm_three_denominator_readiness_and_counterfactual_replay": true,
+    "ap55_update_baseline_ast_hold_guard_verified": true,
+    "ap54b_paired_ab_mcnemar_and_touched_paths_evaluator": true,
+    "ap54b_armed_vs_control_contamination_audit": true,
+    "disk_journal_ap55_arm_eligible": false,
+    "disk_journal_ap55_ready_exit_code": 3,
+    "disk_journal_ap54b_paired_ready": false,
+    "authority_daemon_pins_stay_shadow": true,
+    "inference_gated_live_runs_still_open": [
+      "AP-55-ARM live AutoPilot shadow run before flipping start_authority_daemon.py",
+      "AP-54b live paired eval rollout with AUTOPILOT_EVAL_FENCE=1 vs 0",
+      "AP-56 live llama-server determinism certification"
+    ]
+  },
+  "self_test": {
+    "schema_version": "epyc.ap55_arm_guard.v1",
+    "mode": "self_test",
+    "passed": true,
+    "coupled_config_checks": {
+      "shadow_pinned_valid": true,
+      "armed_enforce_valid": true,
+      "enforce_without_seed_rerun_refused": true,
+      "shadow_with_forced_seed_rerun_refused": true,
+      "empty_frontier_below_floor_refused": true
+    },
+    "seed_rerun_budget_checks": {
+      "initial_allowed": true,
+      "cooldown_deferred": true,
+      "retry_allowed": true,
+      "cap_exhausted_refused": true
+    },
+    "ap55_gate_replay_checks": {
+      "missing_seed_held_with_parity": true,
+      "heterogeneous_cleared_with_parity": true,
+      "shadow_arm_ready": true,
+      "no_shadow_exit_3": true,
+      "committed_would_hold_rate": 0.5
+    },
+    "ap54b_ab_checks": {
+      "paired_ab_valid": true,
+      "paired_questions": 10,
+      "armed_accuracy": 0.7,
+      "control_accuracy": 0.9,
+      "paired_delta": -0.2,
+      "mcnemar_exact_p_value": 0.5,
+      "control_wiki_read_questions": 2,
+      "wiki_read_observed_in_control": true,
+      "infra_drift_refused": true
+    },
+    "authority_daemon_pins": {
+      "source": "scripts/autopilot/start_authority_daemon.py",
+      "pins": {
+        "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
+        "AUTOPILOT_AP55_SEED_RERUN": "0",
+        "AUTOPILOT_SEQ_VERDICT": "0",
+        "AUTOPILOT_SEQ_P0_2_BRIDGE": "1",
+        "AUTOPILOT_MULTITIER_PROMOTION": "1"
+      },
+      "config_validation": {
+        "valid": true,
+        "posture": "pinned_shadow",
+        "gate_mode": "shadow",
+        "seed_rerun_enabled": false,
+        "min_trials": 3,
+        "max_attempts": 3,
+        "alpha": 0.05,
+        "empty_frontier_min_repro": 3,
+        "eval_fence_request_armed": true,
+        "violations": []
+      }
+    },
+    "autopilot_update_baseline_ast_guard": {
+      "checked": true,
+      "path": "scripts/autopilot/autopilot.py",
+      "total_calls": 3,
+      "guarded_calls": 3,
+      "unguarded_lines": [],
+      "passed": true
+    },
+    "hygiene_violations": []
+  },
+  "audit_journal": {
+    "schema_version": "epyc.ap55_arm_guard.v1",
+    "mode": "audit_journal",
+    "read_only": true,
+    "ap55_arm": {
+      "schema_version": "epyc.ap55_arm_guard.v1",
+      "shards": [
+        {
+          "file": "autopilot_journal.jsonl",
+          "bytes": 18257825,
+          "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc",
+          "lines": 883
+        },
+        {
+          "file": "autopilot_journal_1.jsonl",
+          "bytes": 19801823,
+          "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a",
+          "lines": 507
+        }
+      ],
+      "ledger_event_counts": {
+        "baseline_promotion": 1,
+        "journal_snapshot": 7,
+        "supersession": 10
+      },
+      "corrupt_lines": 0,
+      "window": {
+        "since": null,
+        "since_trial": null,
+        "trial_rows": 1372,
+        "first_trial_id": 0,
+        "last_trial_id": 1505
+      },
+      "excluded": {
+        "bug_corrupted": 255,
+        "no_gate_verdict": 1117
+      },
+      "gate_modes": {},
+      "counterfactual_basis": {},
+      "enforce_would_hold": {
+        "gated": {
+          "n": 0,
+          "would_hold": 0,
+          "trial_ids": [],
+          "rate": null
+        },
+        "attempted": {
+          "n": 0,
+          "would_hold": 0,
+          "trial_ids": [],
+          "rate": null
+        },
+        "committed": {
+          "n": 0,
+          "would_hold": 0,
+          "trial_ids": [],
+          "rate": null
+        }
+      },
+      "hold_reasons": {},
+      "shadow_run_observed": false,
+      "shadow_invariant_violations": [],
+      "counterfactual_mismatches": [],
+      "arm_eligible": false,
+      "refusal_reasons": [
+        "no_shadow_run_observed"
+      ],
+      "recommended_action": "keep_shadow_and_run_one_cycle",
+      "ready_exit_code": 3,
+      "verdict": "NOT READY: no shadow-mode AP-55 verdict observed; flip nothing.",
+      "total_lines": 1390
+    },
+    "ap54b_readiness": {
+      "total_trial_rows": 1372,
+      "fence_state_counts": {
+        "absent": 1372
+      },
+      "rows_with_question_results": 523,
+      "rows_with_touched_paths": 0,
+      "rows_touching_fenced_paths": 0,
+      "ab_paired_candidates_ready": false
+    },
+    "authority_daemon_pins": {
+      "source": "scripts/autopilot/start_authority_daemon.py",
+      "pins": {
+        "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
+        "AUTOPILOT_AP55_SEED_RERUN": "0",
+        "AUTOPILOT_SEQ_VERDICT": "0",
+        "AUTOPILOT_SEQ_P0_2_BRIDGE": "1",
+        "AUTOPILOT_MULTITIER_PROMOTION": "1"
+      },
+      "config_validation": {
+        "valid": true,
+        "posture": "pinned_shadow",
+        "gate_mode": "shadow",
+        "seed_rerun_enabled": false,
+        "min_trials": 3,
+        "max_attempts": 3,
+        "alpha": 0.05,
+        "empty_frontier_min_repro": 3,
+        "eval_fence_request_armed": true,
+        "violations": []
+      }
+    },
+    "autopilot_update_baseline_ast_guard": {
+      "checked": true,
+      "path": "scripts/autopilot/autopilot.py",
+      "total_calls": 3,
+      "guarded_calls": 3,
+      "unguarded_lines": [],
+      "passed": true
+    },
+    "hygiene_violations": []
+  },
+  "hygiene_violations": []
+}
