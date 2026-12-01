@@ -1,0 +1,54 @@
+{
+  "schema": "epyc.w3_safe_role_restart_applicator.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:145",
+  "box_id": "W3",
+  "row_id": "RTG-36",
+  "repo_heads": {
+    "epyc_root": "844e60bda",
+    "epyc_orchestrator": "36dde90d",
+    "epyc_inference_research": "44b8b7ef0"
+  },
+  "inference_executed": false,
+  "live_stack_restart_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "changed_files": [
+    "repos/epyc-orchestrator/scripts/autopilot/config_applicator.py",
+    "repos/epyc-orchestrator/scripts/autopilot/experiment_journal.py",
+    "repos/epyc-orchestrator/scripts/autopilot/actions.py",
+    "repos/epyc-orchestrator/scripts/autopilot/controller_io.py",
+    "repos/epyc-orchestrator/src/autopilot_core/journal_reconstruction.py",
+    "repos/epyc-orchestrator/src/autopilot_core/learning_exclusions.py",
+    "repos/epyc-orchestrator/src/registry/capability_registry.py",
+    "repos/epyc-orchestrator/tests/unit/test_config_applicator.py",
+    "repos/epyc-orchestrator/tests/unit/test_w3_safe_role_restart_applicator.py"
+  ],
+  "implemented_surface": {
+    "config_applicator.restart_role": {
+      "dispatch_pause_interlock": "Pauses AutoPilot dispatch via _pause_autopilot_dispatch / state_lock lease; aborts before reload if pause fails; cleanly restores pause in finally even after grace-sleep or gate exceptions without overriding operator supersession.",
+      "prior_config_snapshot_and_byte_identical_rollback": "Captures prior env and raw registry file bytes in _apply_registry_overrides; _restore_registry_overrides restores exact prior bytes atomically on reload, health-gate, smoke-check, or exception failure.",
+      "reload_runner_hook": "Supports injectable reload_runner hook (alongside _reload_role_via_stack) invoking scripts/server/orchestrator_stack.py reload <role>.",
+      "health_and_smoke_gates": "Runs wait_for_health (resolved via stack_priors / PORT_MAP, or health_check for orchestrator) followed by injectable smoke_check; strict mode rejects missing/empty affected_roles or missing/non-callable smoke_check without inferring scope.",
+      "boundary_journaling": "Appends both role_restart_boundary and exogenous_role_restart ledger events (with started_at / finished_at window) on success and rollback."
+    },
+    "spanning_trial_auto_exclusion": {
+      "journal_and_reconstruction": "ExperimentJournal.append_exogenous_role_restart_event, find_spanning_role_restart_trials, is_trial_excluded_by_role_restart, entries_with_supersessions, and src/autopilot_core/journal_reconstruction.fold_role_restart_boundary_exclusions auto-exclude any trial whose execution window crosses an exogenous_role_restart or role_restart_boundary event.",
+      "learning_exclusions": "src/autopilot_core/learning_exclusions.classify_learning_exclusion classifies exogenous_role_restart boundary metadata as exogenous_role_restart."
+    },
+    "batched_restart_dispatch_gate": {
+      "dispatch_validation": "actions.validate_restart_class_dispatch enforced in actions.dispatch_action when capability row declares restart applicator / batched_restart trial_protocol; requires explicit affected_roles, explicit target role, callable smoke_check, n_trials >= min_trials, and restore_after_batch=True.",
+      "batch_execution": "config_applicator.execute_batched_restart_protocol executes one apply restart -> N trials -> one restore restart back to prior env and byte-identical registry even if a trial raises mid-batch."
+    }
+  },
+  "verification": {
+    "pytest_command": ".venv/bin/pytest -q tests/unit/test_w3_safe_role_restart_applicator.py tests/unit/test_config_applicator.py tests/unit/test_capability_registry.py tests/unit/test_journal_supersession_events.py tests/unit/test_autopilot_pause_apply_interlock.py tests/unit/test_autopilot_actions.py tests/unit/test_autopilot_controller_io.py tests/unit/test_harness_layers.py tests/unit/test_classify_learning_exclusion.py tests/unit/test_safety_gate_*.py tests/test_autopilot_review_integration.py",
+    "pytest_passed": 713,
+    "pytest_failed": 0,
+    "w3_suite_passed": 8,
+    "w3_suite_failed": 0,
+    "ruff_command": "/usr/local/bin/ruff check scripts/autopilot/config_applicator.py scripts/autopilot/experiment_journal.py scripts/autopilot/actions.py scripts/autopilot/controller_io.py src/autopilot_core/journal_reconstruction.py src/autopilot_core/learning_exclusions.py src/registry/capability_registry.py tests/unit/test_config_applicator.py tests/unit/test_w3_safe_role_restart_applicator.py",
+    "ruff_passed": true,
+    "ruff_errors": 0
+  }
+}
