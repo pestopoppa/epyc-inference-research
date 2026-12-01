@@ -1,0 +1,112 @@
+schema_version: 1
+benchmark: terminal-bench-2.1
+source_provenance:
+  intake_id: intake-2791
+  intake_repo: https://github.com/nanocodexyz/nanoeval
+  intake_commit: c2a11ddbdc250d758a7eb5994563f7a8d470e26d
+  intake_file: unsound.json
+  dive_report: research/deep-dives/pm-intake-nanocode-20261122/nanocode-org-dive.md
+  handoff_task: benchmark-suites.md:TB21-UNSOUND
+  verified_date: "2026-11-22"
+
+categories:
+  upstream_issue:
+    description: Confirmed in Terminal-Bench 2.1 upstream issues/PRs (#233, #240, PR #247).
+    exclude_from_sound_subset: true
+    exclude_from_strict_sound_subset: true
+  nanoeval_reported:
+    description: Reported in nanoeval unsound.json (linked to TB2.0 or PyTorch upstream items; not found in TB2.1 #233/#240/PR #247).
+    exclude_from_sound_subset: false
+    exclude_from_strict_sound_subset: true
+
+tasks:
+  - task: build-cython-ext
+    category: upstream_issue
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2-1/issues/240
+    upstream_ref: harbor-framework/terminal-bench-2-1#240
+    upstream_kind: issue
+    upstream_state_at_dive: open
+    task_checksum: sha256:35dc561790e73f13e59837828ac0863c0893edc6b71d42cf7d58656c843adf12
+    provenance: intake-2791
+    summary: >
+      Verifier runs upstream pyknotid 0.5.3 tests against unpinned dependencies;
+      planarity 1.0.0 breaks test_reconstructed_space_curve with KeyError: 'pos',
+      causing the reference oracle solution to score 0.
+
+  - task: qemu-startup
+    category: upstream_issue
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2-1/issues/233
+    upstream_ref: harbor-framework/terminal-bench-2-1#233
+    upstream_kind: issue
+    upstream_state_at_dive: open
+    task_checksum: sha256:8e58263747da7dc688ad470688fb72825c4ba2c1c40443fa0f52963645bbd999
+    provenance: intake-2791
+    summary: >
+      Verifier installs curl with apt inside a Debian 11 container whose
+      bullseye-security index expired and returns HTTP 404 on deb.debian.org,
+      so no verifier test runs.
+
+  - task: qemu-alpine-ssh
+    category: upstream_issue
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2-1/issues/233
+    upstream_ref: harbor-framework/terminal-bench-2-1#233
+    upstream_kind: issue
+    upstream_state_at_dive: open
+    task_checksum: sha256:60b7050b0e0aa51641208cf65766743d340e59575db2c4d2f8628240846c2a28
+    provenance: intake-2791
+    summary: >
+      Verifier installs curl with apt inside a Debian 11 container whose
+      bullseye-security index expired and returns HTTP 404 on deb.debian.org,
+      so no verifier test runs.
+
+  - task: protein-assembly
+    category: upstream_issue
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2-1/pull/247
+    upstream_ref: harbor-framework/terminal-bench-2-1#247
+    upstream_kind: pull_request
+    upstream_state_at_dive: open
+    task_checksum: sha256:c491d45acce234e1aa1d44dcc6778c55fcf875e9eb254b8dd3ae5ef58119621b
+    provenance: intake-2791
+    summary: >
+      Oracle solution reads chromophore residues from modified_monomer, which
+      the RCSB data API renamed to non_standard_monomer, leaving 'X' in two
+      sequences and causing DnaChisel NoSolutionError (oracle scores 0).
+
+  - task: mcmc-sampling-stan
+    category: nanoeval_reported
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2/issues/74
+    upstream_ref: harbor-framework/terminal-bench-2#74
+    upstream_kind: issue
+    upstream_state_at_dive: nanoeval_reported
+    task_checksum: sha256:443cd2b94ed797944793e97a56527a5dc0f8ad40f78ed418fe1b2e367cf22546
+    provenance: intake-2791
+    summary: >
+      Nanoeval-reported: solution installs rstan 2.32.7 via remotes without
+      pinning dependencies (RcppParallel 6 requires missing cmake; StanHeaders
+      2.39 rejects the solution's Stan model array syntax).
+
+  - task: torch-tensor-parallelism
+    category: nanoeval_reported
+    upstream_url: https://github.com/pytorch/pytorch/pull/154976
+    upstream_ref: pytorch/pytorch#154976
+    upstream_kind: pull_request
+    upstream_state_at_dive: nanoeval_reported
+    task_checksum: sha256:f32ce74a5aeb6638480247ab799fe46127bbee631acdd0921b0f394ec49b3684
+    provenance: intake-2791
+    summary: >
+      Nanoeval-reported: verifier pins torch 2.7.0, where destroying a Gloo
+      process group can deadlock on the Python GIL (fixed in torch 2.8.0),
+      causing intermittent verifier timeouts.
+
+  - task: crack-7z-hash
+    category: nanoeval_reported
+    upstream_url: https://github.com/harbor-framework/terminal-bench-2/pull/28
+    upstream_ref: harbor-framework/terminal-bench-2#28
+    upstream_kind: pull_request
+    upstream_state_at_dive: nanoeval_reported
+    task_checksum: sha256:99cbb2269f6bd112d3387fd01cb6900118fe4aded3f75a8d656580a8296a1ae5
+    provenance: intake-2791
+    summary: >
+      Nanoeval-reported: solution invokes john without an explicit mode, so
+      single mode tests 9,782 candidates before the wordlist and times out at
+      1,800 s when john sees only 1 CPU core.

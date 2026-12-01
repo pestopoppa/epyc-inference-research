@@ -1,0 +1,172 @@
+{
+  "schema": "epyc.gpu_27b_df2_launch_nondet_floor.v1",
+  "task_id": "GPU-27B-DF2-LAUNCH-NONDET",
+  "handoff_ref": "handoffs/active/kv-cache-program.md:412-417",
+  "generated_at_utc": "2026-12-01T12:12:00Z",
+  "execution_constraints": {
+    "live_inference_run": false,
+    "gpu_touched": false,
+    "compiles_run": false,
+    "frozen_v10_untouched": true,
+    "analysis_mode": "offline_retained_receipt_archive_and_c27r3_source_audit"
+  },
+  "retained_measurement": {
+    "row_id": "ak-27b-df2-launch-nondet-gpu-20261121",
+    "utc": "2026-11-22T02:13:24Z",
+    "filed_at": "2026-11-22T21:12:50+00:00",
+    "verdict": "DRAFTER_TRAJECTORY",
+    "row_verdict": "pass",
+    "rc": 0,
+    "binary": {
+      "era": "c17",
+      "commit": "1b83c6967",
+      "store_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261121-1b83c6967-c17/bin",
+      "llama_server_sha256": "78cdbf93f96f7fc2068481f11408faf32cd675df351f2e38594a660a5465b38a",
+      "libggml_hip_sha256": "c83ed079541ec1d410c5004d5ea0de6eb3a300a47cac91db965c66d04de0001f",
+      "libggml_cpu_sha256": "20964e5e48223de3a2f3a893e8908feaef5944ed66c9155ff5cc9",
+      "libllama_sha256": "61d92b4433bc76479ac3f6773e3f2fe60cde695f96a84eafb553f882e82bedff"
+    },
+    "artifact_digests": {
+      "result_json_sha256": "fe2e0b41d6de749730ec2bc4fb8211a213fef4ccf0c6b969f587e8ac32ada982",
+      "results_jsonl_sha256": "5f5d23d9b3d8736053f12d79b61ba64002ea1b1b8af6995a12a31af509645a40",
+      "stats_json_sha256": "1b7cc3ae43462db11ad742f6037e4f8af232f0a0505cefcf43fe44600556c2da",
+      "job_py_sha256": "85a31e98d20590679d8ed91a4ddbcea924757c959a933ff2e655e8a9c8959692"
+    },
+    "workload": {
+      "model": "Qwen3.8-27B-Q8_0.gguf",
+      "draft_model": "Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "prompt_chars": 30000,
+      "prompt_tokens": 6781,
+      "prompt_sha256": "c3364d97d33129a5bd5247cc8d9e0d3116d4fd36feb0fa0e49f41c101353ca7b",
+      "n_predict": 16,
+      "n_probs": 20,
+      "cache_prompt": false,
+      "temperature": 0,
+      "top_k": 1,
+      "recipe_flags": "-np 2 -c 16384 -b 2048 -ub 2048 -ctk f16 -ctv f16 -fa on -ngl 99 -t 8 -tb 8 --cache-ram 0",
+      "spec_flags_arm_a": "-md Qwen3.8-27B-DFlash2-Q8_0.gguf -ngld 99 --spec-type draft-dflash --spec-draft-n-max 7",
+      "unimodal_threshold": 0.003,
+      "kld_metric_definition": "mean top-20 KLD across positions up to and including the first greedy token mismatch (renormalized p, q floor 1e-10)"
+    },
+    "arms": {
+      "A_served_dflash2_ub2048": {
+        "n_launches": 6,
+        "n_pairs": 15,
+        "unimodal": false,
+        "vram_bytes": 38844346368,
+        "maps_hip": true,
+        "probe_s": [6.81, 6.83, 6.81, 6.82, 6.86, 6.83],
+        "greedy_same_pairs": 7,
+        "greedy_diff_pairs": 8,
+        "first_diff_token_idx": 4,
+        "mode_split_at_pos4": {
+          "mode_token_21": ["A0", "A2", "A3", "A4"],
+          "mode_token_15": ["A1", "A5"]
+        },
+        "launches": [
+          {"unit_id": "A0", "pos4_id": "21", "pos4_top3": {"21": 0.203411, "15": 0.197105, "20": 0.124056}, "pos4_margin_nat": 0.031490},
+          {"unit_id": "A1", "pos4_id": "15", "pos4_top3": {"15": 0.194550, "21": 0.191895, "20": 0.125330}, "pos4_margin_nat": 0.013740},
+          {"unit_id": "A2", "pos4_id": "21", "pos4_top3": {"21": 0.199882, "15": 0.196227, "20": 0.122540}, "pos4_margin_nat": 0.018455},
+          {"unit_id": "A3", "pos4_id": "21", "pos4_top3": {"21": 0.202830, "15": 0.188293, "20": 0.122477}, "pos4_margin_nat": 0.074368},
+          {"unit_id": "A4", "pos4_id": "21", "pos4_top3": {"21": 0.204762, "15": 0.188687, "20": 0.125066}, "pos4_margin_nat": 0.081757},
+          {"unit_id": "A5", "pos4_id": "15", "pos4_top3": {"15": 0.201324, "21": 0.191542, "20": 0.125003}, "pos4_margin_nat": 0.049807}
+        ],
+        "upto_first_diff_kld_summary": {
+          "min": 0.0001373554852513944,
+          "p25": 0.0002901007556123549,
+          "median": 0.001804170287855651,
+          "p75": 0.001931954445128665,
+          "p90": 0.009510647854929435,
+          "max": 0.010044504507767081,
+          "mean": 0.0029483694688149918,
+          "stdev": 0.0037333614935541504
+        },
+        "all_16_positions_kld_summary": {
+          "min": 0.0001373554852513944,
+          "median": 0.06504937899412888,
+          "max": 0.07449204959321484,
+          "mean": 0.03972998773601489
+        },
+        "pairs": [
+          {"pair": ["A0", "A1"], "kld": 0.001804170287855651, "greedy_same": false},
+          {"pair": ["A0", "A2"], "kld": 0.0006853859765389992, "greedy_same": true},
+          {"pair": ["A0", "A3"], "kld": 0.00065665072426298, "greedy_same": true},
+          {"pair": ["A0", "A4"], "kld": 0.00971107613159146, "greedy_same": true},
+          {"pair": ["A0", "A5"], "kld": 0.00019056077412207421, "greedy_same": false},
+          {"pair": ["A1", "A2"], "kld": 0.00022777337412247791, "greedy_same": false},
+          {"pair": ["A1", "A3"], "kld": 0.0002901007556123549, "greedy_same": false},
+          {"pair": ["A1", "A4"], "kld": 0.0003049795334143481, "greedy_same": false},
+          {"pair": ["A1", "A5"], "kld": 0.0049583888728677306, "greedy_same": true},
+          {"pair": ["A2", "A3"], "kld": 0.0001373554852513944, "greedy_same": true},
+          {"pair": ["A2", "A4"], "kld": 0.010044504507767081, "greedy_same": true},
+          {"pair": ["A2", "A5"], "kld": 0.0018451537404654788, "greedy_same": false},
+          {"pair": ["A3", "A4"], "kld": 0.009510647854929435, "greedy_same": true},
+          {"pair": ["A3", "A5"], "kld": 0.001931954445128665, "greedy_same": false},
+          {"pair": ["A4", "A5"], "kld": 0.0019268395682947464, "greedy_same": false}
+        ]
+      },
+      "C_target_only_ub2048": {
+        "n_launches": 6,
+        "n_pairs": 15,
+        "unimodal": true,
+        "vram_bytes": 31406047232,
+        "maps_hip": true,
+        "probe_s": [6.25, 6.25, 6.27, 6.25, 6.25, 6.24],
+        "greedy_same_pairs": 15,
+        "greedy_diff_pairs": 0,
+        "mode_split_at_pos4": {
+          "mode_token_15": ["C0", "C1", "C2", "C3", "C4", "C5"]
+        },
+        "pos4_top3_all_launches": {"15": 0.201733, "21": 0.190536, "20": 0.121120},
+        "pos4_margin_nat": 0.057102,
+        "upto_first_diff_kld_summary": {
+          "min": 0.0,
+          "p25": 0.0,
+          "median": 0.0,
+          "p75": 0.0,
+          "p90": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "stdev": 0.0
+        },
+        "all_16_positions_kld_summary": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0,
+          "mean": 0.0
+        }
+      }
+    }
+  },
+  "root_cause_and_c27r3_audit": {
+    "c27r3_commit": "dc7f6eb49",
+    "mechanism": "drafter_verify_width_and_splitk_atomic_trajectory_amplification",
+    "summary": "Target-only decode (Arm C, M=1) runs deterministic MMVQ/MMVF and is unimodal (0/15 mismatches, max KLD 0.0). Served DFlash2 (Arm A, common_speculative_impl_draft_dflash, verify batch M=1..8) transitions into Q8_SKINNY (M=5..16, <= 6 MiB Q8_0 weights) and multi-token verify FA/GEMM paths. On C17 (1b83c6967), Q8_SKINNY ran with GGML_HIP_Q8_SKINNY_DET=0 (unordered unsafeAtomicAdd stream-K wave flush), injecting ULP noise that flipped the pos-4 near-tie (tokens 21 vs 15) across launches and cascaded into distinct DFlash2 draft/verify trajectories.",
+    "c27r3_verified_sources": {
+      "mmq_q8_skinny_det_default_on": "ggml/src/ggml-cuda/mmq-q8-skinny.cu:58 (GGML_HIP_Q8_SKINNY_DET defaults to 1; lines 270-325 agent-scope ticket barrier)",
+      "mmq_q8_mf_det_default_on": "ggml/src/ggml-cuda/mmq-q8-mf.cu:136 (GGML_HIP_Q8_MF_DET defaults to 1 for q8mf2/q8mf3/q8mf6/q8pc; lines 2212,2626,2801 still retain unsafeAtomicAdd when DET=0 or non-det V5I)",
+      "mul_mat_cascade": "ggml/src/ggml-cuda/ggml-cuda.cu:2150-2262 (width 1->8 route transitions across MMVF, MMF, Q8_W8, Q8_MF, Q8_WVSK, Q8_SKINNY, MMVQ, MMQ, CUBLAS)",
+      "dflash2_selector_rng": "common/speculative.cpp:1381-1382,1577-1578,2078-2118 (greedy dp.temperature <= 0 uses deterministic std::max_element; sampled dp.temperature > 0 seeds selector_rng with high_resolution_clock when dp.seed == LLAMA_DEFAULT_SEED)",
+      "rocblas_atomics_unpinned": "ggml/src/ggml-cuda/common.cuh:1529 & ggml-cuda.cu:1724-1739 (rocblas_set_atomics_mode not called anywhere in dc7f6eb49 ggml-cuda; default rocblas_atomics_allowed remains active for non-quantized F16/BF16/F32 GEMMs)"
+    },
+    "corroborating_replays_in_kv_nondet_first_diff": [
+      "spec_id_noise2_gpu_arm_a_skinny_on (C21 98ff8a42a: 14-18/64 launch divergences vs spec_id_noise2_gpu_arm_b_skinny_off: 0/64 across 3 launches)",
+      "c26_27b_champ_d16k_det_on (858ab4376+50154e299: 0/10 pairwise mismatches within fixed width M=8 vs det_off 9/10; cross-width M=8 vs M=1..7 still 25/25 distinct)",
+      "second_ctx_v5i_bisect_skinny0 (de93797dc: GGML_HIP_Q8_MF=6 INPLACE=1 nondet cleared by INPLACE0 -> V3 fixed-order)"
+    ]
+  },
+  "cross_server_gate_policy": {
+    "target_only_single_launch_floor_kld": 0.0,
+    "served_df2_det0_upto_first_diff_max_kld": 0.010044504507767081,
+    "served_df2_det0_upto_first_diff_median_kld": 0.001804170287855651,
+    "served_df2_det0_all16_max_kld": 0.07449204959321484,
+    "recommended_per_launch_floor_det0_upto_diff": 0.0201,
+    "recommended_per_launch_floor_det0_all16": 0.08,
+    "recommended_within_width_floor_det1": 0.0,
+    "recommended_gate_rules": [
+      "For exact single-launch cross-server greedy/KLD identity (floor = 0.0), run target-only (no -md) OR run C26+/C27-r3 with DET=1 (GGML_HIP_Q8_SKINNY_DET=1, GGML_HIP_Q8_MF_DET=1, fixed verify width, and explicit seed if temperature > 0).",
+      "Never compare a DET=0 or width-varying served 27B+DFlash2 launch against another server with a 0.003 single-launch KLD gate; use within-server fresh-vs-restore gating (as adopted in ak-kpf64-snapslot-27b-mtp-gpu-20261121-r4) or a multi-launch paired A/A floor (>= 3 launches, KLD <= max(0.0201, 2 * row_AA_max_kld) upto-first-diff / <= 0.08 full-window)."
+    ]
+  },
+  "done_when_met": true
+}

@@ -1,0 +1,118 @@
+{
+  "schema": "epyc.tb21_unsound_provenance.v1",
+  "task_id": "TB21-UNSOUND",
+  "handoff_ref": "handoffs/active/benchmark-suites.md:551-554",
+  "generated_at_utc": "2026-12-01T12:12:00Z",
+  "execution_constraints": {
+    "live_inference_run": false,
+    "gpu_touched": false,
+    "compiles_run": false,
+    "epyc_orchestrator_modified": false
+  },
+  "intake_provenance": {
+    "intake_id": "intake-2791",
+    "source_repo": "https://github.com/nanocodexyz/nanoeval",
+    "source_commit": "c2a11ddbdc250d758a7eb5994563f7a8d470e26d",
+    "source_file": "unsound.json",
+    "dive_report": "research/deep-dives/pm-intake-nanocode-20261122/nanocode-org-dive.md",
+    "verified_date": "2026-11-22"
+  },
+  "artifacts": {
+    "registry_yaml": {
+      "path": "repos/epyc-inference-research/benchmarks/terminal_bench/tb21_unsound_tasks.yaml",
+      "sha256": "e8e96a0d3a67e7502eef532f0a1907c4e7c4bbff5344840ba30130685977183a"
+    },
+    "summarizer_cli": {
+      "path": "repos/epyc-inference-research/scripts/benchmark/tb_summary.py",
+      "sha256": "40883b80c3dbcaa7449f29d5d521ac615ade5757f722c90462f6ad62e819e459"
+    },
+    "unit_tests": {
+      "path": "repos/epyc-inference-research/tests/test_tb21_unsound_summary.py",
+      "sha256": "f237c52fd1529ad4b83d80a0bfc5d0ba21ff6a5d0177e2019c02b55894721985"
+    }
+  },
+  "counts": {
+    "total_flagged_tasks": 7,
+    "upstream_issue": 4,
+    "nanoeval_reported": 3
+  },
+  "flagged_tasks": [
+    {
+      "task": "build-cython-ext",
+      "category": "upstream_issue",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2-1/issues/240",
+      "upstream_ref": "harbor-framework/terminal-bench-2-1#240",
+      "upstream_state_at_dive": "open",
+      "task_checksum": "sha256:35dc561790e73f13e59837828ac0863c0893edc6b71d42cf7d58656c843adf12",
+      "provenance": "intake-2791",
+      "summary": "Unpinned planarity 1.0.0 breaks pyknotid 0.5.3 test_reconstructed_space_curve with KeyError: 'pos'; reference oracle scores 0."
+    },
+    {
+      "task": "qemu-startup",
+      "category": "upstream_issue",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2-1/issues/233",
+      "upstream_ref": "harbor-framework/terminal-bench-2-1#233",
+      "upstream_state_at_dive": "open",
+      "task_checksum": "sha256:8e58263747da7dc688ad70688fb72825c4ba2c1c40443fa0f52963645bbd999",
+      "provenance": "intake-2791",
+      "summary": "Verifier installs curl via apt against expired Debian 11 bullseye-security index (HTTP 404); no test runs."
+    },
+    {
+      "task": "qemu-alpine-ssh",
+      "category": "upstream_issue",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2-1/issues/233",
+      "upstream_ref": "harbor-framework/terminal-bench-2-1#233",
+      "upstream_state_at_dive": "open",
+      "task_checksum": "sha256:60b7050b0e0aa51641208cf65766743d340e59575db2c4d2f8628240846c2a28",
+      "provenance": "intake-2791",
+      "summary": "Verifier installs curl via apt against expired Debian 11 bullseye-security index (HTTP 404); no test runs."
+    },
+    {
+      "task": "protein-assembly",
+      "category": "upstream_issue",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2-1/pull/247",
+      "upstream_ref": "harbor-framework/terminal-bench-2-1#247",
+      "upstream_state_at_dive": "open",
+      "task_checksum": "sha256:c491d45acce234e1aa1d44dcc6778c55fcf875e9eb254b8dd3ae5ef58119621b",
+      "provenance": "intake-2791",
+      "summary": "RCSB data API renamed modified_monomer to non_standard_monomer; oracle solution hits DnaChisel NoSolutionError (scores 0)."
+    },
+    {
+      "task": "mcmc-sampling-stan",
+      "category": "nanoeval_reported",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2/issues/74",
+      "upstream_ref": "harbor-framework/terminal-bench-2#74",
+      "upstream_state_at_dive": "nanoeval_reported",
+      "task_checksum": "sha256:443cd2b94ed797944793e97a56527a5dc0f8ad40f78ed418fe1b2e367cf22546",
+      "provenance": "intake-2791",
+      "summary": "Nanoeval-reported: remotes installs rstan 2.32.7 with unpinned dependencies (RcppParallel 6 needs missing cmake; StanHeaders 2.39 rejects model array syntax)."
+    },
+    {
+      "task": "torch-tensor-parallelism",
+      "category": "nanoeval_reported",
+      "upstream_url": "https://github.com/pytorch/pytorch/pull/154976",
+      "upstream_ref": "pytorch/pytorch#154976",
+      "upstream_state_at_dive": "nanoeval_reported",
+      "task_checksum": "sha256:f32ce74a5aeb6638480247ab799fe46127bbee631acdd0921b0f394ec49b3684",
+      "provenance": "intake-2791",
+      "summary": "Nanoeval-reported: verifier pins torch 2.7.0 where Gloo process-group teardown can deadlock on Python GIL (fixed in torch 2.8.0)."
+    },
+    {
+      "task": "crack-7z-hash",
+      "category": "nanoeval_reported",
+      "upstream_url": "https://github.com/harbor-framework/terminal-bench-2/pull/28",
+      "upstream_ref": "harbor-framework/terminal-bench-2#28",
+      "upstream_state_at_dive": "nanoeval_reported",
+      "task_checksum": "sha256:99cbb2269f6bd112d3387fd01cb6900118fe4aded3f75a8d656580a8296a1ae5",
+      "provenance": "intake-2791",
+      "summary": "Nanoeval-reported: solution invokes john without mode, causing single mode to run 9,782 candidates before wordlist and time out at 1,800 s on 1-CPU slots."
+    }
+  ],
+  "verification": {
+    "pytest_cmd": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q /workspace/repos/epyc-inference-research/tests/test_tb21_unsound_summary.py",
+    "pytest_result": "5 passed in 0.18s",
+    "ruff_cmd": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check /workspace/repos/epyc-inference-research/scripts/benchmark/tb_summary.py /workspace/repos/epyc-inference-research/tests/test_tb21_unsound_summary.py",
+    "ruff_result": "All checks passed!"
+  },
+  "done_when_met": true
+}
