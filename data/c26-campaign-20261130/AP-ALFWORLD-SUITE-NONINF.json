@@ -1,0 +1,205 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP-ALFWORLD-SUITE-NONINF",
+  "date_utc": "2026-12-01T19:39:43Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/autopilot-program.md:36",
+  "box_id": "AP-ALFWORLD-SUITE",
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ap-alfworld-suite-20261201",
+  "branch": "feat/dec01-ap-alfworld-suite",
+  "base_commit_sha": "a81c2caf63b5350921e7d95faea506fe0786fe02",
+  "commit_sha": "9e366ef911477ccad69188789917a4c9e632cebe",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ap_alfworld_suite.patch",
+  "patch_sha256": "7d4e9822a38fe026680267f16c055237a7b9fdbc623550e56e3244a9f0f5fca4",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/ap_alfworld_suite.py",
+      "sha256": "4edacf6e08700837f3c7361c246631baa7ad22f6026707326e45fa32dc0e05b4",
+      "lines": 1388
+    },
+    {
+      "path": "tests/test_ap_alfworld_suite.py",
+      "sha256": "cf972a8b871190bbc394871ffaa6276d78c657b92f373fd8d0eeec56d25b5eac",
+      "lines": 374
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/benchmark/ev15a_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "suite_contract": {
+    "schema_version": "epyc.ap_alfworld_suite.v1",
+    "suite": "alfworld",
+    "partition": "alfworld",
+    "train_split": "train_valid",
+    "sealed_split": "new_std",
+    "task_types": [
+      "pick_and_place",
+      "pick_clean_then_place",
+      "pick_heat_then_place",
+      "pick_cool_then_place",
+      "look_at_obj_in_light",
+      "pick_two_obj_and_place"
+    ],
+    "pool_sha256": "1a4274044baaa138f08426af7d94e99b5a57d32d0318dfa4f4ef48cda3522f59",
+    "train_pool_size": 24,
+    "sealed_pool_size": 12,
+    "default_base_seed": 42,
+    "default_rotation": 0,
+    "default_slice_n": 5,
+    "default_max_steps": 30,
+    "repeat_limit": 3,
+    "cli_modes": [
+      "--dry-run",
+      "--oracle-check"
+    ]
+  },
+  "oracle_check_summary": {
+    "oracle_score": 1.0,
+    "oracle_passed": 24,
+    "oracle_total": 24,
+    "slice_seed": 2273333172,
+    "core_id_suffix": "_alfw5_37eef07e",
+    "slice_qids": [
+      "alfworld:train_valid:14",
+      "alfworld:train_valid:19",
+      "alfworld:train_valid:2",
+      "alfworld:train_valid:8",
+      "alfworld:train_valid:23"
+    ],
+    "pool_summary": {
+      "n": 24,
+      "scored_n": 24,
+      "successes": 24,
+      "success_rate": 1.0,
+      "step_efficiency": 1.0,
+      "admissible_action_rate": 1.0,
+      "mean_steps": 6.375,
+      "mean_optimal_steps": 6.375,
+      "total_steps": 153,
+      "total_optimal_steps": 153,
+      "total_tokens": 10475,
+      "status_split": {
+        "completed": 24,
+        "solver_limit": 0,
+        "infra_error": 0,
+        "candidate_error": 0
+      },
+      "per_family": {
+        "look_at_obj_in_light": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 4.5,
+          "mean_optimal_steps": 4.5,
+          "step_efficiency": 1.0
+        },
+        "pick_and_place": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 5.0,
+          "mean_optimal_steps": 5.0,
+          "step_efficiency": 1.0
+        },
+        "pick_clean_then_place": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 6.5,
+          "mean_optimal_steps": 6.5,
+          "step_efficiency": 1.0
+        },
+        "pick_cool_then_place": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 6.5,
+          "mean_optimal_steps": 6.5,
+          "step_efficiency": 1.0
+        },
+        "pick_heat_then_place": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 6.75,
+          "mean_optimal_steps": 6.75,
+          "step_efficiency": 1.0
+        },
+        "pick_two_obj_and_place": {
+          "n": 4,
+          "successes": 4,
+          "success_rate": 1.0,
+          "mean_steps": 9.0,
+          "mean_optimal_steps": 9.0,
+          "step_efficiency": 1.0
+        }
+      }
+    },
+    "slice_summary": {
+      "n": 5,
+      "scored_n": 5,
+      "successes": 5,
+      "success_rate": 1.0,
+      "step_efficiency": 1.0,
+      "admissible_action_rate": 1.0,
+      "mean_steps": 6.4,
+      "mean_optimal_steps": 6.4,
+      "total_steps": 32,
+      "total_optimal_steps": 32,
+      "total_tokens": 2217,
+      "status_split": {
+        "completed": 5,
+        "solver_limit": 0,
+        "infra_error": 0,
+        "candidate_error": 0
+      }
+    },
+    "negative_guards": {
+      "all_passed": true,
+      "invalid_action_rejected": {
+        "passed": true,
+        "status": "candidate_error",
+        "detail": "inadmissible_action:teleport to moon"
+      },
+      "repeated_action_rejected": {
+        "passed": true,
+        "status": "candidate_error",
+        "detail": "repeated_action",
+        "steps": 3
+      },
+      "step_cap_rejected": {
+        "passed": true,
+        "status": "solver_limit",
+        "detail": "step_cap",
+        "steps": 4
+      },
+      "sealed_split_refused": {
+        "passed": true,
+        "sealed_split": "new_std",
+        "sealed_count": 12
+      }
+    },
+    "hygiene_passed": true
+  },
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/ap_alfworld_suite.py tests/test_ap_alfworld_suite.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_ap_alfworld_suite.py",
+    "pytest_passed": 6,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0
+  }
+}

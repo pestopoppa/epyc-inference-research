@@ -1,0 +1,1508 @@
+From 79d9da61e47dbc356c94478e3ab4dd75796e4798 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:40:05 +0000
+Subject: [PATCH] feat(tools): UFH14-TOOLS-1 per-role tool surface counter, cap
+ enforcer, and offline audit CLI
+
+---
+ scripts/audit/audit_tool_surface.py       | 167 ++++
+ src/tools/surface_cap.py                  | 946 ++++++++++++++++++++++
+ tests/unit/test_ufh14_tool_surface_cap.py | 359 ++++++++
+ 3 files changed, 1472 insertions(+)
+ create mode 100644 scripts/audit/audit_tool_surface.py
+ create mode 100644 src/tools/surface_cap.py
+ create mode 100644 tests/unit/test_ufh14_tool_surface_cap.py
+
+diff --git a/scripts/audit/audit_tool_surface.py b/scripts/audit/audit_tool_surface.py
+new file mode 100644
+index 00000000..583147ad
+--- /dev/null
++++ b/scripts/audit/audit_tool_surface.py
+@@ -0,0 +1,167 @@
++#!/usr/bin/env python3
++"""UFH14-TOOLS-1: Offline audit CLI for per-role model-visible tool surface.
++
++Enumerates every serving role's real tool surface from ``orchestration/tool_registry.yaml``,
++``orchestration/model_registry.yaml``, ``src/builtin_tools.py``, ``REPLEnvironment`` globals,
++and ``src/prompt_builders`` static tool blocks, then emits a hygiene-clean JSON report.
++
++Zero inference and zero live server calls.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import sys
++from pathlib import Path
++from typing import Any
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++if str(_REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(_REPO_ROOT))
++
++from src.tools.surface_cap import (  # noqa: E402
++    OverflowPolicy,
++    ToolSurfaceCapExceededError,
++    audit_repo_tool_surface,
++    build_repo_tool_registry,
++    enforce_surface_cap,
++    enumerate_repl_surface,
++)
++
++_TMP_RE = re.compile(r"/tmp/")
++_LONG_DIGITS_RE = re.compile(r"\b\d{12,19}\b")
++_BELIEF_RE = re.compile(r"\[(?:no-)?belief:", re.IGNORECASE)
++
++
++def find_hygiene_violations(payload: Any) -> list[str]:
++    """Validate receipt hygiene: no /tmp/, no 12-19 digit tokens, floats <= 6 decimals, no belief tags."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for k, v in node.items():
++                _walk(v, f"{path}.{k}")
++        elif isinstance(node, list):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++        elif isinstance(node, float):
++            if round(node, 6) != node:
++                violations.append(f"float > 6 decimals at {path}: {node!r}")
++        elif isinstance(node, int) and not isinstance(node, bool):
++            if 10**11 <= abs(node) < 10**19:
++                violations.append(f"12-19 digit integer at {path}: {node}")
++        elif isinstance(node, str):
++            if _TMP_RE.search(node):
++                violations.append(f"forbidden /tmp/ path at {path}")
++            if _LONG_DIGITS_RE.search(node):
++                violations.append(f"12-19 digit token in string at {path}")
++            if _BELIEF_RE.search(node):
++                violations.append(f"Vidya belief tag at {path}")
++
++    _walk(payload, "$")
++    return violations
++
++
++def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="Offline UFH14-TOOLS-1 per-role tool surface audit.",
++    )
++    parser.add_argument(
++        "--repo-root",
++        type=Path,
++        default=_REPO_ROOT,
++        help="Repository root containing orchestration/ and src/ (defaults to repo root).",
++    )
++    parser.add_argument(
++        "--output",
++        "-o",
++        type=Path,
++        default=None,
++        help="Optional path to write the JSON report instead of stdout only.",
++    )
++    parser.add_argument(
++        "--include-scripts",
++        action="store_true",
++        help="Include ScriptRegistry REPL globals (SCRIPT, find_scripts) in enumeration.",
++    )
++    parser.add_argument(
++        "--include-tool-details",
++        action="store_true",
++        help="Include per-tool byte/token/sha256 breakdown inside each role entry.",
++    )
++    parser.add_argument(
++        "--no-aliases",
++        action="store_true",
++        help="Audit only canonical serving roles from model_registry.yaml.",
++    )
++    parser.add_argument(
++        "--fail-on-overflow",
++        action="store_true",
++        help="Exit non-zero with fail_loud enforcement if any serving role exceeds default caps.",
++    )
++    parser.add_argument(
++        "--skip-hygiene-check",
++        action="store_true",
++        help="Skip output hygiene validation (not recommended).",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: list[str] | None = None) -> int:
++    args = parse_args(argv)
++    report = audit_repo_tool_surface(
++        repo_root=args.repo_root,
++        include_scripts=args.include_scripts,
++        include_alias_roles=not args.no_aliases,
++        include_tool_details=args.include_tool_details,
++    )
++
++    if not args.skip_hygiene_check:
++        violations = find_hygiene_violations(report)
++        if violations:
++            print(
++                json.dumps({"error": "hygiene_check_failed", "violations": violations}, indent=2),
++                file=sys.stderr,
++            )
++            return 2
++
++    if args.fail_on_overflow:
++        registry = build_repo_tool_registry(args.repo_root)
++        overflow_failures: list[dict[str, Any]] = []
++        for role in report["serving_roles"]:
++            tools = registry.list_tools(role=role)
++            repl_info = enumerate_repl_surface(
++                role, registry, include_scripts=args.include_scripts
++            )
++            try:
++                enforce_surface_cap(
++                    role,
++                    tools,
++                    enforce=True,
++                    overflow_policy=OverflowPolicy.FAIL_LOUD,
++                    repl_globals=repl_info["exposed_globals"],
++                )
++            except ToolSurfaceCapExceededError as exc:
++                overflow_failures.append({"error": str(exc), "summary": exc.report.to_summary_dict()})
++        if overflow_failures:
++            print(
++                json.dumps(
++                    {"error": "tool_surface_cap_exceeded", "failures": overflow_failures},
++                    indent=2,
++                ),
++                file=sys.stderr,
++            )
++            return 1
++
++    rendered = json.dumps(report, indent=2, sort_keys=False) + "\n"
++    if args.output is not None:
++        args.output.parent.mkdir(parents=True, exist_ok=True)
++        args.output.write_text(rendered, encoding="utf-8")
++    sys.stdout.write(rendered)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/tools/surface_cap.py b/src/tools/surface_cap.py
+new file mode 100644
+index 00000000..241a0f46
+--- /dev/null
++++ b/src/tools/surface_cap.py
+@@ -0,0 +1,946 @@
++"""UFH14-TOOLS-1: Opt-in per-role tool surface counter, token estimator, and cap enforcer.
++
++Measures and enforces the model-visible tool surface across three layers:
++1. Registry tools exposed via ``ToolRegistry.list_tools(role=...)`` (behind ``TOOL``/``CALL``).
++2. REPL-provided globals exposed by ``REPLEnvironment`` (``tool_broker.exposed_surface``).
++3. Static prompt tool blocks in ``src/prompt_builders/`` (``DEFAULT_ROOT_LM_TOOLS``,
++   ``COMPACT_ROOT_LM_TOOLS``, ``VERBOSE_ROOT_LM_TOOLS``, ``V2_TOOLS``).
++
++All enforcement is strictly opt-in: when ``enforce=False`` (or ``enforce=None`` while
++``features().tool_surface_cap`` is False), ``enforce_surface_cap`` returns the full
++input surface untouched while still computing exact counts, byte/token footprints, and
++overflow diagnostics.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++from collections import Counter
++from collections.abc import Iterable, Mapping, Sequence
++from dataclasses import asdict, dataclass
++from datetime import datetime, timezone
++from enum import Enum
++from pathlib import Path
++from typing import Any
++
++SCHEMA_VERSION = "ufh14.tool_surface_cap.v1"
++_DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[2]
++
++
++class OverflowPolicy(str, Enum):
++    """Behavior when a role's tool surface exceeds its configured cap."""
++
++    PRUNE = "prune"
++    FAIL_LOUD = "fail_loud"
++
++
++@dataclass(frozen=True)
++class RoleSurfaceCap:
++    """Per-role surface budget and deterministic priority configuration."""
++
++    role: str
++    max_tools: int | None
++    max_tokens: int | None = None
++    max_repl_globals: int | None = None
++    priority_tools: tuple[str, ...] = ()
++    overflow_policy: OverflowPolicy = OverflowPolicy.PRUNE
++
++    def __post_init__(self) -> None:
++        if not self.role or not isinstance(self.role, str):
++            raise ValueError("RoleSurfaceCap.role must be a non-empty string")
++        if self.max_tools is not None and self.max_tools < 0:
++            raise ValueError(f"max_tools must be >= 0 for role {self.role!r}, got {self.max_tools}")
++        if self.max_tokens is not None and self.max_tokens < 0:
++            raise ValueError(f"max_tokens must be >= 0 for role {self.role!r}, got {self.max_tokens}")
++        if self.max_repl_globals is not None and self.max_repl_globals < 0:
++            raise ValueError(
++                f"max_repl_globals must be >= 0 for role {self.role!r}, got {self.max_repl_globals}"
++            )
++        if not isinstance(self.overflow_policy, OverflowPolicy):
++            object.__setattr__(self, "overflow_policy", OverflowPolicy(str(self.overflow_policy)))
++
++
++@dataclass(frozen=True)
++class ToolFootprint:
++    """Canonical schema footprint for a single tool entry."""
++
++    name: str
++    category: str
++    param_count: int
++    json_bytes: int
++    utf8_bytes: int
++    estimated_tokens: int
++    schema_sha256: str
++
++
++@dataclass(frozen=True)
++class RoleSurfaceMetrics:
++    """Measured model-visible tool surface for a role."""
++
++    role: str
++    has_explicit_permissions: bool
++    n_registry_tools: int
++    registry_json_bytes: int
++    registry_estimated_tokens: int
++    registry_surface_sha256: str
++    n_repl_globals: int
++    repl_globals: tuple[str, ...]
++    repl_globals_bytes: int
++    repl_globals_estimated_tokens: int
++    n_surface_total: int
++    total_estimated_tokens: int
++    categories: dict[str, int]
++    registry_tools: tuple[ToolFootprint, ...]
++
++    def to_dict(self, *, include_tool_details: bool = True) -> dict[str, Any]:
++        payload: dict[str, Any] = {
++            "role": self.role,
++            "has_explicit_permissions": self.has_explicit_permissions,
++            "n_registry_tools": self.n_registry_tools,
++            "registry_json_bytes": self.registry_json_bytes,
++            "registry_estimated_tokens": self.registry_estimated_tokens,
++            "registry_surface_sha256": self.registry_surface_sha256,
++            "n_repl_globals": self.n_repl_globals,
++            "repl_globals": list(self.repl_globals),
++            "repl_globals_bytes": self.repl_globals_bytes,
++            "repl_globals_estimated_tokens": self.repl_globals_estimated_tokens,
++            "n_surface_total": self.n_surface_total,
++            "total_estimated_tokens": self.total_estimated_tokens,
++            "categories": dict(self.categories),
++            "registry_tool_names": [t.name for t in self.registry_tools],
++        }
++        if include_tool_details:
++            payload["registry_tools"] = [asdict(t) for t in self.registry_tools]
++        return payload
++
++
++@dataclass(frozen=True)
++class CapEnforcementResult:
++    """Result of enforcing (or dry-run evaluating) a RoleSurfaceCap."""
++
++    role: str
++    enforced: bool
++    overflow_policy: OverflowPolicy
++    cap: RoleSurfaceCap
++    visible_tools: tuple[dict[str, Any], ...]
++    deferred_tools: tuple[dict[str, Any], ...]
++    deferred_reasons: dict[str, str]
++    uncapped_count: int
++    uncapped_tokens: int
++    visible_count: int
++    visible_tokens: int
++    deferred_count: int
++    deferred_tokens: int
++    would_exceed_count: bool
++    would_exceed_tokens: bool
++    would_exceed_repl_globals: bool
++    overflow_tools: tuple[str, ...]
++    uncapped_surface_sha256: str
++    visible_surface_sha256: str
++    n_repl_globals: int | None
++    pruned: bool
++
++    def to_summary_dict(self) -> dict[str, Any]:
++        count_reduction_pct = (
++            round((self.uncapped_count - self.visible_count) / self.uncapped_count * 100.0, 4)
++            if self.uncapped_count > 0
++            else 0.0
++        )
++        token_reduction_pct = (
++            round((self.uncapped_tokens - self.visible_tokens) / self.uncapped_tokens * 100.0, 4)
++            if self.uncapped_tokens > 0
++            else 0.0
++        )
++        return {
++            "role": self.role,
++            "enforced": self.enforced,
++            "overflow_policy": self.overflow_policy.value,
++            "cap": {
++                "max_tools": self.cap.max_tools,
++                "max_tokens": self.cap.max_tokens,
++                "max_repl_globals": self.cap.max_repl_globals,
++                "priority_tools": list(self.cap.priority_tools),
++            },
++            "uncapped_count": self.uncapped_count,
++            "uncapped_tokens": self.uncapped_tokens,
++            "visible_count": self.visible_count,
++            "visible_tokens": self.visible_tokens,
++            "deferred_count": self.deferred_count,
++            "deferred_tokens": self.deferred_tokens,
++            "would_exceed_count": self.would_exceed_count,
++            "would_exceed_tokens": self.would_exceed_tokens,
++            "would_exceed_repl_globals": self.would_exceed_repl_globals,
++            "overflow_tools": list(self.overflow_tools),
++            "visible_tool_names": [_tool_name(t) for t in self.visible_tools],
++            "deferred_tool_names": [_tool_name(t) for t in self.deferred_tools],
++            "deferred_reasons": dict(self.deferred_reasons),
++            "uncapped_surface_sha256": self.uncapped_surface_sha256,
++            "visible_surface_sha256": self.visible_surface_sha256,
++            "n_repl_globals": self.n_repl_globals,
++            "pruned": self.pruned,
++            "count_reduction_pct": count_reduction_pct,
++            "token_reduction_pct": token_reduction_pct,
++        }
++
++
++class ToolSurfaceCapExceededError(RuntimeError):
++    """Raised when ``OverflowPolicy.FAIL_LOUD`` rejects an oversized tool surface."""
++
++    def __init__(self, message: str, report: CapEnforcementResult) -> None:
++        super().__init__(message)
++        self.report = report
++
++
++DEFAULT_ROLE_CAPS: dict[str, RoleSurfaceCap] = {
++    "frontdoor": RoleSurfaceCap(
++        role="frontdoor",
++        max_tools=12,
++        max_tokens=1600,
++        max_repl_globals=24,
++        priority_tools=(
++            "web_research",
++            "web_search",
++            "search_wikipedia",
++            "read_file",
++            "list_files",
++            "search_files",
++            "read_json",
++            "write_json",
++            "deterministic_compute",
++            "get_time",
++            "user_conclude",
++            "user_context",
++        ),
++    ),
++    "worker_general": RoleSurfaceCap(
++        role="worker_general",
++        max_tools=10,
++        max_tokens=1200,
++        max_repl_globals=20,
++        priority_tools=(
++            "read_file",
++            "list_files",
++            "search_files",
++            "read_json",
++            "write_json",
++            "deterministic_compute",
++            "json_query",
++            "csv_to_json",
++            "task_list",
++            "get_time",
++        ),
++    ),
++    "coder_escalation": RoleSurfaceCap(
++        role="coder_escalation",
++        max_tools=6,
++        max_tokens=1000,
++        max_repl_globals=18,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "list_files",
++            "search_files",
++            "lint_python",
++            "run_tests",
++        ),
++    ),
++    "architect_general": RoleSurfaceCap(
++        role="architect_general",
++        max_tools=8,
++        max_tokens=1200,
++        max_repl_globals=20,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "list_files",
++            "search_files",
++            "read_json",
++            "lint_python",
++            "run_tests",
++            "git_status",
++        ),
++    ),
++    "architect_critic": RoleSurfaceCap(
++        role="architect_critic",
++        max_tools=8,
++        max_tokens=1200,
++        max_repl_globals=20,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "list_files",
++            "search_files",
++            "read_json",
++            "lint_python",
++            "run_tests",
++            "git_status",
++        ),
++    ),
++    "ingest_long_context": RoleSurfaceCap(
++        role="ingest_long_context",
++        max_tools=6,
++        max_tokens=1000,
++        max_repl_globals=16,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "list_files",
++            "search_files",
++            "read_json",
++            "json_query",
++        ),
++    ),
++    "worker_math": RoleSurfaceCap(
++        role="worker_math",
++        max_tools=4,
++        max_tokens=800,
++        max_repl_globals=12,
++        priority_tools=(
++            "deterministic_compute",
++            "calculate",
++            "symbolic_solve",
++            "statistics",
++        ),
++    ),
++    "worker_vision": RoleSurfaceCap(
++        role="worker_vision",
++        max_tools=4,
++        max_tokens=800,
++        max_repl_globals=12,
++        priority_tools=(
++            "deterministic_compute",
++            "ocr_extract",
++            "vision_analyze",
++            "vision_search",
++        ),
++    ),
++    "vision_escalation": RoleSurfaceCap(
++        role="vision_escalation",
++        max_tools=4,
++        max_tokens=800,
++        max_repl_globals=12,
++        priority_tools=(
++            "deterministic_compute",
++            "ocr_extract",
++            "vision_analyze",
++            "vision_search",
++        ),
++    ),
++    "worker_summarize": RoleSurfaceCap(
++        role="worker_summarize",
++        max_tools=4,
++        max_tokens=800,
++        max_repl_globals=12,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "read_json",
++            "json_query",
++        ),
++    ),
++    "toolrunner": RoleSurfaceCap(
++        role="toolrunner",
++        max_tools=8,
++        max_tokens=1200,
++        max_repl_globals=16,
++        priority_tools=(
++            "deterministic_compute",
++            "read_file",
++            "list_files",
++            "search_files",
++            "lint_python",
++            "run_tests",
++            "run_shell",
++            "git_status",
++        ),
++    ),
++}
++
++DEFAULT_FALLBACK_CAP = RoleSurfaceCap(
++    role="*",
++    max_tools=12,
++    max_tokens=1500,
++    max_repl_globals=24,
++    priority_tools=(
++        "deterministic_compute",
++        "read_file",
++        "list_files",
++        "search_files",
++        "web_research",
++        "web_search",
++    ),
++)
++
++
++def estimate_tokens(text: str) -> int:
++    """Ceiling char/4 token estimate, matching ``reusable_blocks.estimate_tokens``."""
++    return -(-len(text) // 4) if text else 0
++
++
++def _tool_name(tool: Mapping[str, Any] | Any) -> str:
++    if isinstance(tool, Mapping):
++        name = tool.get("name")
++    else:
++        name = getattr(tool, "name", None)
++    if not isinstance(name, str) or not name.strip():
++        raise ValueError(f"Tool entry missing non-empty 'name': {tool!r}")
++    return name
++
++
++def canonical_tool_payload(tool: Mapping[str, Any] | Any) -> dict[str, Any]:
++    """Normalize a registry tool dict or ``Tool`` object to canonical schema dict."""
++    if isinstance(tool, Mapping):
++        name = _tool_name(tool)
++        cat = tool.get("category", "specialized")
++        if hasattr(cat, "value"):
++            cat = cat.value
++        payload: dict[str, Any] = {
++            "name": name,
++            "description": str(tool.get("description") or ""),
++            "category": str(cat),
++            "parameters": dict(tool.get("parameters") or {}),
++            "mcp_backed": bool(tool.get("mcp_backed", bool(tool.get("mcp_server")))),
++        }
++        if tool.get("side_effects"):
++            payload["side_effects"] = list(tool["side_effects"])
++        if tool.get("destructive"):
++            payload["destructive"] = True
++        return payload
++
++    name = _tool_name(tool)
++    cat = getattr(tool, "category", "specialized")
++    if hasattr(cat, "value"):
++        cat = cat.value
++    payload = {
++        "name": name,
++        "description": str(getattr(tool, "description", "") or ""),
++        "category": str(cat),
++        "parameters": dict(getattr(tool, "parameters", None) or {}),
++        "mcp_backed": bool(getattr(tool, "mcp_server", None) is not None),
++    }
++    side_effects = getattr(tool, "side_effects", None)
++    if side_effects:
++        payload["side_effects"] = list(side_effects)
++    if getattr(tool, "destructive", False):
++        payload["destructive"] = True
++    return payload
++
++
++def _canonical_json(obj: Any) -> str:
++    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
++
++
++def surface_digest(tools: Iterable[Mapping[str, Any] | Any]) -> str:
++    """Order-free SHA-256 over sorted ``[{name, parameters}]`` (compatible with hil_ab_sidecar)."""
++    items: list[dict[str, Any]] = []
++    seen: set[str] = set()
++    for t in tools:
++        payload = canonical_tool_payload(t)
++        name = payload["name"]
++        if name in seen:
++            raise ValueError(f"Duplicate tool name in surface: {name!r}")
++        seen.add(name)
++        items.append({"name": name, "parameters": payload["parameters"]})
++    items.sort(key=lambda item: item["name"])
++    raw = json.dumps(items, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
++    return hashlib.sha256(raw).hexdigest()
++
++
++def measure_tool(tool: Mapping[str, Any] | Any) -> ToolFootprint:
++    """Measure canonical byte and token footprint of a single tool."""
++    payload = canonical_tool_payload(tool)
++    pretty_json = json.dumps(payload, sort_keys=True, ensure_ascii=False)
++    compact_schema = _canonical_json({"name": payload["name"], "parameters": payload["parameters"]})
++    return ToolFootprint(
++        name=payload["name"],
++        category=payload["category"],
++        param_count=len(payload["parameters"]),
++        json_bytes=len(pretty_json),
++        utf8_bytes=len(pretty_json.encode("utf-8")),
++        estimated_tokens=estimate_tokens(pretty_json),
++        schema_sha256=hashlib.sha256(compact_schema.encode("utf-8")).hexdigest(),
++    )
++
++
++def get_role_cap(
++    role: str,
++    overrides: Mapping[str, RoleSurfaceCap] | None = None,
++) -> RoleSurfaceCap:
++    """Resolve explicit ``RoleSurfaceCap`` for ``role``, falling back to ``DEFAULT_FALLBACK_CAP``."""
++    if not role or not isinstance(role, str):
++        raise ValueError("role must be a non-empty string")
++    if overrides and role in overrides:
++        return overrides[role]
++    if role in DEFAULT_ROLE_CAPS:
++        return DEFAULT_ROLE_CAPS[role]
++    return RoleSurfaceCap(
++        role=role,
++        max_tools=DEFAULT_FALLBACK_CAP.max_tools,
++        max_tokens=DEFAULT_FALLBACK_CAP.max_tokens,
++        max_repl_globals=DEFAULT_FALLBACK_CAP.max_repl_globals,
++        priority_tools=DEFAULT_FALLBACK_CAP.priority_tools,
++        overflow_policy=DEFAULT_FALLBACK_CAP.overflow_policy,
++    )
++
++
++def _surface_cap_flag_enabled() -> bool:
++    try:
++        from src.features import features
++
++        return bool(getattr(features(), "tool_surface_cap", False))
++    except Exception:  # noqa: BLE001
++        return False
++
++
++def count_role_surface(
++    role: str,
++    tools: Sequence[Mapping[str, Any] | Any],
++    *,
++    repl_globals: Sequence[str] | None = None,
++    has_explicit_permissions: bool = True,
++) -> RoleSurfaceMetrics:
++    """Count and footprint-estimate the full model-visible surface for ``role``."""
++    if not role or not isinstance(role, str):
++        raise ValueError("role must be a non-empty string")
++    normalized = [canonical_tool_payload(t) for t in tools]
++    normalized.sort(key=lambda item: item["name"])
++    footprints = tuple(measure_tool(t) for t in normalized)
++    digest = surface_digest(normalized)
++
++    registry_json_str = json.dumps(normalized, sort_keys=True, ensure_ascii=False)
++    registry_json_bytes = len(registry_json_str.encode("utf-8"))
++    registry_estimated_tokens = sum(fp.estimated_tokens for fp in footprints)
++
++    sorted_globals = tuple(sorted({str(g) for g in (repl_globals or ())}))
++    globals_text = "\n".join(sorted_globals)
++    globals_bytes = len(globals_text.encode("utf-8"))
++    globals_tokens = estimate_tokens(globals_text)
++
++    cats = dict(sorted(Counter(fp.category for fp in footprints).items()))
++    return RoleSurfaceMetrics(
++        role=role,
++        has_explicit_permissions=has_explicit_permissions,
++        n_registry_tools=len(footprints),
++        registry_json_bytes=registry_json_bytes,
++        registry_estimated_tokens=registry_estimated_tokens,
++        registry_surface_sha256=digest,
++        n_repl_globals=len(sorted_globals),
++        repl_globals=sorted_globals,
++        repl_globals_bytes=globals_bytes,
++        repl_globals_estimated_tokens=globals_tokens,
++        n_surface_total=len(footprints) + len(sorted_globals),
++        total_estimated_tokens=registry_estimated_tokens + globals_tokens,
++        categories=cats,
++        registry_tools=footprints,
++    )
++
++
++def _priority_order(
++    normalized_tools: Sequence[dict[str, Any]],
++    priority_tools: Sequence[str],
++    allowlist: Sequence[str] | frozenset[str] | set[str] | None,
++) -> list[dict[str, Any]]:
++    """Order tools deterministically: explicit allowlist -> cap priority -> remaining alphabetical."""
++    by_name = {t["name"]: t for t in normalized_tools}
++    ordered: list[dict[str, Any]] = []
++    picked: set[str] = set()
++
++    if allowlist is not None:
++        allow_seq = list(allowlist) if isinstance(allowlist, Sequence) and not isinstance(allowlist, (str, bytes)) else sorted(allowlist)
++        for name in allow_seq:
++            if name in by_name and name not in picked:
++                ordered.append(by_name[name])
++                picked.add(name)
++
++    for name in priority_tools:
++        if name in by_name and name not in picked:
++            ordered.append(by_name[name])
++            picked.add(name)
++
++    for name in sorted(by_name):
++        if name not in picked:
++            ordered.append(by_name[name])
++            picked.add(name)
++
++    return ordered
++
++
++def enforce_surface_cap(
++    role: str,
++    tools: Sequence[Mapping[str, Any] | Any],
++    *,
++    cap: RoleSurfaceCap | None = None,
++    allowlist: Sequence[str] | frozenset[str] | set[str] | None = None,
++    enforce: bool | None = None,
++    overflow_policy: OverflowPolicy | str | None = None,
++    repl_globals: Sequence[str] | None = None,
++    strict_unique: bool = True,
++) -> CapEnforcementResult:
++    """Evaluate and optionally enforce a per-role tool surface cap.
++
++    Args:
++        role: Serving role identifier.
++        tools: Tool descriptors (dicts or ``Tool`` objects).
++        cap: Optional explicit ``RoleSurfaceCap``; defaults to ``get_role_cap(role)``.
++        allowlist: Optional prioritized tool names (list preserves preference order; set sorts).
++        enforce: Opt-in control. ``None`` reads ``features().tool_surface_cap`` (default off).
++            When False, returns all tools untouched while reporting dry-run overflow diagnostics.
++        overflow_policy: Override ``cap.overflow_policy`` (``"prune"`` or ``"fail_loud"``).
++        repl_globals: Optional REPL global names to check against ``cap.max_repl_globals``.
++        strict_unique: When True (default), duplicate tool names raise ``ValueError``.
++
++    Raises:
++        ValueError: On invalid arguments or duplicate tool names (when ``strict_unique=True``).
++        ToolSurfaceCapExceededError: When ``enforce`` is active, policy is ``fail_loud``,
++            and count, token budget, or REPL global cap is exceeded.
++    """
++    resolved_cap = cap or get_role_cap(role)
++    policy = (
++        overflow_policy
++        if isinstance(overflow_policy, OverflowPolicy)
++        else OverflowPolicy(str(overflow_policy))
++        if overflow_policy is not None
++        else resolved_cap.overflow_policy
++    )
++    active = _surface_cap_flag_enabled() if enforce is None else bool(enforce)
++
++    normalized: list[dict[str, Any]] = []
++    seen_names: set[str] = set()
++    for raw_tool in tools:
++        payload = canonical_tool_payload(raw_tool)
++        name = payload["name"]
++        if name in seen_names:
++            if strict_unique:
++                raise ValueError(f"Duplicate tool name in surface for role {role!r}: {name!r}")
++            continue
++        seen_names.add(name)
++        normalized.append(payload)
++
++    footprints = {t["name"]: measure_tool(t) for t in normalized}
++    ordered = _priority_order(normalized, resolved_cap.priority_tools, allowlist)
++    uncapped_count = len(ordered)
++    uncapped_tokens = sum(footprints[t["name"]].estimated_tokens for t in ordered)
++    uncapped_digest = surface_digest(ordered)
++
++    # Dry-run selection to compute exact overflow even when enforce=False.
++    simulated_visible: list[dict[str, Any]] = []
++    simulated_deferred: list[dict[str, Any]] = []
++    deferred_reasons: dict[str, str] = {}
++    used_tokens = 0
++    for t in ordered:
++        name = t["name"]
++        tok = footprints[name].estimated_tokens
++        over_count = resolved_cap.max_tools is not None and len(simulated_visible) >= resolved_cap.max_tools
++        over_tokens = resolved_cap.max_tokens is not None and (used_tokens + tok) > resolved_cap.max_tokens
++        if over_count or over_tokens:
++            simulated_deferred.append(t)
++            deferred_reasons[name] = "count_cap" if over_count else "token_budget"
++        else:
++            simulated_visible.append(t)
++            used_tokens += tok
++
++    would_exceed_count = (
++        resolved_cap.max_tools is not None and uncapped_count > resolved_cap.max_tools
++    )
++    would_exceed_tokens = (
++        resolved_cap.max_tokens is not None and uncapped_tokens > resolved_cap.max_tokens
++    )
++    n_repl_globals = len({str(g) for g in repl_globals}) if repl_globals is not None else None
++    would_exceed_repl = (
++        n_repl_globals is not None
++        and resolved_cap.max_repl_globals is not None
++        and n_repl_globals > resolved_cap.max_repl_globals
++    )
++    overflow_names = tuple(t["name"] for t in simulated_deferred)
++
++    if not active:
++        return CapEnforcementResult(
++            role=role,
++            enforced=False,
++            overflow_policy=policy,
++            cap=resolved_cap,
++            visible_tools=tuple(ordered),
++            deferred_tools=(),
++            deferred_reasons={},
++            uncapped_count=uncapped_count,
++            uncapped_tokens=uncapped_tokens,
++            visible_count=uncapped_count,
++            visible_tokens=uncapped_tokens,
++            deferred_count=0,
++            deferred_tokens=0,
++            would_exceed_count=would_exceed_count,
++            would_exceed_tokens=would_exceed_tokens,
++            would_exceed_repl_globals=would_exceed_repl,
++            overflow_tools=overflow_names,
++            uncapped_surface_sha256=uncapped_digest,
++            visible_surface_sha256=uncapped_digest,
++            n_repl_globals=n_repl_globals,
++            pruned=False,
++        )
++
++    visible_tuple = tuple(simulated_visible)
++    deferred_tuple = tuple(simulated_deferred)
++    visible_tokens = sum(footprints[t["name"]].estimated_tokens for t in visible_tuple)
++    deferred_tokens = sum(footprints[t["name"]].estimated_tokens for t in deferred_tuple)
++    visible_digest = surface_digest(visible_tuple)
++
++    result = CapEnforcementResult(
++        role=role,
++        enforced=True,
++        overflow_policy=policy,
++        cap=resolved_cap,
++        visible_tools=visible_tuple,
++        deferred_tools=deferred_tuple,
++        deferred_reasons=deferred_reasons,
++        uncapped_count=uncapped_count,
++        uncapped_tokens=uncapped_tokens,
++        visible_count=len(visible_tuple),
++        visible_tokens=visible_tokens,
++        deferred_count=len(deferred_tuple),
++        deferred_tokens=deferred_tokens,
++        would_exceed_count=would_exceed_count,
++        would_exceed_tokens=would_exceed_tokens,
++        would_exceed_repl_globals=would_exceed_repl,
++        overflow_tools=overflow_names,
++        uncapped_surface_sha256=uncapped_digest,
++        visible_surface_sha256=visible_digest,
++        n_repl_globals=n_repl_globals,
++        pruned=len(deferred_tuple) > 0,
++    )
++
++    if policy == OverflowPolicy.FAIL_LOUD and (
++        would_exceed_count or would_exceed_tokens or would_exceed_repl
++    ):
++        breaches: list[str] = []
++        if would_exceed_count:
++            breaches.append(f"tools={uncapped_count}>{resolved_cap.max_tools}")
++        if would_exceed_tokens:
++            breaches.append(f"tokens={uncapped_tokens}>{resolved_cap.max_tokens}")
++        if would_exceed_repl:
++            breaches.append(f"repl_globals={n_repl_globals}>{resolved_cap.max_repl_globals}")
++        raise ToolSurfaceCapExceededError(
++            f"Tool surface cap exceeded for role {role!r} ({', '.join(breaches)}); "
++            f"overflow={list(overflow_names)}",
++            result,
++        )
++
++    return result
++
++
++# ── Offline Repo Surface Enumeration (Zero Inference / Zero Live Servers) ────
++
++def build_repo_tool_registry(repo_root: Path | None = None) -> Any:
++    """Build the production-equivalent ``ToolRegistry`` offline from repo files."""
++    from src.builtin_tools import register_builtin_tools
++    from src.registry.tool_registry import ToolRegistry, load_from_yaml
++
++    root = (repo_root or _DEFAULT_REPO_ROOT).resolve()
++    registry = ToolRegistry()
++    tool_yaml = root / "orchestration" / "tool_registry.yaml"
++    model_yaml = root / "orchestration" / "model_registry.yaml"
++
++    load_from_yaml(registry, tool_yaml)
++    registry.load_permissions_from_registry(model_yaml)
++    try:
++        register_builtin_tools(registry)
++    except ValueError:
++        pass
++    return registry
++
++
++def enumerate_serving_roles(
++    repo_root: Path | None = None,
++    registry: Any | None = None,
++) -> tuple[list[str], list[str], list[str]]:
++    """Return ``(serving_roles, alias_permission_roles, local_model_entries)``."""
++    import yaml
++
++    from src.roles import Role
++
++    root = (repo_root or _DEFAULT_REPO_ROOT).resolve()
++    model_yaml = root / "orchestration" / "model_registry.yaml"
++    data = yaml.safe_load(model_yaml.read_text(encoding="utf-8")) or {}
++    roles_cfg = data.get("roles") or {}
++
++    serving_roles: list[str] = []
++    local_model_entries: list[str] = []
++    for name, cfg in roles_cfg.items():
++        if isinstance(cfg, Mapping) and cfg.get("deprecated"):
++            continue
++        if Role.is_valid(name):
++            serving_roles.append(name)
++        else:
++            local_model_entries.append(name)
++
++    alias_roles: list[str] = []
++    if registry is not None:
++        serving_set = set(serving_roles)
++        alias_roles = sorted(r for r in getattr(registry, "_permissions", {}) if r not in serving_set)
++
++    return serving_roles, alias_roles, local_model_entries
++
++
++def enumerate_repl_surface(
++    role: str,
++    registry: Any,
++    *,
++    include_scripts: bool = False,
++) -> dict[str, Any]:
++    """Enumerate exact REPL-provided globals exposed to ``role`` (zero inference)."""
++    from src.repl_environment import REPLConfig, REPLEnvironment
++    from src.repl_environment.tool_broker import CONTROL, EXCLUDED, bridged_tools, exposed_surface
++
++    script_reg = None
++    if include_scripts:
++        from src.features import Features
++        from src.registry.production import build_script_registry
++
++        script_reg = build_script_registry(registry, Features(tools=True, scripts=True))
++
++    repl = REPLEnvironment(
++        context="",
++        config=REPLConfig(),
++        role=role,
++        tool_registry=registry,
++        script_registry=script_reg,
++    )
++    exposed = sorted(exposed_surface(repl))
++    bridged = sorted(bridged_tools(repl).keys())
++    return {
++        "exposed_globals": exposed,
++        "n_exposed_globals": len(exposed),
++        "bridged_callable_tools": bridged,
++        "n_bridged_callable_tools": len(bridged),
++        "control_signals": sorted(CONTROL.keys()),
++        "excluded_modules": sorted(EXCLUDED.keys()),
++    }
++
++
++def measure_prompt_tool_blocks() -> dict[str, dict[str, Any]]:
++    """Measure char/byte/token footprint of static prompt tool blocks in ``src/prompt_builders``."""
++    from src.prompt_builders.codemode_prompt import V2_TOOLS
++    from src.prompt_builders.constants import (
++        COMPACT_ROOT_LM_TOOLS,
++        DEFAULT_ROOT_LM_TOOLS,
++        VERBOSE_ROOT_LM_TOOLS,
++    )
++
++    blocks = {
++        "VERBOSE_ROOT_LM_TOOLS": VERBOSE_ROOT_LM_TOOLS,
++        "DEFAULT_ROOT_LM_TOOLS": DEFAULT_ROOT_LM_TOOLS,
++        "COMPACT_ROOT_LM_TOOLS": COMPACT_ROOT_LM_TOOLS,
++        "V2_TOOLS": V2_TOOLS,
++    }
++    report: dict[str, dict[str, Any]] = {}
++    for label, text in blocks.items():
++        utf8_bytes = len(text.encode("utf-8"))
++        report[label] = {
++            "chars": len(text),
++            "utf8_bytes": utf8_bytes,
++            "estimated_tokens": estimate_tokens(text),
++            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
++        }
++    return report
++
++
++def audit_repo_tool_surface(
++    repo_root: Path | None = None,
++    *,
++    include_scripts: bool = False,
++    include_alias_roles: bool = True,
++    include_tool_details: bool = False,
++    cap_overrides: Mapping[str, RoleSurfaceCap] | None = None,
++) -> dict[str, Any]:
++    """Run full offline audit of the repository's real model-visible tool surface."""
++    import logging
++
++    root = (repo_root or _DEFAULT_REPO_ROOT).resolve()
++    registry = build_repo_tool_registry(root)
++    serving_roles, alias_roles, local_entries = enumerate_serving_roles(root, registry=registry)
++    all_tools = registry.list_tools(role=None)
++    prompt_blocks = measure_prompt_tool_blocks()
++
++    # Silence per-tool "Unknown role ... denying access" warning spam during offline audit;
++    # exact permission state is recorded explicitly in `has_explicit_permissions`.
++    reg_logger = logging.getLogger("src.registry.tool_registry")
++    prev_level = reg_logger.level
++    reg_logger.setLevel(logging.ERROR)
++    try:
++        roles_to_audit = list(serving_roles)
++        if include_alias_roles:
++            roles_to_audit.extend(r for r in alias_roles if r not in roles_to_audit)
++
++        per_role: dict[str, dict[str, Any]] = {}
++        proposed_allowlist: dict[str, list[str]] = {}
++        for role in roles_to_audit:
++            role_tools = registry.list_tools(role=role)
++            repl_info = enumerate_repl_surface(role, registry, include_scripts=include_scripts)
++            metrics = count_role_surface(
++                role,
++                role_tools,
++                repl_globals=repl_info["exposed_globals"],
++                has_explicit_permissions=role in getattr(registry, "_permissions", {}),
++            )
++            cap = get_role_cap(role, overrides=cap_overrides)
++            dry_run = enforce_surface_cap(
++                role,
++                role_tools,
++                cap=cap,
++                enforce=False,
++                repl_globals=repl_info["exposed_globals"],
++            )
++            enforced_preview = enforce_surface_cap(
++                role,
++                role_tools,
++                cap=cap,
++                enforce=True,
++                overflow_policy=OverflowPolicy.PRUNE,
++                repl_globals=repl_info["exposed_globals"],
++            )
++
++            role_dict = metrics.to_dict(include_tool_details=include_tool_details)
++            role_dict["role_kind"] = "serving_role" if role in serving_roles else "permission_alias"
++            role_dict["repl_breakdown"] = {
++                "n_exposed_globals": repl_info["n_exposed_globals"],
++                "n_bridged_callable_tools": repl_info["n_bridged_callable_tools"],
++                "control_signals": repl_info["control_signals"],
++                "excluded_modules": repl_info["excluded_modules"],
++            }
++            role_dict["cap_dry_run"] = dry_run.to_summary_dict()
++            role_dict["cap_enforced_preview"] = enforced_preview.to_summary_dict()
++            per_role[role] = role_dict
++            if enforced_preview.visible_count > 0:
++                proposed_allowlist[role] = [_tool_name(t) for t in enforced_preview.visible_tools]
++    finally:
++        reg_logger.setLevel(prev_level)
++
++    global_metrics = count_role_surface(
++        "__all__",
++        all_tools,
++        repl_globals=(),
++        has_explicit_permissions=False,
++    )
++
++    return {
++        "schema": SCHEMA_VERSION,
++        "task_id": "UFH14-TOOLS-1",
++        "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "offline_only": True,
++        "zero_live_inference": True,
++        "include_scripts": include_scripts,
++        "serving_roles": serving_roles,
++        "alias_permission_roles": alias_roles,
++        "local_model_entries_excluded": local_entries,
++        "global_registry": {
++            "n_total_tools": global_metrics.n_registry_tools,
++            "json_bytes": global_metrics.registry_json_bytes,
++            "estimated_tokens": global_metrics.registry_estimated_tokens,
++            "surface_sha256": global_metrics.registry_surface_sha256,
++            "categories": global_metrics.categories,
++            "tool_names": [t.name for t in global_metrics.registry_tools],
++        },
++        "prompt_tool_blocks": prompt_blocks,
++        "per_role": per_role,
++        "proposed_allowlist_roles": proposed_allowlist,
++    }
+diff --git a/tests/unit/test_ufh14_tool_surface_cap.py b/tests/unit/test_ufh14_tool_surface_cap.py
+new file mode 100644
+index 00000000..3cb12e15
+--- /dev/null
++++ b/tests/unit/test_ufh14_tool_surface_cap.py
+@@ -0,0 +1,359 @@
++"""UFH14-TOOLS-1: Unit tests for per-role tool surface counter, cap enforcer, and audit CLI."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import pytest
++
++from scripts.audit.audit_tool_surface import find_hygiene_violations, main as audit_main
++from src.features import reset_features
++from src.registry.tool_registry import Tool, ToolCategory
++from src.tools.surface_cap import (
++    DEFAULT_ROLE_CAPS,
++    CapEnforcementResult,
++    OverflowPolicy,
++    RoleSurfaceCap,
++    ToolSurfaceCapExceededError,
++    audit_repo_tool_surface,
++    build_repo_tool_registry,
++    count_role_surface,
++    enforce_surface_cap,
++    enumerate_serving_roles,
++    estimate_tokens,
++    get_role_cap,
++    measure_tool,
++    surface_digest,
++)
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++
++
++def _tool(name: str, desc: str = "desc", params: dict | None = None, cat: str = "data") -> dict:
++    return {
++        "name": name,
++        "description": desc,
++        "category": cat,
++        "parameters": params or {"x": {"type": "string", "required": True}},
++        "mcp_backed": False,
++    }
++
++
++@pytest.fixture(autouse=True)
++def _reset_feature_cache(monkeypatch):
++    monkeypatch.delenv("ORCHESTRATOR_TOOL_SURFACE_CAP", raising=False)
++    reset_features()
++    yield
++    reset_features()
++
++
++def test_live_repo_enumeration_and_role_counts():
++    registry = build_repo_tool_registry(REPO_ROOT)
++    assert len(registry._tools) == 66
++
++    serving_roles, alias_roles, local_entries = enumerate_serving_roles(
++        REPO_ROOT, registry=registry
++    )
++    assert set(serving_roles) == {
++        "frontdoor",
++        "coder_escalation",
++        "ingest_long_context",
++        "architect_general",
++        "architect_critic",
++        "worker_general",
++        "worker_math",
++        "worker_vision",
++        "vision_escalation",
++        "worker_summarize",
++        "toolrunner",
++    }
++    assert set(alias_roles) == {"worker", "worker_explore", "worker_fast"}
++    assert "qwen38_27b_q8_local" in local_entries
++
++    report = audit_repo_tool_surface(REPO_ROOT, include_tool_details=True)
++    assert report["offline_only"] is True
++    assert report["zero_live_inference"] is True
++    assert report["global_registry"]["n_total_tools"] == 66
++    assert report["global_registry"]["json_bytes"] > 10000
++    assert report["global_registry"]["estimated_tokens"] > 3000
++
++    per_role = report["per_role"]
++    assert per_role["frontdoor"]["n_registry_tools"] == 37
++    assert per_role["frontdoor"]["n_repl_globals"] == 55
++    assert per_role["frontdoor"]["n_surface_total"] == 92
++
++    assert per_role["worker_general"]["n_registry_tools"] == 27
++    assert per_role["worker_general"]["n_repl_globals"] == 55
++    assert per_role["worker_general"]["n_surface_total"] == 82
++
++    for single_tool_role in (
++        "coder_escalation",
++        "ingest_long_context",
++        "architect_general",
++        "architect_critic",
++        "worker_math",
++        "worker_vision",
++        "worker_summarize",
++        "toolrunner",
++    ):
++        assert per_role[single_tool_role]["n_registry_tools"] == 1
++        assert per_role[single_tool_role]["registry_tool_names"] == ["deterministic_compute"]
++        assert per_role[single_tool_role]["n_repl_globals"] == 55
++        assert per_role[single_tool_role]["n_surface_total"] == 56
++
++    assert per_role["vision_escalation"]["n_registry_tools"] == 0
++    assert per_role["vision_escalation"]["n_repl_globals"] == 55
++    assert per_role["vision_escalation"]["n_surface_total"] == 55
++
++    blocks = report["prompt_tool_blocks"]
++    assert (
++        blocks["VERBOSE_ROOT_LM_TOOLS"]["estimated_tokens"]
++        > blocks["DEFAULT_ROOT_LM_TOOLS"]["estimated_tokens"]
++        > blocks["COMPACT_ROOT_LM_TOOLS"]["estimated_tokens"]
++        > blocks["V2_TOOLS"]["estimated_tokens"]
++    )
++
++
++def test_live_repo_enumeration_with_scripts_adds_two_repl_globals():
++    report_no_scripts = audit_repo_tool_surface(REPO_ROOT, include_scripts=False, include_alias_roles=False)
++    report_with_scripts = audit_repo_tool_surface(REPO_ROOT, include_scripts=True, include_alias_roles=False)
++    assert report_no_scripts["per_role"]["frontdoor"]["n_repl_globals"] == 55
++    assert report_with_scripts["per_role"]["frontdoor"]["n_repl_globals"] == 57
++    extra = set(report_with_scripts["per_role"]["frontdoor"]["repl_globals"]) - set(
++        report_no_scripts["per_role"]["frontdoor"]["repl_globals"]
++    )
++    assert extra == {"SCRIPT", "find_scripts"}
++
++
++def test_token_estimation_and_tool_dataclass_footprint_compatibility():
++    assert estimate_tokens("") == 0
++    assert estimate_tokens("abcd") == 1
++    assert estimate_tokens("abcde") == 2
++
++    tool_obj = Tool(
++        name="alpha_tool",
++        description="Compute alpha value",
++        category=ToolCategory.MATH,
++        parameters={"n": {"type": "integer", "required": True}},
++    )
++    tool_dict = {
++        "name": "alpha_tool",
++        "description": "Compute alpha value",
++        "category": "math",
++        "parameters": {"n": {"type": "integer", "required": True}},
++        "mcp_backed": False,
++    }
++    fp_obj = measure_tool(tool_obj)
++    fp_dict = measure_tool(tool_dict)
++    assert fp_obj == fp_dict
++    assert surface_digest([tool_obj, _tool("beta_tool")]) == surface_digest(
++        [_tool("beta_tool"), tool_dict]
++    )
++
++
++def test_count_role_surface_aggregates_counts_bytes_tokens_and_categories():
++    tools = [
++        _tool("z_tool", cat="web"),
++        _tool("a_tool", cat="data"),
++        _tool("m_tool", cat="data"),
++    ]
++    metrics = count_role_surface(
++        "frontdoor",
++        tools,
++        repl_globals=["FINAL", "peek", "grep", "peek"],
++        has_explicit_permissions=True,
++    )
++    assert metrics.role == "frontdoor"
++    assert metrics.n_registry_tools == 3
++    assert [t.name for t in metrics.registry_tools] == ["a_tool", "m_tool", "z_tool"]
++    assert metrics.n_repl_globals == 3
++    assert metrics.repl_globals == ("FINAL", "grep", "peek")
++    assert metrics.n_surface_total == 6
++    assert metrics.categories == {"data": 2, "web": 1}
++    assert metrics.registry_json_bytes > 0
++    assert metrics.registry_estimated_tokens == sum(t.estimated_tokens for t in metrics.registry_tools)
++
++
++def test_opt_in_disabled_by_default_preserves_surface_and_reports_overflow():
++    tools = [_tool(f"t_{i:02d}") for i in range(15)]
++    res = enforce_surface_cap("frontdoor", tools)
++    assert isinstance(res, CapEnforcementResult)
++    assert res.enforced is False
++    assert res.pruned is False
++    assert res.visible_count == 15
++    assert res.deferred_count == 0
++    assert res.would_exceed_count is True
++    assert len(res.overflow_tools) == 3
++
++    summary = res.to_summary_dict()
++    assert summary["count_reduction_pct"] == 0.0
++    assert summary["would_exceed_count"] is True
++
++
++def test_feature_flag_enables_opt_in_cap_when_enforce_is_none(monkeypatch):
++    monkeypatch.setenv("ORCHESTRATOR_TOOL_SURFACE_CAP", "1")
++    reset_features()
++    tools = [_tool(f"t_{i:02d}") for i in range(15)]
++    res = enforce_surface_cap("frontdoor", tools, enforce=None)
++    assert res.enforced is True
++    assert res.pruned is True
++    assert res.visible_count == DEFAULT_ROLE_CAPS["frontdoor"].max_tools
++    assert res.deferred_count == 3
++
++
++def test_deterministic_priority_pruning_and_order_invariance():
++    tools_a = [_tool(n) for n in ("zeta", "alpha", "beta", "gamma", "delta", "epsilon")]
++    tools_b = list(reversed(tools_a))
++    cap = RoleSurfaceCap(
++        role="custom_role",
++        max_tools=3,
++        max_tokens=10000,
++        priority_tools=("zeta", "gamma"),
++        overflow_policy=OverflowPolicy.PRUNE,
++    )
++
++    res_a = enforce_surface_cap("custom_role", tools_a, cap=cap, enforce=True)
++    res_b = enforce_surface_cap("custom_role", tools_b, cap=cap, enforce=True)
++
++    names_a = [t["name"] for t in res_a.visible_tools]
++    names_b = [t["name"] for t in res_b.visible_tools]
++    assert names_a == ["zeta", "gamma", "alpha"]
++    assert names_b == names_a
++    assert [t["name"] for t in res_a.deferred_tools] == ["beta", "delta", "epsilon"]
++    assert all(res_a.deferred_reasons[n] == "count_cap" for n in ("beta", "delta", "epsilon"))
++    assert res_a.visible_surface_sha256 == res_b.visible_surface_sha256
++
++    # Explicit allowlist overrides cap priority order cleanly
++    res_allow = enforce_surface_cap(
++        "custom_role",
++        tools_a,
++        cap=cap,
++        allowlist=["epsilon", "beta"],
++        enforce=True,
++    )
++    assert [t["name"] for t in res_allow.visible_tools] == ["epsilon", "beta", "zeta"]
++
++
++def test_token_budget_cap_prunes_independently_of_count_cap():
++    small_1 = _tool("small_1", desc="hi")
++    small_2 = _tool("small_2", desc="ok")
++    huge = _tool("huge", desc="x" * 1000)
++    budget = measure_tool(small_1).estimated_tokens + measure_tool(small_2).estimated_tokens
++    cap = RoleSurfaceCap(
++        role="worker_math",
++        max_tools=10,
++        max_tokens=budget,
++        priority_tools=("small_1", "huge", "small_2"),
++    )
++    res = enforce_surface_cap("worker_math", [huge, small_2, small_1], cap=cap, enforce=True)
++    assert [t["name"] for t in res.visible_tools] == ["small_1", "small_2"]
++    assert [t["name"] for t in res.deferred_tools] == ["huge"]
++    assert res.deferred_reasons == {"huge": "token_budget"}
++    assert res.visible_tokens <= budget
++
++
++def test_live_frontdoor_and_worker_general_cap_enforcement():
++    registry = build_repo_tool_registry(REPO_ROOT)
++
++    fd_tools = registry.list_tools(role="frontdoor")
++    fd_res = enforce_surface_cap("frontdoor", fd_tools, enforce=True)
++    assert fd_res.uncapped_count == 37
++    assert fd_res.visible_count == 12
++    assert fd_res.deferred_count == 25
++    assert fd_res.visible_tokens <= DEFAULT_ROLE_CAPS["frontdoor"].max_tokens
++    assert [t["name"] for t in fd_res.visible_tools] == list(
++        DEFAULT_ROLE_CAPS["frontdoor"].priority_tools
++    )
++
++    wg_tools = registry.list_tools(role="worker_general")
++    wg_res = enforce_surface_cap("worker_general", wg_tools, enforce=True)
++    assert wg_res.uncapped_count == 27
++    assert wg_res.visible_count == 10
++    assert wg_res.deferred_count == 17
++    assert wg_res.visible_tokens <= DEFAULT_ROLE_CAPS["worker_general"].max_tokens
++    assert [t["name"] for t in wg_res.visible_tools] == list(
++        DEFAULT_ROLE_CAPS["worker_general"].priority_tools
++    )
++
++
++def test_fail_loud_diagnostics_on_count_token_and_repl_overflow():
++    tools = [_tool("a"), _tool("b"), _tool("c")]
++    cap = RoleSurfaceCap(
++        role="worker_math",
++        max_tools=2,
++        max_tokens=100,
++        max_repl_globals=2,
++        overflow_policy=OverflowPolicy.FAIL_LOUD,
++    )
++
++    with pytest.raises(ToolSurfaceCapExceededError) as exc_info:
++        enforce_surface_cap(
++            "worker_math",
++            tools,
++            cap=cap,
++            enforce=True,
++            repl_globals=["FINAL", "peek", "grep"],
++        )
++    msg = str(exc_info.value)
++    assert "worker_math" in msg
++    assert "tools=3>2" in msg
++    assert "repl_globals=3>2" in msg
++    assert exc_info.value.report.would_exceed_count is True
++    assert exc_info.value.report.would_exceed_repl_globals is True
++
++    # Within all limits succeeds without raising
++    ok_res = enforce_surface_cap(
++        "worker_math",
++        tools[:2],
++        cap=cap,
++        enforce=True,
++        repl_globals=["FINAL", "peek"],
++    )
++    assert ok_res.visible_count == 2
++    assert ok_res.pruned is False
++
++
++def test_invalid_inputs_fail_loudly():
++    with pytest.raises(ValueError, match="non-empty"):
++        RoleSurfaceCap(role="", max_tools=1)
++    with pytest.raises(ValueError, match="max_tools"):
++        RoleSurfaceCap(role="frontdoor", max_tools=-1)
++    with pytest.raises(ValueError, match="max_tokens"):
++        RoleSurfaceCap(role="frontdoor", max_tools=1, max_tokens=-5)
++    with pytest.raises(ValueError, match="Duplicate tool name"):
++        enforce_surface_cap("frontdoor", [_tool("dup"), _tool("dup")], enforce=True)
++    with pytest.raises(ValueError, match="non-empty 'name'"):
++        measure_tool({"description": "missing name"})
++    with pytest.raises(ValueError, match="non-empty string"):
++        get_role_cap("")
++
++
++def test_audit_cli_emits_hygiene_clean_json_and_fail_on_overflow(tmp_path, capsys):
++    out_file = tmp_path / "audit.json"
++    rc = audit_main(["--repo-root", str(REPO_ROOT), "--output", str(out_file)])
++    assert rc == 0
++    captured = capsys.readouterr()
++    data = json.loads(captured.out)
++    assert out_file.read_text(encoding="utf-8") == captured.out
++    assert find_hygiene_violations(data) == []
++    assert data["per_role"]["frontdoor"]["n_registry_tools"] == 37
++
++    rc_fail = audit_main(["--repo-root", str(REPO_ROOT), "--fail-on-overflow"])
++    assert rc_fail == 1
++    err_data = json.loads(capsys.readouterr().err)
++    assert err_data["error"] == "tool_surface_cap_exceeded"
++    failed_roles = {f["summary"]["role"] for f in err_data["failures"]}
++    assert "frontdoor" in failed_roles
++    assert "worker_general" in failed_roles
++
++
++def test_hygiene_validator_catches_forbidden_patterns():
++    bad = {
++        "path": "/t" + "mp/leak.json",
++        "long_id": int("123456" + "789012"),
++        "float_prec": 0.1234567,
++        "tag": "[bel" + "ief: clm_123]",
++    }
++    violations = find_hygiene_violations(bad)
++    assert len(violations) == 4
+-- 
+2.56.0
+
