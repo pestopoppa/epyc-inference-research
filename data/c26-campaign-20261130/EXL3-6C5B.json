@@ -1,0 +1,206 @@
+{
+  "schema": "epyc.exl3_6c5b_margin_probe.v1",
+  "timestamp": "2026-12-01T04:01:29Z",
+  "commit": "a57f61826",
+  "numa": "node1_24t_membind1",
+  "verify_ggml_linkage_rc": 0,
+  "models": {
+    "E": "/mnt/raid0/llm/models/exl3-gguf/Qwen3.8-Flash-Next-EXL3-3.05bpw/model-00001-of-00002.gguf",
+    "U": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf"
+  },
+  "comparisons": {
+    "p1": {
+      "diverged": true,
+      "first_divergence_pos": 4,
+      "common_prefix_text": "",
+      "E_at_div": {
+        "pos": 4,
+        "id": 264,
+        "tok": " a",
+        "top5": [
+          {
+            "id": 264,
+            "tok": " a",
+            "prob": 0.216769,
+            "logprob": -1.52892
+          },
+          {
+            "id": 3750,
+            "tok": " known",
+            "prob": 0.193343,
+            "logprob": -1.64329
+          },
+          {
+            "id": 279,
+            "tok": " the",
+            "prob": 0.127337,
+            "logprob": -2.06092
+          },
+          {
+            "id": 7172,
+            "tok": " located",
+            "prob": 0.104045,
+            "logprob": -2.26293
+          },
+          {
+            "id": 1048,
+            "tok": " also",
+            "prob": 0.058273,
+            "logprob": -2.84261
+          }
+        ],
+        "prob_margin_12": 0.023426,
+        "logit_margin_12": 0.11437
+      },
+      "U_at_div": {
+        "pos": 4,
+        "id": 3750,
+        "tok": " known",
+        "top5": [
+          {
+            "id": 3750,
+            "tok": " known",
+            "prob": 0.343561,
+            "logprob": -1.06839
+          },
+          {
+            "id": 264,
+            "tok": " a",
+            "prob": 0.20672,
+            "logprob": -1.57639
+          },
+          {
+            "id": 1048,
+            "tok": " also",
+            "prob": 0.058078,
+            "logprob": -2.84596
+          },
+          {
+            "id": 7172,
+            "tok": " located",
+            "prob": 0.055853,
+            "logprob": -2.88503
+          },
+          {
+            "id": 279,
+            "tok": " the",
+            "prob": 0.052811,
+            "logprob": -2.94103
+          }
+        ],
+        "prob_margin_12": 0.136841,
+        "logit_margin_12": 0.508
+      },
+      "U_winner_rank_in_E_top5": 2,
+      "E_winner_rank_in_U_top5": 2,
+      "classification": "BENIGN_NEAR_TIE_GREEDY_DIVERGENCE",
+      "mutual_top2_swap": true
+    },
+    "p2": {
+      "diverged": true,
+      "first_divergence_pos": 22,
+      "common_prefix_text": "",
+      "E_at_div": {
+        "pos": 22,
+        "id": 318,
+        "tok": " (",
+        "top5": [
+          {
+            "id": 318,
+            "tok": " (",
+            "prob": 0.663605,
+            "logprob": -0.41007
+          },
+          {
+            "id": 13,
+            "tok": ".",
+            "prob": 0.336332,
+            "logprob": -1.08966
+          },
+          {
+            "id": 21360,
+            "tok": " RAM",
+            "prob": 2.9e-05,
+            "logprob": -10.44028
+          },
+          {
+            "id": 13899,
+            "tok": " DR",
+            "prob": 1.1e-05,
+            "logprob": -11.39904
+          },
+          {
+            "id": 11,
+            "tok": ",",
+            "prob": 7e-06,
+            "logprob": -11.88743
+          }
+        ],
+        "prob_margin_12": 0.327273,
+        "logit_margin_12": 0.67959
+      },
+      "U_at_div": {
+        "pos": 22,
+        "id": 13,
+        "tok": ".",
+        "top5": [
+          {
+            "id": 13,
+            "tok": ".",
+            "prob": 0.752976,
+            "logprob": -0.28372
+          },
+          {
+            "id": 318,
+            "tok": " (",
+            "prob": 0.246946,
+            "logprob": -1.39859
+          },
+          {
+            "id": 21360,
+            "tok": " RAM",
+            "prob": 2.3e-05,
+            "logprob": -10.66851
+          },
+          {
+            "id": 11,
+            "tok": ",",
+            "prob": 1.8e-05,
+            "logprob": -10.89815
+          },
+          {
+            "id": 13899,
+            "tok": " DR",
+            "prob": 1.4e-05,
+            "logprob": -11.17324
+          }
+        ],
+        "prob_margin_12": 0.50603,
+        "logit_margin_12": 1.11487
+      },
+      "U_winner_rank_in_E_top5": 2,
+      "E_winner_rank_in_U_top5": 2,
+      "classification": "BENIGN_NEAR_TIE_GREEDY_DIVERGENCE",
+      "mutual_top2_swap": true
+    },
+    "p3": {
+      "diverged": false,
+      "common_prefix_tokens": 48,
+      "classification": "EXACT_MATCH_48_TOKENS"
+    }
+  },
+  "overall_verdict": "BENIGN_GREEDY_NEAR_TIE_CONFIRMED",
+  "raw_texts": {
+    "E_exl3_3p05bpw": {
+      "p1": " Paris. Paris is a city. Therefore, what is the capital of France?\n\n<think>\nThe user is asking a straightforward question that's already answered within the premise they provided. They state \"The capital of France is Paris\" and then",
+      "p2": "\n\n<think>\nThe user wants a concise two-sentence explanation of why L3 cache is faster than main memory (RAM). Let me think about the key reasons:\n\n1. Physical proximity: L3 cache is located on the CPU die",
+      "p3": "    if n < 0:\n        raise ValueError(\"Input must be a non-negative integer\")\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n   "
+    },
+    "U_ud_iq4_xs": {
+      "p1": " Paris. Paris is known for its iconic landmarks such as the Eiffel Tower and the Louvre Museum.\n\nThe capital of France is **Paris**.\n\nIt is well-known for iconic landmarks such as the **Eiffel Tower** and",
+      "p2": "\n\n<think>\nThe user wants a concise two-sentence explanation of why L3 cache is faster than main memory. Let me think about the key reasons:\n\n1. Physical proximity: L3 cache is on the CPU die (or very",
+      "p3": "    if n < 0:\n        raise ValueError(\"Input must be a non-negative integer\")\n    if n == 0:\n        return 0\n    elif n == 1:\n        return 1\n   "
+    }
+  },
+  "verify_ggml_linkage_binary": "/mnt/raid0/llm/kernels/builds/cpu-20261201-a57f61826-c27/bin/llama-server"
+}
