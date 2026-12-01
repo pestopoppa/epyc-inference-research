@@ -238,7 +238,10 @@ class SandboxKernelProbeTest(unittest.TestCase):
             tcp_accepted = threading.Event()
 
             def serve():
-                connection, _ = server.accept()
+                try:
+                    connection, _ = server.accept()
+                except OSError:  # listener closed by cleanup before a peer connected
+                    return
                 accepted.set()
                 with connection:
                     connection.sendall(b"broker-ok")
@@ -247,7 +250,10 @@ class SandboxKernelProbeTest(unittest.TestCase):
             thread.start()
 
             def serve_tcp():
-                connection, _ = tcp_server.accept()
+                try:
+                    connection, _ = tcp_server.accept()
+                except OSError:  # listener closed by cleanup before a peer connected
+                    return
                 tcp_accepted.set()
                 with connection:
                     connection.sendall(b"tcp-ok")
@@ -299,8 +305,14 @@ class SandboxKernelProbeTest(unittest.TestCase):
                 rc, stdout, stderr, receipt, teardown = self._run(
                     policy, [controller_python, "-c", code])
             finally:
-                server.close()
-                tcp_server.close()
+                for listener in (server, tcp_server):
+                    try:  # shutdown unblocks a thread parked in accept(); close alone does not
+                        listener.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    listener.close()
+                thread.join(timeout=2)
+                tcp_thread.join(timeout=2)
             self.assertEqual(rc, 0, stderr)
             self.assertTrue(accepted.wait(timeout=2))
             self.assertTrue(tcp_accepted.wait(timeout=2))
