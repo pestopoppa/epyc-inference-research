@@ -1,0 +1,119 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HIL18-SPECTRUM-SHAPLEY-PREP",
+  "date_utc": "2026-12-01T19:29:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/harness-program.md:361-362",
+  "box_id": "HIL-18 / HIL-18b",
+  "task_class": "non-inference-prep",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-hil18-spectrum-shapley-20261201",
+  "branch": "feat/dec01-hil18-spectrum-shapley",
+  "base_commit_sha": "2457786ea73fd8d6781239ba1d0ef50f94907448",
+  "commit_sha": "64e5af1b5ea07739467404e020465f17cbc65aee",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_hil18_spectrum_shapley.patch",
+  "patch_sha256": "0d5ea36af150de2bc2c9e17f779305b8632beadf95720d7d72b8f7de94023365",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/hil18_spectrum_shapley_attribution.py",
+      "sha256": "c7d15753aef494fb22e1772b5b557e2ea0a5db1bd965459a6f943357be7091c7",
+      "lines": 1323
+    },
+    {
+      "path": "tests/test_hil18_spectrum_shapley_attribution.py",
+      "sha256": "7e058db4eb155b5e3e660a156e42ea17bf466a4d8ceda08c880daec518414541",
+      "lines": 498
+    }
+  ],
+  "disjointness_untouched": [
+    "/workspace",
+    "epyc-orchestrator",
+    "scripts/analysis/**",
+    "scripts/kernel_rnd/**"
+  ],
+  "attribution_contract": {
+    "schema_version": "epyc.hil18_spectrum_shapley_attribution.v1",
+    "complements": [
+      "epyc-orchestrator/src/trace/spectrum.py",
+      "epyc-orchestrator/src/trace/spectrum_replay.py"
+    ],
+    "spectrum_metrics": [
+      "ochiai",
+      "tarantula",
+      "dstar",
+      "kulczynski2"
+    ],
+    "canonical_step_types": [
+      "tool_call",
+      "reasoning",
+      "delegation",
+      "synthesis",
+      "verification",
+      "compaction"
+    ],
+    "canonical_roles": [
+      "frontdoor",
+      "coder_escalation",
+      "architect_critic",
+      "worker_general"
+    ],
+    "bootstrap_ci_level": 0.95,
+    "exact_shapley_max_roles": 8,
+    "monte_carlo_mode_threshold": ">8 roles",
+    "cost_adjusted_efficiency_formula": "phi_pass_i / max(1, phi_tok_i)",
+    "fail_closed_refusal_status": "INCOMPLETE_COALITION_TABLE",
+    "cli_modes": [
+      "--dry-run",
+      "--traces-jsonl",
+      "--coalitions-json"
+    ]
+  },
+  "dry_run_summary": {
+    "is_synthetic": true,
+    "spectrum": {
+      "status": "OK",
+      "n_runs": 48,
+      "n_fail": 23,
+      "n_pass": 25,
+      "pass_rate": 0.520833,
+      "top_ranked_element": {
+        "role": "coder_escalation",
+        "step_type": "tool_call",
+        "ef": 20,
+        "nf": 3,
+        "ep": 0,
+        "np": 25,
+        "ochiai": 0.932505,
+        "tarantula": 1.0,
+        "dstar": 133.333333
+      }
+    },
+    "shapley": {
+      "status": "OK",
+      "mode": "exact",
+      "n_roles": 4,
+      "n_coalitions_evaluated": 16,
+      "efficiency_pass_ok": true,
+      "efficiency_tokens_ok": true,
+      "symmetry_pass_ok": true,
+      "null_player_pass_ok": true,
+      "top_role": "coder_escalation",
+      "top_role_phi_pass": 0.334167,
+      "top_role_phi_tokens": 1120.833333
+    }
+  },
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/hil18_spectrum_shapley_attribution.py tests/test_hil18_spectrum_shapley_attribution.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_hil18_spectrum_shapley_attribution.py",
+    "pytest_passed": 8,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0
+  }
+}

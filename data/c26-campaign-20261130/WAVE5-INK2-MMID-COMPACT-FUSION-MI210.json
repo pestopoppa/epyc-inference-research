@@ -1,0 +1,390 @@
+{
+  "schema": "epyc.wave5.ink2_mmid_compact_fusion.mi210.v1",
+  "timestamp_utc": "2026-12-01T19:15:04Z",
+  "commit": "0xcc512e8cd",
+  "llama_version": 10860,
+  "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip/bin",
+  "stage1_tbo_rocm0": {
+    "MUL_MAT_ID": {
+      "rc": 0,
+      "passed": 854,
+      "total": 854,
+      "wall_s": 74.206653
+    }
+  },
+  "stage2_ink2_bench_abba": {
+    "arms": [
+      {
+        "arm": "A1_off",
+        "fuse": "0",
+        "rc": 0,
+        "metrics": {
+          "pp16": 255.739992,
+          "pp512": 1171.428422,
+          "tg128": 75.835816
+        }
+      },
+      {
+        "arm": "B1_on",
+        "fuse": "1",
+        "rc": 0,
+        "metrics": {
+          "pp16": 251.103206,
+          "pp512": 1156.547931,
+          "tg128": 73.95895
+        }
+      },
+      {
+        "arm": "B2_on",
+        "fuse": "1",
+        "rc": 0,
+        "metrics": {
+          "pp16": 250.827933,
+          "pp512": 1161.641434,
+          "tg128": 74.5853
+        }
+      },
+      {
+        "arm": "A2_off",
+        "fuse": "0",
+        "rc": 0,
+        "metrics": {
+          "pp16": 250.643197,
+          "pp512": 1109.806695,
+          "tg128": 74.829273
+        }
+      }
+    ],
+    "summary": {
+      "pp16": {
+        "off_tps": 253.191595,
+        "on_tps": 250.96557,
+        "ratio": 0.991208
+      },
+      "pp512": {
+        "off_tps": 1140.617559,
+        "on_tps": 1159.094683,
+        "ratio": 1.016199
+      },
+      "tg128": {
+        "off_tps": 75.332544,
+        "on_tps": 74.272125,
+        "ratio": 0.985923
+      }
+    }
+  },
+  "stage3_ink2_served_abba": {
+    "np1": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "agg_tps": 61.495783,
+          "sum_slot_tps": 85.589989,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 17.810261
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "agg_tps": 61.110766,
+          "sum_slot_tps": 85.156662,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 17.810257
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "agg_tps": 60.120515,
+          "sum_slot_tps": 84.040234,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 17.810268
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "agg_tps": 61.330861,
+          "sum_slot_tps": 85.218629,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 17.810268
+        }
+      ],
+      "off_agg_tps": 61.413322,
+      "on_agg_tps": 60.61564,
+      "agg_ratio": 0.987011,
+      "off_sum_slot_tps": 85.404309,
+      "on_sum_slot_tps": 84.598448,
+      "sum_slot_ratio": 0.990564,
+      "sha_match": true
+    },
+    "np4": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "agg_tps": 76.833778,
+          "sum_slot_tps": 113.578981,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 16.934093
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "agg_tps": 75.268789,
+          "sum_slot_tps": 112.653145,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 16.934086
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "agg_tps": 78.39122,
+          "sum_slot_tps": 116.869449,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 16.93409
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "agg_tps": 76.697494,
+          "sum_slot_tps": 114.581254,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 16.934074
+        }
+      ],
+      "off_agg_tps": 76.765636,
+      "on_agg_tps": 76.830005,
+      "agg_ratio": 1.000839,
+      "off_sum_slot_tps": 114.080118,
+      "on_sum_slot_tps": 114.761297,
+      "sum_slot_ratio": 1.005971,
+      "sha_match": true
+    },
+    "np16": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "agg_tps": 94.063307,
+          "sum_slot_tps": 150.957886,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 19.479733
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "agg_tps": 96.880894,
+          "sum_slot_tps": 155.032264,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 19.479752
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "agg_tps": 94.895213,
+          "sum_slot_tps": 152.775152,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 19.479729
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "agg_tps": 94.815555,
+          "sum_slot_tps": 151.066916,
+          "sha12": "0x6ac4c7e580df",
+          "vram_gib": 19.479736
+        }
+      ],
+      "off_agg_tps": 94.439431,
+      "on_agg_tps": 95.888053,
+      "agg_ratio": 1.015339,
+      "off_sum_slot_tps": 151.012401,
+      "on_sum_slot_tps": 153.903708,
+      "sum_slot_ratio": 1.019146,
+      "sha_match": true
+    },
+    "np64": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "agg_tps": 83.598274,
+          "sum_slot_tps": 131.497763,
+          "sha12": "0x5b6b525c0b53",
+          "vram_gib": 31.727833
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "agg_tps": 85.351349,
+          "sum_slot_tps": 134.770053,
+          "sha12": "0x5b6b525c0b53",
+          "vram_gib": 31.727829
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "agg_tps": 89.41502,
+          "sum_slot_tps": 141.53616,
+          "sha12": "0x5b6b525c0b53",
+          "vram_gib": 31.727837
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "agg_tps": 89.815521,
+          "sum_slot_tps": 141.256054,
+          "sha12": "0x5b6b525c0b53",
+          "vram_gib": 31.727825
+        }
+      ],
+      "off_agg_tps": 86.706897,
+      "on_agg_tps": 87.383184,
+      "agg_ratio": 1.0078,
+      "off_sum_slot_tps": 136.376909,
+      "on_sum_slot_tps": 138.153106,
+      "sum_slot_ratio": 1.013024,
+      "sha_match": true
+    }
+  },
+  "stage4_rocprof_trace": {
+    "off": {
+      "total_calls": 122555,
+      "total_gpu_ms": 3581.826631,
+      "top_kernels": {
+        "void mul_mat_q<": {
+          "calls": 8369,
+          "total_ms": 885.763231,
+          "mean_us": 105.838599
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<": {
+          "calls": 1104,
+          "total_ms": 473.521077,
+          "mean_us": 428.914019
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact<": {
+          "calls": 1104,
+          "total_ms": 425.755946,
+          "mean_us": 385.648502
+        },
+        "k_ink2_ctrl_apply_batched": {
+          "calls": 2064,
+          "total_ms": 92.027769,
+          "mean_us": 44.587097
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_qk256<": {
+          "calls": 1346,
+          "total_ms": 86.324368,
+          "mean_us": 64.134003
+        },
+        "mul_mat_f32_tiny_k": {
+          "calls": 24,
+          "total_ms": 84.823733,
+          "mean_us": 3534.322208
+        },
+        "Cijk_Alik_Bljk_BBS_BH_MT128x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR2_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_64_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1": {
+          "calls": 1280,
+          "total_ms": 83.923218,
+          "mean_us": 65.565014
+        },
+        "k_ink2_ctrl_down_batched": {
+          "calls": 2064,
+          "total_ms": 81.579402,
+          "mean_us": 39.524904
+        },
+        "void mul_mat_q_stream_k_fixup<": {
+          "calls": 8369,
+          "total_ms": 71.564949,
+          "mean_us": 8.551195
+        },
+        "Cijk_Alik_Bljk_SB_MT32x64x32_MI16x16x4x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA4_LPB4_LDL1_LRVW2_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW2_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM15": {
+          "calls": 1056,
+          "total_ms": 55.799595,
+          "mean_us": 52.840526
+        },
+        "void flash_attn_tile<128, 128, 8, 1, false>": {
+          "calls": 1584,
+          "total_ms": 51.058957,
+          "mean_us": 32.23419
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_vdr4<": {
+          "calls": 1008,
+          "total_ms": 46.440357,
+          "mean_us": 46.071783
+        }
+      }
+    },
+    "on": {
+      "total_calls": 114280,
+      "total_gpu_ms": 3346.206327,
+      "top_kernels": {
+        "void mul_mat_q<": {
+          "calls": 7818,
+          "total_ms": 779.394783,
+          "mean_us": 99.692349
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_qk256_compact<": {
+          "calls": 1200,
+          "total_ms": 491.703767,
+          "mean_us": 409.753139
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_vdr4_compact<": {
+          "calls": 1200,
+          "total_ms": 440.862873,
+          "mean_us": 367.385728
+        },
+        "k_ink2_ctrl_apply_batched": {
+          "calls": 1968,
+          "total_ms": 91.039583,
+          "mean_us": 46.259951
+        },
+        "mul_mat_f32_tiny_k": {
+          "calls": 16,
+          "total_ms": 84.634615,
+          "mean_us": 5289.663438
+        },
+        "k_ink2_ctrl_down_batched": {
+          "calls": 1968,
+          "total_ms": 79.984024,
+          "mean_us": 40.642289
+        },
+        "Cijk_Alik_Bljk_BBS_BH_MT128x128x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS0_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR2_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_64_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1": {
+          "calls": 1120,
+          "total_ms": 74.084945,
+          "mean_us": 66.147272
+        },
+        "void mul_mat_q_stream_k_fixup<": {
+          "calls": 7818,
+          "total_ms": 65.585889,
+          "mean_us": 8.389088
+        },
+        "void mul_mat_vec_q_lowquant_wpr_moe_qk256<": {
+          "calls": 939,
+          "total_ms": 62.685867,
+          "mean_us": 66.758112
+        },
+        "Cijk_Alik_Bljk_SB_MT32x64x32_MI16x16x4x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM1_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA4_GLVWB4_GRCGA1_GRCGB1_GRPM1_GRVW4_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA4_LPB4_LDL1_LRVW2_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW2_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW1_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM15": {
+          "calls": 1008,
+          "total_ms": 53.23208,
+          "mean_us": 52.809603
+        },
+        "void flash_attn_tile<128, 128, 8, 1, false>": {
+          "calls": 1488,
+          "total_ms": 50.802951,
+          "mean_us": 34.141768
+        },
+        "void quantize_mmq_q8_1<": {
+          "calls": 7818,
+          "total_ms": 43.96148,
+          "mean_us": 5.623111
+        }
+      }
+    }
+  },
+  "stage5_27b_df2_nonreg": {
+    "agg_tps": 68.878172,
+    "sum_slot_tps": 108.525076,
+    "vram_gib": 37.235462
+  },
+  "verdict": "PASS_WAVE5_INK2_COMPACT_FUSION_MI210"
+}

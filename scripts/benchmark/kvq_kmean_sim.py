@@ -214,8 +214,23 @@ def _normalize_kq_tensor(arr: np.ndarray, meta: dict[str, Any], role: str) -> np
                 f"Cannot infer 3D (T, H, D) shape from 2D {role} tensor with shape {out.shape}"
             )
     elif out.ndim == 3:
-        if layout in {"H,T,D", "N_HEAD,N_TOKENS,HEAD_DIM", "HEAD,TOKEN,DIM"}:
+        if layout in {"H,D,T", "N_HEAD,HEAD_DIM,N_TOKENS", "HEAD,DIM,TOKEN"}:
+            out = np.transpose(out, (2, 0, 1))
+        elif layout in {"H,T,D", "N_HEAD,N_TOKENS,HEAD_DIM", "HEAD,TOKEN,DIM"}:
             out = np.transpose(out, (1, 0, 2))
+        elif (
+            meta.get("_from_kvq_dump_jsonl")
+            and out.shape[1] % QK4_0 == 0
+            and (out.shape[2] % QK4_0 != 0 or out.shape[1] in {64, 128, 256, 512})
+        ):
+            # llama-kvq-dump.cpp writes C-order (n_head, head_dim, n_tokens)
+            out = np.transpose(out, (2, 0, 1))
+        elif (
+            head_dim is not None
+            and out.shape[1] == head_dim
+            and out.shape[2] != head_dim
+        ):
+            out = np.transpose(out, (2, 0, 1))
         elif (
             n_heads is not None
             and out.shape[0] == n_heads
@@ -223,6 +238,9 @@ def _normalize_kq_tensor(arr: np.ndarray, meta: dict[str, Any], role: str) -> np
             and (n_tokens is None or out.shape[1] == n_tokens)
         ):
             out = np.transpose(out, (1, 0, 2))
+        elif out.shape[-1] % QK4_0 != 0 and out.shape[1] % QK4_0 == 0:
+            # Fallback for (n_head, head_dim, n_tokens) dumps without explicit layout
+            out = np.transpose(out, (2, 0, 1))
     else:
         raise ValueError(f"Expected 2D/3D/4D(batch=1) {role} tensor, got shape {out.shape}")
 
@@ -248,16 +266,43 @@ def _find_companion_json(path: Path, role: str) -> Path | None:
 
 
 def _load_global_meta(dump_path: Path) -> dict[str, Any]:
+    merged: dict[str, Any] = {}
     for name in ("meta.json", "dump_meta.json", "manifest.json"):
         p = dump_path / name
         if p.is_file():
             data = json.loads(p.read_text(encoding="utf-8"))
             if isinstance(data, dict):
-                return data
-    return {}
+                merged.update(data)
+                break
+    jsonl_path = dump_path / "metadata.jsonl"
+    if jsonl_path.is_file():
+        files_meta = dict(merged.get("files", {})) if isinstance(merged.get("files"), dict) else {}
+        for line in jsonl_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            row = json.loads(line)
+            fname = row.get("file")
+            if isinstance(fname, str) and fname:
+                entry = dict(row)
+                if "kind" in row and "role" not in entry:
+                    entry["role"] = row["kind"]
+                if "prompt_idx" in row and "prompt_id" not in entry:
+                    entry["prompt_id"] = row["prompt_idx"]
+                # llama-kvq-dump.cpp writes C-order (n_head, head_dim, n_tokens)
+                if isinstance(row.get("shape"), list) and len(row["shape"]) == 3 and "layout" not in entry:
+                    entry["layout"] = "H,D,T"
+                    entry["_from_kvq_dump_jsonl"] = True
+                files_meta[fname] = entry
+        merged["files"] = files_meta
+    return merged
 
 
-def discover_and_load_dump(dump_dir: str | Path) -> dict[int, list[PromptKQ]]:
+def discover_and_load_dump(
+    dump_dir: str | Path,
+    *,
+    min_tokens: int = 1,
+) -> dict[int, list[PromptKQ]]:
     """Auto-discover per-layer ``(Q, K)`` tensors across prompts in ``dump_dir``.
 
     Supports ``.npy``, ``.npz``, and ``.f32``/``.bin``/``.raw`` + ``.json`` metadata pairs.
@@ -383,9 +428,13 @@ def discover_and_load_dump(dump_dir: str | Path) -> dict[int, list[PromptKQ]]:
                 f"GQA divisibility failed for layer={layer_id} prompt={prompt_id}: "
                 f"n_head_q={q_arr.shape[1]} not divisible by n_head_kv={k_arr.shape[1]}"
             )
+        if q_arr.shape[0] < min_tokens:
+            continue
         by_layer.setdefault(layer_id, []).append(
             PromptKQ(layer_id=layer_id, prompt_id=prompt_id, q=q_arr, k=k_arr)
         )
+    if not by_layer:
+        raise ValueError(f"No Q/K prompt pairs with n_tokens >= {min_tokens} found under {root}")
     return by_layer
 
 
@@ -883,6 +932,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Optional explicit layer ID for Monitor M5 (default: min discovered layer ID).",
     )
     parser.add_argument(
+        "--min-tokens",
+        type=int,
+        default=1,
+        help="Minimum sequence length T per prompt pair to include (use e.g. 32 to skip 1-4 token decode stubs).",
+    )
+    parser.add_argument(
         "--verify-fwht-orthogonality",
         action="store_true",
         help="Run built-in FWHT orthogonality check and include max error in output.",
@@ -910,7 +965,7 @@ def main(argv: list[str] | None = None) -> int:
         by_layer = generate_synthetic_kq_dataset()
         source_mode = "synthetic_smoke"
     else:
-        by_layer = discover_and_load_dump(args.dump_dir)
+        by_layer = discover_and_load_dump(args.dump_dir, min_tokens=max(1, int(args.min_tokens)))
         source_mode = "dump_dir"
 
     result = evaluate_simulation(

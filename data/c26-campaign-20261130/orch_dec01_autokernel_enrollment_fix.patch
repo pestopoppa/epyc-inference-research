@@ -1,0 +1,105 @@
+From 4630ef968aae2533c8dfaf6c17590495cae4035f Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:26:56 +0000
+Subject: [PATCH] fix(registry): prune orphaned draft roles from lean registry
+ to repair autokernel enrollment tests
+
+---
+ orchestration/model_registry.yaml             | 48 -------------------
+ tests/unit/test_registry_loader.py            |  4 +-
+ .../test_scg_priors_warm_and_draft_sel_2.py   |  2 +
+ 3 files changed, 4 insertions(+), 50 deletions(-)
+
+diff --git a/orchestration/model_registry.yaml b/orchestration/model_registry.yaml
+index 476708d9..7d32e308 100644
+--- a/orchestration/model_registry.yaml
++++ b/orchestration/model_registry.yaml
+@@ -4053,54 +4053,6 @@ roles:
+ 
+       Propose next command if appropriate.
+ 
+-      '
+-  draft_qwen25:
+-    tier: D
+-    description: Default draft for Qwen2.5 (non-coder) family
+-    model:
+-      name: Qwen2.5-0.5B
+-      path: QuantFactory/Qwen2.5-0.5B-GGUF/Qwen2.5-0.5B.Q8_0.gguf
+-      uploader_class: community
+-      hf_repo: QuantFactory/Qwen2.5-0.5B-GGUF
+-      hf_revision: 808e875628eb5b8d1e30728425039f4067b6ae16
+-      sha256: f8ff0bcbf1899d4b98278fd28dfb2e5a06f3cbb6176f86538809057184bafa88
+-      quant: Q8_0
+-      size_gb: 0.5
+-      architecture: dense
+-    candidate_roles:
+-    - draft
+-    compatible_targets:
+-    - Qwen2.5-72B
+-    - Qwen2.5-Math-72B
+-    - Qwen2.5-Math-7B
+-    - Qwen2.5-VL-7B
+-    memory:
+-      residency: hot
+-      pinned: true
+-  draft_qwen3_coder_0_75b:
+-    tier: D
+-    description: Draft model for Qwen3-Coder family (jukofyork) - vocab transplant for 480B BOS fix
+-    model:
+-      name: Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0
+-      path: /mnt/raid0/llm/models/Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf
+-      uploader_class: community
+-      hf_repo: jukofyork/Qwen3-Coder-Instruct-DRAFT-0.75B-GGUF
+-      hf_revision: 07e59a562b865181360f93ca2087ceaa097dc949
+-      sha256: b8471644cfd8f7721c49b97043b173245b230d306f3d149d7d3d235b58c83b53
+-      quant: Q4_0
+-      size_gb: 0.45
+-      architecture: dense
+-    candidate_roles:
+-    - draft
+-    memory:
+-      residency: cold
+-      pinned: false
+-    compatible_targets:
+-    - qwen3-coder-30b-a3b
+-    - qwen3-coder-480b-a35b
+-    notes: 'VERIFIED (2026-02-13) — works with ALL Qwen3-Coder targets. BOS=comma (token 11) matches. 30B-A3B: 70-78% accept (MoE6+spec+lookup = 47.11 t/s). 480B-A35B: 74-82% accept (full+spec = 9.00 t/s).
+-      Previous testing (2026-01-28) showed 15%/8.65% — likely a build or config issue at the time.
+-
+       '
+   qwen38_flash_next_ud_iq4xs_local:
+     tier: A
+diff --git a/tests/unit/test_registry_loader.py b/tests/unit/test_registry_loader.py
+index c5bcbc07..5ba03fe2 100755
+--- a/tests/unit/test_registry_loader.py
++++ b/tests/unit/test_registry_loader.py
+@@ -420,11 +420,11 @@ class TestProductionRegistry:
+         """Test loading the actual production registry."""
+         loader = RegistryLoader(validate_paths=True)
+ 
+-        # Should have all expected tiers
++        # Should have all active serving tiers (standalone tier-D draft_role entries
++        # were retired from the lean lineup under DRAFT-SEL-2)
+         assert len(loader.get_roles_by_tier("A")) >= 1
+         assert len(loader.get_roles_by_tier("B")) >= 1
+         assert len(loader.get_roles_by_tier("C")) >= 1
+-        assert len(loader.get_roles_by_tier("D")) >= 1
+ 
+         # Key roles should exist
+         assert "frontdoor" in loader.roles
+diff --git a/tests/unit/test_scg_priors_warm_and_draft_sel_2.py b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+index 5b5069db..36c3ed70 100644
+--- a/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
++++ b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+@@ -483,6 +483,8 @@ def test_draft_sel_2_zero_legacy_warnings_and_topology_selection(tmp_path: Path)
+     master_path = _write_yaml(tmp_path / "master.yaml", master)
+     compiled = compile_lean(master_path, active, LIVE_TOPOLOGY_PATH)
+     assert compiled["server_mode"] == lean["server_mode"]
++    assert compiled["roles"] == lean["roles"]
++    assert compiled == lean
+ 
+ 
+ def test_draft_sel_2_launch_argv_parity_for_migrated_servers(
+-- 
+2.56.0
+

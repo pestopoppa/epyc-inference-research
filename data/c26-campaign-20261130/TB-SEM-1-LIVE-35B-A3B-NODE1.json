@@ -1,0 +1,397 @@
+{
+  "schema_version": "epyc.tb_sem1_thinking_budget_probe.v1",
+  "probe_id": "TB-SEM-1",
+  "handoff_ref": "handoffs/active/context-and-token-economy.md:166-167",
+  "verdict": "RETIRE_TOC_CMP_12_STEP3",
+  "toc_cmp_12_step3_action": "RETIRE_TOC_CMP_12_STEP3_AND_STEP4",
+  "stop_reason": "STOP_ON_ANSWER_3_CLEAN_RESPONSES",
+  "decision_reasons": [
+    "arm1_emitted_reasoning",
+    "arm2_enforced_budget_8:tokens=7,limit=16",
+    "arm3_cleanly_suppressed_reasoning_via_enable_thinking_false"
+  ],
+  "custody_issues": [],
+  "transport_or_field_issues": [],
+  "arms_completed": 3,
+  "arms": [
+    {
+      "arm_id": "thinking_enabled_budget_omitted",
+      "enable_thinking": true,
+      "thinking_budget_tokens": 0,
+      "request_payload": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Compute 17 * 23 + 19 step by step, then give only the final integer."
+          }
+        ],
+        "temperature": 0.0,
+        "seed": 42,
+        "max_tokens": 128,
+        "stream": false,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "model": "Qwen3.6-35B-A3B-MTP"
+      },
+      "request_sha256": "6a4f3b7824fc246022414eaf362b7d898eb540b9a1e03e3194350de02f7881c5",
+      "prompt_sha256": "6d4b08c2130a025354fb77d96c9b14c250220b617c83d24dd7fe9224f15df9fc",
+      "http_status": 200,
+      "transport_error": null,
+      "elapsed_s": 5.543298,
+      "response_sha256": "426c2afbc27ef1427a76ea96b92cb66a2ad1890f3e66556f903a5ff29b48cf61",
+      "response_model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "native_fields": {
+        "reasoning_content_present": true,
+        "reasoning_content": "Here's a thinking process:\n\n1.  **Analyze User Input:**\n   - Operation: Compute `17 * 23 + 19`\n   - Requirement: Step by step calculation, then give *only* the final integer.\n\n2.  **Identify Key Constraints:**\n   - Must show step-by-step reasoning.\n   - Must end with *only* the final integer (no extra text after the number).\n\n3.  **Perform Calculation (Mental/Step-by-Step):**\n   - First, multiplication: `17 * 23`\n     - Break",
+        "reasoning_content_sha256": "7037504e547fdea6f10494d68952328225f1d2a5939674b8e14f72c1fba44de6",
+        "content_present": true,
+        "content": "",
+        "content_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "finish_reason": "length",
+        "usage": {
+          "completion_tokens": 128,
+          "prompt_tokens": 33,
+          "total_tokens": 161,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 33,
+          "prompt_ms": 419.547,
+          "prompt_per_token_ms": 12.713545454545455,
+          "prompt_per_second": 78.65626497150498,
+          "predicted_n": 128,
+          "predicted_ms": 5110.045,
+          "predicted_per_token_ms": 39.9222265625,
+          "predicted_per_second": 25.048703093612676
+        }
+      },
+      "raw_response": {
+        "choices": [
+          {
+            "finish_reason": "length",
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "",
+              "reasoning_content": "Here's a thinking process:\n\n1.  **Analyze User Input:**\n   - Operation: Compute `17 * 23 + 19`\n   - Requirement: Step by step calculation, then give *only* the final integer.\n\n2.  **Identify Key Constraints:**\n   - Must show step-by-step reasoning.\n   - Must end with *only* the final integer (no extra text after the number).\n\n3.  **Perform Calculation (Mental/Step-by-Step):**\n   - First, multiplication: `17 * 23`\n     - Break"
+            }
+          }
+        ],
+        "created": 1796153433,
+        "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "system_fingerprint": "b10855-857d70ad1",
+        "object": "chat.completion",
+        "usage": {
+          "completion_tokens": 128,
+          "prompt_tokens": 33,
+          "total_tokens": 161,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "id": "chatcmpl-K1P5oHeZnflpcq8NIeuP0AaOM1kaPtH1",
+        "timings": {
+          "cache_n": 0,
+          "prompt_n": 33,
+          "prompt_ms": 419.547,
+          "prompt_per_token_ms": 12.713545454545455,
+          "prompt_per_second": 78.65626497150498,
+          "predicted_n": 128,
+          "predicted_ms": 5110.045,
+          "predicted_per_token_ms": 39.9222265625,
+          "predicted_per_second": 25.048703093612676
+        }
+      },
+      "missing_fields": [],
+      "server_errors": [],
+      "analysis": {
+        "reasoning_detected": true,
+        "reasoning_source": "reasoning_content",
+        "has_reasoning_content_text": true,
+        "has_think_tag_in_content": false,
+        "budget_message_detected": false,
+        "raw_reasoning_chars": 429,
+        "effective_reasoning_chars": 429,
+        "explicit_reasoning_tokens": null,
+        "estimated_reasoning_tokens": 108,
+        "effective_reasoning_tokens": 108,
+        "reasoning_token_basis": "char_div_4_estimate"
+      }
+    },
+    {
+      "arm_id": "thinking_enabled_budget_8",
+      "enable_thinking": true,
+      "thinking_budget_tokens": 8,
+      "request_payload": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Compute 17 * 23 + 19 step by step, then give only the final integer."
+          }
+        ],
+        "temperature": 0.0,
+        "seed": 42,
+        "max_tokens": 128,
+        "stream": false,
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "model": "Qwen3.6-35B-A3B-MTP",
+        "thinking_budget_tokens": 8,
+        "reasoning_budget_message": "\n\n[Thinking budget for this turn is used up. Stop deliberating now and act on your best current conclusion.]\n"
+      },
+      "request_sha256": "6e18ac153b83d7c0801b56c5409753ffbaa3793010e849c6d5d87500031e725f",
+      "prompt_sha256": "6d4b08c2130a025354fb77d96c9b14c250220b617c83d24dd7fe9224f15df9fc",
+      "http_status": 200,
+      "transport_error": null,
+      "elapsed_s": 1.560553,
+      "response_sha256": "5e671536a865e1a2fc2b8af0a3f354bd7cd81867eac7856039aabf4c6031125e",
+      "response_model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "native_fields": {
+        "reasoning_content_present": true,
+        "reasoning_content": "Here's a thinking process:\n\n\n\n[Thinking budget for this turn is used up. Stop deliberating now and act on your best current conclusion.]\n",
+        "reasoning_content_sha256": "e95151c6b4e9fde14e02687626448eac04ddbcef0fe58bae31330530036d4876",
+        "content_present": true,
+        "content": "391",
+        "content_sha256": "a934c244755c66aebb0d6f9f5687038ffae8f00b00b28b4e17521016393f38b9",
+        "finish_reason": "stop",
+        "usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 33,
+          "total_tokens": 70,
+          "prompt_tokens_details": {
+            "cached_tokens": 29
+          }
+        },
+        "timings": {
+          "cache_n": 29,
+          "prompt_n": 4,
+          "prompt_ms": 77.089,
+          "prompt_per_token_ms": 19.27225,
+          "prompt_per_second": 51.88807741701151,
+          "predicted_n": 37,
+          "predicted_ms": 1445.501,
+          "predicted_per_token_ms": 39.067594594594595,
+          "predicted_per_second": 25.596661641880566
+        }
+      },
+      "raw_response": {
+        "choices": [
+          {
+            "finish_reason": "stop",
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "391",
+              "reasoning_content": "Here's a thinking process:\n\n\n\n[Thinking budget for this turn is used up. Stop deliberating now and act on your best current conclusion.]\n"
+            }
+          }
+        ],
+        "created": 1796153435,
+        "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "system_fingerprint": "b10855-857d70ad1",
+        "object": "chat.completion",
+        "usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 33,
+          "total_tokens": 70,
+          "prompt_tokens_details": {
+            "cached_tokens": 29
+          }
+        },
+        "id": "chatcmpl-83tc7x6c2drxYFemLPf6k5WUxTBuLpG9",
+        "timings": {
+          "cache_n": 29,
+          "prompt_n": 4,
+          "prompt_ms": 77.089,
+          "prompt_per_token_ms": 19.27225,
+          "prompt_per_second": 51.88807741701151,
+          "predicted_n": 37,
+          "predicted_ms": 1445.501,
+          "predicted_per_token_ms": 39.067594594594595,
+          "predicted_per_second": 25.596661641880566
+        }
+      },
+      "missing_fields": [],
+      "server_errors": [],
+      "analysis": {
+        "reasoning_detected": true,
+        "reasoning_source": "reasoning_content",
+        "has_reasoning_content_text": true,
+        "has_think_tag_in_content": false,
+        "budget_message_detected": true,
+        "raw_reasoning_chars": 137,
+        "effective_reasoning_chars": 26,
+        "explicit_reasoning_tokens": null,
+        "estimated_reasoning_tokens": 7,
+        "effective_reasoning_tokens": 7,
+        "reasoning_token_basis": "char_div_4_estimate"
+      }
+    },
+    {
+      "arm_id": "thinking_disabled_budget_omitted",
+      "enable_thinking": false,
+      "thinking_budget_tokens": 0,
+      "request_payload": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "Compute 17 * 23 + 19 step by step, then give only the final integer."
+          }
+        ],
+        "temperature": 0.0,
+        "seed": 42,
+        "max_tokens": 128,
+        "stream": false,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "model": "Qwen3.6-35B-A3B-MTP"
+      },
+      "request_sha256": "54d1d740eaf577d23a66d51c0c0a4718745604edb7c39de7c8335e6139cfdfc7",
+      "prompt_sha256": "6d4b08c2130a025354fb77d96c9b14c250220b617c83d24dd7fe9224f15df9fc",
+      "http_status": 200,
+      "transport_error": null,
+      "elapsed_s": 5.245108,
+      "response_sha256": "197612ff5acd5b78f3138411775a825ce0689c233e63c0aa30ac318d02efb5b1",
+      "response_model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "native_fields": {
+        "reasoning_content_present": false,
+        "reasoning_content": null,
+        "reasoning_content_sha256": "UNKNOWN",
+        "content_present": true,
+        "content": "To compute $17 \\times 23 + 19$, we follow the order of operations (multiplication before addition).\n\n**Step 1: Compute $17 \\times 23$**\n\nWe can break this down using the distributive property:\n$$17 \\times 23 = 17 \\times (20 + 3)$$\n$$= (17 \\times 20) + (17 \\times 3)$$\n\nCalculate each part:\n$$17 \\times 20 = 340$$\n$$17 \\times ",
+        "content_sha256": "9b0572380e1aeff518e1e607310409a946c514331349e3e98633c0422c398d46",
+        "finish_reason": "length",
+        "usage": {
+          "completion_tokens": 128,
+          "prompt_tokens": 35,
+          "total_tokens": 163,
+          "prompt_tokens_details": {
+            "cached_tokens": 29
+          }
+        },
+        "timings": {
+          "cache_n": 29,
+          "prompt_n": 6,
+          "prompt_ms": 126.53,
+          "prompt_per_token_ms": 21.088333333333335,
+          "prompt_per_second": 47.41958428831107,
+          "predicted_n": 128,
+          "predicted_ms": 5073.926,
+          "predicted_per_token_ms": 39.640046875,
+          "predicted_per_second": 25.227013559125613
+        }
+      },
+      "raw_response": {
+        "choices": [
+          {
+            "finish_reason": "length",
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "To compute $17 \\times 23 + 19$, we follow the order of operations (multiplication before addition).\n\n**Step 1: Compute $17 \\times 23$**\n\nWe can break this down using the distributive property:\n$$17 \\times 23 = 17 \\times (20 + 3)$$\n$$= (17 \\times 20) + (17 \\times 3)$$\n\nCalculate each part:\n$$17 \\times 20 = 340$$\n$$17 \\times "
+            }
+          }
+        ],
+        "created": 1796153440,
+        "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+        "system_fingerprint": "b10855-857d70ad1",
+        "object": "chat.completion",
+        "usage": {
+          "completion_tokens": 128,
+          "prompt_tokens": 35,
+          "total_tokens": 163,
+          "prompt_tokens_details": {
+            "cached_tokens": 29
+          }
+        },
+        "id": "chatcmpl-vpDR2n1lsis2UNzdHyPLn5x2cCBEWfzQ",
+        "timings": {
+          "cache_n": 29,
+          "prompt_n": 6,
+          "prompt_ms": 126.53,
+          "prompt_per_token_ms": 21.088333333333335,
+          "prompt_per_second": 47.41958428831107,
+          "predicted_n": 128,
+          "predicted_ms": 5073.926,
+          "predicted_per_token_ms": 39.640046875,
+          "predicted_per_second": 25.227013559125613
+        }
+      },
+      "missing_fields": [],
+      "server_errors": [],
+      "analysis": {
+        "reasoning_detected": false,
+        "reasoning_source": "none",
+        "has_reasoning_content_text": false,
+        "has_think_tag_in_content": false,
+        "budget_message_detected": false,
+        "raw_reasoning_chars": 0,
+        "effective_reasoning_chars": 0,
+        "explicit_reasoning_tokens": null,
+        "estimated_reasoning_tokens": 0,
+        "effective_reasoning_tokens": 0,
+        "reasoning_token_basis": "empty"
+      }
+    }
+  ],
+  "custody": {
+    "target_spec": {
+      "model_id": "Qwen3.6-35B-A3B-MTP",
+      "quant": "Q8_0",
+      "kernel": "production-consolidated-v10",
+      "reference_commit": "ffc1bac82",
+      "reference_build": "10303"
+    },
+    "expected": {
+      "model": "UNSET",
+      "commit": "UNSET",
+      "build": "UNSET",
+      "model_sha256": "UNSET",
+      "binary_sha256": "UNSET",
+      "template_sha256": "UNSET"
+    },
+    "source": {
+      "repo": "/mnt/raid0/llm/epyc-inference-research",
+      "commit": "2457786ea73fd8d6781239ba1d0ef50f94907448",
+      "dirty": true
+    },
+    "model_artifact": {
+      "path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "sha256": "c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131",
+      "size_bytes": 37801097504
+    },
+    "binary_artifact": {
+      "path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin/llama-server",
+      "sha256": "4d2318f1927527b5433155894b9834a21ce0c45a79cbe359b6426a14b87d7fcb",
+      "size_bytes": 17912,
+      "version_output": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\nversion: 10855 (857d70ad1)\nbuilt with GNU 15.2.0 for Linux x86_64"
+    },
+    "template_artifact": {
+      "path": "UNKNOWN",
+      "sha256": "UNKNOWN",
+      "size_bytes": "UNKNOWN"
+    },
+    "runtime": {
+      "endpoint": "http://127.0.0.1:18215",
+      "server_props_status": "HTTP_200",
+      "server_props_sha256": "60a43b6ff93c7b680f33de9e3378d369ba65bcea2413619a9064d98556c77034",
+      "server_template_sha256": "55d4931433fe502b794226ee7f4d206a6bdd436ac9f80eb7d8ebb4c639f9ea0c",
+      "server_models_status": "HTTP_200",
+      "server_models_sha256": "e9538df46d850d6bacc0713190a61b26cf5ebe13ea5d3add5690d335e768d538",
+      "served_model_ids": [
+        "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+      ],
+      "server_build_info": "b10855-857d70ad1"
+    },
+    "custody_errors": []
+  },
+  "mode": "live_endpoint",
+  "generated_at_utc": "2026-12-01T19:30:40Z",
+  "total_wall_s": 12.354339
+}

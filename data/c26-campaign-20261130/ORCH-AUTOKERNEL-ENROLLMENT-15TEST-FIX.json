@@ -1,0 +1,78 @@
+{
+  "receipt_id": "ORCH-AUTOKERNEL-ENROLLMENT-15TEST-FIX",
+  "date": "2026-12-01",
+  "repo": "epyc-orchestrator",
+  "base_commit": "893d624eb4a85c93f11d3f20761baa032d4cc3e1",
+  "branch": "fix/dec01-autokernel-enrollment-tests",
+  "commit_sha": "4630ef968aae2533c8dfaf6c17590495cae4035f",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-autokernel-enrollment-fix-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_autokernel_enrollment_fix.patch",
+  "patch_sha256": "550aff9f8b86ee580199a1b265039e8774879e88e34be29bb6abbf02b1dc01de",
+  "root_cause": {
+    "summary": "Two unreferenced draft-only roles (roles.draft_qwen25 and roles.draft_qwen3_coder_0_75b) were left orphaned in the compiled lean registry (orchestration/model_registry.yaml) when commit 75c2c8bf migrated worker_math and toolrunner off draft_role references onto frontdoor drafter inheritance without recompiling the lean view.",
+    "trigger_mechanism": "scripts/server/autokernel_enrollment.py:export_production_enrollment calls src/registry/registry_compiler.py:compile_lean on the reconstructed master view and enforces compiled == loaded_lean. Because _resolve_role_dependencies only retains roles reachable from active ROLE_LAUNCH_META entries, compile_lean drops the unreferenced draft_qwen25 and draft_qwen3_coder_0_75b entries, causing all 15 tests invoking export_production_enrollment to raise EnrollmentExportError('compiled lean registry is stale for pinned master/launch roles').",
+    "secondary_test_staleness": "tests/unit/test_registry_loader.py:TestProductionRegistry.test_load_production_registry still asserted len(get_roles_by_tier('D')) >= 1 on the production lean registry, a pre-DRAFT-SEL-2 assumption that only passed because those two orphaned tier-D draft roles remained in orchestration/model_registry.yaml."
+  },
+  "fix": [
+    "Removed the two orphaned roles (roles.draft_qwen25 and roles.draft_qwen3_coder_0_75b) from orchestration/model_registry.yaml so the lean artifact matches compile_lean output identically.",
+    "Tightened tests/unit/test_scg_priors_warm_and_draft_sel_2.py:test_draft_sel_2_zero_legacy_warnings_and_topology_selection to assert compiled['roles'] == lean['roles'] and compiled == lean (previously only checked server_mode).",
+    "Updated tests/unit/test_registry_loader.py:TestProductionRegistry.test_load_production_registry to check active serving tiers A, B, and C without requiring retired standalone tier-D draft_role entries in the lean lineup."
+  ],
+  "touched_files": [
+    {
+      "path": "orchestration/model_registry.yaml",
+      "sha256": "50cc9c4187273cfe8fcb328213d9f6f61819f1f43baf99142be96c5a8e14fc39"
+    },
+    {
+      "path": "tests/unit/test_registry_loader.py",
+      "sha256": "4f4b4684effefce02f4af4ea6758c6edb0a8b4a68c82e91d31d0ccec612c3458"
+    },
+    {
+      "path": "tests/unit/test_scg_priors_warm_and_draft_sel_2.py",
+      "sha256": "ae9ead97b4f25865c722bae2dc3ea75177429a2f69042d1d824c5124cdd7e"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check tests/unit/test_scg_priors_warm_and_draft_sel_2.py tests/unit/test_registry_loader.py tests/unit/test_autokernel_enrollment.py",
+      "errors": 0,
+      "exit_code": 0
+    },
+    "registry_validator": {
+      "command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m src.registry.registry_validator orchestration/model_registry.yaml",
+      "exit_code": 0,
+      "output": "OK: orchestration/model_registry.yaml"
+    },
+    "autokernel_enrollment_baseline": {
+      "passed": 18,
+      "failed": 15,
+      "total": 33
+    },
+    "pytest_serial_after_final_edit": {
+      "passed": 288,
+      "failed": 0,
+      "total": 288,
+      "duration_seconds": 152.42,
+      "suites": {
+        "tests/unit/test_autokernel_enrollment.py": 33,
+        "tests/unit/test_registry_artifact_pins.py": 13,
+        "tests/unit/test_registry_chat_template_kwargs.py": 8,
+        "tests/unit/test_registry_compiler.py": 8,
+        "tests/unit/test_registry_compiler_serving_floors.py": 2,
+        "tests/unit/test_registry_loader.py": 31,
+        "tests/unit/test_registry_validator.py": 23,
+        "tests/unit/test_serving_config_registry.py": 27,
+        "tests/unit/test_serving_config_registry_cli_validator.py": 7,
+        "tests/unit/test_tb6_kv_bytes_per_token.py": 13,
+        "tests/unit/test_tb6_router_admission.py": 26,
+        "tests/unit/test_ap3_prewarm_registry_contract.py": 2,
+        "tests/unit/test_scg_priors_warm_and_draft_sel_2.py": 17,
+        "tests/unit/test_draft_sel_2b_residuals.py": 10,
+        "tests/unit/test_cs17_voice_routing_config.py": 23,
+        "tests/unit/test_backfill_registry_artifact_pins.py": 8,
+        "tests/unit/test_mcp_server.py": 16,
+        "tests/unit/test_dispatcher.py": 21
+      }
+    }
+  }
+}
