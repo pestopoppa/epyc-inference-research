@@ -1,0 +1,213 @@
+{
+  "schema": "epyc.rtg_var2_variants.receipt.v1",
+  "task_id": "RTG-VAR-2",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_line": 616,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T06:28:32Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "gguf_files_hashed_on_disk": 0,
+  "orchestrator_base_commit": "920c8026e4325b79d4be25fc4235ce82c896dcb3",
+  "architectural_decision": {
+    "design": "sub_entry_under_model_quant_record",
+    "field": "models[].variants",
+    "variant_policy": {
+      "schema_version": 1,
+      "placement": "sub_entry",
+      "key_shape": "model_id::backend::device",
+      "role_binding_invariant": "role_bindings resolve through the (model, quant) model record, never through a variant"
+    },
+    "required_variant_fields": [
+      "variant_id",
+      "backend",
+      "device",
+      "quant_normalized",
+      "path",
+      "sha256",
+      "sha256_provenance",
+      "measured_tps",
+      "quality_ref"
+    ],
+    "optional_variant_fields": [
+      "shard_sha256"
+    ],
+    "role_bindings_invariant": "role_bindings remain exclusively on the (model, quant) record; variant-keyed role_bindings and nested role_bindings inside variants are rejected by validate_descriptor_variants"
+  },
+  "hash_pin_preservation": {
+    "orchestration_model_descriptors_modified": false,
+    "reason": "orchestration/model_descriptors.yaml is hash-pinned at source_artifacts.descriptors.sha256 in orchestration/derived/stack_priors.yaml and docs/generated/current_stack_summary.md (enforced by scripts/validate/stack_change_guard.py REQUIRED_SOURCE_ARTIFACTS). Default compile_model_descriptors(..., include_variants=False) stays byte-identical (matching RTG-VAR-1 opt-in precedent), while migrate_descriptors_add_variants / --include-variants / scripts/registry/migrate_descriptor_variants.py provide validated migration & dry-run tooling.",
+    "pinned_model_descriptors_sha256": "0940e9dba3876b672968bd1843be0a9868edf1de23f192671905fc851b9c75c2",
+    "actual_model_descriptors_sha256": "0940e9dba3876b672968bd1843be0a9868edf1de23f192671905fc851b9c75c2",
+    "pin_intact": true,
+    "operator_refresh_commands": [
+      "uv run python scripts/registry/migrate_descriptor_variants.py --dry-run",
+      "uv run python scripts/registry/migrate_descriptor_variants.py --descriptors orchestration/model_descriptors.yaml --lean orchestration/model_registry.yaml",
+      "uv run python scripts/registry/stack_change_pipeline.py update"
+    ]
+  },
+  "live_migration_summary": {
+    "source_descriptors_path": "orchestration/model_descriptors.yaml",
+    "source_registry_path": "orchestration/model_registry.yaml",
+    "validation_errors": 0,
+    "physical_models_count": 4,
+    "resolved_variants_total": 4,
+    "models_with_ge_1_variant": 4,
+    "sec_art_fingerprint_pin_reuse": {
+      "primary_pins_reused": 4,
+      "primary_pins_total_variants": 4,
+      "split_gguf_shard_pins_reused": 2,
+      "unpinned_variants": 0,
+      "sec_art_commit_ref": "6dbc4e27",
+      "source_module": "src/registry/artifact_integrity.py::pin_index"
+    },
+    "zero_invented_measurements": true,
+    "resolved_models": [
+      {
+        "model_id": "qwen3-vl-30b-a3b-q4_k_m",
+        "quant": "Q4_K_M",
+        "role_count": 2,
+        "variant_count": 1,
+        "variants": [
+          {
+            "variant_id": "qwen3-vl-30b-a3b-q4_k_m::llama.cpp::cpu",
+            "backend": "llama.cpp",
+            "device": "cpu",
+            "quant_normalized": "Q4_K_M",
+            "path": "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf",
+            "sha256": "7bd52989f39ddca3dde36edb902fef72c5fde81e9211ca0f5ceca0119bd16d9c",
+            "sha256_provenance": "sec_art_registry_pin",
+            "measured_tps": 112.2,
+            "quality_ref": "data/vision_mmmu_cutover_20260731/results.json"
+          }
+        ]
+      },
+      {
+        "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
+        "quant": "Q8_0",
+        "role_count": 8,
+        "variant_count": 1,
+        "variants": [
+          {
+            "variant_id": "qwen3.6-35b-a3b-mtp-q8_0::llama.cpp::cpu",
+            "backend": "llama.cpp",
+            "device": "cpu",
+            "quant_normalized": "Q8_0",
+            "path": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "sha256": "c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131",
+            "sha256_provenance": "sec_art_registry_pin",
+            "measured_tps": 40.22,
+            "quality_ref": "orchestration/model_registry.yaml#qwen3.6-35b-a3b-mtp-q8_0"
+          }
+        ]
+      },
+      {
+        "model_id": "qwen3.8-27b-q8_0",
+        "quant": "Q8_0",
+        "role_count": 4,
+        "variant_count": 1,
+        "variants": [
+          {
+            "variant_id": "qwen3.8-27b-q8_0::llama.cpp::rocm0",
+            "backend": "llama.cpp",
+            "device": "ROCm0",
+            "quant_normalized": "Q8_0",
+            "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+            "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+            "sha256_provenance": "sec_art_registry_pin",
+            "measured_tps": 47.79,
+            "quality_ref": "orchestration/model_registry.yaml#qwen3.8-27b-q8_0"
+          }
+        ]
+      },
+      {
+        "model_id": "qwen3.8-flash-next-ud-iq4_xs",
+        "quant": "UD-IQ4_XS",
+        "role_count": 2,
+        "variant_count": 1,
+        "variants": [
+          {
+            "variant_id": "qwen3.8-flash-next-ud-iq4_xs::llama.cpp::cpu",
+            "backend": "llama.cpp",
+            "device": "cpu",
+            "quant_normalized": "UD-IQ4_XS",
+            "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+            "sha256": "5ce89370720f8bf90890f439361282104c1aa1482d4013bb9a50923e758e71a4",
+            "sha256_provenance": "sec_art_registry_pin",
+            "measured_tps": 52.7,
+            "quality_ref": "orchestration/model_registry.yaml#qwen3.8-flash-next-ud-iq4_xs",
+            "shard_sha256": {
+              "Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf": "577a38a2392b40ca2193cea502e1d92f60b8cd370675d308e0ec21885d9daaa7",
+              "Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf": "d4634e6d84f0ebb0940be15c90d3790bf6464e3dea3a1cddc567dc0e83ad8833"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry/model_descriptors.py",
+      "bytes": 95810,
+      "sha256": "08701e66a2aaf2bf6fb487dfe38023a6cd26c72b173a720280fafb0c6e7ce997"
+    }
+  ],
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/registry/migrate_descriptor_variants.py",
+      "bytes": 5389,
+      "sha256": "054ac9c26733a275a6b2d502cf66560b1107bc55c794f3c421ad375acbfad03a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_rtg_var2_variants.py",
+      "bytes": 27298,
+      "sha256": "c66451b01677968d993550b09594d82bb2f3b7374b67bd0bd6c4bfc651bfa1f1"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/registry/model_descriptors.py scripts/registry/migrate_descriptor_variants.py tests/unit/test_rtg_var2_variants.py",
+      "exit_code": 0,
+      "files_checked": 3,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": ".venv/bin/pytest -v tests/unit/test_rtg_var2_variants.py",
+      "exit_code": 0,
+      "passed": 65,
+      "failed": 0
+    },
+    "pytest_targeted_regression": {
+      "batch_1_command": ".venv/bin/pytest -n 4 -q tests/unit/test_rtg_var2_variants.py tests/unit/test_model_descriptor_compiler.py tests/unit/test_model_descriptors_schema.py tests/unit/test_host_capabilities.py tests/unit/test_stack_change_guard.py tests/unit/test_stack_change_pipeline.py tests/unit/test_registry_validator.py tests/unit/test_artifact_integrity.py tests/unit/test_registry_artifact_pins.py tests/unit/test_stack_start_research_origin.py tests/unit/test_orchestrator_stack_import_is_argv_safe.py",
+      "batch_1_suites": 11,
+      "batch_1_passed": 356,
+      "batch_1_failed": 0,
+      "batch_2_command": ".venv/bin/pytest -n 4 -q tests/unit/test_stack_change_pipeline_simulated_fixtures.py tests/unit/test_stack_change_pipeline_origin_default.py tests/unit/test_stack_change_pipeline_staleness_guard.py tests/unit/test_scg_inert_flags.py tests/unit/test_registry_compiler.py tests/unit/test_registry_loader.py",
+      "batch_2_suites": 6,
+      "batch_2_passed": 97,
+      "batch_2_failed": 0,
+      "total_suites": 17,
+      "total_passed": 453,
+      "total_failed": 0
+    },
+    "cli_smoke_check": {
+      "command": ".venv/bin/python scripts/registry/migrate_descriptor_variants.py --json-summary",
+      "exit_code": 0
+    }
+  },
+  "hygiene_checks": {
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "0db62b3b7b97264c548270e5452fa89205508901510d05687afe41a52002522e",
+    "handoffs_active_untouched": true,
+    "sha256sums_untouched": true,
+    "coordination_untouched": true,
+    "no_git_commit_executed": true,
+    "tmp_path_substrings_count": 0,
+    "raw_integers_ge_1e11_count": 0
+  }
+}
