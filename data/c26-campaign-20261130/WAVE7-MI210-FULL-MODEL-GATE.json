@@ -38,6 +38,22 @@
       "draft_acc": 0.780702,
       "vram_gib": 60.438934,
       "sha12": "0x42c45c19c75e"
+    },
+    "d32k": {
+      "prompt_n": 30914,
+      "tg_tps": 51.994666,
+      "pp_tps": 609.091753,
+      "draft_acc": 0.810811,
+      "vram_gib": 60.614429,
+      "sha12": "0xa86133d2c45c"
+    },
+    "d45k": {
+      "prompt_n": 43511,
+      "tg_tps": 52.601861,
+      "pp_tps": 652.794005,
+      "draft_acc": 0.825688,
+      "vram_gib": 60.615467,
+      "sha12": "0x3e19c7cf8bdb"
     }
   },
   "verdict": "PASS_WAVE7_MI210_FULL_MODEL_GATE"
