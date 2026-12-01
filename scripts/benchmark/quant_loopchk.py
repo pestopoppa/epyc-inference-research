@@ -19,16 +19,32 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
 import re
+import sys
 from collections import deque
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+try:
+    from scripts.benchmark import answer_scoring as _answer_scoring
+except ImportError:
+    try:
+        import answer_scoring as _answer_scoring  # type: ignore[no-redef]
+    except ImportError:
+        _as_path = Path(__file__).resolve().with_name("answer_scoring.py")
+        _as_spec = importlib.util.spec_from_file_location("answer_scoring", _as_path)
+        if _as_spec is None or _as_spec.loader is None:
+            raise ImportError(f"Unable to load sibling answer_scoring from {_as_path}")
+        _answer_scoring = importlib.util.module_from_spec(_as_spec)
+        _as_spec.loader.exec_module(_answer_scoring)
+
 SCHEMA_VERSION = "epyc.quant_loopchk.v1"
 
+DEFAULT_MAX_TOKENS = 8192
 DEFAULT_NGRAM_N = 30
 DEFAULT_HARD_LOOP_K = 20
 DEFAULT_CATALYST_WINDOW = 200
@@ -447,10 +463,17 @@ def extract_completion_probabilities(
 
 def extract_response_text(payload: dict[str, Any]) -> str:
     """Extract full completion text (including reasoning content if split) from payload."""
-    if isinstance(payload.get("response"), dict) and "text" not in payload and "content" not in payload:
+    if (
+        isinstance(payload.get("response"), dict)
+        and "text" not in payload
+        and "completion" not in payload
+        and "content" not in payload
+    ):
         return extract_response_text(payload["response"])
     if isinstance(payload.get("text"), str):
         return payload["text"]
+    if isinstance(payload.get("completion"), str):
+        return payload["completion"]
     if isinstance(payload.get("content"), str):
         return payload["content"]
     choices = payload.get("choices")
@@ -479,14 +502,18 @@ def extract_cut_off(payload: dict[str, Any]) -> bool:
     """Determine whether generation hit the token cap (`finish_reason == 'length'` or `stop_type == 'limit'`)."""
     if isinstance(payload.get("cut_off"), bool):
         return payload["cut_off"]
-    if payload.get("finish_reason") == "length":
-        return True
+    for key in ("stop_reason", "finish_reason"):
+        reason = payload.get(key)
+        if isinstance(reason, str) and reason.lower() in ("length", "max_tokens", "limit"):
+            return True
     if payload.get("stop_type") == "limit" or payload.get("stopped_limit") is True:
         return True
     choices = payload.get("choices")
     if isinstance(choices, list) and choices and isinstance(choices[0], dict):
-        if choices[0].get("finish_reason") == "length":
-            return True
+        for key in ("stop_reason", "finish_reason"):
+            reason = choices[0].get(key)
+            if isinstance(reason, str) and reason.lower() in ("length", "max_tokens", "limit"):
+                return True
     if isinstance(payload.get("response"), dict):
         return extract_cut_off(payload["response"])
     return False
@@ -1906,6 +1933,741 @@ def make_kld_h80_fixture(
 
 
 # ---------------------------------------------------------------------------
+# QUANT-LOOPCHK-1 / QUANT-LOOPCHK-2: Per-prompt loop, truncation & wrong gate
+# ---------------------------------------------------------------------------
+
+_STOP_FINAL_REASONS = frozenset({"stop", "eos", "eos_token", "end_turn"})
+_CAP_STOP_REASONS = frozenset({"length", "max_tokens", "limit"})
+_MC_GOLD_RE = re.compile(r"^\(?([A-Ja-j])\)?$")
+_THINK_OPEN_TAG = "<think>"
+
+
+def _extract_prompt_id(record: dict[str, Any], index: int | None = None) -> str:
+    for key in ("prompt_id", "id"):
+        val = record.get(key)
+        if val is not None and str(val).strip() != "":
+            return str(val)
+    if index is not None:
+        raise ValueError(f"record[{index}]: missing prompt_id / id")
+    raise ValueError("record missing prompt_id / id")
+
+
+def _extract_stop_reason(record: dict[str, Any]) -> str | None:
+    for key in ("stop_reason", "finish_reason", "stop_type"):
+        val = record.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip().lower()
+    choices = record.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        for key in ("stop_reason", "finish_reason"):
+            val = choices[0].get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip().lower()
+    if isinstance(record.get("response"), dict):
+        return _extract_stop_reason(record["response"])
+    return None
+
+
+def _extract_n_tokens(record: dict[str, Any], text: str) -> int:
+    for key in ("n_tokens", "total_tokens", "completion_tokens"):
+        val = record.get(key)
+        if val is not None and not isinstance(val, bool):
+            n = int(val)
+            if n < 0:
+                raise ValueError(f"{key} must be non-negative, got {n}")
+            return n
+    usage = record.get("usage")
+    if isinstance(usage, dict) and usage.get("completion_tokens") is not None:
+        return max(0, int(usage["completion_tokens"]))
+    if isinstance(record.get("response"), dict):
+        for key in ("n_tokens", "total_tokens", "completion_tokens"):
+            val = record["response"].get(key)
+            if val is not None and not isinstance(val, bool):
+                return max(0, int(val))
+    raw_tokens = record.get("tokens")
+    if isinstance(raw_tokens, list):
+        return len(raw_tokens)
+    entries, _ = extract_completion_probabilities(record)
+    if entries:
+        return len(entries)
+    return len(re.findall(r"\w+|[^\w\s]", text))
+
+
+def _resolve_record_max_tokens(
+    record: dict[str, Any], cli_max_tokens: int | None
+) -> int | None:
+    if cli_max_tokens is not None:
+        if cli_max_tokens <= 0:
+            raise ValueError(f"max_tokens must be positive, got {cli_max_tokens}")
+        return int(cli_max_tokens)
+    for key in ("max_tokens", "cap"):
+        val = record.get(key)
+        if val is not None and not isinstance(val, bool):
+            cap = int(val)
+            if cap <= 0:
+                raise ValueError(f"{key} must be positive, got {cap}")
+            return cap
+    return None
+
+
+def _is_record_cut_off(
+    record: dict[str, Any],
+    *,
+    n_tokens: int,
+    stop_reason: str | None,
+    max_tokens: int | None,
+) -> bool:
+    if extract_cut_off(record):
+        return True
+    if stop_reason in _CAP_STOP_REASONS:
+        return True
+    if max_tokens is not None:
+        if n_tokens > max_tokens:
+            return True
+        if n_tokens >= max_tokens and stop_reason not in _STOP_FINAL_REASONS:
+            return True
+    return False
+
+
+def _detect_word_cycles(
+    words: Sequence[str], *, max_period: int = 128
+) -> dict[str, Any]:
+    """Detect exact primitive periodic tail cycles and internal adjacent repeats."""
+    n = len(words)
+    if n < 12:
+        return {
+            "tail_period": None,
+            "tail_repeats": 0.0,
+            "tail_tokens": 0,
+            "cycle_length": None,
+            "cycle_repeats": 0.0,
+            "cycle_tokens": 0,
+            "cycle_phrase": None,
+        }
+
+    upper_p = min(max_period, n // 4)
+    tail_hit: tuple[int, float, int, str] | None = None
+    internal_hit: tuple[int, float, int, str] | None = None
+
+    for p in range(1, max(1, upper_p) + 1):
+        min_repeats = 10.0 if p <= 2 else 4.0
+        min_tokens = 16 if p <= 2 else max(12, 4 * p)
+        if n < min_tokens:
+            continue
+
+        # 1. Exact suffix cycle check (allows partial cycle at truncation end).
+        suffix_matches = 0
+        for i in range(n - 1, p - 1, -1):
+            if words[i] == words[i - p]:
+                suffix_matches += 1
+            else:
+                break
+        if suffix_matches > 0:
+            tail_tokens = suffix_matches + p
+            tail_repeats = tail_tokens / p
+            if tail_tokens >= min_tokens and tail_repeats >= min_repeats:
+                phrase = " ".join(words[n - tail_tokens : n - tail_tokens + min(p, 30)])
+                tail_hit = (p, round(tail_repeats, 3), tail_tokens, phrase)
+                break
+
+        # 2. Internal adjacent repeat check (single O(n) pass per period p).
+        if internal_hit is None:
+            streak = 0
+            best_streak = 0
+            best_end = -1
+            for i in range(p, n):
+                if words[i] == words[i - p]:
+                    streak += 1
+                    if streak > best_streak:
+                        best_streak = streak
+                        best_end = i
+                else:
+                    streak = 0
+            span = best_streak + p if best_streak > 0 else 0
+            repeats = span / p
+            if span >= min_tokens and repeats >= min_repeats:
+                start = best_end - span + 1
+                phrase = " ".join(words[start : start + min(p, 30)])
+                internal_hit = (p, round(repeats, 3), span, phrase)
+
+    if tail_hit is not None:
+        p, rep, tok_cnt, phrase = tail_hit
+        return {
+            "tail_period": p,
+            "tail_repeats": rep,
+            "tail_tokens": tok_cnt,
+            "cycle_length": p,
+            "cycle_repeats": rep,
+            "cycle_tokens": tok_cnt,
+            "cycle_phrase": phrase,
+        }
+    if internal_hit is not None:
+        p, rep, tok_cnt, phrase = internal_hit
+        return {
+            "tail_period": None,
+            "tail_repeats": 0.0,
+            "tail_tokens": 0,
+            "cycle_length": p,
+            "cycle_repeats": rep,
+            "cycle_tokens": tok_cnt,
+            "cycle_phrase": phrase,
+        }
+    return {
+        "tail_period": None,
+        "tail_repeats": 0.0,
+        "tail_tokens": 0,
+        "cycle_length": None,
+        "cycle_repeats": 0.0,
+        "cycle_tokens": 0,
+        "cycle_phrase": None,
+    }
+
+
+def detect_loop_detail(
+    record: dict[str, Any],
+    text: str,
+    *,
+    ngram_n: int = DEFAULT_NGRAM_N,
+    hard_loop_k: int = DEFAULT_HARD_LOOP_K,
+    max_period: int = 128,
+) -> dict[str, Any]:
+    """Run `(30, 20)` streaming n-gram + tail/adjacent cycle detection and emit `loop_detail`."""
+    entries, _ = extract_completion_probabilities(record)
+    raw_tokens = record.get("tokens")
+    if raw_tokens is None and isinstance(record.get("response"), dict):
+        raw_tokens = record["response"].get("tokens")
+
+    word_tokens = re.findall(r"\w+|[^\w\s]", text.casefold())
+    det = LoopCatalystDetector(ngram_n=ngram_n, hard_loop_k=hard_loop_k)
+    if entries:
+        det.feed_completion_probabilities(entries)
+    elif isinstance(raw_tokens, list) and raw_tokens:
+        for tok in raw_tokens:
+            det.update(tok)
+    else:
+        for tok in word_tokens:
+            det.update(tok)
+
+    det_summary = det.summary()
+    top_ngram_str: str | None = None
+    if det._counts:
+        top_gram, _ = max(det._counts.items(), key=lambda kv: kv[1])
+        if det.max_ngram_count >= 2:
+            top_ngram_str = " ".join(str(t) for t in top_gram[:30])
+
+    cycle = _detect_word_cycles(word_tokens, max_period=max_period)
+    methods: list[str] = []
+    if det_summary["hard_loop"]:
+        methods.append(f"ngram_{ngram_n}_{hard_loop_k}")
+    if cycle["tail_period"] is not None:
+        methods.append("tail_cycle")
+    elif cycle["cycle_length"] is not None:
+        methods.append("adjacent_cycle")
+
+    repeated_ngram = cycle["cycle_phrase"] if cycle["cycle_phrase"] is not None else top_ngram_str
+    if repeated_ngram is not None and len(repeated_ngram) > 200:
+        repeated_ngram = repeated_ngram[:197] + "..."
+
+    loop_tokens = cycle["cycle_tokens"]
+    if det_summary["hard_loop"] and loop_tokens == 0:
+        loop_tokens = det_summary["max_ngram_count"] * ngram_n
+
+    return {
+        "detected": bool(methods),
+        "methods": methods,
+        "ngram_n": ngram_n,
+        "hard_loop_k": hard_loop_k,
+        "max_ngram_count": det_summary["max_ngram_count"],
+        "repeated_ngram": repeated_ngram if methods else None,
+        "tail_period": cycle["tail_period"],
+        "cycle_length": cycle["cycle_length"],
+        "tail_repeats": cycle["tail_repeats"],
+        "cycle_repeats": cycle["cycle_repeats"],
+        "loop_tokens": loop_tokens,
+    }
+
+
+def _extract_answer_region(text: str) -> str:
+    if DEFAULT_THINK_CLOSE_TAG in text:
+        return text.rsplit(DEFAULT_THINK_CLOSE_TAG, 1)[-1].strip()
+    if _THINK_OPEN_TAG in text:
+        # Unclosed reasoning block: never extract a mid-thought number as final answer.
+        return ""
+    return text.strip()
+
+
+def _extract_candidate_answer_str(ans_region: str) -> str:
+    if not ans_region:
+        return ""
+    ans_tags = re.findall(r"<answer>(.*?)</answer>", ans_region, re.DOTALL | re.IGNORECASE)
+    if ans_tags:
+        return ans_tags[-1].strip()
+    hashes = re.findall(r"####\s*([^\n]+)", ans_region)
+    if hashes:
+        return hashes[-1].strip()
+    boxed = _answer_scoring.extract_boxed(ans_region)
+    if boxed and boxed != ans_region.splitlines()[-1].strip():
+        return boxed
+    final_m = re.findall(
+        r"(?:final answer|answer)\s*(?:is|:|=)\s*\**\s*([^\n]+)",
+        ans_region,
+        re.IGNORECASE,
+    )
+    if final_m:
+        return final_m[-1].strip().rstrip(".*").strip()
+    return boxed
+
+
+def _norm_answer_text(s: str) -> str:
+    cleaned = re.sub(r"[\s$,]", "", s.strip()).rstrip(".")
+    return cleaned.casefold()
+
+
+def evaluate_gold_answer(text: str, gold_answer: Any) -> tuple[bool, str | None]:
+    """Deterministically check `text` against `gold_answer`, returning `(is_wrong, extracted)`."""
+    gold_str = str(gold_answer).strip()
+    ans_region = _extract_answer_region(text)
+    if not ans_region:
+        return True, None
+
+    mc_match = _MC_GOLD_RE.fullmatch(gold_str)
+    if mc_match:
+        letter = _answer_scoring.extract_letter_answer(ans_region)
+        extracted = letter if letter else None
+        return (letter != mc_match.group(1).upper()), extracted
+
+    extracted = _extract_candidate_answer_str(ans_region)
+    if not extracted:
+        return True, None
+
+    cand_num = _answer_scoring.parse_math_number(extracted)
+    gold_num = _answer_scoring.parse_math_number(gold_str)
+    if cand_num is not None and gold_num is not None:
+        ok = abs(cand_num - gold_num) <= 1e-4 * max(1.0, abs(gold_num))
+        return (not ok), extracted
+
+    if "\\boxed" in ans_region and _answer_scoring.score_math_symbolic(ans_region, gold_str):
+        return False, extracted
+
+    ok = _norm_answer_text(extracted) == _norm_answer_text(gold_str)
+    return (not ok), extracted
+
+
+def _resolve_wrong_flag(
+    record: dict[str, Any], text: str, gold_answer: Any
+) -> tuple[bool, bool, str | None]:
+    if isinstance(record.get("wrong"), bool):
+        return record["wrong"], True, None
+    if isinstance(record.get("is_wrong"), bool):
+        return record["is_wrong"], True, None
+    if isinstance(record.get("correct"), bool):
+        return (not record["correct"]), True, None
+    if gold_answer is not None and str(gold_answer).strip() != "":
+        is_wrong, extracted = evaluate_gold_answer(text, gold_answer)
+        return is_wrong, True, extracted
+    return False, False, None
+
+
+def score_prompt_record(
+    record: dict[str, Any],
+    *,
+    max_tokens: int | None = None,
+    ref_n_tokens: int | None = None,
+    ngram_n: int = DEFAULT_NGRAM_N,
+    hard_loop_k: int = DEFAULT_HARD_LOOP_K,
+    index: int | None = None,
+) -> dict[str, Any]:
+    """Score one generation record into deterministic `ok|wrong|looped|cut_off` labels."""
+    pid = _extract_prompt_id(record, index=index)
+    text = extract_response_text(record)
+    n_tokens = _extract_n_tokens(record, text)
+    stop_reason = _extract_stop_reason(record)
+    eff_max_tokens = _resolve_record_max_tokens(record, max_tokens)
+
+    is_cut_off = _is_record_cut_off(
+        record, n_tokens=n_tokens, stop_reason=stop_reason, max_tokens=eff_max_tokens
+    )
+    loop_detail = detect_loop_detail(
+        record, text, ngram_n=ngram_n, hard_loop_k=hard_loop_k
+    )
+    is_looped = bool(loop_detail["detected"])
+
+    gold_answer = record.get("gold_answer")
+    if gold_answer is None:
+        gold_answer = record.get("expected")
+    is_wrong, answer_checked, extracted_answer = _resolve_wrong_flag(
+        record, text, gold_answer
+    )
+
+    if is_looped:
+        label = "looped"
+    elif is_cut_off:
+        label = "cut_off"
+    elif is_wrong:
+        label = "wrong"
+    else:
+        label = "ok"
+
+    r_len = (
+        round(n_tokens / ref_n_tokens, 6)
+        if ref_n_tokens is not None and ref_n_tokens > 0
+        else None
+    )
+
+    return {
+        "prompt_id": pid,
+        "n_tokens": n_tokens,
+        "max_tokens": eff_max_tokens,
+        "stop_reason": stop_reason,
+        "label": label,
+        "is_looped": is_looped,
+        "is_cut_off": is_cut_off,
+        "is_wrong": is_wrong,
+        "answer_checked": answer_checked,
+        "extracted_answer": extracted_answer,
+        "gold_answer": gold_answer,
+        "r_len": r_len,
+        "loop_detail": loop_detail,
+    }
+
+
+def _safe_ratio(numerator: int, denominator: int) -> float | None:
+    if denominator > 0:
+        return round(numerator / denominator, 6)
+    if numerator == 0:
+        return 0.0
+    return None
+
+
+def summarize_loopchk_arm(
+    per_prompt: Sequence[dict[str, Any]],
+    *,
+    ref_summary: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compute arm-level loop, cut-off, wrong counts, rates, and vs-reference ratios."""
+    n = len(per_prompt)
+    n_looped = sum(1 for r in per_prompt if r["is_looped"])
+    n_cut_off = sum(1 for r in per_prompt if r["is_cut_off"])
+    n_wrong = sum(1 for r in per_prompt if r["is_wrong"])
+    n_ok = sum(1 for r in per_prompt if r["label"] == "ok")
+    n_checked = sum(1 for r in per_prompt if r["answer_checked"])
+    total_tokens = sum(int(r["n_tokens"]) for r in per_prompt)
+
+    cut_off_ratio_vs_ref = (
+        _safe_ratio(n_cut_off, ref_summary["n_cut_off"])
+        if ref_summary is not None
+        else None
+    )
+    loop_ratio_vs_ref = (
+        _safe_ratio(n_looped, ref_summary["n_looped"])
+        if ref_summary is not None
+        else None
+    )
+    r_len_mean = (
+        round(total_tokens / ref_summary["total_n_tokens"], 6)
+        if ref_summary is not None and ref_summary["total_n_tokens"] > 0
+        else None
+    )
+
+    return {
+        "n_prompts": n,
+        "n_looped": n_looped,
+        "n_cut_off": n_cut_off,
+        "n_wrong": n_wrong,
+        "n_ok": n_ok,
+        "n_answer_checked": n_checked,
+        "loop_rate": round(n_looped / n, 6) if n else 0.0,
+        "cutoff_rate": round(n_cut_off / n, 6) if n else 0.0,
+        "wrong_rate": round(n_wrong / n, 6) if n else 0.0,
+        "ok_rate": round(n_ok / n, 6) if n else 0.0,
+        "total_n_tokens": total_tokens,
+        "mean_n_tokens": round(total_tokens / n, 3) if n else 0.0,
+        "cut_off_ratio_vs_ref": cut_off_ratio_vs_ref,
+        "loop_ratio_vs_ref": loop_ratio_vs_ref,
+        "r_len_mean": r_len_mean,
+    }
+
+
+def evaluate_quant_loopchk(
+    candidate_records: Sequence[dict[str, Any]],
+    reference_records: Sequence[dict[str, Any]] | None = None,
+    *,
+    max_tokens: int | None = None,
+    ngram_n: int = DEFAULT_NGRAM_N,
+    hard_loop_k: int = DEFAULT_HARD_LOOP_K,
+    paired_ratio_max: float = 2.0,
+    ref_cutoff_futility_max: float = 0.20,
+) -> dict[str, Any]:
+    """Score a candidate arm (single-arm or paired vs Q8_0/BF16 reference) under QUANT-LOOPCHK-1/2."""
+    if not candidate_records:
+        raise ValueError("candidate_records must be non-empty")
+    if max_tokens is not None and max_tokens <= 0:
+        raise ValueError(f"max_tokens must be positive, got {max_tokens}")
+
+    cand_ids = [_extract_prompt_id(r, index=i) for i, r in enumerate(candidate_records)]
+    if len(cand_ids) != len(set(cand_ids)):
+        raise ValueError("candidate: duplicate prompt_id / id")
+
+    if reference_records is None:
+        per_prompt = [
+            score_prompt_record(
+                rec,
+                max_tokens=max_tokens,
+                ngram_n=ngram_n,
+                hard_loop_k=hard_loop_k,
+                index=i,
+            )
+            for i, rec in enumerate(candidate_records)
+        ]
+        summary = summarize_loopchk_arm(per_prompt)
+        caps = {r["max_tokens"] for r in per_prompt if r["max_tokens"] is not None}
+        eff_cap = max_tokens if max_tokens is not None else (next(iter(caps)) if len(caps) == 1 else None)
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "mode": "single_arm",
+            "max_tokens": eff_cap,
+            "verdict": "SINGLE_ARM",
+            "flagged": False,
+            "flags": {
+                "cut_off_gt_2x_ref": None,
+                "loop_gt_2x_ref": None,
+                "reference_futility": None,
+            },
+            "futility_warning": None,
+            "summary": summary,
+            "reference_summary": None,
+            "per_prompt": per_prompt,
+            "reference_per_prompt": None,
+        }
+
+    if not reference_records:
+        raise ValueError("reference_records must be non-empty when provided")
+    ref_ids = [_extract_prompt_id(r, index=i) for i, r in enumerate(reference_records)]
+    if len(ref_ids) != len(set(ref_ids)):
+        raise ValueError("reference: duplicate prompt_id / id")
+    if set(cand_ids) != set(ref_ids):
+        raise ValueError("reference/candidate prompt coverage mismatch")
+
+    ref_by_id = {_extract_prompt_id(r): r for r in reference_records}
+    cand_by_id = {_extract_prompt_id(r): r for r in candidate_records}
+
+    ref_per_prompt: list[dict[str, Any]] = []
+    cand_per_prompt: list[dict[str, Any]] = []
+    for pid in ref_ids:
+        ref_scored = score_prompt_record(
+            ref_by_id[pid],
+            max_tokens=max_tokens,
+            ngram_n=ngram_n,
+            hard_loop_k=hard_loop_k,
+        )
+        # Inherit gold_answer from reference record when candidate omits it.
+        cand_rec = dict(cand_by_id[pid])
+        if cand_rec.get("gold_answer") is None and ref_by_id[pid].get("gold_answer") is not None:
+            cand_rec["gold_answer"] = ref_by_id[pid]["gold_answer"]
+        cand_scored = score_prompt_record(
+            cand_rec,
+            max_tokens=max_tokens,
+            ref_n_tokens=ref_scored["n_tokens"],
+            ngram_n=ngram_n,
+            hard_loop_k=hard_loop_k,
+        )
+        ref_per_prompt.append(ref_scored)
+        cand_per_prompt.append(cand_scored)
+
+    ref_summary = summarize_loopchk_arm(ref_per_prompt)
+    cand_summary = summarize_loopchk_arm(cand_per_prompt, ref_summary=ref_summary)
+
+    ref_futility = ref_summary["cutoff_rate"] > ref_cutoff_futility_max
+    cut_off_flag = cand_summary["n_cut_off"] > paired_ratio_max * ref_summary["n_cut_off"]
+    loop_flag = cand_summary["n_looped"] > paired_ratio_max * ref_summary["n_looped"]
+    flagged = cut_off_flag or loop_flag
+
+    caps = {r["max_tokens"] for r in cand_per_prompt if r["max_tokens"] is not None}
+    eff_cap = max_tokens if max_tokens is not None else (next(iter(caps)) if len(caps) == 1 else None)
+
+    futility_warning: str | None = None
+    if ref_futility:
+        verdict = "REDECLARE_CAP"
+        futility_warning = (
+            f"Reference truncated on {ref_summary['cutoff_rate']:.1%} of prompts "
+            f"(> {ref_cutoff_futility_max:.0%}); cap ({eff_cap}) is too low — re-declare cap."
+        )
+    elif flagged:
+        verdict = "FLAG"
+    else:
+        verdict = "PASS"
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "mode": "paired",
+        "max_tokens": eff_cap,
+        "verdict": verdict,
+        "flagged": flagged,
+        "flags": {
+            "cut_off_gt_2x_ref": cut_off_flag,
+            "loop_gt_2x_ref": loop_flag,
+            "reference_futility": ref_futility,
+        },
+        "futility_warning": futility_warning,
+        "summary": cand_summary,
+        "reference_summary": ref_summary,
+        "per_prompt": cand_per_prompt,
+        "reference_per_prompt": ref_per_prompt,
+    }
+
+
+def load_generation_records(path: Path | str) -> list[dict[str, Any]]:
+    """Load generation records from a JSONL file or JSON list/object."""
+    p = Path(path)
+    raw = p.read_text(encoding="utf-8").strip()
+    if not raw:
+        raise ValueError(f"{p}: empty input file")
+    if p.suffix.lower() in (".jsonl", ".ndjson"):
+        return [json.loads(line) for line in raw.splitlines() if line.strip()]
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return [json.loads(line) for line in raw.splitlines() if line.strip()]
+    if isinstance(parsed, list):
+        return parsed
+    if isinstance(parsed, dict):
+        for key in ("records", "prompts", "items"):
+            if isinstance(parsed.get(key), list):
+                return parsed[key]
+    raise ValueError(f"{p}: expected JSONL records, JSON list, or dict with records/prompts/items")
+
+
+def load_loopchk_inputs(
+    candidate_path: Path | str,
+    reference_path: Path | str | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]] | None]:
+    """Load candidate (and optional reference) records, supporting paired JSON bundles."""
+    if reference_path is not None:
+        return load_generation_records(candidate_path), load_generation_records(reference_path)
+    p = Path(candidate_path)
+    raw = p.read_text(encoding="utf-8").strip()
+    if p.suffix.lower() not in (".jsonl", ".ndjson"):
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            parsed = None
+        if isinstance(parsed, dict) and "candidate" in parsed and "reference" in parsed:
+            return list(parsed["candidate"]), list(parsed["reference"])
+    return load_generation_records(p), None
+
+
+def make_quant_loopchk_dry_fixture(
+    *, max_tokens: int = DEFAULT_MAX_TOKENS
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Build deterministic `(reference, candidate)` fixture covering looped, cut_off, wrong, ok."""
+    loop_phrase = " ".join(f"check_step_{i}" for i in range(1, 31))
+    loop_text = "<think>Initial setup x = 1. " + (" ".join([loop_phrase] * 21))
+
+    reference = [
+        {
+            "prompt_id": "dry_loop",
+            "prompt": "Compute the invariant value for system A.",
+            "text": "<think>Solve system A cleanly.</think>\n\\boxed{42}",
+            "n_tokens": 180,
+            "stop_reason": "stop",
+            "gold_answer": "42",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_cutoff",
+            "prompt": "Find the minimal positive integer k satisfying P(k).",
+            "text": "<think>Check small values k=1,2,3; pattern yields k=17.</think>\n\\boxed{17}",
+            "n_tokens": 210,
+            "stop_reason": "stop",
+            "gold_answer": "17",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_wrong",
+            "prompt": "Evaluate 2^8.",
+            "text": "<think>2^8 = 16 * 16 = 256.</think>\n\\boxed{256}",
+            "n_tokens": 160,
+            "stop_reason": "stop",
+            "gold_answer": "256",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_ok_math",
+            "prompt": "Compute 10 * 10.",
+            "text": "<think>10 * 10 = 100.</think>\n\\boxed{100}",
+            "n_tokens": 150,
+            "stop_reason": "stop",
+            "gold_answer": "100",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_ok_mc",
+            "prompt": "Which option is prime? (A) 4 (B) 9 (C) 11 (D) 15",
+            "text": "<think>11 has no divisors other than 1 and 11.</think>\nANSWER: C",
+            "n_tokens": 140,
+            "stop_reason": "stop",
+            "gold_answer": "C",
+            "max_tokens": max_tokens,
+        },
+    ]
+
+    candidate = [
+        {
+            "prompt_id": "dry_loop",
+            "prompt": reference[0]["prompt"],
+            "completion": loop_text,
+            "n_tokens": max_tokens,
+            "finish_reason": "length",
+            "gold_answer": "42",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_cutoff",
+            "prompt": reference[1]["prompt"],
+            "completion": (
+                "<think>"
+                + " ".join(
+                    f"Case {i}: testing remainder {i * 7 % 19} does not resolve."
+                    for i in range(1, 35)
+                )
+            ),
+            "n_tokens": max_tokens,
+            "finish_reason": "length",
+            "gold_answer": "17",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_wrong",
+            "prompt": reference[2]["prompt"],
+            "completion": "<think>2^8 = 16 * 16 = 255.</think>\n\\boxed{255}",
+            "n_tokens": 195,
+            "finish_reason": "stop",
+            "gold_answer": "256",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_ok_math",
+            "prompt": reference[3]["prompt"],
+            "completion": "<think>Multiply 10 by 10 to get 100.</think>\n\\boxed{100}",
+            "n_tokens": 165,
+            "finish_reason": "stop",
+            "gold_answer": "100",
+            "max_tokens": max_tokens,
+        },
+        {
+            "prompt_id": "dry_ok_mc",
+            "prompt": reference[4]["prompt"],
+            "completion": "<think>Only 11 is prime.</think>\n\\boxed{C}",
+            "n_tokens": 148,
+            "finish_reason": "stop",
+            "gold_answer": "C",
+            "max_tokens": max_tokens,
+        },
+    ]
+    return reference, candidate
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 
@@ -1940,7 +2702,42 @@ def _run_canary_demo() -> dict[str, Any]:
     )
 
 
+def _add_score_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--candidate",
+        "--input",
+        dest="candidate",
+        type=Path,
+        default=None,
+        help="Candidate generation JSONL/JSON (or paired JSON with reference & candidate)",
+    )
+    parser.add_argument(
+        "--reference",
+        type=Path,
+        default=None,
+        help="Optional reference (Q8_0/BF16) generation JSONL/JSON",
+    )
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=None,
+        help=f"Fixed generation cap (defaults to record cap, or {DEFAULT_MAX_TOKENS} in --dry-fixture)",
+    )
+    parser.add_argument(
+        "--dry-fixture",
+        action="store_true",
+        help="Run deterministic zero-inference dry fixture covering looped/cut_off/wrong/ok",
+    )
+    parser.add_argument("--out", type=Path, default=None, help="Optional output receipt JSON path")
+    parser.add_argument(
+        "--fail-on-flag",
+        action="store_true",
+        help="Exit with code 2 if verdict is FLAG or REDECLARE_CAP",
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -1954,9 +2751,35 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_demo = sub.add_parser("canary-demo", help="Run zero-GPU synthetic canary demo and emit receipt")
     p_demo.add_argument("--out", type=Path, default=None)
 
-    args = ap.parse_args(argv)
+    p_score = sub.add_parser(
+        "score",
+        help="Score candidate (and optional reference) JSONL/JSON generation records (QUANT-LOOPCHK-1)",
+    )
+    _add_score_arguments(p_score)
+
+    if raw_argv and raw_argv[0] not in ("analyze", "canary-demo", "score", "-h", "--help"):
+        raw_argv = ["score", *raw_argv]
+
+    args = ap.parse_args(raw_argv)
+    exit_code = 0
+
     if args.cmd == "canary-demo":
         receipt = _run_canary_demo()
+    elif args.cmd == "score":
+        if args.dry_fixture:
+            cap = args.max_tokens if args.max_tokens is not None else DEFAULT_MAX_TOKENS
+            ref_recs, cand_recs = make_quant_loopchk_dry_fixture(max_tokens=cap)
+            receipt = evaluate_quant_loopchk(cand_recs, ref_recs, max_tokens=cap)
+        elif args.candidate is not None:
+            cand_recs, ref_recs = load_loopchk_inputs(args.candidate, args.reference)
+            receipt = evaluate_quant_loopchk(
+                cand_recs, ref_recs, max_tokens=args.max_tokens
+            )
+        else:
+            ap.error("score requires either --dry-fixture or --candidate <path>")
+            return 2
+        if args.fail_on_flag and receipt.get("verdict") in ("FLAG", "REDECLARE_CAP"):
+            exit_code = 2
     else:
         data = json.loads(args.input_json.read_text(encoding="utf-8"))
         th = GateThresholds(kld_max=args.kld_max, min_trace_frac=args.min_trace_frac)
@@ -1992,7 +2815,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.out.write_text(rendered + "\n", encoding="utf-8")
     else:
         print(rendered)
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

@@ -643,3 +643,219 @@ def test_cli_canary_demo_and_analyze_emit_complete_json_receipt(tmp_path):
     assert analyzed["metrics"]["metric_1_kld"]["kld"] == pytest.approx(0.0, abs=1e-12)
     assert analyzed["metrics"]["metric_2_kld_h80"]["kld_h80"] == pytest.approx(0.0, abs=1e-12)
     assert analyzed["metrics"]["metric_3_r_len"]["r_len_max"] <= 1.10
+
+
+# ---------------------------------------------------------------------------
+# 8. QUANT-LOOPCHK-1 / QUANT-LOOPCHK-2: JSONL/JSON per-prompt labels & CLI
+# ---------------------------------------------------------------------------
+
+
+def test_quant_loopchk_dry_fixture_cli_labels_and_summary(tmp_path):
+    out_top = tmp_path / "dry_top.json"
+    rc1 = ql.main(["--dry-fixture", "--out", str(out_top)])
+    assert rc1 == 0
+    res = json.loads(out_top.read_text(encoding="utf-8"))
+
+    assert res["schema_version"] == ql.SCHEMA_VERSION
+    assert res["mode"] == "paired"
+    assert res["max_tokens"] == 8192
+    assert res["verdict"] == "FLAG"
+    assert res["flagged"] is True
+    assert res["flags"] == {
+        "cut_off_gt_2x_ref": True,
+        "loop_gt_2x_ref": True,
+        "reference_futility": False,
+    }
+
+    by_id = {row["prompt_id"]: row for row in res["per_prompt"]}
+    assert by_id["dry_loop"]["label"] == "looped"
+    assert by_id["dry_loop"]["is_looped"] is True
+    assert by_id["dry_loop"]["loop_detail"]["detected"] is True
+    assert by_id["dry_loop"]["loop_detail"]["tail_period"] == 30
+    assert by_id["dry_loop"]["loop_detail"]["cycle_length"] == 30
+    assert by_id["dry_loop"]["loop_detail"]["max_ngram_count"] >= 20
+    assert by_id["dry_loop"]["loop_detail"]["repeated_ngram"]
+
+    assert by_id["dry_cutoff"]["label"] == "cut_off"
+    assert by_id["dry_cutoff"]["is_looped"] is False
+    assert by_id["dry_cutoff"]["is_cut_off"] is True
+
+    assert by_id["dry_wrong"]["label"] == "wrong"
+    assert by_id["dry_wrong"]["is_looped"] is False
+    assert by_id["dry_wrong"]["is_cut_off"] is False
+    assert by_id["dry_wrong"]["is_wrong"] is True
+    assert by_id["dry_wrong"]["extracted_answer"] == "255"
+
+    assert by_id["dry_ok_math"]["label"] == "ok"
+    assert by_id["dry_ok_mc"]["label"] == "ok"
+    assert by_id["dry_ok_math"]["r_len"] == pytest.approx(165 / 150, rel=1e-5)
+
+    summary = res["summary"]
+    assert summary["n_prompts"] == 5
+    assert summary["n_looped"] == 1
+    assert summary["n_cut_off"] == 2
+    assert summary["n_wrong"] == 3
+    assert summary["n_ok"] == 2
+    assert summary["loop_rate"] == pytest.approx(0.2)
+    assert summary["cutoff_rate"] == pytest.approx(0.4)
+
+    # Also works via explicit `score` subcommand and `--fail-on-flag` returns exit code 2
+    out_sub = tmp_path / "dry_sub.json"
+    rc2 = ql.main(["score", "--dry-fixture", "--fail-on-flag", "--out", str(out_sub)])
+    assert rc2 == 2
+    assert json.loads(out_sub.read_text(encoding="utf-8")) == res
+
+
+def test_quant_loopchk_jsonl_paired_and_single_arm_cli(tmp_path):
+    ref_path = tmp_path / "ref.jsonl"
+    cand_path = tmp_path / "cand.jsonl"
+
+    ref_rows = [
+        {
+            "prompt_id": "p1",
+            "prompt": "1 + 1?",
+            "text": "<think>1+1=2.</think>\n\\boxed{2}",
+            "n_tokens": 20,
+            "stop_reason": "stop",
+            "gold_answer": "2",
+        },
+        {
+            "prompt_id": "p2",
+            "prompt": "Half of 1?",
+            "text": "#### 0.5",
+            "n_tokens": 10,
+            "stop_reason": "stop",
+            "gold_answer": "\\frac{1}{2}",
+        },
+    ]
+    cand_rows = [
+        {
+            "prompt_id": "p1",
+            "prompt": "1 + 1?",
+            "completion": "<think>1+1=2.</think>\n\\boxed{2}",
+            "n_tokens": 25,
+            "finish_reason": "stop",
+        },
+        {
+            "prompt_id": "p2",
+            "prompt": "Half of 1?",
+            "completion": "The final answer is 0.5.",
+            "n_tokens": 12,
+            "finish_reason": "stop",
+        },
+    ]
+    ref_path.write_text("\n".join(json.dumps(r) for r in ref_rows) + "\n", encoding="utf-8")
+    cand_path.write_text("\n".join(json.dumps(r) for r in cand_rows) + "\n", encoding="utf-8")
+
+    paired_out = tmp_path / "paired.json"
+    rc = ql.main(
+        [
+            "--candidate",
+            str(cand_path),
+            "--reference",
+            str(ref_path),
+            "--max-tokens",
+            "4096",
+            "--out",
+            str(paired_out),
+        ]
+    )
+    assert rc == 0
+    paired = json.loads(paired_out.read_text(encoding="utf-8"))
+    assert paired["mode"] == "paired"
+    assert paired["verdict"] == "PASS"
+    assert paired["flagged"] is False
+    assert paired["summary"]["n_ok"] == 2
+    assert paired["summary"]["n_wrong"] == 0
+    assert paired["summary"]["cut_off_ratio_vs_ref"] == 0.0
+    assert paired["summary"]["loop_ratio_vs_ref"] == 0.0
+    assert paired["summary"]["r_len_mean"] == pytest.approx(37 / 30, rel=1e-5)
+
+    single_out = tmp_path / "single.json"
+    rc_s = ql.main(
+        ["score", "--candidate", str(cand_path), "--max-tokens", "4096", "--out", str(single_out)]
+    )
+    assert rc_s == 0
+    single = json.loads(single_out.read_text(encoding="utf-8"))
+    assert single["mode"] == "single_arm"
+    assert single["verdict"] == "SINGLE_ARM"
+    assert single["reference_summary"] is None
+    assert single["per_prompt"][0]["r_len"] is None
+    assert single["per_prompt"][0]["answer_checked"] is False
+
+
+def test_quant_loopchk_tail_cycle_internal_cycle_and_benign_math_no_false_positive():
+    # Partial periodic suffix at truncation boundary (period 5, 5.4x repeats)
+    tail_text = "Prefix derivation here. " + ("alpha beta gamma delta epsilon " * 5) + "alpha beta"
+    tail_det = ql.detect_loop_detail({"id": "t1"}, tail_text)
+    assert tail_det["detected"] is True
+    assert "tail_cycle" in tail_det["methods"]
+    assert tail_det["tail_period"] == 5
+    assert tail_det["cycle_length"] == 5
+    assert tail_det["tail_repeats"] >= 5.0
+
+    # Internal adjacent repeat followed by normal conclusion
+    mid_text = "Setup step. " + ("repeat this phrase now " * 5) + "Finally conclude cleanly."
+    mid_det = ql.detect_loop_detail({"id": "t2"}, mid_text)
+    assert mid_det["detected"] is True
+    assert "adjacent_cycle" in mid_det["methods"]
+    assert mid_det["tail_period"] is None
+    assert mid_det["cycle_length"] == 4
+    assert mid_det["cycle_repeats"] >= 5.0
+
+    # Benign math repetition with spacers must NOT be flagged
+    benign = ql.make_benign_math_fixture(motif_len=10, motif_repeats=15, spacer_len=25)
+    benign_det = ql.detect_loop_detail(benign, benign["content"])
+    assert benign_det["detected"] is False
+
+
+def test_quant_loopchk_2_thresholds_exact_2x_and_futility_and_gold_edge_cases():
+    # Exact 2x cut-off (ref=1, cand=2 out of 10 -> ref cutoff rate 10% <= 20%, ratio == 2.0 -> PASS)
+    def _rec(pid: str, *, cut: bool = False, wrong: bool = False) -> dict:
+        return {
+            "prompt_id": pid,
+            "text": "<think>work</think>\n\\boxed{1}" if not wrong else "<think>work</think>\n\\boxed{9}",
+            "n_tokens": 1000 if cut else 100,
+            "stop_reason": "length" if cut else "stop",
+            "gold_answer": "1",
+            "max_tokens": 1000,
+        }
+
+    ref_10 = [_rec(f"p{i}", cut=(i == 0)) for i in range(10)]
+    cand_exact_2x = [_rec(f"p{i}", cut=(i < 2)) for i in range(10)]
+    pass_res = ql.evaluate_quant_loopchk(cand_exact_2x, ref_10, max_tokens=1000)
+    assert pass_res["verdict"] == "PASS"
+    assert pass_res["flagged"] is False
+    assert pass_res["summary"]["cut_off_ratio_vs_ref"] == pytest.approx(2.0)
+
+    # Strictly > 2x (cand=3 vs ref=1) -> FLAG
+    cand_3x = [_rec(f"p{i}", cut=(i < 3)) for i in range(10)]
+    flag_res = ql.evaluate_quant_loopchk(cand_3x, ref_10, max_tokens=1000)
+    assert flag_res["verdict"] == "FLAG"
+    assert flag_res["flagged"] is True
+    assert flag_res["flags"]["cut_off_gt_2x_ref"] is True
+    assert flag_res["summary"]["cut_off_ratio_vs_ref"] == pytest.approx(3.0)
+
+    # Reference futility (> 20% ref truncated: 2/5 = 40%) -> REDECLARE_CAP
+    ref_fut = [_rec(f"p{i}", cut=(i < 2)) for i in range(5)]
+    cand_fut = [_rec(f"p{i}", cut=False) for i in range(5)]
+    fut_res = ql.evaluate_quant_loopchk(cand_fut, ref_fut, max_tokens=1000)
+    assert fut_res["verdict"] == "REDECLARE_CAP"
+    assert fut_res["flags"]["reference_futility"] is True
+    assert fut_res["futility_warning"] is not None
+
+    # Unclosed <think> without </think> is graded wrong; n_tokens >= max_tokens without stop_reason is cut_off
+    unclosed = ql.score_prompt_record(
+        {
+            "prompt_id": "unclosed",
+            "text": "<think>intermediate value 42",
+            "n_tokens": 512,
+            "gold_answer": "42",
+        },
+        max_tokens=512,
+    )
+    assert unclosed["is_cut_off"] is True
+    assert unclosed["is_wrong"] is True
+    assert unclosed["extracted_answer"] is None
+    assert unclosed["label"] == "cut_off"
+
