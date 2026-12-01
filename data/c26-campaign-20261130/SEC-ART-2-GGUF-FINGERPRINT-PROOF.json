@@ -1,0 +1,196 @@
+{
+  "task": "SEC-ART-2",
+  "timestamp_utc": "2026-12-01T10:46:00Z",
+  "repos": {
+    "epyc-root": "24d564c03dc670eafff23c7e5de19db30696b4c7",
+    "epyc-orchestrator": "907040b27c9b98f34f907aba3131b8095d572278",
+    "epyc-inference-research": "310955a040de65d5cd359547a0e1c8b058b4052e"
+  },
+  "hard_rules_respected": {
+    "zero_live_inference_or_server_spawns": true,
+    "zero_edits_to_epyc_orchestrator": true,
+    "single_process_serial_pytest_no_xdist": true,
+    "real_model_ggufs_unmodified": true,
+    "scratch_copy_deleted": true,
+    "no_git_commit_or_push": true
+  },
+  "registration": {
+    "command": ".venv/bin/python scripts/validate/register_gguf_fingerprints.py register",
+    "check_command": ".venv/bin/python scripts/validate/register_gguf_fingerprints.py check",
+    "ledger_path": "/mnt/raid0/llm/cache/artifact_fingerprints.json",
+    "ledger_schema": 1,
+    "registered_file_count": 8,
+    "missing_lineup_files": [],
+    "pre_existing_unregistered_gap_closed": [
+      "/mnt/raid0/llm/models/QuantFactory/Qwen2.5-0.5B-GGUF/Qwen2.5-0.5B.Q8_0.gguf",
+      "/mnt/raid0/llm/models/Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf"
+    ],
+    "note_on_research_master_extra_pinned_catalogue_only_gguf": {
+      "role": "qwen38_27b_uncensored_q8_local",
+      "path": "/mnt/raid0/llm/models/bartowski/orcarouter_Qwen3.8-27B-Uncensored-GGUF/orcarouter_Qwen3.8-27B-Uncensored-Q8_0.gguf",
+      "candidate_roles": [],
+      "status": "catalogue-only (not in orchestrator lean lineup)"
+    },
+    "entries": {
+      "/mnt/raid0/llm/models/QuantFactory/Qwen2.5-0.5B-GGUF/Qwen2.5-0.5B.Q8_0.gguf": {
+        "hash_seconds": 0.6,
+        "hashed_at": "2026-12-01T10:44:45Z",
+        "ino": 188776524,
+        "mtime_ns": 1765636412618033014,
+        "pin_sha256": "f8ff0bcbf1899d4b98278fd28dfb2e5a06f3cbb6176f86538809057184bafa88",
+        "sha256": "f8ff0bcbf1899d4b98278fd28dfb2e5a06f3cbb6176f86538809057184bafa88",
+        "size": 531067776
+      },
+      "/mnt/raid0/llm/models/Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf": {
+        "hash_seconds": 0.5,
+        "hashed_at": "2026-12-01T10:44:45Z",
+        "ino": 96240665,
+        "mtime_ns": 1767873681803172068,
+        "pin_sha256": "b8471644cfd8f7721c49b97043b173245b230d306f3d149d7d3d235b58c83b53",
+        "sha256": "b8471644cfd8f7721c49b97043b173245b230d306f3d149d7d3d235b58c83b53",
+        "size": 469076608
+      },
+      "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf": {
+        "hash_seconds": 34.8,
+        "hashed_at": "2026-12-01T10:45:20Z",
+        "ino": 96242023,
+        "mtime_ns": 1782411254270412235,
+        "pin_sha256": "c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131",
+        "sha256": "c1283d8b80c3e38b2735ddbc9766d3b3126f44d6c484be419d4e101d09a76131",
+        "size": 37801097504
+      },
+      "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf": {
+        "hash_seconds": 26.8,
+        "hashed_at": "2026-12-01T10:43:22Z",
+        "ino": 96505457,
+        "mtime_ns": 1786727071030792493,
+        "pin_sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+        "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+        "size": 29047086048
+      },
+      "/mnt/raid0/llm/models/lmstudio-community/Qwen3-VL-30B-A3B-Instruct-GGUF/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf": {
+        "hash_seconds": 20.7,
+        "hashed_at": "2026-12-01T10:45:41Z",
+        "ino": 188747542,
+        "mtime_ns": 1765496348393312076,
+        "pin_sha256": "7bd52989f39ddca3dde36edb902fef72c5fde81e9211ca0f5ceca0119bd16d9c",
+        "sha256": "7bd52989f39ddca3dde36edb902fef72c5fde81e9211ca0f5ceca0119bd16d9c",
+        "size": 18556687200
+      },
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf": {
+        "hash_seconds": 0.0,
+        "hashed_at": "2026-12-01T10:43:22Z",
+        "ino": 96209037,
+        "mtime_ns": 1787946258053345946,
+        "pin_sha256": "5ce89370720f8bf90890f439361282104c1aa1482d4013bb9a50923e758e71a4",
+        "sha256": "5ce89370720f8bf90890f439361282104c1aa1482d4013bb9a50923e758e71a4",
+        "size": 10946624
+      },
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00002-of-00003.gguf": {
+        "hash_seconds": 42.9,
+        "hashed_at": "2026-12-01T10:44:05Z",
+        "ino": 96209038,
+        "mtime_ns": 1787971384722588539,
+        "pin_sha256": "577a38a2392b40ca2193cea502e1d92f60b8cd370675d308e0ec21885d9daaa7",
+        "sha256": "577a38a2392b40ca2193cea502e1d92f60b8cd370675d308e0ec21885d9daaa7",
+        "size": 49835229856
+      },
+      "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00003-of-00003.gguf": {
+        "hash_seconds": 38.9,
+        "hashed_at": "2026-12-01T10:44:44Z",
+        "ino": 96209043,
+        "mtime_ns": 1787972823021404632,
+        "pin_sha256": "d4634e6d84f0ebb0940be15c90d3790bf6464e3dea3a1cddc567dc0e83ad8833",
+        "sha256": "d4634e6d84f0ebb0940be15c90d3790bf6464e3dea3a1cddc567dc0e83ad8833",
+        "size": 43836407744
+      }
+    },
+    "real_lineup_fast_stat_hit_verified": {
+      "strict": true,
+      "hasher": "exploding_hasher (proves zero file bytes read on stat match)",
+      "roles_verified": [
+        "architect_critic",
+        "architect_general (3 shards)",
+        "draft_qwen25",
+        "draft_qwen3_coder_0_75b",
+        "frontdoor",
+        "vision_escalation"
+      ],
+      "warnings": []
+    }
+  },
+  "touched_copy_launch_refusal_proof": {
+    "scratch_path": "/mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_2_proof/test_model.gguf",
+    "scratch_cleaned_up": true,
+    "original_sha256": "a074a16bb407554f9ec53d90b59579cc29f2d6a12576564007be321094e9437a",
+    "mutated_sha256": "3ebe7f6bc47ff3aa577cda1b62b0f6c4c3b94017787a69691f643a2495bbb2f4",
+    "steps": [
+      {
+        "step": "unmodified_fast_stat_hit",
+        "call": "verify_gguf_for_launch(gguf_path, pin, strict=True, ledger=ledger_path, hasher=exploding_hasher)",
+        "result": "PASS (warnings=[])"
+      },
+      {
+        "step": "build_server_command_unmodified",
+        "call": "orchestrator_stack.build_server_command(SimpleNamespace(name='frontdoor'), 18080) with Popen mocked to raise AssertionError",
+        "result": "PASS",
+        "cmd": [
+          "llama-server",
+          "-m",
+          "/mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_2_proof/test_model.gguf",
+          "--port",
+          "18080",
+          "--device",
+          "none"
+        ]
+      },
+      {
+        "step": "one_byte_mutated_and_mtime_advanced_verify_refusal",
+        "mutation": "mut[-3] ^= 0x01; mtime_ns += 5_000_000_000 (size unchanged)",
+        "call": "verify_gguf_for_launch(gguf_path, pin, strict=True, ledger=ledger_path, hasher=tracking_hasher)",
+        "rehash_calls": [
+          "/mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_2_proof/test_model.gguf"
+        ],
+        "exception_type": "GgufPinError",
+        "exception_message": "GGUF sha256 mismatch: /mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_2_proof/test_model.gguf sha256 3ebe7f6bc47ff3aa577cda1b62b0f6c4c3b94017787a69691f643a2495bbb2f4 != pinned a074a16bb407554f9ec53d90b59579cc29f2d6a12576564007be321094e9437a"
+      },
+      {
+        "step": "build_server_command_mutated_refusal",
+        "call": "orchestrator_stack.build_server_command(SimpleNamespace(name='frontdoor'), 18080)",
+        "exception_type": "GgufPinError",
+        "exception_message": "GGUF sha256 mismatch: /mnt/raid0/llm/tmp/c26-campaign-20261130/sec_art_2_proof/test_model.gguf sha256 3ebe7f6bc47ff3aa577cda1b62b0f6c4c3b94017787a69691f643a2495bbb2f4 != pinned a074a16bb407554f9ec53d90b59579cc29f2d6a12576564007be321094e9437a",
+        "popen_reached": false
+      }
+    ]
+  },
+  "pytest": {
+    "command": "/workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_artifact_integrity.py tests/unit/test_launcher_artifact_integrity.py",
+    "collected": 30,
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 3,
+    "duration_seconds": 0.62,
+    "exit_code": 0
+  },
+  "registry_strict_switches": {
+    "epyc_orchestrator_lean_registry": {
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/model_registry.yaml",
+      "pins_strict": false,
+      "template_pins_strict": false
+    },
+    "epyc_inference_research_master_registry": {
+      "path": "/workspace/repos/epyc-inference-research/orchestration/model_registry.yaml",
+      "pins_strict": false,
+      "template_pins_strict": false
+    }
+  },
+  "honest_assessment": {
+    "sec_art_2_satisfied": true,
+    "sec_art_2_details": "All 8 active lineup GGUF files (6 logical pins across 16 lean-registry roles, including all 3 shards of Qwen3.8-Flash-Next-UD-IQ4_XS and the 2 previously unregistered draft GGUFs) are now full-hashed and verified in /mnt/raid0/llm/cache/artifact_fingerprints.json; register_gguf_fingerprints.py check exits 0 with all 8 rows ok; fast stat hit passes with zero byte reads under strict=True; touched-copy 1-byte mutation triggers stat-change re-hash and fail-closed GgufPinError refusal in both verify_gguf_for_launch and orchestrator_stack.build_server_command; 30/30 serial unit tests pass.",
+    "remaining_in_downstream_tasks": {
+      "SEC-ART-POST-f": "Notice that epyc-orchestrator/orchestration/model_registry.yaml and epyc-orchestrator/orchestration/derived/stack_priors.yaml ALREADY carry sha256 and served_template_sha256 pins at current HEAD (907040b2), whereas runtime_defaults.artifact_integrity still has pins_strict: false and template_pins_strict: false in both master and lean registries. Flipping pins_strict (and template_pins_strict once SEC-ART-4 backfill is confirmed) to true via stack-change remains.",
+      "SEC-ART-POST-d": "Live launch proof on an actual role start after pins_strict is flipped to true (capturing the real launcher banner showing pin verified on live startup and a touched-copy refusal outside production)."
+    }
+  }
+}
