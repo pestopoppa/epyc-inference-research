@@ -1,0 +1,130 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HEAD-2TEST-FIX-AND-RUS3-PREP",
+  "date_utc": "2026-12-01",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "task_class": "non-inference",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREES_AND_VERIFIED",
+  "deliverable_1_head_2test_fix": {
+    "canonical_repo": "epyc-orchestrator",
+    "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-head-2test-fix-20261201",
+    "branch": "fix/dec01-head-2test-regressions",
+    "base_head_sha": "94d2ed013c350d5031037de7a0aaa95414eaf82e",
+    "commit_sha": "96374d258f2ad6dbf0c8fdd6c498f3c4cf936abf",
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_head_2test_fix.patch",
+    "patch_sha256": "0d68b3d69ea9943c9cfdec90016bc5736c7b16fb23bc9443044016f0a31738f7",
+    "disjointness_untouched": [
+      "src/features.py",
+      "orchestration/runtime_flags.spec.yaml",
+      "tests/conftest.py",
+      "src/routing/**",
+      "src/typed_decisions/gguf_graft.py",
+      "src/llm_primitives/inference.py"
+    ],
+    "root_causes_and_fixes": [
+      {
+        "test": "tests/unit/test_stack_change_guard.py::test_shape_class_import_failure_is_could_not_check",
+        "root_cause": "LOOP-64 (730221b2) changed src/registry/stack_priors.py::_launch_runtime_record to raise StackPriorsCompileError fail-closed on scripts.server.* import errors (including scripts.server.stack_numa.MLOCK_ROLES). scripts/validate/stack_change_guard.py::_launch_manifest_targets_or_error already handled shape_class/context/requirements failures via COULD-NOT-CHECK, but called _launch_runtime_record without catching StackPriorsCompileError, crashing before returning errors.",
+        "fix": "Imported StackPriorsCompileError in scripts/validate/stack_change_guard.py and caught it around _launch_runtime_record inside _launch_manifest_targets_or_error, leaving target['launch_runtime'] = {} and appending a COULD-NOT-CHECK error. _launch_manifest_targets() still raises LaunchViewUnavailableError whenever errors is non-empty, preserving fail-closed semantics."
+      },
+      {
+        "test": "tests/unit/test_spec_off_bitwise_roles.py::test_no_serving_path_opts_in",
+        "root_cause": "src/llm_primitives/inference.py:473 sits inside the docstring of _resolved_sampler (added in e21a312e for SPEC-DTREE-DICE step 1) documenting the keys returned by resolve_sampler_params, including 'speculative_n_max'. _resolved_sampler never opts in or reads/writes speculative_n_max, and LOOP-65's RequestScope was unrelated; the structural guard scanned raw file text including docstrings.",
+        "fix": "Updated test_no_serving_path_opts_in in tests/unit/test_spec_off_bitwise_roles.py to strip '#' comments and Python AST docstrings via tokenize+ast (while keeping non-docstring string literals such as payload['speculative_n_max'] checked and failing closed to raw text on parse errors), leaving src/llm_primitives/inference.py untouched."
+      }
+    ],
+    "files_modified": [
+      {
+        "repo": "epyc-orchestrator",
+        "path": "scripts/validate/stack_change_guard.py",
+        "sha256": "d684bfda1b3366a8e35db6bfdf4450760554c76c9ff321dde08ed00acc4cc446"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "tests/unit/test_stack_change_guard.py",
+        "sha256": "3be602b4ec3420e317b624e1f2e78f803c83abc0738737ce10f9c415a0900d05"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "tests/unit/test_spec_off_bitwise_roles.py",
+        "sha256": "27e401a447e2cb149ff5ca274ec378a4d5f6232f602e03f6098a45b5ef3bbc2d"
+      }
+    ],
+    "verification": {
+      "ruff_command": "/usr/local/bin/ruff check scripts/validate/stack_change_guard.py tests/unit/test_stack_change_guard.py tests/unit/test_spec_off_bitwise_roles.py",
+      "ruff_errors": 0,
+      "pytest_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_stack_change_guard.py tests/unit/test_spec_off_bitwise_roles.py tests/unit/test_stack_priors_compiler.py tests/unit/test_primitives_request_scope.py",
+      "pytest_passed": 252,
+      "pytest_failed": 0,
+      "pytest_skipped": 0,
+      "pytest_deselected": 0,
+      "pytest_duration_s": 64.29
+    }
+  },
+  "deliverable_2_rus3_sampler_prep": {
+    "canonical_repo": "epyc-inference-research",
+    "handoff_sources": [
+      "handoffs/active/harness-program.md:207-210",
+      "handoffs/active/briefs/RUS-3.md"
+    ],
+    "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-rus3-sampler-20261201",
+    "branch": "feat/dec01-rus3-within-question-sampler",
+    "base_head_sha": "5d2c6326f94f132f4ad941ccb91a5dfacb4b6dbb",
+    "commit_sha": "9020b0decb028ced5a09beba7a9a291a626eac74",
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_rus3_sampler.patch",
+    "patch_sha256": "bd468e4459c9fc69302f53259d510b6f0ddb37101daec9f28a5cc9c58443e219",
+    "capabilities": {
+      "live_gate": "WINDOW_CONFIRMED=1 checked before live inference; exits 3 when unset",
+      "offline_modes": [
+        "--dry-run",
+        "--mock-records"
+      ],
+      "jsonl_record_fields": [
+        "question_id",
+        "role",
+        "suite",
+        "sample_idx",
+        "temperature",
+        "tokens_generated",
+        "passed",
+        "finish_reason",
+        "reasoning_trace",
+        "keyword_chunk_review_ratio",
+        "truncated"
+      ],
+      "rus3_trunc_precondition": ">= 4 untruncated samples per question across >= 8 of 10 questions (>= 80% when > 10 questions); fails closed with TRUNCATION_INSUFFICIENT (exit 2) and INCONCLUSIVE_TRUNCATION_INSUFFICIENT recommendation",
+      "within_question_scorer": "Exact fixed-effects pooled AUROC matching rus2_trace_length_probe.auroc_pairs; drops all-correct and all-wrong questions; stratifies truncated vs untruncated separately; emits N_mixed_questions, N_pairs, pooled_auroc, review_ratio_pooled_auroc, and KEEP/DROP recommendation for RUS-1 length row"
+    },
+    "files_created": [
+      {
+        "repo": "epyc-inference-research",
+        "path": "scripts/analysis/rus3_within_question_sampler.py",
+        "sha256": "1ad46dde38f52a065279791844e54ae6727706eaf1f2d51f9ae2e0c3ace8e61e"
+      },
+      {
+        "repo": "epyc-inference-research",
+        "path": "tests/test_rus3_within_question_sampler.py",
+        "sha256": "75487b144039aa6fdc87675a87b294363696e3ae1bb11b8c73b5403da1794372"
+      }
+    ],
+    "verification": {
+      "ruff_command": "/usr/local/bin/ruff check scripts/analysis/rus3_within_question_sampler.py tests/test_rus3_within_question_sampler.py",
+      "ruff_errors": 0,
+      "pytest_rus3_command": ".venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/test_rus3_within_question_sampler.py",
+      "pytest_rus3_passed": 9,
+      "pytest_rus3_failed": 0,
+      "pytest_rus3_skipped": 0,
+      "pytest_rus3_duration_s": 0.12,
+      "pytest_combined_rus2_rus3_command": ".venv/bin/pytest -v -p no:cacheprovider -o addopts=\"\" tests/test_rus3_within_question_sampler.py scripts/analysis/test_rus2_trace_length_probe.py",
+      "pytest_combined_passed": 13,
+      "pytest_combined_failed": 0,
+      "pytest_combined_skipped": 1,
+      "pytest_combined_duration_s": 0.2
+    }
+  }
+}

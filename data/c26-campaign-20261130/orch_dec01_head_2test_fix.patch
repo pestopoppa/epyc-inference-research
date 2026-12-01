@@ -1,0 +1,180 @@
+From 96374d258f2ad6dbf0c8fdd6c498f3c4cf936abf Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:19:12 +0000
+Subject: [PATCH] fix(validate,tests): restore HEAD green on stack_change_guard
+ and spec_off_bitwise_roles
+
+---
+ scripts/validate/stack_change_guard.py    | 25 ++++++++---
+ tests/unit/test_spec_off_bitwise_roles.py | 54 ++++++++++++++++++++++-
+ tests/unit/test_stack_change_guard.py     | 19 ++++++++
+ 3 files changed, 90 insertions(+), 8 deletions(-)
+
+diff --git a/scripts/validate/stack_change_guard.py b/scripts/validate/stack_change_guard.py
+index acddd7d7..90a818b2 100644
+--- a/scripts/validate/stack_change_guard.py
++++ b/scripts/validate/stack_change_guard.py
+@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(REPO_ROOT))
+ 
+ from src.registry.stack_priors import (  # noqa: E402
++    StackPriorsCompileError,
+     _launch_runtime_record,
+     _server_mode_launch_requirement_overrides,
+     stack_prior_default_launched,
+@@ -1353,6 +1354,7 @@ def _launch_manifest_targets_or_error(
+     requirements_unavailable: str | None = None
+     context_unavailable: str | None = None
+     shape_unavailable: str | None = None
++    runtime_unavailable: str | None = None
+ 
+     targets: dict[str, dict[str, Any]] = {}
+     for tier, servers in (
+@@ -1443,13 +1445,17 @@ def _launch_manifest_targets_or_error(
+         target["launch_requirements"].update(
+             _server_mode_launch_requirement_overrides(role, server_cfg, role_cfg)
+         )
+-        target["launch_runtime"] = _launch_runtime_record(
+-            role,
+-            descriptor,
+-            server_cfg,
+-            role_cfg,
+-            _launch_cfg_from_target(target),
+-        )
++        try:
++            target["launch_runtime"] = _launch_runtime_record(
++                role,
++                descriptor,
++                server_cfg,
++                role_cfg,
++                _launch_cfg_from_target(target),
++            )
++        except StackPriorsCompileError as exc:
++            target["launch_runtime"] = {}
++            runtime_unavailable = runtime_unavailable or str(exc)
+ 
+     # The target COUNT is unchanged when these fail, which is what made the
+     # 2026-07-31 reproduction invisible: 22 targets reported, 0 of 22 context
+@@ -1472,6 +1478,11 @@ def _launch_manifest_targets_or_error(
+             f"launch target(s) — {requirements_unavailable}; every "
+             "serving.launch.requirements assertion was skipped"
+         )
++    if runtime_unavailable:
++        errors.append(
++            f"{COULD_NOT_CHECK}: launch runtime unavailable for launch targets — "
++            f"{runtime_unavailable}; serving.launch.runtime assertion was skipped"
++        )
+     return targets, errors
+ 
+ 
+diff --git a/tests/unit/test_spec_off_bitwise_roles.py b/tests/unit/test_spec_off_bitwise_roles.py
+index f15258bd..e9f7258b 100644
+--- a/tests/unit/test_spec_off_bitwise_roles.py
++++ b/tests/unit/test_spec_off_bitwise_roles.py
+@@ -452,6 +452,51 @@ _ALLOWED_OPT_IN = {
+ _NEEDLE = re.compile(r"bitwise_scope|bitwise_n_max|bitwise_call_kwargs|_bitwise_spec|speculative_n_max|spec_off_bitwise_roles")
+ 
+ 
++def _code_text_without_comments_or_docstrings(src: str) -> str:
++    """Return executable token text, excluding `#` comments and AST docstrings.
++
++    Non-docstring string literals (e.g. ``payload["speculative_n_max"]``) remain
++    in the output so dict/getattr opt-ins cannot slip past the structural guard;
++    syntax/tokenize failures fail closed by returning the raw source text.
++    """
++    import ast
++    import io
++    import tokenize
++
++    try:
++        tree = ast.parse(src)
++    except SyntaxError:
++        return src
++
++    doc_spans: list[tuple[tuple[int, int], tuple[int, int]]] = []
++    for node in ast.walk(tree):
++        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
++            first = node.body[0]
++            if (
++                isinstance(first, ast.Expr)
++                and isinstance(first.value, ast.Constant)
++                and isinstance(first.value.value, str)
++                and first.end_lineno is not None
++                and first.end_col_offset is not None
++            ):
++                doc_spans.append(((first.lineno, first.col_offset), (first.end_lineno, first.end_col_offset)))
++
++    def _in_docstring(start: tuple[int, int], end: tuple[int, int]) -> bool:
++        return any(s <= start and end <= e for s, e in doc_spans)
++
++    kept: list[str] = []
++    try:
++        for tok in tokenize.generate_tokens(io.StringIO(src).readline):
++            if tok.type == tokenize.COMMENT:
++                continue
++            if tok.type == tokenize.STRING and _in_docstring(tok.start, tok.end):
++                continue
++            kept.append(tok.string)
++    except tokenize.TokenError:
++        return src
++    return " ".join(kept)
++
++
+ def test_no_serving_path_opts_in():
+     hits = set()
+     for root in ("src", "scripts"):
+@@ -459,13 +504,20 @@ def test_no_serving_path_opts_in():
+             if "deprecated" in path.parts:
+                 continue
+             try:
+-                if _NEEDLE.search(path.read_text()):
++                if _NEEDLE.search(_code_text_without_comments_or_docstrings(path.read_text())):
+                     hits.add(str(path.relative_to(REPO_ROOT)))
+             except (OSError, UnicodeDecodeError):
+                 continue
+     assert hits <= _ALLOWED_OPT_IN, sorted(hits - _ALLOWED_OPT_IN)
+ 
+ 
++def test_serving_guard_ignores_docstrings_but_catches_code_opt_ins():
++    doc_only = 'def f():\n    """Mentions speculative_n_max in docs only."""\n    return 1\n'
++    assert not _NEEDLE.search(_code_text_without_comments_or_docstrings(doc_only))
++    code_dict_opt_in = 'def f(payload):\n    payload["speculative_n_max"] = 0\n'
++    assert _NEEDLE.search(_code_text_without_comments_or_docstrings(code_dict_opt_in))
++
++
+ # ── caller table proofs for call_orchestrator_forced (AST) ─────────────────
+ 
+ 
+diff --git a/tests/unit/test_stack_change_guard.py b/tests/unit/test_stack_change_guard.py
+index 42f2f4a8..65554b47 100644
+--- a/tests/unit/test_stack_change_guard.py
++++ b/tests/unit/test_stack_change_guard.py
+@@ -3556,6 +3556,25 @@ def test_shape_class_import_failure_is_could_not_check(
+     )
+ 
+     assert any("cpu_shape_class unavailable" in e for e in _could_not_check(errors))
++    assert any("launch runtime unavailable" in e for e in _could_not_check(errors))
++
++
++def test_launch_runtime_compile_error_is_could_not_check_and_wrapper_raises(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """StackPriorsCompileError in _launch_runtime_record degrades to COULD-NOT-CHECK, never silent clean."""
++    from src.registry.stack_priors import StackPriorsCompileError
++
++    def _boom(*args, **kwargs):
++        raise StackPriorsCompileError({"frontdoor": ["launch runtime unavailable: probe"]})
++
++    monkeypatch.setattr(stack_change_guard, "_launch_runtime_record", _boom)
++    targets, errors = stack_change_guard._launch_manifest_targets_or_error(launch_numa_mode="both")
++    assert targets
++    assert all(target["launch_runtime"] == {} for target in targets.values())
++    assert any("launch runtime unavailable" in e for e in _could_not_check(errors))
++    with pytest.raises(stack_change_guard.LaunchViewUnavailableError):
++        stack_change_guard._launch_manifest_targets(launch_numa_mode="both")
+ 
+ 
+ def test_launch_entry_without_error_channel_raises_on_shape_failure(
+-- 
+2.56.0
+
