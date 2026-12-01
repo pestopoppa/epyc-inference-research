@@ -1,0 +1,1741 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 3d16dc15..7d3d9a4e 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -59,6 +59,7 @@ flags:
+   cascading_tool_policy: baseline
+   chat_finish_reason: baseline
+   claude_code_mcp_chat: baseline
++  codemode_prompt_compact: baseline
+   codemode_prompt_v2: baseline
+   codemode_stubs: baseline
+   compaction_failed_action_ledger: baseline
+diff --git a/orchestration/tools/cpp_tools.py b/orchestration/tools/cpp_tools.py
+index c2a3a0b6..08a069d2 100644
+--- a/orchestration/tools/cpp_tools.py
++++ b/orchestration/tools/cpp_tools.py
+@@ -819,6 +819,7 @@ def register_math_tools(registry) -> int:
+                 "b": {"type": "array", "required": True, "description": "Right-hand side vector"},
+             },
+             handler=lambda A, b: tools.matrix_solve(A, b),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -838,6 +839,7 @@ def register_math_tools(registry) -> int:
+                 },
+             },
+             handler=lambda A, vectors=False: tools.matrix_eigenvalues(A, vectors),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -859,6 +861,7 @@ def register_math_tools(registry) -> int:
+                 },
+             },
+             handler=lambda y0, t_span, coefficients=None: tools.solve_ode(y0, t_span, coefficients),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -882,6 +885,7 @@ def register_math_tools(registry) -> int:
+             handler=lambda bounds, function="constant", n_samples=10000: (
+                 tools.monte_carlo_integrate(bounds, function, n_samples)
+             ),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -903,6 +907,7 @@ def register_math_tools(registry) -> int:
+                 },
+             },
+             handler=lambda x, y, plot_type="line": tools.plot(x, y, plot_type),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -935,6 +940,7 @@ def register_math_tools(registry) -> int:
+             handler=lambda log_density, x0, n_samples=10000, proposal_std=1.0: tools.mcmc(
+                 log_density, x0, n_samples, proposal_std
+             ),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -962,6 +968,7 @@ def register_math_tools(registry) -> int:
+             handler=lambda bounds, objective, n_iter=25: tools.bayesopt(
+                 bounds, objective, n_iter=n_iter
+             ),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -979,6 +986,7 @@ def register_math_tools(registry) -> int:
+                 "title": {"type": "string", "required": False, "description": "Plot title"},
+             },
+             handler=lambda x, y, title="": tools.plot_sixel(x, y, title=title),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+@@ -995,6 +1003,7 @@ def register_math_tools(registry) -> int:
+                 "format": {"type": "string", "required": False, "description": "unicode or ascii"},
+             },
+             handler=lambda latex, format="unicode": tools.render_math(latex, format),
++            side_effects=["read_only"],
+         ),
+         update=True,
+     )
+diff --git a/scripts/autopilot/config_applicator.py b/scripts/autopilot/config_applicator.py
+index cd1b6a23..f33559b9 100644
+--- a/scripts/autopilot/config_applicator.py
++++ b/scripts/autopilot/config_applicator.py
+@@ -70,7 +70,7 @@ HOT_SWAP_FEATURES = {
+     # exec_containment and untrusted_tool_text are deliberately ABSENT: security flags, pinned observe-only
+     # (species/structural_lab.py PINNED_OBSERVE_ONLY_FLAGS).
+     "tool_selector", "tool_selector_shadow", "repl_explicit_final", "repl_explicit_final_strict",
+-    "repl_turn_memory", "codemode_prompt_v2", "codemode_stubs", "repl_tool_search",
++    "repl_turn_memory", "codemode_prompt_v2", "codemode_prompt_compact", "codemode_stubs", "repl_tool_search",
+     "structured_read_only", "repl_classify", "repl_handles", "repl_write_dedupe",
+     "pdf_route_lighton", "l3_textrow",
+     # AEI-CHAT-FINISH-REASON / AEI-TRUNC-NOTICE. http_post_guard is a security flag: ABSENT, pinned observe-only.
+diff --git a/scripts/benchmark/codemode_ab/measure_cm_compact_tokens.py b/scripts/benchmark/codemode_ab/measure_cm_compact_tokens.py
+new file mode 100644
+index 00000000..22cb47d5
+--- /dev/null
++++ b/scripts/benchmark/codemode_ab/measure_cm_compact_tokens.py
+@@ -0,0 +1,266 @@
++#!/usr/bin/env python3
++"""CM-COMPACT Step 1: offline (no-inference) prompt-token measurement on CODEMODE-AB tasks.
++
++Compares turn-0 prompts built by the production ``PromptBuilder`` + ``PromptConfig(codemode=True)``
++for:
++  1. Current C3 code-mode prompt (``ORCHESTRATOR_CODEMODE_PROMPT=v2`` + ``CODEMODE_STUBS=1`` + C1 picker)
++  2. Compact code-mode prompt (above + ``ORCHESTRATOR_CODEMODE_PROMPT_COMPACT=1``)
++
++Counts tokens with the local Qwen3 BPE tokenizer (``tokenizer.json`` via ``tokenizers``) as the
++primary exact tokenizer, and cross-checks with ``tiktoken`` (``cl100k_base``) + char/word counts.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import statistics
++import sys
++import tempfile
++from contextlib import contextmanager
++from pathlib import Path
++from typing import Any, Callable, Iterator
++
++ORCH_ROOT = Path(__file__).resolve().parents[3]
++if str(ORCH_ROOT) not in sys.path:
++    sys.path.insert(0, str(ORCH_ROOT))
++
++from scripts.benchmark.codemode_ab.arms import ARM_ENV, arm_env, make_repl, pick_for_repl  # noqa: E402
++from scripts.benchmark.codemode_ab.mock import MockEmbedder  # noqa: E402
++from scripts.benchmark.codemode_ab.tasks import build_tasks  # noqa: E402
++from scripts.benchmark.codemode_ab.world import World  # noqa: E402
++from src.prompt_builders.builder import PromptBuilder  # noqa: E402
++from src.prompt_builders.codemode_prompt import ENV_COMPACT  # noqa: E402
++from src.prompt_builders.tool_selector import (  # noqa: E402
++    EmbeddingToolSelector,
++    render_tools_block,
++    set_selector_provider,
++)
++from src.prompt_builders.types import PromptConfig, PromptStyle  # noqa: E402
++
++DEFAULT_QWEN3_TOKENIZER = Path("/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507/tokenizer.json")
++DEFAULT_SCRATCH_BASE = Path("/mnt/raid0/llm/tmp")
++STOP_ON_ANSWER_PCT = 25.0
++FUTILITY_PCT = 10.0
++
++
++def load_token_counters(
++    qwen_tokenizer_path: Path = DEFAULT_QWEN3_TOKENIZER,
++) -> tuple[dict[str, Any], Callable[[str], int], Callable[[str], int]]:
++    """Return (tokenizer_metadata, primary_counter, secondary_tiktoken_counter)."""
++    import tiktoken
++
++    enc_cl100k = tiktoken.get_encoding("cl100k_base")
++
++    def count_tiktoken(text: str) -> int:
++        return len(enc_cl100k.encode(text, disallowed_special=()))
++
++    if qwen_tokenizer_path.is_file():
++        from tokenizers import Tokenizer
++
++        qwen_tok = Tokenizer.from_file(str(qwen_tokenizer_path))
++
++        def count_qwen(text: str) -> int:
++            return len(qwen_tok.encode(text).ids)
++
++        meta = {
++            "primary_method": "qwen3_local_tokenizer_json",
++            "primary_source": str(qwen_tokenizer_path),
++            "primary_vocab_size": qwen_tok.get_vocab_size(),
++            "secondary_method": "tiktoken_cl100k_base",
++            "calibration_note": "Exact local Qwen3 BPE tokenizer.json; tiktoken cl100k_base + chars/words as cross-check.",
++        }
++        return meta, count_qwen, count_tiktoken
++
++    meta = {
++        "primary_method": "tiktoken_cl100k_base",
++        "primary_source": "tiktoken:cl100k_base",
++        "primary_vocab_size": enc_cl100k.n_vocab,
++        "secondary_method": "char_div_4_approx",
++        "calibration_note": "Local Qwen3 tokenizer.json absent; calibrated with tiktoken cl100k_base.",
++    }
++    return meta, count_tiktoken, lambda text: max(1, (len(text) + 3) // 4) if text else 0
++
++
++@contextmanager
++def _compact_env(enabled: bool) -> Iterator[None]:
++    prev = os.environ.get(ENV_COMPACT)
++    try:
++        if enabled:
++            os.environ[ENV_COMPACT] = "1"
++        else:
++            os.environ.pop(ENV_COMPACT, None)
++        yield
++    finally:
++        if prev is None:
++            os.environ.pop(ENV_COMPACT, None)
++        else:
++            os.environ[ENV_COMPACT] = prev
++
++
++def _section_tokens(structured: Any, counter: Callable[[str], int]) -> dict[str, int]:
++    return {
++        field: counter(getattr(structured, field, "") or "")
++        for field in ("system", "tools", "rules", "state", "task", "instruction")
++    }
++
++
++def _summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
++    cur = [r["current_tokens"] for r in rows]
++    cmp_ = [r["compact_tokens"] for r in rows]
++    cuts = [r["delta_tokens"] for r in rows]
++    pcts = [r["pct_reduction"] for r in rows]
++    cur_tik = [r["current_tiktoken"] for r in rows]
++    cmp_tik = [r["compact_tiktoken"] for r in rows]
++    tik_pcts = [
++        round((a - b) / a * 100.0, 2) if a else 0.0
++        for a, b in zip(cur_tik, cmp_tik)
++    ]
++    mean_pct = round(statistics.fmean(pcts), 2) if pcts else 0.0
++    median_pct = round(statistics.median(pcts), 2) if pcts else 0.0
++    if mean_pct >= STOP_ON_ANSWER_PCT and median_pct >= STOP_ON_ANSWER_PCT:
++        verdict = "projected_stop_on_answer_ge_25pct"
++    elif mean_pct < FUTILITY_PCT:
++        verdict = "projected_futility_lt_10pct"
++    else:
++        verdict = "projected_intermediate_10_to_25pct"
++    return {
++        "n_tasks": len(rows),
++        "current_mean_tokens": round(statistics.fmean(cur), 2),
++        "current_median_tokens": round(statistics.median(cur), 2),
++        "current_min_tokens": min(cur),
++        "current_max_tokens": max(cur),
++        "current_total_tokens": sum(cur),
++        "compact_mean_tokens": round(statistics.fmean(cmp_), 2),
++        "compact_median_tokens": round(statistics.median(cmp_), 2),
++        "compact_min_tokens": min(cmp_),
++        "compact_max_tokens": max(cmp_),
++        "compact_total_tokens": sum(cmp_),
++        "mean_token_cut": round(statistics.fmean(cuts), 2),
++        "median_token_cut": round(statistics.median(cuts), 2),
++        "total_token_cut": sum(cuts),
++        "mean_pct_reduction": mean_pct,
++        "median_pct_reduction": median_pct,
++        "min_pct_reduction": min(pcts),
++        "max_pct_reduction": max(pcts),
++        "tiktoken_current_mean": round(statistics.fmean(cur_tik), 2),
++        "tiktoken_compact_mean": round(statistics.fmean(cmp_tik), 2),
++        "tiktoken_mean_pct_reduction": round(statistics.fmean(tik_pcts), 2),
++        "stop_on_answer_threshold_pct": STOP_ON_ANSWER_PCT,
++        "futility_threshold_pct": FUTILITY_PCT,
++        "all_tasks_ge_25pct": all(p >= STOP_ON_ANSWER_PCT for p in pcts),
++        "projected_verdict": verdict,
++    }
++
++
++def measure_cm_compact(
++    seeds: list[int] | None = None,
++    *,
++    qwen_tokenizer_path: Path = DEFAULT_QWEN3_TOKENIZER,
++    scratch_base: Path = DEFAULT_SCRATCH_BASE,
++) -> dict[str, Any]:
++    """Build turn-0 C3 vs C3+compact prompts across CODEMODE-AB tasks and measure tokens."""
++    seeds = list(seeds if seeds is not None else [0, 1, 2])
++    tasks = build_tasks(seeds)
++    tok_meta, count_primary, count_secondary = load_token_counters(qwen_tokenizer_path)
++    scratch_base.mkdir(parents=True, exist_ok=True)
++    rows: list[dict[str, Any]] = []
++
++    with tempfile.TemporaryDirectory(prefix="cm_compact_", dir=str(scratch_base)) as tmp_dir:
++        world = World(Path(tmp_dir) / "world", ORCH_ROOT)
++        selectors = {"C1": EmbeddingToolSelector(MockEmbedder(), world.tool_dicts())}
++        builder = PromptBuilder(PromptConfig(style=PromptStyle.MINIMAL, codemode=True))
++
++        with arm_env("C3"):
++            for task in tasks:
++                bind, _sel_info = pick_for_repl(task, world, selectors)
++                with _compact_env(False):
++                    block_cur = render_tools_block(world.stub_tool_dicts(), bind)
++                    set_selector_provider(lambda _t, b=block_cur: b)
++                    env_cur = make_repl(world, bind, compact_list_tools=True)
++                    prompt_cur = builder.build_root_lm_prompt(
++                        state=env_cur.get_state(), original_prompt=task.prompt, turn=0,
++                    )
++                    struct_cur = builder.build_root_lm_prompt(
++                        state=env_cur.get_state(), original_prompt=task.prompt, turn=0, as_structured=True,
++                    )
++                with _compact_env(True):
++                    block_cmp = render_tools_block(world.stub_tool_dicts(), bind)
++                    set_selector_provider(lambda _t, b=block_cmp: b)
++                    env_cmp = make_repl(world, bind, compact_list_tools=True)
++                    prompt_cmp = builder.build_root_lm_prompt(
++                        state=env_cmp.get_state(), original_prompt=task.prompt, turn=0,
++                    )
++                    struct_cmp = builder.build_root_lm_prompt(
++                        state=env_cmp.get_state(), original_prompt=task.prompt, turn=0, as_structured=True,
++                    )
++                set_selector_provider(None)
++
++                cur_tok = count_primary(prompt_cur)
++                cmp_tok = count_primary(prompt_cmp)
++                delta = cur_tok - cmp_tok
++                pct = round((delta / cur_tok) * 100.0, 2) if cur_tok else 0.0
++                rows.append({
++                    "task_id": task.task_id,
++                    "family": task.family,
++                    "n": task.n,
++                    "seed": task.seed,
++                    "tier": task.tier,
++                    "stage": task.stage,
++                    "selected_tools": bind,
++                    "current_tokens": cur_tok,
++                    "compact_tokens": cmp_tok,
++                    "delta_tokens": delta,
++                    "pct_reduction": pct,
++                    "current_tiktoken": count_secondary(prompt_cur),
++                    "compact_tiktoken": count_secondary(prompt_cmp),
++                    "current_chars": len(prompt_cur),
++                    "compact_chars": len(prompt_cmp),
++                    "current_words": len(prompt_cur.split()),
++                    "compact_words": len(prompt_cmp.split()),
++                    "current_sections": _section_tokens(struct_cur, count_primary),
++                    "compact_sections": _section_tokens(struct_cmp, count_primary),
++                })
++
++    families: dict[str, dict[str, Any]] = {}
++    for fam in sorted({r["family"] for r in rows}):
++        families[fam] = _summarize([r for r in rows if r["family"] == fam])
++
++    return {
++        "experiment": "CM-COMPACT Step 1 (no-inference prompt-token measurement)",
++        "arm_baseline": "C3",
++        "arm_candidate": "C3+compact",
++        "flags_baseline": dict(ARM_ENV["C3"]),
++        "flags_candidate": {**ARM_ENV["C3"], ENV_COMPACT: "1"},
++        "seeds": seeds,
++        "tokenizer": tok_meta,
++        "summary": _summarize(rows),
++        "by_family": families,
++        "tasks": rows,
++    }
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="Measure C3 vs C3+compact prompt tokens offline.")
++    ap.add_argument("--seeds", default="0,1,2", help="Comma-separated CODEMODE-AB seeds.")
++    ap.add_argument("--out", help="Optional output JSON file path.")
++    args = ap.parse_args(argv)
++    seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
++    report = measure_cm_compact(seeds)
++    if args.out:
++        out_path = Path(args.out)
++        out_path.parent.mkdir(parents=True, exist_ok=True)
++        out_path.write_text(json.dumps(report, indent=2) + "\n")
++    s = report["summary"]
++    print(
++        f"CM-COMPACT Step 1 ({s['n_tasks']} tasks, {report['tokenizer']['primary_method']}): "
++        f"current_mean={s['current_mean_tokens']} -> compact_mean={s['compact_mean_tokens']} "
++        f"(cut={s['mean_token_cut']} tokens, {s['mean_pct_reduction']}% mean / "
++        f"{s['median_pct_reduction']}% median; verdict={s['projected_verdict']})"
++    )
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/src/builtin_tools.py b/src/builtin_tools.py
+index 4ca072b2..b32facfc 100644
+--- a/src/builtin_tools.py
++++ b/src/builtin_tools.py
+@@ -266,6 +266,7 @@ def _register_data_tools(registry: ToolRegistry) -> None:
+         parameters={
+             "path": {"type": "string", "description": "Path to JSON file", "required": True},
+         },
++        side_effects=["read_only"],
+     )
+     def read_json(path: str) -> dict[str, Any]:
+         """Read and parse a JSON file."""
+@@ -320,6 +321,7 @@ def _register_file_tools(registry: ToolRegistry) -> None:
+                 "required": False,
+             },
+         },
++        side_effects=["read_only"],
+     )
+     def read_file(path: str, max_lines: int | None = None) -> dict[str, Any]:
+         """Read contents of a file."""
+@@ -367,6 +369,7 @@ def _register_file_tools(registry: ToolRegistry) -> None:
+                 "required": False,
+             },
+         },
++        side_effects=["read_only"],
+     )
+     def list_files(path: str, pattern: str = "*") -> dict[str, Any]:
+         """List files in a directory."""
+diff --git a/src/features.py b/src/features.py
+index c3722013..74092a20 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -435,6 +435,7 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("repl_explicit_final_strict", False, False, "REPL_EXPLICIT_FINAL_STRICT", "codemode fix 1 strict: only an obvious answer VALUE is auto-wrapped as FINAL (ORCHESTRATOR_REPL_EXPLICIT_FINAL=strict); implies repl_explicit_final", env_parse=_env_in("1", "true", "on", "yes", "strict"), env_name="ORCHESTRATOR_REPL_EXPLICIT_FINAL"),
+     FeatureSpec("repl_turn_memory", False, False, "REPL_TURN_MEMORY", "codemode fix 2: last N REPL turns of code + output/error in the root prompt (ORCHESTRATOR_REPL_TURN_MEMORY=N; runtime ON = N 4)", env_parse=_env_positive_int, env_on="4", env_off="0"),
+     FeatureSpec("codemode_prompt_v2", False, False, "CODEMODE_PROMPT", "codemode fix 3: v2 code-mode root prompt for task_root-scoped tool requests (ORCHESTRATOR_CODEMODE_PROMPT=v2)", env_parse=_env_in("v2"), env_on="v2", env_off=""),
++    FeatureSpec("codemode_prompt_compact", False, False, "CODEMODE_PROMPT_COMPACT", "CM-COMPACT: compact code-mode root prompt variant (intake-2789, default off)", env_on="1", env_off="0"),
+     FeatureSpec("codemode_stubs", False, False, "CODEMODE_STUBS", "codemode fix 4: typed Python stubs for picked tools, bound as direct REPL functions returning Python objects", env_on="1", env_off="0"),
+     FeatureSpec("repl_tool_search", False, False, "REPL_TOOL_SEARCH", "CM-2: search_tools / describe_tool in the REPL", env_on="1", env_off="0"),
+     FeatureSpec("structured_read_only", False, False, "STRUCTURED_READ_ONLY", "CM-3: ToolOutput envelope for read-only tools only (write tools keep today's shape); companion of codemode_stubs", env_on="1", env_off="0"),
+@@ -1139,6 +1140,7 @@ class Features:
+     repl_explicit_final_strict: bool = False
+     repl_turn_memory: bool = False
+     codemode_prompt_v2: bool = False
++    codemode_prompt_compact: bool = False
+     codemode_stubs: bool = False
+     repl_tool_search: bool = False
+     structured_read_only: bool = False
+diff --git a/src/prompt_builders/builder.py b/src/prompt_builders/builder.py
+index 9caf6ebd..879eb00f 100644
+--- a/src/prompt_builders/builder.py
++++ b/src/prompt_builders/builder.py
+@@ -221,6 +221,10 @@ class PromptBuilder:
+ 
+         from src.prompt_builders import codemode_prompt as _cm
+ 
++        if self.config.codemode and _cm.prompt_compact_enabled():  # CM-COMPACT (default off)
++            from src.prompt_builders.tool_selector import selector_variant
++
++            return _cm.compact_tools_text(selector_active=selector_variant() != "off")
+         if self.config.codemode and _cm.prompt_v2_enabled():  # codemode fix 3 (default off; tool-task variant only)
+             return _cm.V2_TOOLS
+ 
+@@ -260,6 +264,8 @@ class PromptBuilder:
+                 _log.warning("Failed to read rules_file %s: %s", self.config.rules_file, exc)
+         from src.prompt_builders import codemode_prompt as _cm
+ 
++        if self.config.codemode and _cm.prompt_compact_enabled():  # CM-COMPACT (default off)
++            return _cm.compact_rules()
+         if self.config.codemode and _cm.prompt_v2_enabled():  # codemode fix 3 (default off; tool-task variant only)
+             return _cm.v2_rules()
+         return DEFAULT_ROOT_LM_RULES
+@@ -322,11 +328,12 @@ class PromptBuilder:
+         _counter_tail = _stable_prefix or bool(getattr(_get_features(), "repl_turn_counter_tail", False))
+         from src.prompt_builders import codemode_prompt as _cm
+ 
+-        _system_text = (
+-            _cm.V2_SYSTEM  # codemode fix 3 (default off; tool-task variant only)
+-            if self.config.codemode and _cm.prompt_v2_enabled()
+-            else resolve_prompt("root_lm_system", _ROOT_LM_SYSTEM_FALLBACK)
+-        )
++        if self.config.codemode and _cm.prompt_compact_enabled():
++            _system_text = _cm.COMPACT_SYSTEM
++        elif self.config.codemode and _cm.prompt_v2_enabled():
++            _system_text = _cm.V2_SYSTEM  # codemode fix 3 (default off; tool-task variant only)
++        else:
++            _system_text = resolve_prompt("root_lm_system", _ROOT_LM_SYSTEM_FALLBACK)
+         prompt = RootLMPrompt(
+             system=with_agent_file(_system_text, role) if role else _system_text,
+             tools=self._resolve_tools() if _stable_prefix else _selected_tools_or(self._resolve_tools(), original_prompt),
+diff --git a/src/prompt_builders/codemode_prompt.py b/src/prompt_builders/codemode_prompt.py
+index 03b1f9ba..0552f421 100644
+--- a/src/prompt_builders/codemode_prompt.py
++++ b/src/prompt_builders/codemode_prompt.py
+@@ -12,12 +12,12 @@ tool request) AND the flag set. The QA / coding prompt (everything else) is unto
+ 
+ from __future__ import annotations
+ 
+-import os
+ from collections.abc import Mapping
+ 
+ from src.flag_env import flag_env
+ 
+ ENV_PROMPT = "ORCHESTRATOR_CODEMODE_PROMPT"
++ENV_COMPACT = "ORCHESTRATOR_CODEMODE_PROMPT_COMPACT"
+ ENV_STUBS = "ORCHESTRATOR_CODEMODE_STUBS"
+ 
+ 
+@@ -26,6 +26,11 @@ def prompt_v2_enabled(environ: Mapping[str, str] | None = None) -> bool:
+     return str(env.get(ENV_PROMPT, "")).strip().lower() == "v2"
+ 
+ 
++def prompt_compact_enabled(environ: Mapping[str, str] | None = None) -> bool:
++    env = flag_env() if environ is None else environ
++    return str(env.get(ENV_COMPACT, "")).strip().lower() in ("1", "true", "on", "yes")
++
++
+ def _stubs_on(environ: Mapping[str, str] | None = None) -> bool:
+     env = flag_env() if environ is None else environ
+     return str(env.get(ENV_STUBS, "")).strip().lower() in ("1", "true", "on", "yes")
+@@ -128,3 +133,42 @@ def v2_rules() -> str:
+ ## OTHER RULES
+ - NEVER send full context to llm_call - use peek() or grep() first.
+ - Do NOT reason in Python comments. Think first, then write only executable statements ending with FINAL()."""
++
++
++# ── CM-COMPACT (intake-2789): compact code-mode prompt variant (default off) ───────────────────────
++COMPACT_SYSTEM = (
++    "Write ONLY valid Python for the sandboxed REPL (no prose, no markdown). "
++    'Simple questions: FINAL("answer"). '
++    "Tool/file tasks: batch calls/loops in one snippet, then call FINAL(answer)."
++)
++
++COMPACT_TOOLS = """\
++Globals: `context: str`, `artifacts: dict`, `peek(n, file_path)`, `grep(pattern, file_path=None)`, `read_file(path)`, `list_dir(path)`, `file_info(path)`, `file_write_safe(path, content)`, `llm_call(prompt, role='worker')`, `escalate(reason, target_role=None)`, `FINAL(answer)`.
++Tools: `TOOL(name, **kw)` (object) / `CALL(name, **kw)` (JSON) / `list_tools()` (print names only)."""
++
++COMPACT_TOOLS_SELECTED = """\
++Globals: `context: str`, `artifacts: dict`, `peek(n, file_path)`, `grep(pattern, file_path=None)`, `file_info(path)`, `llm_call(prompt, role='worker')`, `escalate(reason, target_role=None)`, `FINAL(answer)`.
++Call selected functions directly (raise on error), or `TOOL`/`CALL`; discover more with `search_tools(q)`, `describe_tool(n)`, `list_tools()`."""
++
++
++def compact_tools_text(*, selector_active: bool = False) -> str:
++    return COMPACT_TOOLS_SELECTED if selector_active else COMPACT_TOOLS
++
++
++def compact_rules() -> str:
++    if _stubs_on():
++        listing = 'names = list_dir("data/inbox")'
++    else:
++        listing = 'names = [e["name"] for e in list_dir("data/inbox")["files"]]'
++    return f"""\
++- Blocked (pre-exec refusal): `open()`, `eval()`, `exec()`, `compile()`, `dir()`, `getattr()`, `hasattr()`, `vars()`, `globals()`, `locals()`, `os`, `pathlib`, `sys`, `subprocess`, `shutil`, `socket`, `tempfile`, `threading`.
++- Files: `read_file(p)`, `peek(n, file_path=p)` (`peek(n)` reads `context`), `list_dir(p)`, `file_write_safe(p, s)`.
++- Preloaded: `json`, `math`, `re`, `statistics`, `collections`, `itertools`, `datetime`.
++- Batch loops/calls in ONE snippet; end with `FINAL(answer)`. Fix only the failing line on error. Never pass full `context` to `llm_call`.
++Example:
++```python
++{listing}
++total = sum(json.loads(read_file("data/inbox/" + n))["qty"] for n in names)
++file_write_safe("out/summary.json", json.dumps({{"total_qty": total, "files": len(names)}}))
++FINAL("wrote %d files" % len(names))
++```"""
+diff --git a/src/prompt_builders/codemode_stubs.py b/src/prompt_builders/codemode_stubs.py
+index 2b4002a5..71fc727b 100644
+--- a/src/prompt_builders/codemode_stubs.py
++++ b/src/prompt_builders/codemode_stubs.py
+@@ -13,7 +13,6 @@ Types come from the JSON schemas; a return type comes from an optional ``returns
+ 
+ from __future__ import annotations
+ 
+-import os
+ import re
+ from collections.abc import Mapping, Sequence
+ from typing import Any
+@@ -36,7 +35,7 @@ def _one_line(text: str, limit: int = 160) -> str:
+     return t if len(t) <= limit else t[: limit - 3].rstrip() + "..."
+ 
+ 
+-def render_stub(tool: Mapping[str, Any]) -> str:
++def render_stub(tool: Mapping[str, Any], *, compact: bool = False) -> str:
+     """Def-line stub plus one-line docstring for one ``{name, description, parameters[, returns, returns_doc]}`` tool."""
+     name = str(tool["name"])
+     params = tool.get("parameters") or {}
+@@ -48,6 +47,10 @@ def render_stub(tool: Mapping[str, Any]) -> str:
+         ty = _PY_TYPES.get(str(spec.get("type", "string")), "Any")
+         (required if spec.get("required") else optional).append(f"{pn}: {ty}" if spec.get("required") else f"{pn}: {ty} = None")
+     ret = str(tool.get("returns") or "Any")
++    if compact:
++        note = _one_line(tool.get("returns_doc") or tool.get("description", ""), 64)
++        suffix = f"  # {note}" if note else ""
++        return f"def {name}({', '.join(required + optional)}) -> {ret}: ...{suffix}"
+     doc = f"  # {_one_line(tool['returns_doc'], 100)}" if tool.get("returns_doc") else ""
+     return f"def {name}({', '.join(required + optional)}) -> {ret}:{doc}\n    \"\"\"{_one_line(tool.get('description', ''))}\"\"\""
+ 
+@@ -63,6 +66,11 @@ STUB_CORE_LINES = (
+ 
+ 
+ def render_stubs_block(tools: Sequence[Mapping[str, Any]], selected: Sequence[str]) -> str:
++    from src.prompt_builders.codemode_prompt import prompt_compact_enabled
++
++    compact = prompt_compact_enabled()
+     by = {t["name"]: t for t in tools}
+-    body = [render_stub(by[n]) for n in selected if n in by]
++    body = [render_stub(by[n], compact=compact) for n in selected if n in by]
++    if compact:
++        return "\n".join(["## Selected Tools", "```python", *body, "```"])
+     return "\n".join(["## Tools (selected for this request)", *STUB_CORE_LINES, "", "```python", *body, "```"])
+diff --git a/src/repl_environment/combined_ops.py b/src/repl_environment/combined_ops.py
+index 274f0853..e71cdf56 100644
+--- a/src/repl_environment/combined_ops.py
++++ b/src/repl_environment/combined_ops.py
+@@ -14,7 +14,7 @@ from __future__ import annotations
+ import json
+ import logging
+ import os
+-import re
++from typing import Any
+ 
+ from src.graph.helpers import _validate_final_answer
+ from src.structured_output.repair import parse_with_repair
+@@ -84,6 +84,15 @@ def _batch_repair_completer(llm_primitives, role: str, persona: str | None):
+     return complete
+ 
+ 
++def _unwrap_tool_result(result: Any) -> Any:
++    """Unwrap CM-3 / structured ToolOutput envelopes for combined-op callers."""
++    if hasattr(result, "to_machine") and hasattr(result, "ok"):
++        if not result.ok:
++            return f"[ERROR: {getattr(result, 'output', 'tool failed')}]"
++        return getattr(result, "output", result)
++    return result
++
++
+ class _CombinedOpsMixin:
+     """Mixin providing combined REPL operations to reduce turn count.
+ 
+@@ -115,10 +124,12 @@ class _CombinedOpsMixin:
+         if self.tool_registry is None:
+             return "[ERROR: No tool registry configured — cannot invoke web_search]"
+         try:
+-            result = self._registry_invoke_observed(
+-                "web_search",
+-                query=query,
+-                max_results=max_results,
++            result = _unwrap_tool_result(
++                self._registry_invoke_observed(
++                    "web_search",
++                    query=query,
++                    max_results=max_results,
++                )
+             )
+             import json as _json
+             if isinstance(result, (dict, list)):
+@@ -161,10 +172,12 @@ class _CombinedOpsMixin:
+         results = {}
+         for query in queries:
+             try:
+-                result = self._registry_invoke_observed(
+-                    "web_search",
+-                    query=query,
+-                    max_results=max_results,
++                result = _unwrap_tool_result(
++                    self._registry_invoke_observed(
++                        "web_search",
++                        query=query,
++                        max_results=max_results,
++                    )
+                 )
+                 results[query] = result
+             except Exception as e:
+@@ -222,19 +235,23 @@ class _CombinedOpsMixin:
+ 
+         # Step 1: web search
+         try:
+-            web_result = self._registry_invoke_observed(
+-                "web_search",
+-                query=query,
+-                max_results=max_results,
++            web_result = _unwrap_tool_result(
++                self._registry_invoke_observed(
++                    "web_search",
++                    query=query,
++                    max_results=max_results,
++                )
+             )
+         except Exception as e:
+             web_result = f"[ERROR: {type(e).__name__}: {e}]"
+ 
+         # Step 2: wikipedia verification
+         try:
+-            wiki_result = self._registry_invoke_observed(
+-                "search_wikipedia",
+-                query=query,
++            wiki_result = _unwrap_tool_result(
++                self._registry_invoke_observed(
++                    "search_wikipedia",
++                    query=query,
++                )
+             )
+         except Exception as e:
+             wiki_result = f"[ERROR: {type(e).__name__}: {e}]"
+diff --git a/src/repl_environment/context.py b/src/repl_environment/context.py
+index 864401f7..a9dbc95b 100644
+--- a/src/repl_environment/context.py
++++ b/src/repl_environment/context.py
+@@ -1223,10 +1223,22 @@ class _ContextMixin:
+         import json as _json
+ 
+         result = self._invoke_tool(tool_name, **kwargs)
++        # CM-3: ToolRegistry.invoke() returns a ToolOutput envelope when
++        # structured_read_only or structured_tool_output is enabled. Serialize
++        # success outputs transparently and error/pending envelopes via to_machine()
++        # so json.loads(CALL(...)) never receives a repr string.
++        if hasattr(result, "to_machine") and hasattr(result, "ok"):
++            payload = (
++                result.output
++                if result.ok and getattr(result, "status", "success") == "success"
++                else result.to_machine()
++            )
++        else:
++            payload = result
+         try:
+-            return _json.dumps(result, indent=2, default=str)
++            return _json.dumps(payload, indent=2, default=str)
+         except (TypeError, ValueError):
+-            return str(result)
++            return str(payload)
+ 
+     def _list_tools(self, deferred: bool = False) -> list[dict[str, Any]]:
+         """List available tools for the current role.
+diff --git a/src/repl_environment/history_search.py b/src/repl_environment/history_search.py
+index 6310ee61..50a0c227 100644
+--- a/src/repl_environment/history_search.py
++++ b/src/repl_environment/history_search.py
+@@ -155,7 +155,7 @@ def install(env, state):
+             local.register_tool(Tool(name='grep_history', description='Search this session verbatim log, oldest first; offset is a match index.',
+                 category=ToolCategory.DATA, parameters={'pattern': {'type': 'string', 'required': True},
+                 'context_lines': {'type': 'integer'}, 'offset': {'type': 'integer'}, 'count': {'type': 'boolean'}, 'page_size': {'type': 'integer'}},
+-                handler=env._grep_history, side_effects=[], allowed_callers=['direct', 'chain']), update=True)
++                handler=env._grep_history, side_effects=["read_only"], allowed_callers=['direct', 'chain']), update=True)
+             env.tool_registry = local
+     globals_dict = {'grep_history': env._grep_history}
+     env._count_tool_calls(globals_dict)
+diff --git a/src/repl_environment/trace_navigation_tools.py b/src/repl_environment/trace_navigation_tools.py
+index 36931ecd..c0362895 100644
+--- a/src/repl_environment/trace_navigation_tools.py
++++ b/src/repl_environment/trace_navigation_tools.py
+@@ -166,7 +166,7 @@ def registry_with_trace_navigation(registry: Any, env: Any) -> Any:
+             ensure_ascii=False,
+             sort_keys=True,
+         ),
+-        side_effects=[],
++        side_effects=["read_only"],
+         allowed_callers=["direct", "chain"],
+     ), update=True)
+     local.register_tool(Tool(
+@@ -183,7 +183,7 @@ def registry_with_trace_navigation(registry: Any, env: Any) -> Any:
+             ensure_ascii=False,
+             sort_keys=True,
+         ),
+-        side_effects=[],
++        side_effects=["read_only"],
+         allowed_callers=["direct", "chain"],
+     ), update=True)
+     return local
+diff --git a/src/tools/canvas_tools/__init__.py b/src/tools/canvas_tools/__init__.py
+index 9ec9b2da..1f608a81 100644
+--- a/src/tools/canvas_tools/__init__.py
++++ b/src/tools/canvas_tools/__init__.py
+@@ -252,6 +252,7 @@ def register_canvas_tools(registry: ToolRegistry) -> int:
+                 "description": "Path to baseline canvas for diff comparison",
+             },
+         },
++        side_effects=["read_only"],
+     )(import_canvas_edits)
+ 
+     registry.register_handler(
+@@ -265,6 +266,7 @@ def register_canvas_tools(registry: ToolRegistry) -> int:
+                 "description": "Directory to search (defaults to logs/canvases)",
+             },
+         },
++        side_effects=["read_only"],
+     )(list_canvases)
+ 
+     return 3
+diff --git a/src/tools/data/__init__.py b/src/tools/data/__init__.py
+index fa316990..46b58a10 100644
+--- a/src/tools/data/__init__.py
++++ b/src/tools/data/__init__.py
+@@ -88,6 +88,7 @@ def register_data_tools(registry: ToolRegistry) -> int:
+             },
+         },
+         handler=json_parse,
++        side_effects=["read_only"],
+     )
+ 
+     registry.register_tool(tool)
+diff --git a/src/tools/file/list.py b/src/tools/file/list.py
+index 446a26a6..cc5c6b0e 100644
+--- a/src/tools/file/list.py
++++ b/src/tools/file/list.py
+@@ -212,6 +212,7 @@ def register_list_tool(registry: ToolRegistry) -> int:
+             },
+         },
+         handler=list_dir,
++        side_effects=["read_only"],
+     )
+ 
+     registry.register_tool(tool)
+diff --git a/src/tools/file/read.py b/src/tools/file/read.py
+index 9a44c469..2463c8f5 100644
+--- a/src/tools/file/read.py
++++ b/src/tools/file/read.py
+@@ -179,6 +179,7 @@ def register_read_tool(registry: ToolRegistry) -> int:
+             },
+         },
+         handler=read_file,
++        side_effects=["read_only"],
+     )
+ 
+     registry.register_tool(tool)
+diff --git a/src/tools/knowledge.py b/src/tools/knowledge.py
+index 8e68c226..83cf1a0e 100644
+--- a/src/tools/knowledge.py
++++ b/src/tools/knowledge.py
+@@ -355,6 +355,7 @@ def register_knowledge_tools(registry: "ToolRegistry") -> int:
+                 },
+             },
+             handler=search_arxiv,
++            side_effects=["read_only"],
+         ),
+         Tool(
+             name="search_papers",
+@@ -378,6 +379,7 @@ def register_knowledge_tools(registry: "ToolRegistry") -> int:
+                 },
+             },
+             handler=search_papers,
++            side_effects=["read_only"],
+         ),
+         Tool(
+             name="search_wikipedia",
+@@ -401,6 +403,7 @@ def register_knowledge_tools(registry: "ToolRegistry") -> int:
+                 },
+             },
+             handler=search_wikipedia,
++            side_effects=["read_only"],
+         ),
+         Tool(
+             name="get_wikipedia_article",
+@@ -419,6 +422,7 @@ def register_knowledge_tools(registry: "ToolRegistry") -> int:
+                 },
+             },
+             handler=get_wikipedia_article,
++            side_effects=["read_only"],
+         ),
+         Tool(
+             name="search_books",
+@@ -442,6 +446,7 @@ def register_knowledge_tools(registry: "ToolRegistry") -> int:
+                 },
+             },
+             handler=search_books,
++            side_effects=["read_only"],
+         ),
+     ]
+ 
+diff --git a/src/tools/web/fetch.py b/src/tools/web/fetch.py
+index 52b9c9c3..e9a78567 100644
+--- a/src/tools/web/fetch.py
++++ b/src/tools/web/fetch.py
+@@ -366,6 +366,7 @@ def register_fetch_tool(registry: ToolRegistry) -> int:
+             },
+         },
+         handler=fetch_docs,
++        side_effects=["read_only"],
+     )
+ 
+     registry.register_tool(tool)
+diff --git a/src/tools/web/search.py b/src/tools/web/search.py
+index e2e750bf..9ed92485 100644
+--- a/src/tools/web/search.py
++++ b/src/tools/web/search.py
+@@ -418,6 +418,7 @@ def register_search_tool(registry: ToolRegistry) -> int:
+             },
+         },
+         handler=web_search,
++        side_effects=["read_only"],
+     )
+ 
+     registry.register_tool(tool)
+diff --git a/tests/unit/test_cm3_real_readonly_shapes.py b/tests/unit/test_cm3_real_readonly_shapes.py
+new file mode 100644
+index 00000000..859ad42e
+--- /dev/null
++++ b/tests/unit/test_cm3_real_readonly_shapes.py
+@@ -0,0 +1,746 @@
++"""CM-3: Real-handler shape consistency (probe-5 vs max-batch) & consumer tolerance tests.
++
++Verifies under ``ORCHESTRATOR_STRUCTURED_READ_ONLY=1``:
++1. Every real read-only tool in ``ToolRegistry`` (production YAML + builtins + ``src.tools`` +
++   REPL loaders) returns a ``ToolOutput`` envelope on success — ZERO bare strings.
++2. Small (5-item/short) vs max-size/truncated inputs return the exact same shape
++   (``check_shape_consistency`` passes with ``consistent=True`` and ``bare_string=False``).
++3. ``structured_read_only=False`` default behavior is 100% unchanged.
++4. REPL and chat consumers (``TOOL``, ``CALL``, ``bind_stub_tools``/``objectify``,
++   ``_read_session_file``, ``_CombinedOpsMixin``, ``_tools_success``) tolerate both
++   success and error ``ToolOutput`` envelopes cleanly without crashing.
++"""
++
++from __future__ import annotations
++
++import io
++import json
++import sys
++import types
++from pathlib import Path
++from types import SimpleNamespace
++from typing import Any
++from unittest.mock import patch
++
++import pytest
++
++from src.features import Features, reset_features
++from src.flag_env import reset_cache as reset_flag_cache
++from src.registry.production import build_tool_registry
++from src.registry.tool_registry import (
++    SideEffect,
++    Tool,
++    ToolCategory,
++    ToolOutput,
++    ToolPermissions,
++    ToolRegistry,
++)
++from src.repl_environment import codemode_tools as cm
++from src.repl_environment.environment import REPLEnvironment
++from src.repl_environment.types import REPLConfig
++from src.tools import register_all_tools
++from src.tools.canvas_tools import register_canvas_tools
++
++
++@pytest.fixture(autouse=True)
++def _clean_flags(monkeypatch, tmp_path):
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "no_runtime_flags.json"))
++    monkeypatch.delenv("ORCHESTRATOR_STRUCTURED_READ_ONLY", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_STRUCTURED_TOOL_OUTPUT", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_CODEMODE_STUBS", raising=False)
++    monkeypatch.setenv("ORCHESTRATOR_REPLAY_RECORDING", "0")
++    reset_features()
++    reset_flag_cache()
++    yield
++    reset_features()
++    reset_flag_cache()
++
++
++def _grant_all(reg: ToolRegistry, role: str = "frontdoor") -> None:
++    reg.set_role_permissions(
++        role,
++        ToolPermissions(web_access=True, allowed_tools=list(reg._tools.keys())),
++    )
++
++
++def _setup_knowledge_stubs(monkeypatch) -> None:
++    """Install lightweight deterministic stubs for optional external knowledge SDKs."""
++    # arxiv
++    arxiv_mod = types.ModuleType("arxiv")
++
++    class _Sort:
++        Relevance = "rel"
++
++    class _Client:
++        def results(self, search):
++            for i in range(search.max_results):
++                yield SimpleNamespace(
++                    title=f"Paper {i}",
++                    authors=[SimpleNamespace(name="Ada")],
++                    summary="Abstract text " * 5,
++                    entry_id=f"https://arxiv.org/abs/2601.{i:05d}",
++                    published=None,
++                    updated=None,
++                    pdf_url=f"https://arxiv.org/pdf/2601.{i:05d}",
++                    categories=["cs.CL"],
++                )
++
++    class _Search:
++        def __init__(self, query, max_results=10, sort_by=None):
++            self.query = query
++            self.max_results = max_results
++
++    arxiv_mod.Client = _Client
++    arxiv_mod.Search = _Search
++    arxiv_mod.SortCriterion = _Sort
++    monkeypatch.setitem(sys.modules, "arxiv", arxiv_mod)
++
++    # semanticscholar
++    ss_mod = types.ModuleType("semanticscholar")
++
++    class _SemanticScholar:
++        def search_paper(self, query, limit=10, **_kw):
++            return [
++                SimpleNamespace(
++                    title=f"S2 Paper {i}",
++                    authors=[SimpleNamespace(name="Grace")],
++                    abstract="Summary",
++                    citationCount=i,
++                    year=2025,
++                    externalIds={"DOI": f"10.1000/{i}"},
++                    url=f"https://example.org/s2/{i}",
++                    venue="ICML",
++                    paperId=f"p{i}",
++                )
++                for i in range(limit)
++            ]
++
++    ss_mod.SemanticScholar = _SemanticScholar
++    monkeypatch.setitem(sys.modules, "semanticscholar", ss_mod)
++
++    # mwclient
++    mw_mod = types.ModuleType("mwclient")
++
++    class _Page:
++        def __init__(self, title, count):
++            self.name = title
++            self.exists = True
++            self._count = count
++
++        def text(self, section=None):
++            if section == 0:
++                return "Intro text " * min(self._count, 80)
++            return "\n".join(["== Section ==", "Body text"] * min(self._count, 30))
++
++        def categories(self):
++            return [SimpleNamespace(name=f"Category:Cat{i}") for i in range(self._count)]
++
++    class _Pages:
++        def __init__(self):
++            self._count = 5
++
++        def __getitem__(self, title):
++            count = 40 if "large" in title.lower() else 5
++            return _Page(title, count)
++
++    class _Site:
++        def __init__(self, _host):
++            self.pages = _Pages()
++
++        def search(self, query, namespace=0, limit=5):
++            return [{"title": f"Wiki {i}", "pageid": i + 1} for i in range(limit)]
++
++    mw_mod.Site = _Site
++    monkeypatch.setitem(sys.modules, "mwclient", mw_mod)
++
++    # googleapiclient.discovery
++    gapi = types.ModuleType("googleapiclient")
++    gdisc = types.ModuleType("googleapiclient.discovery")
++
++    class _Exec:
++        def __init__(self, n):
++            self._n = n
++
++        def execute(self):
++            return {
++                "items": [
++                    {
++                        "volumeInfo": {
++                            "title": f"Book {i}",
++                            "authors": ["Author"],
++                            "publisher": "Pub",
++                            "publishedDate": "2025",
++                            "description": "Description " * 50,
++                            "industryIdentifiers": [{"type": "ISBN_13", "identifier": f"978000{i:04d}"}],
++                            "pageCount": 200,
++                            "previewLink": "https://example.org/book",
++                            "language": "en",
++                        }
++                    }
++                    for i in range(self._n)
++                ]
++            }
++
++    class _Volumes:
++        def list(self, q="", maxResults=10, **_kw):
++            return _Exec(maxResults)
++
++    class _Service:
++        def volumes(self):
++            return _Volumes()
++
++    gdisc.build = lambda *_a, **_kw: _Service()
++    gapi.discovery = gdisc
++    monkeypatch.setitem(sys.modules, "googleapiclient", gapi)
++    monkeypatch.setitem(sys.modules, "googleapiclient.discovery", gdisc)
++
++
++def _setup_sympy_stub(monkeypatch) -> None:
++    sym_mod = types.ModuleType("sympy")
++    sym_parse_pkg = types.ModuleType("sympy.parsing")
++    sym_parser = types.ModuleType("sympy.parsing.sympy_parser")
++    sym_mod.Symbol = lambda name: name
++    sym_parser.parse_expr = lambda expr: expr
++    sym_mod.solve = lambda expr, _var: [f"root_{i}" for i in range(50 if "large" in str(expr) else 5)]
++    monkeypatch.setitem(sys.modules, "sympy", sym_mod)
++    monkeypatch.setitem(sys.modules, "sympy.parsing", sym_parse_pkg)
++    monkeypatch.setitem(sys.modules, "sympy.parsing.sympy_parser", sym_parser)
++
++
++def _setup_vision_stubs(monkeypatch) -> None:
++    vis_models = types.ModuleType("src.vision.models")
++    vis_search = types.ModuleType("src.vision.search")
++
++    class _AnalyzerType:
++        FACE_DETECT = "face_detect"
++        FACE_EMBED = "face_embed"
++
++    class _Item:
++        def __init__(self, idx):
++            self._idx = idx
++
++        def to_dict(self):
++            return {"id": f"img-{self._idx}", "score": 0.9}
++
++    class _VisionSearch:
++        def search_by_text(self, query, limit=5):
++            return [_Item(i) for i in range(limit)]
++
++        def search_by_face(self, _emb, threshold=0.6, limit=3):
++            return [SimpleNamespace(person_name="Alice", similarity=0.95) for _ in range(limit)]
++
++    vis_models.AnalyzerType = _AnalyzerType
++    vis_search.VisionSearch = _VisionSearch
++    monkeypatch.setitem(sys.modules, "src.vision.models", vis_models)
++    monkeypatch.setitem(sys.modules, "src.vision.search", vis_search)
++
++    from src.tools.vision import analyze as vis_analyze
++
++    class _Pipe:
++        is_initialized = True
++
++        def analyze(self, image, analyzers=None, vl_prompt=None):
++            n = 50 if "large" in str(image) else 5
++            faces = [
++                SimpleNamespace(
++                    embedding=[0.1, 0.2],
++                    bbox=SimpleNamespace(to_dict=lambda: {"x": 0, "y": 0, "w": 10, "h": 10}),
++                    confidence=0.99,
++                )
++                for _ in range(n)
++            ]
++            return SimpleNamespace(faces=faces)
++
++    monkeypatch.setattr(vis_analyze, "_get_pipeline", lambda: _Pipe())
++
++
++def _setup_web_transport_stubs(monkeypatch) -> None:
++    import urllib.request
++
++    class _Resp:
++        def __init__(self, body: bytes, status: int = 200):
++            self._bio = io.BytesIO(body)
++            self.status = status
++            self.headers = {"Content-Type": "text/html"}
++
++        def read(self):
++            return self._bio.read()
++
++        def __enter__(self):
++            return self
++
++        def __exit__(self, *_a):
++            return False
++
++    def fake_urlopen(req, timeout=30):
++        url = req.full_url if hasattr(req, "full_url") else str(req)
++        if "duckduckgo.com" in url:
++            count = 100 if "large" in url else 5
++            html = "".join(
++                f'<a rel="nofollow" class="result__a" href="https://example.org/{i}">Title {i}</a>'
++                f'<a class="result__snippet">Snippet {i}</a>'
++                for i in range(count)
++            )
++            return _Resp(html.encode())
++        if "wikipedia.org" in url:
++            sentences = 100 if "large" in url else 5
++            extract = " ".join(f"Sentence {i}." for i in range(sentences))
++            payload = json.dumps({"query": {"pages": {"1": {"title": "Test", "extract": extract}}}})
++            return _Resp(payload.encode())
++        size = 200_000 if "large" in url else 5
++        return _Resp(b"x" * size)
++
++    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
++
++
++def _build_fixtures(tmp_path: Path, monkeypatch) -> dict[str, Any]:
++    """Create realistic small (5-item) and max-size/truncated fixtures inside tmp_path."""
++    import orchestration.tools.system as sys_tools
++    from orchestration.tools import task_management as tm
++    from src.tools.file import list as pkg_list, read as pkg_read
++    from src.user_modeling import profile_store as ps
++
++    monkeypatch.setattr(sys_tools, "ALLOWED_PATHS", [str(tmp_path) + "/"])
++    monkeypatch.setattr(pkg_read, "ALLOWED_PATHS", [str(tmp_path) + "/"])
++    monkeypatch.setattr(pkg_list, "ALLOWED_PATHS", [str(tmp_path) + "/"])
++
++    # Files for read_file / read_json / search_files / list_files / list_directory
++    small_dir = tmp_path / "dir_small"
++    large_dir = tmp_path / "dir_large"
++    small_dir.mkdir()
++    large_dir.mkdir()
++    for i in range(5):
++        (small_dir / f"f_{i:03d}.txt").write_text(f"needle line {i}\n")
++    for i in range(150):
++        (large_dir / f"f_{i:03d}.txt").write_text(f"needle line {i}\n")
++    wide_dir = tmp_path / "dir_wide"
++    wide_dir.mkdir()
++    for i in range(1100):
++        (wide_dir / f"w_{i:04d}.txt").write_text("x")
++
++    small_txt = tmp_path / "small.txt"
++    large_txt = tmp_path / "large.txt"
++    small_txt.write_text("\n".join(f"line {i}" for i in range(5)))
++    large_txt.write_text("\n".join(f"line {i} " + ("x" * 60) for i in range(1200)))
++
++    big_bytes_txt = tmp_path / "big_bytes.txt"
++    big_bytes_txt.write_text("a" * 1_100_000)
++
++    small_json = tmp_path / "small.json"
++    large_json = tmp_path / "large.json"
++    small_json.write_text(json.dumps([{"id": i} for i in range(5)]))
++    large_json.write_text(json.dumps([{"id": i} for i in range(1000)]))
++
++    # Canvases
++    canvas_small = tmp_path / "canvas_small"
++    canvas_large = tmp_path / "canvas_large"
++    canvas_small.mkdir()
++    canvas_large.mkdir()
++    (canvas_small / "c.canvas").write_text(json.dumps({"nodes": [{"id": str(i)} for i in range(5)], "edges": []}))
++    (canvas_large / "c.canvas").write_text(json.dumps({"nodes": [{"id": str(i)} for i in range(200)], "edges": []}))
++    for idx in range(5):
++        (canvas_small / f"g{idx}.canvas").write_text(json.dumps({"nodes": [], "edges": []}))
++    for idx in range(50):
++        (canvas_large / f"g{idx}.canvas").write_text(json.dumps({"nodes": [], "edges": []}))
++    monkeypatch.setitem(sys.modules, "src.canvas_import", types.SimpleNamespace(
++        parse_canvas=lambda p: json.loads(Path(p).read_text()),
++        compute_canvas_diff=lambda a, b: None,
++        extract_constraints=lambda c, _d=None: SimpleNamespace(to_dict=lambda: {"node_count": len(c.get("nodes", []))}),
++    ))
++
++    # Vision image paths
++    img_small = tmp_path / "small.png"
++    img_large = tmp_path / "large.png"
++    img_small.write_bytes(b"png")
++    img_large.write_bytes(b"png")
++
++    # TaskManager for task_list
++    mgr = tm.TaskManager()
++    for i in range(5):
++        mgr.create(f"Task {i}", f"Desc {i}")
++    tm.set_active_task_manager(mgr)
++
++    # ProfileStore for user_profile / user_search / user_context
++    store = ps.ProfileStore(db_path=tmp_path / "profiles.db")
++    for i in range(5):
++        store.add_fact("u_small", ps.UserFact(f"small fact {i} alpha", category="format"))
++    for i in range(60):
++        store.add_fact("u_large", ps.UserFact(f"large fact {i} alpha " + ("y" * 60), category="domain"))
++    monkeypatch.setattr(ps, "_store", store)
++    from src.user_modeling import tools as um_tools
++    monkeypatch.setattr(um_tools, "get_profile_store", lambda: store)
++
++    _setup_knowledge_stubs(monkeypatch)
++    _setup_sympy_stub(monkeypatch)
++    _setup_vision_stubs(monkeypatch)
++    _setup_web_transport_stubs(monkeypatch)
++
++    return {
++        "small_dir": str(small_dir),
++        "large_dir": str(large_dir),
++        "wide_dir": str(wide_dir),
++        "small_txt": str(small_txt),
++        "large_txt": str(large_txt),
++        "big_bytes_txt": str(big_bytes_txt),
++        "small_json": str(small_json),
++        "large_json": str(large_json),
++        "canvas_small_dir": str(canvas_small),
++        "canvas_large_dir": str(canvas_large),
++        "canvas_small_file": str(canvas_small / "c.canvas"),
++        "canvas_large_file": str(canvas_large / "c.canvas"),
++        "img_small": str(img_small),
++        "img_large": str(img_large),
++        "task_mgr": mgr,
++    }
++
++
++def _prod_kwargs_makers(fx: dict[str, Any]) -> dict[str, tuple[Any, int, int]]:
++    """Map every real-handler read-only tool in build_tool_registry to (make_kwargs, small, large)."""
++    return {
++        "csv_to_json": (lambda n: {"csv_content": "a,b\n" + "\n".join(f"{i},{i+1}" for i in range(n))}, 5, 1000),
++        "deterministic_compute": (lambda n: {"expression": f"sum({', '.join(str(i) for i in range(1, n + 1))})"}, 5, 64),
++        "fetch_stock_price": (lambda n: {"ticker": "S" * min(n, 20)}, 5, 20),
++        "fetch_wikipedia": (lambda n: {"title": "large" if n > 10 else "small", "sentences": n}, 5, 100),
++        "get_current_date": (lambda _n: {}, 5, 1000),
++        "get_current_time": (lambda _n: {}, 5, 1000),
++        "get_time": (lambda n: {"timezone": "UTC" if n < 10 else "America/New_York"}, 5, 100),
++        "get_wikipedia_article": (lambda n: {"title": "large" if n > 10 else "small"}, 5, 100),
++        "http_get": (lambda n: {"url": "https://example.org/" + ("large" if n > 10 else "small")}, 5, 100),
++        "json_query": (lambda n: {"data": {"items": [{"name": f"n{i}"} for i in range(n)]}, "query": "items[*].name"}, 5, 1000),
++        "json_to_csv": (lambda n: {"data": [{"a": i, "b": i * 2} for i in range(n)]}, 5, 1000),
++        "list_directory": (lambda n: {"path": fx["wide_dir"] if n > 100 else fx["small_dir"]}, 5, 1100),
++        "list_files": (lambda n: {"path": fx["large_dir"] if n > 10 else fx["small_dir"]}, 5, 150),
++        "read_file": (lambda n: {"path": fx["large_txt"] if n > 10 else fx["small_txt"], "max_lines": n}, 5, 1000),
++        "read_json": (lambda n: {"path": fx["large_json"] if n > 10 else fx["small_json"]}, 5, 1000),
++        "search_arxiv": (lambda n: {"query": "attention", "max_results": n}, 5, 50),
++        "search_books": (lambda n: {"query": "math", "max_results": n}, 5, 40),
++        "search_files": (lambda n: {"directory": fx["large_dir"] if n > 10 else fx["small_dir"], "content": "needle", "max_results": n}, 5, 100),
++        "search_papers": (lambda n: {"query": "speculative", "max_results": n}, 5, 50),
++        "search_wikipedia": (lambda n: {"query": "epyc", "max_results": n}, 5, 50),
++        "sql_query": (lambda n: {"query": "SELECT id FROM t", "tables": {"t": [{"id": i} for i in range(n)]}}, 5, 1000),
++        "start_service": (lambda n: {"name": f"svc_{n}"}, 5, 100),
++        "statistics": (lambda n: {"data": [float(i) for i in range(1, n + 1)]}, 5, 1000),
++        "symbolic_solve": (lambda n: {"equation": "x - large" if n > 10 else "x - small"}, 5, 50),
++        "task_list": (lambda _n: {}, 5, 1000),
++        "translate_text": (lambda n: {"text": "hello " * n, "target_lang": "es"}, 5, 500),
++        "user_context": (lambda n: {"question": "prefs", "user_id": "u_large" if n > 10 else "u_small"}, 5, 60),
++        "user_profile": (lambda n: {"user_id": "u_large" if n > 10 else "u_small"}, 5, 60),
++        "user_search": (lambda n: {"query": "alpha", "user_id": "u_large" if n > 10 else "u_small"}, 5, 60),
++        "vision_face_identify": (lambda n: {"image_path": fx["img_large"] if n > 10 else fx["img_small"]}, 5, 50),
++        "vision_search": (lambda n: {"query": "cat", "limit": n}, 5, 50),
++        "web_search": (lambda n: {"query": "large" if n > 10 else "small", "max_results": n}, 5, 100),
++    }
++
++
++def test_builtin_read_tools_declare_read_only():
++    prod = build_tool_registry(Features(tools=True))
++    ro = prod.get_read_only_tools()
++    for name in ("read_file", "list_files", "read_json", "search_files", "get_time", "deterministic_compute"):
++        assert name in ro, f"{name} must be in get_read_only_tools()"
++
++
++def test_all_prod_real_readonly_tools_pass_probe5_vs_max_batch(monkeypatch, tmp_path):
++    fx = _build_fixtures(tmp_path, monkeypatch)
++    reg = build_tool_registry(Features(tools=True))
++    _grant_all(reg)
++
++    ro_with_handler = sorted(
++        name for name in reg.get_read_only_tools() if reg._tools[name].handler is not None
++    )
++    makers = _prod_kwargs_makers(fx)
++    assert set(ro_with_handler) == set(makers), (
++        f"Audit coverage mismatch: missing={set(ro_with_handler) - set(makers)}, extra={set(makers) - set(ro_with_handler)}"
++    )
++
++    monkeypatch.setenv("ORCHESTRATOR_STRUCTURED_READ_ONLY", "1")
++    for name in ro_with_handler:
++        mk, small, large = makers[name]
++        rep = cm.check_shape_consistency(
++            lambda **kw: reg.invoke(name, "frontdoor", **kw),
++            mk,
++            small=small,
++            large=large,
++        )
++        assert not rep["bare_string"], f"{name} returned bare string: {rep}"
++        assert rep["consistent"], f"{name} changed shape between {small} and {large}: {rep}"
++        res_small = reg.invoke(name, "frontdoor", **mk(small))
++        res_large = reg.invoke(name, "frontdoor", **mk(large))
++        assert isinstance(res_small, ToolOutput) and res_small.ok
++        assert isinstance(res_large, ToolOutput) and res_large.ok
++        assert not isinstance(res_small, str) and not isinstance(res_large, str)
++
++
++def test_yaml_system_read_file_and_src_tools_readonly_shapes(monkeypatch, tmp_path):
++    fx = _build_fixtures(tmp_path, monkeypatch)
++    monkeypatch.setenv("ORCHESTRATOR_STRUCTURED_READ_ONLY", "1")
++
++    # 1. Standalone src.tools + canvas_tools registry
++    pkg_reg = ToolRegistry()
++    register_all_tools(pkg_reg)
++    register_canvas_tools(pkg_reg)
++    _grant_all(pkg_reg)
++
++    import src.tools.web.fetch as wf
++    import src.tools.web.search as ws
++
++    monkeypatch.setattr(ws, "_SEARXNG_DEFAULT", False)
++    monkeypatch.setattr(
++        ws,
++        "safe_execute",
++        lambda _fn, q, max_results=5, **_kw: SimpleNamespace(
++            success=True,
++            elapsed_ms=1.0,
++            data=[{"title": f"{q} {i}", "url": f"https://example.org/{i}", "snippet": "s"} for i in range(max_results)],
++        ),
++    )
++    monkeypatch.setattr(ws, "_results_pass_relevance_guard", lambda *_a, **_kw: True)
++    monkeypatch.setattr(
++        wf,
++        "safe_execute",
++        lambda _fn, url, max_length=8000, **_kw: SimpleNamespace(
++            success=True,
++            elapsed_ms=1.0,
++            truncated=max_length < 10000 and "large" in url,
++            data=("x" * max_length) if "large" in url else "hello",
++        ),
++    )
++
++    pkg_cases = {
++        "read_file": (lambda n: {"file_path": fx["large_txt"] if n > 10 else fx["small_txt"], "limit": n}, 5, 2000),
++        "list_dir": (lambda n: {"directory": fx["large_dir"] if n > 10 else fx["small_dir"], "limit": n}, 5, 100),
++        "json_parse": (lambda n: {"content": json.dumps({"a": list(range(n))})}, 5, 1000),
++        "web_search": (lambda n: {"query": "epyc", "max_results": n}, 5, 50),
++        "fetch_docs": (lambda n: {"url": "https://docs.python.org/" + ("large" if n > 10 else "small"), "max_length": 1000}, 5, 50),
++        "list_canvases": (lambda n: {"directory": fx["canvas_large_dir"] if n > 10 else fx["canvas_small_dir"]}, 5, 50),
++        "import_canvas_edits": (lambda n: {"canvas_path": fx["canvas_large_file"] if n > 10 else fx["canvas_small_file"]}, 5, 50),
++    }
++    for name, (mk, small, large) in pkg_cases.items():
++        assert name in pkg_reg.get_read_only_tools(), f"{name} missing read_only side effect"
++        rep = cm.check_shape_consistency(
++            lambda **kw: pkg_reg.invoke(name, "frontdoor", **kw),
++            mk,
++            small=small,
++            large=large,
++        )
++        assert rep["consistent"] and not rep["bare_string"], f"{name}: {rep}"
++
++    # 2. orchestration.tools.system.read_file (YAML handler shadowed by builtin_tools)
++    import orchestration.tools.system as sys_tools
++
++    sys_reg = ToolRegistry()
++    sys_reg.register_tool(
++        Tool(
++            name="read_file",
++            description="YAML read_file",
++            category=ToolCategory.SYSTEM,
++            parameters={"path": {"type": "string", "required": True}, "max_bytes": {"type": "integer"}},
++            handler=sys_tools.read_file,
++            side_effects=[SideEffect.READ_ONLY.value],
++        )
++    )
++    _grant_all(sys_reg)
++    rep_sys = cm.check_shape_consistency(
++        lambda **kw: sys_reg.invoke("read_file", "frontdoor", **kw),
++        lambda n: {"path": fx["big_bytes_txt"] if n > 10 else fx["small_txt"], "max_bytes": 1_000_000},
++        small=5,
++        large=1_100_000,
++    )
++    assert rep_sys["consistent"] and not rep_sys["bare_string"]
++
++
++def test_repl_readonly_loaders_shapes(monkeypatch, tmp_path):
++    from src.repl_environment import history_search
++    from src.trace import navigation, scoped
++    from src.trace.store import Event, ensure_schema, upsert_events
++
++    # Trace navigation (ms_search / ms_expand)
++    db = tmp_path / "trace.sqlite"
++    conn = ensure_schema(db)
++    try:
++        upsert_events(
++            conn,
++            [
++                Event(
++                    ts_utc=f"2026-10-07T00:{i // 60:02d}:{i % 60:02d}+00:00",
++                    source="synthetic",
++                    source_path="s.jsonl",
++                    source_line=i + 1,
++                    session_id="sess-cm3",
++                    category="observe",
++                    summary=f"needle item {i}",
++                    detail_json=json.dumps({"i": i}),
++                )
++                for i in range(60)
++            ],
++        )
++    finally:
++        conn.close()
++    nav = SimpleNamespace(
++        search_records=lambda text, **f: navigation.search_records(text, db_path=db, **f),
++        get_records=lambda ids: navigation.get_records(ids, db_path=db),
++    )
++    monkeypatch.setattr(scoped, "default_navigation", lambda: nav)
++    monkeypatch.setenv("ORCHESTRATOR_TRACE_NAVIGATION_TOOLS", "1")
++    monkeypatch.setenv("ORCHESTRATOR_STRUCTURED_READ_ONLY", "1")
++    reset_features()
++
++    reg = ToolRegistry()
++    reg.set_role_permissions("worker_general", ToolPermissions(allowed_categories=[ToolCategory.DATA]))
++    env = REPLEnvironment(
++        context="alpha beta gamma",
++        tool_registry=reg,
++        role="worker_general",
++        task_id="sess-cm3",
++        config=REPLConfig(timeout_seconds=10),
++    )
++    assert {"ms_search", "ms_expand"} <= env.tool_registry.get_read_only_tools()
++    rep_ms = cm.check_shape_consistency(
++        lambda **kw: env._invoke_tool("ms_search", **kw),
++        lambda n: {"text": "needle", "limit": n},
++        small=5,
++        large=50,
++    )
++    assert rep_ms["consistent"] and not rep_ms["bare_string"]
++    all_ids = [r["id"] for r in env._ms_search("needle", limit=50)["records"]]
++    rep_me = cm.check_shape_consistency(
++        lambda **kw: env._invoke_tool("ms_expand", **kw),
++        lambda n: {"event_ids": all_ids[:n]},
++        small=5,
++        large=50,
++    )
++    assert rep_me["consistent"] and not rep_me["bare_string"]
++
++    # grep_history
++    log_file = env._session_artifact_dir / "verbatim_history.log"
++    log_file.parent.mkdir(parents=True, exist_ok=True)
++    log_file.write_text("Output:\n" + "\n".join(f"needle line {i} " + ("x" * 80) for i in range(80)) + "\n")
++    history_search.install(env, SimpleNamespace(history_log_path=str(log_file), task_id="sess-cm3"))
++    assert "grep_history" in env.tool_registry.get_read_only_tools()
++    rep_gh = cm.check_shape_consistency(
++        lambda **kw: env._invoke_tool("grep_history", **kw),
++        lambda n: {"pattern": "needle", "page_size": n},
++        small=5,
++        large=30,
++    )
++    assert rep_gh["consistent"] and not rep_gh["bare_string"]
++
++    # codemode_tools read-only REPL globals (CM-2 / CM-4 / CM-5)
++    monkeypatch.setenv(cm.ENV_SEARCH, "1")
++    monkeypatch.setenv(cm.ENV_CLASSIFY, "1")
++    monkeypatch.setenv(cm.ENV_HANDLES, "1")
++    fake_retr = SimpleNamespace(
++        retrieve_for_routing=lambda _ir: [
++            SimpleNamespace(memory=SimpleNamespace(context={"role": "frontdoor"}, action="frontdoor"), q_value=0.9),
++            SimpleNamespace(memory=SimpleNamespace(context={"role": "worker_general"}, action="worker_general"), q_value=0.5),
++        ]
++    )
++    cm_env = REPLEnvironment(
++        context="ctx", tool_registry=reg, role="worker_general", retriever=fake_retr,
++        config=REPLConfig(timeout_seconds=10),
++    )
++    g = cm_env._globals
++    g["store"]("k_small", list(range(5)))
++    g["store"]("k_large", list(range(1000)))
++    assert cm.check_shape_consistency(g["search_tools"], lambda n: {"query": "read", "detail": "brief", "k": n}, 5, 50)["consistent"]
++    assert cm.check_shape_consistency(lambda **_kw: g["describe_tool"]("ms_search"), lambda _n: {}, 5, 50)["consistent"]
++    assert cm.check_shape_consistency(lambda **_kw: g["handles"](), lambda _n: {}, 5, 50)["consistent"]
++    assert cm.check_shape_consistency(lambda k: g["load"](k), lambda n: {"k": "k_large" if n > 10 else "k_small"}, 5, 1000)["consistent"]
++    assert cm.check_shape_consistency(g["route_classify"], lambda n: {"items": [f"implement function {i}" for i in range(n)]}, 5, 200)["consistent"]
++    assert cm.check_shape_consistency(g["risk_bands"], lambda n: {"items": [f"check value {i}" for i in range(n)]}, 5, 200)["consistent"]
++    assert cm.check_shape_consistency(g["q_scores"], lambda n: {"items": [f"route item {i}" for i in range(n)]}, 5, 200)["consistent"]
++
++
++def test_flag_off_preserves_legacy_bare_returns_unchanged(monkeypatch, tmp_path):
++    fx = _build_fixtures(tmp_path, monkeypatch)
++    reg = build_tool_registry(Features(tools=True))
++    _grant_all(reg)
++
++    csv_str = reg.invoke("json_to_csv", "frontdoor", data=[{"a": 1}])
++    assert isinstance(csv_str, str)
++    prof = reg.invoke("user_profile", "frontdoor", user_id="u_small")
++    assert isinstance(prof, str)
++    rf = reg.invoke("read_file", "frontdoor", path=fx["small_txt"])
++    assert isinstance(rf, dict) and rf["success"] is True
++
++
++def test_consumer_tolerance_on_structured_success_and_error_envelopes(monkeypatch, tmp_path):
++    """Verify REPL/chat callers tolerate structured success AND error ToolOutput envelopes."""
++    from src.api.routes.chat_pipeline.repl_executor import _tools_success
++    from src.repl_environment import task_root as tr
++
++    fx = _build_fixtures(tmp_path, monkeypatch)
++    reg = build_tool_registry(Features(tools=True))
++
++    @reg.register_handler(
++        name="boom_ro",
++        description="Read-only tool that raises",
++        category=ToolCategory.DATA,
++        parameters={"x": {"type": "string", "required": True}},
++        side_effects=[SideEffect.READ_ONLY.value],
++    )
++    def boom_ro(x: str) -> dict:
++        raise RuntimeError(f"boom:{x}")
++
++    _grant_all(reg)
++    monkeypatch.setenv("ORCHESTRATOR_STRUCTURED_READ_ONLY", "1")
++
++    # 1. Handler exception becomes structured error envelope without raising
++    err_env = reg.invoke("boom_ro", "frontdoor", x="42")
++    assert isinstance(err_env, ToolOutput)
++    assert not err_env.ok and err_env.status == "error" and "boom:42" in err_env.output
++
++    # 2. Absent C++ llama-math-tools handlers become structured error envelopes on invoke
++    cpp_err = reg.invoke("matrix_solve", "frontdoor", A=[[1]], b=[1])
++    assert isinstance(cpp_err, ToolOutput) and not cpp_err.ok and cpp_err.status == "error"
++
++    # 3. task_root scope denial becomes structured error envelope without raising
++    inside = tmp_path / "scoped_ok"
++    outside = tmp_path / "scoped_denied"
++    inside.mkdir()
++    outside.mkdir()
++    (inside / "a.txt").write_text("ok")
++    (outside / "secret.txt").write_text("secret")
++    tr.begin_request_scope(str(inside), "direct")
++    try:
++        denied_env = reg.invoke("read_file", "frontdoor", path=str(outside / "secret.txt"))
++        assert isinstance(denied_env, ToolOutput) and not denied_env.ok and denied_env.status == "error"
++    finally:
++        tr.clear_request_scope()
++
++    # 4. REPLEnvironment TOOL(), CALL(), and _read_session_file tolerate envelopes
++    env = REPLEnvironment(context="ctx", tool_registry=reg, role="frontdoor", config=REPLConfig(timeout_seconds=10))
++    res = env.execute(
++        f"""
++d_ok = json.loads(CALL("get_current_date"))
++d_err = json.loads(CALL("boom_ro", x="q"))
++t_ok = TOOL("read_file", path={fx["small_txt"]!r})
++t_err = TOOL("boom_ro", x="r")
++rf = read_file({fx["small_txt"]!r})
++print(d_ok["date"], d_err["ok"], d_err["status"], t_ok.ok, t_err.ok, rf.ok)
++"""
++    )
++    assert res.error is None, res.error
++    assert "False error True False True" in res.output
++    assert any(inv.tool_name == "boom_ro" and inv.success is False for inv in env._invoked_tools)
++    assert _tools_success("answer", [], len(env._invoked_tools), env._invoked_tools) is True
++    only_err = [inv for inv in env._invoked_tools if inv.tool_name == "boom_ro"]
++    assert _tools_success("answer", [], len(only_err), only_err) is False
++
++    # 5. Stub-bound tools (CODEMODE_STUBS=1) unwrap ok and raise ToolCallError cleanly on error envelope
++    monkeypatch.setenv("ORCHESTRATOR_CODEMODE_STUBS", "1")
++    env_stub = REPLEnvironment(context="ctx", tool_registry=reg, role="frontdoor", config=REPLConfig(timeout_seconds=10))
++    ok_stub = env_stub.execute("dt = get_current_date()\nprint(type(dt).__name__, 'date' in dt)")
++    assert ok_stub.error is None and "dict True" in ok_stub.output
++    err_stub = env_stub.execute("boom_ro(x='fail')")
++    assert err_stub.error is not None and "ToolCallError" in err_stub.error
++
++    # 6. CombinedOpsMixin handles ToolOutput success and error envelopes cleanly
++    monkeypatch.setenv("REPL_COMBINED_OPS", "1")
++    with patch("orchestration.tools.web.web_search", return_value=[{"title": "T", "url": "U", "snippet": "S"}]):
++        ws_ok = env._web_search("epyc")
++        assert isinstance(json.loads(ws_ok), list)
++    reg._tools["web_search"].handler = lambda **_kw: (_ for _ in ()).throw(RuntimeError("net_down"))
++    ws_err = env._web_search("epyc")
++    assert ws_err.startswith("[ERROR:") and "net_down" in ws_err
++    bws_err = env._batch_web_search(["epyc"])
++    assert "net_down" in bws_err and "ToolOutput(" not in bws_err
+diff --git a/tests/unit/test_cm_compact_tokens.py b/tests/unit/test_cm_compact_tokens.py
+new file mode 100644
+index 00000000..600f20ca
+--- /dev/null
++++ b/tests/unit/test_cm_compact_tokens.py
+@@ -0,0 +1,79 @@
++"""CM-COMPACT Step 1: no-inference prompt-token measurement & compact variant contract tests."""
++
++from __future__ import annotations
++
++import ast
++import json
++
++import pytest
++
++from scripts.benchmark.codemode_ab.measure_cm_compact_tokens import measure_cm_compact
++from src.features import _REGISTRY_BY_NAME, features, reset_features
++from src.flag_env import reset_cache as reset_flag_cache
++from src.prompt_builders import codemode_prompt as cp
++from src.prompt_builders.builder import PromptBuilder
++from src.prompt_builders.types import PromptConfig, PromptStyle
++from src.repl_environment.security import ASTSecurityVisitor
++
++
++@pytest.fixture(autouse=True)
++def _clean(monkeypatch, tmp_path):
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "no_runtime_flags.json"))
++    for k in (cp.ENV_PROMPT, cp.ENV_COMPACT, cp.ENV_STUBS):
++        monkeypatch.delenv(k, raising=False)
++    reset_features()
++    reset_flag_cache()
++    yield
++    reset_features()
++    reset_flag_cache()
++
++
++def test_compact_flag_defaults_false_and_off_is_byte_identical(monkeypatch):
++    spec = _REGISTRY_BY_NAME["codemode_prompt_compact"]
++    assert spec.default_test is False and spec.default_prod is False
++    assert features().codemode_prompt_compact is False
++
++    b = PromptBuilder(PromptConfig(style=PromptStyle.MINIMAL, codemode=True))
++    baseline = b.build_root_lm_prompt(state="s", original_prompt="task", turn=0)
++    monkeypatch.setenv(cp.ENV_PROMPT, "v2")
++    v2_only = b.build_root_lm_prompt(state="s", original_prompt="task", turn=0)
++    assert baseline != v2_only
++    # Compact off leaves both QA/coding (codemode=False) and v2 byte-identical.
++    b_qa = PromptBuilder(PromptConfig(style=PromptStyle.MINIMAL, codemode=False))
++    qa_off = b_qa.build_root_lm_prompt(state="s", original_prompt="task", turn=0)
++    monkeypatch.setenv(cp.ENV_COMPACT, "1")
++    assert b_qa.build_root_lm_prompt(state="s", original_prompt="task", turn=0) == qa_off
++
++
++def test_compact_prompt_retains_contract_and_passes_ast_guard(monkeypatch):
++    monkeypatch.setenv(cp.ENV_PROMPT, "v2")
++    monkeypatch.setenv(cp.ENV_COMPACT, "1")
++    monkeypatch.setenv(cp.ENV_STUBS, "1")
++    b = PromptBuilder(PromptConfig(style=PromptStyle.MINIMAL, codemode=True))
++    out = b.build_root_lm_prompt(state="s", original_prompt="task", turn=0)
++
++    for bad in ("STOP generating", "shortestPalindrome", "run_python_code", "ALWAYS test", "Wait for the result"):
++        assert bad not in out
++    for required in ("open()", "eval()", "os", "pathlib", "read_file", "peek", "list_dir", "file_write_safe", "FINAL("):
++        assert required in out
++
++    example_code = out.split("```python")[1].split("```")[0]
++    v = ASTSecurityVisitor()
++    v.visit(ast.parse(example_code))
++    assert not v.violations
++
++
++def test_measure_cm_compact_reports_full_66_task_table_and_ge_25pct_cut():
++    report = measure_cm_compact(seeds=[0, 1, 2])
++    summary = report["summary"]
++    assert summary["n_tasks"] == 66
++    assert len(report["tasks"]) == 66
++    assert set(report["by_family"]) == {"N-CSV", "N-LEDGER", "N-QUOTE", "N-STAT", "S-AGG", "S-FILT"}
++    assert summary["current_mean_tokens"] > summary["compact_mean_tokens"] > 0
++    assert summary["mean_pct_reduction"] >= 25.0
++    assert summary["median_pct_reduction"] >= 25.0
++    assert summary["all_tasks_ge_25pct"] is True
++    assert summary["projected_verdict"] == "projected_stop_on_answer_ge_25pct"
++    # Ensure report is clean JSON-serializable
++    dumped = json.dumps(report)
++    assert len(dumped) > 1000
+diff --git a/tests/unit/test_flag_surface.py b/tests/unit/test_flag_surface.py
+index 14e56576..73f5acc1 100644
+--- a/tests/unit/test_flag_surface.py
++++ b/tests/unit/test_flag_surface.py
+@@ -83,6 +83,12 @@ def _prompt_v2():
+     return prompt_v2_enabled()
+ 
+ 
++def _prompt_compact():
++    from src.prompt_builders.codemode_prompt import prompt_compact_enabled
++
++    return prompt_compact_enabled()
++
++
+ def _stubs():
+     from src.prompt_builders.codemode_stubs import stubs_enabled
+ 
+@@ -134,6 +140,7 @@ CASES = {
+     "repl_explicit_final_strict": (_explicit_final, "strict", "tools"),
+     "repl_turn_memory": (_turn_memory, 4, 0),
+     "codemode_prompt_v2": (_prompt_v2, True, False),
++    "codemode_prompt_compact": (_prompt_compact, True, False),
+     "codemode_stubs": (_stubs, True, False),
+     "repl_tool_search": (_cm("ENV_SEARCH"), True, False),
+     "structured_read_only": (_structured_read_only, True, False),
+@@ -155,6 +162,7 @@ def test_every_new_flag_is_registered_with_its_original_env_name():
+         "repl_explicit_final_strict": "ORCHESTRATOR_REPL_EXPLICIT_FINAL",
+         "repl_turn_memory": "ORCHESTRATOR_REPL_TURN_MEMORY",
+         "codemode_prompt_v2": "ORCHESTRATOR_CODEMODE_PROMPT",
++        "codemode_prompt_compact": "ORCHESTRATOR_CODEMODE_PROMPT_COMPACT",
+         "codemode_stubs": "ORCHESTRATOR_CODEMODE_STUBS",
+         "repl_tool_search": "ORCHESTRATOR_REPL_TOOL_SEARCH",
+         "structured_read_only": "ORCHESTRATOR_STRUCTURED_READ_ONLY",
+@@ -223,6 +231,7 @@ ENV_SAMPLES = [
+     ("ORCHESTRATOR_REPL_EXPLICIT_FINAL", ["", "0", "off", "1", "strict", "tools", "weird"]),
+     ("ORCHESTRATOR_REPL_TURN_MEMORY", ["", "0", "4", "-3", "abc", "99"]),
+     ("ORCHESTRATOR_CODEMODE_PROMPT", ["", "v2", "v1", "V2"]),
++    ("ORCHESTRATOR_CODEMODE_PROMPT_COMPACT", ["", "1", "0", "true"]),
+     ("ORCHESTRATOR_CODEMODE_STUBS", ["", "1", "0", "true", "on", "no"]),
+     ("ORCHESTRATOR_REPL_TOOL_SEARCH", ["", "1", "0", "yes"]),
+     ("ORCHESTRATOR_STRUCTURED_READ_ONLY", ["", "1", "0"]),
