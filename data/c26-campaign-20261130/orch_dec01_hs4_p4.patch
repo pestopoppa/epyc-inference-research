@@ -1,0 +1,1524 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 62da0d79..491788de 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -261,6 +261,7 @@ flags:
+   ure_uncertainty_shadow_log: baseline
+   usage_root_capture: baseline
+   user_modeling: baseline
++  v1_chat_routing_parity: baseline
+   v1_client_session_guard: baseline
+   v1_escalation: baseline
+   v1_subagent_link: baseline
+diff --git a/src/api/models/openai.py b/src/api/models/openai.py
+index 15acc1a4..2ebe6a47 100644
+--- a/src/api/models/openai.py
++++ b/src/api/models/openai.py
+@@ -173,11 +173,11 @@ class OpenAIChatRequest(BaseModel):
+     x_max_escalation: str | None = Field(
+         default=None,
+         description="Requested escalation-tier cap. Values: 'A' (frontdoor only), 'B1' (coder), "
+-        "'B2' (architect), 'C' (worker). METADATA ONLY on /v1 today: the value is recorded "
+-        "in routing metadata and NOT enforced -- role/override resolution applies no "
+-        "escalation cap. Escalation itself is governed by x_escalation (flag v1_escalation), "
+-        "never by this field. Enforcement is HS-4 P4 work; until then this field does not "
+-        "prevent anything.",
++        "'B2' (architect), 'C' (worker). METADATA ONLY on /v1 when v1_chat_routing_parity is "
++        "False (default): the value is recorded in routing metadata and NOT enforced -- "
++        "role/override resolution applies no escalation cap. Escalation itself is governed by "
++        "x_escalation (flag v1_escalation). When v1_chat_routing_parity (HS-4 P4) is enabled, "
++        "auto-routed roles and v1_escalation targets above the requested tier are capped.",
+     )
+     x_force_role: str | None = Field(
+         default=None,
+diff --git a/src/api/routes/delegate.py b/src/api/routes/delegate.py
+index 6f79607f..16910c06 100644
+--- a/src/api/routes/delegate.py
++++ b/src/api/routes/delegate.py
+@@ -23,6 +23,107 @@ from src.parallel_step_executor import compute_waves
+ 
+ router = APIRouter()
+ 
++_FORBIDDEN_DELEGATION_ACTORS = frozenset({"task", "shell", "opencode_task", "bash"})
++_FORBIDDEN_DELEGATION_TOOLS = frozenset(
++    {
++        "task",
++        "bash",
++        "run_shell",
++        "shell",
++        "edit",
++        "edit_file",
++        "write",
++        "write_file",
++        "apply_patch",
++        "patch",
++        "delete_file",
++        "remove_file",
++        "rm",
++        "mkdir",
++    }
++)
++_READ_ONLY_EDIT_MODES = frozenset({"", "none", "read_only"})
++
++
++def _extract_tool_names(raw_tools: Any) -> list[str]:
++    if not isinstance(raw_tools, (list, tuple, set)):
++        return []
++    names: list[str] = []
++    for item in raw_tools:
++        if isinstance(item, str):
++            name = item.strip().lower()
++            if name:
++                names.append(name)
++        elif isinstance(item, dict):
++            fn = item.get("function") if isinstance(item.get("function"), dict) else {}
++            raw_name = fn.get("name") or item.get("name") or ""
++            if isinstance(raw_name, str) and raw_name.strip():
++                names.append(raw_name.strip().lower())
++    return names
++
++
++def validate_delegation_boundary(task_ir: dict[str, Any]) -> None:
++    """Enforce HS-4 P4 delegation boundary: text/artifacts only, shell task denied, max_depth=1."""
++    if not isinstance(task_ir, dict):
++        raise ValueError("task_ir must be a JSON object")
++
++    if task_ir.get("shell_task") or task_ir.get("allow_shell_task"):
++        raise ValueError("shell 'task' tool is denied in orchestrator delegation")
++    if task_ir.get("workspace_writes") or task_ir.get("allow_workspace_writes"):
++        raise ValueError("delegated workers return text/artifacts only; workspace writes are denied")
++    if task_ir.get("task_root"):
++        raise ValueError("delegated workers return text/artifacts only; task_root workspace access is denied")
++    if str(task_ir.get("tool_mode") or "").strip().lower() == "client":
++        raise ValueError("delegated workers return text/artifacts only; client tool execution is denied")
++    edit_mode = task_ir.get("edit_mode")
++    if edit_mode is not None and str(edit_mode).strip().lower() not in _READ_ONLY_EDIT_MODES:
++        raise ValueError("delegated workers return text/artifacts only; mutating edit_mode is denied")
++
++    if task_ir.get("allow_subagent_recursion"):
++        raise ValueError("delegation max_depth must be 1 (nested delegation recursion is denied)")
++    max_depth = task_ir.get("max_depth", 1)
++    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth != 1:
++        raise ValueError("delegation max_depth must be 1 (nested delegation recursion is denied)")
++
++    for key in ("tools", "allowed_tools", "requested_tools", "tool_names"):
++        for tool_name in _extract_tool_names(task_ir.get(key)):
++            if tool_name in _FORBIDDEN_DELEGATION_TOOLS:
++                raise ValueError(
++                    f"tool {tool_name!r} is denied in orchestrator delegation "
++                    "(text/artifacts only; shell 'task' denied)"
++                )
++
++    plan = task_ir.get("plan")
++    steps = plan.get("steps", []) if isinstance(plan, dict) else []
++    if isinstance(steps, list):
++        for step in steps:
++            if not isinstance(step, dict):
++                continue
++            actor = str(step.get("actor") or "").strip().lower()
++            if actor in _FORBIDDEN_DELEGATION_ACTORS:
++                raise ValueError(
++                    f"step actor {actor!r} is denied in orchestrator delegation "
++                    "(shell 'task' denied)"
++                )
++            if step.get("workspace_writes") or step.get("allow_workspace_writes"):
++                raise ValueError("step workspace writes are denied; delegated workers return text/artifacts only")
++            for key in ("tools", "allowed_tools", "requested_tools", "tool_names"):
++                for tool_name in _extract_tool_names(step.get(key)):
++                    if tool_name in _FORBIDDEN_DELEGATION_TOOLS:
++                        raise ValueError(
++                            f"step tool {tool_name!r} is denied in orchestrator delegation "
++                            "(text/artifacts only; shell 'task' denied)"
++                        )
++
++
++def _default_execution_contract() -> dict[str, Any]:
++    return {
++        "text_and_artifacts_only": True,
++        "workspace_writes_allowed": False,
++        "shell_task_denied": True,
++        "max_depth": 1,
++    }
++
+ 
+ class DelegateRequest(BaseModel):
+     """Request body for the delegate endpoint."""
+@@ -48,6 +149,8 @@ class DelegateResponse(BaseModel):
+     all_approved: bool
+     elapsed_seconds: float
+     delegation_events: list[dict[str, Any]] = Field(default_factory=list)
++    artifacts: list[dict[str, Any]] = Field(default_factory=list)
++    execution_contract: dict[str, Any] = Field(default_factory=_default_execution_contract)
+ 
+ 
+ @router.post("/api/delegate", response_model=DelegateResponse)
+@@ -67,6 +170,11 @@ async def delegate(
+         )
+ 
+     task_ir = request.task_ir
++    try:
++        validate_delegation_boundary(task_ir)
++    except ValueError as e:
++        raise HTTPException(status_code=422, detail=str(e))
++
+     plan = task_ir.get("plan", {})
+     steps = plan.get("steps", [])
+ 
+@@ -117,6 +225,24 @@ async def delegate(
+     result = await delegator.delegate(task_ir)
+     elapsed = time.monotonic() - start
+ 
++    step_outputs_by_id = {
++        str(step.get("id", "")): list(step.get("outputs", []))
++        for step in steps
++        if isinstance(step, dict) and step.get("id")
++    }
++    artifacts = [
++        {
++            "subtask_id": sr.subtask_id,
++            "role": sr.role,
++            "kind": "text_artifact",
++            "declared_outputs": step_outputs_by_id.get(sr.subtask_id, []),
++            "content": sr.output[:2000],
++            "success": sr.success,
++        }
++        for sr in result.subtask_results
++        if sr.output
++    ]
++
+     return DelegateResponse(
+         task_id=result.task_id,
+         objective=result.objective,
+@@ -135,4 +261,5 @@ async def delegate(
+         all_approved=result.all_approved,
+         elapsed_seconds=round(elapsed, 2),
+         delegation_events=result.delegation_events,
++        artifacts=artifacts,
+     )
+diff --git a/src/api/routes/openai_compat.py b/src/api/routes/openai_compat.py
+index fc10b33f..55977f0a 100644
+--- a/src/api/routes/openai_compat.py
++++ b/src/api/routes/openai_compat.py
+@@ -1361,6 +1361,7 @@ def _plan_escalation(
+     flag_on: bool,
+     image_input: bool,
+     request_keys: dict[str, Any],
++    max_escalation: str | None = None,
+ ) -> V1EscalationPlan | None:
+     """TE-1 / HG-5: None unless escalation or H3 override/safety context was sent."""
+     override_requested = normalize_escalation_override(
+@@ -1386,6 +1387,15 @@ def _plan_escalation(
+     )
+     if plan is not None:
+         plan.base_trace_keys = dict(request_keys)
++        if max_escalation is not None and plan.enabled and plan.mandatory_escalation_reason is None:
++            from src.api.routes.v1_routing_parity import escalation_target_exceeds_max_escalation
++
++            if escalation_target_exceeds_max_escalation(plan.quality_escalation_role, max_escalation):
++                plan.enabled = False
++                plan.disabled_reason = f"max_escalation_cap:{max_escalation}"
++                if plan.override_requested == "force":
++                    plan.override_applied = False
++                    plan.override_refused_reason = plan.disabled_reason
+     return plan
+ 
+ 
+@@ -1795,34 +1805,12 @@ async def openai_chat_completions(
+     )
+     context = "\n\n".join(context_parts) if context_parts else None
+ 
+-    # Map model to role — x_force_role > x_force_model (deprecated alias) >
+-    # x_orchestrator_role > model field. Overrides are validated (422) in
+-    # _resolve_role_override; the `model` field keeps its own alias handling.
+-    role = _resolve_role_override(request)
+-    if role is None:
+-        if request.model in FRONTDOOR_MODEL_ALIASES:
+-            role = Role.FRONTDOOR
+-        else:
+-            role = normalize_ingress_role(request.model)
+-
+-    # Parked role (GPU lent to AutoKernel, src/runtime/gpu_window.py): an explicit
+-    # 503 role_parked (app-level handler) before any work, and a preempt request
+-    # so this real request starts the drain. Not parked = one cached stat.
+-    from src.runtime import gpu_window
+-
+-    gpu_window.refuse_if_parked(
+-        _role_name(role),
+-        request_id=http_request.headers.get("x-request-id"),
+-        caller={"source": "v1_chat_completions", "role": _role_name(role)},
+-    )
+-
+     # Escalation cap and REPL disable flags — pass through to metadata
+     max_escalation = request.x_max_escalation
+     disable_repl = request.x_disable_repl
+     sampling_kwargs = _sampling_kwargs(request)
+ 
+-    # HS-4 P0.2 typed keys; HS-4 P0.1 client-executed tool mode. Routing above
+-    # is shared: client mode changes WHO executes tools, never which role runs.
++    # HS-4 P0.2 typed keys; HS-4 P0.1 client-executed tool mode.
+     request_keys: dict[str, Any] = _request_keys(request)
+     client_mode = request.x_tool_mode == "client"
+     # HS-19a stage 1: record-only parent link (None while the flag is off).
+@@ -1844,13 +1832,6 @@ async def openai_chat_completions(
+ 
+     chat_id = f"chatcmpl-{uuid.uuid4().hex[:8]}"
+     created = int(time.time())
+-    if subagent_link is not None:
+-        log_subagent_link(
+-            getattr(state, "progress_logger", None),
+-            subagent_link,
+-            chat_id=chat_id,
+-            user_id=request.x_user_id,
+-        )
+ 
+     # Determine if we should use real inference
+     # Real mode requires: registry loaded AND mock_mode disabled via env
+@@ -1861,6 +1842,71 @@ async def openai_chat_completions(
+     use_real_mode = (
+         state.registry is not None and not f.mock_mode  # Respect mock_mode feature flag
+     )
++    parity_on = bool(getattr(f, "v1_chat_routing_parity", False))
++    parity_decision = None
++
++    # Map model to role — x_force_role > x_force_model (deprecated alias) >
++    # x_orchestrator_role > model field. Overrides are validated (422) in
++    # _resolve_role_override; the `model` field keeps its own alias handling.
++    role = _resolve_role_override(request)
++    if parity_on and request.x_max_escalation is not None:
++        from src.api.routes.v1_routing_parity import validate_max_escalation
++
++        validate_max_escalation(request.x_max_escalation)
++
++    if role is None:
++        if parity_on and request.model == "orchestrator":
++            from src.api.routes.v1_routing_parity import resolve_v1_chat_parity_route
++            from src.backends.prompt_layout import normalize_source
++
++            history_only_parts = _context_parts_from_history(
++                history_messages_dicts,
++                None,
++                None,
++            )
++            history_context = "\n\n".join(history_only_parts)
++            has_repl_tools = bool(
++                _format_native_tools_for_repl(request.tools, request.tool_choice)
++            )
++            parity_decision = await resolve_v1_chat_parity_route(
++                request=request,
++                prompt=prompt,
++                history_context=history_context,
++                image_base64=prompt_parts.image_base64,
++                use_real_mode=use_real_mode,
++                client_mode=client_mode,
++                has_repl_tools=has_repl_tools,
++                chat_id=chat_id,
++                state=state,
++                x_request_source=normalize_source(
++                    http_request.headers.get("x-request-source")
++                ),
++            )
++            role = parity_decision.role
++            disable_repl = parity_decision.disable_repl
++        elif request.model in FRONTDOOR_MODEL_ALIASES:
++            role = Role.FRONTDOOR
++        else:
++            role = normalize_ingress_role(request.model)
++
++    # Parked role (GPU lent to AutoKernel, src/runtime/gpu_window.py): an explicit
++    # 503 role_parked (app-level handler) before any work, and a preempt request
++    # so this real request starts the drain. Not parked = one cached stat.
++    from src.runtime import gpu_window
++
++    gpu_window.refuse_if_parked(
++        _role_name(role),
++        request_id=http_request.headers.get("x-request-id"),
++        caller={"source": "v1_chat_completions", "role": _role_name(role)},
++    )
++
++    if subagent_link is not None:
++        log_subagent_link(
++            getattr(state, "progress_logger", None),
++            subagent_link,
++            chat_id=chat_id,
++            user_id=request.x_user_id,
++        )
+     # HS-TD-1: Pre-dispatch closed-set risk/intent classification (non-gating, default off).
+     predispatch_telemetry: dict[str, Any] | None = None
+     if bool(getattr(f, "predispatch_risk_classifier", False)):
+@@ -2003,6 +2049,7 @@ async def openai_chat_completions(
+         flag_on=bool(getattr(f, "v1_escalation", False)),
+         image_input=bool(prompt_parts.image_base64),
+         request_keys=request_keys,
++        max_escalation=max_escalation if parity_on else None,
+     )
+ 
+     # Build real primitives with server_urls (matching /chat endpoint pattern)
+@@ -2741,6 +2788,8 @@ async def openai_chat_completions(
+                     meta["predispatch_classification"] = predispatch_telemetry
+                 if stream_self_check is not None:
+                     meta["self_check"] = stream_self_check
++                if parity_decision is not None:
++                    meta.update(parity_decision.metadata())
+                 _apply_request_key_metadata(meta, request_keys)
+                 final_chunk["x_orchestrator_metadata"] = meta
+             yield f"data: {json.dumps(final_chunk)}\n\n"
+@@ -3159,6 +3208,8 @@ async def openai_chat_completions(
+                 response_meta["predispatch_classification"] = predispatch_telemetry
+             if nonstream_self_check is not None:
+                 response_meta["self_check"] = nonstream_self_check
++            if parity_decision is not None:
++                response_meta.update(parity_decision.metadata())
+             _apply_request_key_metadata(response_meta, request_keys)
+         else:
+             response_meta = None
+diff --git a/src/api/routes/v1_routing_parity.py b/src/api/routes/v1_routing_parity.py
+new file mode 100644
+index 00000000..ecf87521
+--- /dev/null
++++ b/src/api/routes/v1_routing_parity.py
+@@ -0,0 +1,210 @@
++"""HS-4-P4: /chat routing parity and x_max_escalation enforcement for /v1."""
++
++from __future__ import annotations
++
++import asyncio
++from dataclasses import dataclass
++from typing import Any
++
++from fastapi import HTTPException
++
++from src.api.models import ChatRequest
++from src.api.models.openai import OpenAIChatRequest
++from src.api.routes.chat_pipeline.routing import _route_request, _route_request_async
++from src.api.routes.chat_pipeline.routing_decision import normalize_ingress_role
++from src.api.routes.chat_routing import _select_mode
++from src.api.routes.chat_utils import RoutingResult
++from src.api.services.episodic_switch import episodic_lookups_enabled
++from src.roles import Role
++
++_MAX_ESCALATION_RANKS: dict[str, int] = {
++    "C": 0,
++    "A": 1,
++    "B1": 2,
++    "B2": 3,
++}
++
++_MAX_ESCALATION_CEILING_ROLES: dict[str, Role] = {
++    "C": Role.WORKER_GENERAL,
++    "A": Role.FRONTDOOR,
++    "B1": Role.CODER_ESCALATION,
++    "B2": Role.ARCHITECT_GENERAL,
++}
++
++_ROLE_ESCALATION_RANK: dict[str, int] = {
++    Role.WORKER_GENERAL.value: 0,
++    Role.WORKER_MATH.value: 0,
++    Role.WORKER_SUMMARIZE.value: 0,
++    Role.WORKER_VISION.value: 0,
++    Role.VISION_ESCALATION.value: 0,
++    Role.TOOLRUNNER.value: 0,
++    Role.DRAFT_CODER.value: 0,
++    Role.DRAFT_GENERAL.value: 0,
++    Role.FRONTDOOR.value: 1,
++    Role.CODER_ESCALATION.value: 2,
++    Role.ARCHITECT_GENERAL.value: 3,
++    Role.ARCHITECT_CRITIC.value: 3,
++    Role.INGEST_LONG_CONTEXT.value: 3,
++}
++
++
++@dataclass(frozen=True)
++class V1ParityRoutingDecision:
++    """Resolved /chat-parity routing decision for a /v1 model='orchestrator' turn."""
++
++    role: Role | str
++    routing_strategy: str
++    routing_mode: str
++    disable_repl: bool
++    clamped_from_role: str | None = None
++    max_escalation_applied: str | None = None
++    routing_result: RoutingResult | None = None
++
++    def metadata(self) -> dict[str, Any]:
++        """Return x_orchestrator_metadata fields describing the parity route."""
++        meta: dict[str, Any] = {
++            "routing_parity": "chat_pipeline",
++            "routing_strategy": self.routing_strategy,
++            "routing_mode": self.routing_mode,
++        }
++        if self.clamped_from_role is not None:
++            meta["max_escalation_clamped_from"] = self.clamped_from_role
++        if self.max_escalation_applied is not None:
++            meta["max_escalation_enforced"] = self.max_escalation_applied
++        return meta
++
++
++def _role_str(role: Role | str) -> str:
++    return role.value if isinstance(role, Role) else str(role)
++
++
++def validate_max_escalation(value: str | None) -> str | None:
++    """Validate x_max_escalation against the documented closed tier set."""
++    if value is None:
++        return None
++    if value not in _MAX_ESCALATION_RANKS:
++        raise HTTPException(
++            status_code=422,
++            detail=(
++                f"Invalid x_max_escalation={value!r}; legal values are "
++                "'C', 'A', 'B1', 'B2'."
++            ),
++        )
++    return value
++
++
++def role_escalation_rank(role: Role | str) -> int:
++    """Return ordinal escalation rank for a role (C=0 < A=1 < B1=2 < B2=3)."""
++    normalized = normalize_ingress_role(_role_str(role))
++    key = _role_str(normalized)
++    return _ROLE_ESCALATION_RANK.get(key, 1)
++
++
++def cap_role_by_max_escalation(
++    role: Role | str,
++    max_escalation: str | None,
++) -> tuple[Role | str, bool, str | None]:
++    """Clamp an auto-routed role when it exceeds x_max_escalation."""
++    if max_escalation is None:
++        return role, False, None
++    validate_max_escalation(max_escalation)
++    max_rank = _MAX_ESCALATION_RANKS[max_escalation]
++    if role_escalation_rank(role) <= max_rank:
++        return role, False, None
++    orig = _role_str(role)
++    return _MAX_ESCALATION_CEILING_ROLES[max_escalation], True, orig
++
++
++def escalation_target_exceeds_max_escalation(
++    target_role: Role | str,
++    max_escalation: str | None,
++) -> bool:
++    """Return True when an escalation target exceeds the caller's x_max_escalation cap."""
++    if max_escalation is None:
++        return False
++    validate_max_escalation(max_escalation)
++    return role_escalation_rank(target_role) > _MAX_ESCALATION_RANKS[max_escalation]
++
++
++async def resolve_v1_chat_parity_route(
++    *,
++    request: OpenAIChatRequest,
++    prompt: str,
++    history_context: str,
++    image_base64: str | None,
++    use_real_mode: bool,
++    client_mode: bool,
++    has_repl_tools: bool,
++    chat_id: str,
++    state: Any,
++    x_request_source: str | None = None,
++) -> V1ParityRoutingDecision:
++    """Route a /v1 model='orchestrator' request through /chat's routing pipeline."""
++    validated_cap = validate_max_escalation(request.x_max_escalation)
++    explicit_max_tokens = (
++        request.max_tokens if "max_tokens" in getattr(request, "model_fields_set", set()) else None
++    )
++    chat_req = ChatRequest(
++        prompt=prompt,
++        context=history_context,
++        mock_mode=not use_real_mode,
++        real_mode=use_real_mode,
++        max_tokens=explicit_max_tokens,
++        image_base64=image_base64,
++        session_id=request.x_session_id,
++        request_id=chat_id,
++        x_request_source=x_request_source,
++    )
++
++    routing_result = await _route_request_async(
++        chat_req,
++        state,
++        routing_path="/v1/chat/completions",
++        route_fn=_route_request,
++    )
++    raw_role = routing_result.routing_decision[0] if routing_result.routing_decision else Role.FRONTDOOR
++    normalized = normalize_ingress_role(_role_str(raw_role))
++    resolved_role: Role | str = (
++        normalized if isinstance(normalized, Role) else Role.from_string(str(normalized)) or str(normalized)
++    )
++
++    resolved_role, clamped, clamped_from = cap_role_by_max_escalation(resolved_role, validated_cap)
++    strategy = routing_result.routing_strategy
++    if clamped and validated_cap is not None:
++        strategy = f"{strategy}:max_escalation_{validated_cap}"
++
++    if client_mode:
++        routing_mode = "client"
++        disable_repl = bool(request.x_disable_repl)
++    elif image_base64:
++        routing_mode = "vision"
++        disable_repl = bool(request.x_disable_repl)
++    elif request.x_disable_repl:
++        routing_mode = "direct"
++        disable_repl = True
++    elif has_repl_tools:
++        routing_mode = "repl"
++        disable_repl = False
++    elif not use_real_mode:
++        routing_mode = "repl"
++        disable_repl = False
++    else:
++        selected = await asyncio.to_thread(
++            _select_mode,
++            prompt,
++            history_context,
++            state,
++            episodic_lookups=episodic_lookups_enabled(chat_req),
++        )
++        routing_mode = selected if selected in {"direct", "repl"} else "repl"
++        disable_repl = routing_mode == "direct"
++
++    return V1ParityRoutingDecision(
++        role=resolved_role,
++        routing_strategy=strategy,
++        routing_mode=routing_mode,
++        disable_repl=disable_repl,
++        clamped_from_role=clamped_from,
++        max_escalation_applied=validated_cap,
++        routing_result=routing_result,
++    )
+diff --git a/src/features.py b/src/features.py
+index 81326299..7c84383a 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -605,6 +605,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     FeatureSpec("consult_integration_metrics", False, False, "CONSULT_INTEGRATION_METRICS", "P4-1: emit consult integration-quality metrics (advice_adopted_correctly, issue_catch_rate, false_block_rate, downstream_answer_quality_delta, contention_impact_tax) via harness_schema; zero writes when off (default off)", env_on="1", env_off="0"),
+     # EV-16 / S3-EV-02 (eval-tower-program.md:208): fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default OFF).
+     FeatureSpec("autopilot_rubric_judge_validity_gate", False, False, "RUBRIC_JUDGE_VALIDITY_GATE", "EV-16 (S3-EV-02): fail-closed gate requiring a passing fine-grained/swapped-pairwise controlled-perturbation validity receipt before AUTOPILOT_RUBRIC_JUDGE_ROLES scores quality-axis items (default off)", env_name="AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", env_on="1", env_off="0"),
++    # HS-4-P4 (harness-program.md:183-185): /v1 model="orchestrator" shares /chat routing parity
++    # (HybridRouter/rules, long-context guard, failure veto, mode parity, and x_max_escalation tier cap).
++    # Default OFF in test and prod; off = 100% byte-identical legacy frontdoor behavior.
++    FeatureSpec("v1_chat_routing_parity", False, False, "V1_CHAT_ROUTING_PARITY", "HS-4-P4: route /v1/chat/completions with model='orchestrator' through /chat's routing pipeline and enforce x_max_escalation tier caps (default off)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1218,6 +1222,7 @@ class Features:
+     dc1_resume_preamble_telemetry: bool = False  # D-c1: paired resume-preamble sizing & post-resume re-derivation telemetry (default off)
+     consult_integration_metrics: bool = False  # P4-1: emit consult integration-quality metrics via harness_schema (default off)
+     autopilot_rubric_judge_validity_gate: bool = False  # EV-16: fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default off)
++    v1_chat_routing_parity: bool = False  # HS-4-P4: /v1 model="orchestrator" shares /chat routing parity + x_max_escalation enforcement (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/mcp_server.py b/src/mcp_server.py
+index e0b65123..4e73dc31 100644
+--- a/src/mcp_server.py
++++ b/src/mcp_server.py
+@@ -29,6 +29,7 @@ import logging
+ import sys
+ import time
+ from pathlib import Path
++from typing import Any
+ 
+ from fastmcp import FastMCP
+ from fastmcp import Context
+@@ -420,12 +421,11 @@ def _post_chat(payload: dict) -> dict:
+         return {"error": f"Invalid JSON response: {exc}"}
+ 
+ 
+-async def _post_chat_async(payload: dict) -> dict:
+-    """POST asynchronously so cancellation closes the request and its socket."""
++async def _post_json_async(endpoint: str, payload: dict, *, timeout_s: int = 120) -> dict:
++    """POST JSON asynchronously so cancellation closes the request and its socket."""
+     import httpx
+ 
+-    url = f"{_get_api_url()}/chat"
+-    timeout_s = payload.get("timeout_s", 120)
++    url = f"{_get_api_url()}{endpoint}"
+     try:
+         async with httpx.AsyncClient(timeout=timeout_s + 5) as client:
+             response = await client.post(url, json=payload)
+@@ -434,18 +434,42 @@ async def _post_chat_async(payload: dict) -> dict:
+     except httpx.TimeoutException:
+         return {"error": f"Request timed out after {timeout_s}s"}
+     except httpx.HTTPStatusError as exc:
+-        return {"error": f"Orchestrator returned HTTP {exc.response.status_code}"}
++        detail = ""
++        try:
++            body = exc.response.json()
++            if isinstance(body, dict) and body.get("detail"):
++                detail = f": {body['detail']}"
++        except Exception:
++            pass
++        return {"error": f"Orchestrator returned HTTP {exc.response.status_code}{detail}"}
+     except httpx.RequestError as exc:
+         return {"error": f"Orchestrator not reachable at {url}: {exc}"}
+     except json.JSONDecodeError as exc:
+         return {"error": f"Invalid JSON response: {exc}"}
+ 
+ 
+-async def _await_chat_request(payload: dict, ctx: Context | None) -> dict:
++async def _post_chat_async(payload: dict) -> dict:
++    """POST asynchronously so cancellation closes the request and its socket."""
++    return await _post_json_async(
++        "/chat", payload, timeout_s=int(payload.get("timeout_s", 120))
++    )
++
++
++async def _post_delegate_async(payload: dict, *, timeout_s: int = 120) -> dict:
++    """POST a TaskIR delegation request to /api/delegate."""
++    return await _post_json_async("/api/delegate", payload, timeout_s=timeout_s)
++
++
++async def _await_async_request(
++    coro,
++    *,
++    timeout_s: int,
++    ctx: Context | None,
++    progress_message: str,
++) -> dict:
+     """Keep a single cancellable HTTP task and report progress while it runs."""
+-    request_task = asyncio.create_task(_post_chat_async(payload))
++    request_task = asyncio.create_task(coro)
+     started = time.monotonic()
+-    timeout_s = payload.get("timeout_s", 120)
+     progress_total = timeout_s + 5
+     try:
+         while True:
+@@ -456,9 +480,7 @@ async def _await_chat_request(payload: dict, ctx: Context | None) -> dict:
+                 return request_task.result()
+             if ctx is not None:
+                 elapsed = min(time.monotonic() - started, progress_total)
+-                await ctx.report_progress(
+-                    elapsed, progress_total, "Orchestrator request is running"
+-                )
++                await ctx.report_progress(elapsed, progress_total, progress_message)
+     finally:
+         if not request_task.done():
+             request_task.cancel()
+@@ -468,6 +490,29 @@ async def _await_chat_request(payload: dict, ctx: Context | None) -> dict:
+                 pass
+ 
+ 
++async def _await_chat_request(payload: dict, ctx: Context | None) -> dict:
++    """Keep a single cancellable /chat HTTP task and report progress while it runs."""
++    timeout_s = payload.get("timeout_s", 120)
++    return await _await_async_request(
++        _post_chat_async(payload),
++        timeout_s=timeout_s,
++        ctx=ctx,
++        progress_message="Orchestrator request is running",
++    )
++
++
++async def _await_delegate_request(
++    payload: dict, *, timeout_s: int, ctx: Context | None
++) -> dict:
++    """Keep a single cancellable /api/delegate HTTP task and report progress."""
++    return await _await_async_request(
++        _post_delegate_async(payload, timeout_s=timeout_s),
++        timeout_s=timeout_s,
++        ctx=ctx,
++        progress_message="Orchestrator delegation is running",
++    )
++
++
+ def _format_chat_response(resp: dict) -> str:
+     """Format a ChatResponse dict into a readable MCP tool result."""
+     if "error" in resp:
+@@ -630,6 +675,162 @@ def orchestrator_route_explain(
+     return "\n".join(lines)
+ 
+ 
++def _format_delegate_response(resp: dict) -> str:
++    """Format a DelegateResponse dict into a text/artifacts-only MCP tool result."""
++    if "error" in resp:
++        return f"Error: {resp['error']}"
++
++    lines = []
++    aggregated = str(resp.get("aggregated_output") or "").strip()
++    if aggregated:
++        lines.append(aggregated)
++
++    artifacts = resp.get("artifacts") or []
++    subtask_results = resp.get("subtask_results") or []
++    if artifacts:
++        lines.append("\n[Artifacts]")
++        for art in artifacts:
++            sid = art.get("subtask_id", "?")
++            role = art.get("role", "?")
++            kind = art.get("kind", "text_artifact")
++            content = str(art.get("content") or "").strip()
++            lines.append(f"- {sid} ({role}, {kind}): {content}")
++    elif subtask_results:
++        lines.append("\n[Subtasks]")
++        for sr in subtask_results:
++            sid = sr.get("subtask_id", "?")
++            role = sr.get("role", "?")
++            status = "ok" if sr.get("success") else f"err={sr.get('error') or 'failed'}"
++            output = str(sr.get("output") or "").strip()
++            lines.append(f"- {sid} ({role}, {status}): {output}")
++
++    waves = resp.get("waves") or []
++    task_id = resp.get("task_id", "")
++    all_approved = resp.get("all_approved")
++    elapsed = resp.get("elapsed_seconds")
++    meta_parts = []
++    if task_id:
++        meta_parts.append(f"task_id={task_id}")
++    if waves:
++        meta_parts.append(f"waves={len(waves)}")
++    if all_approved is not None:
++        meta_parts.append(f"all_approved={bool(all_approved)}")
++    if elapsed is not None:
++        meta_parts.append(f"elapsed={elapsed}s")
++    meta_parts.append("contract=text_artifacts_only")
++    meta_parts.append("shell_task=denied")
++    meta_parts.append("max_depth=1")
++    lines.append(f"\n[Delegation: {', '.join(meta_parts)}]")
++    return "\n".join(lines) if lines else "(empty delegation response)"
++
++
++@mcp.tool()
++async def orchestrator_delegate(
++    objective: str,
++    steps: list[dict[str, Any]] | None = None,
++    dry_run: bool = False,
++    max_depth: int = 1,
++    timeout_s: int = 120,
++    session_id: str = "",
++    ctx: Context | None = None,
++) -> str:
++    """Delegate a structured task to /api/delegate returning text and artifacts only.
++
++    Workspace writes and the shell ``task`` tool remain denied; nested delegation
++    is bounded to ``max_depth=1``.
++
++    Args:
++        objective: High-level task objective to delegate.
++        steps: Optional TaskIR plan steps (defaults to a single worker step).
++        dry_run: When True, return the computed wave plan without running inference.
++        max_depth: Maximum delegation recursion depth (must be 1).
++        timeout_s: Request timeout in seconds (1..120).
++        session_id: Shell session identifier stamped by the OpenCode plugin.
++        ctx: MCP request context used for progress notifications.
++
++    Returns:
++        Delegated text and artifact results with delegation metadata.
++    """
++    if not _is_mcp_chat_enabled():
++        return "CC Local integration disabled. Set ORCHESTRATOR_CLAUDE_CODE_MCP_CHAT=1 to enable."
++
++    if not isinstance(objective, str) or not objective.strip():
++        return "Error: objective must be a non-empty string"
++
++    if (
++        isinstance(timeout_s, bool)
++        or not isinstance(timeout_s, int)
++        or not 1 <= timeout_s <= _MAX_MCP_CHAT_TIMEOUT_S
++    ):
++        return f"Error: timeout_s must be an integer from 1 to {_MAX_MCP_CHAT_TIMEOUT_S} seconds"
++
++    if isinstance(max_depth, bool) or not isinstance(max_depth, int) or max_depth != 1:
++        return "Error: max_depth must be 1 (nested delegation recursion is denied)"
++
++    clean_objective = objective.strip()
++    if steps is None:
++        normalized_steps = [
++            {
++                "id": "S1",
++                "action": clean_objective,
++                "actor": "worker",
++                "outputs": ["result"],
++            }
++        ]
++    else:
++        if not isinstance(steps, list) or len(steps) == 0:
++            return "Error: steps must be a non-empty list when provided"
++        normalized_steps = []
++        for idx, raw_step in enumerate(steps, start=1):
++            if not isinstance(raw_step, dict):
++                return f"Error: step #{idx} must be an object"
++            step = dict(raw_step)
++            if not str(step.get("id") or "").strip():
++                step["id"] = f"S{idx}"
++            if not str(step.get("action") or "").strip():
++                desc = str(step.get("description") or "").strip()
++                if not desc:
++                    return f"Error: step {step['id']} requires a non-empty 'action'"
++                step["action"] = desc
++            if not str(step.get("actor") or "").strip():
++                step["actor"] = "worker"
++            normalized_steps.append(step)
++
++    task_ir: dict[str, Any] = {
++        "objective": clean_objective,
++        "plan": {"steps": normalized_steps},
++        "constraints": [
++            "text_and_artifacts_only",
++            "no_workspace_writes",
++            "shell_task_denied",
++            f"max_depth={max_depth}",
++        ],
++        "max_depth": max_depth,
++    }
++    if session_id:
++        task_ir["session_id"] = session_id
++
++    from src.api.routes.delegate import validate_delegation_boundary
++
++    try:
++        validate_delegation_boundary(task_ir)
++    except ValueError as exc:
++        return f"Error: {exc}"
++
++    payload = {"task_ir": task_ir, "dry_run": bool(dry_run)}
++    if ctx is not None:
++        progress_total = timeout_s + 5
++        await ctx.report_progress(0, progress_total, "Submitting delegation to the orchestrator")
++    try:
++        async with asyncio.timeout(timeout_s + 5):
++            resp = await _await_delegate_request(payload, timeout_s=timeout_s, ctx=ctx)
++    except TimeoutError:
++        resp = {"error": f"Request timed out after {timeout_s}s"}
++    if ctx is not None:
++        await ctx.report_progress(progress_total, progress_total, "Orchestrator delegation finished")
++    return _format_delegate_response(resp)
++
++
+ if __name__ == "__main__":
+     # Initialize plugin loader on startup
+     _get_plugin_loader()
+diff --git a/tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py b/tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py
+new file mode 100644
+index 00000000..42774abf
+--- /dev/null
++++ b/tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py
+@@ -0,0 +1,627 @@
++#!/usr/bin/env python3
++"""HS-4-P4 contract tests: MCP orchestrator_delegate + /v1 routing parity.
++
++Offline only (zero model inference, zero network):
++- Verifies ``v1_chat_routing_parity`` flag defaults and spec coverage.
++- Verifies ``POST /v1/chat/completions`` with ``model="orchestrator"`` matches
++  ``/chat`` routing decisions (rules, HybridRouter, long-context guard, vision,
++  failure veto, mode selection, streaming/non-streaming) and enforces
++  ``x_max_escalation`` when enabled while staying byte-identical when off.
++- Verifies ``orchestrator_delegate`` MCP tool wraps ``/api/delegate`` returning
++  text/artifacts only, enforces ``max_depth=1``, and denies workspace writes
++  and shell ``task`` execution at both MCP and HTTP seams.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import json
++from pathlib import Path
++from typing import Any
++from unittest.mock import MagicMock, patch
++
++import pytest
++from fastapi.testclient import TestClient
++from fastmcp import Client
++
++from src import mcp_server
++from src.api import app
++from src.api.models import ChatRequest
++from src.api.routes.chat_pipeline.routing import _route_request
++from src.api.state import get_state, reset_state
++from src.features import _FEATURE_REGISTRY, features, reset_features
++from src.mcp_server import mcp, orchestrator_delegate
++
++
++def _run(coro):
++    return asyncio.run(coro)
++
++
++@pytest.fixture
++def v1_client(monkeypatch, tmp_path):
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "no_flags.json"))
++    monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++    monkeypatch.setenv("ORCHESTRATOR_V1_CLIENT_SESSION_GUARD", "0")
++    reset_features()
++    reset_state()
++    get_state()
++    with TestClient(app, raise_server_exceptions=False, client=("127.0.0.1", 50000)) as c:
++        state = get_state()
++        if state.registry is None:
++            state.registry = MagicMock()
++        yield c, state
++    reset_features()
++    reset_state()
++
++
++def _install_primitives(monkeypatch, *, llm_answer='"ok"', client_content="ok") -> MagicMock:
++    primitives = MagicMock()
++    primitives.total_tokens_generated = 11
++    primitives.total_calls = 0
++    primitives.total_prompt_eval_ms = 0.0
++    primitives.total_generation_ms = 0.0
++    primitives.total_prompt_tokens_reported = 0
++    primitives.llm_call.return_value = llm_answer
++    primitives.chat_completion_call.return_value = {
++        "content": client_content,
++        "tool_calls": [],
++        "finish_reason": "stop",
++        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
++    }
++    primitives.get_request_usage.return_value = {
++        "prompt_tokens": 10,
++        "completion_tokens": 5,
++        "total_tokens": 15,
++        "usage_status": "reported",
++        "usage_provenance": ["server_reported"],
++    }
++    primitives.get_last_inference_meta.return_value = None
++
++    import src.llm_primitives as llm_primitives_module
++
++    monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++    return primitives
++
++
++def _v1_body(prompt: str, **overrides: Any) -> dict[str, Any]:
++    body: dict[str, Any] = {
++        "model": "orchestrator",
++        "messages": [{"role": "user", "content": prompt}],
++        "x_show_routing": True,
++    }
++    body.update(overrides)
++    return body
++
++
++# ── 1. Feature flag contract ─────────────────────────────────────────────────
++
++
++def test_v1_chat_routing_parity_flag_defaults_false(monkeypatch, tmp_path):
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "no_flags.json"))
++    monkeypatch.delenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_V1_CHAT_ROUTING_PARITY", raising=False)
++    spec = next(s for s in _FEATURE_REGISTRY if s.name == "v1_chat_routing_parity")
++    assert (spec.default_test, spec.default_prod) == (False, False)
++    reset_features()
++    assert features().v1_chat_routing_parity is False
++
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    reset_features()
++    assert features().v1_chat_routing_parity is True
++
++
++# ── 2. /v1 model="orchestrator" routing parity with /chat ───────────────────
++
++
++def test_v1_flag_off_keeps_legacy_frontdoor_routing(v1_client, monkeypatch):
++    client, _state = v1_client
++    primitives = _install_primitives(monkeypatch)
++
++    resp = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(
++            "Implement a binary search algorithm in Python.",
++            x_tool_mode="client",
++            x_session_id="ses_flag_off",
++        ),
++    )
++
++    assert resp.status_code == 200, resp.text
++    assert primitives.chat_completion_call.call_args.kwargs["role"] == "frontdoor"
++    meta = resp.json()["x_orchestrator_metadata"]
++    assert meta["role"] == "frontdoor"
++    assert "routing_parity" not in meta
++
++
++def test_v1_model_orchestrator_matches_chat_rules_routing_for_coder(v1_client, monkeypatch):
++    client, state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_MEMRL", "1")
++    monkeypatch.setenv("ORCHESTRATOR_SPECIALIST_ROUTING", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch)
++
++    prompt = "Implement a binary search function in Python and fix the bug in sorting."
++    chat_routing = _route_request(
++        ChatRequest(prompt=prompt, mock_mode=False, real_mode=True),
++        state,
++    )
++    expected_role = str(chat_routing.routing_decision[0])
++    assert expected_role == "coder_escalation"
++
++    resp = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(prompt, x_tool_mode="client", x_session_id="ses_coder"),
++    )
++
++    assert resp.status_code == 200, resp.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == expected_role
++    meta = resp.json()["x_orchestrator_metadata"]
++    assert meta["role"] == expected_role
++    assert meta["routing_parity"] == "chat_pipeline"
++    assert meta["routing_mode"] == "client"
++
++
++def test_v1_model_orchestrator_matches_chat_hybrid_router_and_failure_veto(v1_client, monkeypatch):
++    client, state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch)
++
++    hybrid_router = MagicMock()
++    hybrid_router.route.return_value = (["architect_general"], "learned")
++    hybrid_router._clear_thread_decision_meta = MagicMock()
++    hybrid_router.last_decision_meta = {}
++    state.hybrid_router = hybrid_router
++
++    prompt = "Design a distributed consensus protocol."
++    chat_routing = _route_request(
++        ChatRequest(prompt=prompt, mock_mode=False, real_mode=True),
++        state,
++    )
++    assert str(chat_routing.routing_decision[0]) == "architect_general"
++
++    resp = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(prompt, x_tool_mode="client", x_session_id="ses_learned"),
++    )
++    assert resp.status_code == 200, resp.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "architect_general"
++    assert resp.json()["x_orchestrator_metadata"]["routing_strategy"] == "learned"
++
++    # Now add a high-risk failure veto and verify /v1 reverts to frontdoor like /chat.
++    failure_graph = MagicMock()
++    failure_graph.get_failure_risk.return_value = 0.95
++    state.failure_graph = failure_graph
++
++    chat_vetoed = _route_request(
++        ChatRequest(prompt=prompt, mock_mode=False, real_mode=True),
++        state,
++    )
++    assert str(chat_vetoed.routing_decision[0]) == "frontdoor"
++
++    resp_vetoed = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(prompt, x_tool_mode="client", x_session_id="ses_veto"),
++    )
++    assert resp_vetoed.status_code == 200, resp_vetoed.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "frontdoor"
++    assert resp_vetoed.json()["x_orchestrator_metadata"]["routing_strategy"] == "failure_vetoed"
++
++
++def test_v1_model_orchestrator_fences_vision_role_on_text_and_routes_image_to_vision(
++    v1_client, monkeypatch
++):
++    client, state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch)
++
++    hybrid_router = MagicMock()
++    hybrid_router.route.return_value = (["worker_vision"], "learned")
++    hybrid_router._clear_thread_decision_meta = MagicMock()
++    hybrid_router.last_decision_meta = {}
++    state.hybrid_router = hybrid_router
++
++    # Text-only request must be fenced off worker_vision -> frontdoor (parity with /chat).
++    resp = client.post(
++        "/v1/chat/completions",
++        json=_v1_body("Explain TCP congestion control.", x_tool_mode="client", x_session_id="ses_vf"),
++    )
++    assert resp.status_code == 200, resp.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "frontdoor"
++    assert "vision_fenced" in resp.json()["x_orchestrator_metadata"]["routing_strategy"]
++
++    # Image request routes to worker_vision like /chat's vision_input.
++    captured_vision: dict[str, Any] = {}
++
++    async def fake_vision(request, _prims, _state, task_id, force_server=None):
++        captured_vision["role"] = request.role
++        captured_vision["force_server"] = force_server
++        return "image described"
++
++    from src.api.routes import chat_vision
++
++    monkeypatch.setattr(chat_vision, "_handle_vision_request", fake_vision)
++    img_b64 = "aGVsbG8="  # "hello"
++    resp_img = client.post(
++        "/v1/chat/completions",
++        json={
++            "model": "orchestrator",
++            "messages": [
++                {
++                    "role": "user",
++                    "content": [
++                        {"type": "text", "text": "What is in this image?"},
++                        {
++                            "type": "image_url",
++                            "image_url": {"url": f"data:image/png;base64,{img_b64}"},
++                        },
++                    ],
++                }
++            ],
++            "x_show_routing": True,
++        },
++    )
++    assert resp_img.status_code == 200, resp_img.text
++    assert captured_vision["role"] == "worker_vision"
++    assert resp_img.json()["x_orchestrator_metadata"]["role"] == "worker_vision"
++    assert resp_img.json()["x_orchestrator_metadata"]["routing_strategy"] == "vision_input"
++
++
++def test_v1_model_orchestrator_mode_parity_direct_vs_repl_and_streaming(v1_client, monkeypatch):
++    client, _state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_MEMRL", "1")
++    monkeypatch.setenv("ORCHESTRATOR_SPECIALIST_ROUTING", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch, llm_answer="Paris.")
++
++    # Short factual question without tools -> direct mode parity (single llm_call, skip_suffix=True).
++    r_direct = client.post(
++        "/v1/chat/completions",
++        json=_v1_body("What is the capital of France?"),
++    )
++    assert r_direct.status_code == 200, r_direct.text
++    meta = r_direct.json()["x_orchestrator_metadata"]
++    assert meta["routing_mode"] == "direct"
++    assert meta["repl_disabled"] is True
++    assert primitives.llm_call.call_args.kwargs.get("skip_suffix") is True
++
++    # Coding prompt without tools -> REPL mode parity + streaming metadata parity.
++    primitives.llm_call.reset_mock()
++    primitives.llm_call.return_value = 'FINAL("sorted")'
++    r_stream = client.post(
++        "/v1/chat/completions",
++        json=_v1_body("Implement quicksort in Python.", stream=True),
++    )
++    assert r_stream.status_code == 200, r_stream.text
++    events = [
++        json.loads(line[6:])
++        for line in r_stream.text.splitlines()
++        if line.startswith("data: ") and line != "data: [DONE]"
++    ]
++    assert events[-1]["x_orchestrator_metadata"]["role"] == "coder_escalation"
++    assert events[-1]["x_orchestrator_metadata"]["routing_mode"] == "repl"
++    assert events[-1]["x_orchestrator_metadata"]["routing_parity"] == "chat_pipeline"
++
++
++def test_v1_explicit_override_beats_model_orchestrator_parity(v1_client, monkeypatch):
++    client, _state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch)
++
++    resp = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(
++            "Implement quicksort in Python.",
++            x_force_role="worker_math",
++            x_tool_mode="client",
++            x_session_id="ses_override",
++        ),
++    )
++    assert resp.status_code == 200, resp.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "worker_math"
++    assert "routing_parity" not in resp.json()["x_orchestrator_metadata"]
++
++
++def test_v1_max_escalation_enforcement_when_parity_enabled(v1_client, monkeypatch):
++    client, state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_V1_CHAT_ROUTING_PARITY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_V1_ESCALATION", "1")
++    reset_features()
++    primitives = _install_primitives(monkeypatch, client_content="frontdoor answer")
++
++    # 1. Invalid x_max_escalation is refused with 422.
++    r_bad = client.post(
++        "/v1/chat/completions",
++        json=_v1_body("hi", x_max_escalation="Z9"),
++    )
++    assert r_bad.status_code == 422
++    assert "x_max_escalation" in r_bad.text
++
++    # 2. Auto-routed architect_general (B2) is clamped to coder_escalation (B1) when cap='B1'.
++    hybrid_router = MagicMock()
++    hybrid_router.route.return_value = (["architect_general"], "learned")
++    hybrid_router._clear_thread_decision_meta = MagicMock()
++    hybrid_router.last_decision_meta = {}
++    state.hybrid_router = hybrid_router
++
++    r_cap_b1 = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(
++            "Design a distributed cache.",
++            x_max_escalation="B1",
++            x_tool_mode="client",
++            x_session_id="ses_cap_b1",
++        ),
++    )
++    assert r_cap_b1.status_code == 200, r_cap_b1.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "coder_escalation"
++    meta_b1 = r_cap_b1.json()["x_orchestrator_metadata"]
++    assert meta_b1["max_escalation_clamped_from"] == "architect_general"
++    assert meta_b1["max_escalation_enforced"] == "B1"
++
++    # 3. Cap='A' clamps coder_escalation -> frontdoor and blocks v1_escalation to coder/architect.
++    hybrid_router.route.return_value = (["coder_escalation"], "learned")
++    r_cap_a = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(
++            "Refactor parser.",
++            x_max_escalation="A",
++            x_escalation="auto",
++            x_tool_mode="client",
++            x_session_id="ses_cap_a",
++        ),
++    )
++    assert r_cap_a.status_code == 200, r_cap_a.text
++    assert str(primitives.chat_completion_call.call_args.kwargs["role"]) == "frontdoor"
++    esc_a = r_cap_a.json()["x_orchestrator_metadata"]["escalation"]
++    assert esc_a["enabled"] is False
++    assert esc_a["disabled_reason"] == "max_escalation_cap:A"
++
++    # 4. Cap='B1' allows v1_escalation='auto' (coder_escalation) but blocks 'force_architect_general' (B2).
++    hybrid_router.route.return_value = (["frontdoor"], "learned")
++    r_esc_b2_blocked = client.post(
++        "/v1/chat/completions",
++        json=_v1_body(
++            "Check this.",
++            x_max_escalation="B1",
++            x_escalation="force_architect_general",
++            x_tool_mode="client",
++            x_session_id="ses_cap_b1_esc",
++        ),
++    )
++    assert r_esc_b2_blocked.status_code == 200, r_esc_b2_blocked.text
++    esc_b1 = r_esc_b2_blocked.json()["x_orchestrator_metadata"]["escalation"]
++    assert esc_b1["enabled"] is False
++    assert esc_b1["disabled_reason"] == "max_escalation_cap:B1"
++    assert esc_b1["fired"] is False
++
++
++# ── 3. MCP orchestrator_delegate + /api/delegate + shell task denial ─────────
++
++
++def test_mcp_orchestrator_delegate_schema_and_disabled_gate(monkeypatch):
++    async def _list():
++        async with Client(mcp) as client:
++            return {t.name: t.inputSchema for t in await client.list_tools()}
++
++    schemas = _run(_list())
++    assert "orchestrator_delegate" in schemas
++    schema = schemas["orchestrator_delegate"]
++    assert schema.get("additionalProperties") is False
++    assert schema["properties"]["session_id"]["type"] == "string"
++    assert "session_id" not in schema.get("required", [])
++    assert "ctx" not in schema["properties"]
++
++    monkeypatch.setenv("ORCHESTRATOR_CLAUDE_CODE_MCP_CHAT", "0")
++    disabled = _run(orchestrator_delegate("Summarize module"))
++    assert "disabled" in disabled.lower()
++    assert "ORCHESTRATOR_CLAUDE_CODE_MCP_CHAT" in disabled
++
++
++def test_mcp_orchestrator_delegate_wraps_api_delegate_and_reports_progress(monkeypatch):
++    sent: list[dict[str, Any]] = []
++    progress: list[tuple[float, float, str]] = []
++
++    class FakeCtx:
++        async def report_progress(self, current, total, message):
++            progress.append((current, total, message))
++
++    async def fake_post(payload: dict[str, Any], *, timeout_s: int = 120):
++        sent.append(payload)
++        return {
++            "task_id": "del-123",
++            "objective": payload["task_ir"]["objective"],
++            "waves": [{"index": 0, "step_ids": ["S1"]}],
++            "subtask_results": [
++                {
++                    "subtask_id": "S1",
++                    "role": "worker_general",
++                    "output": "Artifact summary text",
++                    "success": True,
++                    "error": None,
++                }
++            ],
++            "aggregated_output": "Artifact summary text",
++            "all_approved": True,
++            "elapsed_seconds": 0.4,
++            "artifacts": [
++                {
++                    "subtask_id": "S1",
++                    "role": "worker_general",
++                    "kind": "text_artifact",
++                    "declared_outputs": ["result"],
++                    "content": "Artifact summary text",
++                    "success": True,
++                }
++            ],
++            "execution_contract": {
++                "text_and_artifacts_only": True,
++                "workspace_writes_allowed": False,
++                "shell_task_denied": True,
++                "max_depth": 1,
++            },
++        }
++
++    monkeypatch.setattr(mcp_server, "_is_mcp_chat_enabled", lambda: True)
++    monkeypatch.setattr(mcp_server, "_post_delegate_async", fake_post)
++
++    # Default steps=None synthesizes S1 worker step and forwards stamped session_id.
++    out = _run(
++        orchestrator_delegate(
++            "Summarize design doc",
++            session_id="ses_mcp_1",
++            ctx=FakeCtx(),
++        )
++    )
++
++    assert len(sent) == 1
++    task_ir = sent[0]["task_ir"]
++    assert task_ir["objective"] == "Summarize design doc"
++    assert task_ir["session_id"] == "ses_mcp_1"
++    assert task_ir["max_depth"] == 1
++    assert task_ir["plan"]["steps"] == [
++        {"id": "S1", "action": "Summarize design doc", "actor": "worker", "outputs": ["result"]}
++    ]
++    assert "text_and_artifacts_only" in task_ir["constraints"]
++    assert "shell_task_denied" in task_ir["constraints"]
++    assert "Artifact summary text" in out
++    assert "text_artifact" in out
++    assert "shell_task=denied" in out
++    assert "max_depth=1" in out
++    assert progress[0][0] == 0
++    assert progress[-1][0] == progress[-1][1]
++
++
++@pytest.mark.parametrize(
++    ("kwargs", "expected_fragment"),
++    [
++        ({"objective": "   "}, "non-empty"),
++        ({"objective": "ok", "timeout_s": True}, "timeout_s"),
++        ({"objective": "ok", "timeout_s": 999}, "timeout_s"),
++        ({"objective": "ok", "max_depth": 2}, "max_depth"),
++        ({"objective": "ok", "steps": []}, "non-empty"),
++        ({"objective": "ok", "steps": [{"id": "S1", "actor": "task", "action": "spawn shell"}]}, "denied"),
++        ({"objective": "ok", "steps": [{"id": "S1", "actor": "worker", "action": "edit", "tools": ["write_file"]}]}, "denied"),
++        ({"objective": "ok", "steps": [{"id": "S1", "actor": "worker", "action": "sh", "tools": ["task"]}]}, "denied"),
++        ({"objective": "ok", "steps": [{"id": "S1", "actor": "worker", "action": "mut", "workspace_writes": True}]}, "denied"),
++    ],
++)
++def test_mcp_orchestrator_delegate_denies_shell_task_workspace_writes_and_depth2(
++    monkeypatch, kwargs, expected_fragment
++):
++    called = False
++
++    async def fail_if_called(*_args, **_kwargs):
++        nonlocal called
++        called = True
++        return {}
++
++    monkeypatch.setattr(mcp_server, "_is_mcp_chat_enabled", lambda: True)
++    monkeypatch.setattr(mcp_server, "_post_delegate_async", fail_if_called)
++
++    out = _run(orchestrator_delegate(**kwargs))
++    assert out.startswith("Error:")
++    assert expected_fragment in out.lower()
++    assert called is False
++
++
++def test_api_delegate_denies_shell_task_workspace_writes_and_returns_text_artifacts_only(
++    v1_client, monkeypatch
++):
++    client, state = v1_client
++    monkeypatch.setenv("ORCHESTRATOR_PARALLEL_EXECUTION", "1")
++    monkeypatch.setenv("ORCHESTRATOR_ARCHITECT_DELEGATION", "1")
++    monkeypatch.setenv("ORCHESTRATOR_MEMRL", "1")
++    reset_features()
++
++    # Forbidden payloads must fail closed with 422 before ProactiveDelegator runs.
++    forbidden_payloads = [
++        {"objective": "x", "shell_task": True, "plan": {"steps": [{"id": "S1", "action": "a"}]}},
++        {"objective": "x", "workspace_writes": True, "plan": {"steps": [{"id": "S1", "action": "a"}]}},
++        {"objective": "x", "edit_mode": "write", "plan": {"steps": [{"id": "S1", "action": "a"}]}},
++        {"objective": "x", "task_root": "/tmp/ws", "plan": {"steps": [{"id": "S1", "action": "a"}]}},
++        {"objective": "x", "max_depth": 2, "plan": {"steps": [{"id": "S1", "action": "a"}]}},
++        {"objective": "x", "plan": {"steps": [{"id": "S1", "action": "a", "actor": "task"}]}},
++        {"objective": "x", "plan": {"steps": [{"id": "S1", "action": "a", "tools": ["edit_file"]}]}},
++    ]
++    for task_ir in forbidden_payloads:
++        r = client.post("/api/delegate", json={"task_ir": task_ir})
++        assert r.status_code == 422, (task_ir, r.text)
++
++    # Valid delegation returns text & artifacts only and never instantiates REPLEnvironment.
++    state.llm_primitives = MagicMock()
++
++    class FakeResult:
++        task_id = "task-art-1"
++        objective = "Analyze logs"
++        subtask_results = [
++            MagicMock(subtask_id="S1", role="worker_general", output="Summary report", success=True, error=None)
++        ]
++        aggregated_output = "Summary report"
++        all_approved = True
++        delegation_events = [{"from_role": "proactive_delegation", "to_role": "worker_general", "success": True}]
++
++    async def fake_delegate(_task_ir):
++        return FakeResult()
++
++    with patch("src.proactive_delegation.ProactiveDelegator") as mock_pd:
++        mock_pd.return_value.delegate = fake_delegate
++        with patch("src.repl_environment.REPLEnvironment", side_effect=AssertionError("no REPL in delegate")):
++            r_ok = client.post(
++                "/api/delegate",
++                json={
++                    "task_ir": {
++                        "task_id": "task-art-1",
++                        "objective": "Analyze logs",
++                        "plan": {
++                            "steps": [
++                                {"id": "S1", "action": "summarize", "actor": "worker", "outputs": ["summary"]}
++                            ]
++                        },
++                    }
++                },
++            )
++
++    assert r_ok.status_code == 200, r_ok.text
++    data = r_ok.json()
++    assert data["aggregated_output"] == "Summary report"
++    assert data["execution_contract"] == {
++        "text_and_artifacts_only": True,
++        "workspace_writes_allowed": False,
++        "shell_task_denied": True,
++        "max_depth": 1,
++    }
++    assert data["artifacts"] == [
++        {
++            "subtask_id": "S1",
++            "role": "worker_general",
++            "kind": "text_artifact",
++            "declared_outputs": ["summary"],
++            "content": "Summary report",
++            "success": True,
++        }
++    ]
++
++
++def test_opencode_shell_template_denies_task_and_wires_orchestrator_mcp():
++    template_path = Path("/workspace/harness/opencode-plugin/config/opencode.jsonc.template")
++    if not template_path.exists():
++        pytest.skip("opencode template not present in standalone checkout")
++
++    # Strip // comments cleanly to verify the shipped shell config contract.
++    lines = []
++    for line in template_path.read_text(encoding="utf-8").splitlines():
++        if line.lstrip().startswith("//"):
++            continue
++        lines.append(line)
++    cfg = json.loads("\n".join(lines))
++
++    assert cfg["permission"]["task"] == "deny"
++    assert cfg["subagent_depth"] == 0
++    assert cfg["agent"]["general"]["disable"] is True
++    assert cfg["agent"]["explore"]["disable"] is True
++    assert cfg["mcp"]["orchestrator"]["command"][-2:] == ["-m", "src.mcp_server"]

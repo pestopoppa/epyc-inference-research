@@ -1,0 +1,128 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HS4-P4-DELEGATE-MCP-V1-PARITY",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:183-185",
+    "docs/design/hs4-shell-and-orchestrator-features-20260916.md"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-hs4-p4-20261201",
+  "branch": "feat/dec01-hs4-p4",
+  "base_head_sha": "5cf943d864bdc7b828287188cf43296f6d5a484f",
+  "commit_sha": "a2076e63747dc8ec13632b69d3f5d4a2bcf62dbd",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_hs4_p4.patch",
+  "patch_sha256": "25c9b8f0bbbf2de32b003de687773a2c4c5e22321bc3bd779a86d466c3b355ed",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "hs4_p4_v1_routing_parity": {
+    "feature_flag": "v1_chat_routing_parity",
+    "env_vars": [
+      "ORCHESTRATOR_V1_CHAT_ROUTING_PARITY",
+      "ORCHESTRATOR_FEATURE_V1_CHAT_ROUTING_PARITY"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "src/api/routes/v1_routing_parity.py",
+    "behavior_when_off": "100% unchanged legacy frontdoor routing for model='orchestrator' and metadata-only x_max_escalation; all golden /v1 byte-identity suites preserved",
+    "behavior_when_on": {
+      "routing_pipeline": "Routes model='orchestrator' (when no x_force_role/x_force_model/x_orchestrator_role override is set) through /chat's _route_request_async (HybridRouter/rules, vision, long_context_guard, non-serving fence, failure_veto, ingest_triviality_guard) and _select_mode (direct vs repl)",
+      "x_max_escalation_enforcement": "Validates x_max_escalation in {'C','A','B1','B2'} (422 otherwise), clamps auto-routed roles exceeding the cap, and blocks v1_escalation targets exceeding the cap",
+      "metadata": "Emits routing_parity='chat_pipeline', routing_strategy, routing_mode, and clamping telemetry in x_orchestrator_metadata when x_show_routing=True"
+    }
+  },
+  "hs4_p4_mcp_delegate": {
+    "mcp_tool": "orchestrator_delegate",
+    "module": "src/mcp_server.py",
+    "api_endpoint": "POST /api/delegate",
+    "gate_env": "ORCHESTRATOR_CLAUDE_CODE_MCP_CHAT",
+    "boundary_validator": "src/api/routes/delegate.py::validate_delegation_boundary",
+    "contract": {
+      "text_and_artifacts_only": true,
+      "workspace_writes_allowed": false,
+      "shell_task_denied": true,
+      "max_depth": 1,
+      "session_id_stamped": true,
+      "undeclared_args_refused": true
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/v1_routing_parity.py",
+      "sha256": "37d5d9fbd20c33ebf13d3649c88d51ffa7bf648981eb99cb5d09c310e06b6bac"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py",
+      "sha256": "ba85ef177265c09005c76c16bcd8b344c432fe6c625092f8a3ed540e3e1eef3b"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "f5d345425d41634ba00aa290e9d8867a5d1584a4b7b223cc3484dbe014e85c14"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "70743539c58f6d8be23fa913c56f47ee971e8c9f4678e65da7554fb0a77f992c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/models/openai.py",
+      "sha256": "0d359bf9ed801b4e3a76f25011b1208d82ad40e8f3df3d16beaaaae72253de80"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/openai_compat.py",
+      "sha256": "5f366f2de8e80b9114b71e77a0806c8f3976372f0f41f978a7643c1d40c7cb23"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/delegate.py",
+      "sha256": "27e7d3cd86abdc54d5af21cb4346aaadf23375488caf54bc62821a44579a7c94"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/mcp_server.py",
+      "sha256": "75ab9b22beb01466e724704d71751a0e5b0af4575615ffcccc7b5d41f5376b38"
+    }
+  ],
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/features.py src/api/models/openai.py src/api/routes/openai_compat.py src/api/routes/v1_routing_parity.py src/api/routes/delegate.py src/mcp_server.py tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py",
+    "ruff_result": "All checks passed!",
+    "runtime_flags_spec_sync": "added (1): v1_chat_routing_parity; missing_from_spec=[], unknown_in_spec=[], read_in_code_but_unregistered=[]",
+    "pytest_runs": [
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py",
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 36.87
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_hs4_p4_mcp_delegate_v1_parity.py tests/unit/test_mcp_server.py tests/unit/test_mcp_chat_tool.py tests/unit/test_mcp_undeclared_args_refused.py tests/unit/test_trace_mcp_tools.py tests/unit/test_api_models_openai.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_openai_role_override_contract.py tests/unit/test_openai_client_tool_mode.py tests/unit/test_openai_compat_roles.py tests/unit/test_openai_models_route.py tests/unit/test_openai_direct_prompt_contract.py tests/unit/test_openai_semantic_field_refusal.py tests/unit/test_v1_escalation.py tests/unit/test_v1_escalation_off_golden.py tests/unit/test_v1_subagent_link.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py",
+        "passed": 649,
+        "failed": 1,
+        "skipped": 0,
+        "wall_seconds": 572.63,
+        "failure_note": "Single failure is pre-existing @pytest.mark.asyncio test tests/unit/test_openai_compat_roles.py::test_openai_vision_completion_uses_existing_vision_handler because pytest-asyncio is not installed in .venv"
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_parallel_step_executor.py::TestDelegateEndpoint tests/unit/test_parallel_step_executor.py::TestFeatureFlag tests/unit/test_chat_routing.py tests/unit/test_chat_routing_coverage.py",
+        "passed": 109,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 27.63
+      }
+    ]
+  }
+}
