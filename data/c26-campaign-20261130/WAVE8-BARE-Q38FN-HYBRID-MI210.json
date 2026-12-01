@@ -1,0 +1,29 @@
+{
+  "schema": "epyc.wave8.bare_q38fn_hybrid.mi210.v1",
+  "timestamp_utc": "2026-12-01T22:26:32Z",
+  "commit": "0x66962c18f",
+  "depths": {
+    "d1k": {
+      "prompt_n": 1302,
+      "tg_tps": 62.90899,
+      "pp_tps": 949.611513,
+      "wall_s": 2.943242,
+      "sha12": "0x6e2e1804f3fd"
+    },
+    "d16k": {
+      "prompt_n": 20944,
+      "tg_tps": 54.944866,
+      "pp_tps": 1120.900677,
+      "wall_s": 20.496898,
+      "sha12": "0x446e2f3ab909"
+    },
+    "d32k": {
+      "prompt_n": 41874,
+      "tg_tps": 50.444277,
+      "pp_tps": 1126.847344,
+      "wall_s": 39.086669,
+      "sha12": "0x3503699575b7"
+    }
+  },
+  "verdict": "PASS_WAVE8_BARE_Q38FN_HYBRID_MI210"
+}
