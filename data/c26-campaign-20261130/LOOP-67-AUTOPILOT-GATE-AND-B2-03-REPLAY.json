@@ -1,0 +1,633 @@
+{
+  "loop_id": "LOOP-67",
+  "source_branch": "origin/refactor/autopilot-gate-reviewed-01a16fc3",
+  "source_sha": "db17808e88c742c976f0e0af370f9ce1344cabf5",
+  "target_worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop67-autopilot-gate-20261201",
+  "target_branch": "feat/dec01-loop67-autopilot-gate",
+  "base_sha": "730221b205d5fc9da0bef2cd9e57d6facd6aefbd",
+  "head_sha": "52c5a0b2058a6335baff786094be197d37c1e61a",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop67_autopilot_gate.patch",
+  "patch_sha256": "97c2420194c45eaaafec3176cefa26a9efbb07ccf8456fac73a6754eec1ded5d",
+  "commits_ported": [
+    "52c5a0b2 autopilot_core,dashboard: reconcile W3 role_restart_boundary exclusions and remove unused HTMLResponse",
+    "574ff127 journal_reconstruction: count rows dropped for an unmeasured objective axis (B5-12)",
+    "3f5327c7 test: pin pre-P2 snapshot rebuild fallback",
+    "268dfbe5 autopilot: delete never-wired attestation_trust and TelemetryCollector modules (B5-09)",
+    "df6c2cfa instrument_era_guard: an active era row without id/from is invalid, never an E7 fence (B5-16)",
+    "cf209e75 autopilot_core: cluster archive representatives by served-config identity (B5-M2)",
+    "b8e5112f journal_snapshot_replay: one prefix verification per authority call, cached per journal (B5-M1)",
+    "f7684181 dashboard: run the pareto journal read and replays off the event loop (B5-01)",
+    "f30bb575 autopilot_core: one fold_frontier_entry for replay, snapshot rebuild and tail fold (B5-01)",
+    "9b05358f pareto_math: memoize the exact hypervolume kernel on the ordered frontier (B5-01)",
+    "d7a27490 safety_gate: one field validator for Baseline.load/apply_state, one journal replay (B2-20)",
+    "6bf51fa3 safety_gate: machine-readable refusal_code on every baseline refusal (B2-09)",
+    "130f4809 safety_gate: one-sided MAD significance; tag below_recent_level (B2-03)",
+    "c404f6bc safety_gate: seq upgrade of a cached PASS attaches the seq leg only (B2-02)"
+  ],
+  "files_changed": [
+    "A\tdocs/autopilot/pre-p2-journal-snapshot-rebuild.md",
+    "M\tscripts/analysis/gate_frontier_replay.py",
+    "M\tscripts/autopilot/autopilot.py",
+    "M\tscripts/autopilot/experiment_journal.py",
+    "M\tscripts/autopilot/journal_snapshot_create.py",
+    "M\tscripts/autopilot/pareto_archive.py",
+    "M\tscripts/autopilot/safety_gate.py",
+    "D\tscripts/autopilot/telemetry.py",
+    "M\tsrc/api/routes/dashboard.py",
+    "M\tsrc/autopilot_core/action_identity.py",
+    "D\tsrc/autopilot_core/attestation_trust.py",
+    "M\tsrc/autopilot_core/instrument_era_guard.py",
+    "M\tsrc/autopilot_core/journal_reconstruction.py",
+    "M\tsrc/autopilot_core/journal_snapshot_replay.py",
+    "M\tsrc/autopilot_core/learning_exclusions.py",
+    "M\tsrc/autopilot_core/pareto_math.py",
+    "D\ttests/unit/test_attestation_trust.py",
+    "M\ttests/unit/test_autopilot_baseline_calibration.py",
+    "M\ttests/unit/test_autopilot_core_contracts.py",
+    "M\ttests/unit/test_autopilot_eval_quality_era_fence.py",
+    "M\ttests/unit/test_gate_frontier_c_and_b.py",
+    "A\ttests/unit/test_hypervolume_golden.py",
+    "M\ttests/unit/test_instrument_era_guard_eval_quality.py",
+    "M\ttests/unit/test_safety_gate_baseline_eligibility.py",
+    "M\ttests/unit/test_safety_gate_baseline_integrity.py",
+    "M\ttests/unit/test_safety_gate_mad.py",
+    "M\ttests/unit/test_safety_gate_sequential_verdict.py",
+    "A\ttests/unit/test_snapshot_authority_equivalence.py",
+    "M\ttests/unit/test_w3e_axis_name_reads.py"
+  ],
+  "reconciliations": {
+    "dropped_commits": [
+      "67fc6ba5 (LOOP-63 duplicate; already on main 0dbb4a4b)",
+      "ef7b0d3b..5e392a3c + 87540dae + f80d82a8 (LOOP-66 test isolation)",
+      "4f06d7dd (superseded by 2f5c0501 on origin/main)",
+      "d51e492e (B5-13 empty __init__.py; preserved origin/main DRIFT-4 lazy __getattr__, HG-3 protected_actions, AP-27 lazy RLVR exports, and test_sequential_verdict.py EProcessState export)",
+      "a7553278 + db17808e (branch review checkpoint docs/logs + forbidden source_clone.py whitespace edit)",
+      "src/api/routes/dashboard.html hunk in bd97d0d8 (deleted on main in 4c104885)"
+    ],
+    "preserved_origin_main_features": [
+      "HG-2/HG-3 protected_actions (3c1b390e)",
+      "AP-27 lazy RLVR verifiers (ddf571b2)",
+      "AP-63/AP-65/AP-67 SafetyGate proxy_check_leg & manifest lineage (b15bad09)",
+      "AP-72 speed physicality bound (653f9dbb, a6f65249)",
+      "INF-45 W2 cost_era plumbing (9ce3f4b3)",
+      "W3 role_restart_boundary exclusions reconciled into journal_snapshot_replay.py (42b35184)",
+      "W4 promotion workflow (fd7c0ba7), EV-16 (5238b4c3), EV-10b (f804c432)",
+      "progress_aware_retry_cap _failure_streak_advanced (73efa200)",
+      "DRIFT-4 lazy rlvr_tiers facade in src/autopilot_core/__init__.py (5b196460)"
+    ],
+    "attestation_trust_and_telemetry_removal": {
+      "finding": "B5-09",
+      "importers_found": [
+        "tests/unit/test_attestation_trust.py (deleted in B5-09)"
+      ],
+      "status": "safely_removed"
+    },
+    "golden_digest_note": "All 6 pre-memo golden digests in test_hypervolume_golden.py and test_snapshot_authority_equivalence.py match byte-for-byte after popping the two additive exclusion slots added post-capture (B5-12 unmeasured_objectives and W3 role_restart_boundary={events_applied: 0, excluded_trial_ids: []})."
+  },
+  "b2_03_historical_journal_replay": {
+    "read_only": true,
+    "journal_shards": [
+      {
+        "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal.jsonl",
+        "raw_rows": 883,
+        "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc"
+      },
+      {
+        "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+        "raw_rows": 507,
+        "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a"
+      }
+    ],
+    "total_raw_rows_scanned": 1390,
+    "non_trial_events": 8,
+    "folded_trial_rows_scanned": 1372,
+    "supersessions_folded": 10,
+    "gate_passed_rows_evaluated": 644,
+    "historically_admitted_keep_rows": 225,
+    "historically_admitted_unchanged": 209,
+    "historically_admitted_newly_below_recent_level_total": 16,
+    "historically_admitted_newly_below_recent_level_mad_era": 13,
+    "historically_admitted_newly_below_recent_level_seq_era": 3,
+    "historically_admitted_newly_below_recent_level_rows": [
+      {
+        "trial_id": 304,
+        "tier": 0,
+        "quality": 2.1,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.3,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-02T16:57:03Z"
+      },
+      {
+        "trial_id": 314,
+        "tier": 0,
+        "quality": 2.1,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.3,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-02T20:48:31Z"
+      },
+      {
+        "trial_id": 315,
+        "tier": 0,
+        "quality": 2.1,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.3,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-02T21:04:07Z"
+      },
+      {
+        "trial_id": 324,
+        "tier": 0,
+        "quality": 2.1,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.3,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-03T00:24:30Z"
+      },
+      {
+        "trial_id": 348,
+        "tier": 0,
+        "quality": 2.1,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.3,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-03T08:22:29Z"
+      },
+      {
+        "trial_id": 500,
+        "tier": 0,
+        "quality": 2.2,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.2,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "consecutive_failures",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-04T15:00:21Z"
+      },
+      {
+        "trial_id": 506,
+        "tier": 0,
+        "quality": 2.0,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.4,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "consecutive_failures",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-04T15:47:24Z"
+      },
+      {
+        "trial_id": 508,
+        "tier": 0,
+        "quality": 2.0,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.4,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-04T16:09:41Z"
+      },
+      {
+        "trial_id": 509,
+        "tier": 0,
+        "quality": 2.0,
+        "history_median": 2.4,
+        "mad": 0.0,
+        "quality_delta": -0.4,
+        "old_z_mad": null,
+        "new_z_mad": null,
+        "z_mad_is_nan": true,
+        "mad_zero_window": true,
+        "new_categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-04T16:19:44Z"
+      },
+      {
+        "trial_id": 608,
+        "tier": 0,
+        "quality": 2.0,
+        "history_median": 2.3,
+        "mad": 0.1,
+        "quality_delta": -0.3,
+        "old_z_mad": 2.023472,
+        "new_z_mad": -2.023472,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-05T05:53:25Z"
+      },
+      {
+        "trial_id": 802,
+        "tier": 1,
+        "quality": 2.072727,
+        "history_median": 2.129426,
+        "mad": 0.002153,
+        "quality_delta": -0.056699,
+        "old_z_mad": 17.76159,
+        "new_z_mad": -17.76159,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-13T11:09:32Z"
+      },
+      {
+        "trial_id": 803,
+        "tier": 1,
+        "quality": 2.072727,
+        "history_median": 2.129426,
+        "mad": 0.002153,
+        "quality_delta": -0.056699,
+        "old_z_mad": 17.76159,
+        "new_z_mad": -17.76159,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-13T11:39:12Z"
+      },
+      {
+        "trial_id": 805,
+        "tier": 1,
+        "quality": 1.92,
+        "history_median": 2.1,
+        "mad": 0.029426,
+        "quality_delta": -0.18,
+        "old_z_mad": 4.125909,
+        "new_z_mad": -4.125909,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": false,
+        "mad_governed_at_trial": true,
+        "timestamp": "2026-06-14T02:52:44Z"
+      },
+      {
+        "trial_id": 946,
+        "tier": 1,
+        "quality": 1.98,
+        "history_median": 2.07,
+        "mad": 0.03,
+        "quality_delta": -0.09,
+        "old_z_mad": 2.023472,
+        "new_z_mad": -2.023472,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": true,
+        "mad_governed_at_trial": false,
+        "timestamp": "2026-06-21T23:42:29Z"
+      },
+      {
+        "trial_id": 947,
+        "tier": 1,
+        "quality": 1.98,
+        "history_median": 2.07,
+        "mad": 0.03,
+        "quality_delta": -0.09,
+        "old_z_mad": 2.023472,
+        "new_z_mad": -2.023472,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": true,
+        "mad_governed_at_trial": false,
+        "timestamp": "2026-06-22T00:12:52Z"
+      },
+      {
+        "trial_id": 1048,
+        "tier": 1,
+        "quality": 1.98,
+        "history_median": 2.07,
+        "mad": 0.03,
+        "quality_delta": -0.09,
+        "old_z_mad": 2.023472,
+        "new_z_mad": -2.023472,
+        "z_mad_is_nan": false,
+        "mad_zero_window": false,
+        "new_categories": [
+          "mad_noise",
+          "below_recent_level"
+        ],
+        "new_learning_exclusion_by": "mad_noise",
+        "historical_deficiency_category": "",
+        "had_seq_block": true,
+        "mad_governed_at_trial": false,
+        "timestamp": "2026-06-28T21:14:37Z"
+      }
+    ],
+    "all_old_vs_new_divergent_rows_count": 47,
+    "all_old_vs_new_divergent_by_decision": {
+      "excluded": 16,
+      "keep": 16,
+      "unchanged": 3,
+      "revert": 12
+    },
+    "all_old_vs_new_divergent_by_seq_flag": {
+      "mad_era_no_seq": 21,
+      "seq_era_has_seq": 26
+    },
+    "nan_and_negative_z_mad_formatting_checks": {
+      "nan_z_mad_zero_window": {
+        "mad_significance": [
+          false,
+          "nan"
+        ],
+        "warning_contains_z_eq_nan": true,
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ]
+      },
+      "negative_z_mad_signed_drop": {
+        "z_mad": -13.489815,
+        "warning_contains_z_eq_minus": true,
+        "categories": [
+          "mad_noise",
+          "below_recent_level"
+        ]
+      },
+      "downstream_z_regex_parsers_found": 0
+    },
+    "formatting_samples": [
+      {
+        "trial_id": 214,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=1.500 vs history median 2.100 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      },
+      {
+        "trial_id": 304,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=2.100 vs history median 2.400 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      },
+      {
+        "trial_id": 314,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=2.100 vs history median 2.400 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      },
+      {
+        "trial_id": 315,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=2.100 vs history median 2.400 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      },
+      {
+        "trial_id": 324,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=2.100 vs history median 2.400 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      },
+      {
+        "trial_id": 348,
+        "tier": 0,
+        "z_mad_is_nan": true,
+        "z_mad_is_negative": false,
+        "formatted_z_token": "z=nan",
+        "categories": [
+          "mad_noise",
+          "mad_zero_window",
+          "below_recent_level"
+        ],
+        "warning_excerpt": "Improvement over baseline but significantly BELOW recent level (MAD filter): q=2.100 vs history median 2.400 (MAD=0.0000, z=nan, threshold=2.0); still journaled, excluded from archive/learning by autopilot.",
+        "classify_learning_exclusion": [
+          "mad_noise",
+          "mad_noise"
+        ]
+      }
+    ],
+    "admission_semantics_conclusion": "Replaying all 1,390 raw rows (1,372 folded trial rows) across both historical autopilot journal shards confirms B2-03 prevents a concrete historical defect: 16 historically kept trials (13 in the MAD-governed era without seq, plus 3 in the seq era had MAD been active) were above the tier baseline yet significantly BELOW the rolling 10-trial same-tier median (9 Tier-0 zero-MAD drops of -0.20 to -0.40 with z_mad=NaN; 1 Tier-0 drop with z_mad=-2.023472; 3 Tier-1 drops with z_mad=-17.761590 and -4.125909; and 3 seq-era Tier-1 rows with z_mad=-2.023472). Under the old two-sided abs() filter, all 13 MAD-era drops registered as significant improvements and were admitted to learning as fresh gains (e.g., trials 802/803/805 dropping from median 2.129 to 2.073/1.920). Under B2-03, all 16 classify as mad_noise + below_recent_level, suppress reproduction_confirmed, and route through classify_learning_exclusion() to ('mad_noise', ..., 'mad_noise'). The remaining 209 of 225 historically admitted keep rows are completely unchanged. Signed negative and NaN z_mad format cleanly via f'{z_mad:.2f}' ('z=-2.02', 'z=nan'), with zero regex/parser consumers assuming non-negative z_mad."
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check $(git diff --name-only --diff-filter=ACMR 730221b2..HEAD -- *.py)",
+    "ruff_errors": 0,
+    "forbidden_files_touched": 0,
+    "unfiltered_required_15_suites_serial_core1": {
+      "suites": [
+        "tests/unit/test_safety_gate_mad.py",
+        "tests/unit/test_safety_gate_sequential_verdict.py",
+        "tests/unit/test_safety_gate_baseline_eligibility.py",
+        "tests/unit/test_safety_gate_baseline_integrity.py",
+        "tests/unit/test_autopilot_baseline_calibration.py",
+        "tests/unit/test_hypervolume_golden.py",
+        "tests/unit/test_snapshot_authority_equivalence.py",
+        "tests/unit/test_gate_frontier_c_and_b.py",
+        "tests/unit/test_instrument_era_guard_eval_quality.py",
+        "tests/unit/test_hg2_hg3_reviewer_policy.py",
+        "tests/unit/test_sequential_verdict.py",
+        "tests/unit/test_autopilot_sequential_wiring.py",
+        "tests/unit/test_w4_promotion_workflow.py",
+        "tests/unit/test_p41_and_ev16.py",
+        "tests/unit/test_ev10b_and_cm4.py"
+      ],
+      "passed": 424,
+      "failed": 0,
+      "skipped": 0,
+      "deselected": 0
+    },
+    "expanded_autopilot_and_origin_main_suites_serial_core1": {
+      "suites_count": 38,
+      "filter": "not test_et8_watchdog_zero_fails_fast",
+      "passed": 718,
+      "failed": 0,
+      "deselected": 2
+    }
+  }
+}

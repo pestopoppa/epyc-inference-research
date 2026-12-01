@@ -1,0 +1,3386 @@
+diff --git a/docs/autopilot/pre-p2-journal-snapshot-rebuild.md b/docs/autopilot/pre-p2-journal-snapshot-rebuild.md
+new file mode 100644
+index 00000000..b49e6ccd
+--- /dev/null
++++ b/docs/autopilot/pre-p2-journal-snapshot-rebuild.md
+@@ -0,0 +1,46 @@
++# Pre-P2 journal snapshot rebuild
++
++P2 changes the archive payload used by journal snapshots. The current writers emit
++`journal-segment-snapshot-v2` from `ExperimentJournal` and
++`journal-archive-snapshot-v2` from `journal_snapshot_create.py`; representative replay
++state remains `representative-replay-state-v1`. A pre-P2 snapshot can still have a valid
++payload hash, but exact comparison with current prefix replay reports
++`archive_prefix_drift` and `prefix_invalidated`. `archive_payload_from_verified_snapshot`
++then declines bounded authority and callers use full journal replay. Do not edit or
++rehash an old snapshot in place.
++
++The real 1,372-row `gate_frontier_replay.json` fixture reproduces the shape change: after
++removing the new `exclusions.unmeasured_objectives` counter, its archive matches the
++pinned pre-P2 golden digest. Current replay reports 85 unmeasured rows (maximum trial
++1496). Removing that additive counter from the comparison is not part of production
++verification; the supported migration is to append a current-format snapshot.
++
++## Owner boundary and command
++
++After this branch is integrated, the session that owns the live autopilot performs this
++at its trial boundary, with autopilot stopped so the journal cannot change during the
++snapshot. The writer's running-autopilot guard must remain enabled. `--force` is needed
++when the existing snapshot already covers the current maximum trial; it permits an
++append-only recut and does not bypass the live-process guard.
++
++```bash
++cd /workspace/repos/epyc-orchestrator
++.venv/bin/python scripts/autopilot/journal_snapshot_create.py \
++  --journal-dir /workspace/repos/epyc-orchestrator/orchestration \
++  --append --force --json
++```
++
++The same owning session verifies the appended snapshot before resuming autopilot:
++
++```bash
++cd /workspace/repos/epyc-orchestrator
++.venv/bin/python scripts/autopilot/journal_snapshot_replay.py \
++  --journal-dir /workspace/repos/epyc-orchestrator/orchestration \
++  --strict --allow-tail-fold --json
++```
++
++Require `status` to be `archive_prefix_match` and `strict_ready` to be true. If new trials
++arrive after the snapshot, the command may report verified tail-fold readiness; otherwise
++the snapshot should be `current`. Keep autopilot stopped and investigate if strict
++verification refuses. Do not use `--force-while-autopilot-alive`, and do not infer
++production readiness from this fixture review.
+diff --git a/scripts/analysis/gate_frontier_replay.py b/scripts/analysis/gate_frontier_replay.py
+index 3e72f0d0..5e762fa1 100644
+--- a/scripts/analysis/gate_frontier_replay.py
++++ b/scripts/analysis/gate_frontier_replay.py
+@@ -37,7 +37,6 @@ import argparse
+ import hashlib
+ import json
+ import logging
+-import math
+ import sys
+ import tempfile
+ from collections import Counter
+@@ -333,27 +332,6 @@ def baselines_before(decisions: list[dict[str, Any]], trial_id: int) -> dict[int
+     return out
+ 
+ 
+-def _classify(reason: str) -> str:
+-    table = (
+-        ("carries no served-config identity", "refused_no_config_identity"),
+-        ("empty-frontier rule (b): the candidate's journal row", "refused_b_no_candidate_row"),
+-        ("empty-frontier rule (b): candidate config", "refused_b_too_few_reproductions"),
+-        ("empty-frontier rule (b): reproduced median", "refused_b_median_below_quantum"),
+-        ("promotion guard archive unavailable", "refused_guard_unavailable"),
+-        ("not a same-tier frontier representative", "refused_not_frontier_representative"),
+-        ("exceeds same-tier archive max", "refused_above_archive_max"),
+-        ("reproductions; source has", "refused_too_few_reproductions"),
+-        ("does not clear baseline", "refused_repro_median_below_quantum"),
+-        ("missing objective tuple", "refused_objective_tuple"),
+-        ("missing n_questions", "refused_no_quantum"),
+-        ("not a monotonic", "skipped_not_monotonic"),
+-    )
+-    for needle, label in table:
+-        if needle in reason:
+-            return label
+-    return "other:" + reason[:60]
+-
+-
+ PATHS = ("old", "live", "live_c")
+ 
+ 
+@@ -420,10 +398,10 @@ def replay(
+                 )
+                 if update.updated:
+                     decision = "promoted"
+-                elif update.reason.startswith("not a monotonic"):
++                elif update.refusal_code == sg.REFUSAL_NOT_MONOTONIC:
+                     continue  # ratchet skip, not a guard decision
+                 else:
+-                    decision = _classify(update.reason)
++                    decision = update.refusal_code
+                 tier = int(row["tier"])
+                 decisions.append(
+                     {
+diff --git a/scripts/autopilot/autopilot.py b/scripts/autopilot/autopilot.py
+index 7792d94c..c1ec4ae4 100755
+--- a/scripts/autopilot/autopilot.py
++++ b/scripts/autopilot/autopilot.py
+@@ -271,8 +271,6 @@ from src.autopilot_core.baseline_ledger import (
+     reconcile_baseline_ledger,
+ )
+ from src.autopilot_core.instrument_era_guard import (
+-    E7_EVAL_INSTRUMENT_BOUNDARY,
+-    E7_EVAL_INSTRUMENT_ERA_ID,
+     last_known_eval_quality_era,
+     EVAL_QUALITY_SCOPE,
+     active_eval_quality_era,
+@@ -8006,6 +8004,7 @@ def _journal_archive_payload_for_authority(
+         snapshot_payload = archive_payload_from_verified_snapshot(
+             rows,
+             journal.ledger_events(),
++            prefix_verification_cache=getattr(journal, "prefix_verification_cache", None),
+         )
+         if (
+             snapshot_payload is not None
+@@ -8365,8 +8364,8 @@ def _migrate_eval_quality_era(state: dict[str, Any]) -> bool:
+     Idempotent — only acts when ``active_instrument_eras.eval_quality`` is missing. Resolves
+     the active eval_quality era from the human-owned registry via
+     ``instrument_era_guard.active_eval_quality_era``; on a registry read failure it falls
+-    forward to the ``E7-eval-instrument`` code constant (still fences) but ONLY once the clock
+-    is at/after that boundary. Returns True when it mutated state. A no-op (False) before any
++    forward to the last era the live system recorded, but ONLY once the clock is at/after
++    that boundary. Returns True when it mutated state. A no-op (False) before any
+     boundary opens, so the pre-boundary single-era world stays unfenced.
+ 
+     This is the code-path state migration the operator constraint requires: the era registry
+@@ -8381,8 +8380,8 @@ def _migrate_eval_quality_era(state: dict[str, Any]) -> bool:
+     era_id = ""
+     source = ""
+     if guard.get("ok"):
+-        era_id = str(guard.get("era_id") or "").strip() or E7_EVAL_INSTRUMENT_ERA_ID
+-        boundary_epoch = guard.get("boundary_epoch")
++        era_id = str(guard["era_id"])
++        boundary_epoch = float(guard["boundary_epoch"])
+         source = f"registry:{guard.get('path')}"
+     elif guard.get("status") == "no_active_era":
+         # Registry read fine; no eval_quality era active yet (clock before the boundary).
+@@ -8390,15 +8389,7 @@ def _migrate_eval_quality_era(state: dict[str, Any]) -> bool:
+         return False
+     else:
+         # Registry unreadable/malformed. Fall back to the last era the LIVE SYSTEM
+-        # recorded, not to a code constant.
+-        #
+-        # This branch used to fence at E7_EVAL_INSTRUMENT_BOUNDARY (2026-07-21) and stamp
+-        # E7_EVAL_INSTRUMENT_ERA_ID. That constant stopped tracking the live era at the
+-        # v8 eval boundary on 2026-07-25 and eval_quality is now at E16, so an unreadable
+-        # registry silently UNDER-fenced by three weeks and several instrument changes —
+-        # every cross-instrument observation in that span read as in-era and was admitted.
+-        # Fail-open, in the guard whose job is to fail closed. Bumping the constant would
+-        # only move the staleness to the next cutover.
++        # recorded, never to a code constant (a stale E7 constant once under-fenced here).
+         last_known = last_known_eval_quality_era()
+         fallback_epoch = last_known.get("boundary_epoch")
+         if last_known.get("ok") and fallback_epoch is not None:
+@@ -8437,15 +8428,6 @@ def _migrate_eval_quality_era(state: dict[str, Any]) -> bool:
+             )
+             return False
+ 
+-    if boundary_epoch is None:
+-        boundary_epoch = _parse_journal_timestamp(E7_EVAL_INSTRUMENT_BOUNDARY)
+-    if boundary_epoch is None:
+-        log.error(
+-            "eval_quality era migration aborted — could not resolve a boundary epoch; "
+-            "quality axis remains unfenced."
+-        )
+-        return False
+-
+     eras = state.get("active_instrument_eras")
+     eras = dict(eras) if isinstance(eras, dict) else {}
+     eras[EVAL_QUALITY_ERA_STATE_KEY] = era_id
+@@ -11254,6 +11236,9 @@ def _run_loop_inner(
+         trial_infra_digest = fingerprint_digest(trial_infra_fingerprint)
+         trial_regime_digest = regime_digest(trial_infra_fingerprint)
+         trial_served = _served_content_for_row(trial_served_content)
++        trial_identity = action_config_identity(effective_action, trial_regime_digest, trial_served)
++        # B5-M2: the same key as the replay's representative_cluster_key on this trial's row.
++        trial_cluster_key = trial_identity or _config_fingerprint(effective_action)
+         # Re-review B1: only an action that names its served-config delta may join a
+         # reproduction cluster; measurement actions (seed_batch, deep_eval, ...) stay raw
+         # per-trial points exactly as before.
+@@ -11263,8 +11248,7 @@ def _run_loop_inner(
+             and bool(verdict.passed)
+             and rate_measured
+             and eval_result.tier >= MIN_FRONTIER_EVAL_TIER
+-            and action_config_identity(effective_action, trial_regime_digest, trial_served)
+-            is not None
++            and trial_identity is not None
+         )
+         frontier_admission = FRONTIER_ADMISSION_REPRESENTATIVE if clean_representative else ""
+         provisional_row = _provisional_trial_row(
+@@ -11295,7 +11279,7 @@ def _run_loop_inner(
+             learning_excluded_by in ("mad_noise", "reproduction_confirmed")
+             and eval_result.tier >= MIN_FRONTIER_EVAL_TIER
+         ):
+-            fingerprint = _config_fingerprint(effective_action)
++            fingerprint = trial_cluster_key
+             if rate_measured:
+                 pareto_status, rep_objs = archive.upsert_representative(
+                     fingerprint,
+@@ -11383,7 +11367,7 @@ def _run_loop_inner(
+                 # Decision (c): same median-representative admission as the replay applies
+                 # to the stamped row, so the live archive and journal authority agree.
+                 pareto_status, _rep_objs = archive.upsert_representative(
+-                    _config_fingerprint(effective_action),
++                    trial_cluster_key,
+                     eval_result.tier,
+                     objectives_from(eval_result),
+                     trial_id=trial_counter,
+@@ -12507,6 +12491,7 @@ def _append_baseline_promotion_event(
+                 "n_questions": eval_result.n_questions,
+                 "pareto_status": pareto_status,
+                 "refusal_detail": baseline_update.reason,
++                "refusal_code": getattr(baseline_update, "refusal_code", ""),
+             },
+             baseline_state=baseline_state,
+             infra_fingerprint=infra_fingerprint,
+diff --git a/scripts/autopilot/experiment_journal.py b/scripts/autopilot/experiment_journal.py
+index 01622b97..ed5b7d20 100644
+--- a/scripts/autopilot/experiment_journal.py
++++ b/scripts/autopilot/experiment_journal.py
+@@ -96,7 +96,9 @@ class DeficiencyCategory(str, Enum):
+ 
+ DEFAULT_JOURNAL_DIR = Path(__file__).resolve().parents[2] / "orchestration"
+ MAX_TRIALS_PER_FILE = 1000
+-SEGMENT_SNAPSHOT_POLICY_VERSION = "journal-segment-snapshot-v1"
++# v2: archive payload gained exclusions.unmeasured_objectives and identity-keyed
++# representatives (B5-12/B5-M2); v1 snapshots replay as prefix drift -> full replay.
++SEGMENT_SNAPSHOT_POLICY_VERSION = "journal-segment-snapshot-v2"
+ 
+ _BASELINE_QUALITY_RE = re.compile(r"\bbaseline\s+([0-9]+(?:\.[0-9]+)?)")
+ _SUITE_REGRESSION_RE = re.compile(
+@@ -1173,6 +1175,9 @@ class ExperimentJournal:
+         # Replay scope for segment snapshots ({"objective_policy", "exclude_before_ts"});
+         # AutoPilot keeps it aligned with the live archive-authority scope.
+         self.segment_snapshot_scope: dict[str, Any] = {}
++        # B5-M1: last snapshot-prefix comparison for the archive authority; sound because
++        # this journal is append-only in-process (record() writes fields before append).
++        self.prefix_verification_cache: dict[Any, str] = {}
+         self.journal_dir.mkdir(parents=True, exist_ok=True)
+         self._entries: list[JournalEntry] = []
+         self._ledger_events_by_batch: dict[int, list[dict[str, Any]]] = {}
+diff --git a/scripts/autopilot/journal_snapshot_create.py b/scripts/autopilot/journal_snapshot_create.py
+index 431993b2..78a26b33 100644
+--- a/scripts/autopilot/journal_snapshot_create.py
++++ b/scripts/autopilot/journal_snapshot_create.py
+@@ -26,7 +26,7 @@ from src.autopilot_core.journal_snapshot_replay import (  # noqa: E402
+ from src.autopilot_core.tier_specs import LEGACY_OBJECTIVE_POLICY  # noqa: E402
+ 
+ 
+-DEFAULT_POLICY_VERSION = "journal-archive-snapshot-v1"
++DEFAULT_POLICY_VERSION = "journal-archive-snapshot-v2"  # see SEGMENT_SNAPSHOT_POLICY_VERSION
+ 
+ 
+ @dataclass(frozen=True)
+diff --git a/scripts/autopilot/pareto_archive.py b/scripts/autopilot/pareto_archive.py
+index 4ff3f53f..30b86062 100644
+--- a/scripts/autopilot/pareto_archive.py
++++ b/scripts/autopilot/pareto_archive.py
+@@ -455,7 +455,8 @@ class ParetoArchive:
+     def hypervolume(self, ref: tuple[float, ...] | None = None, tier: int | None = None) -> float:
+         """Hypervolume indicator for one tier's frontier (its TierSpec reference point).
+ 
+-        Uses inclusion-exclusion for 4D (exact, fast enough for <1000 entries).
++        Exact inclusion-exclusion: exponential in the frontier size (~1 s at 18 points);
++        repeated frontiers hit the pareto_math memo.
+         """
+         front = self._front(tier)
+         if not front:
+@@ -1333,10 +1334,10 @@ def pareto_archive_from_journal_rows(
+ def _hypervolume_4d(
+     points: list[tuple[float, ...]], ref: tuple[float, ...]
+ ) -> float:
+-    """Exact 4D hypervolume via inclusion-exclusion.
++    """Exact hypervolume via inclusion-exclusion (memoized in pareto_math).
+ 
+-    For small frontiers (<100 entries), this is fast enough.
+-    Falls back to 2D Monte Carlo approximation for very large frontiers.
++    Exponential: roughly doubles per frontier point (~1 s at 18, ~5 s at 20). Only above
++    100 points does it fall back to a deterministic Monte Carlo estimate.
+     """
+     return pareto_hypervolume(points, ref, exact_limit=100, samples=10000)
+ 
+diff --git a/scripts/autopilot/safety_gate.py b/scripts/autopilot/safety_gate.py
+index 8bad6a78..afe04592 100644
+--- a/scripts/autopilot/safety_gate.py
++++ b/scripts/autopilot/safety_gate.py
+@@ -5,6 +5,7 @@ Loads frozen baseline from autopilot_baseline.yaml and enforces constraints.
+ 
+ from __future__ import annotations
+ 
++import functools
+ import logging
+ import math
+ import os
+@@ -34,7 +35,7 @@ from src.autopilot_core.tier_specs import (
+     rate_axis_unit,
+     seq_task_rate_qph_from,
+ )
+-from src.autopilot_core.action_identity import config_fingerprint_from_row, row_config_identity
++from src.autopilot_core.action_identity import representative_cluster_key, row_config_identity
+ from src.autopilot_core.pareto_math import median_objectives
+ from src.autopilot_core.progress_retry import (
+     eval_incomplete as _retry_eval_incomplete,
+@@ -409,7 +410,11 @@ def _warn_matrix_pre_expiry() -> None:
+         pass
+ 
+ 
+-def _drop_over_archive_max_tiers(baselines_by_tier: dict[int, float], path: Path) -> None:
++def _drop_over_archive_max_tiers(
++    baselines_by_tier: dict[int, float],
++    path: Path,
++    ceiling: Callable[[int], float | None] | None = None,
++) -> None:
+     """B3 / SG-4: drop tier baselines whose quality exceeds the same-tier Pareto archive max.
+ 
+     A persisted/applied tier baseline strictly above the same-tier frontier max is
+@@ -418,8 +423,9 @@ def _drop_over_archive_max_tiers(baselines_by_tier: dict[int, float], path: Path
+     A tier whose archive is empty/unreadable (fresh bootstrap) is skipped so a legitimate
+     first write is never blocked. Factored out of Baseline.load() so apply_state() applies
+     the identical defense-in-depth guard to state-sourced tier baselines."""
++    ceiling = ceiling or _archive_quality_ceiling()
+     for tier, tier_quality in list(baselines_by_tier.items()):
+-        tier_archive_max = _pareto_frontier_best_quality(tier)
++        tier_archive_max = ceiling(tier)
+         if tier_archive_max is None:
+             continue
+         if tier_quality > tier_archive_max + BASELINE_ARCHIVE_TOLERANCE:
+@@ -508,7 +514,7 @@ MAX_CONSECUTIVE_FAILURES = 3  # Auto-rollback after this many failures
+ # MAD noise filter (intake-421 pi-autoresearch). Quality history depth + significance threshold.
+ MAD_HISTORY_DEPTH = 10
+ MAD_MIN_SAMPLES = 3  # Below this, skip MAD check (insufficient data → accept)
+-MAD_Z_THRESHOLD = 2.0  # Improvement counts as real only if > this many MADs from history median
++MAD_Z_THRESHOLD = 2.0  # Improvement counts as real only if > this many MADs ABOVE history median
+ MAD_CONSISTENCY = 1.4826  # Scaling so MAD ≈ σ under normal distribution
+ 
+ # Quality-history provenance (defect #4 fix). Rolling MAD-window samples are no longer bare
+@@ -749,11 +755,9 @@ def _pending_candidate_row(source_trial_id: int | None) -> dict[str, Any] | None
+     return None
+ 
+ 
+-def _pareto_frontier_context(tier: int | None = None) -> tuple[float, frozenset[int]] | None:
+-    """(best_quality, frozenset of same-tier frontier trial_ids) for the live Pareto archive, or None
+-    if it is empty/unreadable. Lazy import + fail-soft so a missing archive (fresh bootstrap)
+-    never blocks a baseline load or write; the caller treats None as "cannot verify → skip"."""
+-    archive = _pareto_archive_for_safety_guard()
++def _frontier_context(archive: Any, tier: int | None = None) -> tuple[float, frozenset[int]] | None:
++    """(best_quality, frozenset of same-tier frontier trial_ids) of ``archive``, or None if it
++    is empty/unreadable (None); the caller treats None as "cannot verify → skip"."""
+     if archive is None:
+         return None
+     frontier = archive.frontier(tier=tier)
+@@ -765,6 +769,21 @@ def _pareto_frontier_context(tier: int | None = None) -> tuple[float, frozenset[
+     return best_q, ids
+ 
+ 
++def _archive_quality_ceiling() -> Callable[[int], float | None]:
++    """Same-tier frontier max quality for the load-path corruption guards.
++
++    B2-20: the guard archive is a full journal replay; this builds it at most once (on first
++    use) for one Baseline.load / apply_state, which used to replay it 1 + tiers times each.
++    Fail-soft: an empty/unreadable archive yields None, so bootstrap is never blocked."""
++    archive = functools.cache(_pareto_archive_for_safety_guard)
++
++    def ceiling(tier: int) -> float | None:
++        found = _frontier_context(archive(), tier)
++        return found[0] if found is not None else None
++
++    return ceiling
++
++
+ # Promotion-field name that carries a questions/hour rate. Deliberately NOT an EvalResult
+ # field: ``update_baseline`` pops it before ``replace(result, ...)`` and hands it to
+ # ``Baseline.update_tier`` as ``frontdoor_task_rate_qph``.
+@@ -806,12 +825,6 @@ def promotion_fields_from_objectives(
+     return fields
+ 
+ 
+-def _pareto_frontier_best_quality(tier: int | None = None) -> float | None:
+-    """Max quality on the live same-tier Pareto frontier, or None if empty/unreadable."""
+-    ctx = _pareto_frontier_context(tier=tier)
+-    return ctx[0] if ctx is not None else None
+-
+-
+ def _normalize_float_by_tier(raw: Any, path: Path) -> dict[int, float]:
+     """Normalize JSON/YAML tier keys to int and reject impossible quality values."""
+     normalized: dict[int, float] = {}
+@@ -962,6 +975,9 @@ class SafetyVerdict:
+     # W-23 (AP-27): deterministic RLVR reward signal attached ONLY when
+     # `autopilot_rlvr_verifiers` is enabled (observe-only; None when flag is off).
+     rlvr: dict[str, Any] | None = None
++    # B2-02: the MAD noise-filter leg's contribution, so a seq-aware re-check can swap it
++    # for the sequential leg without re-running the other legs.
++    mad_leg: "GateLeg | None" = field(default=None, repr=False, compare=False)
+ 
+     @property
+     def retry_not_revert(self) -> bool:
+@@ -1322,130 +1338,139 @@ class Baseline:
+     @classmethod
+     def load(cls, path: Path | None = None, state: dict[str, Any] | None = None) -> Baseline:
+         path = path or DEFAULT_BASELINE_PATH
++        baseline = cls(source_path=path)
++        ceiling = _archive_quality_ceiling()  # B2-20: one journal replay for every guard
+         if not path.exists():
+             log.warning("No baseline file at %s, using defaults", path)
+-            baseline = cls(source_path=path)
+-            if state:
+-                baseline.apply_state(state, path)
+-            return baseline
+-        try:
+-            data = yaml.safe_load(path.read_text())
+-        except (yaml.YAMLError, OSError, UnicodeDecodeError) as exc:
+-            raise BaselineCorruptError(
+-                f"Baseline file {path} is unreadable/unparseable ({exc}). {_BASELINE_REMEDIATION}"
+-            ) from exc
+-        if data is None or not isinstance(data, dict):
+-            raise BaselineCorruptError(
+-                f"Baseline file {path} is an empty or non-mapping baseline file. "
+-                f"{_BASELINE_REMEDIATION}"
+-            )
+-        defaults = cls()
+-        if "quality" not in data:
+-            # RC-12 (audit 2026-09-08): a persisted baseline that never named a
+-            # quality must not silently inherit the legacy calibration number.
+-            # Loud: strict same-tier gating is unaffected (SG-3 already forces
+-            # strict and skips when no same-tier baseline exists), but anything
+-            # reading the legacy top-level value sees a number nobody re-derived.
+-            log.warning(
+-                "Baseline file %s names no quality source (no `quality` key); "
+-                "applying the documented 2026-04-04 T2 calibration fallback %.3f "
+-                "for legacy reads. Re-seed from a real eval before anything "
+-                "decision-grade reads this baseline.",
+-                path,
+-                defaults.quality,
+-            )
+-            quality = defaults.quality
+         else:
+-            quality = cls._validate_quality(data.get("quality"), defaults.quality, "quality", path)
+-        # Above-archive-max guard for the LOAD path (defense-in-depth). The scale guard
+-        # above only catches values outside [0, QUALITY_MAX] — it passes a 2.900 baseline,
+-        # which is within scale yet still unachievable when the Pareto frontier max is 2.400.
+-        # A persisted baseline strictly above the frontier max force-reverts every honest
+-        # trial and gate-locks the loop into no-op distillation (2026-05-31). The write-side
+-        # update_baseline() guard cannot help here because a corrupt file is loaded directly.
+-        # Fall back to the default floor and log loudly; the operator must recompute. Skipped
+-        # when the archive is empty/unreadable (fresh start) so bootstrap is never blocked.
+-        archive_max = _pareto_frontier_best_quality(DEFAULT_FRONTIER_TIER)
+-        if (
+-            quality is not None
+-            and archive_max is not None
+-            and quality > archive_max + BASELINE_ARCHIVE_TOLERANCE
+-        ):
+-            log.error(
+-                "Persisted baseline quality %.3f in %s exceeds Pareto archive max %.3f — "
+-                "unachievable/corrupt; it would gate-lock the loop. Falling back to %.3f. "
+-                "Recompute the baseline from a real eval (autopilot.py checkpoint --production-best).",
+-                quality,
+-                path,
+-                archive_max,
+-                defaults.quality,
+-            )
+-            quality = defaults.quality
+-        per_suite = {
+-            suite: cls._validate_quality(q, None, f"per_suite[{suite}]", path)
+-            for suite, q in (data.get("per_suite_quality", {}) or {}).items()
+-        }
+-        baselines_by_tier = _normalize_float_by_tier(data.get("baselines_by_tier", {}), path)
+-        _drop_over_archive_max_tiers(baselines_by_tier, path)
+-        per_suite_by_tier = _normalize_suite_by_tier(
+-            data.get("per_suite_quality_by_tier", {}), path
+-        )
+-        per_suite_counts_by_tier = _normalize_counts_by_tier(
+-            data.get("per_suite_counts_by_tier", {}), path
+-        )
+-        tier_revisions = _normalize_tier_revisions(data.get("tier_revisions", {}), path)
+-        reliability = data.get("reliability", defaults.reliability)
+-        if reliability is not None and (
+-            isinstance(reliability, bool)
+-            or not isinstance(reliability, (int, float))
+-            or not 0.0 <= reliability <= RELIABILITY_MAX
+-        ):
+-            log.error(
+-                "Corrupt baseline reliability %r in %s (valid 0..%.1f); using default %.3f",
+-                reliability,
+-                path,
+-                RELIABILITY_MAX,
+-                defaults.reliability,
++            try:
++                data = yaml.safe_load(path.read_text())
++            except (yaml.YAMLError, OSError, UnicodeDecodeError) as exc:
++                raise BaselineCorruptError(
++                    f"Baseline file {path} is unreadable/unparseable ({exc}). "
++                    f"{_BASELINE_REMEDIATION}"
++                ) from exc
++            if data is None or not isinstance(data, dict):
++                raise BaselineCorruptError(
++                    f"Baseline file {path} is an empty or non-mapping baseline file. "
++                    f"{_BASELINE_REMEDIATION}"
++                )
++            if "quality" not in data:
++                # RC-12 (audit 2026-09-08): a persisted baseline that never named a
++                # quality must not silently inherit the legacy calibration number.
++                # Loud: strict same-tier gating is unaffected (SG-3 already forces
++                # strict and skips when no same-tier baseline exists), but anything
++                # reading the legacy top-level value sees a number nobody re-derived.
++                log.warning(
++                    "Baseline file %s names no quality source (no `quality` key); "
++                    "applying the documented 2026-04-04 T2 calibration fallback %.3f "
++                    "for legacy reads. Re-seed from a real eval before anything "
++                    "decision-grade reads this baseline.",
++                    path,
++                    baseline.quality,
++                )
++            baseline._apply_fields(data, path, "", ceiling)
++        if state:
++            baseline.apply_state(state, path, ceiling=ceiling)
++        return baseline
++
++    def _apply_fields(
++        self,
++        data: Mapping[str, Any],
++        path: Path,
++        label_prefix: str,
++        ceiling: Callable[[int], float | None],
++    ) -> None:
++        """Validate and apply every persisted field present in ``data``.
++
++        B2-20: the one validator for the YAML file (load) and the state dict (apply_state).
++        An invalid value is logged loudly and the current one kept — the class default on a
++        fresh load, the previous value on a state apply."""
++        if "quality" in data:
++            quality = self._validate_quality(
++                data.get("quality"), self.quality, label_prefix + "quality", path
+             )
+-            reliability = defaults.reliability
++            # Above-archive-max guard (defense-in-depth). The scale guard only catches values
++            # outside [0, QUALITY_MAX]; a 2.900 baseline over a 2.400 frontier max is in scale
++            # yet unachievable, and it force-reverts every honest trial (2026-05-31). Skipped
++            # when the archive is empty/unreadable (fresh start) so bootstrap is never blocked.
++            archive_max = ceiling(DEFAULT_FRONTIER_TIER) if quality is not None else None
++            if archive_max is not None and quality > archive_max + BASELINE_ARCHIVE_TOLERANCE:
++                log.error(
++                    "Baseline %squality %.3f in %s exceeds Pareto archive max %.3f — "
++                    "unachievable/corrupt; it would gate-lock the loop. Keeping %.3f. "
++                    "Recompute the baseline from a real eval "
++                    "(autopilot.py checkpoint --production-best).",
++                    label_prefix,
++                    quality,
++                    path,
++                    archive_max,
++                    self.quality,
++                )
++            elif quality is not None:
++                self.quality = quality
+         # speed/frontdoor_speed must be finite and > 0: a null/negative frontdoor_speed
+         # either raises a TypeError inside check() (None * 0.8) or silently disarms the
+         # throughput floor (result.speed < negative is never true). cost may be 0.
+-        speed = cls._validate_positive_float(
+-            data.get("speed", defaults.speed), defaults.speed, "speed", path
++        if "speed" in data:
++            self.speed = self._validate_positive_float(
++                data.get("speed"), self.speed, label_prefix + "speed", path
++            )
++        if "cost" in data:
++            self.cost = self._validate_positive_float(
++                data.get("cost"), self.cost, label_prefix + "cost", path, allow_zero=True
++            )
++        if "reliability" in data:
++            reliability = data.get("reliability")
++            if (
++                isinstance(reliability, bool)
++                or not isinstance(reliability, (int, float))
++                or not 0.0 <= reliability <= RELIABILITY_MAX
++            ):
++                log.error(
++                    "Corrupt baseline %sreliability %r in %s (valid 0..%.1f); keeping %.3f",
++                    label_prefix,
++                    reliability,
++                    path,
++                    RELIABILITY_MAX,
++                    self.reliability,
++                )
++            else:
++                self.reliability = float(reliability)
++        if "frontdoor_speed" in data:
++            self.frontdoor_speed = self._validate_positive_float(
++                data.get("frontdoor_speed"),
++                self.frontdoor_speed,
++                label_prefix + "frontdoor_speed",
++                path,
++            )
++        if "frontdoor_task_rate_qph" in data:
++            qph = self._optional_positive_float(
++                data.get("frontdoor_task_rate_qph"), label_prefix + "frontdoor_task_rate_qph", path
++            )
++            if qph is not None:
++                self.frontdoor_task_rate_qph = qph
++        if "per_suite_quality" in data:
++            self.per_suite_quality = {
++                suite: self._validate_quality(
++                    value, None, f"{label_prefix}per_suite_quality[{suite}]", path
++                )
++                for suite, value in (data.get("per_suite_quality") or {}).items()
++            }
++        self.baselines_by_tier.update(
++            _normalize_float_by_tier(data.get("baselines_by_tier", {}), path)
+         )
+-        frontdoor_speed = cls._validate_positive_float(
+-            data.get("frontdoor_speed", defaults.frontdoor_speed),
+-            defaults.frontdoor_speed,
+-            "frontdoor_speed",
+-            path,
++        # B3 / SG-4: the same above-archive-max guard per tier, for both sources.
++        _drop_over_archive_max_tiers(self.baselines_by_tier, path, ceiling)
++        self.per_suite_quality_by_tier.update(
++            _normalize_suite_by_tier(data.get("per_suite_quality_by_tier", {}), path)
+         )
+-        cost = cls._validate_positive_float(
+-            data.get("cost", defaults.cost),
+-            defaults.cost,
+-            "cost",
+-            path,
+-            allow_zero=True,
++        self.per_suite_counts_by_tier.update(
++            _normalize_counts_by_tier(data.get("per_suite_counts_by_tier", {}), path)
+         )
+-        baseline = cls(
+-            quality=quality,
+-            speed=speed,
+-            cost=cost,
+-            reliability=reliability,
+-            per_suite_quality=per_suite,
+-            baselines_by_tier=baselines_by_tier,
+-            per_suite_quality_by_tier=per_suite_by_tier,
+-            per_suite_counts_by_tier=per_suite_counts_by_tier,
+-            tier_revisions=tier_revisions,
+-            frontdoor_speed=frontdoor_speed,
+-            frontdoor_task_rate_qph=cls._optional_positive_float(
+-                data.get("frontdoor_task_rate_qph"), "frontdoor_task_rate_qph", path
+-            ),
+-            source_path=path,
++        self.tier_revisions.update(
++            _normalize_tier_revisions(data.get("tier_revisions", {}), path)
+         )
+-        if state:
+-            baseline.apply_state(state, path)
+-        return baseline
+ 
+     @staticmethod
+     def _validate_quality(
+@@ -1559,101 +1584,18 @@ class Baseline:
+             data["frontdoor_task_rate_qph"] = self.frontdoor_task_rate_qph
+         _atomic_write_text(path, yaml.dump(data, default_flow_style=False, allow_unicode=True))
+ 
+-    def apply_state(self, state: dict[str, Any], path: Path | None = None) -> None:
++    def apply_state(
++        self,
++        state: dict[str, Any],
++        path: Path | None = None,
++        *,
++        ceiling: Callable[[int], float | None] | None = None,
++    ) -> None:
+         state_path = path or self.source_path or DEFAULT_BASELINE_PATH
+         # ``baseline_state`` is the live authority while present (see
+-        # ``_baseline_state_for_startup_gate``). Historically this method only
+-        # applied tier maps and era stamps, silently retaining the frozen YAML's
+-        # top-level scalars. An operator reseed could therefore persist a complete
+-        # state payload and still start with stale speed/reliability floors. Apply
+-        # every field emitted by ``to_state_dict``.
+-        if "quality" in state:
+-            quality = self._validate_quality(
+-                state.get("quality"), self.quality, "state.quality", state_path
+-            )
+-            archive_max = _pareto_frontier_best_quality(DEFAULT_FRONTIER_TIER)
+-            if (
+-                quality is not None
+-                and archive_max is not None
+-                and quality > archive_max + BASELINE_ARCHIVE_TOLERANCE
+-            ):
+-                log.error(
+-                    "State baseline quality %.3f in %s exceeds Pareto archive max %.3f; "
+-                    "retaining %.3f.",
+-                    quality,
+-                    state_path,
+-                    archive_max,
+-                    self.quality,
+-                )
+-            elif quality is not None:
+-                self.quality = quality
+-        if "speed" in state:
+-            self.speed = self._validate_positive_float(
+-                state.get("speed"), self.speed, "state.speed", state_path
+-            )
+-        if "cost" in state:
+-            self.cost = self._validate_positive_float(
+-                state.get("cost"),
+-                self.cost,
+-                "state.cost",
+-                state_path,
+-                allow_zero=True,
+-            )
+-        if "reliability" in state:
+-            reliability = state.get("reliability")
+-            if (
+-                isinstance(reliability, bool)
+-                or not isinstance(reliability, (int, float))
+-                or not 0.0 <= reliability <= RELIABILITY_MAX
+-            ):
+-                log.error(
+-                    "Corrupt state baseline reliability %r in %s; retaining %.3f.",
+-                    reliability,
+-                    state_path,
+-                    self.reliability,
+-                )
+-            else:
+-                self.reliability = float(reliability)
+-        if "frontdoor_speed" in state:
+-            self.frontdoor_speed = self._validate_positive_float(
+-                state.get("frontdoor_speed"),
+-                self.frontdoor_speed,
+-                "state.frontdoor_speed",
+-                state_path,
+-            )
+-        if "frontdoor_task_rate_qph" in state:
+-            qph = self._optional_positive_float(
+-                state.get("frontdoor_task_rate_qph"), "state.frontdoor_task_rate_qph", state_path
+-            )
+-            if qph is not None:
+-                self.frontdoor_task_rate_qph = qph
+-        if "per_suite_quality" in state:
+-            self.per_suite_quality = {
+-                suite: self._validate_quality(
+-                    value,
+-                    None,
+-                    f"state.per_suite_quality[{suite}]",
+-                    state_path,
+-                )
+-                for suite, value in (state.get("per_suite_quality") or {}).items()
+-            }
+-        self.baselines_by_tier.update(
+-            _normalize_float_by_tier(state.get("baselines_by_tier", {}), state_path)
+-        )
+-        # B3 / SG-4: apply the same above-archive-max guard load() uses. A state dict
+-        # (autopilot_state.json) can carry a corrupt/wrong-scale tier baseline just as a
+-        # YAML file can; without this, an over-max value applied here would gate-lock the
+-        # loop exactly as the 2026-05-31 file-side value did.
+-        _drop_over_archive_max_tiers(self.baselines_by_tier, state_path)
+-        self.per_suite_quality_by_tier.update(
+-            _normalize_suite_by_tier(state.get("per_suite_quality_by_tier", {}), state_path)
+-        )
+-        self.per_suite_counts_by_tier.update(
+-            _normalize_counts_by_tier(state.get("per_suite_counts_by_tier", {}), state_path)
+-        )
+-        self.tier_revisions.update(
+-            _normalize_tier_revisions(state.get("tier_revisions", {}), state_path)
+-        )
++        # ``_baseline_state_for_startup_gate``): every field emitted by ``to_state_dict`` is
++        # applied, so an operator reseed cannot start with stale speed/reliability floors.
++        self._apply_fields(state, state_path, "state.", ceiling or _archive_quality_ceiling())
+         era = state.get("eval_quality_era")
+         if isinstance(era, str) and era.strip():
+             self.eval_quality_era = era.strip()
+@@ -1897,6 +1839,19 @@ class BaselineUpdateResult:
+     # caller can journal an append-only ``speed_axis_reseed`` receipt. Empty unless
+     # ``speed_reseeded`` is True.
+     speed_reseed: dict[str, Any] = field(default_factory=dict)
++    # B2-09: machine token naming the refusal path (``refused_*`` / ``skipped_*``); empty on a
++    # completed promotion. The prose ``reason`` is for humans and may be reworded freely.
++    refusal_code: str = ""
++
++
++@dataclass(frozen=True)
++class _Refusal:
++    code: str
++    reason: str
++
++
++REFUSAL_NOT_MONOTONIC = "skipped_not_monotonic"
++_NO_QUANTUM_REASON = "missing n_questions/per-suite counts for reproduced baseline promotion"
+ 
+ 
+ # ── HIL-6 S4: side-effect-free verdict legs ─────────────────────────────────────
+@@ -2047,7 +2002,8 @@ def mad_significance(history: Any, new_quality: float) -> tuple[bool, float, flo
+     """Whether ``new_quality`` is significant against a MAD window snapshot.
+ 
+     Returns (is_significant, z_mad, median, mad). Fewer than MAD_MIN_SAMPLES samples →
+-    (True, NaN, NaN, NaN): insufficient data to filter, accept at face value."""
++    (True, NaN, NaN, NaN): insufficient data to filter, accept at face value. One-sided
++    (B2-03): only a gain over the history median is significant, and z is signed."""
+     history = list(history)
+     if len(history) < MAD_MIN_SAMPLES:
+         return True, math.nan, math.nan, math.nan
+@@ -2060,8 +2016,8 @@ def mad_significance(history: Any, new_quality: float) -> tuple[bool, float, flo
+         # TWO single-flip quanta before calling it significant. z is undefined for a
+         # zero-MAD window → NaN; check() tags the resulting within-band case
+         # ``mad_zero_window`` so a NaN z can no longer dodge the noise classification.
+-        return (abs(new_quality - median_q) > MAD_ZERO_MIN_DELTA), math.nan, median_q, 0.0
+-    z_mad = abs(new_quality - median_q) / (mad * MAD_CONSISTENCY)
++        return (new_quality - median_q > MAD_ZERO_MIN_DELTA), math.nan, median_q, 0.0
++    z_mad = (new_quality - median_q) / (mad * MAD_CONSISTENCY)
+     return z_mad > MAD_Z_THRESHOLD, z_mad, median_q, mad
+ 
+ 
+@@ -2077,12 +2033,20 @@ def mad_noise_leg(
+     # distinctly so it still rides the mad_noise exclusion path while staying auditable.
+     if math.isnan(z_mad):
+         categories.append("mad_zero_window")
++    # B2-03: above the baseline but significantly BELOW the recent level is not a fresh gain
++    # either; it rides the mad_noise exclusion, tagged distinctly.
++    below_recent = (
++        quality - median_q < -MAD_ZERO_MIN_DELTA if mad == 0 else z_mad < -MAD_Z_THRESHOLD
++    )
++    if below_recent:
++        categories.append("below_recent_level")
+     # Convergence-vs-corruption disambiguation (2026-05-31): a within-noise result whose
+     # history median is itself significantly above the baseline REPRODUCES an established
+     # gain; tag it so the planner never lumps it with noisy/untrustworthy trials.
+     base_q = baseline_q
+     reproduction_confirmed = (
+-        base_q is not None
++        not below_recent
++        and base_q is not None
+         and base_q > 0
+         and not math.isnan(median_q)
+         and mad > 0
+@@ -2098,9 +2062,14 @@ def mad_noise_leg(
+         if reproduction_confirmed
+         else ""
+     )
++    verdict_text = (
++        "Improvement over baseline but significantly BELOW recent level"
++        if below_recent
++        else "Improvement within noise"
++    )
+     return GateLeg(
+         warnings=(
+-            f"Improvement within noise (MAD filter): q={quality:.3f} "
++            f"{verdict_text} (MAD filter): q={quality:.3f} "
+             f"vs history median {median_q:.3f} (MAD={mad:.4f}, z={z_mad:.2f}, "
+             f"threshold={MAD_Z_THRESHOLD}); still journaled, excluded "
+             f"from archive/learning by autopilot." + convergence_note,
+@@ -3135,6 +3104,52 @@ class SafetyGate:
+             valid = False
+         return verdict, records if valid else None
+ 
++    def _seq_leg(self, result: EvalResult, seq_kwargs: dict[str, Any]) -> tuple[dict, GateLeg]:
++        """LEDGER-W4 (01c §3): the anytime-valid e-process verdict as a gate leg.
++
++        Advisory at the safety gate: it never adds a violation, and baseline promotion is
++        still gated downstream through update_baseline(seq_confirmed=...)."""
++        block = self._sequential_verdict(result, **seq_kwargs)
++        e_rate = block.get("E_rate_noninf")
++        warning = (
++            "Sequential verdict ({state}): E_quality={eq:.3f}, "
++            "E_rate_noninf={er}, rate_axis_mode={rate_axis_mode}, "
++            "k={k} (LEDGER-W4, AUTOPILOT_SEQ_VERDICT); "
++            "baseline promotion {gate}.".format(
++                state=block["state"],
++                eq=block.get("E_quality", float("nan")),
++                er=f"{e_rate:.3f}" if e_rate is not None else "n/a",
++                rate_axis_mode=block.get("rate_axis_mode", "binding_joint"),
++                k=block.get("k"),
++                gate=(
++                    "permitted (confirmed)" if block.get("confirmed") else "blocked until confirmed"
++                ),
++            )
++        )
++        return block, GateLeg(warnings=(warning,), categories=("seq_" + block["state"],))
++
++    def _upgrade_cached_with_seq(
++        self, result: EvalResult, cached: SafetyVerdict, seq_kwargs: dict[str, Any]
++    ) -> SafetyVerdict:
++        """B2-02: attach the seq leg to a cached legacy PASS without re-running the others.
++
++        Re-running them re-sampled host state, so a recovered host could flip a throttle-
++        demoted PASS that the rollback counter and MAD window had already acted on. Seq
++        replaces the MAD noise filter, so the cached MAD leg is dropped."""
++        mad = cached.mad_leg or GateLeg()
++        seq_block, seq_leg = self._seq_leg(result, seq_kwargs)
++        verdict = replace(
++            cached,
++            violations=list(cached.violations),
++            warnings=[w for w in cached.warnings if w not in mad.warnings] + list(seq_leg.warnings),
++            categories=[c for c in cached.categories if c not in mad.categories]
++            + list(seq_leg.categories),
++            seq=seq_block,
++            mad_leg=None,
++        )
++        result.gate_verdict = verdict
++        return verdict
++
+     def check(
+         self,
+         result: EvalResult,
+@@ -3161,67 +3176,27 @@ class SafetyGate:
+         seq_inputs_ready = (
+             self.use_sequential and question_results is not None and bool(baseline_profile)
+         )
++        seq_kwargs = dict(
++            question_results=question_results,
++            task_rate=task_rate,
++            baseline_profile=baseline_profile,
++            baseline_task_rate=baseline_task_rate,
++            prior_quality_obs=prior_quality_obs or (),
++            prior_rate_obs=prior_rate_obs or (),
++            candidate=candidate,
++            core_id=core_id,
++        )
+         cached_verdict = result.gate_verdict
+-        record_side_effects = cached_verdict is None
+         if cached_verdict is not None:
+-            can_upgrade_cached_seq = (
+-                cached_verdict.passed
+-                and cached_verdict.seq is None
+-                and seq_inputs_ready
+-                and not any(
+-                    category.startswith("throughput_host_")
+-                    for category in cached_verdict.categories
+-                )
+-            )
+-            if not can_upgrade_cached_seq:
+-                return cached_verdict
++            if cached_verdict.passed and cached_verdict.seq is None and seq_inputs_ready:
++                return self._upgrade_cached_with_seq(result, cached_verdict, seq_kwargs)
++            return cached_verdict
+ 
+         violations = []
+         warnings = []
+         categories = []  # AP-14: track which checks failed
+         seq_block: dict[str, Any] | None = None  # LEDGER-W4 journal block (default-off)
+-
+-        def record_seq_shadow() -> None:
+-            nonlocal seq_block
+-            if seq_block is not None or not seq_inputs_ready:
+-                return
+-            # LEDGER-W4 (01c §3): when the default-off sequential path is active
+-            # and the caller threads per-question results, journal the anytime-valid
+-            # e-process verdict for every trusted trial, including regressions. The
+-            # verdict remains advisory at the safety gate: it never adds a violation,
+-            # and baseline promotion is still gated downstream through
+-            # update_baseline(seq_confirmed=...).
+-            seq_block = self._sequential_verdict(
+-                result,
+-                question_results=question_results,
+-                task_rate=task_rate,
+-                baseline_profile=baseline_profile,
+-                baseline_task_rate=baseline_task_rate,
+-                prior_quality_obs=prior_quality_obs or (),
+-                prior_rate_obs=prior_rate_obs or (),
+-                candidate=candidate,
+-                core_id=core_id,
+-            )
+-            categories.append("seq_" + seq_block["state"])
+-            e_rate = seq_block.get("E_rate_noninf")
+-            rate_axis_mode = seq_block.get("rate_axis_mode", "binding_joint")
+-            warnings.append(
+-                "Sequential verdict ({state}): E_quality={eq:.3f}, "
+-                "E_rate_noninf={er}, rate_axis_mode={rate_axis_mode}, "
+-                "k={k} (LEDGER-W4, AUTOPILOT_SEQ_VERDICT); "
+-                "baseline promotion {gate}.".format(
+-                    state=seq_block["state"],
+-                    eq=seq_block.get("E_quality", float("nan")),
+-                    er=f"{e_rate:.3f}" if e_rate is not None else "n/a",
+-                    rate_axis_mode=rate_axis_mode,
+-                    k=seq_block.get("k"),
+-                    gate=(
+-                        "permitted (confirmed)"
+-                        if seq_block.get("confirmed")
+-                        else "blocked until confirmed"
+-                    ),
+-                )
+-            )
++        mad_leg: GateLeg | None = None
+ 
+         # HIL-6 S4: every leg below is a pure function (module level, above); this method
+         # supplies its own state as their inputs, in the original order, and keeps the side
+@@ -3306,23 +3281,20 @@ class SafetyGate:
+             _add(regression, violations, warnings, categories)
+             if improved:
+                 if seq_inputs_ready:
+-                    record_seq_shadow()
+-                    # Seq evidence is already journaled above and replaces the MAD noise
+-                    # filter as the "is this a real improvement?" significance test.
++                    # Seq evidence replaces the MAD noise filter as the "is this a real
++                    # improvement?" significance test.
++                    seq_block, seq_leg = self._seq_leg(result, seq_kwargs)
++                    _add(seq_leg, violations, warnings, categories)
+                 else:
+                     # Improvement or no change — MAD noise filter (intake-421). Never blocks;
+                     # `mad_noise` is consumed by autopilot's classify_learning_exclusion()
+                     # (journaled, but no archive.update / AP-22 memory for noise-level gains).
+-                    _add(
+-                        mad_noise_leg(
+-                            result.quality,
+-                            baseline_q,
+-                            self._mad_significance(result.quality, result.tier),
+-                        ),
+-                        violations,
+-                        warnings,
+-                        categories,
++                    mad_leg = mad_noise_leg(
++                        result.quality,
++                        baseline_q,
++                        self._mad_significance(result.quality, result.tier),
+                     )
++                    _add(mad_leg, violations, warnings, categories)
+ 
+             # 3. Per-suite regression (resolution-aware since 2026-06-06; N-aware binding).
+             # Under the re-baseline hold the pre-boundary per-suite baselines are withheld.
+@@ -3401,7 +3373,9 @@ class SafetyGate:
+             categories,
+         )
+ 
+-        record_seq_shadow()
++        if seq_inputs_ready and seq_block is None:
++            seq_block, seq_leg = self._seq_leg(result, seq_kwargs)
++            _add(seq_leg, violations, warnings, categories)
+ 
+         rlvr_payload: dict[str, Any] | None = None
+         if rlvr_verifiers_enabled():
+@@ -3423,30 +3397,28 @@ class SafetyGate:
+             reliability_blocked=reliability_blocked,
+             quality_unmeasured=quality_unmeasured,
+             rlvr=rlvr_payload,
++            mad_leg=mad_leg,
+         )
+ 
+-        # Track consecutive failures only for the first gate pass over this
+-        # EvalResult. The central AutoPilot loop may re-enter check() with W4
+-        # per-question evidence after an action handler already cached a legacy
+-        # verdict; that seq-aware upgrade must not double-count failures.
+-        if record_side_effects:
+-            if verdict.retry_not_revert:
+-                # REL-1 (B1): an untrustworthy-evidence failure signals RETRY, not a
+-                # revert — it must NOT advance the auto-rollback counter (nor reset it).
+-                # Otherwise a run of infra-error trials would trip should_rollback() and
+-                # revert a config that was never actually shown to regress.
+-                # ETR-2: the same reasoning covers an UNMEASURED quality — the absence of
+-                # a measurement is not evidence of a regression, so it blocks promotion
+-                # (violation above) without arming the auto-rollback.
+-                pass
+-            elif not passed:
+-                if self._failure_streak_advanced(result, question_results):
+-                    pass  # progress_aware_retry_cap: scored new rows, not charged
+-                else:
+-                    self._consecutive_failures += 1
++        # Consecutive failures: counted once per EvalResult (a re-entry returns the cached
++        # verdict above, or upgrades it without side effects).
++        if verdict.retry_not_revert:
++            # REL-1 (B1): an untrustworthy-evidence failure signals RETRY, not a
++            # revert — it must NOT advance the auto-rollback counter (nor reset it).
++            # Otherwise a run of infra-error trials would trip should_rollback() and
++            # revert a config that was never actually shown to regress.
++            # ETR-2: the same reasoning covers an UNMEASURED quality — the absence of
++            # a measurement is not evidence of a regression, so it blocks promotion
++            # (violation above) without arming the auto-rollback.
++            pass
++        elif not passed:
++            if self._failure_streak_advanced(result, question_results):
++                pass  # progress_aware_retry_cap: scored new rows, not charged
+             else:
+-                self._consecutive_failures = 0
+-                self._failure_streak_qids = None
++                self._consecutive_failures += 1
++        else:
++            self._consecutive_failures = 0
++            self._failure_streak_qids = None
+ 
+         # Record this trial's quality in the rolling window (after the verdict
+         # so the current measurement doesn't bias its own significance test).
+@@ -3458,12 +3430,7 @@ class SafetyGate:
+         # band and helped mask a real reproduced gain). Narrow, deliberate:
+         # bug-corrupted / killed trials never reach here with a clean
+         # EvalResult, so they are already excluded from the window.
+-        if (
+-            record_side_effects
+-            and passed
+-            and not math.isnan(result.quality)
+-            and result.quality >= 0
+-        ):
++        if passed and not math.isnan(result.quality) and result.quality >= 0:
+             # Defect #4: append WITH provenance. The era stamp is the active eval_quality era
+             # (or "" when unfenced), so a resumed gate's MAD window filters to same-era samples
+             # and a boundary crossing can never be silently averaged into the median.
+@@ -3595,7 +3562,7 @@ class SafetyGate:
+             return False
+         _view, frontier = found
+         row = _pending_candidate_row(source_trial_id)
+-        fingerprint = config_fingerprint_from_row(row) if row is not None else None
++        fingerprint = representative_cluster_key(row) if row is not None else None
+         for entry in frontier:
+             same_config = (
+                 bool(fingerprint) and getattr(entry, "config_fingerprint", "") == fingerprint
+@@ -3637,8 +3604,8 @@ class SafetyGate:
+ 
+     def _select_promotion_rule(
+         self, tier: int, previous_quality: float | None, source_trial_id: int | None
+-    ) -> tuple[str, str]:
+-        """(rule, refusal reason or ""). Rules: frontier | empty_frontier_repro | seed.
++    ) -> tuple[str, _Refusal | None]:
++        """(rule, refusal or None). Rules: frontier | empty_frontier_repro | seed.
+ 
+         Never fails open: an unavailable guard archive refuses promotion over an existing
+         baseline (a tier with no baseline may still seed — bootstrap is never blocked).
+@@ -3646,21 +3613,22 @@ class SafetyGate:
+         view = _promotion_guard_view()
+         if view.error:
+             if previous_quality is None:
+-                return PROMOTION_RULE_SEED, ""
+-            return "refused_guard_unavailable", (
++                return PROMOTION_RULE_SEED, None
++            return "refused_guard_unavailable", _Refusal(
++                "refused_guard_unavailable",
+                 f"promotion guard archive unavailable ({view.error}); promotion over an "
+-                "existing baseline REFUSED (fail-closed)"
++                "existing baseline REFUSED (fail-closed)",
+             )
+         if view.scope != "live":
+             # Legacy all-era fallback keeps its pre-2026-09-16 semantics: check against the
+             # frontier when it has a point, otherwise a genuinely fresh store (bootstrap).
+             if self._archive_best_quality(tier) is not None:
+-                return PROMOTION_RULE_FRONTIER, ""
++                return PROMOTION_RULE_FRONTIER, None
+             if previous_quality is None:
+-                return PROMOTION_RULE_SEED, ""
+-            return PROMOTION_RULE_UNGUARDED, ""
++                return PROMOTION_RULE_SEED, None
++            return PROMOTION_RULE_UNGUARDED, None
+         if previous_quality is None and self._prior_frontier_empty(tier, source_trial_id):
+-            return PROMOTION_RULE_SEED, ""
++            return PROMOTION_RULE_SEED, None
+         rule = (
+             PROMOTION_RULE_EMPTY_FRONTIER_REPRO
+             if self._prior_frontier_empty(tier, source_trial_id)
+@@ -3676,12 +3644,13 @@ class SafetyGate:
+                 or (candidate.get("config_snapshot") or {}).get("type")
+                 or "?"
+             )
+-            return rule, (
++            return rule, _Refusal(
++                "refused_no_config_identity",
+                 f"candidate action {action_type!r} carries no served-config identity (only "
+                 "structural_experiment flags / numeric_trial params do); its reproductions "
+-                "would span config changes, so it cannot promote a baseline; REFUSED"
++                "would span config changes, so it cannot promote a baseline; REFUSED",
+             )
+-        return rule, ""
++        return rule, None
+ 
+     @staticmethod
+     def _archive_frontier_entry(
+@@ -3726,19 +3695,22 @@ class SafetyGate:
+         tier: int,
+         previous_quality: float | None,
+         source_trial_id: int | None,
+-    ) -> str | tuple[EvalResult, float | None]:
+-        """Rule (b): a refusal reason, or (promotion_result, promoted q/h)."""
++    ) -> _Refusal | tuple[EvalResult, float | None]:
++        """Rule (b): a refusal, or (promotion_result, promoted q/h)."""
+         n_min = empty_frontier_min_repro()
+         found = self._candidate_live_reproductions(tier, source_trial_id)
+         if found is None:
+-            return (
++            return _Refusal(
++                "refused_b_no_candidate_row",
+                 "empty-frontier rule (b): the candidate's journal row was not supplied, so its "
+-                "config and live-regime reproductions cannot be identified; REFUSED"
++                "config and live-regime reproductions cannot be identified; REFUSED",
+             )
+         fingerprint, reps = found
+         if not fingerprint:
+-            return (
+-                "empty-frontier rule (b): the candidate carries no served-config identity; REFUSED"
++            return _Refusal(
++                "refused_no_config_identity",
++                "empty-frontier rule (b): the candidate carries no served-config identity; "
++                "REFUSED",
+             )
+         trial_ids = sorted({int(r["trial_id"]) for r in reps})
+         log.info(
+@@ -3751,27 +3723,32 @@ class SafetyGate:
+             trial_ids,
+         )
+         if len(trial_ids) < n_min:
+-            return (
++            return _Refusal(
++                "refused_b_too_few_reproductions",
+                 f"empty-frontier rule (b): candidate config {fingerprint} has {len(trial_ids)} "
+                 f"of {n_min} required independent live-regime reproductions "
+                 "(COMPARABLE/UNVERIFIED only); REFUSED until the frontier fills or the config "
+-                "reproduces"
++                "reproduces",
+             )
+         quantum = self._quality_quantum(result)
+         if quantum is None:
+-            return "missing n_questions/per-suite counts for reproduced baseline promotion"
++            return _Refusal("refused_no_quantum", _NO_QUANTUM_REASON)
+         by_id = {int(r["trial_id"]): r for r in reps}
+         median = median_objectives([list(by_id[t]["objectives"]) for t in trial_ids])
+         policy = _promotion_guard_view().objective_policy
+         fields = promotion_fields_from_objectives(tuple(median), tier, policy)
+         if fields is None:
+-            return "empty-frontier rule (b): reproduction median does not match the tier axes"
++            return _Refusal(
++                "refused_b_median_axes",
++                "empty-frontier rule (b): reproduction median does not match the tier axes",
++            )
+         required = float(previous_quality or 0.0) + quantum
+         if fields["quality"] + BASELINE_ARCHIVE_TOLERANCE < required:
+-            return (
++            return _Refusal(
++                "refused_b_median_below_quantum",
+                 f"empty-frontier rule (b): reproduced median q={fields['quality']:.3f} does not "
+                 f"clear baseline {float(previous_quality or 0.0):.3f} by one quantum "
+-                f"({quantum:.4f})"
++                f"({quantum:.4f})",
+             )
+         qph = fields.pop(PROMOTION_FIELD_TASK_RATE_QPH, None)
+         return replace(result, **fields), qph
+@@ -3796,14 +3773,10 @@ class SafetyGate:
+         global _GUARD_CONTEXT
+         previous_context = _GUARD_CONTEXT
+         _GUARD_CONTEXT = {"pending_rows": tuple(pending_journal_rows or ())}
+-        self._promotion_rule = ""
+         try:
+-            update = self._update_baseline_impl(
+-                result, source_trial_id, seq_confirmed=seq_confirmed
+-            )
++            return self._update_baseline_impl(result, source_trial_id, seq_confirmed=seq_confirmed)
+         finally:
+             _GUARD_CONTEXT = previous_context
+-        return replace(update, promotion_rule=self._promotion_rule)
+ 
+     def _update_baseline_impl(
+         self,
+@@ -3839,6 +3812,26 @@ class SafetyGate:
+         # own write must not be reported against itself.
+         entry_pin = self.baseline.pin_tier(tier, register=False)
+         eligible, reason, proof = self._baseline_eligible(result)
++        rule = ""
++
++        def refuse(
++            code: str,
++            why: str,
++            *,
++            level: int | None = logging.WARNING,
++            verb: str = "REFUSED",
++            new_quality: float | None = None,
++            **extra: Any,
++        ) -> BaselineUpdateResult:
++            """B2-09: log and build one refusal; ``code`` is the machine-readable path."""
++            if level is not None:
++                log.log(level, "Baseline update %s — %s", verb, why)
++            quality = result.quality if new_quality is None else new_quality
++            return BaselineUpdateResult(
++                False, why, tier, previous_quality, quality, proof,
++                promotion_rule=rule, refusal_code=code, **extra,
++            )
++
+         if not eligible:
+             # B8 / SG-0: a frozen baseline ratchet is a loud failure, not a quiet skip —
+             # nothing can promote until the operator refreshes the matrix, so log at ERROR
+@@ -3851,15 +3844,7 @@ class SafetyGate:
+                 reason,
+                 proof,
+             )
+-            return BaselineUpdateResult(
+-                False,
+-                reason,
+-                tier,
+-                previous_quality,
+-                result.quality,
+-                proof,
+-                ineligible_reason=reason,
+-            )
++            return refuse("refused_ineligible", reason, level=None, ineligible_reason=reason)
+         # ETR-2 (2026-07-20 audit): refuse to write a baseline from an UNMEASURED quality.
+         # A placeholder 0.0 can only ever fail the monotonic check, but a placeholder is not
+         # always 0.0-shaped: the flag is the only thing that separates "nothing was scored"
+@@ -3875,14 +3860,8 @@ class SafetyGate:
+                 "promotion REFUSED (ETR-2, fail-closed). Remediation: re-run the eval so a "
+                 "real quality is scored (quality_measured=True) before it can ratchet."
+             )
+-            log.error("Baseline update REFUSED — %s", reason)
+-            return BaselineUpdateResult(
+-                False,
+-                reason,
+-                tier,
+-                previous_quality,
+-                result.quality,
+-                proof,
++            return refuse(
++                "refused_quality_not_measured", reason, level=logging.ERROR,
+                 ineligible_reason="quality_not_measured",
+             )
+         # Defect #3: eval-instrument re-baseline hold. A promotion computed against (or that
+@@ -3914,14 +3893,8 @@ class SafetyGate:
+                     f"measurement (autopilot_speed_era={self._autopilot_speed_era}, "
+                     f"frontdoor_speed={self.baseline.frontdoor_speed:.1f} t/s)."
+                 )
+-            log.error("Baseline update REFUSED — %s", reason)
+-            return BaselineUpdateResult(
+-                False,
+-                reason,
+-                tier,
+-                previous_quality,
+-                result.quality,
+-                proof,
++            return refuse(
++                "refused_quality_rebaseline_required", reason, level=logging.ERROR,
+                 ineligible_reason="quality_rebaseline_required",
+                 speed_reseeded=speed_reseeded,
+                 speed_reseed=dict(self._last_speed_reseed) if speed_reseeded else {},
+@@ -3948,14 +3921,8 @@ class SafetyGate:
+                 "evidence so the anytime-valid e-process can render a confirmed/refuted "
+                 "verdict before this candidate can ratchet the baseline."
+             )
+-            log.warning("Baseline update REFUSED — %s", reason)
+-            return BaselineUpdateResult(
+-                False,
+-                reason,
+-                tier,
+-                previous_quality,
+-                result.quality,
+-                proof,
++            return refuse(
++                "refused_seq_inputs_unavailable", reason,
+                 seq_refused_reason="seq_inputs_unavailable",
+             )
+         if self.use_sequential and seq_confirmed is not None and not seq_confirmed:
+@@ -3963,21 +3930,14 @@ class SafetyGate:
+                 "sequential verdict not confirmed (E_quality/E_rate_noninf below the "
+                 "confirm threshold); baseline promotion blocked (LEDGER-W4)"
+             )
+-            log.info("Baseline update skipped — %s", reason)
+-            return BaselineUpdateResult(
+-                False,
+-                reason,
+-                tier,
+-                previous_quality,
+-                result.quality,
+-                proof,
++            return refuse(
++                "skipped_seq_not_confirmed", reason, level=logging.INFO, verb="skipped",
+                 seq_refused_reason="seq_not_confirmed",
+             )
+         if tier < MIN_FRONTIER_EVAL_TIER:
+-            reason = f"tier {tier} is audit-only and cannot update production baselines"
+-            log.warning("Baseline update REFUSED — %s", reason)
+-            return BaselineUpdateResult(
+-                False, reason, tier, previous_quality, result.quality, proof
++            return refuse(
++                "refused_audit_only_tier",
++                f"tier {tier} is audit-only and cannot update production baselines",
+             )
+         if not 0.0 <= result.quality <= QUALITY_MAX:
+             log.error(
+@@ -3986,28 +3946,21 @@ class SafetyGate:
+                 result.quality,
+                 QUALITY_MAX,
+             )
+-            return BaselineUpdateResult(
+-                False, "quality outside valid scale", tier, previous_quality, result.quality, proof
+-            )
++            return refuse("refused_quality_scale", "quality outside valid scale", level=None)
+         if previous_quality is not None and result.quality <= previous_quality:
+-            reason = (
++            return refuse(
++                REFUSAL_NOT_MONOTONIC,
+                 f"not a monotonic same-tier improvement: T{tier} q={result.quality:.3f} "
+-                f"<= baseline {previous_quality:.3f}"
+-            )
+-            log.info("Baseline update skipped — %s", reason)
+-            return BaselineUpdateResult(
+-                False, reason, tier, previous_quality, result.quality, proof
++                f"<= baseline {previous_quality:.3f}",
++                level=logging.INFO,
++                verb="skipped",
+             )
+         rule, refusal = self._select_promotion_rule(tier, previous_quality, source_trial_id)
+-        self._promotion_rule = rule
+         log.info(
+             "Baseline promotion rule for T%d source_trial_id=%s: %s", tier, source_trial_id, rule
+         )
+-        if refusal:
+-            log.error("Baseline update REFUSED — %s", refusal)
+-            return BaselineUpdateResult(
+-                False, refusal, tier, previous_quality, result.quality, proof
+-            )
++        if refusal is not None:
++            return refuse(refusal.code, refusal.reason, level=logging.ERROR)
+         promotion_result = result
+         promoted_task_rate_qph: float | None = None
+         if rule == PROMOTION_RULE_EMPTY_FRONTIER_REPRO:
+@@ -4015,14 +3968,9 @@ class SafetyGate:
+             # but this tier has a baseline. Promote only a config with >= N independent,
+             # AP-55-comparable reproductions under the live regime; the promoted fields are
+             # the median over exactly those reproductions.
+-            outcome = self._empty_frontier_promotion(
+-                result, tier, previous_quality, source_trial_id
+-            )
+-            if isinstance(outcome, str):
+-                log.warning("Baseline update REFUSED — %s", outcome)
+-                return BaselineUpdateResult(
+-                    False, outcome, tier, previous_quality, result.quality, proof
+-                )
++            outcome = self._empty_frontier_promotion(result, tier, previous_quality, source_trial_id)
++            if isinstance(outcome, _Refusal):
++                return refuse(outcome.code, outcome.reason)
+             promotion_result, promoted_task_rate_qph = outcome
+             archive_max = None
+         elif rule == PROMOTION_RULE_FRONTIER:
+@@ -4051,31 +3999,19 @@ class SafetyGate:
+                     tier,
+                     source_trial_id,
+                 )
+-                return BaselineUpdateResult(
+-                    False,
+-                    "quality exceeds same-tier archive max",
+-                    tier,
+-                    previous_quality,
+-                    result.quality,
+-                    proof,
++                return refuse(
++                    "refused_above_archive_max", "quality exceeds same-tier archive max", level=None
+                 )
+         if archive_max is not None:
+             quantum = self._quality_quantum(result)
+             if quantum is None:
+-                reason = "missing n_questions/per-suite counts for reproduced baseline promotion"
+-                log.warning("Baseline update REFUSED — %s", reason)
+-                return BaselineUpdateResult(
+-                    False, reason, tier, previous_quality, result.quality, proof
+-                )
++                return refuse("refused_no_quantum", _NO_QUANTUM_REASON)
+             repro_entry = self._archive_frontier_entry(source_trial_id, tier)
+             if repro_entry is None:
+-                reason = (
++                return refuse(
++                    "refused_not_frontier_representative",
+                     "source trial is not a same-tier frontier representative; "
+-                    "baseline promotions require reproduced frontier evidence"
+-                )
+-                log.warning("Baseline update REFUSED — %s", reason)
+-                return BaselineUpdateResult(
+-                    False, reason, tier, previous_quality, result.quality, proof
++                    "baseline promotions require reproduced frontier evidence",
+                 )
+             objectives = tuple(repro_entry.get("objectives") or ())
+             repro_fields = promotion_fields_from_objectives(
+@@ -4084,31 +4020,27 @@ class SafetyGate:
+                 str(repro_entry.get("objective_policy") or LEGACY_OBJECTIVE_POLICY),
+             )
+             if repro_fields is None:
+-                reason = "frontier representative missing objective tuple"
+-                log.warning("Baseline update REFUSED — %s", reason)
+-                return BaselineUpdateResult(
+-                    False, reason, tier, previous_quality, result.quality, proof
++                return refuse(
++                    "refused_objective_tuple", "frontier representative missing objective tuple"
+                 )
+             n_reproductions = int(repro_entry.get("n_reproductions", 1) or 1)
+             median_quality = repro_fields["quality"]
+             required_quality = float(previous_quality or 0.0) + quantum
+             if n_reproductions < BASELINE_PROMOTION_REPRO_MIN:
+-                reason = (
++                return refuse(
++                    "refused_too_few_reproductions",
+                     f"baseline promotion needs >= {BASELINE_PROMOTION_REPRO_MIN} "
+-                    f"reproductions; source has {n_reproductions}"
+-                )
+-                log.info("Baseline update skipped — %s", reason)
+-                return BaselineUpdateResult(
+-                    False, reason, tier, previous_quality, result.quality, proof
++                    f"reproductions; source has {n_reproductions}",
++                    level=logging.INFO,
++                    verb="skipped",
+                 )
+             if median_quality + BASELINE_ARCHIVE_TOLERANCE < required_quality:
+-                reason = (
++                return refuse(
++                    "refused_repro_median_below_quantum",
+                     f"reproduced median q={median_quality:.3f} does not clear baseline "
+-                    f"{previous_quality:.3f} by one quantum ({quantum:.4f})"
+-                )
+-                log.info("Baseline update skipped — %s", reason)
+-                return BaselineUpdateResult(
+-                    False, reason, tier, previous_quality, result.quality, proof
++                    f"{previous_quality:.3f} by one quantum ({quantum:.4f})",
++                    level=logging.INFO,
++                    verb="skipped",
+                 )
+             promoted_task_rate_qph = repro_fields.pop(PROMOTION_FIELD_TASK_RATE_QPH, None)
+             promotion_result = replace(result, **repro_fields)
+@@ -4128,16 +4060,14 @@ class SafetyGate:
+         # impossible rather than merely unobserved — the same fail-closed shape as
+         # the archive-max guard, one layer down.
+         if self.baseline.pin_moved(entry_pin):
+-            reason = (
++            return refuse(
++                "refused_reference_moved",
+                 "baseline reference moved during promotion (tier revision "
+                 f"{entry_pin.revision} -> {self.baseline.tier_revision(tier)}): the "
+                 "monotonic/quantum gates compared against a reference that no longer "
+                 "exists. REFUSED — re-run the promotion against the current baseline "
+-                "(EV-14c: a silently-moved reference is impossible)."
+-            )
+-            log.warning("Baseline update REFUSED — %s", reason)
+-            return BaselineUpdateResult(
+-                False, reason, tier, previous_quality, promotion_result.quality, proof
++                "(EV-14c: a silently-moved reference is impossible).",
++                new_quality=promotion_result.quality,
+             )
+         self.baseline.update_tier(promotion_result, task_rate_qph=promoted_task_rate_qph)
+         # Defect #4: stamp the era this baseline was promoted under so a future boundary can
+@@ -4169,7 +4099,8 @@ class SafetyGate:
+             promotion_result.speed,
+         )
+         return BaselineUpdateResult(
+-            True, reason, tier, previous_quality, promotion_result.quality, proof
++            True, reason, tier, previous_quality, promotion_result.quality, proof,
++            promotion_rule=rule,
+         )
+ 
+     def reset_failures(self) -> None:
+diff --git a/scripts/autopilot/telemetry.py b/scripts/autopilot/telemetry.py
+deleted file mode 100644
+index 624b9e95..00000000
+--- a/scripts/autopilot/telemetry.py
++++ /dev/null
+@@ -1,195 +0,0 @@
+-"""Agent Lightning-style telemetry for AutoPilot (MH-5).
+-
+-Decomposes orchestrator sessions into per-step (input, output, reward)
+-transitions. OTLP-compatible JSON span format (no collector required).
+-Exported as JSONL alongside existing journal files.
+-
+-Source: intake-338 (Agent Lightning, Microsoft Research), intake-344 (LightningRL).
+-"""
+-
+-from __future__ import annotations
+-
+-import json
+-import logging
+-import uuid
+-from dataclasses import asdict, dataclass, field
+-from datetime import datetime, timezone
+-from pathlib import Path
+-from typing import Any
+-
+-log = logging.getLogger(__name__)
+-
+-DEFAULT_TELEMETRY_DIR = Path(__file__).resolve().parents[2] / "orchestration"
+-
+-
+-@dataclass
+-class TransitionRecord:
+-    """A single (input, output, reward) transition from an orchestrator session.
+-
+-    Maps to an OTLP-compatible span with attributes for
+-    per-step credit assignment (LightningRL pattern).
+-    """
+-    # Identity
+-    trace_id: str = ""  # Session-level trace ID
+-    span_id: str = ""  # Per-transition span ID
+-    parent_span_id: str = ""  # Parent (trial-level) span
+-
+-    # Timing
+-    timestamp: str = ""  # ISO 8601
+-    duration_ms: float = 0.0
+-
+-    # Content
+-    input_text: str = ""  # What went into this step
+-    output_text: str = ""  # What came out
+-    reward: float = 0.0  # Per-step reward signal (0-3 quality, or binary)
+-
+-    # Context
+-    trial_id: int = 0
+-    species: str = ""
+-    role: str = ""  # Which orchestrator role handled this step
+-    step_type: str = ""  # "controller_reasoning" | "eval" | "mutation" | "safety_gate"
+-    action_type: str = ""  # From autopilot action
+-
+-    # Metadata
+-    metadata: dict[str, Any] = field(default_factory=dict)
+-
+-    def to_otlp_span(self) -> dict[str, Any]:
+-        """Format as OTLP-compatible JSON span."""
+-        return {
+-            "traceId": self.trace_id,
+-            "spanId": self.span_id,
+-            "parentSpanId": self.parent_span_id,
+-            "name": f"{self.species}/{self.step_type}",
+-            "kind": "SPAN_KIND_INTERNAL",
+-            "startTimeUnixNano": int(
+-                datetime.fromisoformat(self.timestamp).timestamp() * 1e9
+-            ) if self.timestamp else 0,
+-            "endTimeUnixNano": int(
+-                datetime.fromisoformat(self.timestamp).timestamp() * 1e9
+-                + self.duration_ms * 1e6
+-            ) if self.timestamp else 0,
+-            "attributes": [
+-                {"key": "trial_id", "value": {"intValue": self.trial_id}},
+-                {"key": "species", "value": {"stringValue": self.species}},
+-                {"key": "role", "value": {"stringValue": self.role}},
+-                {"key": "action_type", "value": {"stringValue": self.action_type}},
+-                {"key": "reward", "value": {"doubleValue": self.reward}},
+-            ],
+-            "status": {"code": "STATUS_CODE_OK" if self.reward > 0 else "STATUS_CODE_UNSET"},
+-        }
+-
+-
+-class TelemetryCollector:
+-    """Collects transition records for autopilot trials.
+-
+-    Writes JSONL to orchestration/autopilot_telemetry.jsonl alongside
+-    the existing journal files.
+-    """
+-
+-    def __init__(self, output_dir: Path | None = None):
+-        self.output_dir = output_dir or DEFAULT_TELEMETRY_DIR
+-        self.output_dir.mkdir(parents=True, exist_ok=True)
+-        self._path = self.output_dir / "autopilot_telemetry.jsonl"
+-        self._trace_id = uuid.uuid4().hex[:32]  # Session-level trace ID
+-        self._records: list[TransitionRecord] = []
+-
+-    def record_transition(
+-        self,
+-        trial_id: int,
+-        species: str,
+-        step_type: str,
+-        input_text: str,
+-        output_text: str,
+-        reward: float = 0.0,
+-        role: str = "",
+-        action_type: str = "",
+-        duration_ms: float = 0.0,
+-        metadata: dict[str, Any] | None = None,
+-    ) -> TransitionRecord:
+-        """Record a single transition and persist to JSONL."""
+-        record = TransitionRecord(
+-            trace_id=self._trace_id,
+-            span_id=uuid.uuid4().hex[:16],
+-            timestamp=datetime.now(timezone.utc).isoformat(),
+-            duration_ms=duration_ms,
+-            trial_id=trial_id,
+-            species=species,
+-            step_type=step_type,
+-            input_text=input_text[:2000],  # Cap for storage
+-            output_text=output_text[:2000],
+-            reward=reward,
+-            role=role,
+-            action_type=action_type,
+-            metadata=metadata or {},
+-        )
+-        self._records.append(record)
+-        self._append_jsonl(record)
+-        return record
+-
+-    def record_trial(
+-        self,
+-        trial_id: int,
+-        species: str,
+-        action: dict[str, Any],
+-        eval_quality: float,
+-        eval_speed: float,
+-        passed: bool,
+-        controller_prompt: str = "",
+-        controller_response: str = "",
+-        failure_analysis: str = "",
+-    ) -> list[TransitionRecord]:
+-        """Record a complete trial as multiple transitions.
+-
+-        Decomposes a trial into: reasoning → action → evaluation → outcome.
+-        Returns all recorded transitions.
+-        """
+-        records = []
+-        action_type = action.get("type", "")
+-
+-        # 1. Controller reasoning step
+-        if controller_prompt:
+-            records.append(self.record_transition(
+-                trial_id=trial_id,
+-                species=species,
+-                step_type="controller_reasoning",
+-                input_text=controller_prompt[-2000:],
+-                output_text=controller_response[:2000],
+-                action_type=action_type,
+-            ))
+-
+-        # 2. Action execution step
+-        records.append(self.record_transition(
+-            trial_id=trial_id,
+-            species=species,
+-            step_type="action_execution",
+-            input_text=json.dumps(action)[:2000],
+-            output_text=f"q={eval_quality:.3f} s={eval_speed:.1f}",
+-            reward=eval_quality,
+-            action_type=action_type,
+-        ))
+-
+-        # 3. Safety gate evaluation
+-        records.append(self.record_transition(
+-            trial_id=trial_id,
+-            species=species,
+-            step_type="safety_gate",
+-            input_text=f"q={eval_quality:.3f} s={eval_speed:.1f}",
+-            output_text="passed" if passed else f"failed: {failure_analysis[:200]}",
+-            reward=eval_quality if passed else 0.0,
+-            action_type=action_type,
+-        ))
+-
+-        return records
+-
+-    def _append_jsonl(self, record: TransitionRecord) -> None:
+-        """Append a single record to the JSONL file."""
+-        with open(self._path, "a") as f:
+-            f.write(json.dumps(asdict(record), default=str) + "\n")
+-
+-    @property
+-    def path(self) -> Path:
+-        return self._path
+-
+-    @property
+-    def record_count(self) -> int:
+-        return len(self._records)
+diff --git a/src/api/routes/dashboard.py b/src/api/routes/dashboard.py
+index bea9a5ac..fa7e1bd7 100644
+--- a/src/api/routes/dashboard.py
++++ b/src/api/routes/dashboard.py
+@@ -36,7 +36,7 @@ from urllib.parse import quote
+ import httpx
+ import yaml
+ from fastapi import APIRouter, HTTPException, Request
+-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
++from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+ 
+ from src.roles import Role
+ from src.api.routes.dashboard_machine_frame import project_machine_frame
+@@ -5682,7 +5682,9 @@ async def pareto(max_dominated: int = 600, scope: str = "current") -> JSONRespon
+     # ~700 while the journal holds 1000 trials" report). `current_run_only` +
+     # `pareto_epoch_ts` already scope to the live run, so the cap only ever
+     # truncated real data. We now surface the divergence as a warning instead.
+-    journal_rows = _read_autopilot_journal_rows()
++    # B5-01: the read and the replays run off the event loop (this router shares the API
++    # app with chat; a full replay is seconds of CPU).
++    journal_rows = await asyncio.to_thread(_read_autopilot_journal_rows)
+     state_archive_present = isinstance(data.get("pareto_archive"), dict) and bool(
+         data.get("pareto_archive")
+     )
+@@ -5708,7 +5710,8 @@ async def pareto(max_dominated: int = 600, scope: str = "current") -> JSONRespon
+             ),
+             None,
+         )
+-        journal_archive = _pareto_from_journal(
++        journal_archive = await asyncio.to_thread(
++            _pareto_from_journal,
+             None,
+             current_run_only=False,
+             max_trial_id=None,
+@@ -5727,7 +5730,8 @@ async def pareto(max_dominated: int = 600, scope: str = "current") -> JSONRespon
+             "(era-labeled; comparative visualization, not decision-grade)"
+         )
+     else:
+-        journal_archive = _pareto_from_journal(
++        journal_archive = await asyncio.to_thread(
++            _pareto_from_journal,
+             None,
+             current_run_only=True,
+             max_trial_id=None,
+diff --git a/src/autopilot_core/action_identity.py b/src/autopilot_core/action_identity.py
+index 671926f6..29098135 100644
+--- a/src/autopilot_core/action_identity.py
++++ b/src/autopilot_core/action_identity.py
+@@ -165,3 +165,10 @@ def row_config_identity(row: dict[str, Any]) -> str | None:
+     details = row.get("eval_details") if isinstance(row, dict) else None
+     served = details.get(SERVED_CONTENT_KEY) if isinstance(details, dict) else None
+     return action_config_identity(action_from_journal_row(row), row_regime_digest(row), served)
++
++
++def representative_cluster_key(row: dict[str, Any]) -> str:
++    """Archive representative-cluster key: the served-config identity the promotion gate
++    counts reproductions by, else the action fingerprint (identity-less measurement rows
++    such as ``seed_batch``). B5-M2: one key for replay, snapshot fold and the live archive."""
++    return row_config_identity(row) or config_fingerprint_from_row(row)
+diff --git a/src/autopilot_core/attestation_trust.py b/src/autopilot_core/attestation_trust.py
+deleted file mode 100644
+index 4dca5cb9..00000000
+--- a/src/autopilot_core/attestation_trust.py
++++ /dev/null
+@@ -1,171 +0,0 @@
+-"""Running-state attestation freshness helpers for AutoPilot trust decisions."""
+-
+-from __future__ import annotations
+-
+-import hashlib
+-import json
+-import os
+-from datetime import datetime, timezone
+-from pathlib import Path
+-from typing import Any
+-
+-DEFAULT_ATTESTATION_PATH = (
+-    Path(__file__).resolve().parents[2] / "orchestration" / "attestation" / "latest.json"
+-)
+-DEFAULT_MAX_AGE_S = 4 * 60 * 60
+-EXOGENOUS_ATTESTATION_STALE = "exogenous_attestation_stale"
+-EXOGENOUS_ATTESTATION_CHANGED = "exogenous_attestation_changed"
+-
+-
+-def _falsey(value: str | None) -> bool:
+-    return (value or "").strip().lower() in {"0", "false", "no", "off"}
+-
+-
+-def _now_epoch(now: datetime | float | int | None) -> float:
+-    if now is None:
+-        return datetime.now(timezone.utc).timestamp()
+-    if isinstance(now, datetime):
+-        if now.tzinfo is None:
+-            now = now.replace(tzinfo=timezone.utc)
+-        return now.timestamp()
+-    return float(now)
+-
+-
+-def _parse_generated_at(value: Any) -> float | None:
+-    if not isinstance(value, str) or not value:
+-        return None
+-    try:
+-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+-        if parsed.tzinfo is None:
+-            parsed = parsed.replace(tzinfo=timezone.utc)
+-        return parsed.timestamp()
+-    except ValueError:
+-        return None
+-
+-
+-def _max_age_s(value: int | float | None) -> float:
+-    if value is not None:
+-        return float(value)
+-    raw = os.environ.get("AUTOPILOT_ATTESTATION_MAX_AGE_S")
+-    if raw:
+-        try:
+-            return float(raw)
+-        except ValueError:
+-            return float(DEFAULT_MAX_AGE_S)
+-    return float(DEFAULT_MAX_AGE_S)
+-
+-
+-def attestation_precondition(
+-    path: Path | None = None,
+-    *,
+-    now: datetime | float | int | None = None,
+-    max_age_s: int | float | None = None,
+-) -> dict[str, Any]:
+-    """Return latest attestation freshness state.
+-
+-    Freshness is the trust precondition. A fresh artifact may still contain
+-    findings; those are evidence, not a reason to discard the trial.
+-    """
+-    target = path or DEFAULT_ATTESTATION_PATH
+-    max_age = _max_age_s(max_age_s)
+-    base: dict[str, Any] = {
+-        "path": str(target),
+-        "max_age_s": max_age,
+-        "category": EXOGENOUS_ATTESTATION_STALE,
+-    }
+-    required = os.environ.get("AUTOPILOT_ATTESTATION_REQUIRED")
+-    if required is None or _falsey(required):
+-        return {
+-            **base,
+-            "ok": True,
+-            "status": "disabled",
+-            "category": "",
+-            "reason": "attestation freshness precondition disabled by env",
+-        }
+-    try:
+-        raw = target.read_bytes()
+-    except OSError as exc:
+-        return {
+-            **base,
+-            "ok": False,
+-            "status": "missing",
+-            "reason": f"attestation artifact unavailable: {exc}",
+-            "fingerprint": None,
+-            "generated_at": None,
+-            "age_s": None,
+-            "schema_version": None,
+-            "issue_count": None,
+-        }
+-
+-    fingerprint = hashlib.sha256(raw).hexdigest()
+-    try:
+-        data = json.loads(raw.decode("utf-8"))
+-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+-        return {
+-            **base,
+-            "ok": False,
+-            "status": "invalid",
+-            "reason": f"attestation artifact is not valid JSON: {exc}",
+-            "fingerprint": fingerprint,
+-            "generated_at": None,
+-            "age_s": None,
+-            "schema_version": None,
+-            "issue_count": None,
+-        }
+-
+-    generated_at = data.get("generated_at")
+-    generated_epoch = _parse_generated_at(generated_at)
+-    if generated_epoch is None:
+-        return {
+-            **base,
+-            "ok": False,
+-            "status": "invalid",
+-            "reason": f"attestation generated_at is missing or invalid: {generated_at!r}",
+-            "fingerprint": fingerprint,
+-            "generated_at": generated_at,
+-            "age_s": None,
+-            "schema_version": data.get("schema_version"),
+-            "issue_count": (data.get("summary") or {}).get("issue_count"),
+-        }
+-
+-    age_s = max(0.0, _now_epoch(now) - generated_epoch)
+-    status = "fresh" if age_s <= max_age else "stale"
+-    reason = ""
+-    if status == "stale":
+-        reason = f"attestation age {age_s:.0f}s exceeds max {max_age:.0f}s"
+-    return {
+-        **base,
+-        "ok": status == "fresh",
+-        "status": status,
+-        "reason": reason,
+-        "fingerprint": fingerprint,
+-        "generated_at": generated_at,
+-        "age_s": age_s,
+-        "schema_version": data.get("schema_version"),
+-        "issue_count": (data.get("summary") or {}).get("issue_count"),
+-        "trigger": data.get("trigger"),
+-    }
+-
+-
+-def attestation_changed(before: dict[str, Any] | None, after: dict[str, Any] | None) -> bool:
+-    """True when a trial spans an attestation artifact boundary."""
+-    before_fp = (before or {}).get("fingerprint")
+-    after_fp = (after or {}).get("fingerprint")
+-    if not before_fp and not after_fp:
+-        return False
+-    return before_fp != after_fp
+-
+-
+-def describe_attestation_change(
+-    before: dict[str, Any] | None,
+-    after: dict[str, Any] | None,
+-) -> str:
+-    before = before or {}
+-    after = after or {}
+-    return (
+-        "attestation artifact changed during trial: "
+-        f"{before.get('generated_at') or before.get('status')} "
+-        f"{str(before.get('fingerprint') or '')[:12]} -> "
+-        f"{after.get('generated_at') or after.get('status')} "
+-        f"{str(after.get('fingerprint') or '')[:12]}"
+-    )
+diff --git a/src/autopilot_core/instrument_era_guard.py b/src/autopilot_core/instrument_era_guard.py
+index c266865d..0ad2f5a6 100644
+--- a/src/autopilot_core/instrument_era_guard.py
++++ b/src/autopilot_core/instrument_era_guard.py
+@@ -16,22 +16,9 @@ DEFAULT_INSTRUMENT_ERAS_PATH = (
+ AUTOPILOT_QUALITY_SCOPE = "autopilot_quality"
+ EVAL_QUALITY_SCOPE = "eval_quality"
+ 
+-# E7-eval-instrument boundary (scope ``eval_quality``), 2026-07-21T10:30Z — the A3
+-# 79k/41-suite question-pool rebuild + B7 deterministic scorer package.
+-#
+-# ⚠ THIS IS A HISTORICAL BOUNDARY, NOT "THE CURRENT ERA". Its comment used to say it
+-# "MUST match that row's id + ``from``", i.e. it was meant to track the live era — and
+-# it stopped doing so at the v8 eval boundary on 2026-07-25 and is now several eras
+-# behind (``eval_quality`` reached E16 on 2026-08-10). Because the registry-unreadable
+-# fallback fenced at THIS boundary, an unreadable registry silently UNDER-fenced: every
+-# observation between E7 and today read as in-era and was admitted to the quality
+-# decision plane. That is fail-open, in a guard whose whole job is to fail closed.
+-#
+-# The value is left untouched — E7 was a real boundary and pinning a specific PAST era
+-# on purpose is legitimate (cf. dashboard's ``_PARETO_SPEED_DEINFLATE_ERA_ID = "E2"``,
+-# a rescale boundary that must never move). What changed is that nothing treats it as
+-# current any more: use :func:`last_known_eval_quality_era`, which reads a WITNESS the
+-# live system maintains, so it cannot go stale the way a constant does.
++# E7-eval-instrument (scope ``eval_quality``, 2026-07-21T10:30Z: A3 pool rebuild + B7
++# scorer) is a pinned HISTORICAL era, never the current one; the live era comes from the
++# registry or :func:`last_known_eval_quality_era`.
+ E7_EVAL_INSTRUMENT_ERA_ID = "E7-eval-instrument"
+ E7_EVAL_INSTRUMENT_BOUNDARY = "2026-07-21T10:30:00Z"
+ 
+@@ -365,6 +352,15 @@ def active_eval_quality_era(
+     era = active_rows[0]
+     boundary_iso = str(era.get("from", ""))
+     boundary_epoch = _parse_epoch(era.get("from"))
++    if boundary_epoch is None or not str(era.get("id", "")).strip():
++        return {
++            **base,
++            "status": "invalid_registry",
++            "reason": (
++                f"active {EVAL_QUALITY_SCOPE} era {era.get('id', '<unknown>')!r} needs both "
++                "an id and a `from` boundary to fence on"
++            ),
++        }
+     return {
+         **base,
+         "ok": True,
+diff --git a/src/autopilot_core/journal_reconstruction.py b/src/autopilot_core/journal_reconstruction.py
+index 70fb9b22..53a16d57 100644
+--- a/src/autopilot_core/journal_reconstruction.py
++++ b/src/autopilot_core/journal_reconstruction.py
+@@ -4,9 +4,9 @@ from __future__ import annotations
+ 
+ import copy
+ from datetime import datetime
+-from typing import Any, Iterable
++from typing import Any, Iterable, Sequence
+ 
+-from src.autopilot_core.action_identity import config_fingerprint_from_row
++from src.autopilot_core.action_identity import representative_cluster_key
+ from src.autopilot_core.learning_exclusions import row_is_representative_member
+ from src.autopilot_core.pareto_math import dominates, hypervolume, median_objectives
+ from src.autopilot_core.tier_specs import (
+@@ -344,6 +344,34 @@ def latest_journal_run_rows(
+     return selected, meta
+ 
+ 
++def fold_frontier_entry(
++    frontiers: dict[Any, list[dict[str, Any]]],
++    hv_history: dict[Any, list[list[float]]],
++    key: Any,
++    trial_id: int,
++    entry: dict[str, Any],
++    ref: Sequence[float],
++) -> None:
++    """Admit ``entry`` to the ``key`` frontier unless it is dominated, then append that
++    frontier's running-max hypervolume (4 dp) to ``hv_history[key]``.
++
++    The one per-entry fold behind full replay and the snapshot rebuild / tail fold; each
++    caller keeps its own key type (int or str tier).
++    """
++    objectives = entry["objectives"]
++    frontier = frontiers.setdefault(key, [])
++    if not any(dominates(front["objectives"], objectives) for front in frontier):
++        frontiers[key] = [
++            front for front in frontier if not dominates(objectives, front["objectives"])
++        ]
++        frontiers[key].append(entry)
++    history = hv_history.setdefault(key, [])
++    hv = round(hypervolume([front["objectives"] for front in frontiers[key]], ref=ref), 4)
++    if history:
++        hv = max(history[-1][1], hv)
++    history.append([trial_id, hv])
++
++
+ def reconstruct_archive_from_journal_rows(
+     rows: Iterable[dict[str, Any]],
+     session_start_ts: float | None,
+@@ -382,14 +410,15 @@ def reconstruct_archive_from_journal_rows(
+     repr_clusters: dict[tuple[int, str], dict[str, Any]] = {}
+ 
+     # Exclusion telemetry — so a dashboard can SHOW why trials vanished from the
+-    # frontier instead of silently truncating. Two paths drop rows: a
+-    # `bug_corrupted_by` tag (rolled-back / corrupted trials) and the optional
+-    # `max_trial_id` cap. `journal_max_trial_id` is the highest trial id present
++    # frontier instead of silently truncating: a `bug_corrupted_by` tag (rolled-back /
++    # corrupted trials), the epoch fence, the optional `max_trial_id` cap and an
++    # unmeasured objective axis. `journal_max_trial_id` is the highest trial id present
+     # in the segment regardless of any filter, so callers can detect a stale
+     # state counter that lags the journal.
+     excluded_bug = {"count": 0, "max_trial_id": None}
+     truncated_cap = {"count": 0, "max_trial_id": None}
+     excluded_before_ts = {"count": 0, "max_trial_id": None}
++    excluded_unmeasured = {"count": 0, "max_trial_id": None}
+     journal_max_trial_id: int | None = None
+ 
+     def _bump(slot: dict[str, Any], tid: int) -> None:
+@@ -437,6 +466,7 @@ def reconstruct_archive_from_journal_rows(
+ 
+         objectives = objectives_from_journal_row(row, objective_policy=objective_policy)
+         if objectives is None:
++            _bump(excluded_unmeasured, trial_id)
+             continue
+ 
+         deinflated = False
+@@ -470,8 +500,7 @@ def reconstruct_archive_from_journal_rows(
+             t0_audit.append(shaped)
+             continue
+         if trusted_within_noise:
+-            fingerprint = config_fingerprint_from_row(row)
+-            key = (tier, fingerprint)
++            key = (tier, representative_cluster_key(row))
+             cluster = repr_clusters.setdefault(
+                 key,
+                 {"objs": [], "last_tid": -1, "shaped": shaped},
+@@ -493,28 +522,11 @@ def reconstruct_archive_from_journal_rows(
+     processed.sort(key=lambda item: item[0])
+     reference_point = _reference_point_for_policy(objective_policy)
+     for trial_id, shaped in processed:
+-        tier = shaped["eval_tier"]
+-        objectives = shaped["objectives"]
+         all_entries.append(shaped)
+-        frontier = frontiers_by_tier.setdefault(tier, [])
+-        if not any(dominates(front["objectives"], objectives) for front in frontier):
+-            frontiers_by_tier[tier] = [
+-                front for front in frontier
+-                if not dominates(objectives, front["objectives"])
+-            ]
+-            frontiers_by_tier[tier].append(shaped)
+-        tier_frontier = frontiers_by_tier[tier]
+-        tier_hv_history = hv_history_by_tier.setdefault(tier, [])
+-        hv = round(
+-            hypervolume(
+-                [front["objectives"] for front in tier_frontier],
+-                ref=reference_point,
+-            ),
+-            4,
++        fold_frontier_entry(
++            frontiers_by_tier, hv_history_by_tier, shaped["eval_tier"], trial_id, shaped,
++            reference_point,
+         )
+-        if tier_hv_history:
+-            hv = max(tier_hv_history[-1][1], hv)
+-        tier_hv_history.append([trial_id, hv])
+ 
+     if not all_entries and not t0_audit:
+         return None
+@@ -543,6 +555,7 @@ def reconstruct_archive_from_journal_rows(
+             "truncated_above_cap": truncated_cap,
+             "max_trial_id_cap": max_trial_id,
+             "role_restart_boundary": role_restart_boundary_meta,
++            "unmeasured_objectives": excluded_unmeasured,
+         },
+         "supersessions": supersession_meta,
+     }
+diff --git a/src/autopilot_core/journal_snapshot_replay.py b/src/autopilot_core/journal_snapshot_replay.py
+index b7f5bd87..79b59a80 100644
+--- a/src/autopilot_core/journal_snapshot_replay.py
++++ b/src/autopilot_core/journal_snapshot_replay.py
+@@ -8,19 +8,20 @@ import json
+ from dataclasses import dataclass, field
+ from typing import Any, Iterable
+ 
+-from src.autopilot_core.action_identity import config_fingerprint_from_row
++from src.autopilot_core.action_identity import representative_cluster_key
+ from src.autopilot_core.baseline_ledger import canonical_jsonable
+ from src.autopilot_core.journal_reconstruction import (
++    ROLE_RESTART_BOUNDARY_EVENT_TYPES,
++    fold_frontier_entry,
+     fold_supersession_events,
+     parse_journal_ts,
+     objectives_from_journal_row,
+     reconstruct_archive_from_journal_rows,
+ )
+ from src.autopilot_core.learning_exclusions import (
+-    WITHIN_NOISE_EXCLUSIONS,
+     row_is_representative_member,
+ )
+-from src.autopilot_core.pareto_math import dominates, hypervolume, median_objectives
++from src.autopilot_core.pareto_math import median_objectives
+ from src.autopilot_core.tier_specs import (
+     DEFAULT_FRONTIER_TIER,
+     LEGACY_OBJECTIVE_POLICY,
+@@ -149,7 +150,7 @@ def representative_replay_state_from_rows(
+             trial_id = int(row.get("trial_id"))
+         except (TypeError, ValueError):
+             continue
+-        key = (int(shaped["eval_tier"]), config_fingerprint_from_row(row))
++        key = (int(shaped["eval_tier"]), representative_cluster_key(row))
+         cluster = clusters.setdefault(
+             key,
+             {
+@@ -189,7 +190,12 @@ def archive_payload_from_current_snapshot(
+     still return ``None`` so callers keep using full replay until a tail-fold
+     consumer exists.
+     """
+-    diagnostic = build_snapshot_replay_diagnostic(rows, ledger_events)
++    return _current_archive_from_diagnostic(build_snapshot_replay_diagnostic(rows, ledger_events))
++
++
++def _current_archive_from_diagnostic(
++    diagnostic: JournalSnapshotReplayDiagnostic,
++) -> dict[str, Any] | None:
+     if diagnostic.bounded_replay_readiness != "current":
+         return None
+     event = diagnostic.latest_event or {}
+@@ -203,6 +209,8 @@ def archive_payload_from_current_snapshot(
+ def archive_payload_from_verified_snapshot(
+     rows: Iterable[dict[str, Any]],
+     ledger_events: Iterable[dict[str, Any]],
++    *,
++    prefix_verification_cache: dict[Any, str] | None = None,
+ ) -> dict[str, Any] | None:
+     """Return a verified snapshot archive, folding a safe post-snapshot tail.
+ 
+@@ -211,6 +219,7 @@ def archive_payload_from_verified_snapshot(
+     in within-noise representative clustering (for example ``seq_accumulating``)
+     need raw prefix samples that a compact snapshot does not retain, so this
+     helper returns ``None`` and leaves callers on full replay for those tails.
++    ``prefix_verification_cache``: see :func:`build_snapshot_replay_diagnostic`.
+     """
+     rows_list = list(rows)
+     ledger_events_list = [
+@@ -218,14 +227,12 @@ def archive_payload_from_verified_snapshot(
+         for event in ledger_events
+         if event.get("type") and "trial_id" not in event
+     ]
+-    current_payload = archive_payload_from_current_snapshot(
+-        rows_list,
+-        ledger_events_list,
++    # B5-M1: one diagnostic (one prefix replay) serves both the current and the tail path.
++    diagnostic = build_snapshot_replay_diagnostic(
++        rows_list, ledger_events_list, prefix_verification_cache=prefix_verification_cache
+     )
+-    if current_payload is not None:
+-        return current_payload
+-
+-    diagnostic = build_snapshot_replay_diagnostic(rows_list, ledger_events_list)
++    if diagnostic.bounded_replay_readiness == "current":
++        return _current_archive_from_diagnostic(diagnostic)
+     if diagnostic.bounded_replay_readiness != "tail_unverified":
+         return None
+     event = diagnostic.latest_event or {}
+@@ -241,6 +248,8 @@ def archive_payload_from_verified_snapshot(
+         return None
+     latest_snapshot_index, _latest_event = snapshot_indices[-1]
+     post_snapshot_events = ledger_events_list[latest_snapshot_index + 1:]
++    if any(event.get("type") in ROLE_RESTART_BOUNDARY_EVENT_TYPES for event in post_snapshot_events):
++        return None
+     tail_events = [
+         event
+         for event in post_snapshot_events
+@@ -269,6 +278,10 @@ def archive_payload_from_verified_snapshot(
+     }:
+         return None
+     for row in tail_rows:
++        if (row.get("bug_corrupted_by") or "") not in ("", "mad_noise"):
++            # B5-M1: the tail fold excludes and counts a bug-tagged row exactly as full
++            # replay does; it still reaches reconstruct below.
++            continue
+         if objectives_from_journal_row(row, objective_policy=policy) is None:
+             return None
+ 
+@@ -418,7 +431,7 @@ def _fold_representative_tail_into_snapshot(
+         except (TypeError, ValueError):
+             continue
+         if _row_requires_prefix_raw_samples(row):
+-            key = (tier, config_fingerprint_from_row(row))
++            key = (tier, representative_cluster_key(row))
+             cluster = clusters.setdefault(
+                 key,
+                 {
+@@ -531,6 +544,23 @@ def _merge_exclusion_slot(
+     }
+ 
+ 
++def _merge_role_restart_boundary_meta(
++    prefix: dict[str, Any],
++    tail: dict[str, Any],
++) -> dict[str, Any]:
++    excluded_ids = {
++        int(value)
++        for value in list(prefix.get("excluded_trial_ids") or [])
++        + list(tail.get("excluded_trial_ids") or [])
++        if isinstance(value, int) or str(value).isdigit()
++    }
++    return {
++        "events_applied": int(prefix.get("events_applied") or 0)
++        + int(tail.get("events_applied") or 0),
++        "excluded_trial_ids": sorted(excluded_ids),
++    }
++
++
+ def _merge_archive_exclusions(
+     prefix: dict[str, Any],
+     tail: dict[str, Any] | None = None,
+@@ -560,6 +590,15 @@ def _merge_archive_exclusions(
+             tail.get("truncated_above_cap") or {},
+         ),
+         "max_trial_id_cap": max_trial_id_cap,
++        "role_restart_boundary": _merge_role_restart_boundary_meta(
++            prefix.get("role_restart_boundary") or {},
++            tail.get("role_restart_boundary") or {},
++        ),
++        # A tail row with an unmeasured axis forces full replay, so only the prefix counts.
++        "unmeasured_objectives": _merge_exclusion_slot(
++            prefix.get("unmeasured_objectives") or {},
++            tail.get("unmeasured_objectives") or {},
++        ),
+     }
+ 
+ 
+@@ -599,28 +638,14 @@ def _rebuild_archive_from_entries(
+     frontiers_by_tier: dict[int, list[dict[str, Any]]] = {}
+     hv_history_by_tier: dict[int, list[list[float]]] = {}
+     for entry in sorted_entries:
+-        tier = int(entry.get("eval_tier", DEFAULT_FRONTIER_TIER))
+-        trial_id = int(entry.get("trial_id"))
+-        objectives = entry["objectives"]
+-        frontier = frontiers_by_tier.setdefault(tier, [])
+-        if not any(dominates(front["objectives"], objectives) for front in frontier):
+-            frontiers_by_tier[tier] = [
+-                front
+-                for front in frontier
+-                if not dominates(objectives, front["objectives"])
+-            ]
+-            frontiers_by_tier[tier].append(entry)
+-        history = hv_history_by_tier.setdefault(tier, [])
+-        hv = round(
+-            hypervolume(
+-                [front["objectives"] for front in frontiers_by_tier[tier]],
+-                ref=ref,
+-            ),
+-            4,
++        fold_frontier_entry(
++            frontiers_by_tier,
++            hv_history_by_tier,
++            int(entry.get("eval_tier", DEFAULT_FRONTIER_TIER)),
++            int(entry.get("trial_id")),
++            entry,
++            ref,
+         )
+-        if history:
+-            hv = max(history[-1][1], hv)
+-        history.append([trial_id, hv])
+ 
+     canonical_tier = int(snapshot_archive.get("canonical_tier") or DEFAULT_FRONTIER_TIER)
+     rebuilt = copy.deepcopy(snapshot_archive)
+@@ -669,29 +694,9 @@ def _fold_tail_archive_into_snapshot(
+             trial_id = int(entry.get("trial_id"))
+         except (TypeError, ValueError):
+             return None
+-        objectives = entry.get("objectives")
+-        if not isinstance(objectives, list):
++        if not isinstance(entry.get("objectives"), list):
+             return None
+-        key = str(tier)
+-        frontier = frontiers_by_tier.setdefault(key, [])
+-        if not any(dominates(front["objectives"], objectives) for front in frontier):
+-            frontiers_by_tier[key] = [
+-                front
+-                for front in frontier
+-                if not dominates(objectives, front["objectives"])
+-            ]
+-            frontiers_by_tier[key].append(entry)
+-        history = hv_history_by_tier.setdefault(key, [])
+-        hv = round(
+-            hypervolume(
+-                [front["objectives"] for front in frontiers_by_tier[key]],
+-                ref=ref,
+-            ),
+-            4,
+-        )
+-        if history:
+-            hv = max(history[-1][1], hv)
+-        history.append([trial_id, hv])
++        fold_frontier_entry(frontiers_by_tier, hv_history_by_tier, str(tier), trial_id, entry, ref)
+ 
+     canonical_key = str(merged.get("canonical_tier") or DEFAULT_FRONTIER_TIER)
+     merged["frontiers_by_tier"] = {
+@@ -826,14 +831,49 @@ def verify_snapshot_chain(ledger_events: Iterable[dict[str, Any]]) -> dict[str,
+     }
+ 
+ 
++def _prefix_verification_key(
++    recorded_hash: str,
++    scope: dict[str, Any],
++    prefix_trial_rows: list[dict[str, Any]],
++    prefix_ledger_events: list[dict[str, Any]],
++) -> tuple[Any, ...]:
++    """Identity of one prefix comparison. Sound only for an append-only journal held in
++    one process (ExperimentJournal appends entries after their last field write and
++    corrects through new supersession events): the prefix can then change only by gaining
++    rows or ledger events. A snapshot event enters the digest by its recorded hash."""
++    tids = [_trial_id_from_row(row) for row in prefix_trial_rows]
++    digest = hashlib.sha256()
++    for event in prefix_ledger_events:
++        if event.get("type") == JOURNAL_SNAPSHOT_EVENT_TYPE:
++            part: Any = event.get("snapshot_hash") or event
++        else:
++            part = event
++        digest.update(json.dumps(part, sort_keys=True, default=str).encode("utf-8"))
++    return (
++        recorded_hash,
++        tuple(sorted(scope.items())),
++        len(tids),
++        min(tids, default=None),
++        max(tids, default=None),
++        digest.hexdigest(),
++    )
++
++
+ def build_snapshot_replay_diagnostic(
+     rows: Iterable[dict[str, Any]],
+     ledger_events: Iterable[dict[str, Any]],
++    *,
++    prefix_verification_cache: dict[Any, str] | None = None,
+ ) -> JournalSnapshotReplayDiagnostic:
+     """Check whether the latest snapshot can act as a bounded replay prefix.
+ 
+     This is diagnostics-only. It does not use a snapshot as replay authority and
+     does not mutate archive, baseline, journal, or planner state.
++
++    ``prefix_verification_cache`` (opt-in, journal-scoped; B5-M1) holds the outcome of
++    the last prefix comparison, so a repeat call on an unchanged prefix skips the full
++    prefix replay. Pass it only for a live append-only journal (see
++    :func:`_prefix_verification_key`); one-shot readers pass nothing.
+     """
+     all_ledger_events = [
+         event
+@@ -909,25 +949,42 @@ def build_snapshot_replay_diagnostic(
+         # prefix (those are real prefix drift). A post-snapshot event that only
+         # touches tail trials belongs to the tail fold; counting it here reported
+         # false prefix drift for every tail supersession (W3).
+-        prefix_rows = [
++        prefix_trial_rows = [
+             row
+             for row in _rows_for_prefix_replay(rows_list, through_trial_id)
+             if _trial_id_from_row(row) is not None
+-        ] + all_ledger_events[:latest_snapshot_index] + post_snapshot_prefix_events
++        ]
++        prefix_ledger_events = all_ledger_events[:latest_snapshot_index] + post_snapshot_prefix_events
+         scope = snapshot_fold_scope(snapshot_archive)
+-        try:
+-            prefix_archive = reconstruct_archive_from_journal_rows(
+-                prefix_rows,
+-                None,
+-                current_run_only=False,
+-                **scope,
+-            )
+-        except ValueError:  # unknown recorded objective policy
+-            prefix_archive = None
+-        if prefix_archive is None:
++        key = (
++            _prefix_verification_key(recorded_hash, scope, prefix_trial_rows, prefix_ledger_events)
++            if prefix_verification_cache is not None
++            else None
++        )
++        outcome = prefix_verification_cache.get(key) if key is not None else None
++        if outcome is None:
++            try:
++                prefix_archive = reconstruct_archive_from_journal_rows(
++                    prefix_trial_rows + prefix_ledger_events,
++                    None,
++                    current_run_only=False,
++                    **scope,
++                )
++            except ValueError:  # unknown recorded objective policy
++                prefix_archive = None
++            if prefix_archive is None:
++                outcome = "empty"
++            elif canonical_jsonable(snapshot_archive) == canonical_jsonable(prefix_archive):
++                outcome = "match"
++            else:
++                outcome = "drift"
++            if key is not None:
++                prefix_verification_cache.clear()
++                prefix_verification_cache[key] = outcome
++        if outcome == "empty":
+             status = "archive_prefix_empty"
+             warnings.append("journal prefix replay produced no archive payload")
+-        elif canonical_jsonable(snapshot_archive) == canonical_jsonable(prefix_archive):
++        elif outcome == "match":
+             status = (
+                 "archive_prefix_match"
+                 if hash_status == "match"
+diff --git a/src/autopilot_core/learning_exclusions.py b/src/autopilot_core/learning_exclusions.py
+index 07af463c..2cd67a9c 100644
+--- a/src/autopilot_core/learning_exclusions.py
++++ b/src/autopilot_core/learning_exclusions.py
+@@ -82,6 +82,13 @@ def classify_learning_exclusion(verdict: Any, eval_result: Any) -> tuple[str, st
+                 "not a new improvement and not corrupted data",
+                 "reproduction_confirmed",
+             )
++        if "below_recent_level" in categories:
++            return (
++                "mad_noise",
++                "quality cleared the baseline but sits significantly below the recent "
++                "same-tier history median (safety_gate MAD filter): not a fresh gain",
++                "mad_noise",
++            )
+         return (
+             "mad_noise",
+             "quality improvement was within MAD noise band per safety_gate "
+diff --git a/src/autopilot_core/pareto_math.py b/src/autopilot_core/pareto_math.py
+index 91f3e59e..4182eee0 100644
+--- a/src/autopilot_core/pareto_math.py
++++ b/src/autopilot_core/pareto_math.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++import functools
+ import random
+ import statistics
+ from itertools import combinations
+@@ -91,7 +92,19 @@ def hypervolume(
+ 
+     if len(point_list) > exact_limit:
+         return hypervolume_monte_carlo(valid, ref_tuple, samples=samples)
++    return _exact_hypervolume(tuple(valid), ref_tuple)
+ 
++
++@functools.lru_cache(maxsize=1024)
++def _exact_hypervolume(valid: tuple[tuple[float, ...], ...], ref: tuple[float, ...]) -> float:
++    """Exact inclusion-exclusion over all 2^n - 1 subsets of ``valid``.
++
++    Exponential: roughly doubles per frontier point (~1 s at 18 points, ~5 s at 20).
++    B5-01: memoized because a journal replay recomputes the same frontier hundreds of
++    times. The key is the ORDERED points: the summation order, and so the float result,
++    depends on it, so it must never be sorted or canonicalized.
++    """
++    dims = len(ref)
+     total = 0.0
+     for size in range(1, len(valid) + 1):
+         sign = (-1) ** (size + 1)
+@@ -99,7 +112,7 @@ def hypervolume(
+             box_min = tuple(min(point[dim] for point in subset) for dim in range(dims))
+             volume = 1.0
+             for dim in range(dims):
+-                volume *= max(0.0, box_min[dim] - ref_tuple[dim])
++                volume *= max(0.0, box_min[dim] - ref[dim])
+             total += sign * volume
+     return total
+ 
+diff --git a/tests/unit/test_attestation_trust.py b/tests/unit/test_attestation_trust.py
+deleted file mode 100644
+index 64439a71..00000000
+--- a/tests/unit/test_attestation_trust.py
++++ /dev/null
+@@ -1,70 +0,0 @@
+-"""Tests for AutoPilot running-state attestation trust helpers."""
+-
+-from __future__ import annotations
+-
+-import json
+-from datetime import datetime, timezone
+-from pathlib import Path
+-
+-from src.autopilot_core.attestation_trust import (
+-    EXOGENOUS_ATTESTATION_STALE,
+-    attestation_changed,
+-    attestation_precondition,
+-)
+-
+-
+-def _write_attestation(path: Path, generated_at: str) -> None:
+-    path.write_text(
+-        json.dumps(
+-            {
+-                "schema_version": 4,
+-                "generated_at": generated_at,
+-                "trigger": "unit",
+-                "summary": {"issue_count": 7},
+-            }
+-        ),
+-        encoding="utf-8",
+-    )
+-
+-
+-def test_precondition_disabled_when_not_required(monkeypatch, tmp_path: Path) -> None:
+-    monkeypatch.delenv("AUTOPILOT_ATTESTATION_REQUIRED", raising=False)
+-
+-    result = attestation_precondition(tmp_path / "missing.json")
+-
+-    assert result["ok"] is True
+-    assert result["status"] == "disabled"
+-
+-
+-def test_precondition_marks_stale_when_required(monkeypatch, tmp_path: Path) -> None:
+-    monkeypatch.setenv("AUTOPILOT_ATTESTATION_REQUIRED", "1")
+-    path = tmp_path / "latest.json"
+-    _write_attestation(path, "2026-06-12T00:00:00Z")
+-
+-    result = attestation_precondition(
+-        path,
+-        now=datetime(2026, 6, 12, 5, 0, tzinfo=timezone.utc),
+-        max_age_s=4 * 60 * 60,
+-    )
+-
+-    assert result["ok"] is False
+-    assert result["status"] == "stale"
+-    assert result["category"] == EXOGENOUS_ATTESTATION_STALE
+-    assert result["issue_count"] == 7
+-
+-
+-def test_attestation_changed_uses_artifact_fingerprint(
+-    monkeypatch,
+-    tmp_path: Path,
+-) -> None:
+-    monkeypatch.setenv("AUTOPILOT_ATTESTATION_REQUIRED", "1")
+-    before_path = tmp_path / "before.json"
+-    after_path = tmp_path / "after.json"
+-    _write_attestation(before_path, "2026-06-12T00:00:00Z")
+-    _write_attestation(after_path, "2026-06-12T01:00:00Z")
+-
+-    before = attestation_precondition(before_path, now=0, max_age_s=10**12)
+-    after = attestation_precondition(after_path, now=0, max_age_s=10**12)
+-
+-    assert attestation_changed(before, after) is True
+-    assert attestation_changed(before, before) is False
+diff --git a/tests/unit/test_autopilot_baseline_calibration.py b/tests/unit/test_autopilot_baseline_calibration.py
+index c67d397f..d914b124 100644
+--- a/tests/unit/test_autopilot_baseline_calibration.py
++++ b/tests/unit/test_autopilot_baseline_calibration.py
+@@ -114,7 +114,7 @@ def test_calibrate_baseline_migrates_t2_and_persists_t1(tmp_path, monkeypatch):
+     _baseline_yaml(path)
+     saved_states: list[dict] = []
+ 
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     monkeypatch.setattr(autopilot, "load_state", lambda: {"trial_counter": 188})
+     monkeypatch.setattr(autopilot, "save_state", lambda state: saved_states.append(state))
+     monkeypatch.setattr(autopilot, "EvalTower", _FakeEvalTower)
+@@ -153,7 +153,7 @@ def test_calibrate_baseline_migrate_only_skips_eval_and_writes_t2(tmp_path, monk
+     _baseline_yaml(path)
+     saved_states: list[dict] = []
+ 
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     monkeypatch.setattr(autopilot, "load_state", lambda: {})
+     monkeypatch.setattr(autopilot, "save_state", lambda state: saved_states.append(state))
+     monkeypatch.setattr(autopilot, "EvalTower", _FakeEvalTower)
+@@ -177,7 +177,7 @@ def test_calibrate_baseline_dry_run_does_not_write(tmp_path, monkeypatch):
+     _baseline_yaml(path)
+     before = path.read_text()
+ 
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     monkeypatch.setattr(autopilot, "load_state", lambda: {})
+     monkeypatch.setattr(autopilot, "save_state", lambda state: pytest.fail("dry-run saved state"))
+     monkeypatch.setattr(autopilot, "EvalTower", _FakeEvalTower)
+diff --git a/tests/unit/test_autopilot_core_contracts.py b/tests/unit/test_autopilot_core_contracts.py
+index 09603eb9..e1b77eb5 100644
+--- a/tests/unit/test_autopilot_core_contracts.py
++++ b/tests/unit/test_autopilot_core_contracts.py
+@@ -355,3 +355,56 @@ def test_reconstruction_uncapped_includes_newer_rows_and_reports_cap() -> None:
+     # journal_max_trial_id tracks the FULL segment, above the cap — that is how
+     # a caller spots staleness (counter 3 < journal max 5).
+     assert capped["journal_max_trial_id"] == 5
++
++
++def test_representative_clusters_split_by_served_config_identity() -> None:
++    """B5-M2: replay pools representatives by the same served-config identity the
++    promotion gate counts reproductions by, so two prompt contents or two AP-55 regimes
++    behind one ``{"type": "prompt_mutation", ...}`` action are never one median."""
++    from src.autopilot_core.action_identity import row_config_identity
++    from src.autopilot_core.journal_snapshot_replay import representative_replay_state_from_rows
++
++    action = {"type": "prompt_mutation", "file": "frontdoor.md", "mutation": "targeted_fix"}
++
++    def served(trial_id: int, sha_char: str, regime: str) -> dict:
++        return _row(
++            trial_id,
++            1.80,
++            50.0 + trial_id,
++            tier=2,
++            config=dict(action),
++            eval_details={
++                "learning_exclusion": {"by": "mad_noise"},
++                "served_content": {"files": {"frontdoor.md": sha_char * 64}},
++                "infra_regime_digest": regime,
++            },
++        )
++
++    rows = [served(1, "a", "r1"), served(2, "b", "r1"), served(3, "a", "r2"), served(4, "a", "r1")]
++    identities = {row_config_identity(row) for row in rows}
++    assert len(identities) == 3 and None not in identities
++
++    archive = reconstruct_archive_from_journal_rows(rows, None, current_run_only=False)
++    assert archive is not None
++    reps = [e for e in archive["all_entries"] if e.get("is_representative")]
++    assert {e["config_fingerprint"] for e in reps} == identities
++    assert sorted(e["n_reproductions"] for e in reps) == [1, 1, 2]
++
++    state = representative_replay_state_from_rows(rows)
++    assert {c["fingerprint"] for c in state["clusters"]} == identities
++
++    # Identity-less measurement rows (seed_batch) still cluster on the action fingerprint.
++    seed = [_row(t, 1.8, 50.0, eval_details={"learning_exclusion": {"by": "mad_noise"}}) for t in (5, 6)]
++    seed_archive = reconstruct_archive_from_journal_rows(seed, None, current_run_only=False)
++    (seed_rep,) = [e for e in seed_archive["all_entries"] if e.get("is_representative")]
++    assert seed_rep["config_fingerprint"] == config_fingerprint_from_row(seed[0])
++    assert seed_rep["n_reproductions"] == 2
++
++
++def test_reconstruction_counts_rows_dropped_for_unmeasured_objectives() -> None:
++    """B5-12: a row whose objective tuple cannot be built (unmeasured axis) is counted."""
++    rows = [_row(1, 1.5, 40.0), _row(2, 1.6, None), _row(3, 1.7, 50.0), _row(4, 1.8, None)]
++    archive = reconstruct_archive_from_journal_rows(rows, None, current_run_only=False)
++    assert archive is not None
++    assert archive["exclusions"]["unmeasured_objectives"] == {"count": 2, "max_trial_id": 4}
++    assert {e["trial_id"] for e in archive["all_entries"]} == {1, 3}
+diff --git a/tests/unit/test_autopilot_eval_quality_era_fence.py b/tests/unit/test_autopilot_eval_quality_era_fence.py
+index 9c30118f..bd09d62f 100644
+--- a/tests/unit/test_autopilot_eval_quality_era_fence.py
++++ b/tests/unit/test_autopilot_eval_quality_era_fence.py
+@@ -171,6 +171,18 @@ def test_migration_refuses_rather_than_substituting_a_stale_boundary(
+     assert "quality_exclude_before_ts" not in state
+ 
+ 
++def test_migration_never_fences_at_e7_for_an_active_row_without_from(
++    tmp_path, monkeypatch
++) -> None:
++    """B5-16: a malformed active row takes the unresolved-registry path, not a 2026-07-21 fence."""
++    _write_registry(tmp_path, "eras:\n  - id: E99\n    scope: eval_quality\n", monkeypatch)
++    monkeypatch.setattr(era_guard, "AUTOPILOT_STATE_PATH", tmp_path / "absent-state.json")
++    monkeypatch.setattr(autopilot.time, "time", lambda: _E7_EPOCH + 86400.0)
++    state: dict = {}
++    assert autopilot._migrate_eval_quality_era(state) is False
++    assert "quality_exclude_before_ts" not in state
++
++
+ def test_migration_defers_when_registry_missing_and_before_boundary(tmp_path, monkeypatch) -> None:
+     monkeypatch.setenv(INSTRUMENT_ERAS_ENV, str(tmp_path / "absent.yaml"))
+     monkeypatch.setattr(autopilot.time, "time", lambda: _E7_EPOCH - 86400.0)
+diff --git a/tests/unit/test_gate_frontier_c_and_b.py b/tests/unit/test_gate_frontier_c_and_b.py
+index 3576303a..a31e48e2 100644
+--- a/tests/unit/test_gate_frontier_c_and_b.py
++++ b/tests/unit/test_gate_frontier_c_and_b.py
+@@ -506,7 +506,8 @@ def test_reproductions_on_a_different_infra_regime_do_not_count(tmp_path):
+     loop.trial("A", 1.8, infra_digest="d1")
+     loop.trial("A", 1.8, infra_digest="d2")
+     _, third = loop.trial("A", 1.8, infra_digest="d1")
+-    assert not third.updated and "has 2 of 3 required" in third.reason
++    # B5-M2: the archive representative itself splits, so it holds only 2 reproductions.
++    assert not third.updated and "source has 2" in third.reason
+ 
+ 
+ def test_seed_still_allowed_for_a_tier_without_baseline(tmp_path):
+@@ -621,7 +622,8 @@ def test_different_served_content_does_not_count(tmp_path):
+     loop.trial("p", 1.8, action=dict(PROMPT), served=_served("v2"), infra_digest="r1")
+     loop.trial("p", 1.8, action=dict(PROMPT), served=_served("v3"), infra_digest="r1")
+     _, third = loop.trial("p", 1.8, action=dict(PROMPT), served=_served("v2"), infra_digest="r1")
+-    assert not third.updated and "has 2 of 3 required" in third.reason
++    # B5-M2: the archive representative itself splits, so it holds only 2 reproductions.
++    assert not third.updated and "source has 2" in third.reason
+ 
+ 
+ def test_mutation_row_without_sha_does_not_count(tmp_path):
+@@ -717,7 +719,8 @@ def test_kernel_change_splits_the_cluster(tmp_path):
+     loop.trial("A", 1.8, infra_digest=regime_digest(_fingerprint()))
+     loop.trial("A", 1.8, infra_digest=regime_digest(_fingerprint(kernel="k2")))
+     _, third = loop.trial("A", 1.8, infra_digest=regime_digest(_fingerprint()))
+-    assert not third.updated and "has 2 of 3 required" in third.reason
++    # B5-M2: the archive representative itself splits, so it holds only 2 reproductions.
++    assert not third.updated and "source has 2" in third.reason
+ 
+ 
+ def test_row_regime_digest_falls_back_to_the_recorded_fingerprint():
+diff --git a/tests/unit/test_hypervolume_golden.py b/tests/unit/test_hypervolume_golden.py
+new file mode 100644
+index 00000000..eb1000bf
+--- /dev/null
++++ b/tests/unit/test_hypervolume_golden.py
+@@ -0,0 +1,92 @@
++"""B5-01: the exact hypervolume kernel is memoized, never changed.
++
++The digests pin reconstruct_archive_from_journal_rows on the real 1,372-row replay fixture
++for every objective policy, captured on the code BEFORE the memo landed. Segment snapshots
++persist hv_history_by_tier and are verified by exact prefix replay, so any drift in a
++single HV value would invalidate them: these digests must never be re-captured to make a
++change pass.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++from pathlib import Path
++
++import pytest
++
++from src.autopilot_core import pareto_math
++from src.autopilot_core.journal_reconstruction import reconstruct_archive_from_journal_rows
++from src.autopilot_core.tier_specs import DEFAULT_REFERENCE_POINT, TASK_RATE_REFERENCE_POINT
++
++FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "gate_frontier_replay.json"
++GOLDEN = {
++    ("legacy_4d_v1", None): "3d04f5798fa2ae91bb2ae96e6c3504f6c55fd1bbf9fc33aee55f5ecd6fc9f29e",
++    ("task_rate_3d_v1", None): "c37ece6c7a983702f5511deeb4b3800aa9afd114a97239e66655799d2beb6db2",
++    ("task_rate_4d_v7_physical_cohort_exclusion", None): (
++        "ec2fa464be005a534a5b7b4cd8e8c6cd5d61143688a14272fd9285d6cd67fd9b"
++    ),
++    ("task_rate_4d_v1", None): "e3a5ef4201a6d5abbbefa4d14f555280ebe0de19c87f98466acf3424b501725e",
++    ("task_rate_4d_v2_resource_lanes", None): (
++        "9180611de7ba649e0600f7898f43541082c488d6e5a339244a01729814e5e193"
++    ),
++    # exclude_before_ts = the fixture's median row timestamp.
++    ("task_rate_4d_v2_resource_lanes", 1781408825.709817): (
++        "8a963ee6ba95c999dea19a6025294e07b8bf52860f7ab47c4a94487b339430fb"
++    ),
++}
++# Fixture rows dropped for an unmeasured objective axis, per policy (B5-12).
++UNMEASURED = {
++    "legacy_4d_v1": 85,
++    "task_rate_3d_v1": 85,
++    "task_rate_4d_v7_physical_cohort_exclusion": 88,
++    "task_rate_4d_v1": 88,
++    "task_rate_4d_v2_resource_lanes": 88,
++}
++
++
++@pytest.fixture(scope="module")
++def rows() -> list[dict]:
++    return json.loads(FIXTURE.read_text())["rows"]
++
++
++@pytest.mark.parametrize("policy, exclude_before_ts", sorted(GOLDEN, key=str))
++def test_replay_payload_matches_pre_memo_golden(rows, policy, exclude_before_ts):
++    payload = reconstruct_archive_from_journal_rows(
++        rows, None, objective_policy=policy, exclude_before_ts=exclude_before_ts
++    )
++    # B5-12 and W3 (42b35184) added additive exclusion slots after the capture;
++    # everything else stays pinned to the exact pre-memo golden digest.
++    unmeasured = payload["exclusions"].pop("unmeasured_objectives")
++    rrb = payload["exclusions"].pop("role_restart_boundary")
++    assert rrb == {"events_applied": 0, "excluded_trial_ids": []}
++    if exclude_before_ts is None:
++        assert unmeasured["count"] == UNMEASURED[policy]
++    digest = hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
++    assert digest == GOLDEN[(policy, exclude_before_ts)]
++
++
++A4, B4, C4 = (1.0, 2.0, -0.5, 1.0), (2.0, 1.0, -0.5, 1.0), (1.5, 1.5, -0.75, 0.5)
++A3, B3, C3 = (1.0, 2.0, 1.0), (2.0, 1.0, 1.0), (1.5, 1.5, 0.5)
++
++
++@pytest.mark.parametrize(
++    "points, ref, expected",
++    [
++        ([A4], DEFAULT_REFERENCE_POINT, 1.0),
++        ([A4, B4], DEFAULT_REFERENCE_POINT, 1.5),
++        ([A4, B4, C4], DEFAULT_REFERENCE_POINT, 1.53125),
++        ([A3], TASK_RATE_REFERENCE_POINT, 2.0),
++        ([A3, B3], TASK_RATE_REFERENCE_POINT, 3.0),
++        ([A3, B3, C3], TASK_RATE_REFERENCE_POINT, 3.125),
++    ],
++)
++def test_hypervolume_of_overlapping_boxes(points, ref, expected):
++    assert pareto_math.hypervolume(points, ref) == pytest.approx(expected, abs=1e-12)
++
++
++def test_replay_reuses_the_memo(rows):
++    pareto_math._exact_hypervolume.cache_clear()
++    reconstruct_archive_from_journal_rows(rows, None, objective_policy="legacy_4d_v1")
++    info = pareto_math._exact_hypervolume.cache_info()
++    assert info.hits > 0
++    assert info.misses <= 200
+diff --git a/tests/unit/test_instrument_era_guard_eval_quality.py b/tests/unit/test_instrument_era_guard_eval_quality.py
+index 6f2caf4b..34459bc5 100644
+--- a/tests/unit/test_instrument_era_guard_eval_quality.py
++++ b/tests/unit/test_instrument_era_guard_eval_quality.py
+@@ -95,6 +95,16 @@ eras:
+     assert guard["status"] == "invalid_registry"
+ 
+ 
++def test_active_era_without_from_or_id_fails_closed(tmp_path: Path) -> None:
++    # B5-16: an active row with no boundary (or no id) cannot fence; it used to resolve
++    # ok=True with boundary_epoch=None and the caller then fenced at the E7 constant.
++    for row in ("  - id: E99\n    scope: eval_quality\n",
++                '  - from: "2026-07-21T10:30:00Z"\n    scope: eval_quality\n'):
++        guard = active_eval_quality_era(path=_registry(tmp_path, "eras:\n" + row), now=_AFTER)
++        assert guard["ok"] is False
++        assert guard["status"] == "invalid_registry"
++
++
+ def test_latest_opened_era_wins_when_two_are_active(tmp_path: Path) -> None:
+     body = """
+ eras:
+diff --git a/tests/unit/test_safety_gate_baseline_eligibility.py b/tests/unit/test_safety_gate_baseline_eligibility.py
+index 76406105..1d54e9ca 100644
+--- a/tests/unit/test_safety_gate_baseline_eligibility.py
++++ b/tests/unit/test_safety_gate_baseline_eligibility.py
+@@ -162,7 +162,7 @@ def test_baseline_state_round_trips_per_tier(tmp_path, monkeypatch):
+     # state-sourced tier baselines too, reading the module-level Pareto frontier. Pin it
+     # consistent with the archive max above so the round-tripped T2=2.9 baseline is NOT
+     # dropped as over-max during restore (the guard reads the LIVE archive otherwise).
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.9)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.9)
+     monkeypatch.setattr(
+         SafetyGate, "_archive_frontier_entry", staticmethod(lambda source_trial_id, tier=None: _repro_entry())
+     )
+@@ -190,7 +190,7 @@ def test_baseline_state_overrides_all_live_scalar_authority(tmp_path, monkeypatc
+         "frontdoor_speed: 9.0\n"
+         "per_suite_quality: {old: 1.0}\n"
+     )
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: None)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: None)
+     state = {
+         "quality": 1.75,
+         "speed": 42.0,
+@@ -273,7 +273,7 @@ def test_loader_rejects_above_archive_baseline(tmp_path, monkeypatch):
+     import safety_gate as sg  # type: ignore[import-not-found]
+     p = tmp_path / "baseline.yaml"
+     p.write_text("quality: 2.9\nspeed: 99.0\ncost: 0.1\nreliability: 0.99\n")
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     b = sg.Baseline.load(p)
+     assert b.quality == pytest.approx(sg.Baseline().quality), "above-archive baseline must fall back"
+ 
+@@ -283,7 +283,7 @@ def test_loader_accepts_within_archive_baseline(tmp_path, monkeypatch):
+     import safety_gate as sg  # type: ignore[import-not-found]
+     p = tmp_path / "baseline.yaml"
+     p.write_text("quality: 1.16\nspeed: 18.0\ncost: 0.5\nreliability: 0.86\n")
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     b = sg.Baseline.load(p)
+     assert b.quality == pytest.approx(1.16), "within-archive baseline must load unchanged"
+ 
+@@ -322,3 +322,96 @@ def test_baseline_eligibility_is_explicit_decision_with_proof(tmp_path):
+     assert isinstance(elig, bool)
+     assert proof.get("speed_metric_mode") == "aggregate_batch_tps"
+     assert ("matrix_status" in proof) or ("error" in proof), "must record topology/matrix proof or error"
++
++
++def _refusal_case(tmp_path, monkeypatch, case: str):
++    """B2-09: a gate + result driven down exactly one refusal path of update_baseline."""
++    import safety_gate as sg  # type: ignore[import-not-found]
++
++    g = SafetyGate(baseline_path=tmp_path / "absent.yaml", use_sequential=case.startswith("seq"))
++    monkeypatch.setattr(g, "_baseline_eligible", lambda result: (True, "test-eligible", {"x": 1}))
++    monkeypatch.setattr(SafetyGate, "_archive_best_quality", staticmethod(lambda tier=None: 2.9))
++    entry = _repro_entry()
++    result, kwargs = _result(), {"source_trial_id": 123}
++    if case == "ineligible":
++        monkeypatch.setattr(g, "_baseline_eligible", lambda result: (False, "stale", {}))
++    elif case == "unmeasured":
++        result.quality_measured = False
++    elif case == "rebaseline":
++        g._eval_quality_era = "E99"
++    elif case == "seq_unavailable":
++        kwargs["seq_confirmed"] = None
++    elif case == "seq_not_confirmed":
++        kwargs["seq_confirmed"] = False
++    elif case == "audit_tier":
++        result.tier = 0
++    elif case == "scale":
++        result.quality = 3.5
++    elif case == "monotonic":
++        g.baseline.baselines_by_tier[2] = 2.95
++    elif case == "guard":
++        g.baseline.baselines_by_tier[2] = 2.0
++        sg.configure_promotion_guard_archive(lambda **_: (_ for _ in ()).throw(RuntimeError("x")))
++    elif case == "above_max":
++        monkeypatch.setattr(SafetyGate, "_archive_best_quality", staticmethod(lambda tier=None: 2.4))
++        monkeypatch.setattr(
++            SafetyGate, "_archive_frontier_trial_ids", staticmethod(lambda tier=None: frozenset())
++        )
++    elif case == "no_quantum":
++        result.n_questions = 0
++    elif case == "not_representative":
++        entry = None
++    elif case == "objective_tuple":
++        entry = dict(entry, objectives=())
++    elif case == "too_few":
++        entry = _repro_entry(n_reproductions=1)
++    elif case == "median_below_quantum":
++        g.baseline.baselines_by_tier[2] = 2.85
++        entry = _repro_entry(quality=2.86)
++    elif case == "pin_moved":
++        monkeypatch.setattr(g.baseline, "pin_moved", lambda pin: True)
++    monkeypatch.setattr(
++        SafetyGate, "_archive_frontier_entry", staticmethod(lambda source_trial_id, tier=None: entry)
++    )
++    return g, result, kwargs
++
++
++@pytest.mark.parametrize(
++    "case, code, needle",
++    [
++        ("ineligible", "refused_ineligible", "stale"),
++        ("unmeasured", "refused_quality_not_measured", "NOT MEASURED"),
++        ("rebaseline", "refused_quality_rebaseline_required", "RE-BASELINE"),
++        ("seq_unavailable", "refused_seq_inputs_unavailable", "UNAVAILABLE"),
++        ("seq_not_confirmed", "skipped_seq_not_confirmed", "not confirmed"),
++        ("audit_tier", "refused_audit_only_tier", "audit-only"),
++        ("scale", "refused_quality_scale", "quality outside valid scale"),
++        ("monotonic", "skipped_not_monotonic", "not a monotonic"),
++        ("guard", "refused_guard_unavailable", "promotion guard archive unavailable"),
++        ("above_max", "refused_above_archive_max", "exceeds same-tier archive max"),
++        ("no_quantum", "refused_no_quantum", "missing n_questions"),
++        ("not_representative", "refused_not_frontier_representative", "not a same-tier frontier"),
++        ("objective_tuple", "refused_objective_tuple", "missing objective tuple"),
++        ("too_few", "refused_too_few_reproductions", "reproductions; source has 1"),
++        ("median_below_quantum", "refused_repro_median_below_quantum", "does not clear baseline"),
++        ("pin_moved", "refused_reference_moved", "reference moved"),
++    ],
++)
++def test_every_refusal_carries_a_refusal_code(tmp_path, monkeypatch, case, code, needle):
++    import safety_gate as sg  # type: ignore[import-not-found]
++
++    g, result, kwargs = _refusal_case(tmp_path, monkeypatch, case)
++    try:
++        update = g.update_baseline(result, **kwargs)
++    finally:
++        sg.configure_promotion_guard_archive(None)
++    assert not update.updated
++    assert update.refusal_code == code
++    assert needle in update.reason
++
++
++def test_promotion_carries_no_refusal_code_and_its_rule(tmp_path, monkeypatch):
++    g, result, kwargs = _refusal_case(tmp_path, monkeypatch, "promote")
++    update = g.update_baseline(result, **kwargs)
++    assert update.updated and update.refusal_code == ""
++    assert update.promotion_rule == "frontier"
+diff --git a/tests/unit/test_safety_gate_baseline_integrity.py b/tests/unit/test_safety_gate_baseline_integrity.py
+index a2ca8fac..4031c026 100644
+--- a/tests/unit/test_safety_gate_baseline_integrity.py
++++ b/tests/unit/test_safety_gate_baseline_integrity.py
+@@ -107,7 +107,7 @@ def test_apply_state_drops_over_archive_max_tier(tmp_path, monkeypatch):
+     """A corrupt state dict carrying an above-frontier tier baseline is dropped on apply,
+     exactly as the load() path drops it — a 2.9 T2 value over a 2.4 frontier max would
+     otherwise force-revert every honest trial (2026-05-31 gate-lock)."""
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: 2.4)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: 2.4)
+     b = Baseline(source_path=tmp_path / "absent.yaml")
+     b.apply_state({"baselines_by_tier": {"2": 2.9, "1": 1.5}})
+     assert b.quality_for_tier(2, strict=True) is None, "over-max T2 baseline must be dropped"
+@@ -117,12 +117,30 @@ def test_apply_state_drops_over_archive_max_tier(tmp_path, monkeypatch):
+ def test_apply_state_keeps_tiers_when_archive_unreadable(tmp_path, monkeypatch):
+     """Fresh bootstrap (archive empty/unreadable → None): the guard is skipped so a
+     legitimate first state write is never blocked."""
+-    monkeypatch.setattr(sg, "_pareto_frontier_best_quality", lambda tier=None: None)
++    monkeypatch.setattr(sg, "_archive_quality_ceiling", lambda: lambda tier: None)
+     b = Baseline(source_path=tmp_path / "absent.yaml")
+     b.apply_state({"baselines_by_tier": {"2": 2.9}})
+     assert b.quality_for_tier(2, strict=True) == pytest.approx(2.9)
+ 
+ 
++def test_load_with_state_replays_the_journal_once(tmp_path, monkeypatch):
++    """B2-20: every archive-max guard of one Baseline.load(path, state) shares ONE journal
++    replay (it was 1 + tiers for the file, then again for the state)."""
++    calls: list[int] = []
++
++    def archive():
++        calls.append(1)
++        return None  # unreadable: the guards skip
++
++    monkeypatch.setattr(sg, "_pareto_archive_for_safety_guard", archive)
++    path = tmp_path / "b.yaml"
++    path.write_text("quality: 1.5\nbaselines_by_tier:\n  1: 1.5\n  2: 1.4\n")
++    b = Baseline.load(path, state={"quality": 1.6, "baselines_by_tier": {"3": 1.2}})
++    assert len(calls) == 1
++    assert b.quality == pytest.approx(1.6)
++    assert b.baselines_by_tier == {1: 1.5, 2: 1.4, 3: 1.2}
++
++
+ # ── MISC-1: update_tier top-level scalars are frontier-gated ───────────────────
+ 
+ def test_update_tier_offfrontier_does_not_clobber_toplevel_scalars(tmp_path):
+diff --git a/tests/unit/test_safety_gate_mad.py b/tests/unit/test_safety_gate_mad.py
+index 4e1ada4e..a64503bb 100644
+--- a/tests/unit/test_safety_gate_mad.py
++++ b/tests/unit/test_safety_gate_mad.py
+@@ -167,6 +167,30 @@ def test_mad_zero_window_large_change_is_significant(tmp_path):
+     assert "mad_zero_window" not in verdict.categories
+ 
+ 
++def test_mad_below_history_median_is_not_significant_improvement(tmp_path):
++    """B2-03: the filter is one-sided. A result above the baseline but far BELOW the recent
++    level is not a fresh gain: it rides the mad_noise exclusion, tagged below_recent_level,
++    and is never a reproduction of the established level."""
++    from src.autopilot_core.learning_exclusions import classify_learning_exclusion
++
++    g = _gate(tmp_path, history=[2.0, 2.05, 1.95, 2.0, 2.02])
++    g.baseline.baselines_by_tier = {2: 1.5}
++    verdict = g.check(_result(1.6))
++    assert verdict.passed
++    assert {"mad_noise", "below_recent_level"} <= set(verdict.categories)
++    assert "reproduction_confirmed" not in verdict.categories
++    assert any("z=-" in w for w in verdict.warnings)  # signed z
++    by, reason, _ = classify_learning_exclusion(verdict, _result(1.6))
++    assert by == "mad_noise" and "below" in reason
++
++
++def test_mad_zero_window_large_drop_is_below_recent_level(tmp_path):
++    g = _gate(tmp_path, history=[2.0, 2.0, 2.0])
++    g.baseline.baselines_by_tier = {2: 1.16}
++    verdict = g.check(_result(1.5))  # delta -0.5 < -0.2
++    assert {"mad_noise", "mad_zero_window", "below_recent_level"} <= set(verdict.categories)
++
++
+ def test_quality_history_persists_across_check_calls(tmp_path):
+     """Each completed trial extends the rolling window, bounded by maxlen."""
+     g = _gate(tmp_path)
+diff --git a/tests/unit/test_safety_gate_sequential_verdict.py b/tests/unit/test_safety_gate_sequential_verdict.py
+index dd645eac..201385db 100644
+--- a/tests/unit/test_safety_gate_sequential_verdict.py
++++ b/tests/unit/test_safety_gate_sequential_verdict.py
+@@ -146,6 +146,76 @@ def test_seq_aware_call_can_upgrade_cached_legacy_pass_without_side_effects(tmp_
+     assert g.quality_history_for_tier(2) == [pytest.approx(result.quality)]
+ 
+ 
++_SEQ_KW = dict(
++    question_results={"q1": True},
++    baseline_profile={"q1": 0.0},
++    task_rate=1.0,
++    baseline_task_rate=0.5,
++    prior_quality_obs=[(i, 1.2) for i in range(10)],
++    prior_rate_obs=[(i, 1.2) for i in range(10)],
++)
++
++
++def test_seq_upgrade_of_throttle_demoted_pass_does_not_resample_host(tmp_path, monkeypatch):
++    """B2-02: the seq-aware upgrade of a cached PASS attaches the seq block only. Re-running
++    the legs re-sampled host state, so a recovered host turned a throttle-demoted PASS into
++    a throughput FAIL after the rollback counter and MAD window had acted on the PASS."""
++    import scripts.autopilot.host_health as hh
++
++    throttled = iter([True, False])
++    calls: list[int] = []
++
++    class _State:
++        def __init__(self):
++            calls.append(1)
++            self._t = next(throttled)
++
++        def is_throttled(self):
++            return self._t, ["cpu_freq_dip"] if self._t else []
++
++    monkeypatch.setattr(hh.HostHealthState, "snapshot", staticmethod(_State))
++    g = SafetyGate(baseline_path=tmp_path / "absent.yaml", use_sequential=True)
++    g.baseline.frontdoor_speed = 100.0  # speed 5 is under the 0.8 floor
++    result = _improvement_result(quality=1.5, speed=5.0)
++
++    legacy = g.check(result)
++    assert legacy.passed and "throughput_throttle_demoted" in legacy.categories
++    upgraded = g.check(result, **_SEQ_KW)
++
++    assert upgraded.passed
++    assert upgraded.violations == legacy.violations
++    assert upgraded.categories == legacy.categories + ["seq_" + upgraded.seq["state"]]
++    assert upgraded.warnings[:-1] == legacy.warnings
++    assert len(calls) == 1
++    assert g._consecutive_failures == 0
++
++
++def test_seq_upgrade_replaces_mad_leg_like_a_fresh_seq_check(tmp_path):
++    """Seq replaces the MAD noise filter: the upgraded verdict drops the cached MAD leg and
++    carries what a seq-aware first call would have produced."""
++
++    def gate() -> SafetyGate:
++        g = SafetyGate(
++            baseline_path=tmp_path / "absent.yaml",
++            use_sequential=True,
++            quality_history=[2.00, 2.02, 1.98, 2.01, 1.99],
++        )
++        g.baseline.baselines_by_tier = {2: 1.16}
++        return g
++
++    g = gate()
++    result = _improvement_result(quality=2.01)
++    legacy = g.check(result)
++    assert "mad_noise" in legacy.categories
++    upgraded = g.check(result, **_SEQ_KW)
++    fresh = gate().check(_improvement_result(quality=2.01), **_SEQ_KW)
++
++    assert "mad_noise" not in upgraded.categories
++    assert sorted(upgraded.categories) == sorted(fresh.categories)
++    assert sorted(upgraded.warnings) == sorted(fresh.warnings)
++    assert upgraded.seq == fresh.seq
++
++
+ # ---------------------------------------------------------------------------
+ # seq path through check() — the three joint states
+ # ---------------------------------------------------------------------------
+diff --git a/tests/unit/test_snapshot_authority_equivalence.py b/tests/unit/test_snapshot_authority_equivalence.py
+new file mode 100644
+index 00000000..cb320e45
+--- /dev/null
++++ b/tests/unit/test_snapshot_authority_equivalence.py
+@@ -0,0 +1,183 @@
++"""B5-M1: the snapshot authority path returns exactly what a full replay returns, cheaply.
++
++A hash-valid segment snapshot is cut from the real replay fixture at several points; the
++snapshot (+ tail fold) payload, or the full replay it falls back to, must be canonical-
++equal to a full replay of every row. The spy pins the cost: at most one prefix replay per
++call, none on a repeat call that shares the journal-scoped verification cache.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++from pathlib import Path
++
++import pytest
++
++from scripts.autopilot.experiment_journal import (
++    SEGMENT_SNAPSHOT_POLICY_VERSION,
++    _snapshot_hash,
++)
++from src.autopilot_core import journal_snapshot_replay as jsr
++from src.autopilot_core.baseline_ledger import canonical_jsonable
++from src.autopilot_core.journal_reconstruction import reconstruct_archive_from_journal_rows
++
++FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "gate_frontier_replay.json"
++POLICIES = ("legacy_4d_v1", "task_rate_4d_v7_physical_cohort_exclusion")
++
++
++@pytest.fixture(scope="module")
++def rows() -> list[dict]:
++    return json.loads(FIXTURE.read_text())["rows"]
++
++
++def _snapshot_event(rows: list[dict], through: int, policy: str) -> dict:
++    prefix = [row for row in rows if int(row["trial_id"]) <= through]
++    snapshot = {
++        "archive": reconstruct_archive_from_journal_rows(prefix, None, objective_policy=policy),
++        "replay_state": jsr.representative_replay_state_from_rows(prefix, objective_policy=policy),
++        "source": {"kind": "full_journal_replay", "trial_count": len(prefix)},
++    }
++    return {
++        "type": "journal_snapshot",
++        "through_trial_id": through,
++        "snapshot": snapshot,
++        "policy_version": SEGMENT_SNAPSHOT_POLICY_VERSION,
++        "actor": "unit-test",
++        "parent_snapshot_hash": "",
++        "snapshot_hash": _snapshot_hash(
++            through_trial_id=through,
++            snapshot=snapshot,
++            policy_version=SEGMENT_SNAPSHOT_POLICY_VERSION,
++        ),
++    }
++
++
++def _tail_supersession(target: int) -> dict:
++    return {
++        "type": "supersession",
++        "target_trial_ids": [target],
++        "fields": {"bug_corrupted_by": "resource_contention"},
++        "reason": "synthetic tail contamination",
++        "policy_version": "supersession-v1",
++        "actor": "unit-test",
++        "timestamp": "2026-10-01T00:00:00Z",
++    }
++
++
++# 1501: bug-tagged tail 1502-1505; 1453 / 1398: tails holding representative members;
++# 1505: no tail (current).
++@pytest.mark.parametrize("policy", POLICIES)
++@pytest.mark.parametrize("through", [1501, 1453, 1398, 1505])
++@pytest.mark.parametrize("with_tail_event", [False, True])
++def test_snapshot_payload_equals_full_replay(rows, policy, through, with_tail_event):
++    event = _snapshot_event(rows, through, policy)
++    ledger = [event] + ([_tail_supersession(through + 2)] if with_tail_event and through < 1505 else [])
++    all_rows = rows + ledger[1:]
++    full = reconstruct_archive_from_journal_rows(all_rows, None, objective_policy=policy)
++    payload = jsr.archive_payload_from_verified_snapshot(all_rows, ledger) or full
++    assert canonical_jsonable(payload) == canonical_jsonable(full)
++
++
++def test_verified_snapshot_replays_the_prefix_at_most_once(rows, monkeypatch):
++    calls: list[int] = []
++    real = jsr.reconstruct_archive_from_journal_rows
++
++    def spy(replay_rows, *args, **kwargs):
++        calls.append(len(list(replay_rows)))
++        return real(replay_rows, *args, **kwargs)
++
++    monkeypatch.setattr(jsr, "reconstruct_archive_from_journal_rows", spy)
++    policy = POLICIES[0]
++    event = _snapshot_event(rows, 1501, policy)
++    cache: dict = {}
++    first = jsr.archive_payload_from_verified_snapshot(
++        rows, [event], prefix_verification_cache=cache
++    )
++    assert first is not None
++    prefix_replays = [n for n in calls if n > 100]
++    assert len(prefix_replays) == 1, calls
++    calls.clear()
++    again = jsr.archive_payload_from_verified_snapshot(
++        rows, [event], prefix_verification_cache=cache
++    )
++    assert canonical_jsonable(again) == canonical_jsonable(first)
++    assert [n for n in calls if n > 100] == [], calls
++
++
++def test_pre_p2_snapshot_falls_back_until_current_format_rebuild(rows):
++    """A pre-P2 snapshot stays immutable and uses full replay until it is recut.
++
++    The real fixture's pre-P2 archive is pinned by its historical golden digest. The
++    current-format snapshot produced at the same boundary must then verify and equal
++    full replay exactly.
++    """
++    policy = POLICIES[0]
++    through = max(int(row["trial_id"]) for row in rows)
++    current = reconstruct_archive_from_journal_rows(
++        rows, None, objective_policy=policy
++    )
++    assert current is not None
++
++    # Recreate the old archive payload from the pinned pre-P2 result. B5-12 and W3
++    # (42b35184) added additive exclusion slots; this fixture's representative clusters
++    # are unchanged by B5-M2.
++    pre_p2_archive = json.loads(json.dumps(current))
++    pre_p2_archive["exclusions"].pop("unmeasured_objectives")
++    rrb = pre_p2_archive["exclusions"].pop("role_restart_boundary")
++    assert rrb == {"events_applied": 0, "excluded_trial_ids": []}
++    digest = hashlib.sha256(
++        json.dumps(pre_p2_archive, sort_keys=True, default=str).encode()
++    ).hexdigest()
++    assert digest == "3d04f5798fa2ae91bb2ae96e6c3504f6c55fd1bbf9fc33aee55f5ecd6fc9f29e"
++
++    def snapshot_event(archive: dict, policy_version: str) -> dict:
++        snapshot = {
++            "archive": archive,
++            "replay_state": jsr.representative_replay_state_from_rows(
++                rows, objective_policy=policy
++            ),
++            "source": {"kind": "full_journal_replay", "trial_count": len(rows)},
++        }
++        event = {
++            "type": "journal_snapshot",
++            "through_trial_id": through,
++            "snapshot": snapshot,
++            "policy_version": policy_version,
++            "actor": "migration-test",
++            "parent_snapshot_hash": "",
++        }
++        event["snapshot_hash"] = _snapshot_hash(
++            through_trial_id=through,
++            snapshot=snapshot,
++            policy_version=policy_version,
++        )
++        return event
++
++    pre_p2_event = snapshot_event(pre_p2_archive, "journal-segment-snapshot-v1")
++    pre_p2_cache: dict = {}
++    diagnostic = jsr.build_snapshot_replay_diagnostic(
++        rows, [pre_p2_event], prefix_verification_cache=pre_p2_cache
++    )
++    assert diagnostic.status == "archive_prefix_drift"
++    assert diagnostic.bounded_replay_readiness == "prefix_invalidated"
++    assert diagnostic.hash_status == "match"
++
++    bounded = jsr.archive_payload_from_verified_snapshot(
++        rows, [pre_p2_event], prefix_verification_cache=pre_p2_cache
++    )
++    assert bounded is None
++    # This is the consumer fallback when bounded authority declines the old snapshot.
++    fallback = reconstruct_archive_from_journal_rows(rows, None, objective_policy=policy)
++    assert canonical_jsonable(current) == canonical_jsonable(fallback)
++
++    rebuilt_event = snapshot_event(current, SEGMENT_SNAPSHOT_POLICY_VERSION)
++    rebuilt_cache: dict = {}
++    rebuilt = jsr.build_snapshot_replay_diagnostic(
++        rows, [rebuilt_event], prefix_verification_cache=rebuilt_cache
++    )
++    rebuilt_payload = jsr.archive_payload_from_verified_snapshot(
++        rows, [rebuilt_event], prefix_verification_cache=rebuilt_cache
++    )
++    assert rebuilt.status == "archive_prefix_match"
++    assert rebuilt.bounded_replay_readiness == "current"
++    assert canonical_jsonable(rebuilt_payload) == canonical_jsonable(current)
+diff --git a/tests/unit/test_w3e_axis_name_reads.py b/tests/unit/test_w3e_axis_name_reads.py
+index 79942e5c..1d21be8b 100644
+--- a/tests/unit/test_w3e_axis_name_reads.py
++++ b/tests/unit/test_w3e_axis_name_reads.py
+@@ -130,12 +130,10 @@ def test_summary_key_order_unchanged(policy: str, tier: int) -> None:
+ 
+ @pytest.mark.parametrize("policy", POLICIES)
+ @pytest.mark.parametrize("tier", [1, 2])
+-def test_safety_gate_named_reads_identical(policy: str, tier: int, monkeypatch) -> None:
++def test_safety_gate_named_reads_identical(policy: str, tier: int) -> None:
+     archive, golden = _replay(policy)
+     expected = golden["tiers"][str(tier)]
+-    monkeypatch.setattr(safety_gate, "_pareto_archive_for_safety_guard", lambda: archive)
+-
+-    best_q, ids = safety_gate._pareto_frontier_context(tier=tier)
++    best_q, ids = safety_gate._frontier_context(archive, tier=tier)
+     assert best_q == expected["best_quality"]
+     assert sorted(ids) == expected["frontier_ids"]
+ 
