@@ -1,0 +1,74 @@
+{
+  "commit": "ce91b69d2",
+  "numa": "node1_24t_membind1",
+  "results": {
+    "Q4_K_M": {
+      "legs": [
+        {
+          "rep": 1,
+          "arm": "base",
+          "pp512": 68.01,
+          "tg64": 6.23
+        },
+        {
+          "rep": 1,
+          "arm": "gauged",
+          "pp512": 68.28,
+          "tg64": 5.87
+        },
+        {
+          "rep": 2,
+          "arm": "gauged",
+          "pp512": 68.55,
+          "tg64": 6.02
+        },
+        {
+          "rep": 2,
+          "arm": "base",
+          "pp512": 68.06,
+          "tg64": 6.24
+        }
+      ],
+      "base_tg64": 6.24,
+      "gauged_tg64": 5.95,
+      "tg64_delta_pct": -4.65,
+      "base_pp512": 68.03,
+      "gauged_pp512": 68.41,
+      "pp512_delta_pct": 0.56
+    },
+    "IQ4_XS": {
+      "legs": [
+        {
+          "rep": 1,
+          "arm": "base",
+          "pp512": 27.41,
+          "tg64": 6.28
+        },
+        {
+          "rep": 1,
+          "arm": "gauged",
+          "pp512": 27.43,
+          "tg64": 6.67
+        },
+        {
+          "rep": 2,
+          "arm": "gauged",
+          "pp512": 27.42,
+          "tg64": 6.62
+        },
+        {
+          "rep": 2,
+          "arm": "base",
+          "pp512": 27.62,
+          "tg64": 6.66
+        }
+      ],
+      "base_tg64": 6.47,
+      "gauged_tg64": 6.64,
+      "tg64_delta_pct": 2.7,
+      "base_pp512": 27.52,
+      "gauged_pp512": 27.43,
+      "pp512_delta_pct": -0.33
+    }
+  }
+}
