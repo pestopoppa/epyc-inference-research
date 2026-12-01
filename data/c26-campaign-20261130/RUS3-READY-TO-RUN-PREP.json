@@ -1,0 +1,37 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "RUS3-READY-TO-RUN-PREP",
+  "date_utc": "2026-12-01",
+  "task_class": "non-inference",
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "committed": false,
+  "verdict": "READY-TO-RUN",
+  "files_created": {
+    "scripts/analysis/rus3_driver.py": "396f4035a29d5a84288999f75a96f17f424299df629856bd3770649320f78267",
+    "tests/test_rus3_driver.py": "87cbe3c4efba12891bb84a9350dacbe5a06645e7feba0a74f24bd7614d545d0c"
+  },
+  "files_reused_unmodified": [
+    "scripts/analysis/rus3_within_question_sampler.py",
+    "scripts/analysis/rus2_trace_length_probe.py"
+  ],
+  "tests": {
+    "command": "pytest -q tests/test_rus3_driver.py tests/test_rus3_within_question_sampler.py",
+    "passed": 23,
+    "driver_tests": 14,
+    "ruff": "clean"
+  },
+  "fixes": {
+    "truncation": "n_predict default 16384, hard floor 8192 (r3 was 31/40 truncated)",
+    "writer_cleanup": "atomic tmp+fsync+replace+sha readback; workdir always removed; cleanup certificate; run raises if not clean",
+    "probe": "rus2_trace_length_probe.py invoked automatically on untruncated samples",
+    "stop": ">=8/10 computable (>=4 untruncated, mixed pass/fail) or futility",
+    "gate": "--execute exits 3 unless WINDOW_CONFIRMED=1; --dry-run/--fixture zero network"
+  },
+  "offline_verify_command": "cd /workspace/repos/epyc-inference-research && python3 scripts/analysis/rus3_driver.py --fixture --out-dir /tmp/rus3-fixture",
+  "ready_to_run_command": "cd /workspace/repos/epyc-inference-research && WINDOW_CONFIRMED=1 python3 scripts/analysis/rus3_driver.py --execute --questions <10-question.jsonl: question_id,prompt,expected> --base-url http://<host:port>/v1 --model <served-model> --role <reasoning_role> --suite <suite> -k 4 --temperature 0.7 --n-predict 16384 --out-dir data/c26-campaign-20261130/rus3-run",
+  "open_inputs": [
+    "10-question file and served endpoint must be supplied at window time"
+  ],
+  "caveat": "audit r3: no protocol_id/owner attestation; result is not a promotion claim"
+}
