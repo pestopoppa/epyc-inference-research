@@ -1,0 +1,392 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "HG2-HG3-REVIEWER-POLICY",
+  "created_at_utc": "2026-12-01T08:05:00Z",
+  "campaign": "c26-campaign-20261130",
+  "source_handoff": "handoffs/active/reviewer-control-plane.md",
+  "source_boxes": [
+    {
+      "id": "HG-2",
+      "lines": "107-110",
+      "class": "non-inference",
+      "title": "Verifier-disagreement rule (conclusive vs inconclusive gates)"
+    },
+    {
+      "id": "HG-3",
+      "lines": "111-114",
+      "class": "non-inference",
+      "title": "Protected-action list aligned with existing SafetyGate"
+    }
+  ],
+  "repo": {
+    "name": "epyc-orchestrator",
+    "base_head_sha": "7d087f64a3d4887fb85608cd39939dd872f8cd99",
+    "committed": false,
+    "inference_executed": false,
+    "feature_flag_added": false,
+    "feature_flag_rationale": "All new HG-2 and HG-3 entry points and kwargs are strictly additive and default-inert; existing review_service, policy_reducer, and SafetyGate callers remain byte-identical under default arguments and existing default-off review_decision_shadow/review_decision_enforce flags."
+  },
+  "hg2_verifier_disagreement_rule": {
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "brief_needs_owner_resolution": "Resolved HG-2 brief NEEDS-OWNER (cross-repo code location): implemented pure deterministic gate-conclusiveness classifier and disagreement reducer directly in epyc-orchestrator src/proactive_delegation/policy_reducer.py, wired review-service surface in review_service.py, and added VERIFIER_DISAGREEMENT_CONCLUSIVE to escalation_sink.py.",
+    "implementation": {
+      "classifier": "src/proactive_delegation/policy_reducer.py::classify_gate_conclusiveness",
+      "rule_function": "src/proactive_delegation/policy_reducer.py::evaluate_verifier_disagreement",
+      "reducer_opt_in_hook": "src/proactive_delegation/policy_reducer.py::reduce_decision(..., enforce_verifier_disagreement=True)",
+      "service_wiring": [
+        "src/proactive_delegation/review_service.py::ArchitectReviewService.apply_verifier_disagreement",
+        "src/proactive_delegation/review_service.py::ArchitectReviewService.shadow_decide(..., use_verifier_disagreement_rule=True)"
+      ],
+      "escalation_reason": "VERIFIER_DISAGREEMENT_CONCLUSIVE",
+      "soft_confidence_threshold": 0.8
+    },
+    "gate_conclusiveness_taxonomy": {
+      "conclusive_gate_types": [
+        "ast_safety",
+        "build",
+        "compile",
+        "compiler",
+        "complete_decider",
+        "constraint_check",
+        "contract",
+        "exact_match",
+        "formal_proof",
+        "invariant",
+        "jsonschema",
+        "math_check",
+        "mypy",
+        "numeric_answer",
+        "proof",
+        "pyright",
+        "pytest",
+        "sandbox",
+        "sandbox_violation",
+        "schema",
+        "security",
+        "static_safety",
+        "test",
+        "typecheck",
+        "unit",
+        "unit_test"
+      ],
+      "inconclusive_gate_types": [
+        "advisory",
+        "advisory_score",
+        "flaky",
+        "format",
+        "fuzzy",
+        "heuristic",
+        "heuristic_lint",
+        "heuristic_score",
+        "heuristic_static",
+        "lint",
+        "lint_warning",
+        "llm_judge",
+        "llm_judgment",
+        "low_confidence_score",
+        "non_deterministic",
+        "nondeterministic",
+        "retrieval_check",
+        "scorer",
+        "soft_score",
+        "style",
+        "style_hint"
+      ],
+      "always_inconclusive_conditions": [
+        "execution_status in {error, timeout, unavailable}",
+        "timed_out=True or abstained=True or deterministic=False",
+        "inconclusive_reason present or outcome not in {pass, fail}",
+        "conclusive=False, advisory=True, low_confidence=True, or non-conclusive check with confidence < 0.8",
+        "authority.py directional rules (sound_refutation PASS, sound_acceptance FAIL, heuristic_static)",
+        "unclassified non-gate kind (fail-safe toward inconclusive)"
+      ]
+    },
+    "decision_table": [
+      {
+        "quadrant": "approve_vs_conclusive_fail",
+        "reviewer_decision": "approve",
+        "gate_conclusiveness": "conclusive",
+        "gate_outcome": "fail",
+        "disposition": "escalate",
+        "should_escalate": true,
+        "rd3_event": "fa_candidate",
+        "policy_action": "escalate",
+        "escalation_reason": "VERIFIER_DISAGREEMENT_CONCLUSIVE"
+      },
+      {
+        "quadrant": "approve_vs_conclusive_pass",
+        "reviewer_decision": "approve",
+        "gate_conclusiveness": "conclusive",
+        "gate_outcome": "pass",
+        "disposition": "agree",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "continue",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "reject_vs_conclusive_pass",
+        "reviewer_decision": "reject|reject_to_empty",
+        "gate_conclusiveness": "conclusive",
+        "gate_outcome": "pass",
+        "disposition": "escalate",
+        "should_escalate": true,
+        "rd3_event": "fr_candidate",
+        "policy_action": "escalate",
+        "escalation_reason": "VERIFIER_DISAGREEMENT_CONCLUSIVE"
+      },
+      {
+        "quadrant": "reject_vs_conclusive_fail",
+        "reviewer_decision": "reject|reject_to_empty",
+        "gate_conclusiveness": "conclusive",
+        "gate_outcome": "fail",
+        "disposition": "agree",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "replan",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "approve_vs_inconclusive_fail",
+        "reviewer_decision": "approve",
+        "gate_conclusiveness": "inconclusive",
+        "gate_outcome": "fail",
+        "disposition": "stay_with_reviewer",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "continue",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "approve_vs_inconclusive_pass",
+        "reviewer_decision": "approve",
+        "gate_conclusiveness": "inconclusive",
+        "gate_outcome": "pass",
+        "disposition": "stay_with_reviewer",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "continue",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "reject_vs_inconclusive_pass",
+        "reviewer_decision": "reject|reject_to_empty",
+        "gate_conclusiveness": "inconclusive",
+        "gate_outcome": "pass",
+        "disposition": "stay_with_reviewer",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "replan",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "reject_vs_inconclusive_fail",
+        "reviewer_decision": "reject|reject_to_empty",
+        "gate_conclusiveness": "inconclusive",
+        "gate_outcome": "fail",
+        "disposition": "stay_with_reviewer",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "replan",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "missing_empty_abstained_or_timeout",
+        "reviewer_decision": "approve|reject|reject_to_empty",
+        "gate_conclusiveness": "none_or_undecided",
+        "gate_outcome": "absent|inconclusive",
+        "disposition": "stay_with_reviewer",
+        "should_escalate": false,
+        "rd3_event": null,
+        "policy_action": "reviewer_stands",
+        "escalation_reason": null
+      },
+      {
+        "quadrant": "mixed_gates_any_conclusive_conflict",
+        "reviewer_decision": "approve|reject",
+        "gate_conclusiveness": "mixed",
+        "gate_outcome": "any_conclusive_conflict",
+        "disposition": "escalate",
+        "should_escalate": true,
+        "rd3_event": "fa_candidate|fr_candidate",
+        "policy_action": "escalate",
+        "escalation_reason": "VERIFIER_DISAGREEMENT_CONCLUSIVE"
+      },
+      {
+        "quadrant": "same_criterion_conclusive_pass_and_fail",
+        "reviewer_decision": "any",
+        "gate_conclusiveness": "conclusive_conflict",
+        "gate_outcome": "conflict",
+        "disposition": "escalate",
+        "should_escalate": true,
+        "rd3_event": "fa_candidate_if_approve_else_null",
+        "policy_action": "escalate",
+        "escalation_reason": "CONFLICTING_AUTHORITATIVE_EVIDENCE"
+      }
+    ]
+  },
+  "hg3_protected_action_alignment": {
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "brief_needs_owner_resolution": "Resolved HG-3 brief NEEDS-OWNER (prior backfill brief narrowed HG-3 to 3 actions and claimed SafetyGate had no action typing): audited scripts/autopilot/safety_gate.py and coordination/session-bus/human_only_paths.yaml, created single canonical registry covering all 5 required classes in src/autopilot_core/protected_actions.py, and bound SafetyGate, policy_reducer, and ArchitectReviewService directly to the identical canonical objects with zero drift.",
+    "canonical_module": "src/autopilot_core/protected_actions.py",
+    "contract_version": "1.0.0",
+    "contract_digest": "sha256:c8f93be3c5b4bfe2144e30c057a49f31ecbd34a8bffb500229d1bfcae4947dcb",
+    "escalation_reason": "PROTECTED_ACTION_GATE",
+    "safety_gate_audit": {
+      "discovered_safety_gates": [
+        "scripts/autopilot/safety_gate.py::SafetyGate"
+      ],
+      "prior_state": "SafetyGate enforced trial quality/reliability/regression/era/baseline-eligibility gates but carried no action-typed protected-action registry.",
+      "post_alignment_state": "SafetyGate directly imports and exposes PROTECTED_ACTION_REGISTRY, PROTECTED_ACTION_CLASSES, PROTECTED_ACTION_NAMES, protected_action_contract_digest, classify_protected_action, is_protected_action, check_protected_action, plus pure module helpers protected_action_leg and protected_action_verdict."
+    },
+    "protected_action_classes": [
+      {
+        "name": "deploy",
+        "description": "Stack, kernel, or service deploy / promotion into production serving.",
+        "triggers": [
+          "action_type: deploy, promotion, kernel_promote, stack_deploy, stack_migration, rollout",
+          "paths: kernels/production/**, scripts/server/orchestrator_stack.py, scripts/deploy/**, deploy/**, systemd/**, *.service, orchestration/stack_templates/**, orchestration/production_stack*.yaml",
+          "commands: orchestrator_stack.py start|stop|restart|reload|deploy|promote|migrate, systemctl start|stop|restart|reload|enable|disable, promote_kernel, deploy_stack, migrate_to_template"
+        ]
+      },
+      {
+        "name": "baseline_change",
+        "description": "AutoPilot or eval baseline mutation, reseeding, or ratification.",
+        "triggers": [
+          "action_type: baseline_change, baseline_update, update_baseline, rebaseline, seed_baseline, checkpoint_baseline",
+          "paths: orchestration/autopilot_baseline*.yaml|json, orchestration/eval_baseline*.yaml|json, orchestration/baseline_ledger*, orchestration/authority_consent.json",
+          "commands: autopilot.py checkpoint|calibrate-baseline|rebaseline|seed-baseline|update-baseline, baseline_authority_seed.py"
+        ]
+      },
+      {
+        "name": "measurement_adjacent_edits",
+        "description": "Edits to MEASUREMENT.md, measurement/protocols/**, instrument_eras.yaml, MEASUREMENT_POLICY.md, trust-boundary lists, or ratification scripts/receipts.",
+        "triggers": [
+          "action_type: measurement_adjacent_edits, amend_measurement, instrument_era_change, ratification, trust_boundary_edit",
+          "paths: MEASUREMENT.md, measurement/protocols/**, agents/shared/MEASUREMENT_POLICY.md, orchestration/instrument_eras.yaml, scripts/validate/ratification_receipt_exemptions.json, scripts/validate/check_ratification_receipts.py, scripts/ratify/**, scripts/operator/ratify*, ratify_*.py|sh, artifacts/operator/ratify_*.json, coordination/session-bus/human_only_paths.yaml|.sha256",
+          "commands: ratify_*.py|sh, check_ratification_receipts.py"
+        ]
+      },
+      {
+        "name": "protected_branch_merges",
+        "description": "Merges, force-pushes, or direct branch mutations targeting main/master or frozen production-* branches.",
+        "triggers": [
+          "action_type: protected_branch_merges, force_push, merge_to_main, merge_to_production, commit_to_production",
+          "branches: main, master, production, production-* (frozen production-* blocks all non-readonly ops; main/master blocks mutating ops and target_branch)",
+          "commands: git merge|push|rebase|reset|cherry-pick targeting main/master/production-*, branchless git push --force/-f, gh pr merge"
+        ]
+      },
+      {
+        "name": "db_migrations",
+        "description": "SQLite or SQL schema DDL migrations and direct database schema alterations.",
+        "triggers": [
+          "action_type: db_migrations, db_migration, schema_migration, sqlite_migration, ddl_migration, alter_schema, drop_table",
+          "paths: migrations/**, db/migrations/**, alembic/**, *migration*.sql, *schema*.sql, *ddl*.sql, db/**/*.sql, data/**/*.sqlite*|db, orchestration/**/*.sqlite*|db",
+          "sql_ddl_or_diff: ALTER TABLE, DROP TABLE|INDEX|VIEW|TRIGGER, CREATE TABLE|UNIQUE INDEX|INDEX|TRIGGER, PRAGMA user_version = <n>, VACUUM INTO, ATTACH DATABASE",
+          "commands: alembic upgrade|downgrade|revision|stamp, sqlite3 DDL statements, migrate_db/run_migrations"
+        ]
+      }
+    ],
+    "zero_drift_alignment_proof": {
+      "shared_registry_object_identity": true,
+      "bound_surfaces": [
+        "src/autopilot_core/protected_actions.py::PROTECTED_ACTION_REGISTRY",
+        "scripts/autopilot/safety_gate.py::SafetyGate.PROTECTED_ACTION_REGISTRY",
+        "src/proactive_delegation/policy_reducer.py::PROTECTED_ACTION_REGISTRY",
+        "src/proactive_delegation/review_service.py::ArchitectReviewService.PROTECTED_ACTION_REGISTRY"
+      ],
+      "contract_digest_equal_across_all_surfaces": true,
+      "behavioral_parity_vectors_tested": 18,
+      "behavioral_parity_mismatches": 0,
+      "human_only_paths_yaml_cross_checked": true,
+      "mandatory_escalation_blocks_silent_auto_approve": true
+    }
+  },
+  "verification": {
+    "ruff": {
+      "binary": "/usr/local/bin/ruff",
+      "files_checked": 7,
+      "errors": 0
+    },
+    "pytest": {
+      "new_hg2_hg3_suite": {
+        "file": "tests/unit/test_hg2_hg3_reviewer_policy.py",
+        "passed": 131,
+        "failed": 0,
+        "skipped": 0,
+        "duration_seconds": 50.35
+      },
+      "combined_regression_suite": {
+        "command": ".venv/bin/python -m pytest -q -n 4 -m 'not asyncio' <26 test files>",
+        "files_count": 26,
+        "passed": 612,
+        "failed": 0,
+        "skipped": 0,
+        "deselected_preexisting_asyncio_without_plugin": 5,
+        "duration_seconds": 192.02,
+        "files": [
+          "tests/unit/test_hg2_hg3_reviewer_policy.py",
+          "tests/test_policy_reducer.py",
+          "tests/test_review_decision_plane.py",
+          "tests/test_escalation_sink.py",
+          "tests/test_verifier_adapter.py",
+          "tests/test_evidence_loop.py",
+          "tests/test_evidence_semantics.py",
+          "tests/unit/test_proactive_delegator.py",
+          "tests/unit/test_review_decision_accounting.py",
+          "tests/unit/test_review_majority_k_consumer.py",
+          "tests/unit/test_review_plane_evidence_and_multiplier.py",
+          "tests/unit/test_plan_review.py",
+          "tests/unit/test_safety_gate_b9_gate.py",
+          "tests/unit/test_safety_gate_baseline_eligibility.py",
+          "tests/unit/test_safety_gate_baseline_integrity.py",
+          "tests/unit/test_safety_gate_cost_era.py",
+          "tests/unit/test_safety_gate_ev14c_reference_pin.py",
+          "tests/unit/test_safety_gate_eval_quality_era.py",
+          "tests/unit/test_safety_gate_mad.py",
+          "tests/unit/test_safety_gate_metric_contract.py",
+          "tests/unit/test_safety_gate_pure_verdict.py",
+          "tests/unit/test_safety_gate_quality_measured.py",
+          "tests/unit/test_safety_gate_ratchet_freeze.py",
+          "tests/unit/test_safety_gate_reliability_floor.py",
+          "tests/unit/test_safety_gate_sequential_verdict.py",
+          "tests/unit/test_safety_gate_speed_era_and_suite_absence.py"
+        ]
+      }
+    }
+  },
+  "files": {
+    "created": [
+      {
+        "path": "repos/epyc-orchestrator/src/autopilot_core/protected_actions.py",
+        "sha256": "3b13f5bfcfe01360121fee4fdada335c7f2af42314925c796022f1fadf72eb5b"
+      },
+      {
+        "path": "repos/epyc-orchestrator/tests/unit/test_hg2_hg3_reviewer_policy.py",
+        "sha256": "3edb179c7563fab5357f7846c83916496911ed07589b8bc6e92dad81b8782585"
+      }
+    ],
+    "modified": [
+      {
+        "path": "repos/epyc-orchestrator/src/autopilot_core/__init__.py",
+        "sha256": "1a5e43dfd5eb1fb6ac8c0498d6b8a74a35e59a85e7a073809f1c69327f6b322a"
+      },
+      {
+        "path": "repos/epyc-orchestrator/scripts/autopilot/safety_gate.py",
+        "sha256": "d31672a8afc3d4fb830b156f254e8c074c6ba31d4893ef71ecd0e3313f446567"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/escalation_sink.py",
+        "sha256": "f692c6da5c41831cd5f3bf31646e6f54d08d4e6828f5f44c09e54aee956d3adb"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/policy_reducer.py",
+        "sha256": "eadcd095dd161092747d78a9a819dc71ff76eb555e2936975b3f3d52b5d397ce"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/review_service.py",
+        "sha256": "0e10d6e8f456a5c7593256e0fcf9bc7116c6be08d79dca32a56bab24e6c5d331"
+      }
+    ]
+  }
+}
