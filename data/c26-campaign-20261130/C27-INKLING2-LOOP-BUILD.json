@@ -1,0 +1,221 @@
+{
+  "schema": "epyc.c27_inkling2_loop_build.v1",
+  "task_id": "C27-INKLING2-LOOP-BUILD",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "created_utc": "2026-12-01T04:13:30Z",
+  "verdict": "PASS",
+  "execution_constraints": {
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "cpu_smoke_threads": 8,
+    "gpu_execution": false,
+    "hip_compile_only": true,
+    "frozen_v10_untouched": true,
+    "c27_base_untouched": true,
+    "handoffs_and_sha256sums_untouched": true
+  },
+  "git": {
+    "repo": "/mnt/raid0/llm/llama.cpp-experimental",
+    "base_branch": "llama.cpp-experimental-c24-tier1-20261129",
+    "base_commit": "a57f61826c9dae56789ac5e6e1e61dc259191331",
+    "base_short_commit": "a57f61826",
+    "branch": "c27-inkling2-loop",
+    "commit": "3fc357e07dc07911d71b145271a91b6375d169d7",
+    "short_commit": "3fc357e07",
+    "llama_build_number": 10823,
+    "subject": "inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask",
+    "files_changed": [
+      "src/llama-arch.h",
+      "src/llama-arch.cpp",
+      "src/llama-context.cpp",
+      "src/llama-model.h",
+      "src/llama-model.cpp",
+      "src/llama-model-saver.cpp",
+      "src/llama-quant.cpp",
+      "src/models/models.h",
+      "src/models/inkling2.cpp",
+      "src/models/inkling2-loop.cpp",
+      "tests/test-inkling2-schema.cpp",
+      "tests/test-llama-archs.cpp"
+    ],
+    "diff_summary": "12 files changed, 864 insertions(+), 157 deletions(-)"
+  },
+  "patch": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27_inkling2_loop.patch",
+    "sha256": "9d86f097cb73e30453384cdeb3870fc1406d035709387d21a4c2f24a823566b6",
+    "bytes": 75307,
+    "lines": 1514,
+    "git_apply_reverse_check": "PASS"
+  },
+  "implemented_components": {
+    "upstream_refs": [
+      "ggml-org/llama.cpp#32694 (LLM_ARCH_INKLING2_LOOP, 5 loop.* KVs, 13 loop_* tensors, 24->48 visit slot expansion, unrolled cross-pass message bank + low-rank gain/forget controllers)",
+      "ggml-org/llama.cpp#32704 (llama_model::post_arch_tensors hook after generic optional .scale pass, plus ffn_gate_up_exps.scale loading into ffn_up_exps_s and forwarding to build_moe_ffn)",
+      "ggml-org/llama.cpp#32752 (chunked full-attention per-head F16 mask builder in <=32 query-row chunks via ggml_set_rows, preserving C27 SWA-wrap GET_ROWS gather path 69437b7)",
+      "ggml-org/llama.cpp#32799 (ignore_merges=true for tokenizer_pre='inkling2', already present in C27 src/llama-vocab.cpp:2299)"
+    ],
+    "c27_guards_preserved": [
+      "PR #32187 1,260-tensor legacy schema fail-closed guard",
+      "attention.log_scale_floor == 8192 fail-closed guard (LLAMA_INKLING2_ALLOW_STALE_FLOOR override)",
+      "SWA-wrap / interleaved-unified GET_ROWS gather path (69437b7)",
+      "llama-quant F32 protection for all 6 base Inkling-2 patterns plus all 13 .loop_* tensors"
+    ]
+  },
+  "target_model": {
+    "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+    "sha256": "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb",
+    "bytes": "11_425_259_648",
+    "gib": 10.6406,
+    "architecture": "inkling2_loop",
+    "gguf_version": 3,
+    "n_kv": 66,
+    "n_tensors_in_file": 704,
+    "n_tensors_loaded": 704,
+    "n_tensors_unused": 0,
+    "n_tensors_missing": 0,
+    "physical_layers": 24,
+    "expanded_visit_slots": 48,
+    "loop_config": {
+      "loop.start": 6,
+      "loop.end": 18,
+      "loop.count": 3,
+      "loop.gate_rank": 64,
+      "loop.varying": false,
+      "attn_res.block_size": 6,
+      "full_attention_visits": 8,
+      "swa_visits": 40,
+      "sliding_window": 1024,
+      "log_scale_floor": 8192
+    },
+    "tensor_inventory_exact": {
+      "global": 5,
+      "common_per_layer_24x20": 480,
+      "swa_attn_norm_20": 20,
+      "full_attn_inp_norms_and_conv_projs_4x5": 20,
+      "attn_res_query_layers_1_to_23": 23,
+      "core_loop_tensors_12x13": 156,
+      "total": 704
+    }
+  },
+  "builds": {
+    "cpu": {
+      "build_label": "c27-inkling2-loop-build-cpu",
+      "ggml_hip": "OFF",
+      "ggml_iqk_flash_attention": "ON",
+      "compiler": "GNU 15.2.0 (/usr/bin/gcc-15, /usr/bin/g++-15)",
+      "llama_version": "10823 (3fc357e07)",
+      "artifact_sha256": {
+        "libllama.so.0.0.10823": "51e11a9f7e01d659f5b7314c621480dbf6e8fa6990fe3a27d155e6e8ac37344f",
+        "llama-completion": "ac80a1150324640fd02045a1798fa42e42f89ac3f4e9e4c91ea6dc93e2b4e9e6",
+        "test-inkling2-schema": "e1cdbde14148aea664c87a39eaecd6d877148c4a741d86df1d6e666830c76104"
+      },
+      "symbol_freshness_verified": [
+        "llama_model_inkling2_loop::load_arch_hparams",
+        "llama_model_inkling2_loop::load_arch_tensors",
+        "llama_model_inkling2_loop::post_arch_tensors",
+        "llama_model_inkling2_loop::build_arch_graph",
+        "blk.%d.loop_msg_query",
+        "blk.%d.loop_ffn_ctrl_forget"
+      ],
+      "verify_ggml_linkage": "PASS (llama-completion, llama-server, llama-quantize, test-inkling2-schema — all ggml/llama libs resolve in-tree)"
+    },
+    "gpu_hip_compile_only": {
+      "build_label": "c27-inkling2-loop-build-gpu",
+      "ggml_hip": "ON",
+      "amdgpu_targets": "gfx90a",
+      "hip_compiler": "/opt/rocm/lib/llvm/bin/clang++ (Clang 18.0.0)",
+      "hip_flags_matched_c27": [
+        "GGML_HIP_ROCWMMA_FATTN=ON",
+        "GGML_HIP_MMQ_MFMA=ON",
+        "GGML_HIP_GRAPHS=ON",
+        "GGML_HIP_NO_VMM=ON",
+        "GGML_HIP_CK_FMHA_HD256=ON",
+        "GGML_HIP_FA_ASM_GFX90A=ON",
+        "GGML_HIP_TOPK_ASM_GFX90A=ON",
+        "GGML_IQK_FLASH_ATTENTION=OFF"
+      ],
+      "gpu_executed": false,
+      "embedded_commit_verified_via_strings": "3fc357e07",
+      "artifact_sha256": {
+        "libllama.so.0.0.10823": "f2bb6b2863a0db3a8ebf4a479252202d90db15a1df6f700bffdad812d6c193d3",
+        "libggml-hip.so.0.16.0": "76281c24e096407636f1723c080cf316c192d288d33338cda85d35b02a6b82a4",
+        "llama-completion": "01e4e0c85cff8436463dc8fc129546ce93e0fb3c898da208ddfed65e1e00059c"
+      },
+      "verify_ggml_linkage": "PASS (llama-completion, llama-server, llama-quantize, test-inkling2-schema — all ggml/llama libs including libggml-hip.so.0 resolve in-tree)"
+    }
+  },
+  "verification": {
+    "ctest": {
+      "status": "PASS",
+      "passed": 4,
+      "failed": 0,
+      "tests": [
+        "test-chat (2.29 s)",
+        "test-inkling2-schema (0.16 s — 6 suites: reject_pr32187_schema, log_scale_floor_guard, quant_f32_exclusions[inkling2+inkling2_loop], swa_wrap_pos_gather_sizing, inkling2_loop_schema_and_scales[#32704], inkling2_loop_decode_and_chunked_mask[#32752 parity <1e-3 + SWA-wrap compute growth <2%])",
+        "test-hybrid-iswa-rs-split (0.01 s)",
+        "test-jinja (0.05 s — 320 tests, 1437 assertions)"
+      ]
+    },
+    "cpu_live_smoke": {
+      "status": "PASS",
+      "command_flags": "taskset -c 16-23 llama-completion -ngl 0 -t 8 -c 2048 -n 32 --temp 0 --seed 42 -no-cnv --no-display-prompt",
+      "prompt": "Question: What is 17 * 23, and what is the capital of France? Answer step by step:",
+      "output_snippet": " 17 * 23 = 391. The capital of France is Paris. Final answer: 391, Paris.\",\n  \"expected\":",
+      "coherent_no_nan_or_garbage": true,
+      "load_time_ms": 926.25,
+      "prompt_tokens": 23,
+      "prompt_eval_ms": 754.45,
+      "prompt_eval_tok_s": 30.49,
+      "decode_runs": 31,
+      "decode_eval_ms": 2651.98,
+      "decode_ms_per_tok": 85.55,
+      "decode_tok_s": 11.69,
+      "graphs_reused": 30,
+      "memory_breakdown_mib": {
+        "cpu_mapped_model": 10884.55,
+        "cpu_repack_model": 3898.12,
+        "kv_base_8_full_visits": 64.0,
+        "kv_swa_40_swa_visits": 240.0,
+        "rs_shortconv_48_visits": 3.66,
+        "compute_buffer_exact": 802.9
+      },
+      "jinja_chat_and_ot_override_smoke": {
+        "status": "PASS",
+        "flags": "--jinja -ot \"blk\\.[013]\\.ffn_down_exps=CPU\" -ngl 0 -t 8 -c 2048 -n 48 --temp 0 --seed 42",
+        "decode_tok_s": 12.39,
+        "prompt_eval_tok_s": 32.61,
+        "coherent_thinking_output": true
+      }
+    },
+    "hip_kernel_resource_gate": {
+      "status": "PASS",
+      "script": "/workspace/repos/epyc-inference-research/scripts/utils/check_hip_kernel_resources.py",
+      "baseline_path": "/mnt/raid0/llm/kernels/builds/gpu-20261201-a57f61826-c27/resources.json",
+      "baseline_sha256": "3bfbd208403ea33b8a0d283f36c3a08cf9244551efdd865283c6e84f4d9230fa",
+      "matched_kernels": 6489,
+      "baseline_kernels": 6489,
+      "candidate_kernels": 6489,
+      "new": 0,
+      "removed": 0,
+      "violations": 0,
+      "improvements": 0
+    },
+    "verify_llama_cpp_frozen_v10": {
+      "status": "PASS",
+      "script": "/workspace/scripts/session/verify_llama_cpp.sh",
+      "production_branch": "production-consolidated-v10",
+      "production_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "production_version": 10303
+    }
+  },
+  "q2_0_hip_notes": {
+    "affected_tensors": [
+      "blk.0.ffn_down_exps.weight",
+      "blk.1.ffn_down_exps.weight",
+      "blk.3.ffn_down_exps.weight"
+    ],
+    "total_q2_0_gib": 0.267,
+    "runtime_workaround": "Pass -ot \"blk\\.[013]\\.ffn_down_exps=CPU\" on MI210 HIP runs so the 3 unsupported Q2_0 tensors stay on CPU host while the other 701 tensors run in HBM (flag parsed and verified in CPU smoke).",
+    "requantize_twin_finding": "Verified via llama-quantize --dry-run: COPY ignores --tensor-type, whereas --allow-requantize --tensor-type \"blk\\.[013]\\.ffn_down_exps=iq4_nl\" with a global target type (e.g. IQ4_NL) would also requantize the other 701 mixed-precision GSQ-RCO tensors. Producing an all-HIP-native twin while preserving GSQ-RCO's exact mixed-precision allocation requires either a per-tensor --tensor-type-file preserving the other 701 tensor types or a targeted offline GGUF surgery script that re-encodes only those 3 Q2_0 tensors to IQ4_NL/Q8_0."
+  }
+}

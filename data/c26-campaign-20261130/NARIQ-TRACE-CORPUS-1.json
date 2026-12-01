@@ -1,0 +1,273 @@
+{
+  "schema": "epyc.receipt.nariq_trace_corpus_1.v1",
+  "task_id": "NARIQ-TRACE-CORPUS-1",
+  "row_id": "INF-80",
+  "handoff": "handoffs/active/quantization-and-low-bit.md:235-237",
+  "intake": "intake-2721",
+  "completed_at_utc": "2026-12-01T04:12:20Z",
+  "status": "VAULT_DOMAIN_CONTROL_MATERIALIZED_LOCAL_GEN_HARNESS_READY",
+  "status_note": "Foreign cloud-written vault domain-control calibration & held-out corpora and bit-exact per-token KLD masks are materialized under /mnt/raid0/llm/tmp/nariq-calib/. Generating the local-model-written splits (local_qwen3_4b_{calib,heldout}.{txt,mask.txt}) requires a short CPU-quarter or GPU inference window serving Qwen3-4B-Instruct-2507 (BF16 or Q8_0) via llama-server; the tested --generate-local-harness subcommand is ready to execute in that window.",
+  "non_inference": true,
+  "gpu_execution": false,
+  "heavy_cpu_inference": false,
+  "local_log_audit": {
+    "audited_at_utc": "2026-12-01T04:09:38Z",
+    "local_bf16_or_q8_agent_logs_found": false,
+    "local_bf16_or_q8_session_count": 0,
+    "roots": {
+      "/workspace": {
+        "exists": true,
+        "logs_entries": 498,
+        "bf16_q8_agent_traces_found": 0,
+        "finding": "Governance/orchestration audit logs only (agent_audit.log, fleet_watch.log, mem_telemetry.jsonl, hub_supervisor.log, worker_runner, hermes smokes); no local BF16/Q8 multi-turn agent transcripts."
+      },
+      "/mnt/raid0/llm/epyc-orchestrator": {
+        "exists": true,
+        "bf16_q8_agent_traces_found": 0,
+        "events_sqlite": {
+          "event_rows": 12110,
+          "sources": {
+            "agent_audit": 4108,
+            "autopilot_journal": 2649,
+            "autopilot_live": 261,
+            "autopilot_state": 1,
+            "progress": 3568,
+            "review_plane": 1523
+          },
+          "contains_full_bf16_q8_transcripts": false
+        },
+        "repl_memory_sessions_db": {
+          "sessions_rows": 0,
+          "checkpoints_rows": 0
+        },
+        "serving_calls_jsonl": {
+          "records": 216,
+          "contains_prompt_or_completion_text": false,
+          "note": "Metadata/telemetry only (prefix_fp, prompt_chars, n_tokens, timings)."
+        },
+        "progress_jsonl_files": 126,
+        "finding": "Governance/routing telemetry, MemRL episodic.db Q-values, and empty sessions.db; zero local BF16/Q8 multi-turn agent transcripts."
+      },
+      "/mnt/raid0/llm/epyc-inference-research": {
+        "exists": true,
+        "comparison_agentic_files": 6,
+        "bf16_q8_agent_traces_found": 0,
+        "finding": "Benchmark reports, Jan-2026 quantized serving single-answer comparisons, SWE-bench gold patch test logs, and low-level kernel/prefill micro-traces; zero local BF16/Q8 agent transcripts."
+      },
+      "/mnt/raid0/llm/data": {
+        "exists": true,
+        "trail_gaia_files": 117,
+        "trail_swe_bench_files": 31,
+        "wikitext2_exists": true,
+        "bf16_q8_agent_traces_found": 0,
+        "finding": "Speech/ASR corpora, wikitext2, and external public eval benchmarks (including public TRAIL OpenTelemetry span traces); zero local BF16/Q8 agent logs."
+      },
+      "/mnt/raid0/llm/cloud-llm-vault": {
+        "exists": true,
+        "claude_jsonl_files": 13484,
+        "codex_jsonl_files": 29189,
+        "total_jsonl_files": 42673,
+        "top_generating_models_sampled": {
+          "claude-opus-4-6": 1150,
+          "claude-haiku-4-5-20251001": 1138,
+          "claude-sonnet-4-6": 319,
+          "claude-opus-4-8": 307,
+          "gpt-5.6-sol": 280,
+          "claude-opus-5": 225,
+          "gpt-5.3-codex": 184,
+          "claude-sonnet-5-5": 163,
+          "claude-opus-5-5": 143,
+          "claude-opus-4-7": 110,
+          "claude-fable-5": 102,
+          "gpt-6.1-terra": 86
+        },
+        "local_model_hits_in_sample": {},
+        "bf16_q8_agent_traces_found": 0,
+        "finding": "Foreign cloud-written Claude and OpenAI Codex agent sessions only; zero local BF16/Q8-written sessions. Used strictly as the foreign domain-only control split."
+      }
+    }
+  },
+  "code_artifacts": {
+    "builder_script": {
+      "path": "/workspace/repos/epyc-inference-research/scripts/benchmark/nariq_trace_corpus.py",
+      "sha256": "6db74af73b7f19b4fdbf8a2cd2c46ebf43c1de81f79a973c295ce5b9490abf41"
+    },
+    "unit_tests": {
+      "path": "/workspace/repos/epyc-inference-research/tests/test_nariq_trace_corpus.py",
+      "sha256": "b6b8d4b464b728273ea150f2b1844a77596229411d077427fbd52a43fbb9433f"
+    }
+  },
+  "nariq_kld_mask_1_compatibility": {
+    "reference_receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/NARIQ-KLD-MASK-1.json",
+    "reference_patch": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/nariq_kld_mask_1.patch",
+    "c27_commit": "a57f61826",
+    "nariq_kld_mask_1_commit": "1c50f1899",
+    "tokenizer_model": "Qwen3-4B-Instruct-2507",
+    "tokenizer_dir": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507",
+    "tokenizer_gguf": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q8_0.gguf",
+    "llama_tokenize_bin": "/mnt/raid0/llm/kernels/builds/cpu-20261201-a57f61826-c27/bin/llama-tokenize",
+    "vocab_only_mode": true,
+    "verified_cpp_invariants": [
+      "common/common.h:605 & common/arg.cpp:765: params.escape defaults to true -> canonical llama-perplexity and llama-imatrix invocations MUST pass --no-escape so code/JSON backslashes are not mutated pre-tokenization.",
+      "common/arg.cpp:1754: -f/--file pops one trailing '\\n' before tokenization -> mirrored verbatim before tokenizing and aligning mask.",
+      "tools/perplexity/perplexity.cpp:365: calls common_tokenize(ctx, params.prompt, true) with parse_special=false (default). For Qwen3-4B-Instruct-2507 (add_bos_token=false), CONTROL tokens (<|im_start|>, <|im_end|>) BPE-tokenize into 6 sub-tokens while USER_DEFINED tokens (<tool_call>, </tool_call>, <tool_response>, </tool_response>) remain single tokens 151657..151666.",
+      "Whole-document tokenization + UTF-8 byte-span projection eliminates cross-boundary BPE drift (e.g., token 86932 '!<' merging assistant end '!' with '<|im_end|>'); verified b''.join(id_to_bytes[t]) == prompt_utf8_bytes on 100% of both splits.",
+      "tools/perplexity/kld-mask.h:674-698: emitted .mask.txt files use compact ASCII '0'/'1' wrapped at 512 chars/line (format 'text'), verified fail-closed via strict round-trip parser and exact causal target indexing mask[c * n_ctx + n_ctx/2 + i + 1]."
+    ],
+    "cross_backend_parity_proof": {
+      "checked_split": "vault_domain_control_heldout",
+      "llama_tokenize_tokens": 31244,
+      "hf_json_bpe_tokens": 31244,
+      "token_ids_bit_exact_match": true,
+      "mask_bit_exact_match": true,
+      "first_diff_idx": null
+    }
+  },
+  "materialized_corpus": {
+    "out_dir": "/mnt/raid0/llm/tmp/nariq-calib",
+    "outside_git": true,
+    "corpus_role": "foreign_cloud_vault_domain_control",
+    "seed": "nariq-trace-corpus-v1",
+    "session_disjoint_verified": true,
+    "pii_verify_clean_all_splits": true,
+    "scan_stats": {
+      "subdirs_scanned": ["epyc/claude", "epyc/codex"],
+      "candidate_files_total": 15201,
+      "files_inspected": 483,
+      "sessions_accepted": 200
+    },
+    "readme": {
+      "path": "/mnt/raid0/llm/tmp/nariq-calib/README.md",
+      "sha256": "74f8b2510bcd4c5a6e0560ba2e13121fd885ad2d30636ace38012b5d6d02327b"
+    },
+    "manifest": {
+      "path": "/mnt/raid0/llm/tmp/nariq-calib/vault_domain_control_manifest.json",
+      "sha256": "c434064e1417bdcbdfffd102ed4440dd8c5d673227ae9dab955a26a213f72c58"
+    },
+    "splits": {
+      "calib": {
+        "text_path": "/mnt/raid0/llm/tmp/nariq-calib/vault_domain_control_calib.txt",
+        "text_bytes": 362953,
+        "text_sha256": "0d007aec8b4870c1a334f723017d16b3154108234727c9433db0be5019178444",
+        "mask_path": "/mnt/raid0/llm/tmp/nariq-calib/vault_domain_control_calib.mask.txt",
+        "mask_bytes": 118366,
+        "mask_sha256": "42f9260662acd0672016215efaae3033b9197d84e66cd27b37e4114075010701",
+        "session_count": 45,
+        "source_families": {
+          "claude": 23,
+          "codex": 22
+        },
+        "generating_models": {
+          "claude-fable-5": 1,
+          "claude-haiku-4-5-20251001": 3,
+          "claude-opus-4-7": 2,
+          "claude-opus-4-8": 11,
+          "claude-opus-5": 2,
+          "claude-opus-5-5": 4,
+          "gpt-5.4": 1,
+          "gpt-5.4-mini": 1,
+          "gpt-5.5": 4,
+          "gpt-5.6-luna": 2,
+          "gpt-5.6-sol": 12,
+          "gpt-6.1-terra": 2
+        },
+        "total_turns": 501,
+        "assistant_turns": 231,
+        "tool_turns": 205,
+        "redaction_counts": {
+          "control_marker_escaped": 1,
+          "email": 24,
+          "home_user_path": 12,
+          "long_digits_12plus": 200
+        },
+        "n_tokens": 118135,
+        "n_mask_ones": 41197,
+        "n_mask_zeros": 76938,
+        "mask_ratio": 0.348728,
+        "n_ctx": 512,
+        "n_chunks_512": 230,
+        "n_scored_positions_512": 58650,
+        "n_masked_scored_positions_512": 19187,
+        "scored_mask_ratio_512": 0.327144,
+        "straddling_boundary_tokens": 16,
+        "byte_roundtrip_exact": true
+      },
+      "heldout": {
+        "text_path": "/mnt/raid0/llm/tmp/nariq-calib/vault_domain_control_heldout.txt",
+        "text_bytes": 97489,
+        "text_sha256": "5a67c17faefcd43e67d4b4d39cb44f7171e002a4c7712e026266224d03742ee8",
+        "mask_path": "/mnt/raid0/llm/tmp/nariq-calib/vault_domain_control_heldout.mask.txt",
+        "mask_bytes": 31306,
+        "mask_sha256": "2985b7e752f84b1294c812d6c418320f08c5ed26e8d61999069176e95c1a0a29",
+        "session_count": 11,
+        "source_families": {
+          "claude": 6,
+          "codex": 5
+        },
+        "generating_models": {
+          "claude-fable-5": 1,
+          "claude-haiku-4-5-20251001": 1,
+          "claude-opus-4-8": 1,
+          "claude-opus-5": 1,
+          "claude-opus-5-5": 1,
+          "claude-sonnet-5": 1,
+          "gpt-5.4-mini": 1,
+          "gpt-5.6-luna": 1,
+          "gpt-5.6-sol": 2,
+          "gpt-6.1-terra": 1
+        },
+        "total_turns": 136,
+        "assistant_turns": 64,
+        "tool_turns": 57,
+        "redaction_counts": {
+          "email": 3,
+          "home_user_path": 60,
+          "long_digits_12plus": 14
+        },
+        "n_tokens": 31244,
+        "n_mask_ones": 12063,
+        "n_mask_zeros": 19181,
+        "mask_ratio": 0.38609,
+        "n_ctx": 512,
+        "n_chunks_512": 61,
+        "n_scored_positions_512": 15555,
+        "n_masked_scored_positions_512": 5491,
+        "scored_mask_ratio_512": 0.353005,
+        "zero_mask_chunks_512": 10,
+        "straddling_boundary_tokens": 3,
+        "byte_roundtrip_exact": true
+      }
+    }
+  },
+  "local_generation_harness": {
+    "cli_flag": "--generate-local-harness",
+    "builtin_tasks_total": 16,
+    "builtin_calib_tasks": 12,
+    "builtin_heldout_tasks": 4,
+    "sandbox_tools": ["read_file", "grep_code", "run_tests", "inspect_metrics"],
+    "expected_outputs": [
+      "/mnt/raid0/llm/tmp/nariq-calib/local_qwen3_4b_calib.txt",
+      "/mnt/raid0/llm/tmp/nariq-calib/local_qwen3_4b_calib.mask.txt",
+      "/mnt/raid0/llm/tmp/nariq-calib/local_qwen3_4b_heldout.txt",
+      "/mnt/raid0/llm/tmp/nariq-calib/local_qwen3_4b_heldout.mask.txt",
+      "/mnt/raid0/llm/tmp/nariq-calib/local_qwen3_4b_manifest.json"
+    ],
+    "requires_inference_window": true,
+    "target_model_for_window": "Qwen3-4B-Instruct-2507 (BF16 or Q8_0 via local llama-server)",
+    "verified_via_mock_http_server": true
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "ruff check scripts/benchmark/nariq_trace_corpus.py tests/test_nariq_trace_corpus.py",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -v tests/test_nariq_trace_corpus.py",
+      "passed": 12,
+      "failed": 0,
+      "total": 12,
+      "status": "PASS"
+    }
+  }
+}
