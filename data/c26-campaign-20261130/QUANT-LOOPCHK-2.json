@@ -1,0 +1,201 @@
+{
+  "schema": "epyc.quant_loopchk_2.v1",
+  "timestamp": "2026-12-01T07:17:49Z",
+  "build": "production-consolidated-v10 (ffc1bac82 / 10303, read-only store)",
+  "verify_ggml_linkage_rc": 0,
+  "frozen_prompt_set": {
+    "n_prompts": 20,
+    "suites": {
+      "gpqa_diamond_cot": 12,
+      "olympiadbench_hard_looping40": 8
+    },
+    "sha256": "d555cd967e346e64dd694b383b2516a054e35d6b3ff5907935d4ef9eaf78eb6f",
+    "max_tokens": 8192,
+    "temperature": 0.0
+  },
+  "arms": {
+    "q8_0_ref": {
+      "model_path": "Qwen3.8-27B-Q8_0.gguf",
+      "elapsed_s": 1943.5,
+      "vram_live": {
+        "vram_pct": 44,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "n_prompts": 20,
+      "n_length_cap": 10,
+      "mean_tokens": 5599.8
+    },
+    "base_q4_k_m": {
+      "model_path": "Qwen3.8-27B-base-Q4_K_M.gguf",
+      "elapsed_s": 2193.2,
+      "vram_live": {
+        "vram_pct": 27,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "n_prompts": 20,
+      "n_length_cap": 10,
+      "mean_tokens": 5794.1
+    },
+    "gauged_q4_k_m": {
+      "model_path": "Qwen3.8-27B-gauged-Q4_K_M.gguf",
+      "elapsed_s": 2206.9,
+      "vram_live": {
+        "vram_pct": 27,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "n_prompts": 20,
+      "n_length_cap": 12,
+      "mean_tokens": 5893.8
+    },
+    "imat_gauged_iq4_xs": {
+      "model_path": "Qwen3.8-27B-imat-gauged-IQ4_XS.gguf",
+      "elapsed_s": 1916.5,
+      "vram_live": {
+        "vram_pct": 25,
+        "gpu_use_pct": 0,
+        "has_kfd_pid": true
+      },
+      "n_prompts": 20,
+      "n_length_cap": 12,
+      "mean_tokens": 5980.8
+    }
+  },
+  "scored_vs_q8_0_ref": {
+    "base_q4_k_m": {
+      "verdict": "REDECLARE_CAP",
+      "flagged": false,
+      "flags": {
+        "cut_off_gt_2x_ref": false,
+        "loop_gt_2x_ref": false,
+        "reference_futility": true
+      },
+      "futility_warning": "Reference truncated on 50.0% of prompts (> 20%); cap (8192) is too low \u2014 re-declare cap.",
+      "summary": {
+        "n_prompts": 20,
+        "n_looped": 3,
+        "n_cut_off": 10,
+        "n_wrong": 10,
+        "n_ok": 7,
+        "n_answer_checked": 20,
+        "loop_rate": 0.15,
+        "cutoff_rate": 0.5,
+        "wrong_rate": 0.5,
+        "ok_rate": 0.35,
+        "total_n_tokens": 115881,
+        "mean_n_tokens": 5794.05,
+        "cut_off_ratio_vs_ref": 1.0,
+        "loop_ratio_vs_ref": 1.0,
+        "r_len_mean": 1.034689
+      },
+      "reference_summary": {
+        "n_prompts": 20,
+        "n_looped": 3,
+        "n_cut_off": 10,
+        "n_wrong": 10,
+        "n_ok": 7,
+        "n_answer_checked": 20,
+        "loop_rate": 0.15,
+        "cutoff_rate": 0.5,
+        "wrong_rate": 0.5,
+        "ok_rate": 0.35,
+        "total_n_tokens": 111996,
+        "mean_n_tokens": 5599.8,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    },
+    "gauged_q4_k_m": {
+      "verdict": "REDECLARE_CAP",
+      "flagged": false,
+      "flags": {
+        "cut_off_gt_2x_ref": false,
+        "loop_gt_2x_ref": false,
+        "reference_futility": true
+      },
+      "futility_warning": "Reference truncated on 50.0% of prompts (> 20%); cap (8192) is too low \u2014 re-declare cap.",
+      "summary": {
+        "n_prompts": 20,
+        "n_looped": 2,
+        "n_cut_off": 12,
+        "n_wrong": 12,
+        "n_ok": 6,
+        "n_answer_checked": 20,
+        "loop_rate": 0.1,
+        "cutoff_rate": 0.6,
+        "wrong_rate": 0.6,
+        "ok_rate": 0.3,
+        "total_n_tokens": 117876,
+        "mean_n_tokens": 5893.8,
+        "cut_off_ratio_vs_ref": 1.2,
+        "loop_ratio_vs_ref": 0.666667,
+        "r_len_mean": 1.052502
+      },
+      "reference_summary": {
+        "n_prompts": 20,
+        "n_looped": 3,
+        "n_cut_off": 10,
+        "n_wrong": 10,
+        "n_ok": 7,
+        "n_answer_checked": 20,
+        "loop_rate": 0.15,
+        "cutoff_rate": 0.5,
+        "wrong_rate": 0.5,
+        "ok_rate": 0.35,
+        "total_n_tokens": 111996,
+        "mean_n_tokens": 5599.8,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    },
+    "imat_gauged_iq4_xs": {
+      "verdict": "REDECLARE_CAP",
+      "flagged": false,
+      "flags": {
+        "cut_off_gt_2x_ref": false,
+        "loop_gt_2x_ref": false,
+        "reference_futility": true
+      },
+      "futility_warning": "Reference truncated on 50.0% of prompts (> 20%); cap (8192) is too low \u2014 re-declare cap.",
+      "summary": {
+        "n_prompts": 20,
+        "n_looped": 2,
+        "n_cut_off": 12,
+        "n_wrong": 12,
+        "n_ok": 6,
+        "n_answer_checked": 20,
+        "loop_rate": 0.1,
+        "cutoff_rate": 0.6,
+        "wrong_rate": 0.6,
+        "ok_rate": 0.3,
+        "total_n_tokens": 119616,
+        "mean_n_tokens": 5980.8,
+        "cut_off_ratio_vs_ref": 1.2,
+        "loop_ratio_vs_ref": 0.666667,
+        "r_len_mean": 1.068038
+      },
+      "reference_summary": {
+        "n_prompts": 20,
+        "n_looped": 3,
+        "n_cut_off": 10,
+        "n_wrong": 10,
+        "n_ok": 7,
+        "n_answer_checked": 20,
+        "loop_rate": 0.15,
+        "cutoff_rate": 0.5,
+        "wrong_rate": 0.5,
+        "ok_rate": 0.35,
+        "total_n_tokens": 111996,
+        "mean_n_tokens": 5599.8,
+        "cut_off_ratio_vs_ref": null,
+        "loop_ratio_vs_ref": null,
+        "r_len_mean": null
+      }
+    }
+  },
+  "scratch_reclaimed": "91 GiB /dev/shm scratch reclaimed immediately after Stage 1"
+}
