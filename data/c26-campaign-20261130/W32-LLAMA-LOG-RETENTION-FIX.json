@@ -1,0 +1,728 @@
+{
+  "branch": "feat/dec01-w32-llama-log-retention",
+  "commit_sha": "4715d82ad5e8b7db25b7f1a3770a1b13571a1ac2",
+  "handoff_ref": "handoffs/active/autopilot-program.md:586",
+  "live_log_audit": {
+    "archive_dir": "/workspace/repos/epyc-orchestrator/logs/archive",
+    "archive_dir_exists": false,
+    "audited_at_utc": "2026-12-01T19:15:56Z",
+    "healthy": false,
+    "log_dir": "/workspace/repos/epyc-orchestrator/logs",
+    "manifest_verification": {
+      "entries_total": 0,
+      "exists": false,
+      "malformed_lines": [],
+      "manifest_path": "/workspace/repos/epyc-orchestrator/logs/archive/retention_manifest.jsonl",
+      "missing_unexpected": [],
+      "pruned_expected": 0,
+      "sha256_mismatches": [],
+      "verified": 0
+    },
+    "max_gap_days": 7,
+    "missing_window_gaps": [
+      {
+        "gap_days": 51.533,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-10-11T06:28:22Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8070
+      },
+      {
+        "gap_days": 188.0787,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-05-27T17:22:34Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8071
+      },
+      {
+        "gap_days": 188.8943,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-05-26T21:48:08Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8073
+      },
+      {
+        "gap_days": 51.533,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-10-11T06:28:22Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8074
+      },
+      {
+        "gap_days": 51.533,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-10-11T06:28:22Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8080
+      },
+      {
+        "gap_days": 228.7608,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-04-17T01:00:19Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8081
+      },
+      {
+        "gap_days": 24.4275,
+        "gap_end_utc": "2026-10-27T23:30:10Z",
+        "gap_start_utc": "2026-10-03T13:14:35Z",
+        "gap_type": "inter_window_gap",
+        "port": 8083
+      },
+      {
+        "gap_days": 34.8134,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-10-27T23:44:38Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8083
+      },
+      {
+        "gap_days": 211.0012,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-05-04T19:14:10Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8084
+      },
+      {
+        "gap_days": 70.2365,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-09-22T13:35:25Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8085
+      },
+      {
+        "gap_days": 51.533,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-10-11T06:28:22Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8180
+      },
+      {
+        "gap_days": 228.7606,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-04-17T01:00:43Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8181
+      },
+      {
+        "gap_days": 229.924,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-04-15T21:05:20Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8183
+      },
+      {
+        "gap_days": 211.0012,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-05-04T19:14:11Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8184
+      },
+      {
+        "gap_days": 70.2364,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-09-22T13:35:29Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8185
+      },
+      {
+        "gap_days": 125.1654,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-07-29T15:17:44Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8280
+      },
+      {
+        "gap_days": 228.7604,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-04-17T01:01:00Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8281
+      },
+      {
+        "gap_days": 70.2364,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-09-22T13:35:32Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8285
+      },
+      {
+        "gap_days": 125.1654,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-07-29T15:17:45Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8380
+      },
+      {
+        "gap_days": 228.7603,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-04-17T01:01:05Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8381
+      },
+      {
+        "gap_days": 125.1652,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-07-29T15:18:02Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8385
+      },
+      {
+        "gap_days": 125.1652,
+        "gap_end_utc": "2026-12-01T19:15:56Z",
+        "gap_start_utc": "2026-07-29T15:18:03Z",
+        "gap_type": "stale_tail_gap",
+        "port": 8485
+      }
+    ],
+    "port_count": 21,
+    "ports": {
+      "8070": {
+        "active_bytes": 4991702,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8070.log",
+        "active_mtime_utc": "2026-10-11T06:28:22Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 51.533,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-10-11T06:28:22Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8070
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-10-11T06:28:22Z",
+        "oldest_observed_utc": "2026-10-11T06:28:22Z",
+        "port": 8070,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8071": {
+        "active_bytes": 76828,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8071.log",
+        "active_mtime_utc": "2026-05-27T17:22:34Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 188.0787,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-05-27T17:22:34Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8071
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-05-27T17:22:34Z",
+        "oldest_observed_utc": "2026-05-27T17:22:34Z",
+        "port": 8071,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8073": {
+        "active_bytes": 209832,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8073.log",
+        "active_mtime_utc": "2026-05-26T21:48:08Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 188.8943,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-05-26T21:48:08Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8073
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-05-26T21:48:08Z",
+        "oldest_observed_utc": "2026-05-26T21:48:08Z",
+        "port": 8073,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8074": {
+        "active_bytes": 3724272,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8074.log",
+        "active_mtime_utc": "2026-10-11T06:28:22Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 51.533,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-10-11T06:28:22Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8074
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-10-11T06:28:22Z",
+        "oldest_observed_utc": "2026-10-11T06:28:22Z",
+        "port": 8074,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8080": {
+        "active_bytes": 3031841,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8080.log",
+        "active_mtime_utc": "2026-10-11T06:28:22Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 51.533,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-10-11T06:28:22Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8080
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-10-11T06:28:22Z",
+        "oldest_observed_utc": "2026-10-11T06:28:22Z",
+        "port": 8080,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8081": {
+        "active_bytes": 824085,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8081.log",
+        "active_mtime_utc": "2026-04-17T01:00:19Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 228.7608,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-04-17T01:00:19Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8081
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-04-17T01:00:19Z",
+        "oldest_observed_utc": "2026-04-17T01:00:19Z",
+        "port": 8081,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8083": {
+        "active_bytes": 27882286,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8083.log",
+        "active_mtime_utc": "2026-10-27T23:44:38Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 24.4275,
+            "gap_end_utc": "2026-10-27T23:30:10Z",
+            "gap_start_utc": "2026-10-03T13:14:35Z",
+            "gap_type": "inter_window_gap",
+            "port": 8083
+          },
+          {
+            "gap_days": 34.8134,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-10-27T23:44:38Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8083
+          }
+        ],
+        "launch_banner_count": 11,
+        "newest_observed_utc": "2026-10-27T23:44:38Z",
+        "oldest_observed_utc": "2026-10-03T13:14:35Z",
+        "port": 8083,
+        "unrotated_multi_launch": true,
+        "zero_byte_truncation": false
+      },
+      "8084": {
+        "active_bytes": 21422,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8084.log",
+        "active_mtime_utc": "2026-05-04T19:14:10Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 211.0012,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-05-04T19:14:10Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8084
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-05-04T19:14:10Z",
+        "oldest_observed_utc": "2026-05-04T19:14:10Z",
+        "port": 8084,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8085": {
+        "active_bytes": 324704,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8085.log",
+        "active_mtime_utc": "2026-09-22T13:35:25Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 70.2365,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-09-22T13:35:25Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8085
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-09-22T13:35:25Z",
+        "oldest_observed_utc": "2026-09-22T13:35:25Z",
+        "port": 8085,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8180": {
+        "active_bytes": 2521762,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8180.log",
+        "active_mtime_utc": "2026-10-11T06:28:22Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 51.533,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-10-11T06:28:22Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8180
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-10-11T06:28:22Z",
+        "oldest_observed_utc": "2026-10-11T06:28:22Z",
+        "port": 8180,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8181": {
+        "active_bytes": 21323,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8181.log",
+        "active_mtime_utc": "2026-04-17T01:00:43Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 228.7606,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-04-17T01:00:43Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8181
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-04-17T01:00:43Z",
+        "oldest_observed_utc": "2026-04-17T01:00:43Z",
+        "port": 8181,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8183": {
+        "active_bytes": 607809,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8183.log",
+        "active_mtime_utc": "2026-04-15T21:05:20Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 229.924,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-04-15T21:05:20Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8183
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-04-15T21:05:20Z",
+        "oldest_observed_utc": "2026-04-15T21:05:20Z",
+        "port": 8183,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8184": {
+        "active_bytes": 20981,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8184.log",
+        "active_mtime_utc": "2026-05-04T19:14:11Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 211.0012,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-05-04T19:14:11Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8184
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-05-04T19:14:11Z",
+        "oldest_observed_utc": "2026-05-04T19:14:11Z",
+        "port": 8184,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8185": {
+        "active_bytes": 732551,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8185.log",
+        "active_mtime_utc": "2026-09-22T13:35:29Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 70.2364,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-09-22T13:35:29Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8185
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-09-22T13:35:29Z",
+        "oldest_observed_utc": "2026-09-22T13:35:29Z",
+        "port": 8185,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8280": {
+        "active_bytes": 1005,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8280.log",
+        "active_mtime_utc": "2026-07-29T15:17:44Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 125.1654,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-07-29T15:17:44Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8280
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-07-29T15:17:44Z",
+        "oldest_observed_utc": "2026-07-29T15:17:44Z",
+        "port": 8280,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8281": {
+        "active_bytes": 21323,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8281.log",
+        "active_mtime_utc": "2026-04-17T01:01:00Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 228.7604,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-04-17T01:01:00Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8281
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-04-17T01:01:00Z",
+        "oldest_observed_utc": "2026-04-17T01:01:00Z",
+        "port": 8281,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8285": {
+        "active_bytes": 657311,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8285.log",
+        "active_mtime_utc": "2026-09-22T13:35:32Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 70.2364,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-09-22T13:35:32Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8285
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-09-22T13:35:32Z",
+        "oldest_observed_utc": "2026-09-22T13:35:32Z",
+        "port": 8285,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8380": {
+        "active_bytes": 1005,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8380.log",
+        "active_mtime_utc": "2026-07-29T15:17:45Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 125.1654,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-07-29T15:17:45Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8380
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-07-29T15:17:45Z",
+        "oldest_observed_utc": "2026-07-29T15:17:45Z",
+        "port": 8380,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8381": {
+        "active_bytes": 21323,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8381.log",
+        "active_mtime_utc": "2026-04-17T01:01:05Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 228.7603,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-04-17T01:01:05Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8381
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-04-17T01:01:05Z",
+        "oldest_observed_utc": "2026-04-17T01:01:05Z",
+        "port": 8381,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8385": {
+        "active_bytes": 1433,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8385.log",
+        "active_mtime_utc": "2026-07-29T15:18:02Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 125.1652,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-07-29T15:18:02Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8385
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-07-29T15:18:02Z",
+        "oldest_observed_utc": "2026-07-29T15:18:02Z",
+        "port": 8385,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      },
+      "8485": {
+        "active_bytes": 1433,
+        "active_log": "/workspace/repos/epyc-orchestrator/logs/llama-server-8485.log",
+        "active_mtime_utc": "2026-07-29T15:18:03Z",
+        "archive_bytes": 0,
+        "archive_generations": 0,
+        "gaps": [
+          {
+            "gap_days": 125.1652,
+            "gap_end_utc": "2026-12-01T19:15:56Z",
+            "gap_start_utc": "2026-07-29T15:18:03Z",
+            "gap_type": "stale_tail_gap",
+            "port": 8485
+          }
+        ],
+        "launch_banner_count": 0,
+        "newest_observed_utc": "2026-07-29T15:18:03Z",
+        "oldest_observed_utc": "2026-07-29T15:18:03Z",
+        "port": 8485,
+        "unrotated_multi_launch": false,
+        "zero_byte_truncation": false
+      }
+    },
+    "ports_discovered": [
+      8070,
+      8071,
+      8073,
+      8074,
+      8080,
+      8081,
+      8083,
+      8084,
+      8085,
+      8180,
+      8181,
+      8183,
+      8184,
+      8185,
+      8280,
+      8281,
+      8285,
+      8380,
+      8381,
+      8385,
+      8485
+    ],
+    "schema": "epyc.llama_log_retention.audit.v1",
+    "total_active_bytes": 45696231,
+    "total_archive_bytes": 0,
+    "zero_byte_logs": []
+  },
+  "patch": {
+    "bytes": 50209,
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_w32_llama_log_retention.patch",
+    "sha256": "674b9dd2dac04bf4731276d4bfdacad1b799d7e5deb88e4d814125b108660359"
+  },
+  "root_cause_summary": "All 6 llama-server launch branches in scripts/server/orchestrator_stack.py:start_server opened logs in append mode without rotation, archiving, bounded pruning, or integrity manifest; no logs/archive/ directory or retention manifest existed on disk, and all 21 llama-server-*.log files remained unrotated (with 8083 holding 11 launch segments in one file and 21 stale tail gaps >7d).",
+  "schema": "epyc.w32_llama_log_retention_fix.v1",
+  "short_sha": "4715d82a",
+  "task_id": "W-32",
+  "timestamp_utc": "2026-12-01T19:15:56Z",
+  "touched_files": {
+    "scripts/server/llama_log_retention.py": {
+      "bytes": 29047,
+      "sha256": "e6d7f2d40397e9db1cd30162bbf2e41dd4b021e365e89424d67690d62658e45a"
+    },
+    "scripts/server/orchestrator_stack.py": {
+      "bytes": 183494,
+      "sha256": "4e54defbba1d2f005a0a6ce573beb33035e9dbb4ac5e5cb784612cd71333745c"
+    },
+    "tests/unit/test_w32_llama_server_log_retention.py": {
+      "bytes": 15638,
+      "sha256": "f871bdd90733e11a82bbda475cf56094cb5c936af6fc15acfdcd20d1cdb65be4"
+    }
+  },
+  "verification": {
+    "pytest_stack_non_reload": {
+      "command": "PYTHONPATH=. /mnt/raid0/llm/epyc-orchestrator/.venv/bin/python -m pytest -n 0 -v tests/unit/test_stack_log_banner.py tests/unit/test_ev5_launcher_guard_parity.py tests/unit/test_orchestrator_stack_import_is_argv_safe.py tests/unit/test_orchestrator_stack_operator_stop_marker.py tests/unit/test_orchestrator_stack_option_consumption.py tests/unit/test_orchestrator_stack_threads.py tests/unit/test_orchestrator_stack_validate_only.py",
+      "failed": 0,
+      "passed": 54
+    },
+    "pytest_stack_reload": {
+      "command": "PYTHONPATH=. /mnt/raid0/llm/epyc-orchestrator/.venv/bin/python -m pytest -n 0 -q tests/unit/test_orchestrator_stack_reload.py",
+      "failed": 0,
+      "note": "All 84 reload tests passed; pre-existing reload test creates logs/deployed_code_ref.json (removed after run).",
+      "passed": 84
+    },
+    "pytest_w32": {
+      "command": "PYTHONPATH=. /mnt/raid0/llm/epyc-orchestrator/.venv/bin/python -m pytest -n 0 -v tests/unit/test_w32_llama_server_log_retention.py",
+      "failed": 0,
+      "passed": 10
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/server/llama_log_retention.py scripts/server/orchestrator_stack.py tests/unit/test_w32_llama_server_log_retention.py",
+      "errors": 0,
+      "status": "PASS"
+    },
+    "total_failed": 0,
+    "total_passed": 148
+  },
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-w32-llama-log-retention-20261201"
+}

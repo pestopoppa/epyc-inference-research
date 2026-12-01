@@ -1,0 +1,1282 @@
+From 4715d82ad5e8b7db25b7f1a3770a1b13571a1ac2 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:15:45 +0000
+Subject: [PATCH] fix(server): add bounded zero-clobber llama-server log
+ retention (W-32)
+
+---
+ scripts/server/llama_log_retention.py         | 834 ++++++++++++++++++
+ scripts/server/orchestrator_stack.py          |  16 +
+ .../test_w32_llama_server_log_retention.py    | 350 ++++++++
+ 3 files changed, 1200 insertions(+)
+ create mode 100644 scripts/server/llama_log_retention.py
+ create mode 100644 tests/unit/test_w32_llama_server_log_retention.py
+
+diff --git a/scripts/server/llama_log_retention.py b/scripts/server/llama_log_retention.py
+new file mode 100644
+index 00000000..7c867d8b
+--- /dev/null
++++ b/scripts/server/llama_log_retention.py
+@@ -0,0 +1,834 @@
++#!/usr/bin/env python3
++"""Bounded, zero-clobber log retention and audit for stack-managed llama-server logs.
++
++Before a new ``llama-server`` starts on a port, :func:`rotate_before_launch`
++atomically archives any existing non-empty ``<log_dir>/llama-server-<port>.log``
++into ``<log_dir>/archive/llama-server-<port>.<UTC_YYYYMMDDTHHMMSSZ>[.<N>].log[.gz]``,
++appends an integrity record to ``<log_dir>/archive/retention_manifest.jsonl``,
++and prunes only archived generations for that log stem beyond
++``max_retained_generations`` or ``max_total_bytes`` (oldest-first, always
++preserving at least the newest archived generation).
++
++Active logs of live processes are never deleted or truncated, and all rotation
++errors fail open with a warning so server launch is never blocked by log
++retention issues.
++"""
++
++from __future__ import annotations
++
++import argparse
++from dataclasses import dataclass
++from datetime import datetime, timedelta, timezone
++import errno
++import gzip
++import hashlib
++import json
++import logging
++import os
++from pathlib import Path
++import re
++import sys
++import tempfile
++from typing import Any
++
++logger = logging.getLogger(__name__)
++
++DEFAULT_MAX_RETAINED_GENERATIONS = 14
++DEFAULT_MAX_TOTAL_BYTES = 256 * 1024 * 1024
++DEFAULT_MAX_GAP_DAYS = 7
++MANIFEST_FILENAME = "retention_manifest.jsonl"
++MANIFEST_SCHEMA = "epyc.llama_log_retention.manifest.v1"
++AUDIT_SCHEMA = "epyc.llama_log_retention.audit.v1"
++
++_CHUNK_BYTES = 1024 * 1024
++_PORT_SUFFIX_RE = re.compile(r"-(\d+)$")
++_LLAMA_ACTIVE_LOG_RE = re.compile(r"^llama-server-(\d+)\.log$")
++_ARCHIVE_NAME_RE = re.compile(
++    r"^(?P<stem>.+)\.(?P<ts>\d{8}T\d{6}Z)(?:\.(?P<seq>\d+))?(?P<ext>\.log(?:\.gz)?)$"
++)
++_LAUNCH_BANNER_RE = re.compile(r"^=== launch (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\b")
++
++
++@dataclass(frozen=True)
++class _ArchiveGeneration:
++    path: Path
++    stem: str
++    ts_slug: str
++    ts_utc: datetime
++    seq: int
++    size: int
++    mtime: float
++    compressed: bool
++
++
++def _warn(message: str) -> None:
++    line = f"[log-retention] {message}"
++    print(line, file=sys.stderr)
++    logger.warning(line)
++
++
++def _format_utc(dt: datetime) -> str:
++    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def _parse_utc(value: str) -> datetime | None:
++    if not isinstance(value, str) or not value:
++        return None
++    normalized = value.strip()
++    if normalized.endswith("Z"):
++        normalized = normalized[:-1] + "+00:00"
++    try:
++        dt = datetime.fromisoformat(normalized)
++    except ValueError:
++        return None
++    if dt.tzinfo is None:
++        return dt.replace(tzinfo=timezone.utc)
++    return dt.astimezone(timezone.utc)
++
++
++def _parse_ts_slug(ts_slug: str) -> datetime:
++    return datetime.strptime(ts_slug, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
++
++
++def _extract_port(stem: str) -> int | None:
++    match = _PORT_SUFFIX_RE.search(stem)
++    if not match:
++        return None
++    try:
++        return int(match.group(1))
++    except ValueError:
++        return None
++
++
++def _sha256_file(path: Path) -> tuple[str, int]:
++    digest = hashlib.sha256()
++    total = 0
++    with open(path, "rb") as fh:
++        while True:
++            chunk = fh.read(_CHUNK_BYTES)
++            if not chunk:
++                break
++            digest.update(chunk)
++            total += len(chunk)
++    return digest.hexdigest(), total
++
++
++def _sha256_gzip_payload(path: Path) -> tuple[str, int]:
++    digest = hashlib.sha256()
++    total = 0
++    with gzip.open(path, "rb") as fh:
++        while True:
++            chunk = fh.read(_CHUNK_BYTES)
++            if not chunk:
++                break
++            digest.update(chunk)
++            total += len(chunk)
++    return digest.hexdigest(), total
++
++
++def _find_pids_with_log_open(log_path: Path) -> list[int]:
++    """Return non-self live PIDs whose stdout/stderr points at ``log_path``."""
++    try:
++        target = log_path.resolve()
++    except OSError:
++        return []
++
++    proc_root = Path("/proc")
++    if not proc_root.is_dir():
++        return []
++
++    self_pid = os.getpid()
++    owners: list[int] = []
++    try:
++        entries = list(os.scandir(proc_root))
++    except OSError:
++        return []
++
++    for entry in entries:
++        if not entry.name.isdigit():
++            continue
++        pid = int(entry.name)
++        if pid == self_pid:
++            continue
++        for fd_name in ("1", "2"):
++            fd_path = f"/proc/{pid}/fd/{fd_name}"
++            try:
++                resolved = Path(os.readlink(fd_path)).resolve()
++            except OSError:
++                continue
++            if resolved == target:
++                owners.append(pid)
++                break
++    return sorted(owners)
++
++
++def _list_stem_generations(archive_dir: Path, stem: str) -> list[_ArchiveGeneration]:
++    """Return archived generations for ``stem`` sorted oldest-first."""
++    if not archive_dir.is_dir():
++        return []
++    generations: list[_ArchiveGeneration] = []
++    for item in archive_dir.iterdir():
++        if not item.is_file():
++            continue
++        match = _ARCHIVE_NAME_RE.match(item.name)
++        if not match or match.group("stem") != stem:
++            continue
++        ts_slug = match.group("ts")
++        seq = int(match.group("seq") or 0)
++        ext = match.group("ext")
++        try:
++            st = item.stat()
++            ts_utc = _parse_ts_slug(ts_slug)
++        except (OSError, ValueError):
++            continue
++        generations.append(
++            _ArchiveGeneration(
++                path=item,
++                stem=stem,
++                ts_slug=ts_slug,
++                ts_utc=ts_utc,
++                seq=seq,
++                size=st.st_size,
++                mtime=st.st_mtime,
++                compressed=(ext == ".log.gz"),
++            )
++        )
++    generations.sort(key=lambda g: (g.ts_slug, g.seq, g.mtime, g.path.name))
++    return generations
++
++
++def _stage_archive_payload(
++    log_path: Path,
++    archive_dir: Path,
++    *,
++    compress: bool,
++    source_mtime: float,
++) -> tuple[Path, str, int, str, int]:
++    """Copy or gzip ``log_path`` to a synced temp file inside ``archive_dir``."""
++    raw_hash = hashlib.sha256()
++    raw_bytes = 0
++    fd, raw_tmp = tempfile.mkstemp(
++        dir=str(archive_dir),
++        prefix=f".{log_path.stem}.",
++        suffix=".tmp",
++    )
++    tmp_path = Path(raw_tmp)
++    try:
++        with os.fdopen(fd, "wb") as tmp_fh:
++            with open(log_path, "rb") as src_fh:
++                if compress:
++                    with gzip.GzipFile(
++                        fileobj=tmp_fh,
++                        mode="wb",
++                        mtime=int(source_mtime),
++                    ) as gz_fh:
++                        while True:
++                            chunk = src_fh.read(_CHUNK_BYTES)
++                            if not chunk:
++                                break
++                            raw_hash.update(chunk)
++                            raw_bytes += len(chunk)
++                            gz_fh.write(chunk)
++                else:
++                    while True:
++                        chunk = src_fh.read(_CHUNK_BYTES)
++                        if not chunk:
++                            break
++                        raw_hash.update(chunk)
++                        raw_bytes += len(chunk)
++                        tmp_fh.write(chunk)
++            tmp_fh.flush()
++            os.fsync(tmp_fh.fileno())
++        if compress:
++            archive_sha256, archive_bytes = _sha256_file(tmp_path)
++        else:
++            archive_sha256, archive_bytes = raw_hash.hexdigest(), raw_bytes
++        return tmp_path, archive_sha256, archive_bytes, raw_hash.hexdigest(), raw_bytes
++    except Exception:
++        try:
++            tmp_path.unlink(missing_ok=True)
++        except OSError:
++            pass
++        raise
++
++
++def _place_collision_free(
++    tmp_path: Path,
++    archive_dir: Path,
++    stem: str,
++    ts_slug: str,
++    *,
++    compress: bool,
++) -> Path:
++    """Atomically place ``tmp_path`` into a unique timestamped archive slot."""
++    ext = ".log.gz" if compress else ".log"
++    seq = 0
++    while True:
++        seq_part = "" if seq == 0 else f".{seq}"
++        conflict = any(
++            (archive_dir / f"{stem}.{ts_slug}{seq_part}{cand_ext}").exists()
++            for cand_ext in (".log", ".log.gz")
++        )
++        if conflict:
++            seq += 1
++            continue
++        dest = archive_dir / f"{stem}.{ts_slug}{seq_part}{ext}"
++        try:
++            os.link(tmp_path, dest)
++            tmp_path.unlink(missing_ok=True)
++            return dest
++        except FileExistsError:
++            seq += 1
++            continue
++        except OSError as exc:
++            if exc.errno in (errno.EXDEV, errno.EPERM, errno.ENOTSUP, errno.EACCES):
++                os.replace(tmp_path, dest)
++                return dest
++            raise
++
++
++def _prune_old_generations(
++    archive_dir: Path,
++    stem: str,
++    *,
++    max_retained_generations: int,
++    max_total_bytes: int,
++) -> tuple[list[str], int, int]:
++    """Prune oldest archived generations for ``stem`` while keeping newest >= 1."""
++    generations = _list_stem_generations(archive_dir, stem)
++    total_bytes = sum(g.size for g in generations)
++    pruned: list[str] = []
++
++    while len(generations) > 1 and (
++        len(generations) > max_retained_generations or total_bytes > max_total_bytes
++    ):
++        oldest = generations.pop(0)
++        try:
++            oldest.path.unlink()
++            total_bytes -= oldest.size
++            pruned.append(str(oldest.path))
++        except OSError as exc:
++            _warn(f"failed to prune archive {oldest.path}: {exc!r}")
++            break
++
++    return pruned, len(generations), total_bytes
++
++
++def rotate_before_launch(
++    log_path: str | Path,
++    *,
++    max_retained_generations: int = DEFAULT_MAX_RETAINED_GENERATIONS,
++    max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
++    compress: bool = True,
++    now_utc: datetime | None = None,
++) -> dict[str, Any]:
++    """Atomically archive a non-empty ``llama-server`` log before a new launch.
++
++    Args:
++        log_path: Active log file path (typically ``logs/llama-server-<port>.log``).
++        max_retained_generations: Max archived generations to retain per log stem.
++        max_total_bytes: Max total archived bytes to retain per log stem.
++        compress: Whether to gzip archived logs (``.log.gz`` vs ``.log``).
++        now_utc: Optional timestamp override (UTC) for deterministic testing.
++
++    Returns:
++        Structured summary dictionary describing whether rotation occurred.
++    """
++    path = Path(log_path)
++    try:
++        if not path.exists():
++            return {"rotated": False, "reason": "not_found", "log_path": str(path)}
++        if not path.is_file():
++            return {"rotated": False, "reason": "not_regular_file", "log_path": str(path)}
++        st = path.stat()
++    except OSError as exc:
++        _warn(f"failed to stat {path}: {exc!r}")
++        return {"rotated": False, "reason": "error", "error": repr(exc), "log_path": str(path)}
++
++    if st.st_size == 0:
++        return {"rotated": False, "reason": "empty", "log_path": str(path)}
++
++    active_pids = _find_pids_with_log_open(path)
++    if active_pids:
++        _warn(f"refusing to rotate {path}: open by active pid(s) {active_pids}")
++        return {
++            "rotated": False,
++            "reason": "live_process_active",
++            "pids": active_pids,
++            "log_path": str(path),
++        }
++
++    archive_dir = path.parent / "archive"
++    now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
++    ts_slug = now.strftime("%Y%m%dT%H%M%SZ")
++    rotated_at_utc = _format_utc(now)
++    previous_mtime_utc = _format_utc(datetime.fromtimestamp(st.st_mtime, timezone.utc))
++    stem = path.stem
++    port = _extract_port(stem)
++
++    tmp_path: Path | None = None
++    dest: Path | None = None
++    try:
++        archive_dir.mkdir(parents=True, exist_ok=True)
++        tmp_path, archive_sha256, archive_bytes, raw_sha256, raw_bytes = _stage_archive_payload(
++            path,
++            archive_dir,
++            compress=compress,
++            source_mtime=st.st_mtime,
++        )
++        dest = _place_collision_free(tmp_path, archive_dir, stem, ts_slug, compress=compress)
++        tmp_path = None
++        try:
++            path.unlink()
++        except OSError:
++            # Do not leave an orphan archive if the active file could not be rotated out.
++            try:
++                dest.unlink(missing_ok=True)
++            except OSError:
++                pass
++            raise
++    except OSError as exc:
++        if tmp_path is not None:
++            try:
++                tmp_path.unlink(missing_ok=True)
++            except OSError:
++                pass
++        _warn(f"fail-open rotation error for {path}: {exc!r}")
++        return {"rotated": False, "reason": "error", "error": repr(exc), "log_path": str(path)}
++
++    pruned, retained_generations, retained_bytes = _prune_old_generations(
++        archive_dir,
++        stem,
++        max_retained_generations=max_retained_generations,
++        max_total_bytes=max_total_bytes,
++    )
++
++    manifest_entry: dict[str, Any] = {
++        "schema": MANIFEST_SCHEMA,
++        "port": port,
++        "source_path": str(path),
++        "archive_path": str(dest),
++        "archive_name": dest.name,
++        "sha256": archive_sha256,
++        "bytes": archive_bytes,
++        "raw_sha256": raw_sha256,
++        "raw_bytes": raw_bytes,
++        "compressed": bool(compress),
++        "rotated_at_utc": rotated_at_utc,
++        "previous_mtime_utc": previous_mtime_utc,
++        "pruned_archives": pruned,
++    }
++    manifest_written = True
++    manifest_path = archive_dir / MANIFEST_FILENAME
++    try:
++        with open(manifest_path, "a", encoding="utf-8") as mf:
++            mf.write(json.dumps(manifest_entry, sort_keys=True) + "\n")
++            mf.flush()
++            os.fsync(mf.fileno())
++    except OSError as exc:
++        manifest_written = False
++        _warn(f"failed to append retention manifest {manifest_path}: {exc!r}")
++
++    return {
++        "rotated": True,
++        "port": port,
++        "log_path": str(path),
++        "archive_path": str(dest),
++        "sha256": archive_sha256,
++        "bytes": archive_bytes,
++        "raw_sha256": raw_sha256,
++        "raw_bytes": raw_bytes,
++        "compressed": bool(compress),
++        "rotated_at_utc": rotated_at_utc,
++        "previous_mtime_utc": previous_mtime_utc,
++        "pruned": pruned,
++        "retained_generations": retained_generations,
++        "retained_bytes": retained_bytes,
++        "manifest_written": manifest_written,
++    }
++
++
++def _scan_launch_banners(log_path: Path) -> tuple[int, datetime | None, datetime | None]:
++    """Count ``=== launch <ISO> ... ===`` banners and return first/last UTC timestamps."""
++    count = 0
++    first_ts: datetime | None = None
++    last_ts: datetime | None = None
++    try:
++        with open(log_path, "r", encoding="utf-8", errors="replace") as fh:
++            for line in fh:
++                if not line.startswith("=== launch "):
++                    continue
++                count += 1
++                match = _LAUNCH_BANNER_RE.match(line)
++                if match:
++                    parsed = _parse_utc(match.group(1))
++                    if parsed is not None:
++                        if first_ts is None or parsed < first_ts:
++                            first_ts = parsed
++                        if last_ts is None or parsed > last_ts:
++                            last_ts = parsed
++    except OSError:
++        pass
++    return count, first_ts, last_ts
++
++
++def _verify_manifest(
++    archive_dir: Path,
++) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
++    """Read and verify ``retention_manifest.jsonl`` without mutating anything."""
++    manifest_path = archive_dir / MANIFEST_FILENAME
++    summary: dict[str, Any] = {
++        "manifest_path": str(manifest_path),
++        "exists": manifest_path.is_file(),
++        "entries_total": 0,
++        "verified": 0,
++        "pruned_expected": 0,
++        "sha256_mismatches": [],
++        "missing_unexpected": [],
++        "malformed_lines": [],
++    }
++    by_archive_name: dict[str, dict[str, Any]] = {}
++    if not manifest_path.is_file():
++        return summary, by_archive_name
++
++    entries: list[dict[str, Any]] = []
++    known_pruned: set[str] = set()
++    try:
++        raw_lines = manifest_path.read_text(encoding="utf-8", errors="replace").splitlines()
++    except OSError as exc:
++        summary["malformed_lines"].append({"line": 0, "error": repr(exc)})
++        return summary, by_archive_name
++
++    for idx, raw in enumerate(raw_lines, start=1):
++        stripped = raw.strip()
++        if not stripped:
++            continue
++        try:
++            entry = json.loads(stripped)
++        except json.JSONDecodeError as exc:
++            summary["malformed_lines"].append({"line": idx, "error": str(exc)})
++            continue
++        if not isinstance(entry, dict):
++            summary["malformed_lines"].append({"line": idx, "error": "expected JSON object"})
++            continue
++        entries.append(entry)
++        for p in entry.get("pruned_archives") or ():
++            known_pruned.add(str(p))
++            known_pruned.add(Path(str(p)).name)
++        name = entry.get("archive_name") or Path(str(entry.get("archive_path", ""))).name
++        if name:
++            by_archive_name[name] = entry
++
++    summary["entries_total"] = len(entries)
++    for entry in entries:
++        raw_path = str(entry.get("archive_path") or "")
++        name = str(entry.get("archive_name") or Path(raw_path).name)
++        candidate = Path(raw_path)
++        if not candidate.is_file() and name:
++            alt = archive_dir / name
++            if alt.is_file():
++                candidate = alt
++
++        if not candidate.is_file():
++            if raw_path in known_pruned or name in known_pruned:
++                summary["pruned_expected"] += 1
++            else:
++                summary["missing_unexpected"].append(
++                    {"archive_path": raw_path, "port": entry.get("port")}
++                )
++            continue
++
++        try:
++            actual_sha, actual_bytes = _sha256_file(candidate)
++        except OSError as exc:
++            summary["sha256_mismatches"].append(
++                {"archive_path": str(candidate), "error": repr(exc)}
++            )
++            continue
++
++        expected_sha = entry.get("sha256")
++        expected_bytes = entry.get("bytes")
++        mismatch_reasons: list[str] = []
++        if expected_sha and actual_sha != expected_sha:
++            mismatch_reasons.append(f"sha256 {actual_sha} != {expected_sha}")
++        if expected_bytes is not None and actual_bytes != expected_bytes:
++            mismatch_reasons.append(f"bytes {actual_bytes} != {expected_bytes}")
++
++        if entry.get("compressed") and entry.get("raw_sha256"):
++            try:
++                raw_sha, raw_bytes = _sha256_gzip_payload(candidate)
++                if raw_sha != entry["raw_sha256"]:
++                    mismatch_reasons.append(
++                        f"raw_sha256 {raw_sha} != {entry['raw_sha256']}"
++                    )
++                if entry.get("raw_bytes") is not None and raw_bytes != entry["raw_bytes"]:
++                    mismatch_reasons.append(
++                        f"raw_bytes {raw_bytes} != {entry['raw_bytes']}"
++                    )
++            except (OSError, EOFError, gzip.BadGzipFile) as exc:
++                mismatch_reasons.append(f"gzip_corrupt: {exc!r}")
++
++        if mismatch_reasons:
++            summary["sha256_mismatches"].append(
++                {
++                    "archive_path": str(candidate),
++                    "port": entry.get("port"),
++                    "reasons": mismatch_reasons,
++                }
++            )
++        else:
++            summary["verified"] += 1
++
++    return summary, by_archive_name
++
++
++def audit_log_retention(
++    log_dir: str | Path,
++    *,
++    max_gap_days: int = DEFAULT_MAX_GAP_DAYS,
++    now_utc: datetime | None = None,
++) -> dict[str, Any]:
++    """Scan ``log_dir`` and ``log_dir/archive`` (read-only) for retention health.
++
++    Detects zero-byte active logs, missing-window gaps exceeding ``max_gap_days``,
++    unrotated multi-launch active logs, and manifest SHA-256 integrity failures.
++    """
++    base_dir = Path(log_dir)
++    archive_dir = base_dir / "archive"
++    now = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
++    max_gap = timedelta(days=max_gap_days)
++
++    active_by_port: dict[int, Path] = {}
++    if base_dir.is_dir():
++        for item in sorted(base_dir.iterdir()):
++            if not item.is_file():
++                continue
++            m = _LLAMA_ACTIVE_LOG_RE.match(item.name)
++            if m:
++                active_by_port[int(m.group(1))] = item
++
++    archived_by_port: dict[int, list[_ArchiveGeneration]] = {}
++    if archive_dir.is_dir():
++        for item in sorted(archive_dir.iterdir()):
++            if not item.is_file():
++                continue
++            m = _ARCHIVE_NAME_RE.match(item.name)
++            if not m:
++                continue
++            active_match = re.match(r"^llama-server-(\d+)$", m.group("stem"))
++            if not active_match:
++                continue
++            port = int(active_match.group(1))
++            try:
++                st = item.stat()
++                ts_utc = _parse_ts_slug(m.group("ts"))
++            except (OSError, ValueError):
++                continue
++            archived_by_port.setdefault(port, []).append(
++                _ArchiveGeneration(
++                    path=item,
++                    stem=m.group("stem"),
++                    ts_slug=m.group("ts"),
++                    ts_utc=ts_utc,
++                    seq=int(m.group("seq") or 0),
++                    size=st.st_size,
++                    mtime=st.st_mtime,
++                    compressed=(m.group("ext") == ".log.gz"),
++                )
++            )
++    for gens in archived_by_port.values():
++        gens.sort(key=lambda g: (g.ts_slug, g.seq, g.mtime, g.path.name))
++
++    manifest_summary, manifest_by_name = _verify_manifest(archive_dir)
++    all_ports = sorted(set(active_by_port) | set(archived_by_port))
++
++    zero_byte_logs: list[dict[str, Any]] = []
++    missing_window_gaps: list[dict[str, Any]] = []
++    ports_report: dict[str, Any] = {}
++    total_active_bytes = 0
++    total_archive_bytes = 0
++
++    for port in all_ports:
++        active_path = active_by_port.get(port)
++        gens = archived_by_port.get(port, [])
++        active_bytes = 0
++        active_mtime_dt: datetime | None = None
++        zero_byte = False
++        banner_count = 0
++        first_banner_dt: datetime | None = None
++        last_banner_dt: datetime | None = None
++
++        if active_path is not None:
++            try:
++                st = active_path.stat()
++                active_bytes = st.st_size
++                total_active_bytes += active_bytes
++                active_mtime_dt = datetime.fromtimestamp(st.st_mtime, timezone.utc)
++                zero_byte = active_bytes == 0
++                if zero_byte:
++                    zero_byte_logs.append({"port": port, "path": str(active_path)})
++                elif active_bytes > 0:
++                    banner_count, first_banner_dt, last_banner_dt = _scan_launch_banners(
++                        active_path
++                    )
++            except OSError:
++                pass
++
++        archive_bytes = sum(g.size for g in gens)
++        total_archive_bytes += archive_bytes
++
++        timeline: list[datetime] = []
++        for g in gens:
++            timeline.append(g.ts_utc)
++            m_entry = manifest_by_name.get(g.path.name)
++            if m_entry:
++                prev_dt = _parse_utc(str(m_entry.get("previous_mtime_utc") or ""))
++                if prev_dt is not None:
++                    timeline.append(prev_dt)
++        if active_path is not None and not zero_byte:
++            if first_banner_dt is not None:
++                timeline.append(first_banner_dt)
++            if last_banner_dt is not None:
++                timeline.append(last_banner_dt)
++            if active_mtime_dt is not None:
++                timeline.append(active_mtime_dt)
++
++        timeline = sorted(set(timeline))
++        port_gaps: list[dict[str, Any]] = []
++        for prev_dt, next_dt in zip(timeline, timeline[1:]):
++            delta = next_dt - prev_dt
++            if delta > max_gap:
++                gap_rec = {
++                    "port": port,
++                    "gap_type": "inter_window_gap",
++                    "gap_start_utc": _format_utc(prev_dt),
++                    "gap_end_utc": _format_utc(next_dt),
++                    "gap_days": round(delta.total_seconds() / 86400.0, 4),
++                }
++                port_gaps.append(gap_rec)
++                missing_window_gaps.append(gap_rec)
++
++        newest_dt = timeline[-1] if timeline else None
++        oldest_dt = timeline[0] if timeline else None
++        if newest_dt is not None and (now - newest_dt) > max_gap:
++            tail_delta = now - newest_dt
++            gap_rec = {
++                "port": port,
++                "gap_type": "stale_tail_gap",
++                "gap_start_utc": _format_utc(newest_dt),
++                "gap_end_utc": _format_utc(now),
++                "gap_days": round(tail_delta.total_seconds() / 86400.0, 4),
++            }
++            port_gaps.append(gap_rec)
++            missing_window_gaps.append(gap_rec)
++
++        ports_report[str(port)] = {
++            "port": port,
++            "active_log": str(active_path) if active_path else None,
++            "active_bytes": active_bytes,
++            "active_mtime_utc": _format_utc(active_mtime_dt) if active_mtime_dt else None,
++            "zero_byte_truncation": zero_byte,
++            "launch_banner_count": banner_count,
++            "unrotated_multi_launch": bool(banner_count > 1 and len(gens) == 0),
++            "archive_generations": len(gens),
++            "archive_bytes": archive_bytes,
++            "oldest_observed_utc": _format_utc(oldest_dt) if oldest_dt else None,
++            "newest_observed_utc": _format_utc(newest_dt) if newest_dt else None,
++            "gaps": port_gaps,
++        }
++
++    healthy = (
++        len(zero_byte_logs) == 0
++        and len(missing_window_gaps) == 0
++        and len(manifest_summary["sha256_mismatches"]) == 0
++        and len(manifest_summary["missing_unexpected"]) == 0
++        and len(manifest_summary["malformed_lines"]) == 0
++    )
++
++    return {
++        "schema": AUDIT_SCHEMA,
++        "audited_at_utc": _format_utc(now),
++        "log_dir": str(base_dir),
++        "archive_dir": str(archive_dir),
++        "archive_dir_exists": archive_dir.is_dir(),
++        "max_gap_days": max_gap_days,
++        "ports_discovered": all_ports,
++        "port_count": len(all_ports),
++        "total_active_bytes": total_active_bytes,
++        "total_archive_bytes": total_archive_bytes,
++        "zero_byte_logs": zero_byte_logs,
++        "missing_window_gaps": missing_window_gaps,
++        "manifest_verification": manifest_summary,
++        "ports": ports_report,
++        "healthy": healthy,
++    }
++
++
++def _build_arg_parser() -> argparse.ArgumentParser:
++    parser = argparse.ArgumentParser(
++        description="Zero-clobber llama-server log retention manager and read-only audit."
++    )
++    mode = parser.add_mutually_exclusive_group(required=True)
++    mode.add_argument(
++        "--audit",
++        metavar="LOG_DIR",
++        help="Read-only retention audit of LOG_DIR and LOG_DIR/archive.",
++    )
++    mode.add_argument(
++        "--rotate",
++        metavar="LOG_PATH",
++        help="Atomically archive LOG_PATH before a new server launch.",
++    )
++    parser.add_argument(
++        "--max-gap-days",
++        type=int,
++        default=DEFAULT_MAX_GAP_DAYS,
++        help=f"Maximum allowed coverage gap in days for --audit (default: {DEFAULT_MAX_GAP_DAYS}).",
++    )
++    parser.add_argument(
++        "--max-generations",
++        type=int,
++        default=DEFAULT_MAX_RETAINED_GENERATIONS,
++        help=f"Max archived generations per log for --rotate (default: {DEFAULT_MAX_RETAINED_GENERATIONS}).",
++    )
++    parser.add_argument(
++        "--max-total-bytes",
++        type=int,
++        default=DEFAULT_MAX_TOTAL_BYTES,
++        help=f"Max total archived bytes per log for --rotate (default: {DEFAULT_MAX_TOTAL_BYTES}).",
++    )
++    parser.add_argument(
++        "--no-compress",
++        action="store_true",
++        help="Store uncompressed .log archives instead of .log.gz during --rotate.",
++    )
++    parser.add_argument(
++        "--strict",
++        action="store_true",
++        help="Exit non-zero if --audit reports unhealthy retention state.",
++    )
++    return parser
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = _build_arg_parser()
++    args = parser.parse_args(argv)
++    if args.audit:
++        report = audit_log_retention(args.audit, max_gap_days=args.max_gap_days)
++        print(json.dumps(report, indent=2, sort_keys=True))
++        if args.strict and not report["healthy"]:
++            return 1
++        return 0
++
++    result = rotate_before_launch(
++        args.rotate,
++        max_retained_generations=args.max_generations,
++        max_total_bytes=args.max_total_bytes,
++        compress=not args.no_compress,
++    )
++    print(json.dumps(result, indent=2, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/server/orchestrator_stack.py b/scripts/server/orchestrator_stack.py
+index 41bfc544..303569e7 100644
+--- a/scripts/server/orchestrator_stack.py
++++ b/scripts/server/orchestrator_stack.py
+@@ -2081,6 +2081,16 @@ def thinkprm_owned_t2_verifier(
+     return OwnedT2Verifier(generation_proc, config=config, receipt_path=receipt_path)
+ 
+ 
++def _rotate_log_before_launch(log_file: Path) -> None:
++    """Archive a non-empty prior server log before reopening it (W-32, fail-open)."""
++    try:
++        from scripts.server.llama_log_retention import rotate_before_launch
++
++        rotate_before_launch(log_file)
++    except Exception as exc:
++        print(f"    [WARN] Failed to rotate log {log_file}: {exc}")
++
++
+ @_refuse_on_artifact_integrity_error
+ def start_server(
+     port: int,
+@@ -2195,6 +2205,7 @@ def start_server(
+         except Exception as exc:
+             print(f"    [WARN] Failed to write llama fleet marker for port {port}: {exc}")
+ 
++        _rotate_log_before_launch(log_file)
+         with open(log_file, "a") as log:
+             env = build_launch_env(source_role, os.environ.copy())
+             # No binary override on this branch either; strip ambient GGML_* like every
+@@ -2272,6 +2283,7 @@ def start_server(
+         except Exception as exc:
+             print(f"    [WARN] Failed to write llama fleet marker for port {port}: {exc}")
+ 
++        _rotate_log_before_launch(log_file)
+         with open(log_file, "a") as log:
+             env = build_launch_env(source_role, os.environ.copy())
+             # HIP tree binary + LD paths come from the tenant's compiled priors
+@@ -2357,6 +2369,7 @@ def start_server(
+         except Exception as exc:
+             print(f"    [WARN] Failed to write llama fleet marker for port {port}: {exc}")
+ 
++        _rotate_log_before_launch(log_file)
+         with open(log_file, "a") as log:
+             env = build_launch_env(roles[0], os.environ.copy())
+             _apply_runtime_requirements_env(
+@@ -2429,6 +2442,7 @@ def start_server(
+         except Exception as exc:
+             print(f"    [WARN] Failed to write llama fleet marker for port {port}: {exc}")
+ 
++        _rotate_log_before_launch(log_file)
+         with open(log_file, "a") as log:
+             env = build_launch_env(roles[0], os.environ.copy())
+             # The embedding branch has no binary override, so it used to pass ambient GGML_*
+@@ -2512,6 +2526,7 @@ def start_server(
+             print(f"    Binary override: {binary_override}")
+         print(f"    Command: {' '.join(cmd[:6])}...")
+ 
++        _rotate_log_before_launch(log_file)
+         with open(log_file, "a") as log:
+             # Worker pool roles map their worker_type to the canonical "worker" role for env.
+             env = build_launch_env("worker", os.environ.copy())
+@@ -2629,6 +2644,7 @@ def start_server(
+         print(f"    [numa-pre-evict] {'[OK]' if _ok else '[WARN]'} {_msg}")
+ 
+     # Start process — taskset CPU-pinned per NUMA config + canonical OMP env + per-role GGML
++    _rotate_log_before_launch(log_file)
+     with open(log_file, "a") as log:
+         env = build_launch_env(primary_role, os.environ.copy())
+         binary_override, ld_paths = _stack_prior_runtime_overrides(primary_role)
+diff --git a/tests/unit/test_w32_llama_server_log_retention.py b/tests/unit/test_w32_llama_server_log_retention.py
+new file mode 100644
+index 00000000..9614d1d3
+--- /dev/null
++++ b/tests/unit/test_w32_llama_server_log_retention.py
+@@ -0,0 +1,350 @@
++"""Unit tests for W-32 llama-server log retention, rotation, and audit."""
++
++from __future__ import annotations
++
++from datetime import datetime, timedelta, timezone
++import gzip
++import hashlib
++import json
++import os
++from pathlib import Path
++import types
++
++import pytest
++
++from scripts.server import llama_log_retention as retention
++from scripts.server import orchestrator_stack as osk
++
++
++def _dt(year: int, month: int, day: int, hour: int = 0, minute: int = 0, second: int = 0) -> datetime:
++    return datetime(year, month, day, hour, minute, second, tzinfo=timezone.utc)
++
++
++def test_rotate_preserves_verbatim_content_gzip_and_uncompressed(tmp_path: Path) -> None:
++    log_path = tmp_path / "llama-server-8070.log"
++    payload_1 = "=== launch 2026-12-01T10:00:00Z ===\nline A\nline B\n"
++    log_path.write_text(payload_1, encoding="utf-8")
++
++    res_gz = retention.rotate_before_launch(
++        log_path,
++        compress=True,
++        now_utc=_dt(2026, 12, 1, 10, 5, 0),
++    )
++    assert res_gz["rotated"] is True
++    assert not log_path.exists()
++    gz_path = Path(res_gz["archive_path"])
++    assert gz_path.parent == tmp_path / "archive"
++    assert gz_path.name == "llama-server-8070.20261201T100500Z.log.gz"
++    assert gzip.decompress(gz_path.read_bytes()).decode("utf-8") == payload_1
++    assert res_gz["raw_sha256"] == hashlib.sha256(payload_1.encode("utf-8")).hexdigest()
++    assert res_gz["sha256"] == hashlib.sha256(gz_path.read_bytes()).hexdigest()
++
++    payload_2 = "=== launch 2026-12-01T10:05:00Z ===\nline C\n"
++    log_path.write_text(payload_2, encoding="utf-8")
++    res_raw = retention.rotate_before_launch(
++        log_path,
++        compress=False,
++        now_utc=_dt(2026, 12, 1, 10, 10, 0),
++    )
++    assert res_raw["rotated"] is True
++    assert not log_path.exists()
++    raw_path = Path(res_raw["archive_path"])
++    assert raw_path.name == "llama-server-8070.20261201T101000Z.log"
++    assert raw_path.read_text(encoding="utf-8") == payload_2
++    assert res_raw["sha256"] == hashlib.sha256(payload_2.encode("utf-8")).hexdigest()
++
++
++def test_same_second_restart_collision_safety(tmp_path: Path) -> None:
++    log_path = tmp_path / "llama-server-8083.log"
++    ts = _dt(2026, 12, 1, 12, 0, 0)
++    archived_contents: list[tuple[Path, str]] = []
++
++    for idx, compress in enumerate((True, True, False, True)):
++        content = f"restart generation {idx}\n"
++        log_path.write_text(content, encoding="utf-8")
++        res = retention.rotate_before_launch(log_path, compress=compress, now_utc=ts)
++        assert res["rotated"] is True
++        archived_contents.append((Path(res["archive_path"]), content))
++
++    names = [p.name for p, _ in archived_contents]
++    assert names == [
++        "llama-server-8083.20261201T120000Z.log.gz",
++        "llama-server-8083.20261201T120000Z.1.log.gz",
++        "llama-server-8083.20261201T120000Z.2.log",
++        "llama-server-8083.20261201T120000Z.3.log.gz",
++    ]
++    assert len(set(names)) == 4
++    for path, expected in archived_contents:
++        if path.suffix == ".gz":
++            assert gzip.decompress(path.read_bytes()).decode("utf-8") == expected
++        else:
++            assert path.read_text(encoding="utf-8") == expected
++
++
++def test_bounded_pruning_by_generation_count_and_preserves_other_ports(tmp_path: Path) -> None:
++    other_log = tmp_path / "llama-server-8083.log"
++    other_log.write_text("other port log\n", encoding="utf-8")
++    other_res = retention.rotate_before_launch(
++        other_log, compress=False, now_utc=_dt(2026, 12, 1, 0, 0, 0)
++    )
++    other_archive = Path(other_res["archive_path"])
++
++    log_path = tmp_path / "llama-server-8070.log"
++    base = _dt(2026, 12, 1, 1, 0, 0)
++    kept_names: list[str] = []
++    for idx in range(5):
++        log_path.write_text(f"gen-{idx}\n", encoding="utf-8")
++        res = retention.rotate_before_launch(
++            log_path,
++            max_retained_generations=3,
++            max_total_bytes=1024 * 1024,
++            compress=False,
++            now_utc=base + timedelta(minutes=idx),
++        )
++        assert res["rotated"] is True
++        kept_names.append(Path(res["archive_path"]).name)
++
++    remaining_8070 = sorted((tmp_path / "archive").glob("llama-server-8070.*.log"))
++    assert [p.name for p in remaining_8070] == kept_names[-3:]
++    assert other_archive.exists()
++
++    # Even with max_retained_generations=0, the newest archived generation survives.
++    log_path.write_text("gen-newest\n", encoding="utf-8")
++    res_zero = retention.rotate_before_launch(
++        log_path,
++        max_retained_generations=0,
++        max_total_bytes=1024 * 1024,
++        compress=False,
++        now_utc=base + timedelta(minutes=10),
++    )
++    assert res_zero["retained_generations"] == 1
++    assert Path(res_zero["archive_path"]).exists()
++
++
++def test_bounded_pruning_by_total_bytes_always_preserves_newest(tmp_path: Path) -> None:
++    log_path = tmp_path / "llama-server-8074.log"
++    base = _dt(2026, 12, 1, 2, 0, 0)
++    payload_60 = "x" * 60
++
++    for idx in range(4):
++        log_path.write_text(f"{idx}:{payload_60}", encoding="utf-8")
++        retention.rotate_before_launch(
++            log_path,
++            max_retained_generations=14,
++            max_total_bytes=130,
++            compress=False,
++            now_utc=base + timedelta(seconds=idx),
++        )
++    remaining = sorted((tmp_path / "archive").glob("llama-server-8074.*.log"))
++    assert len(remaining) == 2
++    assert sum(p.stat().st_size for p in remaining) <= 130
++    assert remaining[-1].read_text(encoding="utf-8").startswith("3:")
++
++    # Even when a single newest archive exceeds max_total_bytes, it is preserved.
++    big_payload = "z" * 500
++    log_path.write_text(big_payload, encoding="utf-8")
++    res_big = retention.rotate_before_launch(
++        log_path,
++        max_retained_generations=14,
++        max_total_bytes=10,
++        compress=False,
++        now_utc=base + timedelta(seconds=10),
++    )
++    assert res_big["retained_generations"] == 1
++    assert Path(res_big["archive_path"]).read_text(encoding="utf-8") == big_payload
++
++
++def test_manifest_verification_and_audit_gap_detection(tmp_path: Path) -> None:
++    log_8070 = tmp_path / "llama-server-8070.log"
++    t0 = _dt(2026, 11, 1, 0, 0, 0)
++    t1 = _dt(2026, 11, 20, 0, 0, 0)
++    now = _dt(2026, 12, 1, 0, 0, 0)
++
++    log_8070.write_text("window 1\n", encoding="utf-8")
++    os.utime(log_8070, (t0.timestamp(), t0.timestamp()))
++    res1 = retention.rotate_before_launch(log_8070, compress=True, now_utc=t0)
++    log_8070.write_text("window 2\n", encoding="utf-8")
++    os.utime(log_8070, (t1.timestamp(), t1.timestamp()))
++    res2 = retention.rotate_before_launch(log_8070, compress=True, now_utc=t1)
++
++    # Zero-byte active log on port 8080.
++    zero_log = tmp_path / "llama-server-8080.log"
++    zero_log.write_text("", encoding="utf-8")
++
++    manifest_path = tmp_path / "archive" / "retention_manifest.jsonl"
++    records = [json.loads(line) for line in manifest_path.read_text(encoding="utf-8").splitlines()]
++    assert len(records) == 2
++    for rec in records:
++        assert rec["port"] == 8070
++        assert Path(rec["archive_path"]).exists()
++        assert rec["sha256"] == hashlib.sha256(Path(rec["archive_path"]).read_bytes()).hexdigest()
++        assert rec["bytes"] == Path(rec["archive_path"]).stat().st_size
++        assert rec["rotated_at_utc"]
++        assert rec["previous_mtime_utc"]
++
++    report = retention.audit_log_retention(tmp_path, max_gap_days=7, now_utc=now)
++    assert report["healthy"] is False
++    assert report["manifest_verification"]["verified"] == 2
++    assert report["manifest_verification"]["sha256_mismatches"] == []
++    assert [z["port"] for z in report["zero_byte_logs"]] == [8080]
++    gap_types = {(g["port"], g["gap_type"]) for g in report["missing_window_gaps"]}
++    assert (8070, "inter_window_gap") in gap_types
++    assert (8070, "stale_tail_gap") in gap_types
++
++    # Tamper with an archive file and ensure SHA-256 verification catches it.
++    Path(res1["archive_path"]).write_bytes(b"corrupted bytes")
++    tampered = retention.audit_log_retention(tmp_path, max_gap_days=7, now_utc=now)
++    assert len(tampered["manifest_verification"]["sha256_mismatches"]) == 1
++    assert tampered["manifest_verification"]["sha256_mismatches"][0]["archive_path"] == res1["archive_path"]
++    assert Path(res2["archive_path"]).exists()
++
++
++def test_audit_is_read_only_and_accepts_pruned_history(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    empty_logs = tmp_path / "readonly_probe"
++    empty_logs.mkdir()
++    (empty_logs / "llama-server-8070.log").write_text("healthy line\n", encoding="utf-8")
++
++    rc = retention.main(["--audit", str(empty_logs), "--max-gap-days", "7"])
++    assert rc == 0
++    payload = json.loads(capsys.readouterr().out)
++    assert payload["healthy"] is True
++    assert payload["archive_dir_exists"] is False
++    assert not (empty_logs / "archive").exists()
++
++    # Rotate 3 times keeping max 1 generation; audit must stay healthy despite 2 pruned entries.
++    log_path = tmp_path / "pruned_ok" / "llama-server-8070.log"
++    log_path.parent.mkdir()
++    t = _dt(2026, 12, 1, 18, 0, 0)
++    for idx in range(3):
++        log_path.write_text(f"segment {idx}\n", encoding="utf-8")
++        retention.rotate_before_launch(
++            log_path,
++            max_retained_generations=1,
++            compress=True,
++            now_utc=t + timedelta(minutes=idx),
++        )
++    report = retention.audit_log_retention(log_path.parent, max_gap_days=7, now_utc=t + timedelta(hours=1))
++    assert report["healthy"] is True
++    assert report["manifest_verification"]["verified"] == 1
++    assert report["manifest_verification"]["pruned_expected"] == 2
++    assert report["manifest_verification"]["missing_unexpected"] == []
++
++
++def test_never_rotates_active_log_held_by_live_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    log_path = tmp_path / "llama-server-8070.log"
++    log_path.write_text("live process writing here\n", encoding="utf-8")
++    monkeypatch.setattr(retention, "_find_pids_with_log_open", lambda _p: [987654])
++
++    res = retention.rotate_before_launch(log_path)
++    assert res["rotated"] is False
++    assert res["reason"] == "live_process_active"
++    assert res["pids"] == [987654]
++    assert log_path.read_text(encoding="utf-8") == "live process writing here\n"
++    assert not (tmp_path / "archive").exists()
++
++
++def test_fail_open_on_unwritable_archive_dir(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    log_path = tmp_path / "llama-server-8070.log"
++    original = "prior log bytes\n"
++    log_path.write_text(original, encoding="utf-8")
++    # Blocking archive path with a regular file simulates an unwritable archive dir
++    # reliably even under container/root-like permissions.
++    (tmp_path / "archive").write_text("not a directory", encoding="utf-8")
++
++    res = retention.rotate_before_launch(log_path)
++    assert res["rotated"] is False
++    assert res["reason"] == "error"
++    assert log_path.read_text(encoding="utf-8") == original
++    assert "[log-retention]" in capsys.readouterr().err
++
++
++def test_orchestrator_stack_wiring_rotates_before_reopening_llama_server_log(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    spawn_events: list[tuple[str, bool]] = []
++    log_file = tmp_path / "llama-server-8070.log"
++    pre_restart_text = "=== launch old ===\nold llama output\n"
++    log_file.write_text(pre_restart_text, encoding="utf-8")
++
++    def fake_popen(argv, **kwargs):
++        # By the time Popen runs, the previous log must already be archived.
++        archived = list((tmp_path / "archive").glob("llama-server-8070.*.log.gz"))
++        spawn_events.append((str(argv[0]), len(archived) == 1))
++        log = kwargs["stdout"]
++        log.write("new llama output\n")
++        log.flush()
++        return types.SimpleNamespace(pid=5151)
++
++    monkeypatch.setattr(osk.subprocess, "Popen", fake_popen)
++    monkeypatch.setattr(
++        osk,
++        "build_server_command",
++        lambda *a, **k: ["/k/bin/llama-server", "-m", "/m/fake.gguf", "--port", "8070"],
++    )
++    monkeypatch.setattr(osk, "_bench_guarded_numa_prefix", lambda *a, **k: ["numactl", "--interleave=all"])
++    monkeypatch.setattr(osk, "_write_llama_marker", lambda *a, **k: None)
++    monkeypatch.setattr(osk, "wait_for_health", lambda port, timeout=0: True)
++    monkeypatch.setattr(osk, "_post_health_affinity_gate", lambda *a, **k: True)
++    monkeypatch.setattr(osk, "pre_evict_nodes", lambda gib, **kw: (True, "faked"))
++    monkeypatch.setattr(osk, "placement_summary", lambda pid: "faked")
++    monkeypatch.setattr(osk, "LOG_DIR", tmp_path)
++    monkeypatch.setattr(osk, "_stack_prior_runtime_overrides", lambda role: (None, []))
++    monkeypatch.setattr(osk, "_stack_prior_launch", lambda role: ({"model_path": "/m/fake.gguf"}, {}))
++    monkeypatch.setattr(osk, "_apply_runtime_requirements_env", lambda *a, **k: None)
++
++    model = types.SimpleNamespace(name="fake-model", full_path="/m/fake.gguf")
++    registry = types.SimpleNamespace(get_role=lambda r: types.SimpleNamespace(model=model, name=r))
++
++    info = osk.start_server(8070, ["frontdoor"], registry, skip_memory_preflight=True)
++    assert info is not None
++    assert spawn_events == [("numactl", True)]
++
++    archived = list((tmp_path / "archive").glob("llama-server-8070.*.log.gz"))
++    assert len(archived) == 1
++    assert gzip.decompress(archived[0].read_bytes()).decode("utf-8") == pre_restart_text
++    active_text = log_file.read_text(encoding="utf-8")
++    assert "new llama output" in active_text
++    assert "old llama output" not in active_text
++
++
++def test_orchestrator_stack_start_server_fails_open_if_rotation_raises(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
++) -> None:
++    log_file = tmp_path / "llama-server-8070.log"
++    log_file.write_text("existing bytes\n", encoding="utf-8")
++
++    monkeypatch.setattr(
++        retention,
++        "rotate_before_launch",
++        lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("unexpected archive failure")),
++    )
++    monkeypatch.setattr(
++        osk.subprocess,
++        "Popen",
++        lambda argv, **kwargs: (kwargs["stdout"].write("started anyway\n"), types.SimpleNamespace(pid=6161))[1],
++    )
++    monkeypatch.setattr(
++        osk,
++        "build_server_command",
++        lambda *a, **k: ["/k/bin/llama-server", "-m", "/m/fake.gguf", "--port", "8070"],
++    )
++    monkeypatch.setattr(osk, "_bench_guarded_numa_prefix", lambda *a, **k: ["numactl", "--interleave=all"])
++    monkeypatch.setattr(osk, "_write_llama_marker", lambda *a, **k: None)
++    monkeypatch.setattr(osk, "wait_for_health", lambda port, timeout=0: True)
++    monkeypatch.setattr(osk, "_post_health_affinity_gate", lambda *a, **k: True)
++    monkeypatch.setattr(osk, "pre_evict_nodes", lambda gib, **kw: (True, "faked"))
++    monkeypatch.setattr(osk, "placement_summary", lambda pid: "faked")
++    monkeypatch.setattr(osk, "LOG_DIR", tmp_path)
++    monkeypatch.setattr(osk, "_stack_prior_runtime_overrides", lambda role: (None, []))
++    monkeypatch.setattr(osk, "_stack_prior_launch", lambda role: ({"model_path": "/m/fake.gguf"}, {}))
++    monkeypatch.setattr(osk, "_apply_runtime_requirements_env", lambda *a, **k: None)
++
++    model = types.SimpleNamespace(name="fake-model", full_path="/m/fake.gguf")
++    registry = types.SimpleNamespace(get_role=lambda r: types.SimpleNamespace(model=model, name=r))
++
++    info = osk.start_server(8070, ["frontdoor"], registry, skip_memory_preflight=True)
++    assert info is not None
++    assert "[WARN] Failed to rotate log" in capsys.readouterr().out
++    text = log_file.read_text(encoding="utf-8")
++    assert "existing bytes" in text
++    assert "started anyway" in text
+-- 
+2.56.0
+

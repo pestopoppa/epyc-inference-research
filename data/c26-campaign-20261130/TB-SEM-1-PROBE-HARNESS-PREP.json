@@ -1,0 +1,98 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "TB-SEM-1-PROBE-HARNESS-PREP",
+  "date_utc": "2026-12-01T19:16:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/context-and-token-economy.md:166-167",
+  "box_id": "TB-SEM-1",
+  "decides_box": "TOC-CMP-12 Step 3",
+  "task_class": "non-inference-prep",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-tb-sem1-probe-20261201",
+  "branch": "feat/dec01-tb-sem1-probe",
+  "base_commit_sha": "851989355",
+  "commit_sha": "89d60c93b34d8208d7d9f55614ebffa86b11d1d4",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_tb_sem1_probe.patch",
+  "patch_sha256": "d8b5488fb09cd4b0cc3059c218be293f624fd198c9d9773b36a6c71c990778e5",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/tb_sem1_thinking_budget_probe.py",
+      "sha256": "c875343fa9bd7fc23eeb627fe9212be9589d594e22de34f9f38b94f5b9d2f9a1",
+      "lines": 1269
+    },
+    {
+      "path": "tests/test_tb_sem1_thinking_budget_probe.py",
+      "sha256": "c69e755b035a09b27822e9cf2d698535ea892801cc5cb0ac11a2e1cbc9455cfa",
+      "lines": 520
+    }
+  ],
+  "disjointness_untouched": [
+    "/workspace",
+    "epyc-orchestrator",
+    "scripts/analysis/**",
+    "scripts/seal/**",
+    "scripts/kernel_rnd/**"
+  ],
+  "protocol_contract": {
+    "schema_version": "epyc.tb_sem1_thinking_budget_probe.v1",
+    "endpoint": "/v1/chat/completions",
+    "sampling": {
+      "temperature": 0.0,
+      "seed": 42,
+      "max_tokens": 128,
+      "stream": false
+    },
+    "arms": [
+      {
+        "arm_id": "thinking_enabled_budget_omitted",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "thinking_budget_tokens": "OMITTED"
+      },
+      {
+        "arm_id": "thinking_enabled_budget_8",
+        "chat_template_kwargs": {
+          "enable_thinking": true
+        },
+        "thinking_budget_tokens": 8
+      },
+      {
+        "arm_id": "thinking_disabled_budget_omitted",
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "thinking_budget_tokens": "OMITTED"
+      }
+    ],
+    "orchestrator_parity_source": "epyc-orchestrator/src/backends/serving_params.py::thinking_budget_fields",
+    "cli_modes": [
+      "--dry-run",
+      "--replay-json",
+      "--live-endpoint"
+    ],
+    "verdicts": [
+      "RETIRE_TOC_CMP_12_STEP3",
+      "NEEDS_STEP3_SUPPRESS_FIX",
+      "INCONCLUSIVE_CUSTODY_OR_TRANSPORT"
+    ],
+    "stop_rules": {
+      "stop_on_answer": "After 3 clean responses",
+      "stop_on_futility": "First custody/identity/transport/server/missing-field failure or deadline (1200.0s default), zero retries"
+    }
+  },
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/tb_sem1_thinking_budget_probe.py tests/test_tb_sem1_thinking_budget_probe.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_tb_sem1_thinking_budget_probe.py",
+    "pytest_passed": 11,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0
+  }
+}
