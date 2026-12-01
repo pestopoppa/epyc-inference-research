@@ -1,0 +1,703 @@
+From dc7f6eb496a2336dac1983940d9f317ddd61943a Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 06:41:07 +0000
+Subject: [PATCH] ggml-hip: fix ink2 C7R extra_write alloc_pos check & add
+ 48-visit DSpark tap-materialization test
+
+---
+ ggml/src/ggml-cuda/inkling2-fuse-plan.h |  56 ++-
+ tests/test-inkling2-fuse-plan.cpp       | 584 ++++++++++++++++++++++++
+ 2 files changed, 628 insertions(+), 12 deletions(-)
+
+diff --git a/ggml/src/ggml-cuda/inkling2-fuse-plan.h b/ggml/src/ggml-cuda/inkling2-fuse-plan.h
+index b4df8afd5..b14408c18 100644
+--- a/ggml/src/ggml-cuda/inkling2-fuse-plan.h
++++ b/ggml/src/ggml-cuda/inkling2-fuse-plan.h
+@@ -1624,15 +1624,32 @@ inline bool anchor_is_address_safe(
+             return false;
+     }
+ 
+-    // Collect all output buffers written by this anchor
++    // Collect all output buffers written by this anchor, along with the cgraph position where each
++    // extra_write buffer becomes live (-1 for persistent external buffer views such as conv_cells;
++    // ctx.pos[ew] for gallocr-allocated compute outputs such as CONTROL_3X gate_bufs / 3x outputs).
++    struct ew_rec {
++        const ggml_tensor * t;
++        int alloc_pos;
++    };
+     std::vector<const ggml_tensor *> outputs;
++    std::vector<ew_rec>              ew_recs;
+     if (an.dst && an.dst->data) outputs.push_back(an.dst);
+     for (const ggml_tensor * ew : an.extra_writes) {
+-        if (ew && ew->data) outputs.push_back(ew);
++        if (ew && ew->data) {
++            outputs.push_back(ew);
++            int apos = -1;
++            if (ew->view_src == nullptr) {
++                auto pit = ctx.pos.find(ew);
++                if (pit != ctx.pos.end()) {
++                    apos = pit->second;
++                }
++            }
++            ew_recs.push_back({ ew, apos });
++        }
+     }
+ 
+     // Rule A: No computed node strictly between [min_pos, anchor_pos) may overwrite an already-produced input
+-    // (i.e. at p > inp.prod_pos) or collide with an extra_write output buffer.
++    // (i.e. at p > inp.prod_pos) or collide with an already-live extra_write output buffer (at p > ew.alloc_pos).
+     for (int p = std::max(0, an.min_pos); p < an.anchor_pos; ++p) {
+         const ggml_tensor * mid = cgraph->nodes[p];
+         if (!mid || is_noop_node(mid) || skip_set.count(mid)) {
+@@ -1652,8 +1669,11 @@ inline bool anchor_is_address_safe(
+                     return false;
+                 }
+             }
+-            for (const ggml_tensor * outp : an.extra_writes) {
+-                if (outp && outp->data && ranges_overlap(w, outp)) {
++            for (const ew_rec & ew : ew_recs) {
++                if (p <= ew.alloc_pos) {
++                    continue; // ew was not allocated yet at p; any prior buffer at this address was freed <= ew.alloc_pos < anchor_pos
++                }
++                if (ranges_overlap(w, ew.t)) {
+                     return false;
+                 }
+             }
+@@ -1669,13 +1689,25 @@ inline bool anchor_is_address_safe(
+             const ggml_tensor * w = (mid->op == GGML_OP_CPY && mid->src[1] && mid->src[1] != mid) ? mid->src[1] : mid;
+             if (!check_writer(w)) return false;
+         }
+-        // Also check no un-elided node between [min_pos, anchor_pos) READS one of our delayed extra_writes
+-        if (!an.extra_writes.empty()) {
+-            for (int s = 0; s < GGML_MAX_SRC; ++s) {
+-                const ggml_tensor * ms = mid->src[s];
+-                if (!ms || ms == mid) continue;
+-                for (const ggml_tensor * ew : an.extra_writes) {
+-                    if (ranges_overlap(ms, ew)) return false;
++        // Also check no un-elided node after ew.alloc_pos (in (ew.alloc_pos, anchor_pos)) READS one of our delayed extra_writes
++        if (!ew_recs.empty()) {
++            auto check_reader = [&](const ggml_tensor * ms) -> bool {
++                if (!ms || ms == mid) return true;
++                for (const ew_rec & ew : ew_recs) {
++                    if (p <= ew.alloc_pos) {
++                        continue;
++                    }
++                    if (ranges_overlap(ms, ew.t)) return false;
++                }
++                return true;
++            };
++            if (ait != anchors.end()) {
++                for (const ggml_tensor * kl : ait->second.keep_live) {
++                    if (!check_reader(kl)) return false;
++                }
++            } else {
++                for (int s = 0; s < GGML_MAX_SRC; ++s) {
++                    if (!check_reader(mid->src[s])) return false;
+                 }
+             }
+         }
+diff --git a/tests/test-inkling2-fuse-plan.cpp b/tests/test-inkling2-fuse-plan.cpp
+index cb678c61a..50d3319f7 100644
+--- a/tests/test-inkling2-fuse-plan.cpp
++++ b/tests/test-inkling2-fuse-plan.cpp
+@@ -1000,6 +1000,587 @@ static bool test_numerical_parity(int64_t n_tokens, int64_t n_rs_seq) {
+     return ok;
+ }
+ 
++// ====================================================================================================
++// Test 3: DSpark tap-materialization, real ggml_gallocr + add_alloc_dep C7R safety, and exact
++// numerical parity for Inkling-2-Mini 48-visit taps [5, 23, 41, 48] with GGML_CUDA_INK2_FUSE=1!
++// ====================================================================================================
++static bool test_dspark_taps_materialization(int64_t n_tokens, int64_t n_rs_seq, ggml_type kv_type) {
++    printf("[test_dspark_taps] n_tokens=%lld n_rs_seq=%lld kv_type=%s ...\n",
++           (long long) n_tokens, (long long) n_rs_seq, ggml_type_name(kv_type));
++
++    const size_t ctx_size = 256ull * 1024 * 1024;
++    std::vector<uint8_t> mem(ctx_size);
++    ggml_init_params ip = { ctx_size, mem.data(), /*no_alloc=*/true };
++    ggml_context * ctx = ggml_init(ip);
++    ggml_init_params ip_leaf = { 32ull * 1024 * 1024, nullptr, /*no_alloc=*/true };
++    ggml_context * ctx_leaf = ggml_init(ip_leaf);
++    if (!ctx || !ctx_leaf) return false;
++
++    ink2_graph_builder b;
++    b.ctx        = ctx;
++    b.gf         = ggml_new_graph_custom(ctx, 65536, false);
++    b.E          = 64;
++    b.nh         = 2;
++    b.nk         = 2;
++    b.hd         = 64;
++    b.nr         = 16;
++    b.extent     = 16;
++    b.n_kv       = 16;
++    b.gate_rank  = 16;
++    b.n_expert   = 8;
++    b.n_exp_used = 2;
++    b.n_ff_exp   = 32;
++    b.n_tokens   = n_tokens;
++    b.n_rs_seq   = n_rs_seq;
++    b.kv_type    = kv_type;
++
++    const int64_t E  = b.E;
++    const int64_t nh = b.nh;
++    const int64_t nk = b.nk;
++    const int64_t hd = b.hd;
++    const int64_t kv = nk * hd;
++    const int64_t nr = b.nr;
++    const int64_t sconv_ch = 2 * kv + 2 * E;
++    const int64_t rs_rows  = std::max<int64_t>(1, n_rs_seq + 1);
++
++    // Leaf weights & persistent caches allocated in ctx_leaf on CPU backend
++    auto * w_norm    = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_F32, E);
++    auto * w_q       = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, nh * hd);
++    auto * w_k       = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, kv);
++    auto * w_v       = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, kv);
++    auto * w_o       = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, nh * hd, E);
++    auto * w_gate    = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, nh * hd);
++    auto * w_rel     = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, nh * nr);
++    auto * w_rel_b   = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, nr, b.extent);
++    auto * w_q_clip  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, hd, nh);
++    auto * w_r_clip  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, nr, nh);
++    auto * w_sink    = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, nh);
++    auto * w_k_conv  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.kernel, kv);
++    auto * w_v_conv  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.kernel, kv);
++    auto * w_kc_proj = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, b.kernel * nk);
++    auto * w_vc_proj = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, b.kernel * nk);
++    auto * w_ap_conv = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.kernel, E);
++    auto * w_fp_conv = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.kernel, E);
++    auto * w_ar_q1   = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, 1);
++    auto * w_ar_q3   = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, 3);
++    auto * w_fr_q    = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_F32, E);
++    auto * w_router  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, b.n_expert);
++    auto * w_exp_b   = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_F32, b.n_expert);
++    auto * w_gu      = ggml_new_tensor_3d(ctx_leaf, GGML_TYPE_F32, E, 2 * b.n_ff_exp, b.n_expert);
++    auto * w_down    = ggml_new_tensor_3d(ctx_leaf, GGML_TYPE_F32, b.n_ff_exp, E, b.n_expert);
++    auto * w_msg_q   = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, 4);
++    auto * w_cd      = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, 2 * E, b.gate_rank);
++    auto * w_cg      = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.gate_rank, E);
++    auto * w_cf      = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, b.gate_rank, E);
++    auto * w_out     = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, 128);
++
++    auto * inp_embd  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, E, n_tokens);
++    auto * tau       = ggml_new_tensor_3d(ctx_leaf, GGML_TYPE_F32, 1, 1, n_tokens);
++    auto * dist_swa  = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_I32, b.n_kv, n_tokens);
++    auto * dist_full = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_I32, b.n_kv, n_tokens);
++    auto * kq_mask   = ggml_new_tensor_4d(ctx_leaf, GGML_TYPE_F16, b.n_kv, n_tokens, 1, 1);
++    auto * kv_idxs   = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_I64, n_tokens);
++    auto * rs_main   = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_I32, 1);
++    auto * out_ids   = ggml_new_tensor_1d(ctx_leaf, GGML_TYPE_I32, 1);
++
++    std::vector<ggml_tensor *> rs_states(48), k_caches(48), v_caches(48);
++    for (int il = 0; il < 48; ++il) {
++        rs_states[il] = ggml_new_tensor_2d(ctx_leaf, GGML_TYPE_F32, (b.kernel - 1) * sconv_ch, rs_rows);
++        k_caches[il]  = ggml_new_tensor_2d(ctx_leaf, kv_type, kv, b.n_kv);
++        v_caches[il]  = ggml_new_tensor_2d(ctx_leaf, kv_type, kv, b.n_kv);
++    }
++
++    ggml_backend_t cpu = ggml_backend_cpu_init();
++    ggml_backend_buffer_t leaf_buf = ggml_backend_alloc_ctx_tensors(ctx_leaf, cpu);
++
++    // Initialize weights & inputs with bounded small random floats so 48 visits stay well-conditioned
++    std::mt19937 rng(12345u + (uint32_t) n_tokens);
++    std::uniform_real_distribution<float> w_dist(-0.08f, 0.08f);
++    std::uniform_real_distribution<float> x_dist(-0.5f, 0.5f);
++    for (ggml_tensor * t = ggml_get_first_tensor(ctx_leaf); t != nullptr; t = ggml_get_next_tensor(ctx_leaf, t)) {
++        if (t->type == GGML_TYPE_F32) {
++            float * p = (float *) t->data;
++            const bool is_norm = (t == w_norm);
++            const bool is_inp  = (t == inp_embd);
++            for (int64_t k = 0; k < ggml_nelements(t); ++k) {
++                p[k] = is_norm ? 1.0f : (is_inp ? x_dist(rng) : w_dist(rng));
++            }
++        } else {
++            std::memset(t->data, 0, ggml_nbytes(t));
++        }
++    }
++    for (int64_t t = 0; t < n_tokens; ++t) {
++        ((float *) tau->data)[t] = 1.0f + 0.05f * (float) t;
++        ((int64_t *) kv_idxs->data)[t] = t;
++        for (int64_t k = 0; k < b.n_kv; ++k) {
++            ((int32_t *) dist_swa->data)[t * b.n_kv + k]  = (k <= t) ? (int32_t) (t - k) : (int32_t) b.extent;
++            ((int32_t *) dist_full->data)[t * b.n_kv + k] = (k <= t) ? (int32_t) (t - k) : (int32_t) b.extent;
++            ((ggml_fp16_t *) kq_mask->data)[t * b.n_kv + k] = ggml_fp32_to_fp16((k <= t) ? 0.0f : -1e4f);
++        }
++    }
++    ((int32_t *) rs_main->data)[0] = 0;
++    ((int32_t *) out_ids->data)[0] = (int32_t) (n_tokens - 1);
++
++    // Save initial rs_state slices for exact fused-formula comparison at tap layers (4, 28, 46)
++    std::vector<std::vector<float>> rs_init(48);
++    for (int il = 0; il < 48; ++il) {
++        rs_init[il].resize((size_t) (b.kernel - 1) * sconv_ch);
++        std::memcpy(rs_init[il].data(), rs_states[il]->data, rs_init[il].size() * sizeof(float));
++    }
++
++    auto build_visit = [&](int il, int ip_idx, ggml_tensor * cur, std::vector<ggml_tensor *> & blocks, ggml_tensor * messages) -> ggml_tensor * {
++        const bool swa = ((ip_idx % 6) != 5);
++        auto message = [&](int c) {
++            auto * v = ggml_view_2d(ctx, messages, E, n_tokens, messages->nb[2], c * messages->nb[1]);
++            return ggml_is_contiguous(v) ? v : ggml_cont(ctx, v);
++        };
++        auto * state  = rs_states[il];
++        auto * states = ggml_reshape_2d(ctx, state, (b.kernel - 1) * sconv_ch, state->ne[1]);
++        auto * gr     = ggml_get_rows(ctx, states, rs_main);
++        ggml_build_forward_expand(b.gf, gr);
++        auto * history = ggml_reshape_3d(ctx, gr, b.kernel - 1, sconv_ch, 1);
++
++        auto * residual = cur;
++        ggml_tensor * inputs[3] = { cur, cur, cur };
++        if (ip_idx > 0) {
++            auto * mixed = b.mix(blocks, cur, swa ? w_ar_q1 : w_ar_q3);
++            if (swa) {
++                auto * v = ggml_view_2d(ctx, mixed, E, n_tokens, mixed->nb[2], 0);
++                inputs[0] = inputs[1] = inputs[2] = ggml_is_contiguous(v) ? v : ggml_cont(ctx, v);
++            } else {
++                for (int j = 0; j < 3; ++j) {
++                    auto * v = ggml_view_2d(ctx, mixed, E, n_tokens, mixed->nb[2], j * mixed->nb[1]);
++                    inputs[j] = ggml_is_contiguous(v) ? v : ggml_cont(ctx, v);
++                }
++            }
++        }
++        if (messages) {
++            for (int j = 0; j < 3; ++j) {
++                inputs[j] = b.control(inputs[j], message(j), w_cd, w_cg, w_cf);
++                ggml_build_forward_expand(b.gf, inputs[j]);
++            }
++        }
++        if (swa && messages) {
++            for (int j = 0; j < 3; ++j) {
++                inputs[j] = b.build_norm(inputs[j], w_norm);
++                ggml_build_forward_expand(b.gf, inputs[j]);
++            }
++        } else if (swa) {
++            inputs[0] = b.build_norm(inputs[0], w_norm);
++            inputs[1] = inputs[2] = inputs[0];
++        } else {
++            for (int j = 0; j < 3; ++j) {
++                inputs[j] = b.build_norm(inputs[j], w_norm);
++                ggml_build_forward_expand(b.gf, inputs[j]);
++            }
++        }
++
++        auto * q = ggml_mul_mat(ctx, w_q, inputs[0]);
++        auto * k = b.convolve(ggml_mul_mat(ctx, w_k, inputs[1]), w_k_conv,
++                              swa ? nullptr : ggml_mul_mat(ctx, w_kc_proj, inputs[1]), state, history, 0, 1);
++        auto * v = b.convolve(ggml_mul_mat(ctx, w_v, inputs[2]), w_v_conv,
++                              swa ? nullptr : ggml_mul_mat(ctx, w_vc_proj, inputs[2]), state, history, kv, 1);
++        auto * r = ggml_mul_mat(ctx, w_rel, inputs[0]);
++
++        q = b.clip(ggml_reshape_3d(ctx, q, hd, nh, n_tokens), w_q_clip, b.qk_clip);
++        k = b.clip(ggml_reshape_3d(ctx, k, hd, nk, n_tokens), nullptr, b.qk_clip);
++        v = ggml_rms_norm(ctx, ggml_reshape_3d(ctx, v, hd, nk, n_tokens), b.rms_eps);
++        r = b.clip(ggml_reshape_3d(ctx, r, nr, nh, n_tokens), w_r_clip, b.rel_clip);
++        if (!swa) {
++            q = ggml_mul(ctx, q, tau);
++            r = ggml_mul(ctx, r, tau);
++        }
++
++        auto * sinks = ggml_mul_mat(ctx, w_sink, inputs[0]);
++        auto * table = ggml_mul_mat(ctx, ggml_pad(ctx, w_rel_b, 0, 1, 0, 0), r);
++        table = ggml_sub(ctx, table, ggml_reshape_3d(ctx, sinks, 1, nh, n_tokens));
++        table = ggml_cont(ctx, ggml_permute(ctx, table, 1, 0, 2, 3));
++        auto * bias = ggml_get_rows(ctx, table, swa ? dist_swa : dist_full);
++        bias = ggml_cont(ctx, ggml_permute(ctx, ggml_reshape_4d(ctx, bias, nh, b.n_kv, n_tokens, 1), 2, 0, 1, 3));
++        auto * mask_f32 = ggml_cast(ctx, kq_mask, GGML_TYPE_F32);
++        auto * fa_mask  = ggml_cast(ctx, ggml_add(ctx, bias, mask_f32), GGML_TYPE_F16);
++        if (!b.zero_sinks) {
++            b.zero_sinks = ggml_fill(ctx, ggml_new_tensor_1d(ctx, GGML_TYPE_F32, nh), 0.0f);
++        }
++
++        auto * k_2d = ggml_view_2d(ctx, k, kv, n_tokens, k->nb[2], 0);
++        auto * v_2d = ggml_view_2d(ctx, v, kv, n_tokens, v->nb[2], 0);
++        auto * k_sr = ggml_set_rows(ctx, k_caches[il], k_2d, kv_idxs);
++        auto * v_sr = ggml_set_rows(ctx, v_caches[il], v_2d, kv_idxs);
++        ggml_build_forward_expand(b.gf, k_sr);
++        ggml_build_forward_expand(b.gf, v_sr);
++
++        auto * q_fa = ggml_permute(ctx, q, 0, 2, 1, 3);
++        auto * k_fa = ggml_permute(ctx, ggml_reshape_3d(ctx, k_caches[il], hd, nk, b.n_kv), 0, 2, 1, 3);
++        auto * v_fa = ggml_permute(ctx, ggml_reshape_3d(ctx, v_caches[il], hd, nk, b.n_kv), 0, 2, 1, 3);
++        auto * fa   = ggml_flash_attn_ext(ctx, q_fa, k_fa, v_fa, fa_mask, 1.0f / sqrtf((float) hd), 0.0f, 0.0f);
++        ggml_flash_attn_ext_add_sinks(fa, b.zero_sinks);
++        cur = ggml_reshape_2d(ctx, fa, nh * hd, n_tokens);
++
++        cur = ggml_mul(ctx, cur, ggml_sigmoid(ctx, ggml_mul_mat(ctx, w_gate, inputs[0])));
++        cur = b.convolve(ggml_mul_mat(ctx, w_o, cur), w_ap_conv, nullptr, state, history, 2 * kv, 1);
++        if ((uint32_t) ip_idx % b.block_size == 0) {
++            blocks.push_back(residual);
++        } else {
++            cur = ggml_add(ctx, residual, cur);
++        }
++
++        residual = cur;
++        cur = ggml_reshape_2d(ctx, b.mix(blocks, cur, w_fr_q), E, n_tokens);
++        if (messages) {
++            cur = b.control(cur, message(3), w_cd, w_cg, w_cf);
++        }
++        cur = b.build_norm(cur, w_norm);
++        cur = b.build_moe_situ(cur, w_router, w_exp_b, w_gu, w_down);
++        cur = b.convolve(cur, w_fp_conv, nullptr, state, history, 2 * kv + E, 1);
++        cur = ggml_add(ctx, residual, cur);
++        return cur;
++    };
++
++    // Exact replica of src/models/inkling2-loop.cpp visit recording (0..48) with DSpark taps [5, 23, 41, 48]
++    const std::array<int, 4> dspark_taps = { 5, 23, 41, 48 };
++    auto is_tap = [&](int v) {
++        return std::find(dspark_taps.begin(), dspark_taps.end(), v) != dspark_taps.end();
++    };
++    std::vector<ggml_tensor *> t_layer_inp(49, nullptr);
++
++    ggml_tensor * cur = b.build_norm(inp_embd, w_norm);
++    std::vector<ggml_tensor *> blocks;
++    int visit = 0;
++    for (int il = 0; il < 6; ++il) {
++        t_layer_inp[visit] = cur;
++        if (is_tap(visit)) ggml_build_forward_expand(b.gf, cur);
++        ++visit;
++        cur = build_visit(il, il, cur, blocks, nullptr);
++    }
++    ggml_tensor * prelude = cur;
++    const auto prelude_blocks = blocks;
++    for (int pass = 0; pass < 3; ++pass) {
++        std::vector<ggml_tensor *> bank;
++        ggml_tensor * bank_out = nullptr;
++        if (pass > 0) {
++            bank.assign(blocks.begin() + prelude_blocks.size() + 1, blocks.end());
++            bank_out = cur;
++            cur      = prelude;
++            blocks   = prelude_blocks;
++        }
++        for (int ip_idx = 6; ip_idx < 18; ++ip_idx) {
++            const int il = (pass == 0) ? ip_idx : (24 + (pass - 1) * 12 + (ip_idx - 6));
++            t_layer_inp[visit] = cur;
++            if (is_tap(visit)) ggml_build_forward_expand(b.gf, cur);
++            ++visit;
++            if (pass == 0) {
++                cur = build_visit(il, ip_idx, cur, blocks, nullptr);
++            } else {
++                cur = build_visit(il, ip_idx, cur, blocks, b.mix(bank, bank_out, w_msg_q));
++            }
++        }
++    }
++    for (int il = 18; il < 24; ++il) {
++        t_layer_inp[visit] = cur;
++        if (is_tap(visit)) ggml_build_forward_expand(b.gf, cur);
++        ++visit;
++        cur = build_visit(il, il, cur, blocks, nullptr);
++    }
++    if (visit != 48) {
++        fprintf(stderr, "FAIL: expected 48 visits, got %d\n", visit);
++        return false;
++    }
++
++    // Exact replica of build_output(): output mix + output_norm -> t_layer_inp[48] -> get_rows(out_ids) -> lm_head
++    cur = ggml_reshape_2d(ctx, b.mix(blocks, cur, w_fr_q), E, n_tokens);
++    cur = b.build_norm(cur, w_norm);
++    t_layer_inp[48] = cur;
++    ggml_build_forward_expand(b.gf, cur);
++
++    // Mark all 4 DSpark taps as GGML_TENSOR_FLAG_OUTPUT (exact replica of llm_graph_result::set_outputs)
++    for (int v : dspark_taps) {
++        ggml_set_output(t_layer_inp[v]);
++    }
++
++    ggml_tensor * embd = ggml_get_rows(ctx, cur, out_ids);
++    ggml_tensor * logits = ggml_mul_mat(ctx, w_out, embd);
++    logits = ggml_scale(ctx, ggml_tanh(ctx, ggml_scale(ctx, logits, 1.0f / 30.0f)), 30.0f);
++    ggml_set_output(logits);
++    ggml_build_forward_expand(b.gf, logits);
++
++    // Step 1: Graph-optimize pass (check_addresses=false) to collect keep_live alloc_deps
++    ggml_cuda_ink2_plan plan_opt;
++    ggml_ink2_fuse_plan_build(b.gf, plan_opt, /*check_addresses=*/false);
++
++    // Step 2: Build allocation graph with exact ggml_backend_sched add_alloc_dep GGML_OP_NONE nodes
++    std::unordered_map<const ggml_tensor *, std::vector<ggml_tensor *>> alloc_deps;
++    for (const auto & kvp : plan_opt.anchors) {
++        auto & vec = alloc_deps[kvp.second.dst];
++        for (ggml_tensor * kl : kvp.second.keep_live) {
++            if (std::find(vec.begin(), vec.end(), kl) == vec.end()) {
++                vec.push_back(kl);
++            }
++        }
++    }
++    ggml_cgraph * gf_alloc = ggml_new_graph_custom(ctx, b.gf->n_nodes + 16384, false);
++    for (int i = 0; i < b.gf->n_leafs; ++i) {
++        gf_alloc->leafs[gf_alloc->n_leafs++] = b.gf->leafs[i];
++    }
++    for (int i = 0; i < b.gf->n_nodes; ++i) {
++        ggml_tensor * node = b.gf->nodes[i];
++        gf_alloc->nodes[gf_alloc->n_nodes++] = node;
++        auto dit = alloc_deps.find(node);
++        if (dit != alloc_deps.end()) {
++            const auto & keep = dit->second;
++            for (size_t k = 0; k < keep.size(); k += GGML_MAX_SRC) {
++                ggml_tensor * dep = ggml_view_tensor(ctx, keep[k]);
++                for (size_t s = 0; s < GGML_MAX_SRC && k + s < keep.size(); ++s) {
++                    dep->src[s] = keep[k + s];
++                }
++                gf_alloc->nodes[gf_alloc->n_nodes++] = dep;
++            }
++        }
++    }
++
++    // Allocate the ENTIRE 48-visit graph with REAL ggml_gallocr!
++    ggml_gallocr_t allocr = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
++    if (!ggml_gallocr_alloc_graph(allocr, gf_alloc)) {
++        fprintf(stderr, "FAIL: real ggml_gallocr_alloc_graph failed on 48-visit DSpark graph\n");
++        return false;
++    }
++
++    // Step 3: Run planner with check_addresses=true against REAL ggml_gallocr addresses!
++    ggml_cuda_ink2_plan plan_run;
++    ggml_ink2_fuse_plan_build(b.gf, plan_run, /*check_addresses=*/true);
++
++    bool ok = true;
++    if (plan_run.n_unsafe != 0) {
++        fprintf(stderr, "FAIL: real ggml_gallocr C7R check rejected %d anchor(s)!\n", plan_run.n_unsafe);
++        for (const auto & kvp : plan_opt.anchors) {
++            if (!plan_run.anchors.count(kvp.first)) {
++                const auto & a = kvp.second;
++                fprintf(stderr, "  REJECTED kind=%d dst=%p(%s) min_pos=%d anchor_pos=%d\n",
++                        (int) a.kind, (const void *) a.dst, ggml_op_name(a.dst->op), a.min_pos, a.anchor_pos);
++            }
++        }
++        ok = false;
++    }
++    if (plan_opt.anchors.size() != plan_run.anchors.size()) {
++        fprintf(stderr, "FAIL: real ggml_gallocr plan_opt (%zu) != plan_run (%zu)\n",
++                plan_opt.anchors.size(), plan_run.anchors.size());
++        ok = false;
++    }
++
++    // Step 4: Verify ALL 4 DSpark taps [5, 23, 41, 48] are NEVER elided, ALWAYS materialized as
++    // fused anchor dsts, pairwise disjoint, and NEVER overwritten by any subsequent node!
++    std::unordered_map<const ggml_tensor *, int> node_pos;
++    for (int i = 0; i < b.gf->n_nodes; ++i) node_pos[b.gf->nodes[i]] = i;
++
++    for (int v : dspark_taps) {
++        const ggml_tensor * tap = t_layer_inp[v];
++        if (!tap || !tap->data || (tap->flags & GGML_TENSOR_FLAG_OUTPUT) == 0) {
++            fprintf(stderr, "FAIL: tap[%d] missing data or GGML_TENSOR_FLAG_OUTPUT\n", v);
++            ok = false;
++            continue;
++        }
++        if (plan_run.skip.count(tap)) {
++            fprintf(stderr, "FAIL: tap[%d] was ELIDED into plan_run.skip!\n", v);
++            ok = false;
++            continue;
++        }
++        auto ait = plan_run.anchors.find(tap);
++        if (ait == plan_run.anchors.end()) {
++            fprintf(stderr, "FAIL: tap[%d] not found as surviving fused anchor dst!\n", v);
++            ok = false;
++            continue;
++        }
++        const auto & an = ait->second;
++        if (v == 48) {
++            if (an.kind != INK2_FUSE_MIX || !an.mix_has_norm || an.mix_n_norm_outs != 1 || an.mix_norm_dst[0] != tap) {
++                fprintf(stderr, "FAIL: tap[48] expected INK2_FUSE_MIX+norm(1) writing tap[48], got kind=%d\n", (int) an.kind);
++                ok = false;
++            }
++        } else {
++            if (an.kind != INK2_FUSE_CONVOLVE || an.conv_post != INK2_CONV_POST_ADD_RES || an.dst != tap) {
++                fprintf(stderr, "FAIL: tap[%d] expected INK2_FUSE_CONVOLVE+ADD_RES writing tap[%d], got kind=%d post=%d\n",
++                        v, v, (int) an.kind, (int) an.conv_post);
++                ok = false;
++            }
++        }
++        // Prove ZERO subsequent node in the entire 48-visit graph overwrites tap->data!
++        const int tap_p = node_pos.at(tap);
++        for (int p = tap_p + 1; p < b.gf->n_nodes; ++p) {
++            const ggml_tensor * n = b.gf->nodes[p];
++            if (!n || is_noop(n) || plan_run.skip.count(n)) continue;
++            auto pit = plan_run.anchors.find(n);
++            if (pit != plan_run.anchors.end()) {
++                if (ggml_ink2_plan_detail::ranges_overlap(pit->second.dst, tap)) {
++                    fprintf(stderr, "FAIL: anchor at node %d overwrites tap[%d]!\n", p, v);
++                    ok = false;
++                }
++                for (const ggml_tensor * ew : pit->second.extra_writes) {
++                    if (ggml_ink2_plan_detail::ranges_overlap(ew, tap)) {
++                        fprintf(stderr, "FAIL: anchor extra_write at node %d overwrites tap[%d]!\n", p, v);
++                        ok = false;
++                    }
++                }
++            } else {
++                const ggml_tensor * w = (n->op == GGML_OP_CPY && n->src[1] && n->src[1] != n) ? n->src[1] : n;
++                if (ggml_ink2_plan_detail::ranges_overlap(w, tap)) {
++                    fprintf(stderr, "FAIL: un-elided node %d (%s) overwrites tap[%d]!\n", p, ggml_op_name(n->op), v);
++                    ok = false;
++                }
++            }
++        }
++    }
++    for (size_t a = 0; a < dspark_taps.size(); ++a) {
++        for (size_t c = a + 1; c < dspark_taps.size(); ++c) {
++            if (ggml_ink2_plan_detail::ranges_overlap(t_layer_inp[dspark_taps[a]], t_layer_inp[dspark_taps[c]])) {
++                fprintf(stderr, "FAIL: tap[%d] and tap[%d] buffers overlap!\n", dspark_taps[a], dspark_taps[c]);
++                ok = false;
++            }
++        }
++    }
++
++    // Step 5: Also verify exact numerical equivalence on ALL 4 taps [5, 23, 41, 48] by running the
++    // full 48-visit graph on CPU and checking the fused scalar kernel formulas at each tap anchor!
++    // (Mark the direct inputs of our 4 tap anchors as OUTPUT so ggml_gallocr preserves them for inspection.)
++    std::vector<const ggml_tensor *> tap_anchor_inputs;
++    for (int v : dspark_taps) {
++        auto ait = plan_run.anchors.find(t_layer_inp[v]);
++        if (ait == plan_run.anchors.end()) continue;
++        const auto & an = ait->second;
++        if (an.kind == INK2_FUSE_CONVOLVE) {
++            tap_anchor_inputs.push_back(an.conv_cur);
++            tap_anchor_inputs.push_back(an.conv_res);
++        } else if (an.kind == INK2_FUSE_MIX) {
++            for (int m = 0; m < an.mix_M; ++m) tap_anchor_inputs.push_back(an.mix_states[m]);
++        }
++    }
++    // Re-allocate with tap anchor inputs pinned so we can verify exact fused formula vs CPU tap output.
++    // Free `allocr` first and clear buffer/data on graph compute tensors (leaving ctx_leaf intact!).
++    ggml_gallocr_free(allocr);
++    allocr = nullptr;
++    for (ggml_tensor * t = ggml_get_first_tensor(ctx); t != nullptr; t = ggml_get_next_tensor(ctx, t)) {
++        t->buffer = nullptr;
++        t->data   = nullptr;
++    }
++    for (const ggml_tensor * tin : tap_anchor_inputs) {
++        if (tin) ggml_set_output(const_cast<ggml_tensor *>(tin));
++    }
++    ggml_gallocr_t allocr_val = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
++    if (!ggml_gallocr_alloc_graph(allocr_val, gf_alloc)) {
++        fprintf(stderr, "FAIL: allocr_val failed\n");
++        return false;
++    }
++    ggml_backend_graph_compute(cpu, b.gf);
++
++    // Map tap visit -> physical/logical slot il whose ffn_post_conv produced it:
++    // visit 5 -> il 4; visit 23 -> pass 1 ip=10 -> il = 24 + 0*12 + (10-6) = 28;
++    // visit 41 -> pass 2 ip=16 -> il = 24 + 1*12 + (16-6) = 46.
++    const std::unordered_map<int, int> tap_conv_il = { { 5, 4 }, { 23, 28 }, { 41, 46 } };
++    for (int v : dspark_taps) {
++        const ggml_tensor * tap = t_layer_inp[v];
++        const auto & an = plan_run.anchors.at(tap);
++        std::vector<float> ref(E * n_tokens, 0.0f);
++        if (an.kind == INK2_FUSE_CONVOLVE) {
++            const int il = tap_conv_il.at(v);
++            const float * ci = (const float *) an.conv_cur->data;
++            const float * cw = (const float *) an.conv_weight->data;
++            const float * rs = (const float *) an.conv_res->data;
++            const int64_t off_f = (2 * kv + E) * 3;
++            for (int64_t c = 0; c < E; ++c) {
++                float s0 = rs_init[il][off_f + c * 3 + 0];
++                float s1 = rs_init[il][off_f + c * 3 + 1];
++                float s2 = rs_init[il][off_f + c * 3 + 2];
++                const float w0 = cw[c * 4 + 0], w1 = cw[c * 4 + 1], w2 = cw[c * 4 + 2], w3 = cw[c * 4 + 3];
++                for (int64_t t = 0; t < n_tokens; ++t) {
++                    const float s3 = ci[t * E + c];
++                    const float y  = s0 * w0 + s1 * w1 + s2 * w2 + s3 * w3;
++                    ref[t * E + c] = (s3 + y) * an.conv_scale + rs[t * E + c];
++                    s0 = s1; s1 = s2; s2 = s3;
++                }
++            }
++        } else {
++            // tap[48]: INK2_FUSE_MIX (Q=1, has_norm=true)
++            const int M = an.mix_M;
++            const float * qp = (const float *) an.mix_query->data;
++            const float * gp = (const float *) an.mix_norm_gamma[0]->data;
++            for (int64_t t = 0; t < n_tokens; ++t) {
++                std::vector<float> r_m(M), w_m(M);
++                for (int m = 0; m < M; ++m) {
++                    const float * xm = (const float *) an.mix_states[m]->data + t * E;
++                    float sq = 0.0f, dot = 0.0f;
++                    for (int64_t e = 0; e < E; ++e) {
++                        sq  += xm[e] * xm[e];
++                        dot += xm[e] * qp[e];
++                    }
++                    r_m[m] = 1.0f / std::sqrt(sq / (float) E + an.mix_rms_eps);
++                    w_m[m] = r_m[m] * dot * an.mix_sm_scale;
++                }
++                float mx = *std::max_element(w_m.begin(), w_m.end());
++                float sm = 0.0f;
++                for (int m = 0; m < M; ++m) { w_m[m] = std::exp(w_m[m] - mx); sm += w_m[m]; }
++                for (int m = 0; m < M; ++m) w_m[m] = (w_m[m] / sm) * r_m[m];
++                float nsq = 0.0f;
++                for (int64_t e = 0; e < E; ++e) {
++                    float acc = 0.0f;
++                    for (int m = 0; m < M; ++m) {
++                        acc += ((const float *) an.mix_states[m]->data)[t * E + e] * w_m[m];
++                    }
++                    ref[t * E + e] = acc;
++                    nsq += acc * acc;
++                }
++                const float inv_r = 1.0f / std::sqrt(nsq / (float) E + an.mix_norm_eps);
++                for (int64_t e = 0; e < E; ++e) ref[t * E + e] *= inv_r * gp[e];
++            }
++        }
++        float md = 0.0f;
++        const float * got = (const float *) tap->data;
++        for (int64_t i = 0; i < E * n_tokens; ++i) {
++            if (!std::isfinite(got[i])) {
++                fprintf(stderr, "FAIL: tap[%d] contains non-finite value at idx=%lld\n", v, (long long) i);
++                ok = false;
++                break;
++            }
++            md = std::max(md, std::fabs(got[i] - ref[i]));
++        }
++        if (md > 1e-5f) {
++            fprintf(stderr, "FAIL: tap[%d] fused-vs-CPU max_abs_diff=%g > 1e-5\n", v, md);
++            ok = false;
++        } else {
++            printf("  PASS tap[%2d] (%s) materialized, 0-clobber, max_abs_diff=%.3e\n",
++                   v, an.kind == INK2_FUSE_MIX ? "INK2_FUSE_MIX+norm" : "INK2_FUSE_CONVOLVE+res", md);
++        }
++    }
++
++    // Step 6: Negative guard check — if an internal node inside CONVOLVE (scale_n of tap[5]) or
++    // inside MIX (mm2 of tap[48]) is flagged OUTPUT, verify_chain_closed MUST keep it un-elided!
++    {
++        const ggml_tensor * tap5_scale = t_layer_inp[5]->src[1]; // ffn_post_conv scale_n
++        const ggml_tensor * tap48_rn   = t_layer_inp[48]->src[0]; // output_norm RMS_NORM
++        ggml_set_output(const_cast<ggml_tensor *>(tap5_scale));
++        ggml_set_output(const_cast<ggml_tensor *>(tap48_rn));
++        ggml_cuda_ink2_plan plan_guard;
++        ggml_ink2_fuse_plan_build(b.gf, plan_guard, /*check_addresses=*/false);
++        if (plan_guard.skip.count(tap5_scale) || plan_guard.skip.count(tap48_rn)) {
++            fprintf(stderr, "FAIL: OUTPUT-flagged internal node was elided into plan_guard.skip!\n");
++            ok = false;
++        }
++        for (int v : dspark_taps) {
++            if (plan_guard.skip.count(t_layer_inp[v])) {
++                fprintf(stderr, "FAIL: tap[%d] elided in plan_guard!\n", v);
++                ok = false;
++            }
++        }
++        printf("  PASS internal OUTPUT-flag guard (0 elided outputs)\n");
++    }
++
++    ggml_gallocr_free(allocr_val);
++    if (allocr) ggml_gallocr_free(allocr);
++    ggml_backend_buffer_free(leaf_buf);
++    ggml_backend_free(cpu);
++    ggml_free(ctx_leaf);
++    ggml_free(ctx);
++    return ok;
++}
++
+ } // namespace
+ 
+ int main() {
+@@ -1011,6 +1592,9 @@ int main() {
+     ok &= test_numerical_parity(1, 0);
+     ok &= test_numerical_parity(8, 7);
+     ok &= test_numerical_parity(1, 7); // n_roll=8 > nt=1 edge case!
++    ok &= test_dspark_taps_materialization(1, 7, GGML_TYPE_F16);
++    ok &= test_dspark_taps_materialization(8, 7, GGML_TYPE_F16);
++    ok &= test_dspark_taps_materialization(8, 7, GGML_TYPE_Q8_0);
+ 
+     if (!ok) {
+         fprintf(stderr, "test-inkling2-fuse-plan: FAILED\n");
+-- 
+2.56.0
+

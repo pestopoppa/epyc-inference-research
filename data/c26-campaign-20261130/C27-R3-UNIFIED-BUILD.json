@@ -1,0 +1,294 @@
+{
+  "schema": "epyc.c27_r3_unified_build_gate.v1",
+  "candidate": "C27-r3-20261201-unified",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T06:53:00Z",
+  "verdict": "PASS",
+  "execution_constraints": {
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "gpu_execution": false,
+    "hip_compile_only": true,
+    "frozen_v10_untouched": true,
+    "handoffs_sha256sums_coordination_untouched": true,
+    "one_feature_per_commit_rule": "V6R-4b / OP-58 preserved (5 atomic commits atop C27-r2 16ba80e29, zero squashing)"
+  },
+  "git_integration": {
+    "branch": "c27-r3-ink2-300tps",
+    "c26_anchor_commit": "ce91b69d29330832656eed11601d61fab54f571a",
+    "c27_r2_base_commit": "16ba80e29e7f9c2298c3d1125436f425940a94ea",
+    "c27_r2_base_short_commit": "16ba80e29",
+    "head_commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "head_short_commit": "dc7f6eb49",
+    "llama_build_number": 10829,
+    "commits_atop_c27_r2": [
+      {
+        "order": 1,
+        "feature_id": "INK2-PORT-2d",
+        "source_branch": "c27r2-ink2-dspark",
+        "original_short_sha": "d76495246",
+        "integrated_sha": "124c3db2ace9d9e8c9a45b8f843ded07059ccd08",
+        "integrated_short_sha": "124c3db2a",
+        "subject": "dspark: add Inkling-2-Mini Markov RNN drafter, 48-visit taps & rollback tests (INK2-PORT-2d)",
+        "clean_cherry_pick": true
+      },
+      {
+        "order": 2,
+        "feature_id": "EVL-02-FIX1",
+        "source_branch": "experimental/ink2-mi210-300tps-20261201",
+        "original_sha": "2dbfb135cd2abf9f441a9c2c5cea136a9e3113ab",
+        "original_short_sha": "2dbfb135c",
+        "integrated_sha": "bf80f9c989b6da5e325ebaf05a95440dd5ea0716",
+        "integrated_short_sha": "bf80f9c98",
+        "subject": "ggml-hip,inkling2: Fix 1 surgical wins — topk-moe norm_eps, tiny-K F32 GEMM, q8_1 cache, cont/sink dedup",
+        "clean_cherry_pick": true
+      },
+      {
+        "order": 3,
+        "feature_id": "EVL-02-FIX2AB",
+        "source_branch": "experimental/ink2-mi210-300tps-20261201",
+        "original_sha": "02ccf3d0ff3efea40287b3f0cb56fafdf23db5a9",
+        "original_short_sha": "02ccf3d0f",
+        "integrated_sha": "190fa0aebe47b388c754e034bed5086a9cb92513",
+        "integrated_short_sha": "190fa0aeb",
+        "subject": "ggml-hip: Fix 2A/2B Inkling-2 fused micro-kernels, SITU & cross-boundary fusions (GGML_CUDA_INK2_FUSE=1)",
+        "clean_cherry_pick": true
+      },
+      {
+        "order": 4,
+        "feature_id": "EVL-02-FIX3",
+        "source_branch": "experimental/ink2-mi210-300tps-20261201",
+        "original_sha": "c46ca8d449d7b7ea76290a8f92bf12659bd6bc3c",
+        "original_short_sha": "c46ca8d44",
+        "integrated_sha": "2467e7ae04302fd16f303fe77f035d00b31d9e90",
+        "integrated_short_sha": "2467e7ae0",
+        "subject": "ggml-hip: Fix 3 CDNA2 low-quant/K-quant WPR+LDS and mmvq_mmid_max_batch_cdna=8 for DSpark",
+        "clean_cherry_pick": true
+      },
+      {
+        "order": 5,
+        "feature_id": "C27R3-C7R-TAP-GUARD",
+        "source_branch": "c27-r3-ink2-300tps",
+        "integrated_sha": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+        "integrated_short_sha": "dc7f6eb49",
+        "subject": "ggml-hip: fix ink2 C7R extra_write alloc_pos check & add 48-visit DSpark tap-materialization test",
+        "clean_cherry_pick": true
+      }
+    ]
+  },
+  "dspark_tap_vs_fusion_verification": {
+    "status": "PASS",
+    "target_layers_from_dspark_gguf": [5, 23, 41, 48],
+    "critical_bug_caught_and_fixed_offline": {
+      "location": "ggml/src/ggml-cuda/inkling2-fuse-plan.h (anchor_is_address_safe Rule A)",
+      "symptom_under_real_gallocr": "21 anchors rejected at n_tokens=1 and 26 anchors rejected at n_tokens=8 (all 24 INK2_FUSE_CONTROL_3X + 2 INK2_FUSE_MIX Q=3)",
+      "root_cause": "Rule A checked ranges_overlap(w, ew) and ranges_overlap(mid->src[s], ew) for all p in [min_pos, anchor_pos), even when p <= ew.alloc_pos (before gallocr allocated ew, when mid touched a dead buffer freed <= ew.alloc_pos, or mid was an anchor whose mid->src[s] were elided intermediates).",
+      "fix": "Track ew.alloc_pos (-1 for persistent external view_src buffers such as conv_cells; ctx.pos[ew] for gallocr-allocated compute extra_writes), skip p <= ew.alloc_pos, and check ait->second.keep_live for anchor mid nodes.",
+      "post_fix_real_gallocr_n_unsafe": 0,
+      "post_fix_surviving_anchors": 528,
+      "recovered_live_mi210_anchors": 26
+    },
+    "tap_materialization_proof": {
+      "allocator": "real ggml_gallocr with ggml_backend_sched add_alloc_dep GGML_OP_NONE emulation",
+      "configurations_tested": [
+        { "n_tokens": 1, "n_rs_seq": 7, "kv_type": "f16", "n_unsafe": 0, "tap5_max_diff": 0.0, "tap23_max_diff": 0.0, "tap41_max_diff": 0.0, "tap48_max_diff": 2.384e-7 },
+        { "n_tokens": 8, "n_rs_seq": 7, "kv_type": "f16", "n_unsafe": 0, "tap5_max_diff": 0.0, "tap23_max_diff": 0.0, "tap41_max_diff": 0.0, "tap48_max_diff": 4.768e-7 },
+        { "n_tokens": 8, "n_rs_seq": 7, "kv_type": "q8_0", "n_unsafe": 0, "tap5_max_diff": 0.0, "tap23_max_diff": 0.0, "tap41_max_diff": 0.0, "tap48_max_diff": 4.768e-7 }
+      ],
+      "tap_roles": {
+        "tap_5": "INK2_FUSE_CONVOLVE (INK2_CONV_POST_ADD_RES) anchor.dst -> written directly, GGML_TENSOR_FLAG_OUTPUT, 0 post-write clobber",
+        "tap_23": "INK2_FUSE_CONVOLVE (INK2_CONV_POST_ADD_RES) anchor.dst -> written directly, GGML_TENSOR_FLAG_OUTPUT, 0 post-write clobber",
+        "tap_41": "INK2_FUSE_CONVOLVE (INK2_CONV_POST_ADD_RES) anchor.dst -> written directly, GGML_TENSOR_FLAG_OUTPUT, 0 post-write clobber",
+        "tap_48": "INK2_FUSE_MIX (mix_has_norm=true, mix_n_norm_outs=1) anchor.dst -> written directly, GGML_TENSOR_FLAG_OUTPUT, 0 post-write clobber"
+      },
+      "internal_output_flag_negative_guard": "PASS (0 OUTPUT-flagged internal nodes elided into plan.skip)"
+    }
+  },
+  "kernel_store": {
+    "cpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin",
+      "build_identity": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/BUILD-IDENTITY.json",
+      "sha256sums_path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/SHA256SUMS",
+      "sha256sums_sha256": "ff6fca7e776ad999e54a41e9897a76d1ff6e539e2f6f82f555afff22d6e9a861",
+      "staged_regular_files": 40,
+      "cmake_parity_vs_c27_r2": "verbatim match against cpu-20261201-16ba80e29-c27r2/BUILD-IDENTITY.json",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "e9151274df474a9b4559a2735dfadb8071a61f54bf78dd727244f5176497b7e2",
+        "libggml-cpu.so.0.16.0": "0b5f1052808692064ef4bfeaabfe1f1517e2d6a074515b37268624619717e7f8",
+        "libggml.so.0.16.0": "c6948dfd1b292cfc6471bf9a85b3ed38d0b9b0cb8542ac99a5f25b7e09d7bd9a",
+        "libllama.so.0.0.10829": "1a3d0c0329c5a0128db2af60280c9501537871f677e85736603431dc21149801",
+        "libllama-common.so.0.0.10829": "d6a1379f8546489aa5a0c12de4c91f1288d3c553a1bd736dbdcdac8153d3a3bb",
+        "llama-server": "0309646afd4f0925281d116e8aabca5e9b60cd38e404f00aa779101b97287bc8",
+        "llama-bench": "914c9aad616ab40145ae524ce58ac4ea17a43a16eb7df6848ed83041e5972a39",
+        "llama-perplexity": "c3be12ac6e4a424f5325e03c3e4dec78573ef92f1cd14cc2b5e8f0266847a7d2",
+        "llama-quantize": "45c01712b3e4220bd204573dbbc20f3ae22748e8304c66a087b78ad8898e9fc",
+        "llama-imatrix": "fa4a4148398c75ee2e8ce96124d966385b95ab334fc3eac019bd6f743aca22ae",
+        "llama-tokenize": "8cd553d8825791cca7cf7f003c12efc9c2078e219eb2cfc89e68197a8448ec75",
+        "test-backend-ops": "b50a077f77d554eff409ab2f03d9d01e6fb6a85b02af94ca06633e9f1ffada5e",
+        "test-inkling2-schema": "b31467b8dc8b8b08afe71098fcda809353bd35a40b6a507e527e134913798027",
+        "test-inkling2-dspark": "8b0a299761c04d1c48eeef1af85e1464aa2bf2721646f672acd9b2534be6ada8",
+        "test-inkling2-fuse-plan": "35a9e7ce89476c26e4c5629b1cb9b15ddc896d1c3bef17812ac4f5bedcdb04aa",
+        "test-kpf-restore-recovery": "fcc2844ab634d0af42af760952ac05edaf8fe46dc96d05c929788e1d25bbbe2b"
+      }
+    },
+    "gpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+      "build_identity": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/BUILD-IDENTITY.json",
+      "sha256sums_path": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/SHA256SUMS",
+      "sha256sums_sha256": "2b4b2e4b2880c9b902f1555966c05c313dbe28dc6fb165b35d073b3ad711a8b6",
+      "resources_json_path": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/resources.json",
+      "resources_json_sha256": "198aefc3d83143651600283d0e21701767a5d559fb75b381828a87e3db9ab4ce",
+      "target_arch": "gfx90a",
+      "hip_graphs": true,
+      "staged_regular_files": 25,
+      "cmake_parity_vs_c27_r2": "verbatim match against gpu-20261201-16ba80e29-c27r2/BUILD-IDENTITY.json",
+      "key_artifact_sha256": {
+        "libggml-base.so.0.16.0": "1e4b7b1e515b3c3965c5ba02cda2843fcf8c566c40799a835c0347e2e85513a1",
+        "libggml-cpu.so.0.16.0": "7342d71ba57b891f6a7bbca82610280ed50dc3d61e5b3dcb13e14d321318c420",
+        "libggml-hip.so.0.16.0": "e019bd5fcfc7ad7e7d62b7feb5eccd0cece2a6e9fa8d6ba4e06f947db7a2985f",
+        "libggml.so.0.16.0": "fd42f02a84e07c540e206a8f25ca8120796fea567176f30820bdb8ca668e4747",
+        "libllama.so.0.0.10829": "b63c98aabe09d1334c7a535c2badf707680ff8201fa3f4439e34d8000e08af7e",
+        "libllama-common.so.0.0.10829": "bc93733087067f162d70366bcbe57b1d6f750f882744825bae1a663a70447f8b",
+        "llama-server": "15215f8f79595b188250aece5e1f221cafae24193151df306a027ffd2a0fc43e",
+        "llama-bench": "1b9c9f602c7b217790eb150f190da03ffc907b2edd6676e49ee5fceeb63ffd58",
+        "llama-perplexity": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+        "llama-quantize": "d161dea9c2a02ea4d156bbf6adc3f80d75e07d5f7bbc51f51e454cf6ae5013dd",
+        "test-backend-ops": "57ca98fba4ccc5c8029c2dc692c7c14482cf6f349a08c7ad2b2cda12dbe642ee",
+        "test_gdn_sublayer_parity": "f26d7651d4571e5f6295e93e02af7d5b332a72b05007b5128a973eadf05a1f31"
+      }
+    }
+  },
+  "content_freshness_proofs": {
+    "status": "PASS",
+    "cpu": {
+      "libggml_base_embedded_sha": "dc7f6eb49",
+      "libllama_common_embedded_sha": "dc7f6eb49",
+      "llama_server_version_line": "version: 10829 (dc7f6eb49)",
+      "libllama_dspark_inkling2_symbol": "_Z30llama_model_dspark_is_inkling2PK11llama_model",
+      "kld_mask_in_llama_perplexity_help": "--kld-mask, --kl-divergence-mask FNAME"
+    },
+    "gpu": {
+      "libggml_base_embedded_sha": "dc7f6eb49",
+      "libllama_common_embedded_sha": "dc7f6eb49",
+      "libllama_dspark_inkling2_symbol": "_Z30llama_model_dspark_is_inkling2PK11llama_model",
+      "libggml_hip_strings": [
+        "GGML_CUDA_INK2_FUSE",
+        "ggml-cuda: Inkling-2 fused micro-kernels + SITU + conv/mix/ctrl/rel_bias (GGML_CUDA_INK2_FUSE)",
+        "GGML_HIP_MMVF_TINY_K",
+        "ggml-cuda: tiny-K F32 GEMM for odd-ne00 and ne11<=32 (GGML_HIP_MMVF_TINY_K)",
+        "ggml-cuda: CDNA2 low-quant/K-quant WPR + LDS + Q4_0/IQ4_NL MoE rpb4 INK2-MMVQ-CDNA2-LOWQUANT-WPR-MAXB8 (GGML_HIP_LOWQUANT_RPB4)"
+      ],
+      "llama_server_runpath": "$ORIGIN:/opt/rocm/lib",
+      "gpu_execution_performed": false
+    }
+  },
+  "verify_ggml_linkage": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh",
+    "status": "PASS",
+    "cpu": {
+      "expect_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin",
+      "exit_code": 0,
+      "ggml_linked_checked_count": 26,
+      "ggml_linked_passed_count": 26,
+      "non_ggml_header_only_unit_tests": ["test-kld-ear"]
+    },
+    "gpu": {
+      "expect_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+      "exit_code": 0,
+      "checked_count": 11,
+      "passed_count": 11,
+      "binaries": [
+        "llama-batched-bench",
+        "llama-bench",
+        "llama-cli",
+        "llama-completion",
+        "llama-imatrix",
+        "llama-perplexity",
+        "llama-quantize",
+        "llama-server",
+        "llama-tokenize",
+        "test-backend-ops",
+        "test_gdn_sublayer_parity"
+      ]
+    }
+  },
+  "hip_static_resource_gate": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/check_hip_kernel_resources.py",
+    "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+    "baseline_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/resources.json",
+    "candidate_library": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin/libggml-hip.so",
+    "candidate_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/resources.json",
+    "exit_code": 0,
+    "status": "PASS",
+    "summary": {
+      "total_kernels": 6659,
+      "raw_kernel_entries": 7710,
+      "matched_count": 6489,
+      "baseline_count": 6489,
+      "candidate_count": 6659,
+      "new_kernels_count": 170,
+      "removed_kernels_count": 0,
+      "violations_count": 0,
+      "improvements_count": 24,
+      "nonzero_agpr": 665,
+      "nonzero_scratch": 2333,
+      "nonzero_vgpr_spill": 179,
+      "nonzero_sgpr_spill": 840,
+      "dynamic_stack": 0,
+      "max_total_vgpr": 512,
+      "max_scratch_size": 5600,
+      "max_lds_bytes": 65536,
+      "min_waves_per_simd_gfx90a": 1
+    }
+  },
+  "cpu_unit_tests": {
+    "status": "PASS",
+    "cpu_pinning": "taskset -c 16-23",
+    "parallel_jobs": 4,
+    "passed": 17,
+    "failed": 0,
+    "total": 17,
+    "wall_sec": 7.60,
+    "tests": [
+      { "name": "test-dsv41-dspark-rollback", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-batch-alloc", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-dsv41-dspark-mask", "status": "PASSED", "sec": 0.00 },
+      { "name": "test-dsv41-dspark-width", "status": "PASSED", "sec": 0.01 },
+      { "name": "test-kld-mask", "status": "PASSED", "sec": 0.10 },
+      { "name": "test-kld-ear", "status": "PASSED", "sec": 0.10 },
+      { "name": "test-dflash-dev-select", "status": "PASSED", "sec": 0.13 },
+      { "name": "test-inkling2-schema", "status": "PASSED", "sec": 0.43 },
+      { "name": "test-qwen35-euler-layer-inp", "status": "PASSED", "sec": 0.12 },
+      { "name": "test-hybrid-iswa-rs-split", "status": "PASSED", "sec": 0.02 },
+      { "name": "test-dflash-hc-last-layer", "status": "PASSED", "sec": 0.04 },
+      { "name": "test-qwen4exp-fused-rope", "status": "PASSED", "sec": 0.66 },
+      { "name": "test-kpf-restore-recovery", "status": "PASSED", "sec": 0.36 },
+      { "name": "test-gdn-sublayer-plan", "status": "PASSED", "sec": 0.42 },
+      { "name": "test-inkling2-fuse-plan", "status": "PASSED", "sec": 0.54 },
+      { "name": "test-inkling2-dspark", "status": "PASSED", "sec": 2.38 },
+      { "name": "test-llama-archs", "status": "PASSED", "sec": 7.58 }
+    ]
+  },
+  "staged_live_mi210_benchmark": {
+    "script_basename": "run_mi210_c27r3_ink2_300tps.py",
+    "script_sha256": "eee60b2f6b8903cb525487a226c2ec933c128f6ab24b7bc0854f9b6739167665",
+    "py_compile_status": "PASS",
+    "executed": false,
+    "gpu_idle_gate": "fail-closed rocm-smi --showpids check",
+    "linkage_gate": "fail-closed verify_ggml_linkage.sh on llama-server, llama-bench, llama-perplexity",
+    "target_gguf_note": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf resides in campaign staging dir (not models/alesha-pro); script checks models/alesha-pro first then resolves campaign staging dir and fails closed if absent.",
+    "drafter_gguf": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf"
+  },
+  "verify_llama_cpp": {
+    "script": "/workspace/scripts/session/verify_llama_cpp.sh",
+    "exit_code": 0,
+    "status": "PASS",
+    "production_branch": "production-consolidated-v10",
+    "production_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "production_version": "10303 (ffc1bac82)",
+    "production_cpu_server_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+    "production_gpu_server_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b"
+  }
+}
