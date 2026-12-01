@@ -1,0 +1,11 @@
+--- a/scripts/coordination/churn/disk_janitor.sh
++++ b/scripts/coordination/churn/disk_janitor.sh
+@@ -100,7 +100,7 @@
+ 
+ quiet_host_grant() {  # print the id of a live quiet-host grant (holds all four quarters and gpu-quiet), if any.
+   # ONE implementation: quiet_host.py (the same check every background scan uses). Missing helper -> logged, no grant.
+-  [ -f "$QH" ] || { log "QH-MISSING $QH: quiet-host check unavailable"; return 0; }
++  [ -f "${QH:-}" ] || { log "QH-MISSING ${QH:-<unset>}: quiet-host check unavailable"; return 0; }
+   python3 "$QH" grant --flags "$F" 2>/dev/null || true
+ }
+ 

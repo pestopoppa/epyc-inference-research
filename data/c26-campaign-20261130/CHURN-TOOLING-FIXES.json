@@ -1,0 +1,115 @@
+{
+  "schema": "epyc.churn_tooling_fixes.v1",
+  "generated_date": "2026-12-01",
+  "epyc_root_head": "26e6129f7",
+  "epyc_inference_research_head": "fbc4506b1",
+  "handoff_source": "handoffs/active/churn-pipeline.md",
+  "inference_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "boxes": {
+    "QSTATUS-GPU-QUIET-LABEL": {
+      "source_line": "handoffs/active/churn-pipeline.md:53",
+      "status": "CLOSED",
+      "summary": "Replaced misleading `measured gpu-quiet=..%` lock-token display in queue_status.py with measured hardware GPU util + VRAM (`gpu=..% vram=..%(..GiB)`), structured `gpu_measured` JSON metadata, and `[gpu-active: ...]` activity reason when instantaneous GPU% dips between turns while keeper rowflow.gpu_grant_busy() confirms active KFD/VRAM/recent-write occupancy. Preserved _gpu_idle() contract and zero-regression compatibility across all 92 existing coordination tests.",
+      "files_changed": [
+        ".claude/skills/inference-backlog-scheduling/scripts/queue_status.py",
+        "tests/test_queue_status_gpu_label.py"
+      ],
+      "verification": {
+        "new_tests": "tests/test_queue_status_gpu_label.py -> 6/6 PASSED",
+        "regression_tests": "scripts/coordination/tests/{test_queue_status_rowflow,test_rowflow_quiet_guard,test_rowflow_gpu_queue_wait_owner,test_rowflow_gpu_quiet_env_attrib,test_rowflow_rerank,test_rowflow_util_ws58,test_queue_status_campaign,test_ak_row_rca_20261124}.py -> 92/92 PASSED",
+        "ruff_new_tests": "PASS (0 issues)"
+      }
+    },
+    "RTG-18-GRAPH-CHECKBOX-PARSE": {
+      "source_line": "handoffs/active/churn-pipeline.md:37",
+      "status": "CLOSED",
+      "summary": "Verified root fix already landed in origin/main commit 11c6efa74 (scripts/handoffs/index_state.py build_graph counts open = open + guarded + blocked at node and per-track levels; RTG-18 handoff retired to handoffs/completed/model-stack-change-standardization-audit.md with checklist at docs/guides/agent-workflows/stack-change-checklist.md). Audited all 28 active handoffs: 0 unticked `- [ ]` lines missed by brc._boxes(). Added exact 12-box guarded-checklist + folded-track regression test in tests/test_index_state_box_counts.py.",
+      "prior_fix_commit": "11c6efa74",
+      "files_changed": [
+        "tests/test_index_state_box_counts.py"
+      ],
+      "verification": {
+        "tests": "tests/test_index_state_box_counts.py -> 4/4 PASSED",
+        "active_handoff_audit": "28/28 active handoffs checked, 0 unticked boxes missed by brc._boxes()",
+        "index_state_check": "python3 scripts/handoffs/index_state.py --check -> EXIT 0",
+        "ruff": "PASS (0 issues)"
+      }
+    },
+    "JANITOR-QH-UNBOUND": {
+      "source_line": "handoffs/active/churn-pipeline.md:50",
+      "status": "CLOSED",
+      "d9_optional_hardening_staged": true,
+      "summary": "Verified exact test-fixture defect (`QH: unbound variable` in 4 non-force JanitorQuietHostSkip::* tests) is already fixed on clean origin/main by commit 79c5b1ec1 (Fix isolated keeper reaper test fixtures, 2026-11-24). All 5 JanitorQuietHostSkip::* tests (11/11 in test_keeper_reap_ws58_disk.py) pass on clean HEAD. Additionally verified in an isolated copy that disk_janitor.sh:103 still raises `QH: unbound variable` if quiet_host_grant() is ever invoked under set -u with QH unset, and staged a clean optional D9 defensive hardening patch (`${QH:-}`) without modifying scripts/coordination/.",
+      "prior_fix_commit": "79c5b1ec1",
+      "files_changed": [],
+      "staged_patch": "repos/epyc-inference-research/data/c26-campaign-20261130/janitor_qh_unbound_d9_pending.patch",
+      "verification": {
+        "existing_tests": "scripts/coordination/tests/test_keeper_reap_ws58_disk.py -> 11/11 PASSED (5/5 JanitorQuietHostSkip)",
+        "isolated_patch_check": "bash -n PASS; orig fails with `QH: unbound variable`, patched exits 0 with `QH-MISSING <unset>`",
+        "git_apply_check": "PASS (scripts/coordination/ left clean)"
+      }
+    },
+    "PIPE-EVE-VALIDATOR-REFS": {
+      "source_line": "handoffs/active/churn-pipeline.md:43",
+      "status": "CLOSED",
+      "summary": "Resolved all 577/577 dangling handoff/track cross-reference errors in bash scripts/validate/validate_intake.sh (down from 577 errors -> 0 errors, EXIT 0 across all 3224 index entries + cross-reference-map.md, without modifying research/intake_index.yaml or handoffs/active/*.md). Extended validate_intake._HandoffReferences._load_successors() to accept committed archive-subdirectory targets strictly under handoffs/archived/<subdir>/<file>.md (rejecting non-archived subdirs, traversal, missing files/tracks, and redirect cycles) and registered all 40 committed 2026-11-29 reset (b1a257df1232e62a72415740dd723f9af58f42f7) archive/compaction successors (38 tracks + 2 archived files) in docs/design/backlog-refactor-2026-11/archive-successors.json. Added 3 unit tests.",
+      "files_changed": [
+        ".claude/skills/research-intake/scripts/validate_intake.py",
+        "docs/design/backlog-refactor-2026-11/archive-successors.json",
+        "tests/skills/test_research_intake_fold_mapping.py"
+      ],
+      "verification": {
+        "validate_intake_before": "FAILED: 577 errors (537 missing compacted tracks across 38 unique tracks + 40 archived handoff file refs across 2 files)",
+        "validate_intake_after": "EXIT 0 \u2014 OK: Taxonomy valid, 3224 index entries validated (0 errors)",
+        "unit_tests": "tests/skills/test_research_intake_fold_mapping.py (19/19), tests/validate/test_validate_intake_cross_reference_map.py (2/2), tests/validate/test_validate_intake_dispositions.py (3/3), .claude/skills/research-intake/scripts/tests/test_folded_resolve.py (9/9) -> 33/33 PASSED",
+        "ruff": "PASS (0 issues on test file and edited validator lines)",
+        "companion_note_validate_agents_references": "Separate governance-doc validator scripts/validate/validate_agents_references.py currently reports 20 broken refs across CLAUDE.md (5), agents/*.md (9), and docs/guides/agent-workflows/*.md (6); left untouched as out of scope for PIPE-EVE-VALIDATOR-REFS (which tracked the 2026-11-09 intake cross-reference count alongside INTAKE-VALIDATE-86)."
+      }
+    }
+  },
+  "files_sha256": {
+    ".claude/skills/inference-backlog-scheduling/scripts/queue_status.py": {
+      "sha256": "0008290f23867a81ee5420e3f3471d8d1cb443110a977903b38ff4c4a9ce07a2",
+      "bytes": 27276
+    },
+    "tests/test_queue_status_gpu_label.py": {
+      "sha256": "2bd59e14a5c2f7e38f300b4fc0ee43b15e9efd92908bf3a9381a8a3192b5a405",
+      "bytes": 6888
+    },
+    "tests/test_index_state_box_counts.py": {
+      "sha256": "935a6fc5895c361e0f4a5abef3687c4eb1062d3c7644a427a2fe1811ee827247",
+      "bytes": 3999
+    },
+    ".claude/skills/research-intake/scripts/validate_intake.py": {
+      "sha256": "49a887197348c4bab23b8c11a096391827edb88bffa56e276f6f52b7246cd632",
+      "bytes": 95876
+    },
+    "docs/design/backlog-refactor-2026-11/archive-successors.json": {
+      "sha256": "84fbcc88197232eb15968d8f36e7bdcdafa680c1fb1728fb126a3d35ab78d341",
+      "bytes": 11405
+    },
+    "tests/skills/test_research_intake_fold_mapping.py": {
+      "sha256": "4e2da683787b30e356086ede44d93e2da5c93dc49de49177b59dc7b173005e85",
+      "bytes": 13158
+    }
+  },
+  "staged_patches": {
+    "repos/epyc-inference-research/data/c26-campaign-20261130/janitor_qh_unbound_d9_pending.patch": {
+      "sha256": "1e52ecd89d23978078756d7e8d67d3dc1df49db2a314be1f7de56160551e14fa",
+      "bytes": 600,
+      "git_apply_check": "PASS",
+      "target": "scripts/coordination/churn/disk_janitor.sh",
+      "purpose": "Optional D9 defensive hardening: guard ${QH:-} in quiet_host_grant() under set -u"
+    }
+  },
+  "aggregate_test_summary": {
+    "system_pytest": "113/113 PASSED",
+    "venv_pytest": "33/33 PASSED",
+    "total_pytest": "146/146 PASSED",
+    "ruff_modified_test_files": "0 errors (All checks passed!)",
+    "validate_intake_sh": "EXIT 0 (0 errors, 3224 index entries)",
+    "index_state_check": "EXIT 0"
+  }
+}
