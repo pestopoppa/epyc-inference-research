@@ -37,6 +37,11 @@ import os
 import sys
 import time
 
+try:
+    from . import build_bypass_detector as _bypass
+except ImportError:
+    import build_bypass_detector as _bypass
+
 HZ = os.sysconf("SC_CLK_TCK")
 _SIBLINGS = "/sys/devices/system/cpu/cpu{}/topology/thread_siblings_list"
 
@@ -132,7 +137,21 @@ def _own_pids(pid, proc="/proc"):
     return out
 
 
-def sample_once(prev, dt, bench_logical, own_pids, min_pct=2.0, proc="/proc"):
+def sample_once(
+    prev,
+    dt,
+    bench_logical,
+    own_pids,
+    min_pct=2.0,
+    proc="/proc",
+    *,
+    lock_dir=None,
+    held_locks=None,
+    bypass_log_path=None,
+    min_build_cpu_pct=_bypass.DEFAULT_MIN_BUILD_CPU_PCT,
+    verify_flock=True,
+    label=None,
+):
     """One sample. Returns (record, snapshot) -- pass the snapshot back as `prev`.
 
     A process counts as foreign when its Cpus_allowed_list intersects `bench_logical`,
@@ -160,8 +179,23 @@ def sample_once(prev, dt, bench_logical, own_pids, min_pct=2.0, proc="/proc"):
         top.append(dict(pid=pid, comm=comm, pct=round(pct, 1), last_cpu=last_cpu,
                         allowed=allowed, on_bench_core=last_cpu in bench_logical))
     top.sort(key=lambda r: -r["pct"])
+    bypasses = []
+    if lock_dir is not None or held_locks is not None:
+        bypasses = _bypass.detect_unwrapped_build_bypass(
+            top,
+            proc=proc,
+            lock_dir=lock_dir,
+            held_locks=held_locks,
+            verify_flock=verify_flock,
+            bench_logical=bench_logical,
+            min_build_cpu_pct=min_build_cpu_pct,
+        )
+        if bypass_log_path is not None and bypasses:
+            _bypass.write_bypass_events(bypass_log_path, bypasses, label=label)
     return dict(foreign_pct=round(total, 1), server_pct=round(own, 1),
                 n_foreign=len(top), top=top[:8],
+                build_bypasses=bypasses,
+                unwrapped_build_bypass=bool(bypasses),
                 screen_scope="CPU-occupancy-only", dram_bandwidth_sampled=False), cur
 
 
@@ -176,9 +210,18 @@ def main(argv=None):
     ap.add_argument("--bench-cpus", default="0-95",
                     help="PHYSICAL cores the region lock covers (default 0-95); "
                          "siblings are expanded from sysfs, never assumed")
+    ap.add_argument("--lock-dir", default=None,
+                    help="region-lock directory to inspect for held bench locks "
+                         "(default: ORCHESTRATOR_TMP_DIR / /mnt/raid0/llm/tmp)")
+    ap.add_argument("--contention-log", default=None,
+                    help="optional separate JSONL path for UNWRAPPED_BUILD_BYPASS events")
+    ap.add_argument("--min-build-cpu-pct", type=float,
+                    default=_bypass.DEFAULT_MIN_BUILD_CPU_PCT,
+                    help="minimum %%CPU to flag a build-tool burst as an unwrapped bypass")
     args = ap.parse_args(argv)
 
     bench_logical = bench_logical_cpus(parse_cpu_list(args.bench_cpus))
+    lock_dir = args.lock_dir if args.lock_dir is not None else str(_bypass.default_lock_dir())
     with open(args.out, "a") as fh:
         fh.write(json.dumps(dict(meta="bench_logical_cpus", label=args.label,
                                  n=len(bench_logical), lo=min(bench_logical),
@@ -191,12 +234,19 @@ def main(argv=None):
         time.sleep(args.interval)
         now = time.time()
         rec, prev = sample_once(prev, now - tprev, bench_logical,
-                                _own_pids(args.server_pid))
+                                _own_pids(args.server_pid),
+                                lock_dir=lock_dir,
+                                min_build_cpu_pct=args.min_build_cpu_pct,
+                                label=args.label)
         tprev = now
         rec.update(t=round(now, 1), label=args.label,
                    iso=time.strftime("%H:%M:%S", time.gmtime(now)))
         with open(args.out, "a") as fh:
             fh.write(json.dumps(rec) + "\n")
+        if rec.get("build_bypasses"):
+            _bypass.write_bypass_events(args.out, rec["build_bypasses"], label=args.label)
+            if args.contention_log:
+                _bypass.write_bypass_events(args.contention_log, rec["build_bypasses"], label=args.label)
     return 0
 
 

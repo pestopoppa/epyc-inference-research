@@ -1,0 +1,150 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_id": "REGIONLOCK-1",
+  "handoff": "/workspace/handoffs/active/cpu-decode-roofline-program.md",
+  "handoff_lines": "212-222",
+  "timestamp_utc": "2026-12-01T12:00:00Z",
+  "verdict": "DONE",
+  "summary": "Audited build-locking coverage across research and AutoKernel paths, extended build_locked.sh (--cmd) and wrapped remaining non-archived standalone build scripts (act_dump/build.sh, serving_evidence_refresh.py), and landed deterministic unwrapped build-bypass detection + structured UNWRAPPED_BUILD_BYPASS contention-log emission in scripts/utils/build_bypass_detector.py wired into scripts/utils/foreign_load.py.",
+  "audit_findings": {
+    "build_locked_sh": {
+      "path": "/workspace/repos/epyc-inference-research/scripts/lib/build_locked.sh",
+      "role": "build",
+      "cpu_list": "0-95",
+      "cross_role_mutex": "GLOBAL mutex via region-lock run (ORCHESTRATOR_CROSS_ROLE_DISJOINT_PLACEMENT=1), serializing behind held role=bench locks while preserving role=build attribution required by CLOSE-9 and AKU-20.",
+      "change": "Added backwards-compatible --cmd <command...> mode alongside default <build-dir> [cmake --build args...] so non-cmake compiler invocations (e.g. g++, taskset-wrapped builds) share the same fail-closed region-lock wrapper."
+    },
+    "autokernel_loop_build_path": {
+      "status": "READ_ONLY_VERIFIED_LOCKED",
+      "paths": [
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/build_slot.py",
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/gpu_phases.py",
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/claim.py",
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run.py",
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/calibrate_served_shapes.py"
+      ],
+      "details": "GPU-run compiles in _local_compiles_impl wrap gates.compiles(...) in gpu_local.build() -> build_slot.build_slot(..., role='build') -> claim.hold_cpu(..., role='build', smt_siblings='fold'). CPU-run compiles run inside the serialized claim.hold_cpu(..., role='bench') measurement claim. calibrate_served_shapes.py wraps configure + cmake --build under region-lock run --role build."
+    },
+    "non_archived_build_scripts_outside_coordination_and_ak_loop": {
+      "wrapped_now": [
+        {
+          "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/act_dump/build.sh",
+          "previously": "Direct /usr/bin/g++ compile without region-lock.",
+          "now": "Executes /usr/bin/g++ through scripts/lib/build_locked.sh --cmd (fail-closed exit 2 if build_locked.sh or region-lock is missing)."
+        },
+        {
+          "path": "/workspace/repos/epyc-inference-research/scripts/benchmark/serving_evidence_refresh.py",
+          "previously": "Direct taskset -c 96-183 cmake --build inside mi210_0 claim.hold() with no CPU region-lock.",
+          "now": "Routes champion incremental build through scripts/lib/build_locked.sh --cmd taskset -c 96-183 cmake --build ..."
+        }
+      ],
+      "already_caller_wrapped_or_historical": [
+        {
+          "path": "/workspace/repos/epyc-inference-research/scripts/benchmark/akx_width_invariance/devrun.sh",
+          "classification": "caller-wrapped",
+          "note": "Documented in scripts/benchmark/akx_width_invariance/README.md to be invoked inside `region-lock run --cpu-list 72-87 --role build`."
+        },
+        {
+          "path": "/workspace/repos/epyc-inference-research/scripts/legacy/build_llama.sh",
+          "classification": "archived",
+          "note": "scripts/legacy/ is documented as archived scripts in scripts/legacy/CLAUDE_v1.md."
+        },
+        {
+          "path": "/workspace/repos/epyc-inference-research/scripts/benchmark/boundary_20260831_launch_watcher.sh",
+          "classification": "historical-oneshot",
+          "note": "Dated 2026-08-31 one-shot run-22 launch watcher."
+        }
+      ]
+    },
+    "bypass_detector_and_foreign_load_wiring": {
+      "previous_state": "scripts/utils/foreign_load.py sampled foreign CPU occupancy and reported top processes, but did not inspect held region-lock bench locks, distinguish wrapped holder descendants from unwrapped compiler bursts, or emit UNWRAPPED_BUILD_BYPASS contention-log events.",
+      "implemented": {
+        "module": "/workspace/repos/epyc-inference-research/scripts/utils/build_bypass_detector.py",
+        "wired_into": "/workspace/repos/epyc-inference-research/scripts/utils/foreign_load.py",
+        "event_name": "UNWRAPPED_BUILD_BYPASS",
+        "detected_comms": [
+          "cc1plus",
+          "cc1",
+          "clang++",
+          "clang",
+          "ninja",
+          "cmake",
+          "c++",
+          "g++",
+          "gcc",
+          "lld",
+          "ld",
+          "ar",
+          "lto-wrapper",
+          "make"
+        ],
+        "fields_logged": [
+          "event",
+          "severity",
+          "pid",
+          "ppid",
+          "comm",
+          "cpu_pct",
+          "last_cpu",
+          "allowed",
+          "held_lock_role",
+          "held_lock_pid",
+          "held_lock_tag",
+          "held_regions",
+          "held_holders",
+          "timestamp",
+          "iso"
+        ],
+        "false_positive_guards": [
+          "Requires a live flock-verified (or explicitly provided) held bench lock.",
+          "Excludes processes descending from the active region-lock holder PID (wrapped builds).",
+          "Excludes disjoint processes whose Cpus_allowed_list does not intersect the held bench cores or SMT siblings.",
+          "Ignores stale lock payloads when flock is released (verify_flock=True)."
+        ]
+      }
+    }
+  },
+  "files_created": [
+    "/workspace/repos/epyc-inference-research/scripts/utils/build_bypass_detector.py",
+    "/workspace/repos/epyc-inference-research/tests/test_regionlock1_build_bypass.py",
+    "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/REGIONLOCK-1-BUILD-BYPASS.json"
+  ],
+  "files_modified": [
+    "/workspace/repos/epyc-inference-research/scripts/lib/build_locked.sh",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/act_dump/build.sh",
+    "/workspace/repos/epyc-inference-research/scripts/benchmark/serving_evidence_refresh.py",
+    "/workspace/repos/epyc-inference-research/scripts/utils/foreign_load.py"
+  ],
+  "constraints_respected": {
+    "no_edits_scripts_coordination": true,
+    "no_edits_autokernel_loop": true,
+    "no_edits_epyc_orchestrator": true,
+    "no_edits_handoffs_or_indices": true,
+    "no_git_commit_or_push": true,
+    "no_tmp_paths_in_receipt": true
+  },
+  "verification": {
+    "pytest": {
+      "command": "pytest -q tests/test_regionlock1_build_bypass.py scripts/utils/test_foreign_load.py",
+      "mode": "serial_single_process",
+      "passed": 14,
+      "failed": 0,
+      "duration_s": 0.35
+    },
+    "pytest_regression_checks": {
+      "close2_command": "pytest -q tests/test_close2_vacuous_instrument_guards.py",
+      "close2_passed": 16,
+      "close9_command": "pytest -q /workspace/tests/checks/test_close9_halt_drain_audit.py",
+      "close9_passed": 6
+    },
+    "ruff_check": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check scripts/utils/build_bypass_detector.py scripts/utils/foreign_load.py scripts/benchmark/serving_evidence_refresh.py tests/test_regionlock1_build_bypass.py",
+      "exit_code": 0
+    },
+    "agent_hygiene_lint": {
+      "command": "python3 /workspace/scripts/checks/agent_hygiene_lint.py scripts/utils/build_bypass_detector.py scripts/utils/foreign_load.py scripts/lib/build_locked.sh scripts/kernel_rnd/act_dump/build.sh scripts/benchmark/serving_evidence_refresh.py tests/test_regionlock1_build_bypass.py",
+      "findings": 0,
+      "exit_code": 0
+    }
+  }
+}

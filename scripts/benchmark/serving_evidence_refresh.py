@@ -60,6 +60,7 @@ import sys
 import time
 
 HERE = Path(__file__).resolve().parent
+BUILD_LOCKED = HERE.parent / "lib" / "build_locked.sh"
 sys.path.insert(0, str(HERE.parent / "kernel_rnd"))
 
 from autokernel.evaluator import recipes                            # noqa: E402
@@ -220,9 +221,12 @@ def main() -> int:
         with claim.hold() as receipt:
             print(f"claim held on {receipt['device_id']}")
 
-            _run(["taskset", "-c", "96-183", "cmake", "--build",
+            if not BUILD_LOCKED.is_file():
+                raise Refused(f"build_locked.sh missing at {BUILD_LOCKED}; refusing unlocked build")
+            _run(["bash", str(BUILD_LOCKED), "--cmd",
+                  "taskset", "-c", "96-183", "cmake", "--build",
                   str(CHAMPION_BUILD), "-j", str(args.build_jobs)],
-                 "champion incremental build (no-op when current)")
+                 "champion incremental build via build_locked.sh (no-op when current)")
             served = CHAMPION_BUILD / "bin" / "llama-server"
             if not served.is_file():
                 raise Refused(f"{served} missing after build")

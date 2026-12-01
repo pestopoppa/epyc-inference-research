@@ -21,7 +21,9 @@
 # Audit 2026-09-07: 19 of 21 INF-70 build scripts took no lock at all.
 #
 # Usage:  build_locked.sh <build-dir> [cmake --build args...]
+#         build_locked.sh --cmd <command...>
 #   e.g.  build_locked.sh "$W/build-cpu" -j 40 --target llama-server llama-bench
+#         build_locked.sh --cmd /usr/bin/g++ -std=c++17 -O2 -o "$OUTB" "$SRC"
 #
 # REPO PATH: epyc-inference-research/scripts/lib/build_locked.sh
 # Landed 2026-09-14 by WRAP-10 / MEAS-2 (drafted at /mnt/raid0/llm/tmp/inf70/build_locked.sh).
@@ -56,8 +58,18 @@ for _cand in \
 done
 
 AGENT="${AGENT_ID:-${INF70_AGENT:-inf70-build}}"
-BUILD_DIR="${1:?usage: build_locked.sh <build-dir> [cmake --build args...]}"
-shift
+if [ "${1:-}" = "--cmd" ]; then
+  shift
+  if [ "$#" -lt 1 ]; then
+    echo "usage: build_locked.sh --cmd <command...>" >&2
+    exit 2
+  fi
+  _BUILD_ARGV=("$@")
+else
+  BUILD_DIR="${1:?usage: build_locked.sh <build-dir> [cmake --build args...]}"
+  shift
+  _BUILD_ARGV=(cmake --build "$BUILD_DIR" "$@")
+fi
 
 if [ -z "$RL" ]; then
   {
@@ -74,4 +86,4 @@ fi
 # because a holder can release and immediately re-take the region.
 exec "$RL" run --cpu-list 0-95 --role build --timeout-s 0 \
      --tag "build:${AGENT}" -- \
-     cmake --build "$BUILD_DIR" "$@"
+     "${_BUILD_ARGV[@]}"
