@@ -2291,5 +2291,26 @@ class CombineChecksIsTheOneLatticeTest(unittest.TestCase):
                 self.assertEqual(st._combine_checks(vector), S.Check.worst_of(vector))
 
 
+class TestC416MinSamplesForQuantileRounding(unittest.TestCase):
+    """C4-16: min_samples_for_quantile must not over-round binary-float decimals."""
+
+    def test_exact_decimal_quantiles_and_tail_symmetry(self):
+        cases = [
+            (0.9, 10),
+            (0.1, 10),
+            (0.8, 5),
+            (0.2, 5),
+            (0.95, 20),
+            (0.05, 20),
+            (0.975, 40),
+            (0.025, 40),
+            (0.99, 100),
+            (0.01, 100),
+        ]
+        for q, expected in cases:
+            with self.subTest(q=q):
+                self.assertEqual(st.min_samples_for_quantile(q), expected)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

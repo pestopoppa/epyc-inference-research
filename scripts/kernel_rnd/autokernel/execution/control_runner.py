@@ -321,7 +321,8 @@ def reduce_live_blocks(request: api.EvaluationRequest, blocks: Sequence[Any],
         value=median(effects), e_value=e_run.e_running_max, threshold=threshold,
         mde=authority.mde, noise_floor=authority.calibration.noise_floor_phi,
         paired_blocks=len(material), stratum=material[0].stratum,
-        raw_samples=raw, raw_samples_ref=raw_ref)
+        raw_samples=raw, raw_samples_ref=raw_ref,
+        hypothesis=ak_statistics.HYPOTHESIS_IMPROVEMENT, margin=0.0)
 
 
 def attach_belief_capture(event: Mapping[str, Any], *, effect_scale: str,

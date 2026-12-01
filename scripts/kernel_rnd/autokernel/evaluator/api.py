@@ -108,6 +108,8 @@ __all__ = [
     "STATUS_PASS", "STATUS_FAIL", "STATUS_INCONCLUSIVE", "STATUS_INVALID", "VERDICT_STATUSES",
     "VOID_REASONS", "VOID_REASON_PHRASES", "PRECONDITION_IDS", "SEARCH_GRADE_CONJUNCTS",
     "CALIBRATION_SOLVE_ORDER", "EFFECT_RESOLUTIONS", "SUB_FLOOR_RESOLUTIONS",
+    "EFFECT_NON_INFERIOR",
+    "EFFECT_HYPOTHESIS_IMPROVEMENT", "EFFECT_HYPOTHESIS_NON_INFERIORITY", "EFFECT_HYPOTHESES",
     "is_rankable_resolution", "is_sub_floor_resolution",
     "E_PROCESS_CONSTRUCTION_IDS",
     "STRATA", "STRATUM_SELECTION", "STRATUM_CONFIRMATION",
@@ -1291,11 +1293,17 @@ EFFECT_NO_DETECTABLE_DIFFERENCE = "no_detectable_difference"
 EFFECT_EVIDENCE_BELOW_THRESHOLD = "evidence_below_threshold"
 EFFECT_IMPROVEMENT = "improvement"
 EFFECT_REGRESSION = "regression"
+EFFECT_NON_INFERIOR = "non_inferior"
 
 EFFECT_RESOLUTIONS = (
     EFFECT_NOT_MEASURED, EFFECT_BELOW_NOISE_FLOOR, EFFECT_NO_DETECTABLE_DIFFERENCE,
     EFFECT_EVIDENCE_BELOW_THRESHOLD, EFFECT_IMPROVEMENT, EFFECT_REGRESSION,
+    EFFECT_NON_INFERIOR,
 )
+
+EFFECT_HYPOTHESIS_IMPROVEMENT = "improvement"
+EFFECT_HYPOTHESIS_NON_INFERIORITY = "non_inferiority"
+EFFECT_HYPOTHESES = (EFFECT_HYPOTHESIS_IMPROVEMENT, EFFECT_HYPOTHESIS_NON_INFERIORITY)
 
 #: The two resolutions that place a candidate on the ordering at all. Below the
 #: noise floor is not a small win; it is not a win. Below the MDE is *"no
@@ -1381,6 +1389,8 @@ class EffectEstimate:
     raw_samples: tuple
     raw_samples_ref: str
     lcb_descriptive: Optional[float] = None
+    hypothesis: str = EFFECT_HYPOTHESIS_IMPROVEMENT
+    margin: float = 0.0
 
     def __post_init__(self) -> None:
         _require_nonempty_str(self.metric, "effect.metric")
@@ -1389,10 +1399,22 @@ class EffectEstimate:
                 f"effect.metric_direction: {self.metric_direction!r} is not one of "
                 f"{sorted(schemas.METRIC_DIRECTIONS)}"
             )
-        for name in ("value", "e_value", "threshold", "mde", "noise_floor"):
+        for name in ("value", "e_value", "threshold", "mde", "noise_floor", "margin"):
             v = getattr(self, name)
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
                 raise ValueError(f"effect.{name}: expected a finite number, got {v!r}")
+        if self.hypothesis not in EFFECT_HYPOTHESES:
+            raise ValueError(
+                f"effect.hypothesis: {self.hypothesis!r} is not one of {list(EFFECT_HYPOTHESES)}"
+            )
+        if self.hypothesis == EFFECT_HYPOTHESIS_IMPROVEMENT and self.margin != 0.0:
+            raise ValueError(
+                f"effect.margin must be 0.0 for hypothesis={self.hypothesis!r}, got {self.margin!r}"
+            )
+        if self.hypothesis == EFFECT_HYPOTHESIS_NON_INFERIORITY and self.margin <= 0.0:
+            raise ValueError(
+                f"effect.margin must be > 0 for hypothesis={self.hypothesis!r}, got {self.margin!r}"
+            )
         _require_positive_finite(self.threshold, "effect.threshold")
         if self.e_value < 0:
             raise ValueError("effect.e_value must be non-negative")
@@ -1422,6 +1444,8 @@ class EffectEstimate:
             "paired_blocks": self.paired_blocks,
             "stratum": self.stratum,
             "raw_samples_ref": self.raw_samples_ref,
+            "hypothesis": self.hypothesis,
+            "margin": self.margin,
             # Labelled, and labelled in the record itself, not just in prose.
             "lcb_descriptive": self.lcb_descriptive,
             "lcb_label": "descriptive",
@@ -1450,6 +1474,8 @@ def _resolve_effect(effect: Optional[EffectEstimate]) -> str:
         return EFFECT_NO_DETECTABLE_DIFFERENCE
     if effect.e_value < effect.threshold:
         return EFFECT_EVIDENCE_BELOW_THRESHOLD
+    if effect.hypothesis == EFFECT_HYPOTHESIS_NON_INFERIORITY:
+        return EFFECT_NON_INFERIOR
     improving = (effect.value > 0 if effect.metric_direction == "higher_better"
                  else effect.value < 0)
     return EFFECT_IMPROVEMENT if improving else EFFECT_REGRESSION

@@ -1517,5 +1517,71 @@ class CombineIsTheOneLatticeTest(unittest.TestCase):
                 self.assertEqual(api._combine(*vector), S.Check.worst_of(vector))
 
 
+class TestC405EffectResolutionRespectsHypothesis(unittest.TestCase):
+    """C4-05: a non-inferiority e-value must never resolve as IMPROVEMENT."""
+
+    def test_non_inferiority_estimate_does_not_resolve_improvement_or_rank(self):
+        est = effect(
+            hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY,
+            margin=0.02,
+            value=0.061,
+            e_value=140.0,
+            threshold=100.0,
+            mde=0.021,
+            noise_floor=0.009,
+        )
+        resolution = api._resolve_effect(est)
+        self.assertNotEqual(resolution, api.EFFECT_IMPROVEMENT)
+        self.assertEqual(resolution, api.EFFECT_NON_INFERIOR)
+        self.assertFalse(api.is_rankable_resolution(resolution))
+        self.assertFalse(api.is_sub_floor_resolution(resolution))
+        d = est.to_dict()
+        self.assertEqual(d["hypothesis"], api.EFFECT_HYPOTHESIS_NON_INFERIORITY)
+        self.assertEqual(d["margin"], 0.02)
+
+    def test_non_inferiority_below_threshold_still_resolves_below_threshold(self):
+        est = effect(
+            hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY,
+            margin=0.02,
+            value=0.061,
+            e_value=50.0,
+            threshold=100.0,
+            mde=0.021,
+            noise_floor=0.009,
+        )
+        self.assertEqual(api._resolve_effect(est), api.EFFECT_EVIDENCE_BELOW_THRESHOLD)
+
+    def test_non_inferiority_verdict_is_not_speed_rank_admissible(self):
+        est = effect(
+            hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY,
+            margin=0.02,
+            value=0.061,
+            e_value=140.0,
+            threshold=100.0,
+            mde=0.021,
+            noise_floor=0.009,
+        )
+        verdict = api.compute_verdict(
+            tier="T1",
+            gates=gates_ok(),
+            void_scan=api.VoidScan((), api.VOID_REASONS, ()),
+            search_grade=api.SearchGradeResult(True, (), (), (), ()),
+            anchor=anchor(),
+            effect=est,
+        )
+        self.assertEqual(verdict.effect_resolution, api.EFFECT_NON_INFERIOR)
+        self.assertFalse(verdict.speed_rank_admissible)
+
+    def test_hypothesis_and_margin_validation(self):
+        with self.assertRaises(ValueError):
+            effect(hypothesis="superiority", margin=0.0)
+        with self.assertRaises(ValueError):
+            effect(hypothesis=api.EFFECT_HYPOTHESIS_IMPROVEMENT, margin=0.02)
+        with self.assertRaises(ValueError):
+            effect(hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY, margin=0.0)
+        with self.assertRaises(ValueError):
+            effect(hypothesis=api.EFFECT_HYPOTHESIS_NON_INFERIORITY, margin=-0.01)
+
+
 if __name__ == "__main__":
     unittest.main()

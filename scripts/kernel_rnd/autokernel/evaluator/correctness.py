@@ -121,6 +121,7 @@ __all__ = [
     "T0_GATE_IDS", "T0_GATE_SPEC", "MANDATORY_BACKEND_OPS", "CONTROL_ROLES",
     "COHERENCE_LABELS", "COHERENCE_EQUIVALENCE_LABELS", "NA_SOURCES",
     "EVIDENCE_PRODUCERS", "REQUIRES_HUMAN_CODE_REVIEW", "CACHE_STATES",
+    "PRODUCTION_TREE_ROOTS", "under_production_tree",
     # policy and applicability
     "T0Policy", "DiffComplexityCeiling", "ChangeClassEnvelope", "NotApplicable",
     # evidence types
@@ -354,6 +355,8 @@ PRODUCTION_TREE_ROOTS = (
     "/mnt/raid0/llm/whisper.cpp",
     "/mnt/raid0/llm/qwentts.cpp",
     "/workspace/repos/epyc-llama",
+    "/workspace/repos/epyc-whisper",
+    "/workspace/repos/epyc-qwentts",
 )
 
 
@@ -534,8 +537,62 @@ def _verdict(reasons: Sequence[str]) -> schemas.Check:
     return _fail(*reasons) if reasons else schemas.Check(schemas.PASS)
 
 
-def _under_production_tree(path: str) -> bool:
-    return any(path == root or path.startswith(root + "/") for root in PRODUCTION_TREE_ROOTS)
+def _lexically_normal(path: str) -> str:
+    """Fold '.' and '..' lexically without touching the filesystem."""
+    parts = Path(path).parts
+    if not parts:
+        return ""
+    absolute = parts[0] == "/"
+    out: list[str] = []
+    for part in (parts[1:] if absolute else parts):
+        if part == ".":
+            continue
+        if part == "..":
+            if out:
+                out.pop()
+            continue
+        out.append(part)
+    joined = "/".join(out)
+    return "/" + joined if absolute else joined
+
+
+def _containment_forms(path: str) -> tuple[str, ...]:
+    """Raw, lexically-normalized, and symlink-resolved spellings of `path`."""
+    forms = {str(Path(path)), _lexically_normal(path)}
+    try:
+        forms.add(str(Path(path).resolve(strict=False)))
+    except (OSError, RuntimeError, ValueError):  # pragma: no cover
+        pass
+    return tuple(sorted(forms))
+
+
+def _production_roots() -> tuple[str, ...]:
+    roots = set()
+    for root in PRODUCTION_TREE_ROOTS:
+        roots.add(root)
+        try:
+            roots.add(str(Path(root).resolve(strict=False)))
+        except (OSError, RuntimeError, ValueError):  # pragma: no cover
+            pass
+    return tuple(sorted(roots))
+
+
+def under_production_tree(path: str) -> bool:
+    """True when `path` is inside a frozen production kernel tree.
+
+    Tests raw, lexically-normalized (`..`-folded), and physically-resolved
+    (symlink-resolved) forms against every root in `PRODUCTION_TREE_ROOTS` and
+    its physical resolution.
+    """
+    roots = _production_roots()
+    return any(
+        form == root or form.startswith(root + "/")
+        for form in _containment_forms(path)
+        for root in roots
+    )
+
+
+_under_production_tree = under_production_tree
 
 
 @functools.lru_cache(maxsize=1)

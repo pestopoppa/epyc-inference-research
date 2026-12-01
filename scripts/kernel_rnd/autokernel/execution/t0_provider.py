@@ -346,81 +346,13 @@ _req_int = schemas.require.int
 _req_bool = schemas.require.bool
 
 
-def _lexically_normal(path: str) -> str:
-    """`path` with `.` and `..` segments folded, WITHOUT touching the filesystem.
-
-    `str(Path(x))` folds `//` and `.` and leaves `..` exactly where it was, so
-    `/mnt/raid0/llm/exp/../llama.cpp/build` compares as "not a production tree"
-    while naming one. This is the same fold `integrity._lexically_normal_parts`
-    already does for the containment tests over there.
-    """
-    parts = Path(path).parts
-    absolute = bool(parts) and parts[0] == "/"
-    out: list = []
-    for part in parts[1:] if absolute else parts:
-        if part == ".":
-            continue
-        if part == "..":
-            if out:
-                out.pop()
-            continue
-        out.append(part)
-    joined = "/".join(out)
-    return "/" + joined if absolute else joined
-
-
-def _containment_forms(path: str) -> tuple:
-    """Every spelling of `path` a containment test has to answer for.
-
-    Three, because a frozen tree can be named three ways and only one of them is
-    the one the loader/compiler will actually write to:
-
-      * the path as given (already folded for `//` and `.`),
-      * the LEXICAL fold, which removes `..`,
-      * the PHYSICAL resolution, which removes symlinks.
-
-    `/workspace/repos/epyc-llama` is in `PRODUCTION_TREE_ROOTS` because that
-    symlink is known; an ad-hoc symlink into a frozen tree is not, and only
-    `realpath` sees it. `os.path.realpath` does not require the path to exist —
-    a build directory that has not been created yet still resolves through the
-    ancestors that do.
-    """
-    forms = {str(Path(path)), _lexically_normal(path)}
-    try:
-        forms.add(os.path.realpath(path))
-    except (OSError, ValueError):  # pragma: no cover - realpath is total on Linux
-        pass
-    return tuple(sorted(forms))
-
-
-def _production_roots() -> tuple:
-    roots = set()
-    for root in correctness.PRODUCTION_TREE_ROOTS:
-        roots.add(root)
-        try:
-            roots.add(os.path.realpath(root))
-        except (OSError, ValueError):  # pragma: no cover
-            pass
-    return tuple(sorted(roots))
-
-
 def under_production_tree(path: str) -> bool:
     """True when `path` is inside a frozen production kernel tree.
 
-    Takes the root list from `correctness.PRODUCTION_TREE_ROOTS` rather than
-    re-listing it — two lists of frozen trees is one list plus a future
-    divergence — but does NOT reuse that module's string comparison. A prefix
-    test over `str(Path(path))` answers for exactly one spelling of the path, and
-    boundary 1 has to hold for every spelling that reaches the same inode:
-    `/mnt/raid0/llm/exp/../llama.cpp/build` and a symlink pointing at
-    `/mnt/raid0/llm/llama.cpp` both used to read as "not production" here, and
-    both are writes into a frozen tree. Every form in `_containment_forms` is
-    tested against every root and its physical resolution.
+    Delegates to the canonical predicate in `evaluator.correctness` so both
+    modules agree on raw, `..`-folded, symlink-resolved, and alias spellings.
     """
-    roots = _production_roots()
-    return any(form == root or form.startswith(root + "/")
-               for form in _containment_forms(path)
-               for root in roots)
+    return correctness.under_production_tree(path)
 
 
 def _refuse_production_write(path: str, label: str) -> str:

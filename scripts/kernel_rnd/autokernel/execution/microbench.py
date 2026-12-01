@@ -202,7 +202,7 @@ from typing import Any, Callable, Mapping, Optional, Protocol, Sequence
 
 from .. import journal as journal_module
 from .. import schemas, storage
-from ..evaluator import api, devices, integrity, recipes, statistics
+from ..evaluator import api, correctness, devices, integrity, recipes, statistics
 from . import device_sampler as gpu_device_sampler
 from . import instrument_integrity
 from . import physical_bounds
@@ -2520,6 +2520,13 @@ def assert_scratch_root_is_not_production(root: Optional[str]) -> Optional[str]:
     if candidate is None:
         candidate = os.environ.get("TMPDIR") or tempfile.gettempdir()
     resolved = storage._norm(candidate)
+    if correctness.under_production_tree(candidate):
+        raise ProductionTreeWrite(
+            f"the spawner's scratch root {candidate!r} (resolved {resolved!r}) lies inside "
+            f"a FROZEN production tree. This module creates a temporary directory for the "
+            f"tool's stdout, and `tempfile` honours TMPDIR, so this would have written into "
+            f"a tree whose working copy must stay byte-identical. Point TMPDIR somewhere "
+            f"else; nothing here is allowed to create a file in a production tree, ever.")
     for tree in storage.production_tree_forms():
         if storage._under(resolved, tree) or storage._under(tree, resolved):
             raise ProductionTreeWrite(

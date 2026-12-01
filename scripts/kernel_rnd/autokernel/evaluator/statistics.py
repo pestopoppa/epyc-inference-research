@@ -77,6 +77,7 @@ import math
 import random
 from dataclasses import dataclass
 from datetime import datetime
+from fractions import Fraction
 from typing import Any, Optional, Sequence
 
 from .. import schemas
@@ -369,8 +370,11 @@ def min_samples_for_quantile(q: float) -> int:
     """
     if isinstance(q, bool) or not isinstance(q, (int, float)) or not 0.0 < q < 1.0:
         raise MaterialError(f"min_samples_for_quantile q must be in (0, 1), got {q!r}")
-    tail = min(q, 1.0 - q)
-    return int(math.ceil(1.0 / tail))
+    frac = Fraction(float(q)).limit_denominator(10**9)
+    if not 0 < frac < 1:
+        frac = Fraction(str(float(q)))
+    tail = min(frac, 1 - frac)
+    return int(math.ceil(1 / tail))
 
 
 #: How many offenders a reason string names before it elides. Reporting only,
@@ -3462,7 +3466,8 @@ class PairedBlockReducer:
                     mde=mde.value, noise_floor=cal.noise_floor_phi,
                     paired_blocks=len(blocks), stratum=stratum,
                     raw_samples=tuple(b.to_tuple() for b in blocks), raw_samples_ref=ref,
-                    lcb_descriptive=lcb.value)
+                    lcb_descriptive=lcb.value,
+                    hypothesis=campaign.hypothesis, margin=campaign.margin)
             except EValueNotRepresentable:
                 raise
             except (ValueError, TypeError) as exc:
@@ -3667,7 +3672,7 @@ def verify_reduction_reproducible(estimate: api.EffectEstimate,
             + "; ".join(redone.admissible.reasons),))
     diffs = []
     for name in ("value", "e_value", "threshold", "mde", "noise_floor", "paired_blocks",
-                 "stratum", "metric", "metric_direction"):
+                 "stratum", "metric", "metric_direction", "hypothesis", "margin"):
         was = getattr(estimate, name)
         now = getattr(redone.estimate, name)
         if was != now:

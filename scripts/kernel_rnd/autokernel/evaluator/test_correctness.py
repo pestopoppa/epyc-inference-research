@@ -2929,5 +2929,56 @@ class TestAPlaceholderDigestIsNotAnIdentity(unittest.TestCase):
         self.assertIn("lowercase sha256 hex digest", str(ctx.exception))
 
 
+class TestC408ProductionTreeContainmentAgreement(unittest.TestCase):
+    """C4-08: correctness._under_production_tree must not be fooled by '..' or symlinks,
+    and all four production-tree predicates must agree."""
+
+    def test_dotdot_traversal_into_production_tree_is_rejected(self):
+        path = "/mnt/raid0/llm/ak/../llama.cpp/build-x"
+        self.assertTrue(C._under_production_tree(path))
+        gate = C.check_clean_build_from_snapshot(request(), build(build_dir=path))
+        self.assertEqual(gate.check.outcome, S.FAIL)
+
+    def test_symlink_into_production_tree_is_rejected(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            link = os.path.join(tmp, "innocent-link")
+            os.symlink("/mnt/raid0/llm/llama.cpp", link)
+            target = f"{link}/build-x"
+            self.assertTrue(C._under_production_tree(target))
+            gate = C.check_clean_build_from_snapshot(request(), build(build_dir=target))
+            self.assertEqual(gate.check.outcome, S.FAIL)
+
+    def test_all_four_predicates_agree_across_spellings(self):
+        import os
+        import tempfile
+        from ..execution import microbench, t0_provider, worktree
+
+        with tempfile.TemporaryDirectory() as tmp:
+            link = os.path.join(tmp, "prod-link")
+            os.symlink("/mnt/raid0/llm/llama.cpp", link)
+            cases = [
+                ("/mnt/raid0/llm/ak/../llama.cpp/build-x", True),
+                (f"{link}/build-x", True),
+                ("/workspace/repos/epyc-llama/build", True),
+                ("/workspace/repos/epyc-whisper/build", True),
+                ("/workspace/repos/epyc-qwentts/build", True),
+                ("/mnt/raid0/llm/llama.cpp-ak-x/build", False),
+            ]
+            for path, expected_prod in cases:
+                with self.subTest(path=path):
+                    self.assertEqual(C.under_production_tree(path), expected_prod)
+                    self.assertEqual(t0_provider.under_production_tree(path), expected_prod)
+                    if expected_prod:
+                        with self.assertRaises(microbench.ProductionTreeWrite):
+                            microbench.assert_scratch_root_is_not_production(path)
+                        with self.assertRaises(worktree.ProductionTreeViolation):
+                            worktree.SandboxPath.in_sandbox(path)
+                    else:
+                        microbench.assert_scratch_root_is_not_production(path)
+                        worktree.SandboxPath.in_sandbox(path)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
