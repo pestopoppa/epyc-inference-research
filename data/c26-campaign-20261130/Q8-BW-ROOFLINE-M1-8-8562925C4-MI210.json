@@ -1,0 +1,715 @@
+{
+  "schema": "epyc.q8_bw_roofline_m1_8.mi210.v1",
+  "timestamp_utc": "2026-12-01T12:48:19Z",
+  "commit": "8562925c4",
+  "base_commit": "dc7f6eb49",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "model_bytes": 29047086048,
+  "drafter": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "tbo_mul_mat_on": {
+    "rc": 0,
+    "passed": true,
+    "reused_same_session": true,
+    "tail": "x_nmse=1e-07): ggml_backend_cuda_graph_compute: CUDA graph warmup complete\nggml_backend_cuda_graph_compute: CUDA graph warmup complete\n\u001b[1;32mOK\u001b[0m\n  MUL_MAT(type_a=q6_K,type_b=f32,m=256,n=64,k=1024,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1): ggml_backend_cuda_graph_compute: CUDA graph warmup reset\nggml_backend_cuda_graph_compute: CUDA graph warmup reset\n\u001b[1;32mOK\u001b[0m\n  MUL_MAT(type_a=q6_K,type_b=f32,m=256,n=256,k=1024,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1): \u001b[1;32mOK\u001b[0m\n  1699/1699 tests passed\n  Backend ROCm0: \u001b[1;32mOK\u001b[0m\nBackend 2/2: CPU\n  Skipping\n2/2 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+  },
+  "ppl_16c": {
+    "BOTH_OFF": {
+      "rc": 0,
+      "ppl": 7.4655,
+      "err": 0.29442
+    },
+    "BOTH_ON": {
+      "rc": 0,
+      "ppl": 7.4655,
+      "err": 0.29442
+    }
+  },
+  "llama_bench_runs": [
+    {
+      "label": "BOTH_OFF",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "0",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "0"
+      },
+      "tg128_ts": 32.245,
+      "tg128_eff_hbm_gbps": 936.63,
+      "pp": {
+        "pp2": {
+          "avg_ts": 47.025,
+          "ms_per_step": 42.53,
+          "eff_hbm_gbps": 682.98
+        },
+        "pp3": {
+          "avg_ts": 63.957,
+          "ms_per_step": 46.906,
+          "eff_hbm_gbps": 619.26
+        },
+        "pp4": {
+          "avg_ts": 86.145,
+          "ms_per_step": 46.433,
+          "eff_hbm_gbps": 625.57
+        },
+        "pp5": {
+          "avg_ts": 114.535,
+          "ms_per_step": 43.655,
+          "eff_hbm_gbps": 665.38
+        },
+        "pp6": {
+          "avg_ts": 135.893,
+          "ms_per_step": 44.152,
+          "eff_hbm_gbps": 657.88
+        },
+        "pp7": {
+          "avg_ts": 152.625,
+          "ms_per_step": 45.864,
+          "eff_hbm_gbps": 633.33
+        },
+        "pp8": {
+          "avg_ts": 171.363,
+          "ms_per_step": 46.685,
+          "eff_hbm_gbps": 622.2
+        }
+      }
+    },
+    {
+      "label": "BOTH_ON",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "1",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "1"
+      },
+      "tg128_ts": 32.578,
+      "tg128_eff_hbm_gbps": 946.31,
+      "pp": {
+        "pp2": {
+          "avg_ts": 47.842,
+          "ms_per_step": 41.804,
+          "eff_hbm_gbps": 694.84
+        },
+        "pp3": {
+          "avg_ts": 50.682,
+          "ms_per_step": 59.192,
+          "eff_hbm_gbps": 490.72
+        },
+        "pp4": {
+          "avg_ts": 89.061,
+          "ms_per_step": 44.913,
+          "eff_hbm_gbps": 646.74
+        },
+        "pp5": {
+          "avg_ts": 108.942,
+          "ms_per_step": 45.896,
+          "eff_hbm_gbps": 632.89
+        },
+        "pp6": {
+          "avg_ts": 129.216,
+          "ms_per_step": 46.434,
+          "eff_hbm_gbps": 625.56
+        },
+        "pp7": {
+          "avg_ts": 148.732,
+          "ms_per_step": 47.064,
+          "eff_hbm_gbps": 617.18
+        },
+        "pp8": {
+          "avg_ts": 168.931,
+          "ms_per_step": 47.357,
+          "eff_hbm_gbps": 613.37
+        }
+      }
+    },
+    {
+      "label": "M1_ONLY",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "1",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "0"
+      },
+      "tg128_ts": 32.201,
+      "tg128_eff_hbm_gbps": 935.33,
+      "pp": {
+        "pp2": {
+          "avg_ts": 46.922,
+          "ms_per_step": 42.624,
+          "eff_hbm_gbps": 681.47
+        },
+        "pp3": {
+          "avg_ts": 63.744,
+          "ms_per_step": 47.063,
+          "eff_hbm_gbps": 617.19
+        },
+        "pp4": {
+          "avg_ts": 86.679,
+          "ms_per_step": 46.147,
+          "eff_hbm_gbps": 629.44
+        },
+        "pp5": {
+          "avg_ts": 114.622,
+          "ms_per_step": 43.622,
+          "eff_hbm_gbps": 665.89
+        },
+        "pp6": {
+          "avg_ts": 130.746,
+          "ms_per_step": 45.891,
+          "eff_hbm_gbps": 632.96
+        },
+        "pp7": {
+          "avg_ts": 152.066,
+          "ms_per_step": 46.033,
+          "eff_hbm_gbps": 631.01
+        },
+        "pp8": {
+          "avg_ts": 169.408,
+          "ms_per_step": 47.223,
+          "eff_hbm_gbps": 615.1
+        }
+      }
+    },
+    {
+      "label": "SMALLM_ONLY",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "0",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "1"
+      },
+      "tg128_ts": 32.537,
+      "tg128_eff_hbm_gbps": 945.09,
+      "pp": {
+        "pp2": {
+          "avg_ts": 48.041,
+          "ms_per_step": 41.631,
+          "eff_hbm_gbps": 697.72
+        },
+        "pp3": {
+          "avg_ts": 70.13,
+          "ms_per_step": 42.778,
+          "eff_hbm_gbps": 679.02
+        },
+        "pp4": {
+          "avg_ts": 91.817,
+          "ms_per_step": 43.565,
+          "eff_hbm_gbps": 666.75
+        },
+        "pp5": {
+          "avg_ts": 108.553,
+          "ms_per_step": 46.06,
+          "eff_hbm_gbps": 630.63
+        },
+        "pp6": {
+          "avg_ts": 128.929,
+          "ms_per_step": 46.537,
+          "eff_hbm_gbps": 624.17
+        },
+        "pp7": {
+          "avg_ts": 148.108,
+          "ms_per_step": 47.263,
+          "eff_hbm_gbps": 614.58
+        },
+        "pp8": {
+          "avg_ts": 169.998,
+          "ms_per_step": 47.059,
+          "eff_hbm_gbps": 617.24
+        }
+      }
+    },
+    {
+      "label": "BOTH_ON_NOSLC",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "1",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "1",
+        "GGML_HIP_Q8_M1_SLC": "0",
+        "GGML_HIP_Q8WV_MFMA_SMALLM_SLC": "0"
+      },
+      "tg128_ts": 32.677,
+      "tg128_eff_hbm_gbps": 949.17,
+      "pp": {
+        "pp2": {
+          "avg_ts": 47.213,
+          "ms_per_step": 42.362,
+          "eff_hbm_gbps": 685.7
+        },
+        "pp3": {
+          "avg_ts": 69.802,
+          "ms_per_step": 42.979,
+          "eff_hbm_gbps": 675.85
+        },
+        "pp4": {
+          "avg_ts": 90.972,
+          "ms_per_step": 43.97,
+          "eff_hbm_gbps": 660.61
+        },
+        "pp5": {
+          "avg_ts": 108.108,
+          "ms_per_step": 46.25,
+          "eff_hbm_gbps": 628.04
+        },
+        "pp6": {
+          "avg_ts": 129.611,
+          "ms_per_step": 46.292,
+          "eff_hbm_gbps": 627.47
+        },
+        "pp7": {
+          "avg_ts": 148.569,
+          "ms_per_step": 47.116,
+          "eff_hbm_gbps": 616.5
+        },
+        "pp8": {
+          "avg_ts": 163.13,
+          "ms_per_step": 49.041,
+          "eff_hbm_gbps": 592.31
+        }
+      }
+    },
+    {
+      "label": "BOTH_ON",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "1",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "1"
+      },
+      "tg128_ts": 32.507,
+      "tg128_eff_hbm_gbps": 944.23,
+      "pp": {
+        "pp2": {
+          "avg_ts": 48.005,
+          "ms_per_step": 41.662,
+          "eff_hbm_gbps": 697.21
+        },
+        "pp3": {
+          "avg_ts": 69.85,
+          "ms_per_step": 42.949,
+          "eff_hbm_gbps": 676.31
+        },
+        "pp4": {
+          "avg_ts": 91.929,
+          "ms_per_step": 43.512,
+          "eff_hbm_gbps": 667.57
+        },
+        "pp5": {
+          "avg_ts": 110.074,
+          "ms_per_step": 45.424,
+          "eff_hbm_gbps": 639.47
+        },
+        "pp6": {
+          "avg_ts": 130.654,
+          "ms_per_step": 45.923,
+          "eff_hbm_gbps": 632.52
+        },
+        "pp7": {
+          "avg_ts": 148.801,
+          "ms_per_step": 47.043,
+          "eff_hbm_gbps": 617.46
+        },
+        "pp8": {
+          "avg_ts": 164.069,
+          "ms_per_step": 48.76,
+          "eff_hbm_gbps": 595.72
+        }
+      }
+    },
+    {
+      "label": "BOTH_OFF",
+      "env": {
+        "GGML_HIP_Q8_M1_OPT": "0",
+        "GGML_HIP_Q8WV_MFMA_SMALLM": "0"
+      },
+      "tg128_ts": 32.321,
+      "tg128_eff_hbm_gbps": 938.84,
+      "pp": {
+        "pp2": {
+          "avg_ts": 46.783,
+          "ms_per_step": 42.751,
+          "eff_hbm_gbps": 679.45
+        },
+        "pp3": {
+          "avg_ts": 63.956,
+          "ms_per_step": 46.907,
+          "eff_hbm_gbps": 619.25
+        },
+        "pp4": {
+          "avg_ts": 87.193,
+          "ms_per_step": 45.875,
+          "eff_hbm_gbps": 633.18
+        },
+        "pp5": {
+          "avg_ts": 114.931,
+          "ms_per_step": 43.504,
+          "eff_hbm_gbps": 667.68
+        },
+        "pp6": {
+          "avg_ts": 135.834,
+          "ms_per_step": 44.172,
+          "eff_hbm_gbps": 657.6
+        },
+        "pp7": {
+          "avg_ts": 153.115,
+          "ms_per_step": 45.717,
+          "eff_hbm_gbps": 635.36
+        },
+        "pp8": {
+          "avg_ts": 169.219,
+          "ms_per_step": 47.276,
+          "eff_hbm_gbps": 614.41
+        }
+      }
+    }
+  ],
+  "llama_bench_summary": {
+    "BOTH_OFF": {
+      "tg128_ts_med": 32.283,
+      "tg128_gbps_med": 937.74,
+      "pp_med": {
+        "pp2": {
+          "ms_med": 42.641,
+          "gbps_med": 681.22
+        },
+        "pp3": {
+          "ms_med": 46.906,
+          "gbps_med": 619.25
+        },
+        "pp4": {
+          "ms_med": 46.154,
+          "gbps_med": 629.38
+        },
+        "pp5": {
+          "ms_med": 43.579,
+          "gbps_med": 666.53
+        },
+        "pp6": {
+          "ms_med": 44.162,
+          "gbps_med": 657.74
+        },
+        "pp7": {
+          "ms_med": 45.79,
+          "gbps_med": 634.35
+        },
+        "pp8": {
+          "ms_med": 46.981,
+          "gbps_med": 618.31
+        }
+      }
+    },
+    "BOTH_ON": {
+      "tg128_ts_med": 32.543,
+      "tg128_gbps_med": 945.27,
+      "pp_med": {
+        "pp2": {
+          "ms_med": 41.733,
+          "gbps_med": 696.03
+        },
+        "pp3": {
+          "ms_med": 51.07,
+          "gbps_med": 583.51
+        },
+        "pp4": {
+          "ms_med": 44.212,
+          "gbps_med": 657.15
+        },
+        "pp5": {
+          "ms_med": 45.66,
+          "gbps_med": 636.18
+        },
+        "pp6": {
+          "ms_med": 46.178,
+          "gbps_med": 629.04
+        },
+        "pp7": {
+          "ms_med": 47.053,
+          "gbps_med": 617.32
+        },
+        "pp8": {
+          "ms_med": 48.058,
+          "gbps_med": 604.55
+        }
+      }
+    },
+    "M1_ONLY": {
+      "tg128_ts_med": 32.201,
+      "tg128_gbps_med": 935.33,
+      "pp_med": {
+        "pp2": {
+          "ms_med": 42.624,
+          "gbps_med": 681.47
+        },
+        "pp3": {
+          "ms_med": 47.063,
+          "gbps_med": 617.19
+        },
+        "pp4": {
+          "ms_med": 46.147,
+          "gbps_med": 629.44
+        },
+        "pp5": {
+          "ms_med": 43.622,
+          "gbps_med": 665.89
+        },
+        "pp6": {
+          "ms_med": 45.891,
+          "gbps_med": 632.96
+        },
+        "pp7": {
+          "ms_med": 46.033,
+          "gbps_med": 631.01
+        },
+        "pp8": {
+          "ms_med": 47.223,
+          "gbps_med": 615.1
+        }
+      }
+    },
+    "SMALLM_ONLY": {
+      "tg128_ts_med": 32.537,
+      "tg128_gbps_med": 945.09,
+      "pp_med": {
+        "pp2": {
+          "ms_med": 41.631,
+          "gbps_med": 697.72
+        },
+        "pp3": {
+          "ms_med": 42.778,
+          "gbps_med": 679.02
+        },
+        "pp4": {
+          "ms_med": 43.565,
+          "gbps_med": 666.75
+        },
+        "pp5": {
+          "ms_med": 46.06,
+          "gbps_med": 630.63
+        },
+        "pp6": {
+          "ms_med": 46.537,
+          "gbps_med": 624.17
+        },
+        "pp7": {
+          "ms_med": 47.263,
+          "gbps_med": 614.58
+        },
+        "pp8": {
+          "ms_med": 47.059,
+          "gbps_med": 617.24
+        }
+      }
+    },
+    "BOTH_ON_NOSLC": {
+      "tg128_ts_med": 32.677,
+      "tg128_gbps_med": 949.17,
+      "pp_med": {
+        "pp2": {
+          "ms_med": 42.362,
+          "gbps_med": 685.7
+        },
+        "pp3": {
+          "ms_med": 42.979,
+          "gbps_med": 675.85
+        },
+        "pp4": {
+          "ms_med": 43.97,
+          "gbps_med": 660.61
+        },
+        "pp5": {
+          "ms_med": 46.25,
+          "gbps_med": 628.04
+        },
+        "pp6": {
+          "ms_med": 46.292,
+          "gbps_med": 627.47
+        },
+        "pp7": {
+          "ms_med": 47.116,
+          "gbps_med": 616.5
+        },
+        "pp8": {
+          "ms_med": 49.041,
+          "gbps_med": 592.31
+        }
+      }
+    }
+  },
+  "served_df2": [
+    {
+      "label": "BOTH_OFF",
+      "np": 1,
+      "agg_ts": 62.751,
+      "sum_slot_ts": 139.895,
+      "per_slot_ts": [
+        69.174,
+        70.721
+      ],
+      "total_toks": 512,
+      "wall_s": 8.159,
+      "vram_gb": 32.06,
+      "shas": [
+        "f6e786b45e68",
+        "dc3658d7fb2c"
+      ]
+    },
+    {
+      "label": "BOTH_ON",
+      "np": 1,
+      "agg_ts": 63.941,
+      "sum_slot_ts": 140.592,
+      "per_slot_ts": [
+        72.283,
+        68.309
+      ],
+      "total_toks": 512,
+      "wall_s": 8.007,
+      "vram_gb": 32.06,
+      "shas": [
+        "f6e786b45e68",
+        "ced589cd7a81"
+      ]
+    },
+    {
+      "label": "BOTH_ON",
+      "np": 1,
+      "agg_ts": 63.387,
+      "sum_slot_ts": 138.953,
+      "per_slot_ts": [
+        70.378,
+        68.575
+      ],
+      "total_toks": 512,
+      "wall_s": 8.077,
+      "vram_gb": 32.06,
+      "shas": [
+        "f6e786b45e68",
+        "ced589cd7a81"
+      ]
+    },
+    {
+      "label": "BOTH_OFF",
+      "np": 1,
+      "agg_ts": 63.454,
+      "sum_slot_ts": 139.809,
+      "per_slot_ts": [
+        68.913,
+        70.895
+      ],
+      "total_toks": 512,
+      "wall_s": 8.069,
+      "vram_gb": 32.06,
+      "shas": [
+        "f6e786b45e68",
+        "dc3658d7fb2c"
+      ]
+    },
+    {
+      "label": "BOTH_OFF",
+      "np": 4,
+      "agg_ts": 100.659,
+      "sum_slot_ts": 116.967,
+      "per_slot_ts": [
+        29.051,
+        29.754,
+        30.076,
+        28.086
+      ],
+      "total_toks": 1024,
+      "wall_s": 10.173,
+      "vram_gb": 39.34,
+      "shas": [
+        "f6e786b45e68",
+        "68ef51831f12",
+        "1cf0efa8286b",
+        "021fcdb51e36"
+      ]
+    },
+    {
+      "label": "BOTH_ON",
+      "np": 4,
+      "agg_ts": 99.804,
+      "sum_slot_ts": 113.523,
+      "per_slot_ts": [
+        27.856,
+        28.513,
+        29.934,
+        27.22
+      ],
+      "total_toks": 1024,
+      "wall_s": 10.26,
+      "vram_gb": 39.34,
+      "shas": [
+        "f6e786b45e68",
+        "dc3658d7fb2c",
+        "96a88eac9b9a",
+        "021fcdb51e36"
+      ]
+    },
+    {
+      "label": "BOTH_ON",
+      "np": 4,
+      "agg_ts": 104.699,
+      "sum_slot_ts": 116.465,
+      "per_slot_ts": [
+        28.617,
+        29.243,
+        30.594,
+        28.012
+      ],
+      "total_toks": 1024,
+      "wall_s": 9.78,
+      "vram_gb": 39.34,
+      "shas": [
+        "f6e786b45e68",
+        "dc3658d7fb2c",
+        "96a88eac9b9a",
+        "021fcdb51e36"
+      ]
+    },
+    {
+      "label": "BOTH_OFF",
+      "np": 4,
+      "agg_ts": 97.224,
+      "sum_slot_ts": 114.979,
+      "per_slot_ts": [
+        30.931,
+        30.16,
+        27.145,
+        26.743
+      ],
+      "total_toks": 1024,
+      "wall_s": 10.532,
+      "vram_gb": 39.34,
+      "shas": [
+        "f6e786b45e68",
+        "dc3658d7fb2c",
+        "f054a1297151",
+        "e7ddca56532a"
+      ]
+    }
+  ],
+  "rocprofv3": {
+    "tg32": {
+      "rc": 0,
+      "top_csv_lines": [
+        "\"Name\",\"Calls\",\"TotalDurationNs\",\"AverageNs\",\"Percentage\",\"MinNs\",\"MaxNs\",\"StdDev\"",
+        "\"void q8m1_gemv<2, true, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float*)\",2112,300706154,142379.807765,29.41,138721,154081,1338.206072",
+        "\"void mul_mat_vec_q<(ggml_type)8, 1, true, true, 0, false, false, true>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_device, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int)\",2640,193099799,73143.863258,18.88,32640,100161,19748.507982",
+        "\"void q8m1_gemv<4, false, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float*)\",2145,142724839,66538.386480,13.96,46880,1066248,123129.086897",
+        "\"void q8m1_gemv<2, false, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float*)\",7392,140034432,18944.051948,13.69,5920,40000,12715.116170",
+        "\"void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>)\",4257,30063609,7062.158562,2.94,5920,13920,422.535839",
+        "\"void gv_fattn_kernel<true, true, true, false, 1, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2u>*, float, int, int, int, int, int, int, int, long, long, long, long, long, long, long, long, long, long, long, int, int const*, long)\",528,29127134,55165.026515,2.85,50881,68320,2375.017553",
+        "\"void k_get_rows_float<float, float>(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)\",3201,24251553,7576.242737,2.37,4320,12320,3095.061829",
+        "\"void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float const*)\",3168,14434204,4556.251263,1.41,4160,7520,216.534642",
+        "\"void gated_delta_net_cuda<128, false, false, float, false>(float const*, float const*, float const*, float const*, float const*, float const*, float*, float*, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float, long, int, int const*, gdn_rep_args)\",1584,14301878,9028.963384,1.40,8320,13440,397.382065",
+        "\"void l2_norm_f32<32>(float const*, float*, int, long, long, long, float)\",3168,13943967,4401.504735,1.36,3520,7361,160.585126",
+        "\"void rope_multi<true, false, float, float>(float const*, float*, int, int, int, int, int, int, int, int, int, int, int const*, float, float, float, rope_corr_dims, float, float const*, mrope_sections, bool, long const*, int)\",1056,12477548,11815.859848,1.22,9440,23681,1153.622380"
+      ]
+    },
+    "pp8": {
+      "rc": 0,
+      "top_csv_lines": [
+        "\"Name\",\"Calls\",\"TotalDurationNs\",\"AverageNs\",\"Percentage\",\"MinNs\",\"MaxNs\",\"StdDev\"",
+        "\"void q8wv_mul_mat_mfma8<3, 0>(char const*, int, unsigned int, unsigned int, char const*, unsigned int, int, HIP_vector_type<unsigned int, 3u>, int, HIP_vector_type<unsigned int, 3u>, int, HIP_vector_type<unsigned int, 3u>, int, int, float*, long, float*, unsigned int*)\",736,60636810,82386.970109,65.34,44481,112001,26076.273178",
+        "\"void q8sk_mul_mat<true>(char const*, long, int, int, int, signed char const*, float const*, int, int, float*, long, float*, unsigned int*)\",256,5334129,20836.441406,5.75,15040,31201,4620.435124",
+        "\"q8wv_mfma8_pre_i8(float const*, long, int, int, char*, unsigned int*, int)\",736,3322114,4513.741848,3.58,4320,6400,141.193402",
+        "\"void gated_delta_net_cuda<128, false, false, float, false>(float const*, float const*, float const*, float const*, float const*, float const*, float*, float*, long, long, long, long, long, long, long, long, long, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float, long, int, int const*, gdn_rep_args)\",96,2513618,26183.520833,2.71,24960,29440,854.544926",
+        "\"void q8m1_gemv<4, false, 0>(char const*, char const*, int, int, int, unsigned int, float const*, int, int, float*)\",2,2090097,1045048.500000,2.25,1042729,1047368,3280.268358",
+        "\"void gv_fattn_kernel<true, true, true, false, 1, false>(char const*, char const*, char const*, char const*, float*, HIP_vector_type<float, 2u>*, float, int, int, int, int, int, int, int, long, long, long, long, long, long, long, long, long, long, long, int, int const*, long)\",32,1851055,57845.468750,1.99,55520,62881,1919.251349",
+        "\"void rms_norm_f32<1024, true, false, false>(float const*, float*, int, long, long, long, float, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, float const*, long, long, long, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>)\",258,1721287,6671.655039,1.85,5280,11840,816.964583",
+        "\"void k_bin_bcast<&(op_add(float, float)), float, float, float, float const*>(float const*, float const*, float*, unsigned int, unsigned int, unsigned int, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, HIP_vector_type<unsigned int, 3u>, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float const*)\",352,1653932,4698.670455,1.78,4320,6720,400.551862",
+        "\"void k_get_rows_float<float, float>(float const*, int const*, float*, long, long, HIP_vector_type<unsigned int, 3u>, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long, unsigned long)\",194,1511691,7792.221649,1.63,4320,12160,3319.560769",
+        "\"void concat_non_cont<unsigned int, 0>(char const*, char const*, char*, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long, long, long, long, long, unsigned long, unsigned long, unsigned long, unsigned long)\",96,1453291,15138.447917,1.57,13920,19520,1045.286059",
+        "\"q8sk_quantize(float const*, long, int, int, signed char*, float*)\",256,1134563,4431.886719,1.22,4000,5440,148.572709"
+      ]
+    }
+  }
+}
