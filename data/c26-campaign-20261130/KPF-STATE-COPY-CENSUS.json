@@ -1,0 +1,1461 @@
+{
+  "schema": "epyc.kpf_state_copy_census.v1",
+  "task_id": "KPF-STATE-COPY-CENSUS",
+  "handoff_ref": "handoffs/active/kv-cache-program.md:416-418",
+  "generated_at_utc": "2026-12-01T03:13:41Z",
+  "execution_constraints": {
+    "live_inference_run": false,
+    "frozen_v10_untouched": true,
+    "analysis_mode": "static_source_and_gguf_header_audit"
+  },
+  "pinned_codebases": {
+    "c27_experimental": {
+      "branch": "llama.cpp-experimental-c24-tier1-20261129",
+      "head_commit": "a57f61826",
+      "key_landed_commits": {
+        "C26-ABI-BUG-2": "0696fe0b1 (fix sequential split_equal in llama_memory_hybrid_iswa when n_rs_seq > 0)",
+        "C26-GDN-SUBLAYER": "435c582ac (fused 10-op HIP GDN decode/verify sub-layer behind GGML_HIP_GDN_SUBLAYER=1)",
+        "C26-ABI-BUG-1": "d320dc1a6 (latch final Euler pass in t_layer_inp)",
+        "C26-ABI-BUG-3": "a57f61826 (route HC target n_layer DFlash tap to t_layer_inp)"
+      }
+    },
+    "frozen_v10": {
+      "path": "/mnt/raid0/llm/llama.cpp",
+      "branch": "production-consolidated-v10",
+      "head_commit": "ffc1bac82",
+      "binary_version": 10303
+    }
+  },
+  "required_fields_contract": [
+    "slot",
+    "dtype",
+    "source",
+    "destination",
+    "bytes",
+    "barrier",
+    "phase",
+    "owner",
+    "alias_status"
+  ],
+  "served_hybrid_models_state_bytes": {
+    "Qwen3.8-27B": {
+      "model": "Qwen3.8-27B",
+      "gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "arch": "qwen35",
+      "memory_class": "llama_memory_hybrid",
+      "n_layer_total": 64,
+      "n_gdn_layers": 48,
+      "n_attn_layers": 16,
+      "n_ple_layers": 0,
+      "ssm_d_state": 128,
+      "ssm_d_inner": 6144,
+      "ssm_n_group": 16,
+      "ssm_dt_rank": 48,
+      "ssm_d_conv": 4,
+      "ple_conv_state_elems": 0,
+      "supports_bf16_s_env": true,
+      "bf16_keep_type_gather": true,
+      "default_served_n_rs_seq": 7,
+      "n_embd_s_elements_per_layer": 786432,
+      "conv_channels": 10240,
+      "n_embd_r_elements_per_layer": 30720,
+      "n_embd_p_elements_per_ple_layer": 0,
+      "by_dtype": {
+        "F32": {
+          "element_bytes": 4,
+          "s_state_per_layer_bytes": 3145728,
+          "r_conv_per_layer_bytes_if_same_dtype": 122880,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 150994944,
+          "s_state_per_slot_plane_mib": 144.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 5898240,
+          "r_conv_per_slot_plane_bytes_actual_f32": 5898240,
+          "r_conv_per_slot_plane_mib_actual_f32": 5.625,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 156893184,
+          "total_per_slot_plane_mib_actual_r_f32": 149.625,
+          "total_per_slot_plane_bytes_uniform_dtype": 156893184,
+          "total_per_slot_plane_mib_uniform_dtype": 149.625,
+          "implemented_in_c27_for_this_model": true,
+          "notes": "Canonical default F32 for s_l, r_l (and p_l)."
+        },
+        "BF16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1572864,
+          "r_conv_per_layer_bytes_if_same_dtype": 61440,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 75497472,
+          "s_state_per_slot_plane_mib": 72.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 2949120,
+          "r_conv_per_slot_plane_bytes_actual_f32": 5898240,
+          "r_conv_per_slot_plane_mib_actual_f32": 5.625,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 81395712,
+          "total_per_slot_plane_mib_actual_r_f32": 77.625,
+          "total_per_slot_plane_bytes_uniform_dtype": 78446592,
+          "total_per_slot_plane_mib_uniform_dtype": 74.8125,
+          "implemented_in_c27_for_this_model": true,
+          "notes": "Supported on HIP via GGML_CUDA_GDN_STATE_BF16=1 for s_l only (r_l stays F32; CPU refuses BF16 at ops.cpp:14013)."
+        },
+        "F16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1572864,
+          "r_conv_per_layer_bytes_if_same_dtype": 61440,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 75497472,
+          "s_state_per_slot_plane_mib": 72.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 2949120,
+          "r_conv_per_slot_plane_bytes_actual_f32": 5898240,
+          "r_conv_per_slot_plane_mib_actual_f32": 5.625,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 81395712,
+          "total_per_slot_plane_mib_actual_r_f32": 77.625,
+          "total_per_slot_plane_bytes_uniform_dtype": 78446592,
+          "total_per_slot_plane_mib_uniform_dtype": 74.8125,
+          "implemented_in_c27_for_this_model": false,
+          "notes": "Not implemented in llama.cpp GDN (gated_delta_net.cu:1844 asserts F32 or BF16 only); reported as analytical 2-byte sizing reference."
+        }
+      },
+      "rollback_sizing_at_default_n_rs_seq": {
+        "n_rs_seq": 7,
+        "snapshot_planes_K": 8,
+        "snapshot_mode_f32_per_slot_bytes": 1255145472,
+        "snapshot_mode_f32_per_slot_mib": 1197.0,
+        "snapshot_mode_bf16_s_f32_r_per_slot_bytes": 651165696,
+        "snapshot_mode_bf16_s_f32_r_per_slot_mib": 621.0,
+        "rs_replay_pending_logs_per_pend_token_slot_bytes": 3557376,
+        "rs_replay_pending_logs_K_tokens_slot_bytes": 28459008,
+        "rs_replay_total_f32_per_slot_bytes": 185352192,
+        "rs_replay_total_f32_per_slot_mib": 176.766,
+        "rs_replay_vram_savings_vs_snapshot_f32_pct": 85.23
+      }
+    },
+    "Qwen3.6-35B-A3B": {
+      "model": "Qwen3.6-35B-A3B",
+      "gguf": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "arch": "qwen35moe",
+      "memory_class": "llama_memory_hybrid",
+      "n_layer_total": 40,
+      "n_gdn_layers": 30,
+      "n_attn_layers": 10,
+      "n_ple_layers": 0,
+      "ssm_d_state": 128,
+      "ssm_d_inner": 4096,
+      "ssm_n_group": 16,
+      "ssm_dt_rank": 32,
+      "ssm_d_conv": 4,
+      "ple_conv_state_elems": 0,
+      "supports_bf16_s_env": true,
+      "bf16_keep_type_gather": true,
+      "default_served_n_rs_seq": 4,
+      "n_embd_s_elements_per_layer": 524288,
+      "conv_channels": 8192,
+      "n_embd_r_elements_per_layer": 24576,
+      "n_embd_p_elements_per_ple_layer": 0,
+      "by_dtype": {
+        "F32": {
+          "element_bytes": 4,
+          "s_state_per_layer_bytes": 2097152,
+          "r_conv_per_layer_bytes_if_same_dtype": 98304,
+          "r_conv_per_layer_bytes_actual_f32": 98304,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 62914560,
+          "s_state_per_slot_plane_mib": 60.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 2949120,
+          "r_conv_per_slot_plane_bytes_actual_f32": 2949120,
+          "r_conv_per_slot_plane_mib_actual_f32": 2.8125,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 65863680,
+          "total_per_slot_plane_mib_actual_r_f32": 62.8125,
+          "total_per_slot_plane_bytes_uniform_dtype": 65863680,
+          "total_per_slot_plane_mib_uniform_dtype": 62.8125,
+          "implemented_in_c27_for_this_model": true,
+          "notes": "Canonical default F32 for s_l, r_l (and p_l)."
+        },
+        "BF16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1048576,
+          "r_conv_per_layer_bytes_if_same_dtype": 49152,
+          "r_conv_per_layer_bytes_actual_f32": 98304,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 31457280,
+          "s_state_per_slot_plane_mib": 30.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 1474560,
+          "r_conv_per_slot_plane_bytes_actual_f32": 2949120,
+          "r_conv_per_slot_plane_mib_actual_f32": 2.8125,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 34406400,
+          "total_per_slot_plane_mib_actual_r_f32": 32.8125,
+          "total_per_slot_plane_bytes_uniform_dtype": 32931840,
+          "total_per_slot_plane_mib_uniform_dtype": 31.4062,
+          "implemented_in_c27_for_this_model": true,
+          "notes": "Supported on HIP via GGML_CUDA_GDN_STATE_BF16=1 for s_l only (r_l stays F32; CPU refuses BF16 at ops.cpp:14013)."
+        },
+        "F16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1048576,
+          "r_conv_per_layer_bytes_if_same_dtype": 49152,
+          "r_conv_per_layer_bytes_actual_f32": 98304,
+          "p_ple_per_layer_bytes_actual_f32": 0,
+          "s_state_per_slot_plane_bytes": 31457280,
+          "s_state_per_slot_plane_mib": 30.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 1474560,
+          "r_conv_per_slot_plane_bytes_actual_f32": 2949120,
+          "r_conv_per_slot_plane_mib_actual_f32": 2.8125,
+          "p_ple_per_slot_plane_bytes_actual_f32": 0,
+          "total_per_slot_plane_bytes_actual_r_f32": 34406400,
+          "total_per_slot_plane_mib_actual_r_f32": 32.8125,
+          "total_per_slot_plane_bytes_uniform_dtype": 32931840,
+          "total_per_slot_plane_mib_uniform_dtype": 31.4062,
+          "implemented_in_c27_for_this_model": false,
+          "notes": "Not implemented in llama.cpp GDN (gated_delta_net.cu:1844 asserts F32 or BF16 only); reported as analytical 2-byte sizing reference."
+        }
+      },
+      "rollback_sizing_at_default_n_rs_seq": {
+        "n_rs_seq": 4,
+        "snapshot_planes_K": 5,
+        "snapshot_mode_f32_per_slot_bytes": 329318400,
+        "snapshot_mode_f32_per_slot_mib": 314.062,
+        "snapshot_mode_bf16_s_f32_r_per_slot_bytes": 172032000,
+        "snapshot_mode_bf16_s_f32_r_per_slot_mib": 164.062,
+        "rs_replay_pending_logs_per_pend_token_slot_bytes": 1728000,
+        "rs_replay_pending_logs_K_tokens_slot_bytes": 8640000,
+        "rs_replay_total_f32_per_slot_bytes": 74503680,
+        "rs_replay_total_f32_per_slot_mib": 71.052,
+        "rs_replay_vram_savings_vs_snapshot_f32_pct": 77.38
+      }
+    },
+    "Qwen3.8-Flash-Next": {
+      "model": "Qwen3.8-Flash-Next",
+      "gguf": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "arch": "qwen4exp",
+      "memory_class": "llama_memory_hybrid_idx",
+      "n_layer_total": 48,
+      "n_gdn_layers": 36,
+      "n_attn_layers": 12,
+      "n_ple_layers": 1,
+      "ssm_d_state": 128,
+      "ssm_d_inner": 6144,
+      "ssm_n_group": 16,
+      "ssm_dt_rank": 48,
+      "ssm_d_conv": 4,
+      "ple_conv_state_elems": 92160,
+      "supports_bf16_s_env": false,
+      "bf16_keep_type_gather": false,
+      "default_served_n_rs_seq": 4,
+      "n_embd_s_elements_per_layer": 786432,
+      "conv_channels": 10240,
+      "n_embd_r_elements_per_layer": 30720,
+      "n_embd_p_elements_per_ple_layer": 92160,
+      "by_dtype": {
+        "F32": {
+          "element_bytes": 4,
+          "s_state_per_layer_bytes": 3145728,
+          "r_conv_per_layer_bytes_if_same_dtype": 122880,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 368640,
+          "s_state_per_slot_plane_bytes": 113246208,
+          "s_state_per_slot_plane_mib": 108.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 4423680,
+          "r_conv_per_slot_plane_bytes_actual_f32": 4423680,
+          "r_conv_per_slot_plane_mib_actual_f32": 4.2188,
+          "p_ple_per_slot_plane_bytes_actual_f32": 368640,
+          "total_per_slot_plane_bytes_actual_r_f32": 118038528,
+          "total_per_slot_plane_mib_actual_r_f32": 112.5703,
+          "total_per_slot_plane_bytes_uniform_dtype": 118038528,
+          "total_per_slot_plane_mib_uniform_dtype": 112.5703,
+          "implemented_in_c27_for_this_model": true,
+          "notes": "Canonical default F32 for s_l, r_l (and p_l)."
+        },
+        "BF16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1572864,
+          "r_conv_per_layer_bytes_if_same_dtype": 61440,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 368640,
+          "s_state_per_slot_plane_bytes": 56623104,
+          "s_state_per_slot_plane_mib": 54.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 2211840,
+          "r_conv_per_slot_plane_bytes_actual_f32": 4423680,
+          "r_conv_per_slot_plane_mib_actual_f32": 4.2188,
+          "p_ple_per_slot_plane_bytes_actual_f32": 368640,
+          "total_per_slot_plane_bytes_actual_r_f32": 61415424,
+          "total_per_slot_plane_mib_actual_r_f32": 58.5703,
+          "total_per_slot_plane_bytes_uniform_dtype": 59019264,
+          "total_per_slot_plane_mib_uniform_dtype": 56.2852,
+          "implemented_in_c27_for_this_model": false,
+          "notes": "Not wired in C27 for qwen4exp (llama-model.cpp:2472-2473 hardcodes F32; qwen4exp.cpp:1188 omits ggml_get_rows_keep_type)."
+        },
+        "F16": {
+          "element_bytes": 2,
+          "s_state_per_layer_bytes": 1572864,
+          "r_conv_per_layer_bytes_if_same_dtype": 61440,
+          "r_conv_per_layer_bytes_actual_f32": 122880,
+          "p_ple_per_layer_bytes_actual_f32": 368640,
+          "s_state_per_slot_plane_bytes": 56623104,
+          "s_state_per_slot_plane_mib": 54.0,
+          "r_conv_per_slot_plane_bytes_if_same_dtype": 2211840,
+          "r_conv_per_slot_plane_bytes_actual_f32": 4423680,
+          "r_conv_per_slot_plane_mib_actual_f32": 4.2188,
+          "p_ple_per_slot_plane_bytes_actual_f32": 368640,
+          "total_per_slot_plane_bytes_actual_r_f32": 61415424,
+          "total_per_slot_plane_mib_actual_r_f32": 58.5703,
+          "total_per_slot_plane_bytes_uniform_dtype": 59019264,
+          "total_per_slot_plane_mib_uniform_dtype": 56.2852,
+          "implemented_in_c27_for_this_model": false,
+          "notes": "Not implemented in llama.cpp GDN (gated_delta_net.cu:1844 asserts F32 or BF16 only); reported as analytical 2-byte sizing reference."
+        }
+      },
+      "rollback_sizing_at_default_n_rs_seq": {
+        "n_rs_seq": 4,
+        "snapshot_planes_K": 5,
+        "snapshot_mode_f32_per_slot_bytes": 590192640,
+        "snapshot_mode_f32_per_slot_mib": 562.852,
+        "snapshot_mode_bf16_s_f32_r_per_slot_bytes": 307077120,
+        "snapshot_mode_bf16_s_f32_r_per_slot_mib": 292.852,
+        "rs_replay_pending_logs_per_pend_token_slot_bytes": 2708992,
+        "rs_replay_pending_logs_K_tokens_slot_bytes": 13544960,
+        "rs_replay_total_f32_per_slot_bytes": 131583488,
+        "rs_replay_total_f32_per_slot_mib": 125.488,
+        "rs_replay_vram_savings_vs_snapshot_f32_pct": 77.7
+      }
+    }
+  },
+  "barrier_taxonomy": {
+    "CPU": {
+      "ggml_backend_synchronize": "NULL (ggml/src/ggml-cpu/ggml-cpu.cpp:255); graph compute runs synchronously inside ggml_graph_compute with intra-threadpool ggml_barrier between nodes",
+      "buffer_get_set_copy": "synchronous host-thread memcpy (ggml/src/ggml-backend.cpp:2381-2404)",
+      "buffer_clear": "synchronous host-thread memset (ggml/src/ggml-backend.cpp:2406-2409)"
+    },
+    "HIP": {
+      "ggml_backend_synchronize": "cudaStreamSynchronize(cuda_ctx->stream()) (ggml/src/ggml-cuda/ggml-cuda.cu:3051-3057)",
+      "graph_ops_and_fusion": "stream-ordered async kernels on cuda_ctx->stream() or captured HIP graph replay (zero per-op host barrier); gdn-sublayer.cu uses device-side atomicInc conv-shift ticket + agent-scope glc finalize",
+      "backend_cpy_tensor_async": "stream-ordered async cudaMemcpyAsync(D2D) on cuda_ctx_src->stream() (+ cudaEventRecord/cudaStreamWaitEvent cross-device; ggml-cuda.cu:2986-3049)",
+      "buffer_get_set_copy_memset": "HOST-BLOCKING PER TENSOR: executes cudaMemcpyAsync/cudaMemsetAsync on cudaStreamPerThread followed IMMEDIATELY by cudaStreamSynchronize(cudaStreamPerThread) (ggml-cuda.cu:876-965). Used by ALL four llama_io_{write,read}_{host,device} state checkpoint/restore paths!",
+      "kv_host_mirror_async": "side-stream coalesced async D2H via ops->copy_async + optional device-side ops->backend_wait (design A', llama-kv-host-mirror-bind.cpp:313-321); zero per-tensor host sync"
+    }
+  },
+  "c27_vs_v10_delta_summary": {
+    "closed_in_c27_vs_v10": [
+      "C26-ABI-BUG-2 (0696fe0b1) + C8-NP4-GARBAGE: all 3 hybrid memories (hybrid, hybrid-iswa, hybrid-idx) enforce sequential equal split (!unified || n_rs_seq > 0); v10 failed all 3 under --kv-unified + n_rs_seq > 0.",
+      "AK-DTREE-1 (llama-memory-recurrent.cpp:341-343): seq_cp propagates rs_idx[src] -> rs_idx[dst]; v10 dropped pending rollback on fork.",
+      "AK-DTREE-2 + DTREE-ROUND-OVERHEAD: HIP tree verify fuses both SSM snapshot writes (GGML_HIP_GDN_TREE_FUSE=1 default ON) and conv-state tree scatter (LLAMA_DTREE_CONV_FUSED=1 default ON).",
+      "C26-GDN-SUBLAYER (435c582ac, opt-in GGML_HIP_GDN_SUBLAYER=1): fuses 16-24 GDN ops on MI210 (T<=16, non-tree, non-replay), eliminating BOTH K*conv CPYs AND SSM state_cpy for F32 & BF16 and K=1 & K>1 with strict C7R address/lifetime guards.",
+      "Q38FN-GDN-SNAP (opt-in LLAMA_GDN_SNAP_INPLACE=1): eliminates CPU F32 write-side K-snapshot ggml_cpy via AVX-512 dual-store direct into s_l (absent in v10).",
+      "RS-REPLAY (opt-in LLAMA_RS_REPLAY=1/2): collapses K state planes to 1 plane + tiny F32 pending input logs (85.23% VRAM drop on 27B K=8: 1,197.0 -> 176.77 MiB/slot), absent in v10.",
+      "HSF-5.P kv-host-mirror: adds coalesced side-stream async D2H recurrent checkpointing (absent in v10)."
+    ],
+    "remaining_residual_copies_in_c27": [
+      "READ-SIDE #1 (HIP + CPU, ALL models): CS-01 + CS-02 build_rs ggml_get_rows copies full S+R(+P) state EVERY forward (149.625 MiB F32 / 77.625 MiB BF16 on 27B; 62.813 MiB F32 on A3B; 112.570 MiB F32 on Q38FN). PR #30139 (intake-3035) cache-row view is NOT yet ported to C27 \u2014 highest-value read-side candidate on steady-state identity forwards.",
+      "WRITE-SIDE GAP #1 (HIP default sublayer=0, BF16 state): CS-07 ggml_cuda_try_gdn_cache_fusion rejects BF16 (ggml-cuda.cu:3256), leaving K*72 MiB = 576 MiB/verify CPY on 27B K=8 unless GGML_HIP_GDN_SUBLAYER=1 is enabled.",
+      "WRITE-SIDE GAP #2 (HIP default sublayer=0, conv state): CS-08 emits K separate conv CPYs per layer (384 launches / 45 MiB per 27B K=8 verify) unless GGML_HIP_GDN_SUBLAYER=1 is enabled.",
+      "WRITE-SIDE GAP #3 (HIP default sublayer=0, K=1 & RS-REPLAY): CS-05 (K=1) and CS-11 (RS-REPLAY) leave 1x S-state writeback CPY un-elided (144 MiB F32 on 27B).",
+      "CPU DOUBLE-COPY GAP: CS-01 build_rs + CS-09 ops.cpp:13806 copy S-state TWICE before recurrence, plus CS-06 K*S-state writeback CPY unless LLAMA_GDN_SNAP_INPLACE=1 is enabled (1,490.625 MiB [1.456 GiB]/verify total on 27B K=8 default CPU -> drops to 338.625 MiB with LLAMA_GDN_SNAP_INPLACE=1, and 189.0 MiB if PR #30139 read-view also lands).",
+      "HOST CHECKPOINT SEPARATE TRACK (Q8-SERVED-CKPT-COPY-1): CS-14/15/16/17 all pay 2*n_gdn_layers (+n_ple) blocking cudaStreamSynchronize(cudaStreamPerThread) stalls per save/restore on HIP (96 syncs/ckpt on 27B)."
+    ]
+  },
+  "per_forward_runtime_copy_summary": {
+    "Qwen3.8-27B": {
+      "K_default_verify_snapshots": 8,
+      "bf16_s_implemented_in_c27": true,
+      "hip_c27_default_f32_verify_bytes": 204079104,
+      "hip_c27_default_f32_verify_mib": 194.625,
+      "hip_c27_sublayer_on_f32_verify_bytes": 156893184,
+      "hip_c27_sublayer_on_f32_verify_mib": 149.625,
+      "hip_c27_default_bf16_verify_bytes": 732561408,
+      "hip_c27_default_bf16_verify_mib": 698.625,
+      "hip_c27_sublayer_on_bf16_verify_bytes": 81395712,
+      "hip_c27_sublayer_on_bf16_verify_mib": 77.625,
+      "hip_c27_default_k1_decode_f32_bytes": 313786368,
+      "hip_c27_default_k1_decode_f32_mib": 299.25,
+      "hip_c27_rs_replay_f32_verify_bytes": 370704384,
+      "hip_c27_rs_replay_f32_verify_mib": 353.531,
+      "cpu_c27_default_f32_verify_bytes": 1563033600,
+      "cpu_c27_default_f32_verify_mib": 1490.625,
+      "cpu_c27_snap_inplace_f32_verify_bytes": 355074048,
+      "cpu_c27_snap_inplace_f32_verify_mib": 338.625,
+      "pr30139_read_view_eligible_f32_bytes": 156893184,
+      "pr30139_read_view_eligible_f32_mib": 149.625,
+      "pr30139_read_view_eligible_bf16_bytes": 81395712,
+      "pr30139_read_view_eligible_bf16_mib": 77.625,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_bytes": 156893184,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_mib": 149.625,
+      "host_ckpt_hip_blocking_sync_barriers_per_ckpt": 96
+    },
+    "Qwen3.6-35B-A3B": {
+      "K_default_verify_snapshots": 5,
+      "bf16_s_implemented_in_c27": true,
+      "hip_c27_default_f32_verify_bytes": 80609280,
+      "hip_c27_default_f32_verify_mib": 76.875,
+      "hip_c27_sublayer_on_f32_verify_bytes": 65863680,
+      "hip_c27_sublayer_on_f32_verify_mib": 62.812,
+      "hip_c27_default_bf16_verify_bytes": 206438400,
+      "hip_c27_default_bf16_verify_mib": 196.875,
+      "hip_c27_sublayer_on_bf16_verify_bytes": 34406400,
+      "hip_c27_sublayer_on_bf16_verify_mib": 32.812,
+      "hip_c27_default_k1_decode_f32_bytes": 131727360,
+      "hip_c27_default_k1_decode_f32_mib": 125.625,
+      "hip_c27_rs_replay_f32_verify_bytes": 149007360,
+      "hip_c27_rs_replay_f32_verify_mib": 142.104,
+      "cpu_c27_default_f32_verify_bytes": 458096640,
+      "cpu_c27_default_f32_verify_mib": 436.875,
+      "cpu_c27_snap_inplace_f32_verify_bytes": 143523840,
+      "cpu_c27_snap_inplace_f32_verify_mib": 136.875,
+      "pr30139_read_view_eligible_f32_bytes": 65863680,
+      "pr30139_read_view_eligible_f32_mib": 62.812,
+      "pr30139_read_view_eligible_bf16_bytes": 34406400,
+      "pr30139_read_view_eligible_bf16_mib": 32.812,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_bytes": 65863680,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_mib": 62.812,
+      "host_ckpt_hip_blocking_sync_barriers_per_ckpt": 60
+    },
+    "Qwen3.8-Flash-Next": {
+      "K_default_verify_snapshots": 5,
+      "bf16_s_implemented_in_c27": false,
+      "hip_c27_default_f32_verify_bytes": 142000128,
+      "hip_c27_default_f32_verify_mib": 135.422,
+      "hip_c27_sublayer_on_f32_verify_bytes": 118038528,
+      "hip_c27_sublayer_on_f32_verify_mib": 112.57,
+      "hip_c27_default_bf16_verify_bytes": 368492544,
+      "hip_c27_default_bf16_verify_mib": 351.422,
+      "hip_c27_sublayer_on_bf16_verify_bytes": 61415424,
+      "hip_c27_sublayer_on_bf16_verify_mib": 58.57,
+      "hip_c27_default_k1_decode_f32_bytes": 236077056,
+      "hip_c27_default_k1_decode_f32_mib": 225.141,
+      "hip_c27_rs_replay_f32_verify_bytes": 263166976,
+      "hip_c27_rs_replay_f32_verify_mib": 250.976,
+      "cpu_c27_default_f32_verify_bytes": 821477376,
+      "cpu_c27_default_f32_verify_mib": 783.422,
+      "cpu_c27_snap_inplace_f32_verify_bytes": 255246336,
+      "cpu_c27_snap_inplace_f32_verify_mib": 243.422,
+      "pr30139_read_view_eligible_f32_bytes": 118038528,
+      "pr30139_read_view_eligible_f32_mib": 112.57,
+      "pr30139_read_view_eligible_bf16_bytes": 61415424,
+      "pr30139_read_view_eligible_bf16_mib": 58.57,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_bytes": 118038528,
+      "host_ckpt_save_or_restore_q8_served_ckpt_copy_1_f32_mib": 112.57,
+      "host_ckpt_hip_blocking_sync_barriers_per_ckpt": 73
+    }
+  },
+  "copy_sites": [
+    {
+      "site_id": "CS-01-BUILD-RS-SSM-GATHER",
+      "slot": "active ubatch seqs [0..n_seqs-1] via s_copy_main (rs_idx*size + src0)",
+      "dtype": "F32 | BF16 (keep_type on qwen35/qwen35moe; F32-only on qwen4exp)",
+      "source": "persistent recurrent cache s_l[il] [n_embd_s, mem_size*(1+n_rs_seq)]",
+      "destination": "ephemeral graph activation state_predelta [S_v, S_v, H_v, n_seqs]",
+      "bytes": 150994944,
+      "bytes_formula": "n_gdn_layers * n_seqs * n_embd_s * sizeof(type_s)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 150994944,
+          "BF16_s_F32_r_bytes": 75497472,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 62914560,
+          "BF16_s_F32_r_bytes": 31457280,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 113246208,
+          "BF16_s_F32_r_bytes": 56623104,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous threadpool ggml_barrier inside ggml_graph_compute (ggml_compute_forward_get_rows, ops.cpp:5671)",
+        "HIP": "stream-ordered async kernel on cuda_ctx->stream() (or HIP graph node); zero host sync"
+      },
+      "phase": "forward_read_gather (prefill, decode, verify, rollback-consume)",
+      "category": "residual_runtime_transfer",
+      "owner": "llm_graph_context::build_rs (src/llama-graph.cpp:4272-4313) + llama_memory_recurrent_context::s_copy (:1511-1529)",
+      "alias_status": "OWNED_SINGLE_WRITER_UNLESS_SHARED_CELL_ROLLBACK (see UA-1)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": true,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "rs_idx > 0 (pending rollback reads plane > 0; non-identity row)",
+          "rs_z >= 0 (fresh sequence zero-init alias)",
+          "s_copy_main[i] != head + i (non-identity reorder or seq_cp copy-on-write)",
+          "n_rs > n_seqs (extra-state reorder span)",
+          "Euler multi-pass loop on qwen35 (gdn_cache reads pass-0 snapshot across passes 0..K-1 before final writeback)",
+          "qwen4exp BF16 conversion (qwen4exp.cpp:1188 uses default ggml_get_rows without keep_type)",
+          "In-place state_dst overlap when K_state > 1 or non-unique destination slot (gdn-sublayer-plan.h:813-822)"
+        ],
+        "potential_bytes_saved_per_forward_27b_f32": 150994944,
+        "potential_bytes_saved_per_forward_27b_bf16": 75497472
+      },
+      "c27_status": "ACTIVE_EVERY_FORWARD (largest residual runtime copy on both CPU and HIP, even with GGML_HIP_GDN_SUBLAYER=1)",
+      "v10_status": "IDENTICAL (src/llama-graph.cpp:3349-3389)",
+      "code_refs": [
+        "src/llama-graph.cpp:4272-4313",
+        "src/models/qwen35.cpp:780,887",
+        "src/models/qwen35moe.cpp:424",
+        "src/models/qwen4exp.cpp:1188"
+      ]
+    },
+    {
+      "site_id": "CS-02-BUILD-RS-CONV-GATHER",
+      "slot": "active ubatch seqs [0..n_seqs-1] via s_copy_main",
+      "dtype": "F32 (always GGML_TYPE_F32 in create_memory)",
+      "source": "persistent recurrent conv cache r_l[il] (and p_l[1] PLE conv on qwen4exp)",
+      "destination": "ephemeral graph activation conv_states [d_conv-1, conv_channels, n_seqs]",
+      "bytes": 5898240,
+      "bytes_formula": "n_gdn_layers * n_seqs * n_embd_r * 4 (+ ple_conv_state * 4 on qwen4exp)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 5898240,
+          "BF16_s_F32_r_bytes": 5898240,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 2949120,
+          "BF16_s_F32_r_bytes": 2949120,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 4423680,
+          "BF16_s_F32_r_bytes": 4423680,
+          "multiplier_K": 1
+        }
+      },
+      "ple_extra_bytes_q38fn": 368640,
+      "barrier": {
+        "CPU": "synchronous threadpool ggml_barrier inside ggml_graph_compute",
+        "HIP": "stream-ordered async kernel on cuda_ctx->stream() (or HIP graph node); zero host sync"
+      },
+      "phase": "forward_read_gather (prefill, decode, verify, rollback-consume)",
+      "category": "residual_runtime_transfer",
+      "owner": "llm_build_delta_net_base::build_conv_state (src/models/delta-net-base.cpp:480) + qwen4exp::build_conv_state_at (:1434)",
+      "alias_status": "OWNED_SINGLE_WRITER (gdn-sublayer.cu explicitly allows conv_dst==conv_st overlap via atomicInc ticket + register h_init)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": true,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "rs_idx > 0 rollback plane",
+          "rs_z >= 0 fresh zero-init",
+          "non-identity s_copy_main",
+          "rs_replay widened [window | pending] row layout"
+        ],
+        "potential_bytes_saved_per_forward_27b_f32": 5898240
+      },
+      "c27_status": "ACTIVE_EVERY_FORWARD (small: 5.625 MiB on 27B vs 144 MiB S-state)",
+      "v10_status": "IDENTICAL",
+      "code_refs": [
+        "src/models/delta-net-base.cpp:480,635",
+        "src/models/qwen35.cpp:795,825",
+        "src/models/qwen4exp.cpp:1434,1537"
+      ]
+    },
+    {
+      "site_id": "CS-03-BUILD-RS-ZERO-INIT",
+      "slot": "first unreferenced cell rs_z in [min, max] when any active cell has src < 0",
+      "dtype": "F32 (in-place scale 0) | BF16 (F32 cast -> scale 0 -> ggml_cpy round-trip!)",
+      "source": "states[rs_z] (and F32 temp on BF16)",
+      "destination": "states[rs_z] in s_l[il], r_l[il], p_l[il]",
+      "bytes": 156893184,
+      "bytes_formula": "1 slot plane zeroed on fresh-sequence start (2x traffic on BF16 due to F32 cast+scale+cpy round-trip)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier before ggml_get_rows",
+        "HIP": "stream-ordered async scale_inplace (F32) or cast+scale+cpy (BF16) on cuda_ctx->stream()"
+      },
+      "phase": "phase_transition_fresh_slot_reset (first ubatch of a cleared/new sequence)",
+      "category": "residual_runtime_transfer",
+      "owner": "llm_graph_context::build_rs (src/llama-graph.cpp:4289-4297) + llama_memory_recurrent::find_slot (:790-819)",
+      "alias_status": "OWNED_EXCLUSIVE_UNREFERENCED_CELL (refcounts[rs_z] == 0 asserted at llama-memory-recurrent.cpp:803,811)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "reset/zeroing path must stay separate; zero-sized view no-op when rs_z < 0"
+        ]
+      },
+      "c27_status": "ACTIVE_ON_FRESH_SEQ_ONLY (no-op in steady decode when rs_z < 0; BF16 path pays extra F32 cast+cpy)",
+      "v10_status": "IDENTICAL (src/llama-graph.cpp:3366-3374)",
+      "code_refs": [
+        "src/llama-graph.cpp:4289-4297",
+        "src/llama-memory-recurrent.cpp:790-820"
+      ]
+    },
+    {
+      "site_id": "CS-04-BUILD-RS-EXTRA-REORDER",
+      "slot": "idle/extra cells [rs_head + n_seqs .. rs_head + n_rs - 1] when n_rs > n_seqs",
+      "dtype": "F32 (default ggml_get_rows + ggml_cpy; NOTE: drops BF16 keep_type if s_l is BF16!)",
+      "source": "s_l[il] / r_l[il] rows indexed by s_copy_extra (group 0 ONLY)",
+      "destination": "s_l[il] / r_l[il] rows [rs_head + n_seqs .. rs_head + n_rs - 1] (group 0 ONLY)",
+      "bytes": 156893184,
+      "bytes_formula": "(n_rs - n_seqs) * (S + R + P) per non-contiguous multi-slot reorder",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier between ggml_get_rows and ggml_cpy",
+        "HIP": "stream-ordered async GET_ROWS -> CPY on cuda_ctx->stream()"
+      },
+      "phase": "slot_reuse_and_cell_reorder (multi-slot gap compaction)",
+      "category": "residual_runtime_transfer",
+      "owner": "llm_graph_context::build_rs (src/llama-graph.cpp:4306-4310) + llama_memory_recurrent::find_slot (:719-754)",
+      "alias_status": "OWNED_WITH_SNAPSHOT_INVALIDATION (moves group 0 only; find_slot:741-742 zeroes dst_cell.rs_max & src_cell.rs_max; C26-ABI-BUG-2 0696fe0b1 prevents non-seq split from triggering this under unified KV + n_rs_seq > 0)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "extra-state cell movement is a real in-pool relocation, not an identity read"
+        ]
+      },
+      "c27_status": "MITIGATED_BY_C26_ABI_BUG_2_0696FE0B1 (all 3 hybrid memories pass !unified || n_rs_seq > 0; still fires on non-contiguous multi-seq batches with n_rs_seq == 0 or >1 live seqs spanning an idle cell)",
+      "v10_status": "BUGGY_UNDER_UNIFIED_KV (all 3 hybrid memories passed !unified without || n_rs_seq > 0, causing C8-NP4-GARBAGE / C26-ABI-BUG-2)",
+      "code_refs": [
+        "src/llama-graph.cpp:4306-4310",
+        "src/llama-memory-recurrent.cpp:719-754",
+        "src/llama-memory-hybrid.cpp:92",
+        "src/llama-memory-hybrid-iswa.cpp:90",
+        "src/llama-memory-hybrid-idx.cpp:172"
+      ]
+    },
+    {
+      "site_id": "CS-05-GDN-SSM-WRITEBACK-K1",
+      "slot": "active ubatch seqs [kv_head .. kv_head + n_seqs - 1], plane 0 (n_rs_seq == 0)",
+      "dtype": "F32 | BF16",
+      "source": "ephemeral gdn_out state tail [S_v, S_v, H_v, n_seqs]",
+      "destination": "persistent s_l[il] view at kv_head (plane 0)",
+      "bytes": 150994944,
+      "bytes_formula": "n_gdn_layers * n_seqs * n_embd_s * sizeof(type_s)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 150994944,
+          "BF16_s_F32_r_bytes": 75497472,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 62914560,
+          "BF16_s_F32_r_bytes": 31457280,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 113246208,
+          "BF16_s_F32_r_bytes": 56623104,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier after ggml_compute_forward_gated_delta_net + ggml_compute_forward_cpy",
+        "HIP": "stream-ordered async CPY on cuda_ctx->stream() (ELIDED when GGML_HIP_GDN_SUBLAYER=1 for T<=16)"
+      },
+      "phase": "forward_write_scatter (non-speculative prefill & decode, n_rs_seq == 0)",
+      "category": "residual_runtime_transfer",
+      "owner": "llm_build_delta_net_base::build_recurrent_attn (src/models/delta-net-base.cpp:789-800)",
+      "alias_status": "OWNED_UNIQUE_DST_SLOT (ggml_cuda_try_gdn_cache_fusion skips K<=1 at ggml-cuda.cu:3269; gdn-sublayer fuses K=1 with C7R check allowing exact state_dst==state_in overlap at gdn-sublayer-plan.h:816-818)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "write-side scatter, not read-side gather; elided on HIP only when GGML_HIP_GDN_SUBLAYER=1 (T<=16)"
+        ]
+      },
+      "c27_status": "RESIDUAL_BY_DEFAULT (HIP try_gdn_cache_fusion requires K>1; CPU LLAMA_GDN_SNAP_INPLACE requires keep==true; ELIDED on HIP decode when GGML_HIP_GDN_SUBLAYER=1)",
+      "v10_status": "RESIDUAL_ALWAYS (no gdn-sublayer)",
+      "code_refs": [
+        "src/models/delta-net-base.cpp:789-800",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:3269",
+        "ggml/src/ggml-cuda/gdn-sublayer-plan.h:369-378,816-818"
+      ]
+    },
+    {
+      "site_id": "CS-06-GDN-SSM-SNAP-SCATTER-KGT1-F32",
+      "slot": "active ubatch seqs [kv_head .. kv_head + n_seqs - 1], rollback planes 0..min(T,K)-1",
+      "dtype": "F32",
+      "source": "ephemeral gdn_out snapshot tail [D, n_seqs, n_written]",
+      "destination": "persistent s_l[il] strided 3D view (slot stride mem_size*row_size)",
+      "bytes": 1207959552,
+      "bytes_formula": "n_gdn_layers * n_seqs * min(n_seq_tokens, 1 + n_rs_seq) * n_embd_s * 4",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 1207959552,
+          "BF16_s_F32_r_bytes": 603979776,
+          "multiplier_K": 8
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 314572800,
+          "BF16_s_F32_r_bytes": 157286400,
+          "multiplier_K": 5
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 566231040,
+          "BF16_s_F32_r_bytes": 283115520,
+          "multiplier_K": 5
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier; ELIDED when LLAMA_GDN_SNAP_INPLACE=1 (AVX-512 dual-store direct into src_snap at ops.cpp:13926)",
+        "HIP": "ELIDED BY DEFAULT via ggml_cuda_try_gdn_cache_fusion (ggml-cuda.cu:3244-3316, both chain & tree GGML_HIP_GDN_TREE_FUSE=1) and also by GGML_HIP_GDN_SUBLAYER=1 (non-tree T<=16)"
+      },
+      "phase": "speculative_verify_and_rollback_snapshots (n_rs_seq > 0, rs_replay == false)",
+      "category": "elided_by_fusion_on_hip_residual_on_cpu_default",
+      "owner": "delta-net-base.cpp:845-865 (CPU: ops.cpp:13910-13928; HIP: ggml-cuda.cu:4181-4192 + gated_delta_net.cu:1885-1888)",
+      "alias_status": "OWNED_UNIQUE_DST_SLOT (tree parent reloads read from same cache pointer+stride safely; gdn-sublayer rejects state_dst==state_in overlap when K_state>1 at gdn-sublayer-plan.h:816)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": true,
+        "currently_elided_in_v10": true,
+        "exclusions": [
+          "write-side snapshot scatter; HIP default-elided in C27 (chain+tree) and v10 (chain only); CPU default-OFF behind LLAMA_GDN_SNAP_INPLACE=1"
+        ]
+      },
+      "c27_status": "ELIDED_ON_HIP_DEFAULT (chain+tree) | OPT_IN_ELIDED_ON_CPU (LLAMA_GDN_SNAP_INPLACE=1; residual 1.15 GiB/verify on 27B K=8 if unset on CPU!)",
+      "v10_status": "ELIDED_ON_HIP_CHAIN_ONLY (no tree verify, no CPU LLAMA_GDN_SNAP_INPLACE)",
+      "code_refs": [
+        "src/models/delta-net-base.cpp:845-865",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:3244-3316,4181-4192",
+        "ggml/src/ggml-cuda/gated_delta_net.cu:1885-1909",
+        "ggml/src/ggml-cpu/ops.cpp:13910-13933"
+      ]
+    },
+    {
+      "site_id": "CS-07-GDN-SSM-SNAP-SCATTER-KGT1-BF16",
+      "slot": "active ubatch seqs [kv_head .. kv_head + n_seqs - 1], rollback planes 0..min(T,K)-1",
+      "dtype": "BF16 (GGML_CUDA_GDN_STATE_BF16=1, HIP only; CPU aborts at ops.cpp:14013)",
+      "source": "ephemeral BF16 gdn_out snapshot tail [D, n_seqs, n_written]",
+      "destination": "persistent BF16 s_l[il] strided 3D view",
+      "bytes": 603979776,
+      "bytes_formula": "n_gdn_layers * n_seqs * min(n_seq_tokens, 1 + n_rs_seq) * n_embd_s * 2",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 1207959552,
+          "BF16_s_F32_r_bytes": 603979776,
+          "multiplier_K": 8
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 314572800,
+          "BF16_s_F32_r_bytes": 157286400,
+          "multiplier_K": 5
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 566231040,
+          "BF16_s_F32_r_bytes": 283115520,
+          "multiplier_K": 5
+        }
+      },
+      "barrier": {
+        "CPU": "UNSUPPORTED (GGML_ABORT at ops.cpp:14014)",
+        "HIP": "stream-ordered async CPY on cuda_ctx->stream() when GGML_HIP_GDN_SUBLAYER=0; ELIDED when GGML_HIP_GDN_SUBLAYER=1 (T<=16)"
+      },
+      "phase": "speculative_verify_and_rollback_snapshots (BF16 state mode)",
+      "category": "residual_runtime_transfer",
+      "owner": "delta-net-base.cpp:864 (HIP try_gdn_cache_fusion explicitly rejects BF16 at ggml-cuda.cu:3256 & gated_delta_net.cu:1915!)",
+      "alias_status": "OWNED_UNIQUE_DST_SLOT (sublayer C7R rejects state_dst/state_in overlap when K_state>1)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "write-side scatter; C27 GGML_HIP_GDN_SUBLAYER=1 closes this gap for non-tree T<=16, while default sublayer=0 pays 576 MiB/verify CPY on 27B K=8!"
+        ]
+      },
+      "c27_status": "RESIDUAL_WHEN_SUBLAYER_OFF (576 MiB/verify on 27B K=8!) | ELIDED_WHEN_GGML_HIP_GDN_SUBLAYER=1 (T<=16)",
+      "v10_status": "RESIDUAL_ALWAYS under GGML_CUDA_GDN_STATE_BF16=1",
+      "code_refs": [
+        "ggml/src/ggml-cuda/ggml-cuda.cu:3256",
+        "ggml/src/ggml-cuda/gated_delta_net.cu:1914-1924",
+        "ggml/src/ggml-cuda/gdn-sublayer-plan.h:261,366-390"
+      ]
+    },
+    {
+      "site_id": "CS-08-CONV-STATE-SNAP-SCATTER",
+      "slot": "active ubatch seqs [kv_head .. kv_head + n_seqs - 1], K = 1 + n_rs_seq conv planes",
+      "dtype": "F32",
+      "source": "ephemeral conv_input [d_conv-1+T, conv_channels, n_seqs] views (1 per slot t=1..K)",
+      "destination": "persistent r_l[il] (and p_l[1] on qwen4exp) at (s_slot*mem_size + kv_head)*row_size",
+      "bytes": 47185920,
+      "bytes_formula": "n_gdn_layers * n_seqs * (1 + n_rs_seq) * n_embd_r * 4 (emits K separate ggml_cpy launches per layer!)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 47185920,
+          "BF16_s_F32_r_bytes": 47185920,
+          "multiplier_K": 8
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 14745600,
+          "BF16_s_F32_r_bytes": 14745600,
+          "multiplier_K": 5
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 22118400,
+          "BF16_s_F32_r_bytes": 22118400,
+          "multiplier_K": 5
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier per ggml_cpy node (K launches/layer)",
+        "HIP": "stream-ordered async: K separate CPY kernels/layer (384 launches/round on 27B K=8) when sublayer=0; ELIDED into 1 fused kernel with atomicInc shift ticket when GGML_HIP_GDN_SUBLAYER=1 (or ggml_ssm_conv_tree_fused for tree verify!)"
+      },
+      "phase": "forward_write_scatter (prefill, decode, chain/tree verify)",
+      "category": "residual_runtime_transfer",
+      "owner": "delta-net-base.cpp:539-582 (tree fused: :494-505,588-593); qwen35.cpp:840-882; qwen4exp.cpp:1445-1465",
+      "alias_status": "OWNED_UNIQUE_DST_SLOT (gdn-sublayer.cu synchronizes Q/K readers before shift write via self-resetting atomicInc ticket; disjoint V channels write lock-free)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "write-side conv shift scatter; elided on HIP by GGML_HIP_GDN_SUBLAYER=1 (chain) or LLAMA_DTREE_CONV_FUSED=1 (tree)"
+        ]
+      },
+      "c27_status": "RESIDUAL_ON_CPU_AND_HIP_SUBLAYER_OFF (384 small D2D CPY launches/round = 45 MiB on 27B K=8) | ELIDED_ON_HIP_SUBLAYER_ON_AND_TREE_FUSED",
+      "v10_status": "RESIDUAL_ALWAYS (no tree fused conv, no gdn-sublayer)",
+      "code_refs": [
+        "src/models/delta-net-base.cpp:494-582",
+        "ggml/src/ggml-cuda/gdn-sublayer-plan.h:585-661",
+        "ggml/src/ggml-cuda/gdn-sublayer.cu:226-350"
+      ]
+    },
+    {
+      "site_id": "CS-09-CPU-GDN-WORK-MEMCPY",
+      "slot": "per-head (iv1, iv3) inside ggml_compute_forward_gated_delta_net_one_chunk",
+      "dtype": "F32",
+      "source": "gathered src_state (state_in_base) -> thread-local state_work (or state_out_base for K=1), plus tree parent reload & rs_replay keep commit",
+      "destination": "thread-local state_work / dst state_out_base [S_v, S_v, H, n_seqs]",
+      "bytes": 150994944,
+      "bytes_formula": "n_gdn_layers * n_seqs * n_embd_s * 4 (entry memcpy at ops.cpp:13806; +1x on rs_replay keep at :13846; +per-branch on tree parent mismatch at :13863)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 150994944,
+          "BF16_s_F32_r_bytes": 75497472,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 62914560,
+          "BF16_s_F32_r_bytes": 31457280,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 113246208,
+          "BF16_s_F32_r_bytes": 56623104,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "thread-private wdata scratch; threadpool ggml_barrier at chunk entry (ops.cpp:13990)",
+        "HIP": "N/A (HIP loads state into registers/shared mem directly from src_state)"
+      },
+      "phase": "cpu_kernel_internal_copy (every CPU GDN forward)",
+      "category": "residual_runtime_transfer",
+      "owner": "ggml_compute_forward_gated_delta_net_one_chunk (ggml/src/ggml-cpu/ops.cpp:13806,13846,13863)",
+      "alias_status": "OWNED_THREAD_LOCAL_SCRATCH (disjoint head*seq partitioning via ir0..ir1)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "required while K>1/keep mutates s_out in-place in thread scratch; note that with PR #30139 read-side view, CPU still copies once into state_work instead of TWICE (build_rs + ops.cpp:13806)"
+        ]
+      },
+      "c27_status": "ACTIVE_EVERY_CPU_FORWARD (adds a SECOND full S-state copy on top of CS-01 build_rs on CPU!)",
+      "v10_status": "ACTIVE_EVERY_CPU_FORWARD (ops.cpp:11094)",
+      "code_refs": [
+        "ggml/src/ggml-cpu/ops.cpp:13799-13865"
+      ]
+    },
+    {
+      "site_id": "CS-10-CPU-QWEN4EXP-FUSED-DOUBLE-MEMCPY",
+      "slot": "single active seq at recr->get_head() (ubatch.n_tokens==1, n_seqs==1, opt-in GGML_FUSED_DECODE_ON=1)",
+      "dtype": "F32",
+      "source": "persistent r_l[il], s_l[il], p_l[1] -> heap std::vector<float> -> back to r_l[il], s_l[il], p_l[1]",
+      "destination": "heap std::vector<float> then overwrite persistent r_l/s_l/p_l at head",
+      "bytes": 236077056,
+      "bytes_formula": "2 * (36*(n_embd_s + n_embd_r) + ple_conv_state) * 4 = 236,077,056 B (225.14 MiB) per token on Qwen3.8-Flash-Next",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "note": "not qwen4exp"
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "note": "not qwen4exp"
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 236077056,
+          "BF16_s_F32_r_bytes": 0,
+          "note": "default OFF (GGML_FUSED_DECODE_ON=0); 2x full state heap alloc + memcpy per token"
+        }
+      },
+      "barrier": {
+        "CPU": "single-thread synchronous memcpy before/after OpenMP/threadpool fused_gdn_layer & fused_ple",
+        "HIP": "N/A (CPU-only fused decode path)"
+      },
+      "phase": "cpu_opt_in_fused_decode (default OFF)",
+      "category": "residual_runtime_transfer",
+      "owner": "llama_model_qwen4exp::fused_decode (src/models/qwen4exp-fused.cpp:1905-1938)",
+      "alias_status": "UNRESOLVED_ALIAS_UA4 (reads recr->get_head() directly without calling s_copy(0); ignores pending rs_idx > 0 if ever entered after partial rollback; gated off under rs_replay at llama-context.cpp:1580)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "bypassed graph path; default OFF due to FD-DIV-1a/1b"
+        ]
+      },
+      "c27_status": "DEFAULT_OFF_OPT_IN (GGML_FUSED_DECODE_ON=0)",
+      "v10_status": "NOT_PRESENT_OR_DEFAULT_OFF",
+      "code_refs": [
+        "src/models/qwen4exp-fused.cpp:1905-1938",
+        "src/llama-context.cpp:1580-1598"
+      ]
+    },
+    {
+      "site_id": "CS-11-RS-REPLAY-PENDING-GATHER-AND-STORE",
+      "slot": "active ubatch seqs [kv_head .. kv_head + n_seqs - 1] (single state plane + n_pend=n_rs_seq+1 input logs)",
+      "dtype": "F32 (pending logs spk/spv/spgb & widened r_l are always F32); s_l is F32 or BF16",
+      "source": "build_rs gathers spk_l/spv_l/spgb_l + widened r_l + s_l; writeback emits 1 s_l ggml_cpy + 4 pending input ggml_cpy (k,v,g,b) + 1 r_l ggml_cpy",
+      "destination": "s_l[il][kv_head], spk_l/spv_l/spgb_l[kv_head], r_l[il][kv_head]",
+      "bytes": 207912960,
+      "bytes_formula": "1x s_l writeback CPY + 2x (gather+store) pending logs (spk+spv+spgb+widened r_l); avoids (K-1) full S-state snapshot writes!",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 28459008,
+          "BF16_s_F32_r_bytes": 28459008,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 8640000,
+          "BF16_s_F32_r_bytes": 8640000,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 13544960,
+          "BF16_s_F32_r_bytes": 13544960,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous ggml_barrier per node (3 extra build_rs + 6 writeback CPYs per layer)",
+        "HIP": "stream-ordered async kernels on cuda_ctx->stream(); NOT elided by try_gdn_cache_fusion (ggml-cuda.cu:3257) or gdn-sublayer (gdn-sublayer-plan.h:271)!"
+      },
+      "phase": "rs_replay_deferred_commit (LLAMA_RS_REPLAY=1 auto np>1, or =2 forced; unsupported in hybrid-iswa & tree verify)",
+      "category": "residual_runtime_transfer",
+      "owner": "delta-net-base.cpp:610-762 + qwen35.cpp:787-821,957-1026 + llama-memory-recurrent.cpp:108-137,246-250,777-781",
+      "alias_status": "OWNED_SINGLE_PLANE_EXCEPT_KVMIRROR_UA2 (cleanly decouples rollback from K state planes; hybrid-iswa hardcodes rs_replay=false at llama-memory-hybrid-iswa.cpp:61; tree ubatch asserts !rs_replay at llama-memory-recurrent.cpp:766)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "packed pending replay inputs kept separate per KPF-STATE-COPY-CENSUS brief; s_l writeback CPY remains un-elided on HIP"
+        ]
+      },
+      "c27_status": "ACTIVE_WHEN_LLAMA_RS_REPLAY_ON (replaces K*144 MiB snapshot writes with 1*144 MiB CPY + 27.1 MiB pending logs on 27B K=8, but disables HIP write-side fusion!)",
+      "v10_status": "NOT_PRESENT (0 hits in v10)",
+      "code_refs": [
+        "src/llama-memory-recurrent.cpp:108-137,246-250,777-781",
+        "src/models/delta-net-base.cpp:610-762",
+        "src/llama-memory-hybrid-iswa.cpp:61",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:3257",
+        "ggml/src/ggml-cuda/gdn-sublayer-plan.h:271"
+      ]
+    },
+    {
+      "site_id": "CS-12-SEQ-CP-LOGICAL-ALIAS",
+      "slot": "seq_id_src -> seq_id_dst (fork, slot copy_state_to, AK-DTREE-1 path fork)",
+      "dtype": "metadata_only (0 tensor bytes copied at seq_cp time; deferred COW materialize on next find_slot + build_rs)",
+      "source": "cells[seq_id_src].tail + rs_idx[seq_id_src]",
+      "destination": "cells[seq_id_dst].tail (shared cell_src.seq_id set) + rs_idx[seq_id_dst]",
+      "bytes": 0,
+      "bytes_formula": "0 B at seq_cp; defers 1x (S+R+P) copy to first diverging forward via find_slot:691-704 + build_rs",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "none (host metadata mutation only)",
+        "HIP": "none (host metadata mutation only)"
+      },
+      "phase": "slot_fork_and_reuse (server_slot::copy_state_to, common_dtree_fork/promote)",
+      "category": "zero_copy_alias",
+      "owner": "llama_memory_recurrent::seq_cp (src/llama-memory-recurrent.cpp:302-345)",
+      "alias_status": "UNRESOLVED_ALIAS_UA1_IF_CO_SCHEDULED_BEFORE_COW (C27 AK-DTREE-1 copies rs_idx[src]->rs_idx[dst] fixing v10 stale-rollback bug, but s_copy:1521 still reads/clears only *cell.seq_id.begin() if multiple seqs share a cell at decode time)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": true,
+        "currently_elided_in_v10": true,
+        "exclusions": [
+          "shared cell forces COW split in find_slot:691-704 -> non-identity src0 -> build_rs MUST gather, never alias-write"
+        ]
+      },
+      "c27_status": "FIXED_RS_IDX_PROPAGATION_AK_DTREE_1 (lines 341-343); UA-1 remains if shared cell co-scheduled with non-zero rs_idx",
+      "v10_status": "LATENT_BUG (lines 250-282 did NOT copy rs_idx[src] to rs_idx[dst])",
+      "code_refs": [
+        "src/llama-memory-recurrent.cpp:302-345,691-704,1511-1529",
+        "tools/server/server-context.cpp:1214-1236",
+        "common/speculative-tree.cpp:599-610"
+      ]
+    },
+    {
+      "site_id": "CS-13-SEQ-RM-AND-TREE-ACCEPT-ROLLBACK",
+      "slot": "single unshared seq_id (cell.seq_id.size() == 1, rollback <= cell.rs_max)",
+      "dtype": "metadata_only (sets rs_idx[seq_id] = rollback or slot = W-1-c, or decrements cell.rs_pend in rs_replay)",
+      "source": "snapshot plane rs_idx (selected lazily on next forward's build_rs s_copy)",
+      "destination": "rs_idx[seq_id] / cell.rs_pend (0 bytes moved during seq_rm/tree_accept; refusal forces full rebuild)",
+      "bytes": 0,
+      "bytes_formula": "0 B in seq_rm/tree_accept; single-use rollback consumed on next s_copy; refusal triggers full seq_rm(-1,-1) + prompt re-prefill",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 0,
+          "BF16_s_F32_r_bytes": 0,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "none (host metadata only; next build_rs executes synchronous get_rows from plane rs_idx)",
+        "HIP": "none (host metadata only; next build_rs executes stream-ordered GET_ROWS from plane rs_idx)"
+      },
+      "phase": "speculative_rollback (partial draft rejection / tree winner commit)",
+      "category": "zero_copy_alias",
+      "owner": "llama_memory_recurrent::seq_rm (:198-300) + tree_accept (:467-495)",
+      "alias_status": "OWNED_EXCLUSIVE_CELL (explicitly refuses shared cells cell.seq_id.size() > 1 at :234, :482 and double-rollback pending at :244)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": true,
+        "currently_elided_in_v10": true,
+        "exclusions": [
+          "rollback selects plane rs_idx > 0 on next forward -> must NOT take plane-0 cache-row view"
+        ]
+      },
+      "c27_status": "ACTIVE (adds rs_max bound, rs_replay pending decrement, and tree_accept)",
+      "v10_status": "PARTIAL (had rs_idx rollback without rs_max guard, rs_replay, or tree_accept)",
+      "code_refs": [
+        "src/llama-memory-recurrent.cpp:198-300,467-495",
+        "tools/server/server-context.cpp:6572-6691"
+      ]
+    },
+    {
+      "site_id": "CS-14-HOST-CKPT-SAVE-PARTIAL-ONLY",
+      "slot": "one slot seq_id at logical plane rs_idx[seq_id]*size + src (create_checkpoint, checkpoint_after_generation, spec_ckpt.update_tgt)",
+      "dtype": "F32 (r_l, p_l, spk/spv/spgb) + F32|BF16 (s_l)",
+      "source": "device/host persistent r_l[il], p_l[il], s_l[il] (+ spk/spv/spgb if rs_replay)",
+      "destination": "host std::vector<uint8_t> common_prompt_checkpoint::data_tgt",
+      "bytes": 156893184,
+      "bytes_formula": "1 logical plane (S + R + P; + pending logs if rs_replay); skips attention KV due to PARTIAL_ONLY",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous per-tensor memcpy inside ~llama_io_write_host (ggml-backend.cpp:2388)",
+        "HIP": "HOST-BLOCKING per-tensor D2H: 2*n_gdn_layers (+n_ple) calls to ggml_backend_tensor_get -> cudaMemcpyAsync(..., D2H, cudaStreamPerThread) + cudaStreamSynchronize(cudaStreamPerThread) PER TENSOR (96 blocking barriers per 27B checkpoint; 73 on Q38FN; 240 under RS-REPLAY!)"
+      },
+      "phase": "checkpoint_save_host (Q8-SERVED-CKPT-COPY-1 scope \u2014 counted SEPARATELY from runtime transitions)",
+      "category": "host_ckpt_q8_served_ckpt_copy_1",
+      "owner": "server_context::create_checkpoint (server-context.cpp:3431) -> common_prompt_checkpoint::update_tgt (common.cpp:2188) -> llama_io_write_host (llama-context.cpp:3350-3432) -> llama_memory_recurrent::state_write (:900-1141)",
+      "alias_status": "OWNED_SINGLE_SEQ_SNAPSHOT (aborts on shared cell with mismatched rs_idx at llama-memory-recurrent.cpp:930)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "host checkpoint D2H transfer; tracked separately by Q8-SERVED-CKPT-COPY-1 (batch/async D2H coalescing)"
+        ]
+      },
+      "c27_status": "BLOCKING_PER_TENSOR_D2H (Q8-SERVED-CKPT-COPY-1 target; 149.6 MiB F32 / 77.6 MiB BF16 across 96 sync barriers on 27B)",
+      "v10_status": "IDENTICAL_BLOCKING_PER_TENSOR_D2H",
+      "code_refs": [
+        "tools/server/server-context.cpp:3431,3462,4837",
+        "common/common.cpp:2188-2204",
+        "src/llama-context.cpp:3350-3432,3833-3850",
+        "src/llama-memory-recurrent.cpp:900-1141",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:896-905"
+      ]
+    },
+    {
+      "site_id": "CS-15-HOST-CKPT-RESTORE-PARTIAL-ONLY",
+      "slot": "target slot.id (seq_rm(-1,-1) + find_slot -> head, plane 0, resets rs_idx[seq_id]=0)",
+      "dtype": "F32 (r_l, p_l, spk/spv/spgb) + F32|BF16 (s_l)",
+      "source": "host std::vector<uint8_t> common_prompt_checkpoint::data_tgt",
+      "destination": "device/host persistent r_l[il], p_l[il], s_l[il] at head (plane 0)",
+      "bytes": 156893184,
+      "bytes_formula": "1 logical plane (S + R + P; + pending logs if rs_replay)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous per-tensor memcpy inside ~llama_io_read_host (ggml-backend.cpp:2381)",
+        "HIP": "HOST-BLOCKING per-tensor H2D: 2*n_gdn_layers (+n_ple) calls to ggml_backend_tensor_set -> cudaMemcpyAsync(..., H2D, cudaStreamPerThread) + cudaStreamSynchronize(cudaStreamPerThread) PER TENSOR (96 blocking barriers per 27B restore)"
+      },
+      "phase": "checkpoint_restore_host (slot prefix mismatch recovery & speculative fallback restore)",
+      "category": "host_ckpt_q8_served_ckpt_copy_1",
+      "owner": "server_context (server-context.cpp:5181,6183,6605) -> common_prompt_checkpoint::load_tgt (common.cpp:2224) -> llama_io_read_host (llama-context.cpp:3434-3515) -> llama_memory_recurrent::state_read (:980-1409)",
+      "alias_status": "OWNED_EXCLUSIVE_DST_SEQ (clears dest_seq_id via seq_rm(-1,-1) at state_read_meta:1146, allocates fresh cell via find_slot, sets src=cell_id & rs_max=0, resets rs_idx=0)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "host-to-device restore transfer"
+        ]
+      },
+      "c27_status": "BLOCKING_PER_TENSOR_H2D (96 sync barriers on 27B)",
+      "v10_status": "IDENTICAL_BLOCKING_PER_TENSOR_H2D",
+      "code_refs": [
+        "tools/server/server-context.cpp:5181,6183,6605",
+        "common/common.cpp:2224-2238",
+        "src/llama-context.cpp:3434-3515,3852-3889",
+        "src/llama-memory-recurrent.cpp:980-1007,1143-1409",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:885-894"
+      ]
+    },
+    {
+      "site_id": "CS-16-PROMPT-CACHE-AND-FILE-STATE-IO",
+      "slot": "evicted/restored slot.id (prompt_save, prompt_load, /slots save/restore file)",
+      "dtype": "F32|BF16 recurrent state PLUS full attention KV cache (LLAMA_STATE_SEQ_FLAGS_NONE)",
+      "source": "device/host persistent KV + recurrent tensors <-> prompt_cache RAM vector or file temp_buffer",
+      "destination": "server_prompt_cache::data.main / disk file <-> device/host persistent KV + recurrent tensors",
+      "bytes": 156893184,
+      "bytes_formula": "recurrent portion = 1 plane (S + R + P [+ pending logs]) PLUS full attention KV + indexer KV (on qwen4exp)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous memcpy (plus file I/O + staging temp_buffer copy in llama_io_{write,read}_file)",
+        "HIP": "HOST-BLOCKING per-tensor D2H/H2D with cudaStreamSynchronize(cudaStreamPerThread) per tensor (recurrent + every KV layer)"
+      },
+      "phase": "slot_reuse_prompt_cache_eviction_and_disk_save_restore",
+      "category": "host_ckpt_q8_served_ckpt_copy_1",
+      "owner": "server_slot::prompt_save (server-context.cpp:582-638) / server_prompt_cache::load (server-task.cpp:1864) / llama_context::state_seq_{save,load}_file (llama-context.cpp:3951-4012)",
+      "alias_status": "OWNED_EXCLUSIVE_SLOT (prompt.approx states refused at server-context.cpp:591)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "full state serialization across slot reuse/eviction"
+        ]
+      },
+      "c27_status": "BLOCKING_PER_TENSOR_D2H_H2D (optional --kv-host-mirror replaces disk save D2H with host-tier copy at server-context.cpp:3947)",
+      "v10_status": "IDENTICAL (without kv-host-mirror)",
+      "code_refs": [
+        "tools/server/server-context.cpp:582-647,3947-4044",
+        "tools/server/server-task.cpp:1864,1898",
+        "src/llama-context.cpp:3517-3565,3951-4012"
+      ]
+    },
+    {
+      "site_id": "CS-17-ON-DEVICE-STATE-CHECKPOINT",
+      "slot": "mem_storage[seq_id] (LLAMA_STATE_SEQ_FLAGS_ON_DEVICE; 0 active callers in server-context.cpp)",
+      "dtype": "F32 (r_l, p_l) + F32|BF16 (s_l)",
+      "source": "persistent r_l/s_l/p_l <-> llama_context::mem_storage[seq_id] on-device copy buffer",
+      "destination": "mem_storage[seq_id] (save) or persistent r_l/s_l/p_l (restore)",
+      "bytes": 156893184,
+      "bytes_formula": "1 logical plane (S + R + P) copied D2D per save or restore; aborts if >1 cell range (llama-memory-recurrent.cpp:957)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous memcpy via ggml_backend_cpu_buffer_cpy_tensor (ggml-backend.cpp:2395)",
+        "HIP": "HOST-BLOCKING per-tensor D2D! ggml_backend_tensor_copy -> ggml_backend_cuda_buffer_cpy_tensor calls cudaMemcpyAsync(..., D2D, cudaStreamPerThread) + cudaStreamSynchronize(cudaStreamPerThread) PER TENSOR (ggml-cuda.cu:948-956) \u2014 NOT stream-ordered async!"
+      },
+      "phase": "device_checkpoint_save_restore (API-available, currently unused by llama-server)",
+      "category": "residual_runtime_transfer",
+      "owner": "llama_io_write_device / llama_io_read_device (src/llama-context.cpp:3567-3786)",
+      "alias_status": "UNRESOLVED_ALIAS_UA3 (destructor ~llama_io_read_device runs copies/asserts even on mid-parse exception unwind \u2014 tracked by KPF-RESTORE-RECOVERY; additionally, server-context.cpp never passes ON_DEVICE)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "on-device checkpoint copy path; needs async stream copy + exception-safe restore recovery"
+        ]
+      },
+      "c27_status": "API_PRESENT_UNWIRED_IN_SERVER (blocking cudaStreamSynchronize per tensor + UA-3 unwind hazard)",
+      "v10_status": "IDENTICAL",
+      "code_refs": [
+        "src/llama-context.cpp:3567-3786,3835,3854",
+        "src/llama-memory-recurrent.cpp:957",
+        "ggml/src/ggml-backend.cpp:479-500",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:934-962"
+      ]
+    },
+    {
+      "site_id": "CS-18-KV-HOST-MIRROR-ASYNC-CKPT",
+      "slot": "double-buffered host tier ckpts[seq].c[0..1] (opt-in --kv-host-mirror)",
+      "dtype": "F32 (r_l, p_l) + F32|BF16 (s_l)",
+      "source": "device/host persistent r_l/s_l/p_l via recr->state_write(io_capture)",
+      "destination": "pinned/registered NUMA host tier slot ckpt_off + (seq*2 + tgt)*ckpt_cap",
+      "bytes": 156893184,
+      "bytes_formula": "1 logical plane (S + R + P), coalesced fragments via ops->copy_async(..., GGML_KV_MIRROR_D2H)",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 156893184,
+          "BF16_s_F32_r_bytes": 81395712,
+          "multiplier_K": 1
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 65863680,
+          "BF16_s_F32_r_bytes": 34406400,
+          "multiplier_K": 1
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 118038528,
+          "BF16_s_F32_r_bytes": 61415424,
+          "multiplier_K": 1
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous memcpy via k_memcpy_ops (llama-kv-host-mirror.cpp:686); ticket_done always true",
+        "HIP": "NON-BLOCKING side-stream async D2H + optional device-side event wait ops->backend_wait(dev, t) before next step overwrites state in place (design A', llama-kv-host-mirror-bind.cpp:313-321); host ticket_wait only on slot truncation/dtor"
+      },
+      "phase": "background_async_checkpoint_mirroring (opt-in --kv-host-mirror)",
+      "category": "deferred_mirror",
+      "owner": "llama_kv_mirror::issue_ckpt (src/llama-kv-host-mirror-bind.cpp:275-331)",
+      "alias_status": "UNRESOLVED_ALIAS_UA2_UNDER_RS_REPLAY (ckpt_bytes sizing at :75 divides by size*(1+n_rs_seq) and omits spk_l/spv_l/spgb_l when rs_replay==true; clean when rs_replay==false)",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "host mirror side-stream D2H checkpoint"
+        ]
+      },
+      "c27_status": "PRESENT_OPT_IN (only true coalesced async D2H recurrent-state transfer in tree; UA-2 under RS-REPLAY)",
+      "v10_status": "NOT_PRESENT",
+      "code_refs": [
+        "src/llama-kv-host-mirror-bind.cpp:72-86,275-360",
+        "src/llama-kv-host-mirror.cpp:686-710"
+      ]
+    },
+    {
+      "site_id": "CS-19-FULL-BUFFER-CLEAR",
+      "slot": "all cells & all planes [0 .. mem_size*(1+n_rs_seq)-1] (init, clear(true), failed whole-cache restore)",
+      "dtype": "raw byte 0x00 across entire RS backend buffer",
+      "source": "constant 0x00",
+      "destination": "all ctxs_bufs buffers (r_l, s_l, p_l, spk_l, spv_l, spgb_l)",
+      "bytes": 1255145472,
+      "bytes_formula": "mem_size * (1 + n_rs_seq) * (S + R + P) [snapshot mode] or mem_size * (S + R + P + pending) [rs_replay]; shown per 1 slot at default n_rs_seq",
+      "bytes_by_model": {
+        "Qwen3.8-27B": {
+          "F32_bytes": 1255145472,
+          "BF16_s_F32_r_bytes": 651165696,
+          "per_n_slots": "multiply by mem_size (n_seq_max)"
+        },
+        "Qwen3.6-35B-A3B": {
+          "F32_bytes": 329318400,
+          "BF16_s_F32_r_bytes": 172032000,
+          "per_n_slots": "multiply by mem_size (n_seq_max)"
+        },
+        "Qwen3.8-Flash-Next": {
+          "F32_bytes": 590192640,
+          "BF16_s_F32_r_bytes": 307077120,
+          "per_n_slots": "multiply by mem_size (n_seq_max)"
+        }
+      },
+      "barrier": {
+        "CPU": "synchronous memset (ggml-backend.cpp:2406)",
+        "HIP": "HOST-BLOCKING cudaMemsetAsync + cudaStreamSynchronize(cudaStreamPerThread) via ggml_backend_cuda_buffer_clear (ggml-cuda.cu:964)"
+      },
+      "phase": "allocation_and_full_reset (init / clear(true) / whole-state restore)",
+      "category": "full_reset_zeroing",
+      "owner": "llama_memory_recurrent ctor (:157) & clear (:191)",
+      "alias_status": "OWNED_WHOLE_BUFFER_EXCLUSIVE",
+      "read_side_view_eligible_pr30139": {
+        "eligible_in_steady_decode": false,
+        "currently_elided_in_c27": false,
+        "currently_elided_in_v10": false,
+        "exclusions": [
+          "full preallocation/zeroing lifecycle event, kept separate per brief"
+        ]
+      },
+      "c27_status": "ACTIVE_ON_INIT_AND_CLEAR",
+      "v10_status": "IDENTICAL",
+      "code_refs": [
+        "src/llama-memory-recurrent.cpp:157,191,1204",
+        "ggml/src/ggml-backend.cpp:2406-2409",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:964"
+      ]
+    }
+  ],
+  "unresolved_aliases": [
+    {
+      "alias_id": "UA-1",
+      "severity": "MEDIUM",
+      "location": "src/llama-memory-recurrent.cpp:1511-1529 (s_copy) + :341-343 (seq_cp AK-DTREE-1)",
+      "applies_to": [
+        "C27 a57f61826",
+        "v10 ffc1bac82 (worse in v10: seq_cp did not even propagate rs_idx)"
+      ],
+      "description": "s_copy(i) reads and zeroes mem->rs_idx[seq] ONLY for *mem->cells[cell_idx].seq_id.begin(). If two sequences share one cell after seq_cp with a pending partial rollback (rs_idx > 0) and are co-scheduled before copy-on-write splits them, only the first sequence's rs_idx is consumed while the sibling retains a stale non-zero rs_idx for a later forward.",
+      "mitigation_requirement": "Require unique cell ownership (cell.seq_id.size() == 1) before consuming rs_idx, or clear/verify all seq_ids on the cell consistently."
+    },
+    {
+      "alias_id": "UA-2",
+      "severity": "HIGH_IF_COMBINED",
+      "location": "src/llama-kv-host-mirror-bind.cpp:74-86",
+      "applies_to": [
+        "C27 a57f61826 (not present in v10)"
+      ],
+      "description": "When --kv-host-mirror is combined with LLAMA_RS_REPLAY=1/2, ckpt_bytes computes ggml_nbytes(t) / (size * (1 + n_rs_seq)) even though rs_replay allocates only `size` rows (underestimating r_l/s_l row bytes by (1 + n_rs_seq)x) AND omits spk_l, spv_l, spgb_l from rc_tensors, causing mirror checkpoint buffer overflow/skip.",
+      "mitigation_requirement": "Use n_rows = recr->rs_replay ? recr->size : recr->size * (1 + recr->n_rs_seq) and include spk_l/spv_l/spgb_l in rc_tensors (or refuse combining kv-host-mirror with rs_replay)."
+    },
+    {
+      "alias_id": "UA-3",
+      "severity": "HIGH_IF_ON_DEVICE_ENABLED",
+      "location": "src/llama-context.cpp:3699-3751 (~llama_io_read_device)",
+      "applies_to": [
+        "C27 a57f61826",
+        "v10 ffc1bac82"
+      ],
+      "description": "llama_io_read_device performs deferred ggml_backend_tensor_copy and GGML_ASSERT(buf_size == 0) unconditionally in its destructor, including during stack unwind after a mid-stream parse failure/exception. Tracked by sibling box KPF-RESTORE-RECOVERY; 0 call sites in server-context.cpp currently pass ON_DEVICE.",
+      "mitigation_requirement": "Gate destructor flush on explicit commit flag (abort/discard on exception) and replace per-tensor blocking ggml_backend_tensor_copy with stream-ordered async copy."
+    },
+    {
+      "alias_id": "UA-4",
+      "severity": "LOW_DEFAULT_OFF",
+      "location": "src/models/qwen4exp-fused.cpp:1905-1938",
+      "applies_to": [
+        "C27 a57f61826 (default OFF behind GGML_FUSED_DECODE_ON=0)"
+      ],
+      "description": "CPU fused single-token decode indexes r_l/s_l/p_l directly via recr->get_head() instead of s_copy(0), ignoring any pending rs_idx > 0 rollback plane, and performs a 2x heap-allocated std::vector memcpy round-trip (225.14 MiB/tok on Qwen3.8-Flash-Next).",
+      "mitigation_requirement": "Require rs_idx[seq] == 0 and s_copy(0) == head in the fused_decode entry guard, and operate directly on cache rows without double heap copy if ever re-enabled."
+    }
+  ],
+  "census_accounting": {
+    "total_sites_cataloged": 19,
+    "sites_with_single_owner_no_unresolved_alias": 15,
+    "sites_with_explicit_unresolved_alias": 4,
+    "primary_unresolved_alias_sites": [
+      "CS-10-CPU-QWEN4EXP-FUSED-DOUBLE-MEMCPY",
+      "CS-12-SEQ-CP-LOGICAL-ALIAS",
+      "CS-17-ON-DEVICE-STATE-CHECKPOINT",
+      "CS-18-KV-HOST-MIRROR-ASYNC-CKPT"
+    ],
+    "cross_referenced_alias_consumer_sites": [
+      "CS-01-BUILD-RS-SSM-GATHER",
+      "CS-11-RS-REPLAY-PENDING-GATHER-AND-STORE"
+    ],
+    "distinct_unresolved_aliases": 4,
+    "every_site_has_required_fields": true,
+    "host_ckpt_sites_separated_per_q8_served_ckpt_copy_1": [
+      "CS-14-HOST-CKPT-SAVE-PARTIAL-ONLY",
+      "CS-15-HOST-CKPT-RESTORE-PARTIAL-ONLY",
+      "CS-16-PROMPT-CACHE-AND-FILE-STATE-IO"
+    ]
+  },
+  "verdict": "COMPLETE_CENSUS_ALL_SITES_OWNED_OR_ALIASED"
+}
