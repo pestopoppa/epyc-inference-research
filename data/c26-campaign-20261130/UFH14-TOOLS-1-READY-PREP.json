@@ -1,0 +1,28 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "date_utc": "2026-12-01",
+  "task_class": "non-inference",
+  "gpu_touches": 0,
+  "live_inference_executed": false,
+  "status": "READY-TO-RUN",
+  "committed": false,
+  "receipt_id": "UFH14-TOOLS-1-READY-PREP",
+  "runbook_item": 2,
+  "driver": "scripts/benchmark/ufh14_tools1_ab_driver.py",
+  "tests": "tests/test_ufh14_tools1_ab_driver.py",
+  "tests_passed": 8,
+  "inputs": [
+    "UFH14-TOOLS-1-AUDIT-AND-CAP.json"
+  ],
+  "run_dry": "python3 scripts/benchmark/ufh14_tools1_ab_driver.py --dry-run",
+  "run_live": "WINDOW_CONFIRMED=1 python3 scripts/benchmark/ufh14_tools1_ab_driver.py --ab --tasks T.json --tools TOOLS.json --endpoint URL",
+  "outputs": [
+    "UFH14-TOOLS-1-allowlist.proposed.yaml",
+    "UFH14-TOOLS-1-AB-RESULT.json"
+  ],
+  "preconditions": [
+    "logs/tool_surface must exist with >=200 turns/role (currently absent; requires tool_surface_logging on)",
+    "tasks/tools JSON supplied by operator"
+  ],
+  "guard": "live HTTP refused (exit 2) unless WINDOW_CONFIRMED=1"
+}

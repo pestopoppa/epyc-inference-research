@@ -1,0 +1,24 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "date_utc": "2026-12-01",
+  "task_class": "non-inference",
+  "gpu_touches": 0,
+  "live_inference_executed": false,
+  "status": "READY-TO-RUN",
+  "committed": false,
+  "receipt_id": "CT12-READY-PREP",
+  "runbook_item": 10,
+  "driver": "scripts/benchmark/ct12_escaped_cost_probe.py",
+  "tests": "tests/test_ct12_escaped_cost_probe.py",
+  "tests_passed": 5,
+  "inputs": [
+    "CT12-NEUTRALISER-AND-CT21.json"
+  ],
+  "run_dry": "python3 scripts/benchmark/ct12_escaped_cost_probe.py --dry-run",
+  "run_live": "WINDOW_CONFIRMED=1 python3 scripts/benchmark/ct12_escaped_cost_probe.py --server http://HOST:PORT",
+  "outputs": [
+    "CT12-LIVE-PROBE-RESULT.json"
+  ],
+  "scope_note": "Probe covers token-level neutralisation/escaped cost via /tokenize; deployed orchestrator end-to-end check (flag ORCHESTRATOR_CONTROL_TOKEN_NEUTRALISER, mode neutralise) remains an operator step at the reload boundary.",
+  "guard": "live HTTP refused (exit 2) unless WINDOW_CONFIRMED=1"
+}
