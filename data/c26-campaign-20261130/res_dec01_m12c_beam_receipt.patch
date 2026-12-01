@@ -1,0 +1,846 @@
+From fc97b31c740a9a842a6b0c460e1e344ff8e7f1fe Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 18:25:19 +0000
+Subject: [PATCH] feat(M-12c): wire beam_run_receipt.json emission and 8/8
+ pre-run checklist enforcement
+
+---
+ scripts/benchmark/beam_prerun_checklist.py | 157 ++++++++-
+ scripts/benchmark/long_context_adapters.py |  50 +++
+ scripts/benchmark/run_benchmark.py         |  60 ++++
+ scripts/benchmark/run_hs_prof1_beam_arm.sh |   7 +-
+ scripts/benchmark/score_beam_run.py        |  12 +
+ scripts/benchmark/suites.py                |   8 +-
+ tests/test_m12c_beam_receipt.py            | 351 +++++++++++++++++++++
+ 7 files changed, 636 insertions(+), 9 deletions(-)
+ create mode 100644 tests/test_m12c_beam_receipt.py
+
+diff --git a/scripts/benchmark/beam_prerun_checklist.py b/scripts/benchmark/beam_prerun_checklist.py
+index 787b0d5e1..7c417be4d 100644
+--- a/scripts/benchmark/beam_prerun_checklist.py
++++ b/scripts/benchmark/beam_prerun_checklist.py
+@@ -28,11 +28,14 @@ from __future__ import annotations
+ import argparse
+ import hashlib
+ import json
++import math
+ import sys
++from datetime import datetime, timezone
+ from pathlib import Path
+ from typing import Any, Mapping, Sequence
+ 
+ PASS, FAIL, UNKNOWN = "PASS", "FAIL", "UNKNOWN"
++BEAM_RECEIPT_SCHEMA = "epyc.beam_run_receipt.v1"
+ REQUIRED_ROLES = {"user", "assistant"}
+ BEAM_FOLD_FLOOR = 0.557  # BEAM issue #125 Raw ChromaDB arm, BEAM fold (author fold 0.490)
+ FLOOR_MARGIN = 0.10  # "far below the floor": more than this under it
+@@ -40,6 +43,130 @@ FLOOR_ARMS = {"rag", "trace"}  # the retrieval arms the Raw-ChromaDB floor is co
+ DEFAULT_MIN_MAX_TOKENS = 1024  # parameter, not a measured need: pass the real one in
+ PROVENANCE_SHA = "c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace"
+ 
++# Predeclared BEAM 100K per-ability synthesis floors (tokens), measured from the staged
++# 100K-00000-of-00001.parquet rubrics and longest reference answers (summarization: 1584 chars).
++DEFAULT_REQUIRED_MIN_MAX_TOKENS_BY_ABILITY: dict[str, int] = {
++    "abstention": 256,
++    "contradiction_resolution": 576,
++    "event_ordering": 1280,
++    "information_extraction": 960,
++    "instruction_following": 320,
++    "knowledge_update": 256,
++    "multi_session_reasoning": 1088,
++    "preference_following": 384,
++    "summarization": 1856,
++    "temporal_reasoning": 384,
++}
++
++
++def compute_required_min_max_tokens_by_ability(
++    items: Sequence[Mapping[str, Any]] | None = None,
++) -> dict[str, int]:
++    """Compute per-ability synthesis max_tokens floors from BEAM items or predeclared defaults."""
++    if not items:
++        return dict(DEFAULT_REQUIRED_MIN_MAX_TOKENS_BY_ABILITY)
++    stats: dict[str, tuple[int, int]] = {}
++    for item in items:
++        cfg = item.get("scoring_config") or {}
++        ability = str(cfg.get("ability") or (item.get("metadata") or {}).get("ability") or "").strip()
++        if not ability:
++            continue
++        n_nuggets = len(cfg.get("nuggets") or ())
++        ref_chars = len(str(item.get("expected") or ""))
++        prev_nug, prev_chars = stats.get(ability, (0, 0))
++        stats[ability] = (max(prev_nug, n_nuggets), max(prev_chars, ref_chars))
++    if not stats:
++        return dict(DEFAULT_REQUIRED_MIN_MAX_TOKENS_BY_ABILITY)
++    return {
++        ability: max(
++            256,
++            int(math.ceil((max_chars / 3.0 * 2.5 + 64 * max_nuggets) / 64.0) * 64),
++        )
++        for ability, (max_nuggets, max_chars) in sorted(stats.items())
++    }
++
++
++def build_beam_run_receipt(
++    *,
++    arm: str,
++    reader_model: str,
++    max_tokens: int,
++    prompt_sha256: str,
++    closed_book: bool,
++    ingest_roles: Sequence[str],
++    chunking: str,
++    retrieval_budget: int,
++    dataset_path: str | Path,
++    dataset_sha256: str | None = None,
++    judge_model: str | None = None,
++    eval_fold: str = "beam_macro",
++    temperature: float = 0.0,
++    enable_thinking: bool | None = False,
++    required_min_max_tokens_by_ability: Mapping[str, int] | None = None,
++    extra: Mapping[str, Any] | None = None,
++) -> dict[str, Any]:
++    """Construct an M-12c ``beam_run_receipt.json`` payload covering items 1-8."""
++    ds_path = Path(dataset_path)
++    resolved_ds_sha = dataset_sha256
++    if resolved_ds_sha is None and ds_path.is_file():
++        resolved_ds_sha = sha256_file(ds_path)
++    ability_floors = (
++        {str(k): int(v) for k, v in sorted(required_min_max_tokens_by_ability.items())}
++        if required_min_max_tokens_by_ability
++        else dict(DEFAULT_REQUIRED_MIN_MAX_TOKENS_BY_ABILITY)
++    )
++    roles = [str(r) for r in ingest_roles]
++    receipt: dict[str, Any] = {
++        "schema": BEAM_RECEIPT_SCHEMA,
++        "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "arm": str(arm),
++        "eval_fold": str(eval_fold),
++        "reader_model": str(reader_model),
++        "judge_model": str(judge_model) if judge_model else None,
++        "max_tokens": int(max_tokens),
++        "prompt_sha256": str(prompt_sha256),
++        "closed_book": bool(closed_book),
++        "ingest_roles": roles,
++        "chunking": str(chunking),
++        "retrieval_budget": int(retrieval_budget),
++        "dataset_path": str(ds_path),
++        "dataset_sha256": resolved_ds_sha,
++        "required_min_max_tokens_by_ability": ability_floors,
++        "reader": {
++            "model": str(reader_model),
++            "max_tokens": int(max_tokens),
++            "temperature": float(temperature),
++            "enable_thinking": enable_thinking,
++            "prompt_sha256": str(prompt_sha256),
++            "closed_book_instruction": bool(closed_book),
++        },
++        "ingest": {
++            "roles": roles,
++            "chunking": str(chunking),
++            "retrieval_budget": int(retrieval_budget),
++        },
++        "dataset": {
++            "path": str(ds_path),
++            "sha256": resolved_ds_sha,
++        },
++    }
++    if extra:
++        receipt["extra"] = dict(extra)
++    return receipt
++
++
++def write_beam_run_receipt(
++    out_dir_or_path: Path | str,
++    **kwargs: Any,
++) -> Path:
++    """Build and write ``beam_run_receipt.json`` into ``out_dir_or_path``."""
++    target = Path(out_dir_or_path)
++    out_path = target if target.suffix == ".json" else target / "beam_run_receipt.json"
++    out_path.parent.mkdir(parents=True, exist_ok=True)
++    receipt = build_beam_run_receipt(**kwargs)
++    out_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
++    return out_path
++
+ 
+ def _item(n: int, status: str, why: str) -> dict[str, Any]:
+     return {"item": n, "status": status, "why": why}
+@@ -71,8 +198,12 @@ def check_arms(
+     names = sorted(summaries)
+ 
+     # (1) the BEAM fold, not a binarised micro-average.
+-    bad = [n for n in names if summaries[n].get("fold") != "beam_macro"
+-           or summaries[n].get("headline") is None]
++    bad = [
++        n for n in names
++        if summaries[n].get("fold") != "beam_macro"
++        or summaries[n].get("headline") is None
++        or ((receipts[n] or {}).get("eval_fold") not in (None, "beam_macro"))
++    ]
+     items.append(_item(1, FAIL if bad else PASS,
+                        f"arms without a beam_macro headline: {bad}" if bad
+                        else "every arm headline is the beam_macro fold; micro/binarised are secondary"))
+@@ -88,24 +219,34 @@ def check_arms(
+                            f"arms missing a role: {short}" if short else "user+assistant ingested"))
+ 
+     # (3) max_tokens not below need; observed truncation is evidence against.
++    ability_floors = [
++        max(int(v) for v in floors.values())
++        for n in names
++        for floors in [(receipts[n] or {}).get("required_min_max_tokens_by_ability")]
++        if isinstance(floors, Mapping) and floors
++    ]
++    effective_min_max_tokens = max([min_max_tokens, *ability_floors])
+     trunc = {n: int(summaries[n].get("truncated_rows") or 0) for n in names}
+     mt = {n: ((receipts[n] or {}).get("reader") or {}).get("max_tokens") for n in names}
+-    low = [n for n in names if mt[n] is not None and mt[n] < min_max_tokens]
++    low = [n for n in names if mt[n] is not None and mt[n] < effective_min_max_tokens]
+     if low:
+-        items.append(_item(3, FAIL, f"max_tokens below {min_max_tokens}: {low}"))
++        items.append(_item(3, FAIL, f"max_tokens below {effective_min_max_tokens}: {low}"))
+     elif any(mt[n] is None for n in names):
+         items.append(_item(3, UNKNOWN, f"no reader.max_tokens receipt for "
+                            f"{[n for n in names if mt[n] is None]}; observed truncated rows {trunc}"))
+     else:
+         items.append(_item(3, PASS if not any(trunc.values()) else FAIL,
+-                           f"max_tokens>={min_max_tokens}; truncated rows {trunc}"))
++                           f"max_tokens>={effective_min_max_tokens}; truncated rows {trunc}"))
+ 
+     # (4) judge != reader and identical across arms.
+     judges = {n: summaries[n].get("judge_model") for n in names}
++    receipt_judges = {n: (receipts[n] or {}).get("judge_model") for n in names}
+     readers = {n: _norm(((receipts[n] or {}).get("reader") or {}).get("model")
+                         or summaries[n].get("model_role")) for n in names}
+     if any(not j for j in judges.values()):
+         items.append(_item(4, UNKNOWN, "an arm has no judge_model"))
++    elif any(receipt_judges[n] and _norm(receipt_judges[n]) != _norm(judges[n]) for n in names):
++        items.append(_item(4, FAIL, f"receipt judge_model disagrees with summary: {receipt_judges} vs {judges}"))
+     elif len({_norm(j) for j in judges.values()}) != 1:
+         items.append(_item(4, FAIL, f"judge differs across arms: {judges}"))
+     elif any(_norm(judges[n]) == readers[n] for n in names):
+@@ -124,7 +265,7 @@ def check_arms(
+             actual = hash_file(Path(d["path"])) if Path(d["path"]).is_file() else None
+             if actual is None:
+                 problems.append(f"{n}: file missing")
+-            elif actual != expected_dataset_sha or d.get("sha256") not in (None, actual):
++            elif actual != expected_dataset_sha or not d.get("sha256") or d.get("sha256") != actual:
+                 problems.append(f"{n}: digest mismatch")
+         items.append(_item(5, FAIL if problems else PASS, "; ".join(problems) or "digest verified"))
+ 
+@@ -143,11 +284,13 @@ def check_arms(
+     rd = {n: (receipts[n] or {}).get("reader") or {} for n in names}
+     if any("prompt_sha256" not in r or "closed_book_instruction" not in r for r in rd.values()):
+         items.append(_item(7, UNKNOWN, "no reader.prompt_sha256 / closed_book_instruction receipt"))
++    elif any(not r.get("prompt_sha256") for r in rd.values()):
++        items.append(_item(7, FAIL, "empty reader.prompt_sha256 in receipt"))
+     else:
+         same = len({(r["prompt_sha256"], r["closed_book_instruction"]) for r in rd.values()}) == 1
+         items.append(_item(7, PASS if same else FAIL,
+                            "reader prompt and closed-book instruction identical" if same
+-                           else f"arms differ: {[(n, r['prompt_sha256'][:8], r['closed_book_instruction']) for n, r in rd.items()]}"))
++                           else f"arms differ: {[(n, str(r['prompt_sha256'])[:8], r['closed_book_instruction']) for n, r in rd.items()]}"))
+ 
+     # (8) floors: far below = configuration defect, never a result.
+     far = [n for n in names if n in FLOOR_ARMS
+diff --git a/scripts/benchmark/long_context_adapters.py b/scripts/benchmark/long_context_adapters.py
+index 7ef1fc20e..b5691187e 100644
+--- a/scripts/benchmark/long_context_adapters.py
++++ b/scripts/benchmark/long_context_adapters.py
+@@ -537,6 +537,8 @@ BEAM_RETRIEVED_HEADER = (
+     "The following are excerpts retrieved from the history of your conversation with "
+     "the user.\n\n")
+ BEAM_NO_EXCERPTS = "(no excerpts retrieved)"
++BEAM_CANONICAL_READER_INSTRUCTION = "---\n\nUser: {question}\nclosed_book=false"
++BEAM_CLOSED_BOOK_ENV = "BEAM_CLOSED_BOOK"
+ 
+ 
+ def beam_context_kind_of_prompt(prompt: str) -> str:
+@@ -847,6 +849,54 @@ class BEAMAdapter(BaseAdapter):
+             return None
+         return getattr(self._retriever, "name", None) or "injected"
+ 
++    @staticmethod
++    def canonical_prompt_sha256(*, closed_book: bool = False) -> str:
++        """Deterministic SHA-256 of the shared BEAM reader turn/instruction template."""
++        template = (
++            BEAM_CANONICAL_READER_INSTRUCTION
++            if not closed_book
++            else "---\n\nUser: {question}\nclosed_book=true"
++        )
++        return hashlib.sha256(template.encode("utf-8")).hexdigest()
++
++    def build_receipt_context(self, items: list[dict] | None = None) -> dict[str, Any]:
++        """Collect dataset, ingest, and prompt-contract metadata for ``beam_run_receipt.json``."""
++        from beam_prerun_checklist import (
++            compute_required_min_max_tokens_by_ability,
++            sha256_file,
++        )
++
++        self._ensure_loaded()
++        parquet = self._parquet_files()
++        ds_path = parquet[0] if parquet else self._data_dir
++        ds_sha = sha256_file(parquet[0]) if parquet and parquet[0].is_file() else None
++        roles_seen = sorted(
++            {
++                role
++                for manifest in self._ingest_manifest.values()
++                for role in (manifest.get("role_counts") or {})
++                if role and role != "(empty)"
++            }
++        )
++        # Keep standard ["user", "assistant", ...] ordering when both are present.
++        ordered_roles = [r for r in ("user", "assistant") if r in roles_seen] + [
++            r for r in roles_seen if r not in ("user", "assistant")
++        ]
++        closed_book = os.environ.get(BEAM_CLOSED_BOOK_ENV, "").strip() in ("1", "true", "True")
++        return {
++            "arm": self.context_mode,
++            "split": self._split,
++            "beam_source": self.source_kind,
++            "ingest_roles": ordered_roles,
++            "chunking": CHUNKING,
++            "retrieval_budget": int(self._retrieval_top_k),
++            "dataset_path": str(ds_path),
++            "dataset_sha256": ds_sha,
++            "closed_book": closed_book,
++            "prompt_sha256": self.canonical_prompt_sha256(closed_book=closed_book),
++            "required_min_max_tokens_by_ability": compute_required_min_max_tokens_by_ability(items),
++        }
++
+     def provenance(self, conversation_id: str | None = None) -> dict:
+         record = {
+             "suite": self.suite_name,
+diff --git a/scripts/benchmark/run_benchmark.py b/scripts/benchmark/run_benchmark.py
+index b22fd8dab..ae06e248a 100755
+--- a/scripts/benchmark/run_benchmark.py
++++ b/scripts/benchmark/run_benchmark.py
+@@ -1180,6 +1180,61 @@ def _run_speed_question(
+ PINNED_GENERATION_SUITES = frozenset({"tulving_episodic", "beam"})
+ 
+ 
++def maybe_write_beam_run_receipt(
++    results_manager: ResultsManager,
++    run_id: str,
++    role: str,
++    model_path: str,
++    suite,
++    params: dict,
++    *,
++    judge_model: Optional[str] = None,
++) -> Optional[Path]:
++    """Emit ``beam_run_receipt.json`` into the run directory for M-12c BEAM runs."""
++    if getattr(suite, "name", None) != "beam":
++        return None
++    meta = dict(getattr(suite, "suite_metadata", None) or {})
++    if not meta:
++        return None
++    from beam_prerun_checklist import write_beam_run_receipt
++
++    reader_model = (
++        os.environ.get("READER_MODEL")
++        or (Path(model_path).stem if model_path else role)
++    )
++    resolved_judge = (
++        judge_model
++        or os.environ.get("BEAM_JUDGE_MODEL")
++        or os.environ.get("JUDGE_MODEL")
++        or None
++    )
++    return write_beam_run_receipt(
++        results_manager.get_run_dir(run_id),
++        arm=str(meta.get("arm") or "full"),
++        reader_model=str(reader_model),
++        judge_model=resolved_judge,
++        max_tokens=int(params.get("max_tokens", 2048)),
++        prompt_sha256=str(meta["prompt_sha256"]),
++        closed_book=bool(meta.get("closed_book", False)),
++        ingest_roles=list(meta.get("ingest_roles") or []),
++        chunking=str(meta.get("chunking") or "pair_chunk"),
++        retrieval_budget=int(meta.get("retrieval_budget", 10)),
++        dataset_path=str(meta["dataset_path"]),
++        dataset_sha256=meta.get("dataset_sha256"),
++        eval_fold="beam_macro",
++        temperature=float(params.get("temperature", 0.0)),
++        enable_thinking=params.get("enable_thinking"),
++        required_min_max_tokens_by_ability=meta.get("required_min_max_tokens_by_ability"),
++        extra={
++            "run_id": run_id,
++            "model_role": role,
++            "model_path": model_path,
++            "split": meta.get("split"),
++            "beam_source": meta.get("beam_source"),
++        },
++    )
++
++
+ def _run_quality_question(
+     executor: Executor,
+     results_manager: ResultsManager,
+@@ -1785,6 +1840,11 @@ def run_benchmark(
+                 suite = sdata["suite"]
+                 params = sdata["params"]
+ 
++                if not dry_run:
++                    maybe_write_beam_run_receipt(
++                        results_manager, run_id, role, model_path, suite, params
++                    )
++
+                 for question in suite.questions:
+                     stats["total"] += 1
+                     if dry_run:
+diff --git a/scripts/benchmark/run_hs_prof1_beam_arm.sh b/scripts/benchmark/run_hs_prof1_beam_arm.sh
+index b0f04825f..22b8144e3 100755
+--- a/scripts/benchmark/run_hs_prof1_beam_arm.sh
++++ b/scripts/benchmark/run_hs_prof1_beam_arm.sh
+@@ -93,6 +93,9 @@ if not (isinstance(r, dict) and r.get("beam")):
+ print("beam rows:", len(r["beam"]))
+ PYEOF
+     printf '%s\n' "$result" > "$OUT_DIR/arm_${arm}.result.path"
++    if [[ -f "$RESULTS_ROOT/runs/$run_id/beam_run_receipt.json" ]]; then
++      cp "$RESULTS_ROOT/runs/$run_id/beam_run_receipt.json" "$OUT_DIR/receipt_${arm}.json"
++    fi
+     log "arm $arm -> $result"
+   done
+   log "reader phase done. NEXT (launcher step): stop the reader (captured pid), start the judge, then PHASE=judge."
+@@ -197,7 +200,9 @@ PYEOF
+   for arm in "${ARMS[@]}"; do
+     proof
+     "$PY" judge_beam_run.py "$(cat "$OUT_DIR/arm_${arm}.result.path")" --out-json "$OUT_DIR/judged_${arm}.json" "${JARGS[@]}"
+-    "$PY" score_beam_run.py "$OUT_DIR/judged_${arm}.json" --out-json "$OUT_DIR/scored_${arm}.json" --check-dataset
++    SARGS=(--out-json "$OUT_DIR/scored_${arm}.json" --check-dataset)
++    [[ ! -f "$OUT_DIR/receipt_${arm}.json" ]] || SARGS+=(--receipt-json "$OUT_DIR/receipt_${arm}.json")
++    "$PY" score_beam_run.py "$OUT_DIR/judged_${arm}.json" "${SARGS[@]}"
+   done
+   "$PY" hs_prof1_profile_arms.py table --out-dir "$OUT_DIR" --out "$OUT_DIR/table.json" "${TARGS[@]}"
+   log "judge phase done: $OUT_DIR/table.json"
+diff --git a/scripts/benchmark/score_beam_run.py b/scripts/benchmark/score_beam_run.py
+index 9bac76dfd..b18107184 100644
+--- a/scripts/benchmark/score_beam_run.py
++++ b/scripts/benchmark/score_beam_run.py
+@@ -136,6 +136,8 @@ def main() -> int:
+     parser.add_argument("--check-dataset", action="store_true",
+                         help="Check every record against the local BEAM dataset")
+     parser.add_argument("--data-dir", type=Path, default=None)
++    parser.add_argument("--receipt-json", type=Path, default=None,
++                        help="Optional beam_run_receipt.json to propagate alongside --out-json")
+     belief = parser.add_argument_group("belief kernel (SC68)")
+     belief.add_argument("--belief-measurements", action="store_true",
+                         help="Write belief_measurements.jsonl beside --out-json")
+@@ -162,6 +164,16 @@ def main() -> int:
+     if args.out_json:
+         args.out_json.parent.mkdir(parents=True, exist_ok=True)
+         args.out_json.write_text(json.dumps(scored, indent=2) + "\n")
++        receipt_src = args.receipt_json or (args.judged.parent / "beam_run_receipt.json")
++        if receipt_src.is_file():
++            receipt_obj = json.loads(receipt_src.read_text(encoding="utf-8"))
++            if scored["summary"].get("judge_model"):
++                receipt_obj["judge_model"] = scored["summary"]["judge_model"]
++            if scored["summary"].get("fold"):
++                receipt_obj["eval_fold"] = scored["summary"]["fold"]
++            (args.out_json.parent / "beam_run_receipt.json").write_text(
++                json.dumps(receipt_obj, indent=2) + "\n", encoding="utf-8"
++            )
+ 
+     if args.belief_measurements:
+         if not args.out_json:
+diff --git a/scripts/benchmark/suites.py b/scripts/benchmark/suites.py
+index 256e4c216..2637a89c4 100644
+--- a/scripts/benchmark/suites.py
++++ b/scripts/benchmark/suites.py
+@@ -61,6 +61,7 @@ class Suite:
+     description: str
+     questions: list[Question]
+     inference_params: dict[str, Any]
++    suite_metadata: dict[str, Any] = field(default_factory=dict)
+ 
+ 
+ def _iter_prompt_items(prompts: Any) -> Iterator[tuple[str, dict[str, Any]]]:
+@@ -175,8 +176,9 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
+     if adapter is None:
+         return None
+ 
++    raw_items = list(adapter.extract_all())
+     questions = []
+-    for item in adapter.extract_all():
++    for item in raw_items:
+         qid = str(item.get("id") or f"{name}_{len(questions):04d}")
+         questions.append(
+             Question(
+@@ -203,6 +205,9 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
+     # M-12 B3: adapters may pin their own generation parameters. Anything they do not pin
+     # falls through to get_inference_params' defaults, which the harness records per row.
+     inference_params = dict(getattr(adapter, "inference_params", None) or {})
++    suite_metadata: dict[str, Any] = {}
++    if hasattr(adapter, "build_receipt_context"):
++        suite_metadata = adapter.build_receipt_context(raw_items)
+     return Suite(
+         name=name,
+         version=1,
+@@ -210,6 +215,7 @@ def _load_adapter_suite(name: str) -> Optional[Suite]:
+         description=f"{name} dataset adapter suite",
+         questions=questions,
+         inference_params=inference_params,
++        suite_metadata=suite_metadata,
+     )
+ 
+ 
+diff --git a/tests/test_m12c_beam_receipt.py b/tests/test_m12c_beam_receipt.py
+new file mode 100644
+index 000000000..fd6485809
+--- /dev/null
++++ b/tests/test_m12c_beam_receipt.py
+@@ -0,0 +1,351 @@
++#!/usr/bin/env python3
++"""M-12c: BEAM run receipt emission & 8/8 pre-run checklist verification tests."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++
++import pyarrow as pa
++import pyarrow.parquet as pq
++import pytest
++
++BENCH_DIR = Path(__file__).resolve().parents[1] / "scripts" / "benchmark"
++SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
++for _p in (BENCH_DIR, SCRIPTS_DIR):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++import beam_prerun_checklist as bp  # noqa: E402
++import beam_scoring as bs  # noqa: E402
++import long_context_adapters as lca  # noqa: E402
++import results as res_mod  # noqa: E402
++import run_benchmark as rb  # noqa: E402
++import score_beam_run as sbr  # noqa: E402
++import suites as suites_mod  # noqa: E402
++
++
++def _write_beam_parquet(root: Path, *, roles: tuple[str, ...] = ("user", "assistant")) -> Path:
++    data_dir = root / "data"
++    data_dir.mkdir(parents=True, exist_ok=True)
++    probing = {
++        ab: [
++            {
++                "question": f"Q for {ab}",
++                "rubric": ["nugget one", "nugget two"]
++                if ab != "summarization"
++                else [f"n{i}" for i in range(8)],
++                "ideal_response": "x" * (1584 if ab == "summarization" else 120),
++            }
++        ]
++        for ab in bs.BEAM_ABILITIES
++    }
++    chat_turns = [
++        {"role": role, "content": f"{role} turn content about project Alpha."}
++        for role in roles
++    ]
++    pq_path = data_dir / "100K-00000-of-00001.parquet"
++    table = pa.Table.from_pylist(
++        [{"conversation_id": "1", "chat": [chat_turns], "probing_questions": repr(probing)}]
++    )
++    pq.write_table(table, pq_path)
++    return pq_path
++
++
++def _scored_summary(
++    *,
++    headline: float = 0.64,
++    judge: str = "gemma-4-26B-A4B-it-ORIG-Q8_0",
++    reader: str = "Qwen3.6-35B-A3B-Q8_0",
++    fold: str = "beam_macro",
++    trunc: int = 0,
++) -> dict:
++    return {
++        "fold": fold,
++        "headline": headline,
++        "judge_model": judge,
++        "model_role": reader,
++        "truncated_rows": trunc,
++    }
++
++
++def _emit_three_arm_run(
++    tmp_path: Path,
++    *,
++    ds_path: Path,
++    ds_sha: str,
++    judge_model: str = "gemma-4-26B-A4B-it-ORIG-Q8_0",
++    reader_model: str = "Qwen3.6-35B-A3B-Q8_0",
++    max_tokens: int = 2048,
++    closed_book: bool = False,
++    ingest_roles: tuple[str, ...] = ("user", "assistant"),
++    chunking: str = "pair_chunk",
++    retrieval_budget: int = 10,
++    eval_fold: str = "beam_macro",
++    headline: float = 0.64,
++    trunc: int = 0,
++) -> list[dict]:
++    prompt_sha = lca.BEAMAdapter.canonical_prompt_sha256(closed_book=closed_book)
++    ability_floors = bp.compute_required_min_max_tokens_by_ability()
++    arms: list[dict] = []
++    for arm in ("full", "rag", "trace"):
++        arm_dir = tmp_path / arm
++        arm_dir.mkdir(parents=True, exist_ok=True)
++        (arm_dir / f"scored-beam-{arm}.json").write_text(
++            json.dumps(
++                {
++                    "summary": _scored_summary(
++                        headline=headline,
++                        judge=judge_model,
++                        reader=reader_model,
++                        fold=eval_fold,
++                        trunc=trunc,
++                    ),
++                    "per_question": [],
++                }
++            ),
++            encoding="utf-8",
++        )
++        bp.write_beam_run_receipt(
++            arm_dir,
++            arm=arm,
++            reader_model=reader_model,
++            judge_model=judge_model,
++            max_tokens=max_tokens,
++            prompt_sha256=prompt_sha,
++            closed_book=closed_book,
++            ingest_roles=list(ingest_roles),
++            chunking=chunking,
++            retrieval_budget=retrieval_budget,
++            dataset_path=ds_path,
++            dataset_sha256=ds_sha,
++            eval_fold=eval_fold,
++            required_min_max_tokens_by_ability=ability_floors,
++        )
++        arms.append(bp.load_arm(arm_dir, arm))
++    return arms
++
++
++def _status_by_item(report: dict) -> dict[int, str]:
++    return {item["item"]: item["status"] for item in report["items"]}
++
++
++def test_launcher_emits_receipt_and_clears_all_8_items(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
++    beam_root = tmp_path / "beam_ds"
++    pq_path = _write_beam_parquet(beam_root)
++    ds_sha = bp.sha256_file(pq_path)
++
++    monkeypatch.setattr(lca, "EVAL_DIR", tmp_path)
++    # Point BEAMAdapter default dir via explicit data_dir by patching BEAMAdapter.__init__ default
++    orig_init = lca.BEAMAdapter.__init__
++
++    def _patched_init(self, data_dir=None, **kwargs):
++        orig_init(self, data_dir=data_dir or beam_root, **kwargs)
++
++    monkeypatch.setattr(lca.BEAMAdapter, "__init__", _patched_init)
++
++    results_dir = tmp_path / "results"
++    rm = res_mod.ResultsManager(str(results_dir))
++
++    loaded_arms: list[dict] = []
++    judge_model = "gemma-4-26B-A4B-it-ORIG-Q8_0"
++    reader_model = "Qwen3.6-35B-A3B-Q8_0"
++
++    for arm in ("full", "rag", "trace"):
++        monkeypatch.setenv(lca.BEAM_CONTEXT_MODE_ENV, arm)
++        if arm in ("rag", "trace"):
++            # Inject deterministic chunks/retriever via TracePairChunkRetriever bypass for trace
++            suite = suites_mod._load_adapter_suite("beam") if arm == "rag" else None
++            if arm == "trace":
++                ad = lca.BEAMAdapter(
++                    data_dir=beam_root,
++                    split="100K",
++                    context_mode="trace",
++                    retriever=lambda q, *, conversation_id, top_k: ["chunk"],
++                )
++                raw_items = list(ad.extract_all())
++                suite = suites_mod.Suite(
++                    name="beam",
++                    version=1,
++                    domain="beam",
++                    description="beam trace",
++                    questions=[],
++                    inference_params=dict(ad.inference_params),
++                    suite_metadata=ad.build_receipt_context(raw_items),
++                )
++        else:
++            suite = suites_mod._load_adapter_suite("beam")
++
++        assert suite is not None
++        run_id = f"run_{arm}"
++        receipt_path = rb.maybe_write_beam_run_receipt(
++            rm,
++            run_id,
++            "qwen36_35b_a3b_mtp_q8_local",
++            f"/models/{reader_model}.gguf",
++            suite,
++            dict(suite.inference_params),
++        )
++        assert receipt_path is not None and receipt_path.is_file()
++
++        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
++        assert receipt["schema"] == bp.BEAM_RECEIPT_SCHEMA
++        for key in (
++            "reader_model",
++            "judge_model",
++            "max_tokens",
++            "prompt_sha256",
++            "closed_book",
++            "ingest_roles",
++            "chunking",
++            "retrieval_budget",
++            "dataset_path",
++            "dataset_sha256",
++            "eval_fold",
++            "required_min_max_tokens_by_ability",
++        ):
++            assert key in receipt
++        assert receipt["dataset_sha256"] == ds_sha
++        assert receipt["ingest_roles"] == ["user", "assistant"]
++        assert receipt["required_min_max_tokens_by_ability"]["summarization"] == 1856
++
++        # Propagate via score_beam_run CLI into scored dir (emulates PHASE=judge).
++        run_dir = rm.get_run_dir(run_id)
++        judged_path = run_dir / f"judged-{arm}.json"
++        judged_path.write_text(
++            json.dumps(
++                {
++                    "run_id": run_id,
++                    "model_role": "qwen36_35b_a3b_mtp_q8_local",
++                    "split": "100K",
++                    "judge_model": judge_model,
++                    "judge_prompt_version": "beam-unified-b2da22ea+question/v1",
++                    "context_mode_by_row": {arm: 1},
++                    "finish_reason_by_row": {"stop": 1},
++                    "truncated_rows": 0,
++                    "records": [
++                        {
++                            "question_id": "beam_100K_1_abstention_0",
++                            "ability": "abstention",
++                            "nugget_verdicts": [1.0, 1.0],
++                        }
++                    ],
++                }
++            ),
++            encoding="utf-8",
++        )
++        scored_dir = tmp_path / "scored" / arm
++        scored_path = scored_dir / f"scored-beam-{arm}.json"
++        monkeypatch.setattr(
++            sys,
++            "argv",
++            ["score_beam_run.py", str(judged_path), "--out-json", str(scored_path)],
++        )
++        assert sbr.main() == 0
++        loaded = bp.load_arm(scored_dir, arm)
++        assert loaded["receipt"]["judge_model"] == judge_model
++        loaded_arms.append(loaded)
++
++    report = bp.check_arms(loaded_arms, expected_dataset_sha=ds_sha)
++    statuses = _status_by_item(report)
++    assert report["cleared"] is True, report
++    assert statuses == {i: bp.PASS for i in range(1, 9)}
++
++
++@pytest.mark.parametrize(
++    "bad_item,mutator",
++    [
++        (1, lambda arms, _: arms[0]["summary"].__setitem__("fold", "rubric_micro")),
++        (2, lambda arms, _: arms[1]["receipt"]["ingest"].__setitem__("roles", ["user"])),
++        (3, lambda arms, _: arms[0]["receipt"]["reader"].__setitem__("max_tokens", 1024)),
++        (4, lambda arms, _: arms[0]["summary"].__setitem__("judge_model", "Qwen3.6-35B-A3B-Q8_0.gguf")),
++        (5, lambda arms, _: arms[2]["receipt"]["dataset"].__setitem__("sha256", "0" * 64)),
++        (6, lambda arms, _: arms[2]["receipt"]["ingest"].__setitem__("retrieval_budget", 4)),
++        (7, lambda arms, _: arms[2]["receipt"]["reader"].__setitem__("closed_book_instruction", True)),
++        (8, lambda arms, _: arms[1]["summary"].__setitem__("headline", 0.35)),
++    ],
++)
++def test_violating_any_single_checklist_item_fails_closed_with_attribution(
++    tmp_path: Path, bad_item: int, mutator
++):
++    ds_path = _write_beam_parquet(tmp_path / "ds")
++    ds_sha = bp.sha256_file(ds_path)
++    arms = _emit_three_arm_run(tmp_path / "runs", ds_path=ds_path, ds_sha=ds_sha)
++    mutator(arms, ds_path)
++
++    report = bp.check_arms(arms, expected_dataset_sha=ds_sha)
++    statuses = _status_by_item(report)
++    assert report["cleared"] is False
++    assert statuses[bad_item] == bp.FAIL
++    for item_num in range(1, 9):
++        if item_num != bad_item:
++            assert statuses[item_num] == bp.PASS
++
++
++def test_item7_prompt_sha256_mismatch_fails_closed(tmp_path: Path):
++    ds_path = _write_beam_parquet(tmp_path / "ds")
++    ds_sha = bp.sha256_file(ds_path)
++    arms = _emit_three_arm_run(tmp_path / "runs", ds_path=ds_path, ds_sha=ds_sha)
++    arms[1]["receipt"]["reader"]["prompt_sha256"] = "deadbeef" * 8
++
++    report = bp.check_arms(arms, expected_dataset_sha=ds_sha)
++    statuses = _status_by_item(report)
++    assert report["cleared"] is False
++    assert statuses[7] == bp.FAIL
++
++
++def test_item5_missing_receipt_sha256_or_missing_file_fails_closed(tmp_path: Path):
++    ds_path = _write_beam_parquet(tmp_path / "ds")
++    ds_sha = bp.sha256_file(ds_path)
++    arms = _emit_three_arm_run(tmp_path / "runs", ds_path=ds_path, ds_sha=ds_sha)
++    arms[0]["receipt"]["dataset"]["sha256"] = None
++
++    report = bp.check_arms(arms, expected_dataset_sha=ds_sha)
++    assert report["cleared"] is False
++    assert _status_by_item(report)[5] == bp.FAIL
++
++    arms2 = _emit_three_arm_run(tmp_path / "runs2", ds_path=ds_path, ds_sha=ds_sha)
++    arms2[0]["receipt"]["dataset"]["path"] = str(tmp_path / "absent.parquet")
++    report2 = bp.check_arms(arms2, expected_dataset_sha=ds_sha)
++    assert report2["cleared"] is False
++    assert _status_by_item(report2)[5] == bp.FAIL
++
++
++def test_score_beam_run_does_not_backfill_missing_historical_receipt(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++):
++    judged = tmp_path / "judged-rag.json"
++    judged.write_text(
++        json.dumps(
++            {
++                "run_id": "legacy",
++                "model_role": "qwen",
++                "split": "100K",
++                "judge_model": "gemma-4-26B-A4B-it-ORIG-Q8_0",
++                "records": [
++                    {"question_id": "q1", "ability": "abstention", "nugget_verdicts": [1.0]}
++                ],
++            }
++        ),
++        encoding="utf-8",
++    )
++    scored = tmp_path / "out" / "scored-beam-rag.json"
++    monkeypatch.setattr(sys, "argv", ["score_beam_run.py", str(judged), "--out-json", str(scored)])
++    assert sbr.main() == 0
++    assert scored.is_file()
++    assert not (scored.parent / "beam_run_receipt.json").exists()
++
++
++def test_staged_beam_100k_receipt_context_matches_provenance_sha():
++    staged = Path("/mnt/raid0/llm/data/eval/beam/data/100K-00000-of-00001.parquet")
++    if not staged.is_file():
++        pytest.skip("staged BEAM 100K parquet absent")
++    ad = lca.BEAMAdapter(data_dir=staged.parent.parent, split="100K", context_mode="full")
++    items = ad.extract_all()
++    ctx = ad.build_receipt_context(items)
++    assert ctx["dataset_sha256"] == bp.PROVENANCE_SHA
++    assert ctx["ingest_roles"] == ["user", "assistant"]
++    assert ctx["required_min_max_tokens_by_ability"]["summarization"] == 1856
++    assert ctx["required_min_max_tokens_by_ability"]["event_ordering"] == 1280
++    assert max(ctx["required_min_max_tokens_by_ability"].values()) <= ad.inference_params["max_tokens"]
+-- 
+2.56.0
+

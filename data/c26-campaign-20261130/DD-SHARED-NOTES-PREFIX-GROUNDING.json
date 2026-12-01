@@ -1,0 +1,80 @@
+{
+  "schema": "epyc.dd_shared_notes_prefix_grounding.v1",
+  "task_id": "D-d",
+  "handoff_path": "handoffs/active/memory-program.md",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T18:24:36Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touches": 0,
+  "orchestrator_base_commit": "68196fcec5f47c01e5f1563b76cf203e3cb55af8",
+  "orchestrator_branch": "feat/dec01-dd-shared-notes",
+  "orchestrator_commit": "7a465513017ac53dd9678286a78e5a49eb970356",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-dd-shared-notes-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dd_shared_notes.patch",
+  "patch_sha256": "bbbdee9949e85da5f02c8f8ce35b73da177f3a0d1de549a91feca1334f1156eb",
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/prompt_builders/shared_notes.py",
+      "sha256": "b246d248e3ac4a1ac1cbe7ceb0cc6b39cd16a2ea4f77e473ff7a1859b8422f74"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_dd_shared_notes.py",
+      "sha256": "e2c549c28850bd83d7d0b9c001ed0c74b9cc16079bbc26abd2cdc7d4e9f9aa54"
+    }
+  ],
+  "implementation_contract": {
+    "data_model": [
+      "CitedSpan",
+      "SharedNote",
+      "SharedNoteCandidate",
+      "NoteAdmissionDecision",
+      "SharedNoteLog"
+    ],
+    "allowed_triggers": [
+      "grounded_fact",
+      "subtask_result"
+    ],
+    "rejected_triggers": [
+      "per_step",
+      "step_sync",
+      "periodic"
+    ],
+    "guardrails": {
+      "allow_llm_stage": false,
+      "max_llm_calls": 0,
+      "enable_summary_compression": false,
+      "architect_admission_allowed": false
+    },
+    "prefix_rendering": {
+      "renderer": "render_shared_notes_prefix",
+      "composer": "compose_worker_prompt_with_notes",
+      "stability_verifier": "verify_prefix_stability",
+      "properties": [
+        "append_only_monotonic_seq_id",
+        "byte_identical_across_viewers",
+        "no_render_timestamps_or_random_ids",
+        "strictly_before_per_worker_step_and_tools_content"
+      ]
+    }
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/prompt_builders/shared_notes.py tests/unit/test_dd_shared_notes.py",
+    "ruff_exit_code": 0,
+    "pytest_dd_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_dd_shared_notes.py",
+    "pytest_dd_passed": 24,
+    "pytest_dd_failed": 0,
+    "pytest_dd_duration_s": 0.52,
+    "pytest_dd_reusable_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_dd_shared_notes.py tests/unit/test_reusable_blocks.py",
+    "pytest_dd_reusable_passed": 45,
+    "pytest_dd_reusable_failed": 0,
+    "pytest_dd_reusable_duration_s": 0.99,
+    "pytest_prompt_suite_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_dd_shared_notes.py tests/unit/test_reusable_blocks.py tests/unit/test_prompt_builders.py tests/unit/test_prompt_resolver.py tests/unit/test_boundary_laundering_lint.py tests/unit/test_codemode_prompt_v2.py tests/unit/test_journal_prompt_sanitization.py tests/unit/test_mhs15_prompt_interference_lint.py",
+    "pytest_prompt_suite_passed": 291,
+    "pytest_prompt_suite_failed": 0,
+    "pytest_prompt_suite_duration_s": 21.84,
+    "pre_existing_head_failure_note": "tests/unit/test_prompt_layout.py has 1 pre-existing failure on base HEAD 68196fce (test_serving_record_carries_blocks_and_flag_off_is_unchanged; 18 passed, 1 failed in isolation)."
+  }
+}

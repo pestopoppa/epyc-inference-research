@@ -1,0 +1,89 @@
+{
+  "schema": "epyc.campaign_receipt.df2_and_m12c.v1",
+  "created_utc": "2026-12-01T18:25:30Z",
+  "mode": "non_inference_engineering_and_verification",
+  "gpu_or_cpu_inference_executed": false,
+  "deliverables": {
+    "df2_session_append_fencing": {
+      "repo": "epyc-orchestrator",
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-df2-session-fencing-20261201",
+      "branch": "feat/dec01-df2-session-fencing",
+      "base_head": "94d2ed01",
+      "commit_sha": "b13d8007cd94f83b450bb3e26070c13655f12b79",
+      "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_df2_session_fencing.patch",
+      "patch_sha256": "d7c810281de82c31b5216f5bea7f5cbc044d16768aae19b8986631efb26ab976",
+      "decision": "FENCE_AND_VALIDATE_EXISTENCE_ATOMICALLY",
+      "audit_findings": {
+        "delete_race_hazard": "SQLiteSessionStore._get_connection() leaves PRAGMA foreign_keys OFF and add_document/add_finding/add_tag previously ran bare autocommit INSERTs without BEGIN IMMEDIATE or session existence checks, allowing concurrent delete_session (and API get_session->insert TOCTOU windows) to leave orphaned child rows; delete_session also omitted explicit deletes on findings, session_documents, checkpoints, and session_tags.",
+        "stale_lease_hazard": "add_document, add_finding, and add_tag ignored D-f session_leases, allowing stale lease holders and unfenced HTTP/API callers to mutate leased sessions; add_tag also caught sqlite3.IntegrityError broadly and returned False.",
+        "backwards_compatibility": "Added keyword-only fencing_token: int | None = None (canonical D-f parameter matching update_session/delete_session/save_checkpoint/append_message) enforced atomically inside BEGIN IMMEDIATE via _require_fenced_existing_session(conn, session_id, fencing_token); unfenced callers continue working when no live lease exists, stale/missing-while-leased tokens raise StaleFencingToken (mapped to HTTP 409 in sessions API), and missing/deleted sessions raise ValueError (mapped to HTTP 404 in sessions API)."
+      },
+      "files_modified": [
+        "src/session/sqlite_store.py",
+        "src/session/persister.py",
+        "src/session/document_cache.py",
+        "src/api/routes/sessions.py",
+        "tests/unit/test_df2_session_append_fencing.py"
+      ],
+      "verification": {
+        "ruff_errors": 0,
+        "pytest_passed": 266,
+        "pytest_failed": 0,
+        "df2_new_tests_passed": 9,
+        "note_on_async_suites": "test_session_summary.py (12 async tests) and 2 async tests in test_df3_graph_snapshot_writes.py require pytest-asyncio which is not installed in the shared orchestrator .venv"
+      }
+    },
+    "m12c_beam_run_receipt": {
+      "repo": "epyc-inference-research",
+      "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-m12c-beam-receipt-20261201",
+      "branch": "feat/dec01-m12c-beam-receipt",
+      "base_head": "5d2c6326f",
+      "commit_sha": "fc97b31c740a9a842a6b0c460e1e344ff8e7f1fe",
+      "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_m12c_beam_receipt.patch",
+      "patch_sha256": "ff9874d2920e214e855cfcd27f5bc0c5a81df0c5d4887f74b904ab40e57a1cc8",
+      "prerun_checklist_on_head": true,
+      "receipt_schema": "epyc.beam_run_receipt.v1",
+      "staged_dataset_sha256": "c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace",
+      "measured_100k_required_min_max_tokens_by_ability": {
+        "abstention": 256,
+        "contradiction_resolution": 576,
+        "event_ordering": 1280,
+        "information_extraction": 960,
+        "instruction_following": 320,
+        "knowledge_update": 256,
+        "multi_session_reasoning": 1088,
+        "preference_following": 384,
+        "summarization": 1856,
+        "temporal_reasoning": 384
+      },
+      "checklist_8_of_8_status": {
+        "item_1_beam_macro_fold": "PASS",
+        "item_2_both_roles_ingested": "PASS",
+        "item_3_max_tokens_above_ability_floor": "PASS",
+        "item_4_judge_neq_reader_fixed": "PASS",
+        "item_5_dataset_sha256_verified": "PASS",
+        "item_6_identical_retrieval_budget_and_chunking": "PASS",
+        "item_7_prompt_and_closed_book_matched": "PASS",
+        "item_8_above_beam_floor_0_557": "PASS"
+      },
+      "files_modified": [
+        "scripts/benchmark/beam_prerun_checklist.py",
+        "scripts/benchmark/long_context_adapters.py",
+        "scripts/benchmark/suites.py",
+        "scripts/benchmark/run_benchmark.py",
+        "scripts/benchmark/score_beam_run.py",
+        "scripts/benchmark/run_hs_prof1_beam_arm.sh",
+        "tests/test_m12c_beam_receipt.py"
+      ],
+      "verification": {
+        "ruff_errors_touched_new": 0,
+        "bash_syntax_ok": true,
+        "pytest_passed": 165,
+        "pytest_failed": 0,
+        "pytest_skipped": 0,
+        "m12c_new_tests_passed": 13,
+        "checklist_fixture_tests_passed": 11
+      }
+    }
+  }
+}
