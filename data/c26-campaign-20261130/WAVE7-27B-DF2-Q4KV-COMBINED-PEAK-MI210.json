@@ -1,0 +1,40 @@
+{
+  "schema": "epyc.wave7.b27_df2_q4kv_combined_peak.mi210.v1",
+  "timestamp_utc": "2026-12-01T21:11:57Z",
+  "commit": "0x8cf8f289b",
+  "arms": {
+    "DF2_fcQ8_restQ4KM_q4kv_vonly_np1": {
+      "agg_tps": 54.279454,
+      "sum_tps": 92.885143,
+      "per_slot_tps": 92.885143,
+      "draft_acc": 0.498316,
+      "vram_gib": 33.047104,
+      "sha12": "0xabe7589f718a"
+    },
+    "DF2_fcQ8_restQ4KM_q4kv_vonly_np4": {
+      "agg_tps": 66.78717,
+      "sum_tps": 115.510213,
+      "per_slot_tps": 28.877553,
+      "draft_acc": 0.459734,
+      "vram_gib": 36.989868,
+      "sha12": "0x1094749cd652"
+    },
+    "DF2_Q8_0_q4kv_vonly_np1": {
+      "agg_tps": 55.097868,
+      "sum_tps": 95.136824,
+      "per_slot_tps": 95.136824,
+      "draft_acc": 0.483553,
+      "vram_gib": 33.83535,
+      "sha12": "0xabe7589f718a"
+    },
+    "DF2_Q8_0_q4kv_vonly_np4": {
+      "agg_tps": 73.225791,
+      "sum_tps": 124.65516,
+      "per_slot_tps": 31.16379,
+      "draft_acc": 0.475565,
+      "vram_gib": 37.778111,
+      "sha12": "0x1094749cd652"
+    }
+  },
+  "verdict": "PASS_WAVE7_27B_DF2_Q4KV_COMBINED_PEAK"
+}

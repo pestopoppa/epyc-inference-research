@@ -1,0 +1,230 @@
+{
+  "schema": "epyc.wave7.ink2_served_rocprof.mi210.v1",
+  "timestamp_utc": "2026-12-01T21:11:20Z",
+  "commit": "0x8cf8f289b",
+  "profiles": {
+    "np4": {
+      "total_kernel_ms": 5045.768762,
+      "steady_gpu_idle_pct": 9.119909,
+      "top15": [
+        {
+          "kernel": "void mul_mat_q<",
+          "calls": 5080,
+          "total_ms": 1196.047576,
+          "mean_us": 235.442436,
+          "share_pct": 23.703971
+        },
+        {
+          "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256<",
+          "calls": 5810,
+          "total_ms": 419.556537,
+          "mean_us": 72.212829,
+          "share_pct": 8.315017
+        },
+        {
+          "kernel": "void mul_mat_vec_q<",
+          "calls": 18658,
+          "total_ms": 272.345852,
+          "mean_us": 14.596733,
+          "share_pct": 5.39751
+        },
+        {
+          "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_vdr4<",
+          "calls": 5136,
+          "total_ms": 238.981267,
+          "mean_us": 46.530621,
+          "share_pct": 4.736271
+        },
+        {
+          "kernel": "void flash_attn_tile<128, 128, 4, 1, false>",
+          "calls": 4608,
+          "total_ms": 215.100537,
+          "mean_us": 46.679804,
+          "share_pct": 4.262988
+        },
+        {
+          "kernel": "void k_ink2_rel_bias_fa_mask<true, true>",
+          "calls": 5342,
+          "total_ms": 197.046539,
+          "mean_us": 36.886286,
+          "share_pct": 3.905184
+        },
+        {
+          "kernel": "mul_mat_f32_tiny_k",
+          "calls": 34,
+          "total_ms": 181.252723,
+          "mean_us": 5330.962441,
+          "share_pct": 3.592173
+        },
+        {
+          "kernel": "void flash_attn_ext_f16<128, 128, 64, 1, false, false>",
+          "calls": 192,
+          "total_ms": 173.274763,
+          "mean_us": 902.472724,
+          "share_pct": 3.434061
+        },
+        {
+          "kernel": "k_ink2_ctrl_apply_batched",
+          "calls": 4992,
+          "total_ms": 168.154418,
+          "mean_us": 33.684779,
+          "share_pct": 3.332583
+        },
+        {
+          "kernel": "k_ink2_ctrl_down_batched",
+          "calls": 4992,
+          "total_ms": 161.893453,
+          "mean_us": 32.43058,
+          "share_pct": 3.208499
+        },
+        {
+          "kernel": "void dequantize_block_q8_0_f16<false>",
+          "calls": 9696,
+          "total_ms": 116.710865,
+          "mean_us": 12.037012,
+          "share_pct": 2.313044
+        },
+        {
+          "kernel": "void k_get_rows_float<float, float>",
+          "calls": 5616,
+          "total_ms": 89.635878,
+          "mean_us": 15.960804,
+          "share_pct": 1.776456
+        },
+        {
+          "kernel": "void mul_mat_vec_f<__hip_bfloat16, float, 4, 128, false, false>",
+          "calls": 10640,
+          "total_ms": 88.434422,
+          "mean_us": 8.311506,
+          "share_pct": 1.752645
+        },
+        {
+          "kernel": "void k_ink2_conv_k4<false, true, false>",
+          "calls": 8907,
+          "total_ms": 84.875699,
+          "mean_us": 9.529101,
+          "share_pct": 1.682116
+        },
+        {
+          "kernel": "void topk_moe_cuda<128, true>",
+          "calls": 5376,
+          "total_ms": 81.515049,
+          "mean_us": 15.16277,
+          "share_pct": 1.615513
+        }
+      ]
+    },
+    "np8": {
+      "total_kernel_ms": 9954.452081,
+      "steady_gpu_idle_pct": 9.214226,
+      "top15": [
+        {
+          "kernel": "void mul_mat_q<",
+          "calls": 22434,
+          "total_ms": 2559.982117,
+          "mean_us": 114.111711,
+          "share_pct": 25.716957
+        },
+        {
+          "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_qk256<",
+          "calls": 5991,
+          "total_ms": 792.932832,
+          "mean_us": 132.354003,
+          "share_pct": 7.96561
+        },
+        {
+          "kernel": "void flash_attn_ext_f16<128, 128, 64, 1, false, false>",
+          "calls": 336,
+          "total_ms": 697.134978,
+          "mean_us": 2074.806482,
+          "share_pct": 7.003248
+        },
+        {
+          "kernel": "void k_ink2_rel_bias_fa_mask<true, true>",
+          "calls": 5748,
+          "total_ms": 685.818011,
+          "mean_us": 119.314198,
+          "share_pct": 6.889561
+        },
+        {
+          "kernel": "void flash_attn_tile<128, 128, 8, 1, false>",
+          "calls": 4608,
+          "total_ms": 483.621177,
+          "mean_us": 104.952512,
+          "share_pct": 4.85834
+        },
+        {
+          "kernel": "void mul_mat_vec_q_lowquant_wpr_moe_vdr4<",
+          "calls": 5232,
+          "total_ms": 434.360168,
+          "mean_us": 83.01991,
+          "share_pct": 4.363476
+        },
+        {
+          "kernel": "mul_mat_f32_tiny_k",
+          "calls": 60,
+          "total_ms": 342.972589,
+          "mean_us": 5716.209817,
+          "share_pct": 3.445419
+        },
+        {
+          "kernel": "k_ink2_ctrl_apply_batched",
+          "calls": 5376,
+          "total_ms": 308.403782,
+          "mean_us": 57.366775,
+          "share_pct": 3.098149
+        },
+        {
+          "kernel": "void k_get_rows_float<float, float>",
+          "calls": 6528,
+          "total_ms": 294.491406,
+          "mean_us": 45.112041,
+          "share_pct": 2.958389
+        },
+        {
+          "kernel": "k_ink2_ctrl_down_batched",
+          "calls": 5376,
+          "total_ms": 265.305536,
+          "mean_us": 49.349988,
+          "share_pct": 2.665195
+        },
+        {
+          "kernel": "void cpy_scalar<&",
+          "calls": 1756,
+          "total_ms": 245.451698,
+          "mean_us": 139.778871,
+          "share_pct": 2.465748
+        },
+        {
+          "kernel": "void dequantize_block_q8_0_f16<false>",
+          "calls": 10368,
+          "total_ms": 214.150759,
+          "mean_us": 20.654973,
+          "share_pct": 2.151306
+        },
+        {
+          "kernel": "void mul_mat_q_stream_k_fixup<",
+          "calls": 22434,
+          "total_ms": 163.488673,
+          "mean_us": 7.28754,
+          "share_pct": 1.642367
+        },
+        {
+          "kernel": "void quantize_mmq_q8_1<",
+          "calls": 22430,
+          "total_ms": 136.220727,
+          "mean_us": 6.073149,
+          "share_pct": 1.36844
+        },
+        {
+          "kernel": "void k_ink2_conv_k4<false, true, false>",
+          "calls": 9420,
+          "total_ms": 134.812404,
+          "mean_us": 14.311296,
+          "share_pct": 1.354293
+        }
+      ]
+    }
+  },
+  "verdict": "PASS_WAVE7_INK2_SERVED_ROCPROF_MI210"
+}
