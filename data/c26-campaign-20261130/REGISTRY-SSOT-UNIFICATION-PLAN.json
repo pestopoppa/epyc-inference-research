@@ -1,0 +1,569 @@
+{
+  "schema": "epyc.registry_ssot_unification_plan.v1",
+  "generated_at_utc": "2026-12-01T21:05:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "mode": "read_only_audit_and_blueprint",
+  "registry_edits_applied": false,
+  "inference_executed": false,
+  "gpu_touches": 0,
+  "scope_repositories": [
+    "/workspace/repos/epyc-inference-research",
+    "/workspace/repos/epyc-orchestrator",
+    "/workspace"
+  ],
+  "compilation_pipeline": {
+    "compiler_module": "epyc-orchestrator/src/registry/registry_compiler.py",
+    "master_resolution_order": [
+      "explicit --master / master_path argument (src/registry/research_origin.py:resolve_research_registry)",
+      "EPYC_RESEARCH_MASTER_REGISTRY environment variable",
+      "git show origin/main:orchestration/model_registry.yaml from /mnt/raid0/llm/epyc-inference-research (never the shared clone working copy)"
+    ],
+    "inputs": [
+      {
+        "name": "master_registry",
+        "path": "/mnt/raid0/llm/epyc-inference-research/orchestration/model_registry.yaml",
+        "lines": 14948,
+        "role": "Authoritative model catalogue, runtime_defaults, command_templates, server_mode, roles, drafters, champion_kernel_profiles"
+      },
+      {
+        "name": "stack_topology",
+        "path": "/workspace/repos/epyc-orchestrator/orchestration/stack_topology.yaml",
+        "lines": 364,
+        "role": "Declares numa_mode, drafter_selection (compiler input), and numa_config (launcher/priors input)"
+      },
+      {
+        "name": "launch_manifest",
+        "path": "/workspace/repos/epyc-orchestrator/orchestration/launch_manifest.yaml",
+        "role": "ROLE_LAUNCH_META -> active_roles_from_launch_meta() (includes shared_with_first_n aliases and tenant_role; excludes launcher_only keys)"
+      }
+    ],
+    "outputs_in_chain": [
+      {
+        "step": 1,
+        "producer": "src/registry/registry_compiler.py:compile_lean",
+        "output": "epyc-orchestrator/orchestration/model_registry.yaml",
+        "lines": 4368,
+        "cache_key_inputs": [
+          "master_path.read_bytes()",
+          "sorted(active_roles)",
+          "selection_cache_bytes(load_drafter_selection(topology_path)) -- hashes drafter_selection ONLY, not numa_config"
+        ],
+        "section_disposition": {
+          "kept_full": [
+            "runtime_defaults (with retired worker_code timeout alias stripped)",
+            "worker_pool",
+            "process_layout",
+            "escalation_chains",
+            "routing_hints",
+            "command_templates",
+            "deprecated_models",
+            "observations",
+            "optimized_params",
+            "runtime_quirks",
+            "kernel_audits",
+            "speculative_decoding_policy",
+            "champion_kernel_profiles"
+          ],
+          "filtered_by_needed_roles": [
+            "server_mode (matched by entry key, model_role, shared_with)",
+            "roles (transitive closure over acceleration.draft_role, model_role, shared_with)"
+          ],
+          "intentionally_dropped": [
+            "schema_version",
+            "last_updated",
+            "notes",
+            "serving_floors"
+          ],
+          "unlisted_section_behavior": "_warn_unlisted_sections() logs a warning and drops the section; any new top-level section such as serving_profiles MUST be registered in _KEEP_SECTIONS_FULL"
+        },
+        "post_compile_hooks": [
+          "validate_registry_alternates(out) in src/registry/serving_alternates.py",
+          "resolve_drafters(master, active_roles, selection) + project_drafters(out, master, resolution) in src/registry/drafter_selection.py"
+        ]
+      },
+      {
+        "step": 2,
+        "producer": "src/registry/model_descriptors.py:compile_model_descriptors",
+        "output": "epyc-orchestrator/orchestration/model_descriptors.yaml"
+      },
+      {
+        "step": 3,
+        "producer": "src/registry/stack_priors_compiler.py:compile_stack_priors",
+        "output": "epyc-orchestrator/orchestration/derived/stack_priors.yaml",
+        "note": "Derives binary_dir via runtime_requirements.binary_dir or kernel_paths.backend_dir(backend) -- NOT from runtime_defaults.binaries.base_dir; hashes source_artifacts including model_registry.yaml, stack_topology.yaml, stack_paths.py"
+      }
+    ],
+    "sync_copy_hazard": {
+      "file": "epyc-orchestrator/orchestration/model_registry_full.yaml",
+      "lines": 14948,
+      "byte_identical_to_research_master": true,
+      "consumer": "tests/unit/test_stack_change_pipeline.py:1149 (test_lean_bootstrap_roles_from_sources_match_role_launch_meta)",
+      "action_required": "Must be re-synced whenever epyc-inference-research/orchestration/model_registry.yaml is updated"
+    }
+  },
+  "w14_legacy_build_bin_audit": {
+    "baseline_audit_artifact": "data/c26-campaign-20261130/W14-LINEUP-AND-LEGACY-PATH-AUDIT.json",
+    "baseline_git_head_sha": "3b85be78aee7a89d7e5d23ca7183482f49ff2437",
+    "baseline_blocking_count": 19,
+    "kernel_store_truth": {
+      "production_cpu_symlink": "/mnt/raid0/llm/kernels/production/cpu -> /mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin (frozen v10)",
+      "production_gpu_symlink": "/mnt/raid0/llm/kernels/production/gpu -> /mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin (frozen v10)",
+      "c27r5_candidate_stores": {
+        "cpu": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
+        "gpu": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+        "available_binaries_in_c27r5_bin": [
+          "llama-batched-bench",
+          "llama-bench",
+          "llama-cli",
+          "llama-completion",
+          "llama-imatrix",
+          "llama-perplexity",
+          "llama-quantize",
+          "llama-server",
+          "llama-tokenize"
+        ],
+        "missing_helper_binaries_present_in_production_cpu": [
+          "llama-speculative",
+          "llama-lookup",
+          "llama-mtmd-cli",
+          "llama-gguf"
+        ]
+      },
+      "critical_selection_rule": "runtime_defaults.binaries.base_dir MUST point to /mnt/raid0/llm/kernels/production/cpu (the stable kernel-store symlink containing the full helper toolset, expected by stack_lifecycle_audit.py and test_stack_lifecycle_audit.py:107). Candidate builds such as c27r5 MUST NOT replace production/cpu in runtime_defaults until v11 ratification repoints the store symlink; instead, candidate selection uses ORCHESTRATOR_PATHS_LLAMA_CPP_BIN or EPYC_KERNEL_PROFILE=c27_r5_20261201 (champion_kernel_profiles.profiles.c27_r5_20261201.stores)."
+    },
+    "nineteen_blocking_sites": [
+      {
+        "index": 1,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 32,
+        "yaml_path": "runtime_defaults.binaries.base_dir",
+        "classification": "active_runtime_config",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:512",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin",
+        "replacement": "/mnt/raid0/llm/kernels/production/cpu (plus additive sibling gpu_base_dir: /mnt/raid0/llm/kernels/production/gpu)"
+      },
+      {
+        "index": 2,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 501,
+        "yaml_path": "command_templates.speculative_decoding",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12571",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-speculative",
+        "replacement": "{llama_bin_dir}/llama-speculative"
+      },
+      {
+        "index": 3,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 503,
+        "yaml_path": "command_templates.moe_expert_reduction",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12574",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-completion",
+        "replacement": "{llama_bin_dir}/llama-completion"
+      },
+      {
+        "index": 4,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 505,
+        "yaml_path": "command_templates.prompt_lookup",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12577",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-lookup",
+        "replacement": "{llama_bin_dir}/llama-lookup"
+      },
+      {
+        "index": 5,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 506,
+        "yaml_path": "command_templates.baseline",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12580",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-completion",
+        "replacement": "{llama_bin_dir}/llama-completion"
+      },
+      {
+        "index": 6,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 507,
+        "yaml_path": "command_templates.vision",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12582",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-mtmd-cli",
+        "replacement": "{llama_bin_dir}/llama-mtmd-cli"
+      },
+      {
+        "index": 7,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 508,
+        "yaml_path": "command_templates.server_start",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12584",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-server",
+        "replacement": "{llama_bin_dir}/llama-server"
+      },
+      {
+        "index": 8,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry.yaml",
+        "line": 509,
+        "yaml_path": "command_templates.server_start_moe",
+        "classification": "active_runtime",
+        "origin": "compiled from epyc-inference-research/orchestration/model_registry.yaml:12587",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-server",
+        "replacement": "{llama_bin_dir}/llama-server"
+      },
+      {
+        "index": 9,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 512,
+        "yaml_path": "runtime_defaults.binaries.base_dir",
+        "classification": "active_runtime_config",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:512",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin",
+        "replacement": "/mnt/raid0/llm/kernels/production/cpu (plus gpu_base_dir: /mnt/raid0/llm/kernels/production/gpu)"
+      },
+      {
+        "index": 10,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12571,
+        "yaml_path": "command_templates.speculative_decoding",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12571",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-speculative",
+        "replacement": "{llama_bin_dir}/llama-speculative"
+      },
+      {
+        "index": 11,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12574,
+        "yaml_path": "command_templates.moe_expert_reduction",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12574",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-completion",
+        "replacement": "{llama_bin_dir}/llama-completion"
+      },
+      {
+        "index": 12,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12577,
+        "yaml_path": "command_templates.prompt_lookup",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12577",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-lookup",
+        "replacement": "{llama_bin_dir}/llama-lookup"
+      },
+      {
+        "index": 13,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12580,
+        "yaml_path": "command_templates.baseline",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12580",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-completion",
+        "replacement": "{llama_bin_dir}/llama-completion"
+      },
+      {
+        "index": 14,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12582,
+        "yaml_path": "command_templates.vision",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12582",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-mtmd-cli",
+        "replacement": "{llama_bin_dir}/llama-mtmd-cli"
+      },
+      {
+        "index": 15,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12584,
+        "yaml_path": "command_templates.server_start",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12584",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-server",
+        "replacement": "{llama_bin_dir}/llama-server"
+      },
+      {
+        "index": 16,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/model_registry_full.yaml",
+        "line": 12587,
+        "yaml_path": "command_templates.server_start_moe",
+        "classification": "active_runtime",
+        "origin": "full sync copy of epyc-inference-research/orchestration/model_registry.yaml:12587",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-server",
+        "replacement": "{llama_bin_dir}/llama-server"
+      },
+      {
+        "index": 17,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/procedures/check_draft_compatibility.yaml",
+        "line": 54,
+        "yaml_path": "steps[0].action.command",
+        "classification": "active_runtime",
+        "origin": "hand-authored in epyc-orchestrator",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-gguf-info ${input.draft_path} ...",
+        "replacement": "${ORCHESTRATOR_PATHS_LLAMA_CPP_BIN:-/mnt/raid0/llm/kernels/production/cpu}/llama-gguf ${input.draft_path} ...",
+        "gap_note": "llama-gguf-info does not exist in either build/bin or kernels/production/cpu; production/cpu ships llama-gguf"
+      },
+      {
+        "index": 18,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/procedures/check_draft_compatibility.yaml",
+        "line": 64,
+        "yaml_path": "steps[1].action.command",
+        "classification": "active_runtime",
+        "origin": "hand-authored in epyc-orchestrator",
+        "current_value": "/mnt/raid0/llm/llama.cpp/build/bin/llama-gguf-info ${input.target_path} ...",
+        "replacement": "${ORCHESTRATOR_PATHS_LLAMA_CPP_BIN:-/mnt/raid0/llm/kernels/production/cpu}/llama-gguf ${input.target_path} ...",
+        "gap_note": "llama-gguf-info does not exist in either build/bin or kernels/production/cpu; production/cpu ships llama-gguf"
+      },
+      {
+        "index": 19,
+        "repo": "epyc-orchestrator",
+        "file": "orchestration/procedures/check_draft_compatibility.yaml",
+        "line": 87,
+        "yaml_path": "steps[3].action.command",
+        "classification": "active_runtime",
+        "origin": "hand-authored in epyc-orchestrator",
+        "current_value": "timeout 60 /mnt/raid0/llm/llama.cpp/build/bin/llama-speculative -m ${input.target_path} -md ${input.draft_path} --draft-max 8 -t 96 -p 'Hello, world!' -n 20 --no-display-prompt 2>&1 || echo 'Generation test failed or timed out'",
+        "replacement": "timeout 60 ${ORCHESTRATOR_PATHS_LLAMA_CPP_BIN:-/mnt/raid0/llm/kernels/production/cpu}/llama-speculative -m ${input.target_path} -md ${input.draft_path} --draft-max 8 -t 96 -p 'Hello, world!' -n 20 --no-display-prompt 2>&1 || echo 'Generation test failed or timed out'"
+      }
+    ],
+    "research_master_source_sites": [
+      {
+        "file": "epyc-inference-research/orchestration/model_registry.yaml",
+        "line": 10,
+        "classification": "comment_or_doc",
+        "current_value": "# - ORCHESTRATOR_PATHS_LLAMA_CPP_BIN (default: ${LLM_ROOT}/llama.cpp/build/bin)",
+        "replacement": "# - ORCHESTRATOR_PATHS_LLAMA_CPP_BIN (default: ${LLM_ROOT}/kernels/production/cpu)"
+      },
+      {
+        "file": "epyc-inference-research/orchestration/model_registry.yaml",
+        "line": 512,
+        "classification": "active_runtime_config",
+        "current_value": "base_dir: /mnt/raid0/llm/llama.cpp/build/bin",
+        "replacement": "base_dir: /mnt/raid0/llm/kernels/production/cpu (+ gpu_base_dir: /mnt/raid0/llm/kernels/production/gpu)"
+      },
+      {
+        "file": "epyc-inference-research/orchestration/model_registry.yaml",
+        "lines": [
+          12571,
+          12574,
+          12577,
+          12580,
+          12582,
+          12584,
+          12587
+        ],
+        "classification": "active_runtime",
+        "current_value": "7 command_templates entries hardcoding /mnt/raid0/llm/llama.cpp/build/bin/<tool>",
+        "replacement": "Replace prefix with {llama_bin_dir}/<tool> (resolved by RegistryLoader._llama_bin_dir() in src/registry/registry_loader.py:825-826)"
+      }
+    ],
+    "non_blocking_historical_records": [
+      {
+        "file": "epyc-inference-research/orchestration/model_registry.yaml",
+        "lines": [
+          4855,
+          11749,
+          11875,
+          12028
+        ],
+        "lean_mirror_lines": [
+          4220,
+          4331
+        ],
+        "yaml_path": "roles.*.acceleration.optimal_gpu_serving.binary",
+        "value": "/mnt/raid0/llm/llama.cpp/build-hip/bin/llama-server",
+        "w14_classification": "historical_measurement_record (blocking: false)",
+        "serving_profile_audit_interaction": "scripts/utils/serving_profile.py:registry_sync_audit flags lines 11875 and 12028 as STALE_OPTIMAL_GPU_BINARY (MEDIUM). Keep historical records verbatim with kernel: production-consolidated-v7/v9 or scope serving_profile.py to treat optimal_gpu_serving as historical provenance."
+      }
+    ],
+    "dirty_working_tree_delta_in_orchestrator": {
+      "observed_blocking_llama_build_bin": 24,
+      "observed_blocking_ik_llama": 3,
+      "delta_files": [
+        {
+          "file": "scripts/server/stack_lifecycle_audit.py",
+          "lines": [
+            72,
+            119,
+            120,
+            121
+          ],
+          "reason": "Defines LEGACY_BINARY_PATH_MARKERS detector tuples without being listed in audit_w14_lineup_and_paths.py:_AUDIT_DETECTOR_MARKERS"
+        },
+        {
+          "file": "scripts/autopilot/bep2_dcp6_gates.py",
+          "lines": [
+            115,
+            116,
+            117,
+            1667
+          ],
+          "reason": "Defines legacy marker list at :115-117 and fixture/audit sample at :1667; needs detector exemption or fixture rewrite"
+        }
+      ]
+    },
+    "stack_topology_check": {
+      "file": "epyc-orchestrator/orchestration/stack_topology.yaml",
+      "llama_build_bin_hits": 0
+    }
+  },
+  "ssot_unification_architecture": {
+    "target_topology": "epyc-inference-research/orchestration/model_registry.yaml (master) + epyc-orchestrator/orchestration/stack_topology.yaml (placement + drafter_selection) + C27-R5-CANONICAL-SERVING-CONFIGS.json / C27-r5.serving-config.json (champion measured configs) -> compiled by registry_compiler.py + stack_priors_compiler.py into one lean runtime view + stack_priors.yaml",
+    "pillars": {
+      "1_kernel_store_paths": {
+        "master_changes": [
+          "runtime_defaults.binaries.base_dir: /mnt/raid0/llm/kernels/production/cpu",
+          "runtime_defaults.binaries.gpu_base_dir: /mnt/raid0/llm/kernels/production/gpu",
+          "command_templates.*: replace /mnt/raid0/llm/llama.cpp/build/bin/<tool> with {llama_bin_dir}/<tool>"
+        ],
+        "orchestrator_changes": [
+          "orchestration/procedures/check_draft_compatibility.yaml: replace literal /mnt/raid0/llm/llama.cpp/build/bin/llama-gguf-info and llama-speculative with ${ORCHESTRATOR_PATHS_LLAMA_CPP_BIN:-/mnt/raid0/llm/kernels/production/cpu}/...",
+          "Recompile orchestration/model_registry.yaml via registry_compiler.py and re-sync orchestration/model_registry_full.yaml",
+          "Regenerate orchestration/model_descriptors.yaml and orchestration/derived/stack_priors.yaml via stack_change_pipeline.py update"
+        ]
+      },
+      "2_c27r5_and_35b_a3b_mi210_vram_unification": {
+        "why_not_second_server_mode_port": "src/registry/registry_validator.py:_check_gguf_port_consistency (lines 184-220) rejects two server_mode entries pointing to the same GGUF (Qwen3.6-35B-A3B-MTP-Q8_0.gguf) on different ports, and _check_numa_ports_vs_topology (lines 286-411) rejects any server_mode role with numa_ports absent from stack_topology.yaml.",
+        "clean_schema_path": [
+          "Add c27_r5_20261201 under champion_kernel_profiles.profiles in epyc-inference-research/orchestration/model_registry.yaml (already in _KEEP_SECTIONS_FULL) containing stores.{cpu,gpu} for C27-r5 (/mnt/raid0/llm/kernels/builds/{cpu,gpu}-20261201-857d70ad1-c27r5/bin) and all 8 C27-r5 canonical role configs.",
+          "Include frontdoor_mi210_vram (canonical_config_id: c27r5-35b-a3b-mi210-vram, model: Qwen3.6-35B-A3B-MTP-Q8_0, device: ROCm0, recommended_topology: mi210_35b_a3b_node0_16t / taskset -c 0-15, flags: {ngl: 99, fa: 'on', kv_k: q8_0, kv_v: q8_0, no_mmap: true, n_batch: 2048, n_ubatch: 2048, spec_type: draft-mtp, draft_max: 3, draft_p_min: 0.0}, env: 23 C27-r5 MI210 keys including GGML_HIP_GRAPHS=1 and GGML_CUDA_GRAPHS=1) under champion_kernel_profiles.profiles.c27_r5_20261201.roles AND add optional top-level serving_profiles: (with 'serving_profiles' appended to registry_compiler.py:_KEEP_SECTIONS_FULL) if per-surface contract_fields (allowed_surfaces, forbidden_flags, min_tps_floor, required_witness_logs) are carried directly in YAML.",
+          "Do NOT overwrite _ROLE_ENV_BLOCKS['frontdoor'] or server_mode.frontdoor defaults with GPU env/p_min=0.0 while frontdoor serves CPU, because test_stack_env.py:71-76 enforces zero non-IQK GGML_* env on default frontdoor and MI210 requires p_min=0.00 (CPU uses 0.75) to avoid the -53% HIP graph thrashing cliff.",
+          "Guard rail in registry_validator.py + serving_profile.py: reject any GPU/ROCm launch of draft-mtp with draft_p_min > 0 unless explicitly waived."
+        ]
+      },
+      "3_27b_gpu_only_enforcement": {
+        "current_state": "roles.qwen38_27b_q8_local.memory declares gpu_only_candidate: true and cpu_only_candidate: false; numa_placement_validator.py enforces GPU_ONLY_MODEL_ON_CPU; serving_profile.py enforces GPU_ONLY_27B.",
+        "unification_step": [
+          "Annotate champion_kernel_profiles.profiles.c27_r5_20261201.roles.architect_critic with gpu_only: true (matching C27-R5-CANONICAL-SERVING-CONFIGS.json:144).",
+          "Add _check_gpu_only_roles(registry) in src/registry/registry_validator.py so any server_mode role bound to a model with memory.gpu_only_candidate == True (including qwen38_27b_q8_local) MUST declare device ROCm* (never cpu/none or ngl == 0) and MUST NOT sit on a CPU-only NUMA topology entry."
+        ]
+      },
+      "4_e22_numa_placement": {
+        "current_drifts_found": [
+          "stack_topology.yaml lacks era: E22-cpu-membw-ddr5-5600-20261129",
+          "stack_numa.py:_CPU_SHAPES lacks E22 physical shapes (CPU_24T_Q0..Q3, CPU_48T_HALF_A/B, GPU_LOCAL_Q1, GPU_Q1_LANE, HYBRID_NODE0_16T)",
+          "stack_topology.yaml:architect_critic uses legacy GPU_HOST_LANE (184-191, membind=3 on NUMA node 3) instead of PCIe-local NUMA Node 1 (card2/device/numa_node == 1 -> q1: 24-47 or 40-47,136-143, membind=1)",
+          "champion_kernel_profiles.profiles.c27_r5_20261201.numa_policy_post_20261129 should include mi210_35b_a3b_node0_16t (taskset -c 0-15) alongside gpu_local_q1, dual_half_gpu_cpu, quarter_24t, half_48t, socket_96t"
+        ],
+        "unification_step": [
+          "Add era: E22-cpu-membw-ddr5-5600-20261129 to orchestration/stack_topology.yaml.",
+          "Add E22 shapes (including GPU_Q1_LANE = ('40-47,136-143', 8) and GPU_LOCAL_Q1 = ('24-47', 24) and HYBRID_NODE0_16T = ('0-15', 16)) to scripts/server/stack_numa.py:_CPU_SHAPES and _SHAPE_CLASSES.",
+          "Repoint architect_critic in stack_topology.yaml from GPU_HOST_LANE / membind=3 to GPU_Q1_LANE (or GPU_LOCAL_Q1) / membind=1, and update realized_shape notes for E22 DDR5-5600 + DF interleave ON.",
+          "Optionally include stack_topology.yaml era + numa_config digest or keep stack_priors_compiler.py as the full topology-aware join."
+        ]
+      },
+      "5_champion_env_defaults": {
+        "current_mechanism": "scripts/server/stack_env.py:build_launch_env() applies _CANONICAL_OMP_ENV (OMP_PROC_BIND=spread, OMP_PLACES=cores, OMP_WAIT_POLICY=active, OMP_DYNAMIC=false, KMP_BLOCKTIME=10, GGML_IQK=1) + recipe_env_for(role) + _role_env_overrides(role) + champion_kernel_profile_env_for(role) when EPYC_KERNEL_PROFILE is set.",
+        "unification_step": [
+          "Keep production v10 defaults untouched unless EPYC_KERNEL_PROFILE=c27_r5_20261201 (or v11 cutover is ratified), preserving test_stack_env.py invariants.",
+          "Populate champion_kernel_profiles.profiles.c27_r5_20261201 in master model_registry.yaml with exact C27-R5-CANONICAL-SERVING-CONFIGS.json env dicts (normalized scalar strings, parenthetical wave notes moved to env_notes) for architect_critic, frontdoor, frontdoor_mi210_vram, inkling2_mi210_vram, worker_vision_cpu, architect_general, architect_general_hybrid, deepseek_v4_1_flash_hybrid.",
+          "Update stack_env.py:champion_kernel_profile_env_for() to handle optional profile-selection override (e.g. frontdoor_mi210_vram when GPU surface is active) and strip/ignore non-env metadata keys cleanly."
+        ]
+      }
+    }
+  },
+  "blast_radius_on_unit_tests": {
+    "baseline_run_observed": {
+      "command": "pytest -q tests/unit/test_registry_validator.py tests/unit/test_autokernel_enrollment.py tests/unit/test_w14_lineup_audit.py tests/unit/test_registry_compiler.py tests/unit/test_serving_config_registry.py tests/unit/test_serving_alternates.py tests/unit/test_registry_loader.py tests/unit/test_stack_lifecycle_audit.py tests/unit/test_bep2_dcp6_gates.py",
+      "counts": "180 passed, 2 failed (182 total); note both failures traced to concurrent shared-checkout edits in /mnt/raid0/llm/epyc-orchestrator (stack_paths.py modified mid-run; test_bundle_seals... passed 1/1 in re-run; ik_llama active_launcher_count=3 from dirty stack_lifecycle_audit.py + bep2_dcp6_gates.py)"
+    },
+    "tests_safe_under_binaries_and_template_fix": [
+      {
+        "test": "tests/unit/test_registry_validator.py (23 tests)",
+        "impact": "SAFE for binaries.base_dir & command_templates changes. CAUTION for topology/server_mode changes: pins frontdoor [8070, 8080, 8180] (:59-60, :77-78) and architect_general [8074], architect_critic [8083] (:308-309), plus _check_gguf_port_consistency forbids two server_mode ports sharing one GGUF."
+      },
+      {
+        "test": "tests/unit/test_autokernel_enrollment.py (33 tests)",
+        "impact": "SAFE once compiled lean registry + stack_priors.yaml + model_descriptors.yaml are regenerated together via stack_change_pipeline.py update. Will FAIL with 'compiled lean registry is stale' or 'compiled priors are stale' if master is edited without recompiling lean & priors."
+      },
+      {
+        "test": "tests/unit/test_registry_compiler.py (9 tests)",
+        "impact": "SAFE. Add a regression test if a new top-level section (e.g. serving_profiles) is added to _KEEP_SECTIONS_FULL."
+      },
+      {
+        "test": "tests/unit/test_registry_loader.py (31 tests)",
+        "impact": "SAFE and directly aligned: TestCommandTemplateKernelStore (:451-503) already tests {llama_bin_dir} kernel-store resolution."
+      },
+      {
+        "test": "tests/unit/test_stack_lifecycle_audit.py (7 tests)",
+        "impact": "SAFE and improves live audit: line 107 already expects /mnt/raid0/llm/kernels/production/cpu; fixing base_dir clears the legacy-path advisory at stack_lifecycle_audit.py:1412."
+      },
+      {
+        "test": "tests/unit/test_serving_config_registry.py (27 tests) + tests/unit/test_serving_alternates.py (31 tests)",
+        "impact": "SAFE."
+      },
+      {
+        "test": "tests/unit/test_bep2_dcp6_gates.py (12 tests)",
+        "impact": "SAFE."
+      }
+    ],
+    "tests_requiring_explicit_updates": [
+      {
+        "test": "tests/unit/test_w14_lineup_audit.py:347-352 (test_real_checkout_read_only_smoke)",
+        "reason": "Currently asserts 'orchestration/model_registry.yaml:32' and 'orchestration/procedures/check_draft_compatibility.yaml:54' ARE in blocking_locs. After remediation those literals disappear, so this assertion MUST be inverted to assert blocking_count == 0 (or absence from blocking_locs)."
+      },
+      {
+        "test": "tests/unit/test_stack_change_pipeline_simulated_fixtures.py:356,463",
+        "reason": "Synthetic helper defaults binary_dir='/mnt/raid0/llm/llama.cpp/build/bin'; outside W-14 scan roots (src/, scripts/, orchestration/) so non-blocking, but should be updated to /mnt/raid0/llm/kernels/production/cpu for hygiene."
+      },
+      {
+        "test": "tests/unit/test_stack_env.py:71-76,154",
+        "reason": "Requires default frontdoor to have zero GGML_* env except GGML_IQK, and architect_critic device == ROCm0. Keep C27-r5 env behind champion_kernel_profiles (EPYC_KERNEL_PROFILE) until ratified cutover so this test stays green."
+      },
+      {
+        "test": "tests/unit/test_stack_numa.py:71-90,155-156",
+        "reason": "Checks NUMA_CONFIG['architect_critic']['numactl_policy'].startswith('membind') and gpu_host_lane is True, and frontdoor[0] == NUMA_FULL. Moving architect_critic to GPU_Q1_LANE + membind=1 preserves both invariants."
+      }
+    ],
+    "epyc_inference_research_checks": [
+      "python3 scripts/validate/check_evidence_durability.py (all citations in master model_registry.yaml must resolve and never point to ephemeral paths)",
+      "pytest -q scripts/validate/test_check_evidence_durability.py",
+      "pytest -q tests/test_serving_profile.py (once res_dec01_serving_profile_contract.patch is applied)",
+      "python3 scripts/utils/serving_profile.py --validate-all && python3 scripts/utils/serving_profile.py --audit-registry --strict"
+    ]
+  },
+  "exact_files_to_update_in_execution_phase": {
+    "epyc_inference_research": [
+      "orchestration/model_registry.yaml (lines 10, 512, 12571..12587, plus champion_kernel_profiles.profiles.c27_r5_20261201 and optional serving_profiles)",
+      "data/c26-campaign-20261130/C27-R5-CANONICAL-SERVING-CONFIGS.json + scripts/utils/serving_profile.py (apply or merge res_dec01_serving_profile_contract.patch)"
+    ],
+    "epyc_orchestrator": [
+      "src/registry/registry_compiler.py (add 'serving_profiles' to _KEEP_SECTIONS_FULL if added to master; optionally update cache_key/provenance)",
+      "src/registry/registry_validator.py (add _check_gpu_only_roles and MI210 draft_p_min == 0 guard)",
+      "orchestration/procedures/check_draft_compatibility.yaml (lines 54, 64, 87)",
+      "orchestration/stack_topology.yaml (add E22 era tag and migrate architect_critic from GPU_HOST_LANE/membind=3 to GPU_Q1_LANE/membind=1)",
+      "scripts/server/stack_numa.py (add E22 shapes GPU_Q1_LANE, GPU_LOCAL_Q1, HYBRID_NODE0_16T, CPU_24T_Q*, CPU_48T_HALF_* to _CPU_SHAPES and _SHAPE_CLASSES)",
+      "orchestration/model_registry_full.yaml (sync from updated master)",
+      "orchestration/model_registry.yaml (recompile via registry_compiler.py)",
+      "orchestration/model_descriptors.yaml + orchestration/derived/stack_priors.yaml (regenerate via stack_change_pipeline.py update)",
+      "scripts/audit/audit_w14_lineup_and_paths.py (exempt stack_lifecycle_audit.py / bep2_dcp6_gates.py detector marker constants if merged)",
+      "tests/unit/test_w14_lineup_audit.py (update test_real_checkout_read_only_smoke assertion after remediation)",
+      "tests/unit/test_registry_compiler.py + tests/unit/test_registry_validator.py (add serving_profiles passthrough + 27B GPU-only tests)"
+    ]
+  },
+  "verification_suite": [
+    "cd /workspace/repos/epyc-inference-research && python3 scripts/validate/check_evidence_durability.py",
+    "cd /workspace/repos/epyc-orchestrator && uv run python -m src.registry.registry_compiler --master /workspace/repos/epyc-inference-research/orchestration/model_registry.yaml --force",
+    "cd /workspace/repos/epyc-orchestrator && uv run python scripts/registry/stack_change_pipeline.py update && uv run python scripts/registry/stack_change_pipeline.py check --run-promotion-gate",
+    "cd /workspace/repos/epyc-orchestrator && .venv/bin/pytest -q tests/unit/test_registry_validator.py tests/unit/test_autokernel_enrollment.py tests/unit/test_w14_lineup_audit.py tests/unit/test_registry_compiler.py tests/unit/test_registry_loader.py tests/unit/test_serving_config_registry.py tests/unit/test_serving_alternates.py tests/unit/test_stack_lifecycle_audit.py tests/unit/test_bep2_dcp6_gates.py tests/unit/test_stack_env.py tests/unit/test_stack_numa.py tests/unit/test_stack_change_pipeline.py tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
+    "cd /workspace/repos/epyc-orchestrator && .venv/bin/python scripts/audit/audit_w14_lineup_and_paths.py --strict"
+  ]
+}
