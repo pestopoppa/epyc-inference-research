@@ -1,0 +1,1122 @@
+{
+  "schema": "epyc.df2_target_kv_contract.v1",
+  "task_id": "DF2-TARGET-KV-CONTRACT",
+  "handoff_row": "INF-50",
+  "handoff_anchor": "handoffs/active/speculative-decoding.md:198-200",
+  "brief_path": "handoffs/active/briefs/DF2-TARGET-KV-CONTRACT.md",
+  "audited_at_utc": "2026-12-01T00:37:00Z",
+  "audit_mode": "cpu_only_read_only_source_and_gguf_header_audit",
+  "audited_sources": {
+    "c26_source_tree": {
+      "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129",
+      "branch": "llama.cpp-experimental-c24-tier1-20261129",
+      "commit": "ce91b69d29330832656eed11601d61fab54f571a",
+      "short_commit": "ce91b69d2"
+    },
+    "upstream_angelspec_reference": {
+      "repo": "Tencent/AngelSpec",
+      "path": "/mnt/raid0/llm/tmp/intake-nov26/angel.tree",
+      "commit": "e02ea36e65d44e6e165c4ba73c139d500e12f2d9",
+      "short_commit": "e02ea36",
+      "primary_docs": [
+        "docs/concepts/dfly2.md",
+        "configs/vllm_dsv41_flash_dfly2.yaml",
+        "angelspec/models/target/dsv41_target.py",
+        "angelspec/models/dflash.py",
+        "angelspec/config/dfly2_dsv41_flash_draft_config.json",
+        "angelspec/config/dfly2_hy_v4_draft_config.json",
+        "angelspec/config/dfly2_hy_v4_flash_draft_config.json",
+        "angelspec/config/dfly2_glm53_flash_draft_config.json",
+        "angelspec/config/dflash_qwen38_27b_draft_config.json",
+        "angelspec/config/dspark_dsv41_flash_draft_config.json"
+      ]
+    },
+    "design_and_intake_docs": [
+      "/workspace/handoffs/active/speculative-decoding.md",
+      "/workspace/handoffs/active/briefs/DF2-TARGET-KV-CONTRACT.md",
+      "/workspace/docs/design/looped-qwen35-and-elephant1-rfc.md",
+      "/workspace/research/deep-dives/intake-nov26-kernels/2611.34776.md",
+      "/workspace/research/deep-dives/intake-nov26-kernels/angel.md",
+      "/workspace/research/deep-dives/intake-nov26-kernels/stage3-plan.md"
+    ]
+  },
+  "local_gguf_inventory": [
+    {
+      "role": "target",
+      "id": "qwen38_27b_q8_0",
+      "path": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+      "bytes": 29047086048,
+      "tensor_count": 866,
+      "general_architecture": "qwen35",
+      "block_count": 65,
+      "trunk_layers": 64,
+      "nextn_predict_layers": 1,
+      "embedding_length": 5120,
+      "head_count": 24,
+      "head_count_kv": 4,
+      "key_length": 256,
+      "value_length": 256,
+      "full_attention_interval": 4,
+      "ssm": {
+        "conv_kernel": 4,
+        "group_count": 16,
+        "inner_size": 6144,
+        "state_size": 128,
+        "time_step_rank": 48
+      },
+      "vocab_size": 248320
+    },
+    {
+      "role": "drafter",
+      "id": "qwen38_27b_dflash2_q8_0",
+      "path": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+      "bytes": 2056414752,
+      "tensor_count": 81,
+      "general_architecture": "dflash",
+      "block_count": 5,
+      "block_size": 8,
+      "embedding_length": 5120,
+      "head_count": 32,
+      "head_count_kv": 8,
+      "key_length": 128,
+      "value_length": 128,
+      "sliding_window": 2048,
+      "sliding_window_pattern": [true, true, true, true, true],
+      "attention_causal": false,
+      "dflash_target_layers": [6, 20, 34, 48, 62],
+      "mask_token_id": 248070,
+      "conv_kernel_size": 2,
+      "conv_group_size": 16,
+      "selector_rank": 256,
+      "selector_top_k": 16,
+      "fc_weight_shape": [25600, 5120]
+    },
+    {
+      "role": "drafter",
+      "id": "qwen38_27b_dspine_b16_q8_0",
+      "path": "/mnt/raid0/llm/models/Qwen3.8-27B-DSpine-b16/Qwen3.8-27B-DSpine-b16-Q8_0.gguf",
+      "sibling_bf16_path": "/mnt/raid0/llm/models/Qwen3.8-27B-DSpine-b16/Qwen3.8-27B-DSpine-b16-BF16.gguf",
+      "bytes": 2163108608,
+      "tensor_count": 73,
+      "general_architecture": "dflash",
+      "block_count": 5,
+      "block_size": 16,
+      "embedding_length": 5120,
+      "target_hidden_size": 5120,
+      "head_count": 32,
+      "head_count_kv": 8,
+      "key_length": 128,
+      "value_length": 128,
+      "sliding_window": 8192,
+      "sliding_window_pattern": [true, true, true, true, true],
+      "dflash_target_layers": [2, 17, 32, 47, 62],
+      "mask_token_id": 248070,
+      "dspine_code_size": 1024,
+      "dspine_eps": 1e-6,
+      "selector_rank": 512,
+      "selector_top_k": 16,
+      "fc_weight_shape": [25600, 5120],
+      "c26_wired": false,
+      "notes": "Uses dspine_codebook/dspine_{gate,pred_gate,prev}/blk.*.dspine_{read,write} tensors; zero conv_kernel_size and zero selector_hidden.weight; completely unwired in C26."
+    },
+    {
+      "role": "target",
+      "id": "qwen38_flash_next_ud_iq4_xs",
+      "path": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "split_count": 3,
+      "split_tensors_count": 1224,
+      "general_architecture": "qwen4exp",
+      "block_count": 48,
+      "embedding_length": 2560,
+      "head_count": 24,
+      "head_count_kv": 2,
+      "key_length": 256,
+      "value_length": 256,
+      "full_attention_interval": 4,
+      "compress_ratios_pattern": "[0, 0, 0, 4] x 12",
+      "indexer": {
+        "head_count": 4,
+        "key_length": 128,
+        "top_k": 2048
+      },
+      "hyper_connection": {
+        "count": 4,
+        "low_rank": 320
+      },
+      "ple": {
+        "layers": [1],
+        "conv_kernel": 4,
+        "ngram_size": 3,
+        "heads_per_ngram": 8
+      },
+      "ssm": {
+        "conv_kernel": 4,
+        "group_count": 16,
+        "inner_size": 6144,
+        "state_size": 128,
+        "time_step_rank": 48
+      }
+    },
+    {
+      "role": "drafter",
+      "id": "qwen38_flash_next_dflash2_q8_0",
+      "path": "/mnt/raid0/llm/models/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf",
+      "sibling_q4km_path": "/mnt/raid0/llm/models/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf",
+      "bytes": 652101024,
+      "tensor_count": 81,
+      "general_architecture": "dflash",
+      "block_count": 5,
+      "block_size": 8,
+      "embedding_length": 2560,
+      "head_count": 32,
+      "head_count_kv": 8,
+      "key_length": 128,
+      "value_length": 128,
+      "sliding_window": 2048,
+      "sliding_window_pattern": [true, true, true, true, true],
+      "attention_causal": false,
+      "dflash_target_layers": [6, 16, 26, 36, 46],
+      "mask_token_id": 248077,
+      "conv_kernel_size": 2,
+      "conv_group_size": 16,
+      "selector_rank": 256,
+      "selector_top_k": 16,
+      "fc_weight_shape": [12800, 2560]
+    },
+    {
+      "role": "target",
+      "id": "deepseek_v41_flash_1017_mxfp4",
+      "path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+      "split_count": 9,
+      "split_tensors_count": 1046,
+      "general_architecture": "deepseek41",
+      "block_count": 40,
+      "nextn_predict_layers": 3,
+      "embedding_length": 5120,
+      "head_count": 64,
+      "head_count_kv": 1,
+      "key_length": 512,
+      "value_length": 512,
+      "rope_dim": 64,
+      "hc_mult": 4,
+      "sliding_window": 128,
+      "compress_ratios": "L0..1=0, L2..19=2, L20..39=1",
+      "kv_source_layer_ids": [2, 8, 14, 20],
+      "index_source_layer_ids": [2, 8, 14, 20, 24, 28, 32, 36],
+      "index_head_dim": 128,
+      "index_n_heads": 32,
+      "index_topk": 512,
+      "candidate_source_layer_id": 20,
+      "candidate_block_size": 8,
+      "candidate_topk_blocks": 2048,
+      "engram_layer_ids": [1, 14],
+      "dspark_target_layer_ids": [37, 38, 39],
+      "vocab_size": 129280
+    },
+    {
+      "role": "drafter",
+      "id": "deepseek_v41_flash_1017_dspark_local",
+      "path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+      "bytes": 10004006720,
+      "tensor_count": 80,
+      "general_architecture": "deepseek41-dspark",
+      "block_count": 3,
+      "dspark_block_size": 5,
+      "dspark_noise_token_id": 128799,
+      "dspark_target_layer_ids": [37, 38, 39],
+      "dspark_markov_rank": 256,
+      "head_count": 64,
+      "head_count_kv": 1,
+      "key_length": 512,
+      "value_length": 512,
+      "rope_dim": 64,
+      "sliding_window": 128,
+      "hc_mult": 4,
+      "c26_wired": true,
+      "notes": "Converted specifically for C26 dflash-dspark41.cpp; carries blk.0.dspark_main_proj [15360,5120], dspark_markov_{embd,head} [256,129280], dspark_confidence_proj [5376,1], and tied token_embd/output."
+    },
+    {
+      "role": "drafter_incompatible_variant",
+      "id": "unsloth_dspark_deepseek_v41_flash_1017_q8_0",
+      "path": "/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+      "bytes": 7976914240,
+      "tensor_count": 78,
+      "general_architecture": "dflash",
+      "dflash_target_layers": [37, 38, 39],
+      "dflash_hyper_connection_single_pass": true,
+      "dflash_dspark_variant_key_present": false,
+      "c26_wired": false,
+      "notes": "Incompatible with C26 dflash.cpp: lacks dflash.dspark_variant='v41' (dflash.cpp:238-244), so loader routes to V4 DSpark and aborts on missing hc_head_fn (dflash.cpp:508)."
+    },
+    {
+      "role": "target",
+      "id": "inkling2_mini_gsq_rco_iq3_s",
+      "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "bytes": 11425259648,
+      "tensor_count": 704,
+      "general_architecture": "inkling2_loop",
+      "physical_block_count": 24,
+      "loop": {
+        "start": 6,
+        "end": 18,
+        "count": 3,
+        "gate_rank": 64,
+        "varying": false
+      },
+      "logical_block_count": 48,
+      "embedding_length": 2304,
+      "head_count": 24,
+      "head_count_kv": 8,
+      "key_length": 128,
+      "value_length": 128,
+      "sliding_window": 1024,
+      "sliding_window_pattern": "[T,T,T,T,T,F] x 4",
+      "shortconv_l_cache": 4,
+      "attn_res_block_size": 6,
+      "vocab_size": 201024,
+      "vocab_size_unpadded": 200058,
+      "c26_wired": false,
+      "notes": "C26 llama-arch.cpp:150 only registers 'inkling2', NOT 'inkling2_loop'; inkling2.cpp has zero t_layer_inp writes."
+    },
+    {
+      "role": "drafter",
+      "id": "dspark_inkling2_mini_q8_0",
+      "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+      "bytes": 404128576,
+      "tensor_count": 58,
+      "general_architecture": "dflash",
+      "block_count": 3,
+      "block_size": 8,
+      "embedding_length": 2304,
+      "head_count": 24,
+      "head_count_kv": 8,
+      "key_length": 128,
+      "value_length": 128,
+      "sliding_window": 1025,
+      "sliding_window_pattern": [true, false, true],
+      "dflash_target_layers": [5, 23, 41, 48],
+      "has_markov_context": true,
+      "has_confidence_head": false,
+      "sample_from_anchor": false,
+      "mask_token_id": 0,
+      "c26_wired": false,
+      "notes": "Uses blk.*.ctx_mix/ctx_norm/attn_{k,v}_ctx, markov_ctx_mix, joint_proj, mask_embd (PR #32218 layout); zero fc.weight, unwired in C26."
+    }
+  ],
+  "layer_map": {
+    "indexing_convention": {
+      "rule": "llama_cpp_tap_il == hf_0_indexed_block_output_id + 1",
+      "explanation": "HF hidden_states[0] is token embedding output and hidden_states[k+1] is the output of 0-indexed transformer block k, which equals the pre-norm input tensor layer_in entering llama.cpp block il = k + 1. GGUF metadata (dflash.target_layers / dspark.target_layer_ids) already stores the shifted llama.cpp input index il (1..n_layer).",
+      "driver_routing_citations": [
+        "common/speculative.cpp:1530-1544 (il < n_layer_tgt -> llama_set_embeddings_layer_inp(ctx_tgt, il, true); il == n_layer_tgt -> llama_set_embeddings_nextn(ctx_tgt, true, false))",
+        "src/llama-graph.cpp:1877-1885 (GGML_ASSERT(t_layer_inp[il] != nullptr) for every enabled embeddings_layer_inp[il])"
+      ],
+      "hc_boundary_hazard_il_eq_n_layer": {
+        "severity": "latent_abi_bug",
+        "description": "Both qwen4exp.cpp:418-427 and deepseek41.cpp:1578-1593 write 1-stream HC-mean [n_embd, nt] to res->t_layer_inp[n_layer], but export full 4-stream [n_embd, 4, nt] to res->t_h_nextn. Because common/speculative.cpp:1539-1540,1660-1662,1766-1768 routes il == n_layer_tgt to llama_get_embeddings_nextn(ctx_tgt) instead of llama_get_embeddings_layer_inp(ctx_tgt, n_layer_tgt), any HC-target drafter tapping il == n_layer would read 4x-strided raw streams instead of the HC mean. Current local Q38FN (max tap 46 < 48) and DS41F (max tap 39 < 40) stay strictly below n_layer and avoid triggering it.",
+        "citations": [
+          "src/models/qwen4exp.cpp:418-428",
+          "src/models/deepseek41.cpp:1578-1593",
+          "common/speculative.cpp:1539-1542",
+          "common/speculative.cpp:1660-1662",
+          "common/speculative.cpp:1766-1768"
+        ]
+      },
+      "looped_architecture_final_pass_rule": {
+        "required_invariant": "For looped models executing core layers [L_start, L_end) for T passes (p = 0 .. T - 1), any hidden-state tap inside the loop MUST capture the final pass p = T - 1 (or the explicit logical pass index for architectures like inkling2_loop that index across unrolled passes), NEVER pass p = 0.",
+        "c26_defect_found": "src/models/qwen35.cpp:384-386 writes `if (res->t_layer_inp[il] == nullptr) { res->t_layer_inp[il] = layer_in; }`, which latches pass k = 0 and silently ignores passes k = 1 .. K - 1 whenever #40a Euler looping overlaps a tap layer (e.g., il = 34 inside [24, 40) for Qwen3.8-27B DFlash2).",
+        "citations": [
+          "src/models/qwen35.cpp:382-387",
+          "src/models/qwen35.cpp:460-478",
+          "docs/design/looped-qwen35-and-elephant1-rfc.md:208-216"
+        ]
+      }
+    },
+    "architectures": {
+      "qwen35_27b_dflash2": {
+        "target_arch": "qwen35",
+        "target_trunk_layers": 64,
+        "target_full_attn_layers": [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, 59, 63],
+        "target_gdn_layers_count": 48,
+        "drafter_gguf": "Qwen3.8-27B-DFlash2-Q8_0.gguf",
+        "hf_0_indexed_output_ids": [5, 19, 33, 47, 61],
+        "llama_cpp_t_layer_inp_il": [6, 20, 34, 48, 62],
+        "tap_point": "pre-attn_norm layer_in [5120, nt] inside run_layer() (all 5 taps < 64; il == 64 would hit post-output_norm t_h_nextn at qwen35.cpp:523-526)",
+        "angelspec_training_recipe_drift": {
+          "config": "angelspec/config/dflash_qwen38_27b_draft_config.json",
+          "hf_target_layer_ids": [1, 16, 32, 48, 62],
+          "head_count": 40,
+          "mask_token_id": 248319,
+          "note": "Differs from released Inco AI/z-lab local GGUF ([6,20,34,48,62], head_count=32, mask_token_id=248070); not cross-compatible."
+        },
+        "citations": [
+          "src/models/qwen35.cpp:382-386",
+          "src/models/qwen35.cpp:523-526",
+          "common/speculative.cpp:1530-1544"
+        ]
+      },
+      "qwen35_27b_dspine_b16": {
+        "target_arch": "qwen35",
+        "target_trunk_layers": 64,
+        "drafter_gguf": "Qwen3.8-27B-DSpine-b16/Qwen3.8-27B-DSpine-b16-Q8_0.gguf",
+        "hf_0_indexed_output_ids": [1, 16, 31, 46, 61],
+        "llama_cpp_t_layer_inp_il": [2, 17, 32, 47, 62],
+        "tap_point": "Target side tap slots [2,17,32,47,62] all exist in qwen35.cpp:384-386, but drafter graph (dspine codebook + per-layer read/write spine) is unwired in C26.",
+        "citations": [
+          "src/models/qwen35.cpp:382-386",
+          "src/models/dflash.cpp:200-350"
+        ]
+      },
+      "qwen35_looped_27b_dflash2": {
+        "target_arch": "qwen35 (Phase 1 #40a Euler / Phase 2 #40b looped RFC)",
+        "core_loop_layers": "[24, 40) with T=2..4 passes (RFC v3.1)",
+        "llama_cpp_t_layer_inp_il": [6, 20, 34, 48, 62],
+        "taps_inside_loop": [34],
+        "required_tap_pass": "p = T - 1 (final pass before loop exit)",
+        "actual_c26_tap_pass": "p = 0 (BUG at src/models/qwen35.cpp:384-386 latches first non-null layer_in)",
+        "citations": [
+          "src/models/qwen35.cpp:382-386",
+          "src/models/qwen35.cpp:460-478",
+          "docs/design/looped-qwen35-and-elephant1-rfc.md:208-216"
+        ]
+      },
+      "qwen4exp_q38fn_dflash2": {
+        "target_arch": "qwen4exp",
+        "target_trunk_layers": 48,
+        "target_full_attn_qsa_layers": [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47],
+        "target_gdn_layers_count": 36,
+        "target_ple_layers": [1],
+        "drafter_gguf": "incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf",
+        "hf_0_indexed_output_ids": [5, 15, 25, 35, 45],
+        "llama_cpp_t_layer_inp_il": [6, 16, 26, 36, 46],
+        "tap_point": "qwen4exp_hc_mean(ctx0, res_hc) [2560, nt] at layer entry (qwen4exp.cpp:362), strictly before il == 48 (avoids 4-stream t_h_nextn hazard).",
+        "citations": [
+          "src/models/qwen4exp.cpp:314-322",
+          "src/models/qwen4exp.cpp:361-365",
+          "src/models/qwen4exp.cpp:418-428"
+        ]
+      },
+      "deepseek41_ds41f_dspark_local": {
+        "target_arch": "deepseek41",
+        "target_trunk_layers": 40,
+        "drafter_gguf": "deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+        "drafter_arch": "deepseek41-dspark",
+        "hf_0_indexed_output_ids": [36, 37, 38],
+        "llama_cpp_t_layer_inp_il": [37, 38, 39],
+        "tap_point": "build_hc_mean(inpL) [5120, nt] AFTER Engram injection at top of block il (deepseek41.cpp:1489-1496); matches HF model.py:1265-1266 and AngelSpec dspark_dsv41_flash_draft_config.json (target_layer_ids=[36,37,38] -> il=[37,38,39]).",
+        "kv_reuse_mode": "none (drafter builds its own 3-layer 128-token SWA ring via dflash-dspark41.cpp:176-240)",
+        "citations": [
+          "src/models/deepseek41.cpp:1486-1496",
+          "src/models/deepseek41.cpp:1578-1593",
+          "src/models/dflash-dspark41.cpp:145-188",
+          "angelspec/config/dspark_dsv41_flash_draft_config.json"
+        ]
+      },
+      "deepseek41_ds41f_dfly2_upstream": {
+        "target_arch": "deepseek41",
+        "target_trunk_layers": 40,
+        "upstream_config": "angelspec/config/dfly2_dsv41_flash_draft_config.json",
+        "upstream_vllm_config": "configs/vllm_dsv41_flash_dfly2.yaml:7,51",
+        "draft_layers": 3,
+        "draft_block_size": 6,
+        "hf_0_indexed_hidden_output_ids": [19, 27, 31, 35],
+        "expected_llama_cpp_il_indices": [20, 28, 32, 36],
+        "target_kv_layers_hf": [28, 32, 36],
+        "target_attn_init_layers_hf": [28, 32, 36],
+        "target_index_layers_hf": [28, 32, 36],
+        "target_kv_backing_sources_in_c26": {
+          "window_segment_128tok": "kv_raw at il in {28, 32, 36} (head_dim=512)",
+          "global_segment_ratio1": "kv_hca at kv_source_layer(L) = il 20 (head_dim=512, shared across L20..39)",
+          "indexer_keys": "kv_lid_b at idx_src_il = 20 (head_dim=128), topk=512 computed per owner shared_topk_il in {28, 32, 36}"
+        },
+        "critical_tap_representation_mismatch": "AngelSpec dsv41_target.py:560-577 requires captured hidden states to be post-hc_pre + post-attn_norm (RMS ~ 1 after dividing by attn_norm.weight) and explicitly rejects plain pre-norm/HC-mean hidden states. C26 deepseek41.cpp:1493 captures build_hc_mean(inpL) BEFORE hc_pre and BEFORE attn_norm.",
+        "citations": [
+          "angelspec/config/dfly2_dsv41_flash_draft_config.json",
+          "configs/vllm_dsv41_flash_dfly2.yaml:7,51",
+          "angelspec/models/target/dsv41_target.py:70-115,560-577,642-650,771-800",
+          "src/models/deepseek41.cpp:1489-1496"
+        ]
+      },
+      "inkling2_loop_dspark": {
+        "target_arch_gguf": "inkling2_loop (24 physical layers, loop [6,18) x 3 -> 48 logical layers)",
+        "c26_registered_arch": "inkling2 ONLY (src/llama-arch.cpp:150); inkling2_loop fails model load",
+        "drafter_gguf": "alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+        "dflash_target_layers_logical": [5, 23, 41, 48],
+        "logical_to_physical_pass_mapping": [
+          {"logical_il": 5, "physical_il": 5, "loop_pass": "pre_loop (after block 4)"},
+          {"logical_il": 23, "physical_il": 11, "loop_pass": "pass p=1 (0-indexed pass 1 of 3 inside [6,18), offset +5 into pass 1: 6 + 12 + 5 = 23)"},
+          {"logical_il": 41, "physical_il": 17, "loop_pass": "pass p=2 (final pass p=T-1 inside [6,18), offset +11: 6 + 24 + 11 = 41)"},
+          {"logical_il": 48, "physical_il": 24, "loop_pass": "post_loop final output (after physical block 23, logical block 47)"}
+        ],
+        "c26_tap_status": "ZERO writes to res->t_layer_inp anywhere in src/models/inkling2.cpp (llama-graph.cpp:1881 asserts non-null and aborts). Note logical_il=23 taps an INTERMEDIATE pass (p=1), proving Inkling-2-Mini needs explicit unrolled logical layer tap indexing rather than only overwriting with p=T-1.",
+        "citations": [
+          "src/llama-arch.cpp:150",
+          "src/models/inkling2.cpp:1-477",
+          "src/llama-graph.cpp:1877-1885"
+        ]
+      },
+      "upstream_dfly2_other_targets_reference": {
+        "hy_v4": {
+          "config": "angelspec/config/dfly2_hy_v4_draft_config.json",
+          "draft_layers": 5,
+          "target_layer_ids_hf": [60, 64, 68, 72, 76],
+          "target_kv_and_index_layers_hf": [61, 65, 69, 73, 77],
+          "target_index_topk": 2048,
+          "context_local_window": null,
+          "mtp_fusion": "slot0"
+        },
+        "hy_v4_flash": {
+          "config": "angelspec/config/dfly2_hy_v4_flash_draft_config.json",
+          "draft_layers": 5,
+          "target_layer_ids_hf": [24, 28, 32, 36, 40],
+          "target_kv_and_index_layers_hf": [25, 29, 33, 37, 41],
+          "target_index_topk": 2048,
+          "context_local_window": null,
+          "mtp_fusion": "slot0"
+        },
+        "glm53_flash": {
+          "config": "angelspec/config/dfly2_glm53_flash_draft_config.json",
+          "draft_layers": 5,
+          "target_layer_ids_hf": [26, 30, 34, 38, 42],
+          "target_kv_and_index_layers_hf": [27, 31, 35, 39, 43],
+          "target_index_topk": 2048,
+          "context_local_window": null,
+          "mtp_fusion": "slot0"
+        }
+      }
+    }
+  },
+  "kv_stride": {
+    "standard_full_attention_kv_cache": {
+      "class": "llama_kv_cache",
+      "allocation_shape": {
+        "k": "[n_embd_k_gqa, kv_size, n_stream] where n_embd_k_gqa = head_k * n_head_kv",
+        "v": "[n_embd_v_gqa, kv_size, n_stream] (omitted / nullptr for K-only MLA/DSV4 caches)",
+        "n_stream": "unified ? 1 : n_seq_max (GGML_ASSERT(n_stream == 1 || n_stream == n_seq_max))"
+      },
+      "view_4d_strides": {
+        "get_k": "4D [head_k, n_head_kv, n_kv, n_stream]; nb[1]=row(head_k), nb[2]=row(n_embd_k_gqa), nb[3]=row(n_embd_k_gqa * kv_size)",
+        "get_v_flash_attn_not_v_trans": "4D [head_v, n_head_kv, n_kv, n_stream]; nb[1]=row(head_v), nb[2]=row(n_embd_v_gqa), nb[3]=row(n_embd_v_gqa * kv_size)",
+        "get_v_transposed_v_trans": "4D [n_kv, head_v, n_head_kv, n_stream]; nb[1]=row(kv_size), nb[2]=row(kv_size * head_v), nb[3]=row(kv_size * n_embd_v_gqa)"
+      },
+      "per_model_full_attn_geometry": {
+        "qwen35_27b": {
+          "fa_layers": 16,
+          "n_head_kv": 4,
+          "head_k": 256,
+          "head_v": 256,
+          "n_embd_k_gqa": 1024,
+          "n_embd_v_gqa": 1024,
+          "kv_bytes_per_token_all_fa_layers_f16": 65536
+        },
+        "qwen4exp_q38fn": {
+          "fa_qsa_layers": 12,
+          "n_head_kv": 2,
+          "head_k": 256,
+          "head_v": 256,
+          "n_embd_k_gqa": 512,
+          "n_embd_v_gqa": 512,
+          "kv_bytes_per_token_all_fa_layers_f16": 24576,
+          "mem_idx_per_qsa_layer": "[indexer_head_size=128, kv_size, n_stream] (1 key head per QSA layer)"
+        },
+        "dflash2_qwen38_27b_and_q38fn": {
+          "layers": 5,
+          "n_head_kv": 8,
+          "head_k": 128,
+          "head_v": 128,
+          "n_embd_k_gqa": 1024,
+          "n_embd_v_gqa": 1024,
+          "swa_window": 2048,
+          "attention_causal": false
+        },
+        "inkling2_loop": {
+          "physical_layers": 24,
+          "swa_layers": 20,
+          "full_attn_layers": 4,
+          "swa_window": 1024,
+          "n_head_kv": 8,
+          "head_k": 128,
+          "head_v": 128,
+          "n_embd_k_gqa": 1024,
+          "n_embd_v_gqa": 1024,
+          "loop_kv_cache_gap": "Physical-only 24-layer cache in C26 cannot store 48 logical KV layers across 3 loop passes without logical-slot expansion."
+        }
+      },
+      "citations": [
+        "src/llama-kv-cache.cpp:139",
+        "src/llama-kv-cache.cpp:237-238",
+        "src/llama-kv-cache.cpp:1456-1506"
+      ]
+    },
+    "swa_iswa_sizing_and_mask": {
+      "class": "llama_kv_cache_iswa",
+      "size_swa_formula": "GGML_PAD(std::min(kv_size, hparams.n_swa * (unified ? n_seq_max : 1) + n_ubatch), 256)",
+      "compact_base_rule": "When all layers are SWA (has_base == false && !mem_other && !swa_full), kv_base is compacted to size_swa with n_swa_base = hparams.n_swa instead of full kv_size (applies to DFlash2 n_swa=2048 and DSpark41 n_swa=128).",
+      "citations": [
+        "src/llama-kv-cache-iswa.cpp:79-98"
+      ]
+    },
+    "deepseek41_compressed_kv_and_state_layout": {
+      "class": "llama_kv_cache_dsv4",
+      "geometry": {
+        "ratio_csa": 2,
+        "ratio_hca": 1,
+        "overlap_csa": false,
+        "overlap_hca": false,
+        "has_lid_b": true,
+        "shared_sources": true
+      },
+      "unified_kv_invariant": "IGNORES caller `unified` flag (`GGML_UNUSED(unified)` at :1237); hardcodes `unified_raw = false` (:1240) and `unified_compressed = false` (:1288). Always allocates n_stream = n_seq_max separate stream slices.",
+      "k_only_planes": {
+        "kv_raw": "All 40 layers, SWA window=128, [512, size_swa, n_seq_max], type_k (V aliases K)",
+        "kv_csa": "Source layers {2, 8, 14}, ratio=2, [512, GGML_PAD(dsv4_comp_size(kv_size, 2), 256), n_seq_max], type_k",
+        "kv_hca": "Source layer {20}, ratio=1, [512, GGML_PAD(dsv4_comp_size(kv_size, 1), 256), n_seq_max], type_k (shared read by L20..39)",
+        "kv_lid": "Source layers {2, 8, 14}, ratio=2, [128, GGML_PAD(dsv4_comp_size(kv_size, 2), 256), n_seq_max], type_k",
+        "kv_lid_b": "Source layer {20}, ratio=1, [128, GGML_PAD(dsv4_comp_size(kv_size, 1), 256), n_seq_max], type_k (shared read by index owners 20,24,28,32,36)"
+      },
+      "compressor_and_engram_states": {
+        "csa_state_hca_state_lid_state": "F32 [n_embd_state, state_rows * (1 + n_rs_seq)], where n_planes = n_stream * (1 + n_rs_seq) (:958) plus scratch offset at state_rows * (1 + n_rs_seq) (:697)",
+        "engram_state": "llama_dsv41_engram_state(n_seq_max) at :1353; serialized in DSV4_STATE_VERSION = 2 (:48-53,1686)"
+      },
+      "angelspec_dfly2_kv_format_mismatch": "AngelSpec dsv41_target.py:260-267 assumes vLLM `fp8_ds_mla` layout (448 e4m3 + per-64 pow2 scale + 64 BF16 RoPE channels), whereas C26 stores uniform `type_k` (F16 or Q8_0, plus optional Hadamard rotation `inp_comp.k_rot`). Direct zero-copy KV sharing with upstream DFly2 requires a format/dequantization bridge.",
+      "citations": [
+        "src/llama-kv-cache-dsv4.cpp:29-42",
+        "src/llama-kv-cache-dsv4.cpp:48-53",
+        "src/llama-kv-cache-dsv4.cpp:697",
+        "src/llama-kv-cache-dsv4.cpp:958-960",
+        "src/llama-kv-cache-dsv4.cpp:1158-1165",
+        "src/llama-kv-cache-dsv4.cpp:1237-1354",
+        "angelspec/models/target/dsv41_target.py:260-267"
+      ]
+    },
+    "recurrent_gdn_and_shortconv_snapshot_stride": {
+      "class": "llama_memory_recurrent",
+      "tensor_layout": {
+        "r_l": "F32 [n_embd_r, mem_size * stride_mult]",
+        "s_l": "type_s [n_embd_s, mem_size * stride_mult]",
+        "stride_mult": "rs_replay ? 1 : (1 + n_rs_seq)",
+        "mem_size": "std::max(1u, n_seq_max)",
+        "n_rs_seq_formula": "common.h:411-425: chain mode -> draft.n_max (= block_size - 1); batch tree mode (draft_tree_mode == 1) -> std::max(draft.n_max, cols - 1) where cols = draft_tree_nodes > 0 ? draft_tree_nodes : draft.n_max + 10"
+      },
+      "type_s_and_rs_replay_eligibility": {
+        "gdn_state_bf16_env": "GGML_CUDA_GDN_STATE_BF16=1 halves s_l ONLY on llama_memory_recurrent (pure recurrent) and llama_memory_hybrid (qwen35/qwen35moe, llama-model.cpp:2494). Hardcoded GGML_TYPE_F32 on llama_memory_hybrid_idx (qwen4exp, :2472-2473) and llama_memory_hybrid_iswa (inkling2, :2452-2453).",
+        "rs_replay_env": "LLAMA_RS_REPLAY=1 collapses stride_mult from (1 + n_rs_seq) to 1 ONLY on qwen35 / qwen35moe (llama-context.cpp:125-142). Explicitly EXCLUDED on qwen4exp (ON != OFF bug suspected on PLE conv row) and qwen3next."
+      },
+      "exact_per_architecture_footprint": {
+        "qwen35_27b_48_gdn_layers": {
+          "n_embd_r": 30720,
+          "r_l_bytes_per_layer_per_plane_f32": 122880,
+          "n_embd_s": 786432,
+          "s_l_bytes_per_layer_per_plane_f32": 3145728,
+          "s_l_bytes_per_layer_per_plane_bf16": 1572864,
+          "total_1_plane_all_48_layers_mib_f32": 149.625,
+          "total_1_plane_all_48_layers_mib_bf16": 77.625,
+          "block_8_chain_n_max_7": {
+            "n_rs_seq": 7,
+            "stride_mult": 8,
+            "per_seq_mib_f32": 1197.0,
+            "per_seq_mib_bf16": 621.0,
+            "np4_mib_f32": 4788.0,
+            "np4_mib_bf16": 2484.0
+          },
+          "block_8_if_n_rs_seq_8_rfc_upper_bound": {
+            "n_rs_seq": 8,
+            "stride_mult": 9,
+            "per_seq_mib_f32": 1346.625,
+            "per_seq_mib_bf16": 698.625
+          },
+          "block_16_chain_n_max_15_dspine_b16": {
+            "n_rs_seq": 15,
+            "stride_mult": 16,
+            "per_seq_mib_f32": 2394.0,
+            "per_seq_mib_bf16": 1242.0,
+            "np4_mib_f32": 9576.0,
+            "np4_mib_bf16": 4968.0
+          },
+          "block_16_if_n_rs_seq_16_upper_bound": {
+            "n_rs_seq": 16,
+            "stride_mult": 17,
+            "per_seq_mib_f32": 2543.625,
+            "per_seq_mib_bf16": 1319.625
+          },
+          "batch_tree_t16_cols_16": {
+            "n_rs_seq": 15,
+            "stride_mult": 16,
+            "per_seq_mib_f32": 2394.0,
+            "per_seq_mib_bf16": 1242.0
+          }
+        },
+        "qwen4exp_q38fn_36_gdn_plus_1_ple_layer": {
+          "n_embd_r_gdn": 30720,
+          "n_embd_s_gdn": 786432,
+          "ple_conv_state_il1_f32_elems": 92160,
+          "ple_conv_state_il1_kib": 360.0,
+          "total_1_plane_all_36_gdn_plus_ple_mib_f32": 112.5703125,
+          "block_8_chain_n_max_7_stride_8x_per_seq_mib_f32": 900.5625,
+          "block_8_chain_n_max_7_stride_8x_np4_mib_f32": 3602.25,
+          "bf16_and_rs_replay_status": "Neither BF16 state nor rs_replay enabled on qwen4exp in C26."
+        },
+        "inkling2_24_shortconv_layers": {
+          "n_sconv_channels": 6656,
+          "n_embd_r": 19968,
+          "n_embd_s": 0,
+          "total_1_plane_24_layers_mib_f32": 1.828125,
+          "block_8_chain_n_max_7_stride_8x_per_seq_mib_f32": 14.625
+        }
+      },
+      "citations": [
+        "src/llama-memory-recurrent.cpp:106-125",
+        "src/llama-hparams.cpp:197-262",
+        "src/llama-model.cpp:2257-2268",
+        "src/llama-model.cpp:2452-2499",
+        "src/llama-context.cpp:124-143",
+        "common/common.h:411-425"
+      ]
+    }
+  },
+  "selection_epoch": {
+    "deepseek41_lightning_indexer_c26": {
+      "epoch_semantics": "Per-ubatch synchronous selection inside target forward pass. No cross-step persistence or export to drafter.",
+      "owners": {
+        "index_source_layer_ids_shared_topk_il": [2, 8, 14, 20, 24, 28, 32, 36],
+        "candidate_source_layer_id": 20,
+        "candidate_block_size": 8,
+        "candidate_topk_blocks": 2048,
+        "index_topk": 512,
+        "key_sharing_invariant": "Layers 24, 28, 32, 36 share kv_lid_b keys from idx_src_il = 20 and candidate blocks from cand_src = 20, but compute distinct per-owner top-k selections; gather maps (gather_sel_of, gather_k_of, gather_mask_of) MUST be keyed by shared_topk_il, not idx_src_il."
+      },
+      "runtime_controls": {
+        "LLAMA_DSV41_SPARSE": "default ON (deepseek41.cpp:1458); gathers top-k=512 rows + 128 SWA rows when flash_attn && k_sel < n_comp && ((n_stream==1 && nt<=32) || nt==n_stream)",
+        "LLAMA_DSV41_FUSED_INDEXER": "deepseek41.cpp:697",
+        "LLAMA_DSV41_CAND_COMPACT": "deepseek41.cpp:708,912-997; compacts candidate blocks for layers > cand_src=20"
+      },
+      "citations": [
+        "src/models/deepseek41.cpp:697-715",
+        "src/models/deepseek41.cpp:912-998",
+        "src/models/deepseek41.cpp:1182-1288",
+        "src/models/deepseek41.cpp:1458"
+      ]
+    },
+    "angelspec_dfly2_one_step_prior_epoch": {
+      "epoch_semantics": "For every draft block anchored at position `anchor`, DFly2 reuses the target Lightning Indexer top-k picks from position `anchor - 1` restricted to `[doc_start, anchor)`, padded with -1 (`dsv41_target.py:682,720-727`), for layers `target_index_layer = [28, 32, 36]`. Zero re-indexing occurs during drafting.",
+      "c26_abi_gap": "C26 computes `top_k` / `gather_sel_of[shared_topk_il]` as ephemeral graph intermediates discarded after each target forward pass. Implementing DFly2 requires a persistent per-sequence, per-owner (`{28,32,36}`) `int32[n_seq_max, 512]` ring/slot buffer stamped with `(seq_id, anchor_pos - 1)` plus rollback invalidation whenever target `seq_rm` trims past `anchor_pos - 1`.",
+      "citations": [
+        "angelspec/models/target/dsv41_target.py:682",
+        "angelspec/models/target/dsv41_target.py:720-735",
+        "angelspec/models/target/dsv41_target.py:803-824",
+        "src/models/deepseek41.cpp:1228-1238"
+      ]
+    },
+    "qwen4exp_qsa_selection_epoch": {
+      "epoch_semantics": "Per-layer (4i+3, 12 FA layers) synchronous block-4 mean-pooled top-(2048 + 4 - 1 = 2051) selection per ubatch via `build_qsa_top_k`, applied by unmasking selected cells in `build_attn_qsa`.",
+      "idxk_cache_epoch": {
+        "env": "LLAMA_QSA_IDXK_CACHE=1 (CPU-only optimization; ignored on GPU or incompatible layouts)",
+        "invalidation_hooks": [
+          "llama_memory_hybrid_idx::clear -> idxk_reset() (:223)",
+          "llama_memory_hybrid_idx::tree_accept -> on_write(strm, max(0, p_max - 64)) (:232-238)",
+          "llama_memory_hybrid_idx::seq_rm -> on_write(strm, p0) BEFORE recurrent refusal check (:251-256)",
+          "llama_memory_hybrid_idx::seq_cp/seq_keep/seq_add/seq_div/state_read -> idxk_reset() (:270-374)"
+        ]
+      },
+      "citations": [
+        "src/models/qwen4exp.cpp:756-785",
+        "src/models/qwen4exp.cpp:917-1015",
+        "src/llama-memory-hybrid-idx.cpp:66-145",
+        "src/llama-memory-hybrid-idx.cpp:223-375"
+      ]
+    },
+    "dflash2_and_dspark41_selector_and_dev_inject_epoch": {
+      "dflash2_candidate_selector": {
+        "mechanism": "Block-local top-16 candidate lattice + rank-256 predecessor/successor bigram DP scoring inside draft decode graph (`dflash.cpp:1361-1467`).",
+        "dev_select_constraints": "LLAMA_DFLASH_DEV_SELECT=1 requires greedy decoding (`temperature <= 0`), `--draft-p-min == 0`, and single-ubatch draft block; aborts otherwise (`common/speculative.cpp:1948-1954`)."
+      },
+      "dev_inject_epoch_invariant": {
+        "env": "LLAMA_DFLASH_DEV_INJECT=1",
+        "eligibility": "Enabled iff `(is_dflash2 && !is_lilicorr && !is_dspark && n_seq == 1) || is_dspark41` (`speculative.cpp:1550-1556`) AND `!(n_seq_max > 1 && !kv_unified)` (`llama-context.cpp:1360-1363`).",
+        "persistent_buffer": "Device F32 tensor `dflash_dev_inject [n_embd, n_ubatch]` owned by `ctx_dft` (`llama-context.cpp:1349-1390`).",
+        "ordering_invariant": "Strict encode-then-decode epoch per chunk: `llama_encode(ctx_dft)` writes rows `[0..n_chunk)` into `dflash_dev_inject` (`dflash.cpp:681-685`, `dflash-dspark41.cpp:148-152`), and the immediately following `llama_decode(ctx_dft, batch_inject)` consumes rows `[0..n_chunk)` (`dflash.cpp:1088-1092`, `dflash-dspark41.cpp:178-182`) on the same context before any subsequent chunk or slot can overwrite the buffer."
+      },
+      "draft_verify_kv_lifecycle": "1) Target verifies anchor + draft block; 2) `common_speculative_process` injects target hidden states for accepted positions into `ctx_dft`; 3) `server-context.cpp:6689` trims rejected positions from `ctx_dft` once per round; 4) `common_speculative_draft` appends noise block at `[n_past .. n_past + n_block - 1]`; 5) `server-context.cpp:4822` trims noise-block cells `[ckpt.pos_max + 1 ..)` from `ctx_dft` (DSpark41 also eagerly removes them at `common/speculative.cpp:2143`).",
+      "citations": [
+        "src/llama-context.cpp:1349-1390",
+        "src/models/dflash.cpp:680-686",
+        "src/models/dflash.cpp:1086-1094",
+        "src/models/dflash.cpp:1361-1390",
+        "src/models/dflash-dspark41.cpp:147-184",
+        "common/speculative.cpp:1550-1556",
+        "common/speculative.cpp:1948-1955",
+        "common/speculative.cpp:2143",
+        "tools/server/server-context.cpp:4817-4823",
+        "tools/server/server-context.cpp:6680-6691"
+      ]
+    }
+  },
+  "rollback_owner": {
+    "target_memory_rollback_hierarchy": [
+      {
+        "component": "llama_memory_hybrid (qwen35 / qwen35moe)",
+        "ubatch_split_guard": "balloc.split_equal(n_ubatch, !unified || n_rs_seq > 0, n_rs_seq > 0 ? n_rs_seq + 1 : 0) — enforces C8-NP4-GARBAGE isolation.",
+        "seq_rm_order": "1) mem_recr->seq_rm (fail-closed; returns false without mutating mem_attn if refused), 2) mem_attn->seq_rm.",
+        "tree_accept": "Commits accepted tree column in both mem_recr and mem_attn.",
+        "citations": [
+          "src/llama-memory-hybrid.cpp:91-92",
+          "src/llama-memory-hybrid.cpp:147-161"
+        ]
+      },
+      {
+        "component": "llama_memory_hybrid_idx (qwen4exp Q38FN)",
+        "ubatch_split_guard": "balloc.split_equal(n_ubatch, !unified || n_rs_seq > 0, n_rs_seq > 0 ? n_rs_seq + 1 : 0) — enforces C8-NP4-GARBAGE isolation.",
+        "seq_rm_order": "1) idxk->on_write(strm, p0) (even if refused), 2) mem_recr->seq_rm (fail-closed), 3) mem_idx->seq_rm, 4) mem_attn->seq_rm.",
+        "tree_accept": "Invalidates idxk tail `[max(0, p_max-64)..]`, calls llama_memory_hybrid::tree_accept, then mem_idx->tree_accept.",
+        "citations": [
+          "src/llama-memory-hybrid-idx.cpp:171-172",
+          "src/llama-memory-hybrid-idx.cpp:232-268"
+        ]
+      },
+      {
+        "component": "llama_memory_hybrid_iswa (inkling2 / falcon-h1)",
+        "ubatch_split_guard": "DEFECT FOUND at src/llama-memory-hybrid-iswa.cpp:89: calls `balloc.split_equal(n_ubatch, !unified, n_rs_seq > 0 ? n_rs_seq + 1 : 0)` — MISSING `|| n_rs_seq > 0`! Under `--kv-unified` with `np > 1` and `n_rs_seq > 0`, cross-sequence ubatch mixing exposes this path to C8-NP4-GARBAGE.",
+        "seq_rm_order": "1) mem_recr->seq_rm (fail-closed), 2) mem_attn->seq_rm.",
+        "citations": [
+          "src/llama-memory-hybrid-iswa.cpp:82-90",
+          "src/llama-memory-hybrid-iswa.cpp:150-157"
+        ]
+      },
+      {
+        "component": "llama_memory_recurrent (GDN / shortconv state planes)",
+        "single_use_rollback_contract": "Partial tail removal requires `p1 < 0`, `!pending` (`rs_idx[seq_id] == 0`), `1 <= rollback <= cell.rs_max`, and non-shared cell (`cell.seq_id.size() == 1`). Records `rs_idx[seq_id] = rollback` (or decrements `cell.rs_pend` under `rs_replay` on qwen35/qwen35moe) to select the snapshot plane on the next decode. A second partial rollback before decode is REFUSED (enforcing SPEC-STALE-1 single trim per round).",
+        "citations": [
+          "src/llama-memory-recurrent.cpp:198-300",
+          "src/llama-memory-recurrent.cpp:467-515",
+          "src/llama-memory-recurrent.cpp:919-930"
+        ]
+      },
+      {
+        "component": "llama_kv_cache_dsv4 (deepseek41)",
+        "rollback_contract": "Full seq clear (`p0 <= 0 && p1 < 0`) clears all 5 KV planes + compressor states + `engram_state`. Partial tail removal requires `p1 < 0` and `1 <= rollback <= n_rs_seq`: trims `kv_raw` (and compressed planes when `p0/ratio` advances), trims `engram_state`, and sets `rs_idx[seq_id] = rollback` so next graph loads the historical `csa_state`/`hca_state`/`lid_state` snapshot plane. Refusals fall back to `slot.spec_ckpt` (`DSV4_STATE_VERSION = 2` includes `engram_state`).",
+        "citations": [
+          "src/llama-kv-cache-dsv4.cpp:48-53",
+          "src/llama-kv-cache-dsv4.cpp:1486-1569"
+        ]
+      }
+    ],
+    "drafter_and_server_rollback_ownership": {
+      "noise_block_cleanup": "Server owns post-draft noise cleanup at `tools/server/server-context.cpp:4822` (`common_context_seq_rm(ctx_dft, slot.id, ckpt.pos_max + 1, -1)`). DSpark41 additionally performs an eager `llama_memory_seq_rm(llama_get_memory(ctx_dft), seq_id, dp.n_past, -1)` inside `common/speculative.cpp:2143`.",
+      "dflash2_swa_2048_sliding_window": "DFlash2 uses compact all-SWA KV (`n_swa=2048`, `llama-kv-cache-iswa.cpp:79-98`); cells older than `pos - 2048` evict automatically without requiring explicit reset, while rejected tail tokens are removed via `common_context_seq_rm(slot.ctx_dft, slot.id, pos_next, -1)` at `server-context.cpp:6689`.",
+      "server_round_commit_and_fallback": {
+        "batch_tree_accept": "tools/server/server-context.cpp:6572-6578 (`llama_memory_tree_accept` before trim).",
+        "checkpoint_fallback_predicate": "`use_ckpt_tgt = !serial_verify && (ctx_tgt_seq_rm_type == FULL || (RS && n_rollback > llama_n_rs_seq(ctx_tgt)))` at `server-context.cpp:4827-4829,6584-6588`; restores both `ctx_tgt` and `ctx_dft` checkpoints at `:6605-6614`.",
+        "single_trim_and_rs_rebuild": "`trim_memory()` at `server-context.cpp:6680-6691` trims `ctx_tgt` once at final `pos_next`; on refusal, drops `ctx_tgt` seq and sets `slot.rs_rebuild = true` so `rs_rebuild_slots()` (`:4353`) replays from `slot.prompt.tokens` fail-closed rather than continuing from corrupted recurrent state."
+      },
+      "multi_slot_np_gt_1_and_slot_reuse": {
+        "prompt_clear": "Clears both `ctx_tgt` and `ctx_dft` (`server-context.cpp:649-658`).",
+        "copy_state_to": "Copies both `ctx_tgt` and `ctx_dft` (`server-context.cpp:1214-1224`).",
+        "prompt_cache_and_checkpoint_reuse": "Restores paired `data.main` (`ctx_tgt`) and `data.drft` (`ctx_dft`) (`server-task.cpp:1857-1915`), and `load_tgt` + `load_dft` (`server-context.cpp:5181-5184`); if `ctx_tgt` refuses partial rollback at reuse prefix `p0`, both contexts reset to `p0 = 0`.",
+        "dspark41_np_gt_1_constraint": "Batched `process()` + `LLAMA_DFLASH_DEV_INJECT=1` on `ctx_dft` requires `--kv-unified` on `ctx_dft` (`llama-context.cpp:1360`), while `ctx_tgt` (`llama_kv_cache_dsv4`) always maintains independent per-sequence streams (`unified_raw=false, unified_compressed=false`)."
+      },
+      "citations": [
+        "tools/server/server-context.cpp:649-658",
+        "tools/server/server-context.cpp:1214-1224",
+        "tools/server/server-context.cpp:4353",
+        "tools/server/server-context.cpp:4815-4835",
+        "tools/server/server-context.cpp:5181-5184",
+        "tools/server/server-context.cpp:6572-6624",
+        "tools/server/server-context.cpp:6680-6691",
+        "tools/server/server-task.cpp:1857-1915"
+      ]
+    }
+  },
+  "missing_artifacts": [
+    {
+      "id": "MISSING-DFLY2-WEIGHTS",
+      "category": "weights_and_upstream_serving",
+      "severity": "blocker_for_dfly2_execution",
+      "description": "Zero DFly2 drafter checkpoints or GGUFs exist on local disk (for DeepSeek-V4.1-Flash, Hy4, Hy4-Flash, or GLM-5.3-Flash). Upstream Tencent/AngelSpec (`e02ea36`) explicitly states in `docs/concepts/dfly2.md:45` that vLLM serving for DeepSeek-V4.1-Flash and GLM-5.3-Flash DFly2 drafters is 'coming soon'."
+    },
+    {
+      "id": "MISSING-DFLY2-C26-RUNTIME-BRIDGE",
+      "category": "runtime_abi_unwired",
+      "severity": "blocker_for_dfly2_execution",
+      "description": "C26 (`ce91b69d2`) has no cross-context Target-KV/index sharing runtime for DFly2: (a) no export of `kv_raw` (layers 28,32,36) + `kv_hca` (layer 20) from `ctx_tgt` to `ctx_dft`, (b) no persistent `anchor - 1` top-k index buffer per `shared_topk_il` owner, (c) `deepseek41.cpp:1493` captures pre-norm `build_hc_mean(inpL)` instead of AngelSpec's post-`hc_pre` + post-`attn_norm` tensor (`dsv41_target.py:560-577`), (d) `type_k`+Hadamard vs `fp8_ds_mla` KV format mismatch, and (e) no `DFly2DraftModel` (`mtp_fusion='slot0'`, `attentive_correction=true`) graph in `src/models/dflash*.cpp`."
+    },
+    {
+      "id": "UNWIRED-DSPINE-B16-IN-C26",
+      "category": "drafter_arch_unwired",
+      "severity": "blocker_for_dspine",
+      "description": "`Qwen3.8-27B-DSpine-b16-{Q8_0,BF16}.gguf` is present on disk with `general.architecture=dflash`, `block_size=16`, `sliding_window=8192`, `dspine_code_size=1024`, and `dspine_{codebook,gate,pred_gate,prev}` + `blk.*.dspine_{read,write}` tensors, but C26 (`ce91b69d2`) has zero `dspine` references in `src/` or `common/`."
+    },
+    {
+      "id": "UNWIRED-INKLING2-LOOP-AND-DSPARK",
+      "category": "target_and_drafter_unwired",
+      "severity": "blocker_for_inkling2",
+      "description": "`Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf` (`general.architecture=inkling2_loop`) and `dspark-Inkling-2-Mini-Q8_0.gguf` (PR #32218 `ctx_mix`/`markov_ctx_mix`/`joint_proj`/`mask_embd` schema) are on disk, but C26 lacks (a) `inkling2_loop` architecture registration and looped 48-logical-layer execution, (b) any `t_layer_inp` capture in `src/models/inkling2.cpp`, (c) PR #32218 drafter graph support in `dflash.cpp`, and (d) the `|| n_rs_seq > 0` ubatch guard in `llama-memory-hybrid-iswa.cpp:89`."
+    },
+    {
+      "id": "UNWIRED-LOOPED-QWEN38-PHASE2-AND-WEIGHTS",
+      "category": "target_loop_runtime_and_weights",
+      "severity": "blocker_for_looped_qwen38",
+      "description": "Looped-Qwen3.8-27B `v3.1` adapter/MTP weights are not yet on disk, Phase 2 `#40b` logical-slot KV/GDN expansion (`n_cache_slots`) is not yet implemented in C26, and Phase 1 `#40a` Euler loop at `src/models/qwen35.cpp:384-386` has a pass-0 `t_layer_inp` latch bug violating the required final-pass `p = T - 1` tap rule."
+    },
+    {
+      "id": "INCOMPATIBLE-UNSLOTH-DS41F-DSPARK-GGUF",
+      "category": "gguf_metadata_mismatch",
+      "severity": "avoidable_use_converted_sibling",
+      "description": "`unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf` uses `general.architecture=dflash` without `dflash.dspark_variant='v41'` or `hc_head_fn`, crashing C26 `dflash.cpp:508`. Superseded on disk by C26-compatible `deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf` (`general.architecture=deepseek41-dspark`)."
+    }
+  ],
+  "architecture_abi_verdicts": {
+    "qwen35_27b_dflash2": {
+      "target_model": "Qwen3.8-27B-Q8_0.gguf (qwen35, 64 trunk layers)",
+      "drafter_model": "Qwen3.8-27B-DFlash2-Q8_0.gguf (dflash, block_size=8, taps=[6,20,34,48,62])",
+      "accept": {
+        "verdict": "PASS",
+        "rationale": "Exact layer_map ([6,20,34,48,62] pre-norm `t_layer_inp` < n_layer=64), verified GDN `1+n_rs_seq` (8x for n_max=7) and `LLAMA_RS_REPLAY` / `GGML_CUDA_GDN_STATE_BF16` support, and single-ubatch `dev_inject`/`dev_select` parity.",
+        "citations": [
+          "src/models/qwen35.cpp:382-386",
+          "src/llama-memory-hybrid.cpp:91-92",
+          "src/llama-model.cpp:2484-2499",
+          "common/speculative.cpp:1530-1556"
+        ]
+      },
+      "reject": {
+        "verdict": "PASS",
+        "rationale": "Fail-closed `llama_memory_hybrid::seq_rm` (`mem_recr` first, then `mem_attn`), single-trim SPEC-STALE-1 discipline, `llama_memory_tree_accept` for batch tree mode, `rs_rebuild_slots` recovery on refusal, and server-owned noise-block trim at `server-context.cpp:4822` + `:6689`.",
+        "citations": [
+          "src/llama-memory-hybrid.cpp:147-161",
+          "src/llama-memory-recurrent.cpp:198-300",
+          "tools/server/server-context.cpp:4353",
+          "tools/server/server-context.cpp:4822",
+          "tools/server/server-context.cpp:6572-6691"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "PASS_WITH_CONSTRAINTS",
+        "rationale": "Paired `ctx_tgt` + `ctx_dft` prompt-cache restore/copy/clear (`server-context.cpp:649-658,1214-1224,5181-5184`, `server-task.cpp:1857-1915`) and C8-NP4-GARBAGE `split_equal(..., !unified || n_rs_seq > 0, ...)` guard are verified. Constraint: `LLAMA_DFLASH_DEV_INJECT=1` disables automatically for `np > 1` on DFlash2 (`speculative.cpp:1552` checks `n_seq == 1`), and `#40a` Euler looping MUST remain OFF unless `qwen35.cpp:384-386` is patched to overwrite on `p = T - 1`.",
+        "citations": [
+          "src/llama-memory-hybrid.cpp:91-92",
+          "src/models/qwen35.cpp:384-386",
+          "common/speculative.cpp:1550-1556",
+          "tools/server/server-context.cpp:649-658",
+          "tools/server/server-context.cpp:5181-5184",
+          "tools/server/server-task.cpp:1857-1915"
+        ]
+      }
+    },
+    "qwen35_27b_dspine_b16": {
+      "target_model": "Qwen3.8-27B-Q8_0.gguf (qwen35, 64 trunk layers)",
+      "drafter_model": "Qwen3.8-27B-DSpine-b16-Q8_0.gguf (dflash/DSpine, block_size=16, swa=8192, taps=[2,17,32,47,62])",
+      "accept": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Target-side `t_layer_inp` taps [2,17,32,47,62] and GDN `1+n_rs_seq` stride (16x for n_max=15 -> 2.394 GiB F32 / 1.242 GiB BF16 per slot) are ready, but `dspine_codebook`/`dspine_{gate,pred_gate,prev}`/`blk.*.dspine_{read,write}` ops have zero implementation in C26.",
+        "citations": [
+          "src/models/qwen35.cpp:382-386",
+          "src/models/dflash.cpp:200-350",
+          "common/common.h:411-425"
+        ]
+      },
+      "reject": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Target rollback supports `n_rs_seq=15` (16x stride), or `LLAMA_RS_REPLAY=1`, but DSpine drafter state rollback (spine codebook/recurrent state + 8192 SWA window) is unimplemented.",
+        "citations": [
+          "src/llama-memory-recurrent.cpp:112",
+          "src/llama-context.cpp:124-136",
+          "tools/server/server-context.cpp:6584-6691"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Drafter loader/graph is unwired; once implemented, `np=4` without `rs_replay` or BF16 would require 9.576 GiB F32 (4.968 GiB BF16) of target GDN snapshot planes alone.",
+        "citations": [
+          "src/llama-memory-recurrent.cpp:112",
+          "src/llama-model.cpp:2493-2498"
+        ]
+      }
+    },
+    "qwen35_looped_27b_dflash2": {
+      "target_model": "Looped-Qwen3.8-27B (Phase 1 #40a Euler / Phase 2 #40b RFC)",
+      "drafter_model": "Qwen3.8-27B-DFlash2-Q8_0.gguf (taps=[6,20,34,48,62]; il=34 inside looped core [24,40))",
+      "accept": {
+        "verdict": "FAIL_ABI_GAP",
+        "rationale": "Active bug in `src/models/qwen35.cpp:384-386`: `if (res->t_layer_inp[il] == nullptr)` latches pass `k=0` instead of final pass `p = T - 1` for `il=34`. Phase 2 `#40b` logical-slot KV/GDN cache (`n_cache_slots`) and `v3.1` adapter weights are also absent.",
+        "citations": [
+          "src/models/qwen35.cpp:382-387",
+          "src/models/qwen35.cpp:460-478",
+          "docs/design/looped-qwen35-and-elephant1-rfc.md:208-216"
+        ]
+      },
+      "reject": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Phase 1 `#40a` shares physical KV/GDN across passes (`write_state = (k == K-1)`, `qwen35.cpp:461-462`), which rolls back cleanly only for shared-slot Euler; Phase 2 `#40b` per-pass logical-slot rollback is not yet implemented.",
+        "citations": [
+          "src/models/qwen35.cpp:460-469",
+          "docs/design/looped-qwen35-and-elephant1-rfc.md:208-216"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Prompt-cache / slot-reuse keying does not yet distinguish loop count `T` or LoRA/pass adapter identity across slots.",
+        "citations": [
+          "tools/server/server-task.cpp:1782-1915",
+          "docs/design/looped-qwen35-and-elephant1-rfc.md:208-216"
+        ]
+      }
+    },
+    "qwen4exp_q38fn_dflash2": {
+      "target_model": "Qwen3.8-Flash-Next-UD-IQ4_XS (qwen4exp, 48 layers: 36 GDN + 12 FA/QSA + PLE@L1)",
+      "drafter_model": "Qwen3.8-Flash-Next-DFlash2-Q8_0.gguf (dflash, block_size=8, taps=[6,16,26,36,46])",
+      "accept": {
+        "verdict": "PASS",
+        "rationale": "All 5 taps [6,16,26,36,46] < n_layer=48 read 1-stream `qwen4exp_hc_mean` (`qwen4exp.cpp:362`), avoiding the latent `il == n_layer` 4-stream `t_h_nextn` hazard (`qwen4exp.cpp:418-428`, `speculative.cpp:1539-1542`). Synchronous QSA top-(2048+3) selection runs cleanly per ubatch.",
+        "citations": [
+          "src/models/qwen4exp.cpp:361-365",
+          "src/models/qwen4exp.cpp:418-428",
+          "src/models/qwen4exp.cpp:917-1015",
+          "common/speculative.cpp:1539-1544"
+        ]
+      },
+      "reject": {
+        "verdict": "PASS",
+        "rationale": "`llama_memory_hybrid_idx::seq_rm` invalidates `idxk` before attempting `mem_recr->seq_rm`, then rolls back `mem_idx` and `mem_attn` atomically (`llama-memory-hybrid-idx.cpp:251-268`), and `tree_accept` handles all three planes (`:232-246`).",
+        "citations": [
+          "src/llama-memory-hybrid-idx.cpp:232-268",
+          "src/llama-memory-recurrent.cpp:198-300",
+          "tools/server/server-context.cpp:6572-6691"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "PASS_WITH_CONSTRAINTS",
+        "rationale": "C8-NP4-GARBAGE `split_equal(..., !unified || n_rs_seq > 0, ...)` is properly wired (`llama-memory-hybrid-idx.cpp:171-172`) and `idxk_reset()` fires on `seq_cp`/state restore (`:270-374`). Constraints: `LLAMA_RS_REPLAY` is disabled (`llama-context.cpp:127-130`) and `type_s` is hardcoded F32 (`llama-model.cpp:2472-2473`), so `np=4` with `n_max=7` allocates 3.602 GiB of GDN+PLE snapshot planes; `LLAMA_QSA_IDXK_CACHE=1` is CPU-only; never wire a drafter tapping `il == 48` without fixing `speculative.cpp:1539`.",
+        "citations": [
+          "src/llama-memory-hybrid-idx.cpp:66-145",
+          "src/llama-memory-hybrid-idx.cpp:171-172",
+          "src/llama-memory-hybrid-idx.cpp:270-374",
+          "src/llama-context.cpp:127-130",
+          "src/llama-model.cpp:2472-2477"
+        ]
+      }
+    },
+    "deepseek41_ds41f_dspark_local": {
+      "target_model": "DeepSeek-V4.1-Flash-1017-MXFP4 (deepseek41, 40 layers, CSA/HCA/LID/Engram)",
+      "drafter_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf (deepseek41-dspark, block_size=5, swa=128, taps=[37,38,39])",
+      "accept": {
+        "verdict": "PASS",
+        "rationale": "Taps [37,38,39] read post-Engram `build_hc_mean(inpL)` (`deepseek41.cpp:1489-1496`), strictly below `n_layer=40`. `dflash-dspark41.cpp` matches `deepseek41-dspark` tensors, runs `LLAMA_DFLASH_DEV_INJECT=1` cleanly (`dflash-dspark41.cpp:148-183`), and target sparse selection keys gather maps by `shared_topk_il` (`deepseek41.cpp:1228-1285`). Note: Unsloth `dflash`-arch GGUF is REJECTED (crashes at `dflash.cpp:508`).",
+        "citations": [
+          "src/models/deepseek41.cpp:1228-1285",
+          "src/models/deepseek41.cpp:1486-1496",
+          "src/models/dflash-dspark41.cpp:147-184",
+          "src/models/dflash.cpp:238-244",
+          "src/models/dflash.cpp:508"
+        ]
+      },
+      "reject": {
+        "verdict": "PASS_WITH_CONSTRAINTS",
+        "rationale": "`llama_kv_cache_dsv4::seq_rm` supports partial rollback up to `n_rs_seq` across `kv_raw`, compressed planes, compressor state snapshots `(1 + n_rs_seq)`, and `engram_state` (`llama-kv-cache-dsv4.cpp:1486-1569`), while `dflash-dspark41` trims noise eagerly at `speculative.cpp:2143` plus server cleanup at `:4822,6689`. Constraint: `n_rs_seq >= draft.n_max` (4 for block_size=5) is required to stay on fast snapshot rollback rather than falling back to `slot.spec_ckpt` (`DSV4_STATE_VERSION=2` preserves `engram_state`).",
+        "citations": [
+          "src/llama-kv-cache-dsv4.cpp:48-53",
+          "src/llama-kv-cache-dsv4.cpp:1486-1569",
+          "common/speculative.cpp:2143",
+          "tools/server/server-context.cpp:4822-4834",
+          "tools/server/server-context.cpp:6584-6691"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "PASS_WITH_CONSTRAINTS",
+        "rationale": "`llama_kv_cache_dsv4` enforces per-sequence non-unified streams (`unified_raw=false, unified_compressed=false` at `:1237-1288`), giving clean multi-slot isolation on `ctx_tgt`, and `DSV4_STATE_VERSION=2` serializes `engram_state` across prompt-cache/slot reuse. Constraint: for `np > 1` batched `process()` + `LLAMA_DFLASH_DEV_INJECT=1`, `ctx_dft` MUST run with `--kv-unified` (`llama-context.cpp:1360`, `speculative.cpp:1552-1556`).",
+        "citations": [
+          "src/llama-kv-cache-dsv4.cpp:1237-1288",
+          "src/llama-kv-cache-dsv4.cpp:1686-1755",
+          "src/llama-context.cpp:1360-1363",
+          "common/speculative.cpp:1550-1556",
+          "tools/server/server-context.cpp:5181-5184",
+          "tools/server/server-task.cpp:1857-1915"
+        ]
+      }
+    },
+    "deepseek41_ds41f_dfly2_upstream": {
+      "target_model": "DeepSeek-V4.1-Flash-1017-MXFP4 (deepseek41, 40 layers)",
+      "drafter_model": "AngelSpec DFly2 (target_layer_ids=[19,27,31,35], target_kv/index_layers=[28,32,36], block_size=6) — NO WEIGHTS ON DISK",
+      "accept": {
+        "verdict": "FAIL_ABI_GAP",
+        "rationale": "Five structural ABI gaps against C26: (1) no DFly2 weights or `DFly2DraftModel` graph; (2) tap representation mismatch (`deepseek41.cpp:1493` captures pre-norm `build_hc_mean` vs AngelSpec `dsv41_target.py:560-577` requiring post-`hc_pre` + post-`attn_norm`); (3) no cross-context export of `kv_raw` (L28,32,36) + `kv_hca` (L20) to `ctx_dft`; (4) KV format mismatch (`fp8_ds_mla` vs C26 `type_k`+Hadamard); (5) no persistent `anchor - 1` top-k index buffer per `shared_topk_il` owner.",
+        "citations": [
+          "src/models/deepseek41.cpp:1228-1285",
+          "src/models/deepseek41.cpp:1489-1496",
+          "src/llama-kv-cache-dsv4.cpp:1237-1354",
+          "angelspec/models/target/dsv41_target.py:260-267",
+          "angelspec/models/target/dsv41_target.py:560-577",
+          "angelspec/models/target/dsv41_target.py:682-735",
+          "angelspec/config/dfly2_dsv41_flash_draft_config.json"
+        ]
+      },
+      "reject": {
+        "verdict": "FAIL_ABI_GAP",
+        "rationale": "Zero-KV-write DFly2 drafting simplifies drafter KV rollback (no drafter KV to trim), but requires rollback-coupled invalidation of the new persistent `anchor - 1` top-k index cache whenever `llama_kv_cache_dsv4::seq_rm` rolls back past `anchor - 1` or restores `slot.spec_ckpt`.",
+        "citations": [
+          "src/llama-kv-cache-dsv4.cpp:1486-1569",
+          "angelspec/models/target/dsv41_target.py:720-735",
+          "tools/server/server-context.cpp:6584-6691"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "FAIL_ABI_GAP",
+        "rationale": "Because `llama_kv_cache_dsv4` forces non-unified per-slot streams (`n_stream = n_seq_max`), any future DFly2 Target-KV reader in `ctx_dft` must index target KV by `slot.id` stream stride (`nb[3]`), and prompt-cache/checkpoint serialization (`DSV4_STATE_VERSION`) must either persist or explicitly recompute the `anchor - 1` index selection on slot reuse.",
+        "citations": [
+          "src/llama-kv-cache-dsv4.cpp:1237-1288",
+          "src/llama-kv-cache.cpp:1456-1506",
+          "tools/server/server-task.cpp:1857-1915"
+        ]
+      }
+    },
+    "inkling2_loop_dspark": {
+      "target_model": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (`inkling2_loop`, 24 physical / 48 logical layers)",
+      "drafter_model": "dspark-Inkling-2-Mini-Q8_0.gguf (dflash PR #32218 layout, block_size=8, logical taps=[5,23,41,48])",
+      "accept": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "C26 `src/llama-arch.cpp:150` does not register `inkling2_loop`, `src/models/inkling2.cpp` writes zero `t_layer_inp` tensors (triggers `GGML_ASSERT` at `llama-graph.cpp:1881`), lacks looped 48-logical-layer execution (needed for intermediate pass tap `il=23` and final pass tap `il=41`), and `dflash.cpp` lacks PR #32218 `ctx_mix`/`markov_ctx_mix`/`joint_proj`/`mask_embd` drafter support.",
+        "citations": [
+          "src/llama-arch.cpp:150",
+          "src/models/inkling2.cpp:1-477",
+          "src/llama-graph.cpp:1877-1885"
+        ]
+      },
+      "reject": {
+        "verdict": "BLOCKED_UNWIRED",
+        "rationale": "Even for non-looped `inkling2`, `llama_memory_hybrid_iswa` only covers 24 physical shortconv/ISWA layers (cannot roll back 48 logical looped layers) and drafter PR #32218 RNN/ctx_mix state rollback is unwired.",
+        "citations": [
+          "src/llama-model.cpp:2415-2460",
+          "src/llama-memory-hybrid-iswa.cpp:150-157"
+        ]
+      },
+      "slot_reuse": {
+        "verdict": "FAIL_ABI_GAP",
+        "rationale": "Active multi-slot bug found in `src/llama-memory-hybrid-iswa.cpp:89`: `balloc.split_equal(n_ubatch, !unified, n_rs_seq > 0 ? n_rs_seq + 1 : 0)` omits `|| n_rs_seq > 0` (present in `llama-memory-hybrid.cpp:92` and `llama-memory-hybrid-idx.cpp:172`), exposing `np > 1` unified-KV speculative decoding on `inkling2`/`falcon-h1` to C8-NP4-GARBAGE state corruption.",
+        "citations": [
+          "src/llama-memory-hybrid-iswa.cpp:82-90",
+          "src/llama-memory-hybrid.cpp:91-92",
+          "src/llama-memory-hybrid-idx.cpp:171-172"
+        ]
+      }
+    }
+  },
+  "actionable_c26_defects_surfaced": [
+    {
+      "id": "C26-ABI-BUG-1",
+      "location": "src/models/qwen35.cpp:384-386",
+      "severity": "high_when_euler_or_loop_enabled",
+      "summary": "`if (res->t_layer_inp[il] == nullptr)` latches pass `k=0` instead of overwriting on final pass `p = T - 1`, violating the looped-model hidden-state tap contract for DFlash2 whenever a tap layer (e.g., `il=34`) lies inside the looped core."
+    },
+    {
+      "id": "C26-ABI-BUG-2",
+      "location": "src/llama-memory-hybrid-iswa.cpp:89",
+      "severity": "high_for_np_gt_1_unified_kv_spec",
+      "summary": "Missing `|| n_rs_seq > 0` in `balloc.split_equal(n_ubatch, !unified, ...)` (compare `llama-memory-hybrid.cpp:92` and `llama-memory-hybrid-idx.cpp:172`), leaving hybrid-ISWA architectures (`inkling2`, `falcon-h1`) vulnerable to C8-NP4-GARBAGE cross-slot corruption under `--kv-unified` + `n_rs_seq > 0`."
+    },
+    {
+      "id": "C26-ABI-BUG-3",
+      "location": "common/speculative.cpp:1539-1542,1660-1662,1766-1768",
+      "severity": "latent_for_hc_targets_tapping_n_layer",
+      "summary": "When a drafter requests `target_layer_id == n_layer_tgt`, the driver reads `llama_get_embeddings_nextn` (which exports 4-stream `[n_embd, 4, nt]` on `qwen4exp.cpp:427` and `deepseek41.cpp:1590`) rather than `t_layer_inp[n_layer]` (which already holds the 1-stream HC mean at `qwen4exp.cpp:419` and `deepseek41.cpp:1579`). Safe for current Q38FN (`max=46<48`) and DS41F (`max=39<40`), fatal if a future HC drafter taps `il == n_layer`."
+    }
+  ]
+}
