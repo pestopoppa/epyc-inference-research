@@ -1,0 +1,627 @@
+{
+  "box": "AKPL-P2",
+  "consumed_inputs": {
+    "akpl_p0_estimate_table": {
+      "path": "data/c26-campaign-20261130/akpl_p0_estimate_table.json",
+      "schema": "epyc.akpl.p0.estimate_table.v1",
+      "sha256": "e09a3f10f114f61714eaadcc321d1f24189049d0cd7a4b56cba469df2ac94e48"
+    },
+    "akpl_p1_gate_evaluator": {
+      "path": "scripts/kernel_rnd/autokernel/history_replay/akpl_p1_gate_evaluator.py",
+      "schema": "epyc.akpl.verdict.v1"
+    },
+    "c27_r3_source_receipt": "data/c26-campaign-20261130/C27-R3-UNIFIED-BUILD.json"
+  },
+  "created_files": {
+    "scripts/kernel_rnd/autokernel/row_chain_scaffolder.py": {
+      "bytes": 97242,
+      "lines": 2274,
+      "sha256": "9042472abfe3d952c5ff92958403bc1ac86467b06899772e232741cd089b8b81"
+    },
+    "scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py": {
+      "bytes": 20545,
+      "lines": 469,
+      "sha256": "2d0b6f9576bb764a0c69ce4bbba425866664bad21e9563c23760d40f18770bcd"
+    }
+  },
+  "d9_boundary_clean": true,
+  "design_ref": "docs/design/autokernel-parallel-loop.md \u00a74",
+  "end_to_end_c27_r3_dry_run": {
+    "cpu_48t": {
+      "akpl_p0_overrun_checks": {
+        "build": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 304,
+          "exact_threshold_s": 456.0,
+          "overrun_threshold_s": 456
+        },
+        "fold_check": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 15063,
+          "exact_threshold_s": 22594.5,
+          "overrun_threshold_s": 22595
+        },
+        "oracle": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 2719,
+          "exact_threshold_s": 4078.5,
+          "overrun_threshold_s": 4079
+        },
+        "timing": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 3200,
+          "exact_threshold_s": 4800.0,
+          "overrun_threshold_s": 4800
+        }
+      },
+      "akpl_p1_compatibility": {
+        "compatible": true,
+        "evaluator_schema": "epyc.akpl.verdict.v1",
+        "negative_kld_breach_control": {
+          "gate_id": "kld.27b.max",
+          "layer": "L2",
+          "llm_turns": 0,
+          "passed_control": true,
+          "verdict": "FAIL"
+        },
+        "stage_verdicts": {
+          "build": {
+            "checks_count": 0,
+            "filed_verdict": "pass",
+            "gate_id": "declared.polar",
+            "layer": "L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-build-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "fold_check": {
+            "checks_count": 6,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "oracle": {
+            "checks_count": 6,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-oracle-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "timing": {
+            "checks_count": 2,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          }
+        }
+      },
+      "auto_published": false,
+      "candidate_id": "c27-r3-ink2-300tps",
+      "dag": {
+        "dangling_deps": [],
+        "edge_count": 6,
+        "is_acyclic": true,
+        "node_count": 4,
+        "topological_order": [
+          "akc-c27-r3-ink2-300tps-build-20261201",
+          "akc-c27-r3-ink2-300tps-oracle-20261201",
+          "akc-c27-r3-ink2-300tps-timing-20261201",
+          "akc-c27-r3-ink2-300tps-fold-check-20261201"
+        ]
+      },
+      "dry_run_published_order": [
+        "akc-c27-r3-ink2-300tps-build-20261201",
+        "akc-c27-r3-ink2-300tps-oracle-20261201",
+        "akc-c27-r3-ink2-300tps-timing-20261201",
+        "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      ],
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "feature_count": 5,
+      "feature_ids": [
+        "INK2-PORT-2d",
+        "EVL-02-FIX1",
+        "EVL-02-FIX2AB",
+        "EVL-02-FIX3",
+        "C27R3-C7R-TAP-GUARD"
+      ],
+      "initial_publish_approved": false,
+      "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+      "owner_approval_recorded": true,
+      "publish_execution_order": [
+        "akc-c27-r3-ink2-300tps-build-20261201",
+        "akc-c27-r3-ink2-300tps-oracle-20261201",
+        "akc-c27-r3-ink2-300tps-timing-20261201",
+        "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      ],
+      "schema": "epyc.akpl.p2_dry_run.v1",
+      "stages": [
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-BUILD",
+          "depends_on": [],
+          "estimate_s": 304,
+          "estimate_source": "estimate_table:family:ak-asm-h10-build",
+          "gate": [],
+          "lane": "cpu",
+          "overrun_threshold_s": 456,
+          "regions": "any-of q0,q2,q3",
+          "row_id": "akc-c27-r3-ink2-300tps-build-20261201",
+          "shape": "quarter",
+          "spec_sha256": "93c8ea16a64bdb6e75a4fa3a41f3cc2d2c039095750191a57f4fb1d80cdeca14",
+          "stage": "build"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-ORACLE",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-build-20261201"
+          ],
+          "estimate_s": 2719,
+          "estimate_source": "estimate_table:family:ak-rsreplay-gate-q38fn-cpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-BUILD"
+          ],
+          "lane": "cpu",
+          "overrun_threshold_s": 4079,
+          "regions": "q2,q3",
+          "row_id": "akc-c27-r3-ink2-300tps-oracle-20261201",
+          "shape": "half-cpu",
+          "spec_sha256": "9948c50d2f75818a45c0b18b0b70508aee9facc78b974bdd107e6a914b3c0114",
+          "stage": "oracle"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-TIMING",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-oracle-20261201"
+          ],
+          "estimate_s": 3200,
+          "estimate_source": "estimate_table:family:ak-q38fn-draftwin-c22-cpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-ORACLE"
+          ],
+          "lane": "cpu",
+          "overrun_threshold_s": 4800,
+          "regions": "q2,q3",
+          "row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+          "shape": "half-cpu",
+          "spec_sha256": "5f7795d870b4859d9568050f18b44ca38cab0c41cec72d5ebe9f5a8df30dbdc2",
+          "stage": "timing"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-FOLD-CHECK",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-timing-20261201"
+          ],
+          "estimate_s": 15063,
+          "estimate_source": "estimate_table:family:c15-fold-cpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-TIMING"
+          ],
+          "lane": "cpu",
+          "overrun_threshold_s": 22595,
+          "regions": "q2,q3",
+          "row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+          "shape": "half-cpu",
+          "spec_sha256": "1d83a373aac680b289f9d78bc0974fac1ae750b4d7f86c79de660ab5d448461d",
+          "stage": "fold_check"
+        }
+      ],
+      "successor_cap_change": {
+        "change_kind": "cap_change",
+        "dag_verified": true,
+        "dangling_deps": [],
+        "depends_on": [
+          "akc-c27-r3-ink2-300tps-oracle-20261201"
+        ],
+        "estimate_s": 4400,
+        "gate": [
+          "gate:AKC-C27-R3-INK2-300TPS-ORACLE"
+        ],
+        "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+        "overrun_threshold_s": 6600,
+        "prior_row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+        "revision": 2,
+        "rule_diff": {
+          "estimate_s": {
+            "from": 3200,
+            "to": 4400
+          },
+          "max_window_s": {
+            "from": 3800,
+            "to": 5000
+          },
+          "overrun_threshold_s": {
+            "from": 4800,
+            "to": 6600
+          }
+        },
+        "spec_sha256": "ecff4b02f10fc4900dc4777f1b5e5e0ca0195b337fe3287592c4c153d463d609",
+        "successor_row_id": "akc-c27-r3-ink2-300tps-timing-20261201-r2",
+        "supersede_reason": "raised timing cap after quiet window re-estimation",
+        "supersedes": "akc-c27-r3-ink2-300tps-timing-20261201"
+      },
+      "successor_rule_change": {
+        "change_kind": "rule_change",
+        "dag_verified": true,
+        "dangling_deps": [],
+        "depends_on": [
+          "akc-c27-r3-ink2-300tps-timing-20261201"
+        ],
+        "estimate_s": 15063,
+        "gate": [
+          "gate:AKC-C27-R3-INK2-300TPS-TIMING"
+        ],
+        "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+        "overrun_threshold_s": 22595,
+        "prior_row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+        "revision": 2,
+        "rule_diff": {
+          "decision_rule": {
+            "from": "PASS if composite fold geomean >= 0.995, every cell ratio >= 0.98, 27B KLD <= 0.003, Q38FN same-top1 >= 93%, and all V6R-4b feature tests pass; FAIL otherwise.",
+            "to": "PASS if composite fold geomean >= 0.998, every cell ratio >= 0.985, 27B KLD <= 0.003, Q38FN same-top1 >= 93%, and all V6R-4b feature tests pass; FAIL otherwise."
+          },
+          "keep_rule": {
+            "from": "geomean>=0.995,cell_min>=0.98",
+            "to": "geomean>=0.998,cell_min>=0.985"
+          },
+          "policy_thresholds": {
+            "cell_min": {
+              "from": 0.98,
+              "to": 0.985
+            },
+            "geomean_min": {
+              "from": 0.995,
+              "to": 0.998
+            }
+          }
+        },
+        "spec_sha256": "662f56c75b6c9b64e20006400cdac9e4890bfd1e4329f22737bee4d3b22c0278",
+        "successor_row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201-r2",
+        "supersede_reason": "tightened C27-r3 composite fold geomean floor to 0.998 per management ruling",
+        "supersedes": "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      },
+      "target_surface": "cpu_48t",
+      "unapproved_publish_refused": true
+    },
+    "mi210_gpu": {
+      "akpl_p0_overrun_checks": {
+        "build": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 415,
+          "exact_threshold_s": 622.5,
+          "overrun_threshold_s": 623
+        },
+        "fold_check": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 5359,
+          "exact_threshold_s": 8038.5,
+          "overrun_threshold_s": 8039
+        },
+        "oracle": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 490,
+          "exact_threshold_s": 735.0,
+          "overrun_threshold_s": 735
+        },
+        "timing": {
+          "above_threshold_flag": true,
+          "at_exact_threshold_flag": false,
+          "estimate_s": 1189,
+          "exact_threshold_s": 1783.5,
+          "overrun_threshold_s": 1784
+        }
+      },
+      "akpl_p1_compatibility": {
+        "compatible": true,
+        "evaluator_schema": "epyc.akpl.verdict.v1",
+        "negative_kld_breach_control": {
+          "gate_id": "kld.27b.max",
+          "layer": "L2",
+          "llm_turns": 0,
+          "passed_control": true,
+          "verdict": "FAIL"
+        },
+        "stage_verdicts": {
+          "build": {
+            "checks_count": 0,
+            "filed_verdict": "pass",
+            "gate_id": "declared.polar",
+            "layer": "L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-build-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "fold_check": {
+            "checks_count": 6,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "oracle": {
+            "checks_count": 6,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-oracle-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          },
+          "timing": {
+            "checks_count": 2,
+            "filed_verdict": "pass",
+            "gate_id": "all_gates_pass",
+            "layer": "L2+L3",
+            "llm_turns": 0,
+            "policy_decided": true,
+            "row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+            "schema_valid": true,
+            "verdict": "PASS"
+          }
+        }
+      },
+      "auto_published": false,
+      "candidate_id": "c27-r3-ink2-300tps",
+      "dag": {
+        "dangling_deps": [],
+        "edge_count": 6,
+        "is_acyclic": true,
+        "node_count": 4,
+        "topological_order": [
+          "akc-c27-r3-ink2-300tps-build-20261201",
+          "akc-c27-r3-ink2-300tps-oracle-20261201",
+          "akc-c27-r3-ink2-300tps-timing-20261201",
+          "akc-c27-r3-ink2-300tps-fold-check-20261201"
+        ]
+      },
+      "dry_run_published_order": [
+        "akc-c27-r3-ink2-300tps-build-20261201",
+        "akc-c27-r3-ink2-300tps-oracle-20261201",
+        "akc-c27-r3-ink2-300tps-timing-20261201",
+        "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      ],
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "feature_count": 5,
+      "feature_ids": [
+        "INK2-PORT-2d",
+        "EVL-02-FIX1",
+        "EVL-02-FIX2AB",
+        "EVL-02-FIX3",
+        "C27R3-C7R-TAP-GUARD"
+      ],
+      "initial_publish_approved": false,
+      "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+      "owner_approval_recorded": true,
+      "publish_execution_order": [
+        "akc-c27-r3-ink2-300tps-build-20261201",
+        "akc-c27-r3-ink2-300tps-oracle-20261201",
+        "akc-c27-r3-ink2-300tps-timing-20261201",
+        "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      ],
+      "schema": "epyc.akpl.p2_dry_run.v1",
+      "stages": [
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-BUILD",
+          "depends_on": [],
+          "estimate_s": 415,
+          "estimate_source": "estimate_table:family:ak-dtree-build-gpu",
+          "gate": [],
+          "lane": "cpu",
+          "overrun_threshold_s": 623,
+          "regions": "any-of q0,q2,q3",
+          "row_id": "akc-c27-r3-ink2-300tps-build-20261201",
+          "shape": "quarter",
+          "spec_sha256": "d74b8ca1361a16cae94054053bc9fb39fc64d93ad9dae030692d7f4d70f9a561",
+          "stage": "build"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-ORACLE",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-build-20261201"
+          ],
+          "estimate_s": 490,
+          "estimate_source": "estimate_table:family:ak-c22-df2-devhandoff-gate-gpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-BUILD"
+          ],
+          "lane": "gpu",
+          "overrun_threshold_s": 735,
+          "regions": "mi210_0,136-143",
+          "row_id": "akc-c27-r3-ink2-300tps-oracle-20261201",
+          "shape": "gpu-q1",
+          "spec_sha256": "8793b42f308bf28af356e4c9c17618ff62c91a80dc163b573bf5e5f7e5909997",
+          "stage": "oracle"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-TIMING",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-oracle-20261201"
+          ],
+          "estimate_s": 1189,
+          "estimate_source": "estimate_table:family:ak-gdn-fused-served-27b-gpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-ORACLE"
+          ],
+          "lane": "gpu",
+          "overrun_threshold_s": 1784,
+          "regions": "mi210_0,40-47,136-143",
+          "row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+          "shape": "gpu-q1",
+          "spec_sha256": "c18c16a1e2d84485006af35cc60da66f57ebf9a6406bcbdd02f50e9ea52a5cf2",
+          "stage": "timing"
+        },
+        {
+          "box_id": "AKC-C27-R3-INK2-300TPS-FOLD-CHECK",
+          "depends_on": [
+            "akc-c27-r3-ink2-300tps-timing-20261201"
+          ],
+          "estimate_s": 5359,
+          "estimate_source": "estimate_table:family:c17-fold-gpu",
+          "gate": [
+            "gate:AKC-C27-R3-INK2-300TPS-TIMING"
+          ],
+          "lane": "gpu",
+          "overrun_threshold_s": 8039,
+          "regions": "mi210_0,40-47,136-143",
+          "row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+          "shape": "gpu-q1",
+          "spec_sha256": "4c7149a4e6e8e69341ad1996875e8da6e709cb5007738cd80dfac2e1d80ab046",
+          "stage": "fold_check"
+        }
+      ],
+      "successor_cap_change": {
+        "change_kind": "cap_change",
+        "dag_verified": true,
+        "dangling_deps": [],
+        "depends_on": [
+          "akc-c27-r3-ink2-300tps-oracle-20261201"
+        ],
+        "estimate_s": 3600,
+        "gate": [
+          "gate:AKC-C27-R3-INK2-300TPS-ORACLE"
+        ],
+        "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+        "overrun_threshold_s": 5400,
+        "prior_row_id": "akc-c27-r3-ink2-300tps-timing-20261201",
+        "revision": 2,
+        "rule_diff": {
+          "estimate_s": {
+            "from": 1189,
+            "to": 3600
+          },
+          "max_window_s": {
+            "from": 1789,
+            "to": 4200
+          },
+          "overrun_threshold_s": {
+            "from": 1784,
+            "to": 5400
+          }
+        },
+        "spec_sha256": "5a7190dad5e60f7b34c2cba5c262e40314676ec05c4d7bd6ce8faf373e41c425",
+        "successor_row_id": "akc-c27-r3-ink2-300tps-timing-20261201-r2",
+        "supersede_reason": "raised timing cap after quiet window re-estimation",
+        "supersedes": "akc-c27-r3-ink2-300tps-timing-20261201"
+      },
+      "successor_rule_change": {
+        "change_kind": "rule_change",
+        "dag_verified": true,
+        "dangling_deps": [],
+        "depends_on": [
+          "akc-c27-r3-ink2-300tps-timing-20261201"
+        ],
+        "estimate_s": 5359,
+        "gate": [
+          "gate:AKC-C27-R3-INK2-300TPS-TIMING"
+        ],
+        "lineage_id": "lin-c27-r3-ink2-300tps-03fdb94b268c",
+        "overrun_threshold_s": 8039,
+        "prior_row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201",
+        "revision": 2,
+        "rule_diff": {
+          "decision_rule": {
+            "from": "PASS if composite fold geomean >= 0.995, every cell ratio >= 0.98, 27B KLD <= 0.003, Q38FN same-top1 >= 93%, and all V6R-4b feature tests pass; FAIL otherwise.",
+            "to": "PASS if composite fold geomean >= 0.998, every cell ratio >= 0.985, 27B KLD <= 0.003, Q38FN same-top1 >= 93%, and all V6R-4b feature tests pass; FAIL otherwise."
+          },
+          "keep_rule": {
+            "from": "geomean>=0.995,cell_min>=0.98",
+            "to": "geomean>=0.998,cell_min>=0.985"
+          },
+          "policy_thresholds": {
+            "cell_min": {
+              "from": 0.98,
+              "to": 0.985
+            },
+            "geomean_min": {
+              "from": 0.995,
+              "to": 0.998
+            }
+          }
+        },
+        "spec_sha256": "e2d5cac2e05c0eab2d01b4796109ace40b4ff2ca085036e0bbf4ab5baa8890e6",
+        "successor_row_id": "akc-c27-r3-ink2-300tps-fold-check-20261201-r2",
+        "supersede_reason": "tightened C27-r3 composite fold geomean floor to 0.998 per management ruling",
+        "supersedes": "akc-c27-r3-ink2-300tps-fold-check-20261201"
+      },
+      "target_surface": "mi210_gpu",
+      "unapproved_publish_refused": true
+    }
+  },
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "frozen_v10_untouched": true,
+  "handoff_path": "handoffs/active/churn-pipeline.md",
+  "handoff_row": "RTG-100",
+  "handoffs_sha256sums_coordination_untouched": true,
+  "inference_executed": false,
+  "llm_turns": 0,
+  "loop_loc_delta": 0,
+  "recorded_at": "2026-12-01T07:05:32Z",
+  "safety_guards_verified": [
+    "publish_approved=False fail-closed default (never auto-publishes)",
+    "V6R-4b / OP-58 one-feature-per-commit enforcement (duplicate commit_sha refused)",
+    "DS41-C116 feature test presence gate (missing/placeholder test_targets refused)",
+    "Frozen production kernel tree/store/branch refusal (/mnt/raid0/llm/llama.cpp, production-consolidated-v10, etc.) while permitting llama.cpp-experimental",
+    "Kahn topological DAG acyclicity + zero dangling gate:/depends_on verification",
+    "Manifest SHA-256 tamper detection prior to owner approval or publish execution"
+  ],
+  "schema": "epyc.akpl.p2.receipt.v1",
+  "schemas_implemented": {
+    "candidate_record": "epyc.akpl.candidate_record.v1",
+    "dry_run_summary": "epyc.akpl.p2_dry_run.v1",
+    "owner_publish_manifest": "epyc.akpl.owner_publish_manifest.v1",
+    "row_spec": "epyc.row.v3",
+    "successor_event": "epyc.akpl.successor_event.v1"
+  },
+  "tests": {
+    "command": ".venv/bin/pytest -q scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py",
+    "errors": 0,
+    "failed": 0,
+    "passed": 22
+  },
+  "verdict": "PASS",
+  "verification": {
+    "pytest": {
+      "command": ".venv/bin/pytest -q scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py",
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 22,
+      "summary": "22 passed in 0.17s"
+    },
+    "ruff": {
+      "command": "/usr/local/bin/ruff check scripts/kernel_rnd/autokernel/row_chain_scaffolder.py scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py",
+      "errors": 0,
+      "exit_code": 0,
+      "stdout": "All checks passed!"
+    }
+  }
+}
