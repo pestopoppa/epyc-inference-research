@@ -1,0 +1,165 @@
+{
+  "schema": "epyc.post1129_cpu_specdec_recal.v1",
+  "timestamp_utc": "2026-12-01T12:42:24.196107+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build_sha": "dc7f6eb49",
+  "numa_node": 1,
+  "threads": 24,
+  "arms": {
+    "a3b_q8_plain": {
+      "runs": [
+        {
+          "rep": 1,
+          "error": "HTTP Error 400: Bad Request"
+        },
+        {
+          "rep": 2,
+          "error": "HTTP Error 400: Bad Request"
+        },
+        {
+          "rep": 3,
+          "error": "HTTP Error 400: Bad Request"
+        }
+      ],
+      "summary": {}
+    },
+    "a3b_q8_mtp_d2": {
+      "runs": [
+        {
+          "rep": 1,
+          "error": "HTTP Error 400: Bad Request"
+        },
+        {
+          "rep": 2,
+          "error": "HTTP Error 400: Bad Request"
+        },
+        {
+          "rep": 3,
+          "error": "HTTP Error 400: Bad Request"
+        }
+      ],
+      "summary": {}
+    },
+    "q38fn_udiq4xs_mtp_d4": {
+      "runs": [
+        {
+          "rep": 1,
+          "error": "odel_load_from_file_impl: failed to load model\n0.09.470.216 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf'\n0.09.470.226 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf'\n0.09.470.230 I srv    operator(): operator(): cleaning up before exit...\n0.09.474.643 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=1 flushed=0\n"
+        },
+        {
+          "rep": 2,
+          "error": "odel_load_from_file_impl: failed to load model\n0.03.028.705 E common_speculative_init_result: failed to load draft model, '/mnt/raid0/llm/models/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf'\n0.03.028.715 E srv    load_model: failed to load draft model, '/mnt/raid0/llm/models/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf'\n0.03.028.719 I srv    operator(): operator(): cleaning up before exit...\n0.03.032.589 E srv  llama_server: exiting due to model loading error\nllama_device_accept: lazy_skipped=1 flushed=0\n"
+        }
+      ],
+      "summary": {}
+    }
+  },
+  "a3b_mtp_vs_plain": {},
+  "d32k_recal_utc": "2026-12-01T13:01:35.873506+00:00",
+  "d32k_arms": {
+    "a3b_q8_plain": {
+      "runs": [
+        {
+          "rep": 1,
+          "prompt_n": 46551,
+          "predicted_n": 128,
+          "pp_tps": 178.08,
+          "tg_tps": 19.15,
+          "acc_rate": null,
+          "wall_s": 268.12,
+          "sha": "393db880897f"
+        },
+        {
+          "rep": 2,
+          "prompt_n": 46551,
+          "predicted_n": 128,
+          "pp_tps": 186.01,
+          "tg_tps": 20.69,
+          "acc_rate": null,
+          "wall_s": 256.48,
+          "sha": "a4e336770bd8"
+        },
+        {
+          "rep": 3,
+          "prompt_n": 46551,
+          "predicted_n": 128,
+          "pp_tps": 186.01,
+          "tg_tps": 20.81,
+          "acc_rate": null,
+          "wall_s": 256.45,
+          "sha": "e41e6d11528e"
+        }
+      ],
+      "tg_ci95": {
+        "mean": 20.217,
+        "sd": 0.926,
+        "ci95_lo": 17.917,
+        "ci95_hi": 22.516,
+        "n": 3
+      },
+      "pp_ci95": {
+        "mean": 183.367,
+        "sd": 4.578,
+        "ci95_lo": 171.992,
+        "ci95_hi": 194.741,
+        "n": 3
+      },
+      "acc_mean": null
+    },
+    "a3b_q8_mtp_d2": {
+      "runs": [
+        {
+          "rep": 1,
+          "prompt_n": 48735,
+          "predicted_n": 128,
+          "pp_tps": 164.65,
+          "tg_tps": 13.33,
+          "acc_rate": 0.7426,
+          "wall_s": 305.64,
+          "sha": "916ff9942dc0"
+        },
+        {
+          "rep": 2,
+          "prompt_n": 48735,
+          "predicted_n": 128,
+          "pp_tps": 178.83,
+          "tg_tps": 14.3,
+          "acc_rate": 0.8125,
+          "wall_s": 281.51,
+          "sha": "df16c1b855a5"
+        },
+        {
+          "rep": 3,
+          "prompt_n": 48735,
+          "predicted_n": 128,
+          "pp_tps": 181.32,
+          "tg_tps": 14.08,
+          "acc_rate": 0.7959,
+          "wall_s": 277.9,
+          "sha": "9613bb411988"
+        }
+      ],
+      "tg_ci95": {
+        "mean": 13.903,
+        "sd": 0.509,
+        "ci95_lo": 12.64,
+        "ci95_hi": 15.167,
+        "n": 3
+      },
+      "pp_ci95": {
+        "mean": 174.933,
+        "sd": 8.992,
+        "ci95_lo": 152.594,
+        "ci95_hi": 197.273,
+        "n": 3
+      },
+      "acc_mean": 0.7837
+    }
+  },
+  "a3b_d32k_mtp_vs_plain": {
+    "plain_mean": 20.217,
+    "mtp_mean": 13.903,
+    "speedup_ratio": 0.6877,
+    "delta_pct": -31.23
+  }
+}

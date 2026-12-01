@@ -1,0 +1,163 @@
+{
+  "schema": "epyc.ure1_uncertainty_escalation.v1",
+  "task_id": "URE-1",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T13:57:00Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touches": 0,
+  "orchestrator_base_commit": "907040b27c9b98f34f907aba3131b8095d572278",
+  "orchestrator_branch": "feat/dec01-ure1",
+  "orchestrator_commit": "5e18e36f147dd3dac1f66656852233ddfe36b97f",
+  "worktree_path": "/mnt/raid0/llm/worktrees/orch-dec01-ure1-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ure1.patch",
+  "patch_sha256": "b45a1e0fc39f93f3e3170761203335b06239524a1532b0d6b0ce64dfe9cf0e72",
+  "feature_flag": {
+    "name": "ure_uncertainty_escalation",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_URE_UNCERTAINTY_ESCALATION",
+      "ORCHESTRATOR_FEATURE_URE_UNCERTAINTY_ESCALATION"
+    ],
+    "runtime_flags_spec_entry": "ure_uncertainty_escalation: baseline",
+    "flag_off_parity": "Byte-identical routing decisions and metadata across HybridRouter and routing_meta when flag is False"
+  },
+  "design_summary": {
+    "signal_families": [
+      "routing_classifier_entropy_and_top2_margin_plus_optional_mc_dropout_variance",
+      "q_value_spread_iqr_top2_margin_selection_margin_and_flat_q_band_detector",
+      "split_conformal_abstention_nonconformity_and_finite_sample_p_value",
+      "cross_signal_disagreement_rule_classifier_q_scorer_and_verifier"
+    ],
+    "calibration_methods": [
+      "temperature (with allow_sharpening=False guard refusing T < 1.0)",
+      "platt (monotone logistic regression)",
+      "isotonic (PAVA with piecewise-linear interpolation)",
+      "auto (held-out calibration selection)"
+    ],
+    "ece_definition": "10-bin equal-width expected_calibration_error via src/llm_primitives/stat_tests.py",
+    "auroc_definition": "tie-averaged Mann-Whitney U roc_auc via src/llm_primitives/stat_tests.py"
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/routing/__init__.py",
+      "sha256": "e389b8c5601e697db44b0e47e00eaa9757d896735679fd13a4367e1df2e39904"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/routing/uncertainty_escalation.py",
+      "sha256": "0e68ad0b8f6455c75fc516b0fff25b61f0e47fc973e88bbb4fe230d5f54f9d8a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ure1_uncertainty_escalation.py",
+      "sha256": "52debc6ba96f8a1ce0ee4334e09360cfe9a21c3ba5eb7b8a35f3d2c7f0a3e7c5"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "4c7ab08f048fe07788fa750516492f5b588592b1fd0f1b0ed47d5720f63c7bfc"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "1ff727acf10772d52b8c0e7c95360e52264033423038e38f3496875002c6c318"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/hybrid_router.py",
+      "sha256": "06a24c354e6c4c40900e6c458358f1b351b83c8a946f82a78fc5c541a4babf96"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/routing_decision.py",
+      "sha256": "9497e8cc661c8a20aabc41532558c567a49df62582d3acd743b99e9972aee108"
+    }
+  ],
+  "offline_calibration_replay": {
+    "source_db": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+    "read_only": true,
+    "selection_unit": "multi-candidate routing objective groups (n >= 2 actions per objective)",
+    "total_groups": 5793,
+    "split_strategy": "held_out_group (disjoint task_type suites)",
+    "n_train": 2682,
+    "n_cal": 1461,
+    "n_eval": 1650,
+    "conformal_alpha": 0.02,
+    "baseline_escalation_rule": "q_robust_confidence < 0.60",
+    "raw_ece_10bin": 0.308207,
+    "raw_auroc": 0.938724,
+    "raw_brier": 0.105982,
+    "methods": {
+      "temperature": {
+        "calibrated_ece_10bin": 0.308207,
+        "calibrated_auroc": 0.938724,
+        "calibrated_brier": 0.105982,
+        "temperature_effective": 1.0,
+        "unconstrained_temperature": 0.297873,
+        "sharpening_refused": true,
+        "baseline_escalation_precision": 0.633333,
+        "abstention_precision": 0.692913,
+        "abstention_precision_lift": 0.05958,
+        "abstention_recall": 0.926316,
+        "conformal_empirical_coverage": 0.97492,
+        "mean_shadow_latency_us": 12.978,
+        "p95_shadow_latency_us": 16.101
+      },
+      "platt": {
+        "calibrated_ece_10bin": 0.027051,
+        "ece_delta": -0.281156,
+        "calibrated_auroc": 0.938724,
+        "calibrated_brier": 0.012841,
+        "baseline_escalation_precision": 0.633333,
+        "abstention_precision": 0.692913,
+        "abstention_precision_lift": 0.05958,
+        "abstention_recall": 0.926316,
+        "conformal_empirical_coverage": 0.97492,
+        "mean_shadow_latency_us": 12.885,
+        "p95_shadow_latency_us": 15.408
+      },
+      "isotonic": {
+        "calibrated_ece_10bin": 0.013383,
+        "ece_delta": -0.294824,
+        "calibrated_auroc": 0.961266,
+        "calibrated_brier": 0.008085,
+        "baseline_escalation_precision": 0.633333,
+        "abstention_precision": 0.692913,
+        "abstention_precision_lift": 0.05958,
+        "abstention_recall": 0.926316,
+        "conformal_empirical_coverage": 0.97492,
+        "mean_shadow_latency_us": 10.596,
+        "p95_shadow_latency_us": 13.344
+      },
+      "auto_selected": {
+        "selected_method": "isotonic",
+        "calibrated_ece_10bin": 0.013383,
+        "ece_delta": -0.294824,
+        "calibrated_auroc": 0.961266,
+        "calibrated_brier": 0.008085,
+        "baseline_escalation_precision": 0.633333,
+        "abstention_precision": 0.692913,
+        "abstention_precision_lift": 0.05958,
+        "abstention_recall": 0.926316,
+        "conformal_empirical_coverage": 0.97492,
+        "mean_shadow_latency_us": 11.768,
+        "p95_shadow_latency_us": 14.215
+      }
+    }
+  },
+  "verification": {
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ure1_uncertainty_escalation.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_uncertainty_shadow.py tests/unit/test_pipeline_routing.py tests/unit/test_retriever_helpers.py tests/unit/test_retriever_risk_gate.py tests/unit/test_escalation.py tests/unit/test_chat_routing.py tests/unit/test_prefix_len_router.py",
+    "pytest_passed": 299,
+    "pytest_failed": 0,
+    "pytest_duration_s": 164.78,
+    "ruff_command": "/usr/local/bin/ruff check src/routing/__init__.py src/routing/uncertainty_escalation.py src/features.py orchestration/repl_memory/hybrid_router.py src/api/routes/chat_pipeline/routing_decision.py tests/unit/test_ure1_uncertainty_escalation.py",
+    "ruff_exit_code": 0
+  }
+}
