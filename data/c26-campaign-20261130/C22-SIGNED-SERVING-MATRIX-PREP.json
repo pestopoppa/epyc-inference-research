@@ -1,0 +1,3561 @@
+{
+  "schema": "epyc.c22_signed_serving_matrix_prep.v1",
+  "task_id": "C22-SIGNED-SERVING-MATRIX",
+  "status": "PREP_COMPLETE_READY_TO_RUN",
+  "brief_ref": "handoffs/active/briefs/C22-SIGNED-SERVING-MATRIX.md",
+  "harness": "scripts/benchmark/c22_signed_serving_matrix.py",
+  "tests": "tests/test_c22_signed_serving_matrix.py",
+  "execution_constraints": {
+    "live_inference": false,
+    "gpu": false,
+    "llama_cpp_build": false
+  },
+  "sources": {
+    "config": {
+      "path": "/mnt/raid0/llm/epyc-inference-research/configs/np_ctx_depth_matrix/c22_matrix.json",
+      "sha256": "1d22cf4b88094056744299bb0f98fdd3ad04c4582abc754989bc583f39794cf6"
+    },
+    "plan": {
+      "path": "/mnt/raid0/llm/epyc-inference-research/configs/np_ctx_depth_matrix/c22_matrix.plan.json",
+      "sha256": "bbd67f10397bd9494f0320d4a0377fa488ddeafc8f4119b47b1abbaaec005b33"
+    },
+    "ratification": {
+      "path": "/workspace/artifacts/operator/ratify_c22_champion_20261126.json",
+      "sha256": "e72ec973a51d5f647bf34a2caa1e8075099981253063f1b780ce429d9fc8b2c5",
+      "gate_id": "RATIFY-C22-CHAMPION-20261126",
+      "status": "ratified",
+      "matrix_driver_commit": "c9c089a61c6585cd949c13b6e4ce985036f56fc1"
+    },
+    "readme": {
+      "path": "/workspace/artifacts/analysis/v11-campaign-checks-20261128/README.md",
+      "sha256": "1ae19e3dddd2ed383069cd35fa47373664cee41f58b80cbce8fcb5cdae0b8a01"
+    }
+  },
+  "signed_stores_match_config": {
+    "cpu": true,
+    "gpu": true
+  },
+  "reconciliation": {
+    "servers": 5,
+    "shapes_per_server": {
+      "27b_gpu": 19,
+      "a3b_gpu": 20,
+      "a3b_cpu": 20,
+      "q38fn_cpu": 20,
+      "vl30b_cpu": 20
+    },
+    "eligible_shapes_per_arm": 99,
+    "per_arm_grid_cells": {
+      "INCUMBENT": 99,
+      "C21": 99,
+      "C22": 99,
+      "INCUMBENT2": 25
+    },
+    "grid_cells": 297,
+    "aa_np1_cells": 25,
+    "resolution_visits": 40,
+    "capacity_skips": 1,
+    "timed_cells": 362,
+    "matches_signed_plan": true,
+    "mismatches": {}
+  },
+  "capacity_skips": [
+    {
+      "id": "plan:27b_gpu:INCUMBENT:np8:100k",
+      "server": "27b_gpu",
+      "arm": "INCUMBENT",
+      "np": 8,
+      "depth": "100k",
+      "status": "SKIPPED_CAPACITY",
+      "kv_gib_at_depth": 27.96,
+      "kv_budget_gib": 25.47
+    },
+    {
+      "id": "plan:27b_gpu:C21:np8:100k",
+      "server": "27b_gpu",
+      "arm": "C21",
+      "np": 8,
+      "depth": "100k",
+      "status": "SKIPPED_CAPACITY",
+      "kv_gib_at_depth": 27.96,
+      "kv_budget_gib": 25.47
+    },
+    {
+      "id": "plan:27b_gpu:C22:np8:100k",
+      "server": "27b_gpu",
+      "arm": "C22",
+      "np": 8,
+      "depth": "100k",
+      "status": "SKIPPED_CAPACITY",
+      "kv_gib_at_depth": 27.96,
+      "kv_budget_gib": 25.47
+    }
+  ],
+  "evidence": {
+    "mode": "reconcile-existing",
+    "roots": [
+      "/mnt/raid0/llm/tmp/v11-native-matrix-packet-20261128",
+      "/mnt/raid0/llm/tmp/codex-v11-campaign-matrix-20261128"
+    ],
+    "captures_scanned": [
+      {
+        "path": "/mnt/raid0/llm/tmp/codex-v11-campaign-matrix-20261128/data/judge_suite_headtohead_20260802/arm_architect_general_27b/capture.jsonl",
+        "matrix_rows": 0
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/codex-v11-campaign-matrix-20261128/data/judge_suite_headtohead_20260802/arm_frontdoor_35b_a3b/capture.jsonl",
+        "matrix_rows": 0
+      }
+    ],
+    "reused_measured": 0,
+    "explicit_outcomes": 0,
+    "rejected_rows": 0,
+    "rejected_examples": [],
+    "remaining": 362,
+    "per_server": {
+      "27b_gpu": {
+        "cells": 62,
+        "reused": 0,
+        "explicit_outcomes": 0,
+        "remaining": 62,
+        "estimate_h_prior": 4.42
+      },
+      "a3b_gpu": {
+        "cells": 105,
+        "reused": 0,
+        "explicit_outcomes": 0,
+        "remaining": 105,
+        "estimate_h_prior": 6.43
+      },
+      "a3b_cpu": {
+        "cells": 65,
+        "reused": 0,
+        "explicit_outcomes": 0,
+        "remaining": 65,
+        "estimate_h_prior": 7.0
+      },
+      "q38fn_cpu": {
+        "cells": 65,
+        "reused": 0,
+        "explicit_outcomes": 0,
+        "remaining": 65,
+        "estimate_h_prior": 8.69
+      },
+      "vl30b_cpu": {
+        "cells": 65,
+        "reused": 0,
+        "explicit_outcomes": 0,
+        "remaining": 65,
+        "estimate_h_prior": 6.7
+      }
+    }
+  },
+  "remaining_manifest": [
+    {
+      "stage": "a3b_gpu_resolution",
+      "server": "a3b_gpu",
+      "device": "gpu",
+      "kind": "repeat",
+      "placement": {
+        "cpus": "88-95,184-191",
+        "source": "experimental S5-r2 ak-c22-prodcfg-a3b-gpu-20261126-r2 claim_cpus"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server a3b_gpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha> --resolution-only",
+      "cells": [
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b0",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 0,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b0",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 0,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b0",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 0,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b0",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 0,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b1",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 1,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b1",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 1,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b1",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 1,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b1",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 1,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b2",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 2,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b2",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 2,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b2",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 2,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b2",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 2,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b3",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 3,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b3",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 3,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b3",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 3,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b3",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 3,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b4",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 4,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b4",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 4,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b4",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 4,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b4",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 4,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b5",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 5,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b5",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 5,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b5",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 5,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b5",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 5,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b6",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 6,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b6",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 6,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b6",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 6,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b6",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 6,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b7",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 7,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b7",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 7,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b7",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 7,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b7",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 7,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b8",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 8,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b8",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 8,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b8",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 8,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b8",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 8,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C22:np4:1k:b9",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": 9,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:C21:np4:1k:b9",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": 9,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT2:np4:1k:b9",
+          "arm": "INCUMBENT2",
+          "np": 4,
+          "depth": "1k",
+          "block": 9,
+          "kv_mode": "split",
+          "n_predict": 4096
+        },
+        {
+          "id": "repeat:a3b_gpu:INCUMBENT:np4:1k:b9",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": 9,
+          "kv_mode": "split",
+          "n_predict": 4096
+        }
+      ],
+      "n_cells": 40
+    },
+    {
+      "stage": "a3b_gpu_grid",
+      "server": "a3b_gpu",
+      "device": "gpu",
+      "kind": "grid",
+      "placement": {
+        "cpus": "88-95,184-191",
+        "source": "experimental S5-r2 ak-c22-prodcfg-a3b-gpu-20261126-r2 claim_cpus"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server a3b_gpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha>",
+      "cells": [
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np1:1k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np1:1k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np1:1k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT2:np1:1k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np1:8k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np1:8k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np1:8k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT2:np1:8k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np1:32k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np1:32k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np1:32k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT2:np1:32k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np1:64k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np1:64k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np1:64k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT2:np1:64k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np1:100k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np1:100k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np1:100k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT2:np1:100k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np2:1k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np2:1k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np2:1k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np2:8k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np2:8k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np2:8k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np2:32k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np2:32k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np2:32k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np2:64k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np2:64k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np2:64k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np2:100k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np2:100k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np2:100k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np4:1k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np4:1k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np4:1k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np4:8k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np4:8k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np4:8k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np4:32k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np4:32k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np4:32k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np4:64k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np4:64k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np4:64k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np4:100k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np4:100k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np4:100k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np8:1k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np8:1k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np8:1k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np8:8k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np8:8k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np8:8k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np8:32k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np8:32k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np8:32k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np8:64k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np8:64k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np8:64k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:INCUMBENT:np8:100k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C21:np8:100k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        },
+        {
+          "id": "grid:a3b_gpu:C22:np8:100k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 7168
+        }
+      ],
+      "n_cells": 65
+    },
+    {
+      "stage": "27b_gpu_grid",
+      "server": "27b_gpu",
+      "device": "gpu",
+      "kind": "grid",
+      "placement": {
+        "cpus": "184-191",
+        "numactl_policy": "membind=3",
+        "source": "orchestrator 59a1d4695 stack_topology architect_critic, GPU_HOST_LANE"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server 27b_gpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha>",
+      "cells": [
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np1:1k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np1:1k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np1:1k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT2:np1:1k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np1:8k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np1:8k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np1:8k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT2:np1:8k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np1:32k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np1:32k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np1:32k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT2:np1:32k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np1:64k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np1:64k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np1:64k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT2:np1:64k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np1:100k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np1:100k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np1:100k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT2:np1:100k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np2:1k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np2:1k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np2:1k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np2:8k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np2:8k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np2:8k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np2:32k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np2:32k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np2:32k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np2:64k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np2:64k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np2:64k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np2:100k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np2:100k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np2:100k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np4:1k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np4:1k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np4:1k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np4:8k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np4:8k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np4:8k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np4:32k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np4:32k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np4:32k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np4:64k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np4:64k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np4:64k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np4:100k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np4:100k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np4:100k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np8:1k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np8:1k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np8:1k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np8:8k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np8:8k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np8:8k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np8:32k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np8:32k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np8:32k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:INCUMBENT:np8:64k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C21:np8:64k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        },
+        {
+          "id": "grid:27b_gpu:C22:np8:64k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 5120
+        }
+      ],
+      "n_cells": 62
+    },
+    {
+      "stage": "a3b_cpu_grid",
+      "server": "a3b_cpu",
+      "device": "cpu",
+      "kind": "grid",
+      "placement": {
+        "cpus": "0-95",
+        "numactl_policy": "interleave=all",
+        "source": "orchestrator 59a1d4695 stack_topology frontdoor full :8070, NUMA_FULL"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server a3b_cpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha>",
+      "cells": [
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np1:1k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np1:1k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np1:1k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT2:np1:1k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np1:8k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np1:8k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np1:8k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT2:np1:8k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np1:32k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np1:32k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np1:32k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT2:np1:32k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np1:64k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np1:64k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np1:64k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT2:np1:64k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np1:100k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np1:100k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np1:100k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT2:np1:100k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np2:1k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np2:1k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np2:1k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np2:8k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np2:8k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np2:8k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np2:32k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np2:32k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np2:32k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np2:64k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np2:64k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np2:64k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np2:100k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np2:100k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np2:100k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np4:1k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np4:1k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np4:1k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np4:8k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np4:8k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np4:8k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np4:32k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np4:32k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np4:32k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np4:64k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np4:64k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np4:64k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np4:100k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np4:100k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np4:100k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np8:1k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np8:1k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np8:1k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np8:8k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np8:8k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np8:8k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np8:32k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np8:32k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np8:32k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np8:64k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np8:64k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np8:64k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:INCUMBENT:np8:100k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C21:np8:100k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        },
+        {
+          "id": "grid:a3b_cpu:C22:np8:100k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "unified",
+          "n_predict": 1920
+        }
+      ],
+      "n_cells": 65
+    },
+    {
+      "stage": "q38fn_cpu_grid",
+      "server": "q38fn_cpu",
+      "device": "cpu",
+      "kind": "grid",
+      "placement": {
+        "cpus": "0-95",
+        "numactl_policy": "interleave=all",
+        "source": "orchestrator 59a1d4695 stack_topology architect_general :8074, NUMA_FULL"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server q38fn_cpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha>",
+      "cells": [
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np1:1k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np1:1k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np1:1k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT2:np1:1k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np1:8k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np1:8k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np1:8k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT2:np1:8k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np1:32k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np1:32k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np1:32k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT2:np1:32k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np1:64k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np1:64k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np1:64k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT2:np1:64k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np1:100k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np1:100k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np1:100k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT2:np1:100k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np2:1k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np2:1k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np2:1k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np2:8k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np2:8k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np2:8k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np2:32k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np2:32k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np2:32k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np2:64k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np2:64k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np2:64k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np2:100k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np2:100k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np2:100k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np4:1k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np4:1k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np4:1k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np4:8k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np4:8k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np4:8k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np4:32k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np4:32k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np4:32k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np4:64k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np4:64k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np4:64k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np4:100k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np4:100k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np4:100k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np8:1k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np8:1k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np8:1k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np8:8k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np8:8k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np8:8k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np8:32k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np8:32k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np8:32k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np8:64k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np8:64k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np8:64k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:INCUMBENT:np8:100k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C21:np8:100k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        },
+        {
+          "id": "grid:q38fn_cpu:C22:np8:100k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 1408
+        }
+      ],
+      "n_cells": 65
+    },
+    {
+      "stage": "vl30b_cpu_grid",
+      "server": "vl30b_cpu",
+      "device": "cpu",
+      "kind": "grid",
+      "placement": {
+        "cpus": "0-47,96-143",
+        "numactl_policy": "interleave=0,1",
+        "source": "orchestrator 59a1d4695 stack_topology worker_vision :8086, NUMA_HALF_A"
+      },
+      "driver_command": "python3 scripts/benchmark/np_ctx_depth_matrix.py run --config configs/np_ctx_depth_matrix/c22_matrix.json --server vl30b_cpu --out <capture> --input-pins <pins> --input-pins-sha256 <sha> --host-health <hh> --host-health-sha256 <sha>",
+      "cells": [
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np1:1k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np1:1k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np1:1k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT2:np1:1k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np1:8k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np1:8k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np1:8k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT2:np1:8k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np1:32k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np1:32k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np1:32k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT2:np1:32k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np1:64k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np1:64k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np1:64k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT2:np1:64k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np1:100k",
+          "arm": "INCUMBENT",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np1:100k",
+          "arm": "C21",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np1:100k",
+          "arm": "C22",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT2:np1:100k",
+          "arm": "INCUMBENT2",
+          "np": 1,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np2:1k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np2:1k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np2:1k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np2:8k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np2:8k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np2:8k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np2:32k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np2:32k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np2:32k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np2:64k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np2:64k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np2:64k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np2:100k",
+          "arm": "INCUMBENT",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np2:100k",
+          "arm": "C21",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np2:100k",
+          "arm": "C22",
+          "np": 2,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np4:1k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np4:1k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np4:1k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np4:8k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np4:8k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np4:8k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np4:32k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np4:32k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np4:32k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np4:64k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np4:64k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np4:64k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np4:100k",
+          "arm": "INCUMBENT",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np4:100k",
+          "arm": "C21",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np4:100k",
+          "arm": "C22",
+          "np": 4,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np8:1k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np8:1k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np8:1k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "1k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np8:8k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np8:8k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np8:8k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "8k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np8:32k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np8:32k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np8:32k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "32k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np8:64k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np8:64k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np8:64k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "64k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:INCUMBENT:np8:100k",
+          "arm": "INCUMBENT",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C21:np8:100k",
+          "arm": "C21",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        },
+        {
+          "id": "grid:vl30b_cpu:C22:np8:100k",
+          "arm": "C22",
+          "np": 8,
+          "depth": "100k",
+          "block": null,
+          "kv_mode": "split",
+          "n_predict": 2304
+        }
+      ],
+      "n_cells": 65
+    }
+  ],
+  "paired_resolution": [
+    {
+      "np": 4,
+      "depth": "1k",
+      "metric": "decode_tok_s_aggregate",
+      "blocks": 0,
+      "arms": {},
+      "aa_ok": false,
+      "verdict": "INSUFFICIENT_BLOCKS",
+      "server": "a3b_gpu"
+    }
+  ],
+  "resolution_reducer_self_test": {
+    "c22_slower_aa_clean": {
+      "expected": "C22_SLOWER",
+      "got": "C22_SLOWER",
+      "ok": true
+    },
+    "aa_guard_trips": {
+      "expected": "FUTILITY_HARNESS_AA",
+      "got": "FUTILITY_HARNESS_AA",
+      "ok": true
+    },
+    "c22_faster": {
+      "expected": "C22_FASTER",
+      "got": "C22_FASTER",
+      "ok": true
+    },
+    "one_block_insufficient": {
+      "expected": "INSUFFICIENT_BLOCKS",
+      "got": "INSUFFICIENT_BLOCKS",
+      "ok": true
+    }
+  },
+  "stopping_contract": {
+    "min_decode_s_per_cell": 75,
+    "aa_max": 0.02,
+    "resolution_look_block": 5,
+    "resolution_blocks": 10,
+    "ci": "paired 95% t over ln(arm/INCUMBENT)",
+    "explicit_states": [
+      "SKIPPED_CAPACITY",
+      "STOPPED_STEP_CAP",
+      "STOPPED_AFTER_UNSCORED",
+      "ERRORS",
+      "SHORT_DECODE",
+      "FUTILITY_HARNESS_AA"
+    ]
+  },
+  "run_preconditions": [
+    "candidate bound after N10 + host-depth decisions (README); C22 is the named arm",
+    "prepare-inputs input pins + host-health receipt with current boot id",
+    "exclusive MI210 window for GPU stages; CPU stages after GPU queue drains"
+  ],
+  "non_goals": [
+    "production promotion",
+    "frozen kernel changes",
+    "new performance searches",
+    "threshold amendments"
+  ]
+}

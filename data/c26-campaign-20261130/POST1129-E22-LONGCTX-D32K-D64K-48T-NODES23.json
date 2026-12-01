@@ -1,0 +1,160 @@
+{
+  "schema": "epyc.e22.longctx_d32k_d64k.48t.nodes23.v1",
+  "timestamp_utc": "2026-12-01T20:41:05Z",
+  "commit": "0x857d70ad1",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "threads": 48,
+  "results": {
+    "Q38FN_125B_plain": {
+      "d32k": {
+        "mean_tg_tps": 15.259797,
+        "mean_pp_tps": 183.162832,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 30918,
+            "tg_tps": 15.113463,
+            "pp_tps": 181.712203,
+            "draft_acc": 0.0,
+            "sha12": "0xcd566657815f",
+            "wall_s": 174.423124
+          },
+          {
+            "rep": 2,
+            "prompt_n": 30918,
+            "tg_tps": 15.406132,
+            "pp_tps": 184.613462,
+            "draft_acc": 0.0,
+            "sha12": "0xcd566657815f",
+            "wall_s": 171.643084
+          }
+        ]
+      },
+      "d64k": {
+        "mean_tg_tps": 12.569802,
+        "mean_pp_tps": 150.614368,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 61875,
+            "tg_tps": 12.568762,
+            "pp_tps": 149.833621,
+            "draft_acc": 0.0,
+            "sha12": "0xd4887a537955",
+            "wall_s": 418.077947
+          },
+          {
+            "rep": 2,
+            "prompt_n": 61875,
+            "tg_tps": 12.570841,
+            "pp_tps": 151.395114,
+            "draft_acc": 0.0,
+            "sha12": "0xd4887a537955",
+            "wall_s": 413.815928
+          }
+        ]
+      }
+    },
+    "Q38FN_125B_mtp_D5_p50": {
+      "d32k": {
+        "mean_tg_tps": 20.705064,
+        "mean_pp_tps": 181.168822,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 30918,
+            "tg_tps": 20.322312,
+            "pp_tps": 182.776389,
+            "draft_acc": 0.686567,
+            "sha12": "0x7d6253e60f98",
+            "wall_s": 172.352716
+          },
+          {
+            "rep": 2,
+            "prompt_n": 30918,
+            "tg_tps": 21.087815,
+            "pp_tps": 179.561255,
+            "draft_acc": 0.686567,
+            "sha12": "0x7d6253e60f98",
+            "wall_s": 175.245403
+          }
+        ]
+      },
+      "d64k": {
+        "mean_tg_tps": 13.699404,
+        "mean_pp_tps": 139.732254,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 61875,
+            "tg_tps": 14.503204,
+            "pp_tps": 141.99845,
+            "draft_acc": 0.671429,
+            "sha12": "0xd4887a537955",
+            "wall_s": 440.185502
+          },
+          {
+            "rep": 2,
+            "prompt_n": 61875,
+            "tg_tps": 12.895605,
+            "pp_tps": 137.466057,
+            "draft_acc": 0.671429,
+            "sha12": "0xd4887a537955",
+            "wall_s": 455.107375
+          }
+        ]
+      }
+    },
+    "35B_A3B_plain": {
+      "d32k": {
+        "mean_tg_tps": 23.928252,
+        "mean_pp_tps": 460.137877,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 30918,
+            "tg_tps": 23.614476,
+            "pp_tps": 453.237854,
+            "draft_acc": 0.0,
+            "sha12": "0x9f522b3d93f4",
+            "wall_s": 70.95447
+          },
+          {
+            "rep": 2,
+            "prompt_n": 30918,
+            "tg_tps": 24.242029,
+            "pp_tps": 467.037899,
+            "draft_acc": 0.0,
+            "sha12": "0x9f522b3d93f4",
+            "wall_s": 68.855184
+          }
+        ]
+      },
+      "d64k": {
+        "mean_tg_tps": 21.20065,
+        "mean_pp_tps": 357.640884,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 61875,
+            "tg_tps": 21.358422,
+            "pp_tps": 366.42125,
+            "draft_acc": 0.0,
+            "sha12": "0x05af3a2d6d20",
+            "wall_s": 171.896096
+          },
+          {
+            "rep": 2,
+            "prompt_n": 61875,
+            "tg_tps": 21.042878,
+            "pp_tps": 348.860518,
+            "draft_acc": 0.0,
+            "sha12": "0x05af3a2d6d20",
+            "wall_s": 180.431783
+          }
+        ]
+      }
+    }
+  },
+  "verdict": "IN_PROGRESS"
+}

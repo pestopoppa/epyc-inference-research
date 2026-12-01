@@ -1,0 +1,167 @@
+{
+  "schema": "epyc.top20_staged_levers_ready_prep.v1",
+  "runner": "scripts/benchmark/top20_staged_levers_runner.py",
+  "dry_run_command": "nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever all --dry-run",
+  "live_gate": "WINDOW_CONFIRMED=1 required; rc=2 otherwise",
+  "skipped": [
+    "GPU-27B-SKINNY-SPLITK-DETERMINISM-1 (touches mmq-q8-skinny.cu; parallel kernel session)"
+  ],
+  "boxes": [
+    {
+      "box_id": "AP-72",
+      "bucket": "Live-Stack-Required",
+      "description": "C27-r5/E22 speed-ceiling table vs measured paired decode tps",
+      "receipt": "AP72-SPEED-CEILINGS-C27R5-SYNC.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/AP72-SPEED-CEILINGS-C27R5-SYNC.json",
+        "present": true
+      },
+      "thresholds": {
+        "measured_over_ceiling_max": {
+          "op": "le",
+          "bound": 1.05
+        },
+        "measured_over_ceiling_min": {
+          "op": "ge",
+          "bound": 0.5
+        },
+        "models_covered": {
+          "op": "ge",
+          "bound": 8
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever AP-72 --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    },
+    {
+      "box_id": "EV-16",
+      "bucket": "Live-Stack-Required",
+      "description": "judge validity gate on live judge outputs (balanced accuracy, parse validity)",
+      "receipt": "EV16-JUDGE-VALIDITY-GATE.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/EV16-JUDGE-VALIDITY-GATE.json",
+        "present": true
+      },
+      "thresholds": {
+        "balanced_accuracy": {
+          "op": "ge",
+          "bound": 0.8
+        },
+        "valid_parse_rate": {
+          "op": "ge",
+          "bound": 0.95
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever EV-16 --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    },
+    {
+      "box_id": "CF-3c",
+      "bucket": "Live-Stack-Required",
+      "description": "CompactionQualityMonitor on real telemetry (detection vs false alarm)",
+      "receipt": "CF3C-COMPACTION-TELEMETRY-SINK.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/CF3C-COMPACTION-TELEMETRY-SINK.json",
+        "present": true
+      },
+      "thresholds": {
+        "degradation_detect_rate": {
+          "op": "ge",
+          "bound": 0.8
+        },
+        "false_alarm_rate": {
+          "op": "le",
+          "bound": 0.1
+        },
+        "telemetry_rows": {
+          "op": "ge",
+          "bound": 50
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever CF-3c --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    },
+    {
+      "box_id": "DCP-6",
+      "bucket": "Live-Stack-Required",
+      "description": "budget-bounded pre-assembly vs reactive discovery on delegation-heavy workload",
+      "receipt": "DCP6-SEED-TELEMETRY-PREP.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/DCP6-SEED-TELEMETRY-PREP.json",
+        "present": true
+      },
+      "thresholds": {
+        "prefill_token_delta_pct": {
+          "op": "le",
+          "bound": 0.0
+        },
+        "latency_delta_pct": {
+          "op": "le",
+          "bound": 0.0
+        },
+        "quality_delta": {
+          "op": "ge",
+          "bound": 0.0
+        },
+        "hallucinated_file_ref_delta": {
+          "op": "le",
+          "bound": 0
+        },
+        "contamination_failures": {
+          "op": "le",
+          "bound": 0
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever DCP-6 --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    },
+    {
+      "box_id": "TD-33",
+      "bucket": "Live-Stack-Required",
+      "description": "cache_affinity_bonus + session stickiness: cache-hit lift without quality loss",
+      "receipt": "CM5-HANDLES-AND-TD33-AFFINITY.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/CM5-HANDLES-AND-TD33-AFFINITY.json",
+        "present": true
+      },
+      "thresholds": {
+        "cache_hit_lift_pct": {
+          "op": "ge",
+          "bound": 0.0
+        },
+        "role_switch_rate": {
+          "op": "le",
+          "bound": 0.15
+        },
+        "quality_delta": {
+          "op": "ge",
+          "bound": -0.005
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever TD-33 --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    },
+    {
+      "box_id": "BEP-2",
+      "bucket": "CPU-24T-Node",
+      "description": "CPU latency A/B: batch-edit mode vs interleaved legacy structured patchset",
+      "receipt": "BEP2-DCP6-GATES-NONINF.json",
+      "prerequisites": {
+        "receipt": "/mnt/raid0/llm/epyc-inference-research/data/c26-campaign-20261130/BEP2-DCP6-GATES-NONINF.json",
+        "present": true
+      },
+      "thresholds": {
+        "latency_ratio_batch_over_legacy": {
+          "op": "le",
+          "bound": 1.0
+        },
+        "success_rate_delta": {
+          "op": "ge",
+          "bound": 0.0
+        }
+      },
+      "ready_to_run_command": "WINDOW_CONFIRMED=1 nice -n 19 taskset -c 84-87 python3 scripts/benchmark/top20_staged_levers_runner.py --lever BEP-2 --measurements <window-measurements.json> --out <verdict.json>",
+      "status": "READY-TO-RUN"
+    }
+  ]
+}

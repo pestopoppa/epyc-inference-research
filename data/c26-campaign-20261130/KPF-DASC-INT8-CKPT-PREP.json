@@ -1,0 +1,106 @@
+{
+ "item": "KPF-DASC-INT8-CKPT-SMOKE",
+ "schema": 1,
+ "w_max": 64,
+ "assumptions": {
+  "baseline": "dense FP32 checkpoint every 64-token chunk",
+  "footprint_shape_PLACEHOLDER": {
+   "layers": 48,
+   "heads": 32,
+   "k_dim": 128,
+   "v_dim": 128
+  },
+  "ctx_tokens": 32768,
+  "int8_scale": "one fp32 scale per (l,h,k) key row",
+  "kld_model": "synthetic recurrent proxy; not model KLD"
+ },
+ "thresholds": {
+  "bf16_min_ratio": 2.5,
+  "int8_min_ratio": 5.0,
+  "kld": 0.005,
+  "chunks": 16
+ },
+ "footprint": {
+  "bf16": {
+   "mode": "bf16",
+   "n_dense": 512,
+   "n_kept": 64,
+   "baseline_fp32_bytes": 51539607552,
+   "compressed_bytes": 3221225472,
+   "ratio_total": 16.0,
+   "ratio_encoding_only": 2.0
+  },
+  "int8": {
+   "mode": "int8",
+   "n_dense": 512,
+   "n_kept": 64,
+   "baseline_fp32_bytes": 51539607552,
+   "compressed_bytes": 1660944384,
+   "ratio_total": 31.03030303030303,
+   "ratio_encoding_only": 3.878787878787879
+  },
+  "gate": {
+   "bf16_ratio": 16.0,
+   "bf16_pass": true,
+   "int8_ratio": 31.03030303030303,
+   "int8_pass": true
+  }
+ },
+ "kld_proxy": {
+  "bf16": {
+   "mode": "bf16",
+   "per_chunk_kld": [
+    3.5424300721861833e-06,
+    5.870166740397572e-06,
+    1.6900085772653775e-05,
+    1.038773216632533e-05,
+    9.718884449026469e-06,
+    1.5516231516191677e-05,
+    1.773837137717882e-05,
+    2.693230851989652e-05,
+    1.130581573633429e-05,
+    8.863804857317209e-06,
+    7.828574234367278e-06,
+    1.077295256875e-05,
+    1.702461453506804e-05,
+    1.7434765692303273e-05,
+    1.8829168555144958e-05,
+    3.414275998757357e-05
+   ],
+   "mean_kld": 1.4550541673794685e-05,
+   "max_kld": 3.414275998757357e-05
+  },
+  "int8": {
+   "mode": "int8",
+   "per_chunk_kld": [
+    1.3309168751664419e-05,
+    1.0727125867417155e-05,
+    1.979064916601803e-05,
+    2.5089579884979312e-05,
+    3.6418221119245367e-05,
+    6.152997490105456e-05,
+    5.6301430695303276e-05,
+    8.885820543709952e-05,
+    8.406658267881873e-05,
+    0.0002960008350467877,
+    0.00032821506474154543,
+    0.0002582971700952957,
+    0.0004146229989241572,
+    0.00040201362623325113,
+    0.0003424693011789711,
+    0.0003519870899820008
+   ],
+   "mean_kld": 0.0001743560640439756,
+   "max_kld": 0.0004146229989241572
+  }
+ },
+ "proxy_decision": {
+  "decision": "DASC_INT8_PROCEED",
+  "reason": "kld 0.000174 <= 0.005"
+ },
+ "pending_mi210": [
+  "real 16-chunk KLD on Qwen3.5-class GDN checkpoints",
+  "paired AP-W66/UFH14-A7 returning-turn TTFT verdict"
+ ],
+ "authoritative": false
+}

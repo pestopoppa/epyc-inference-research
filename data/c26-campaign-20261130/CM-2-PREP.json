@@ -1,0 +1,81 @@
+{
+  "id": "CM-2-PREP",
+  "dry_run": true,
+  "flag": "ORCHESTRATOR_REPL_TOOL_SEARCH",
+  "offline": {
+    "n_tools": 60,
+    "full_catalog_tokens": 6033,
+    "avg_progressive_tokens": 143.1,
+    "token_savings_pct": 97.63,
+    "recall_at_k": 1.0,
+    "k": 8,
+    "rows": [
+      {
+        "query": "Read a file item",
+        "expected": "read_file_0",
+        "found": true,
+        "progressive_tokens": 139
+      },
+      {
+        "query": "Summarize a build item",
+        "expected": "summarize_build_6",
+        "found": true,
+        "progressive_tokens": 151
+      },
+      {
+        "query": "Search a email item",
+        "expected": "search_email_12",
+        "found": true,
+        "progressive_tokens": 143
+      },
+      {
+        "query": "Query a metric item",
+        "expected": "query_metric_18",
+        "found": true,
+        "progressive_tokens": 144
+      },
+      {
+        "query": "Fetch a image item",
+        "expected": "fetch_image_24",
+        "found": true,
+        "progressive_tokens": 140
+      },
+      {
+        "query": "Read a ticket item",
+        "expected": "read_ticket_30",
+        "found": true,
+        "progressive_tokens": 143
+      },
+      {
+        "query": "Summarize a file item",
+        "expected": "summarize_file_36",
+        "found": true,
+        "progressive_tokens": 149
+      },
+      {
+        "query": "Search a test item",
+        "expected": "search_test_42",
+        "found": true,
+        "progressive_tokens": 142
+      },
+      {
+        "query": "Query a email item",
+        "expected": "query_email_48",
+        "found": true,
+        "progressive_tokens": 143
+      },
+      {
+        "query": "Fetch a log item",
+        "expected": "fetch_log_54",
+        "found": true,
+        "progressive_tokens": 137
+      }
+    ]
+  },
+  "live_rows": [
+    "codemode-cm-27b-gpu-20261119",
+    "codemode-cm-35b-gpu-20261119"
+  ],
+  "live_blocked_on": "S4",
+  "live_executed": false
+}

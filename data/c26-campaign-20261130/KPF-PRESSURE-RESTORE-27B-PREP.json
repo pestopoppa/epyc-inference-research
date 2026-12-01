@@ -1,0 +1,239 @@
+{
+  "schema": "epyc.kpf_pressure_restore_27b_peer_gate.v1",
+  "task_id": "KPF-PRESSURE-RESTORE-27B-PEER-GATE",
+  "status": "PREP_COMPLETE_LIVE_GATED",
+  "brief_ref": "handoffs/active/briefs/KPF-PRESSURE-RESTORE-27B-PEER-GATE.md",
+  "lineage": [
+    "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/REPORT.md",
+    "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/functional_replay.py",
+    "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/compare_functional.py",
+    "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/c22-server-pressure-recovery.patch"
+  ],
+  "harness": "scripts/benchmark/kpf_pressure_restore_27b_peer_gate.py",
+  "tests": "tests/test_kpf_pressure_restore_27b_peer_gate.py",
+  "execution_constraints": {
+    "live_inference": false,
+    "gpu": false,
+    "llama_cpp_build": false,
+    "live_gate": "WINDOW_CONFIRMED=1 + all bindings resolved"
+  },
+  "bindings": {
+    "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "draft": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+    "chat_template": "/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+    "baseline_store": "/mnt/raid0/llm/kernels/builds/gpu-20261126-ce6fcbbde-c22-composite",
+    "baseline_store_sums_sha256": "a04da4395f920e844cd78dffb3050b5033048283291ffc472864b58f3ed21e26",
+    "candidate_source_series": [
+      "8de0f3f22",
+      "7935166ff",
+      "ad4f4cae1"
+    ],
+    "candidate_impl": null,
+    "draft_fault_env": null,
+    "placement": {
+      "cpus": "184-191",
+      "numactl": "membind=3",
+      "HIP_VISIBLE_DEVICES": "0",
+      "device": "MI210"
+    }
+  },
+  "live_server": {
+    "np": 4,
+    "ctx": 196608,
+    "cache_ram_mib": 65536,
+    "peer_n_predict": 512,
+    "return_n_predict": 32,
+    "repeats": 3,
+    "seed": 33177,
+    "health_timeout_s": 900,
+    "request_timeout_s": 900
+  },
+  "frozen_bodies": {
+    "pressure": {
+      "tokens": {
+        "first": 28620,
+        "peer": 4096,
+        "idle": 168953,
+        "return": 28622
+      },
+      "sha256": {
+        "first": "da52be558a1b6cf0a02e0b49958ed3b45adbede4ada50cfdf8a7d59116a12003",
+        "peer": "bd28b41c150e43b8b35917e40f5aaedd8f5e212b281f2c0b29ead1f255ffd6a6",
+        "idle": "dfa221070b7db957170c4f744d105ff4cad6a931900f1e689223cd324ff3d9e2",
+        "return": "49d21cd79f418c5aad53ec16c0d757108b5bae54cc1e0629393f9add6f99eae2"
+      }
+    },
+    "no_pressure": {
+      "tokens": {
+        "first": 28620,
+        "peer": 4096,
+        "idle": 1024,
+        "return": 28622
+      },
+      "sha256": {
+        "first": "da52be558a1b6cf0a02e0b49958ed3b45adbede4ada50cfdf8a7d59116a12003",
+        "peer": "bd28b41c150e43b8b35917e40f5aaedd8f5e212b281f2c0b29ead1f255ffd6a6",
+        "idle": "1b90823934690319b13fa5b96f2ca80d63804adfdca132ccddbcd4d24c5c49a4",
+        "return": "49d21cd79f418c5aad53ec16c0d757108b5bae54cc1e0629393f9add6f99eae2"
+      }
+    },
+    "draft_load_failure": {
+      "tokens": {
+        "first": 28620,
+        "peer": 4096,
+        "idle": 168953,
+        "return": 28622
+      },
+      "sha256": {
+        "first": "da52be558a1b6cf0a02e0b49958ed3b45adbede4ada50cfdf8a7d59116a12003",
+        "peer": "bd28b41c150e43b8b35917e40f5aaedd8f5e212b281f2c0b29ead1f255ffd6a6",
+        "idle": "dfa221070b7db957170c4f744d105ff4cad6a931900f1e689223cd324ff3d9e2",
+        "return": "49d21cd79f418c5aad53ec16c0d757108b5bae54cc1e0629393f9add6f99eae2"
+      }
+    }
+  },
+  "arm_plan": {
+    "arms": 36,
+    "controls": [
+      "pressure",
+      "no_pressure",
+      "draft_load_failure"
+    ],
+    "eager_idle": [
+      false,
+      true
+    ],
+    "variants": [
+      "baseline",
+      "candidate"
+    ],
+    "repeats": 3,
+    "order": "ABBA per repeat"
+  },
+  "thresholds": {
+    "carry_min_reuse_fraction": 0.9,
+    "futility_max_reuse_gain_fraction": 0.05,
+    "ttft_noise_floor": 0.1,
+    "ttft_noise_multiplier": 2.0,
+    "peer_gap_noise_floor": 0.25,
+    "peer_gap_noise_multiplier": 2.0,
+    "peer_gap_abs_slack_ms": 5.0,
+    "peer_ttft_noise_floor": 0.1,
+    "no_pressure_ttft_max_ratio_over_band": 1.0,
+    "min_repeats": 3,
+    "stop_conditions": [
+      "baseline pressure arm never shows a capacity restore failure in any repeat -> FUTILITY (exposure not reproduced)",
+      "any return-token mismatch between paired variants -> RETAIN (return grade failure)",
+      "server crash, missing lb7p custody or failed cleanup -> CUSTODY_INCOMPLETE"
+    ]
+  },
+  "thresholds_sha256": "50e0daf092f2fb8ffee3f3c6dec345e20aaaf422e3c3c4b5ee9e5a011e94d9c6",
+  "verdict_space": [
+    "CARRY",
+    "RETAIN",
+    "FUTILITY",
+    "CUSTODY_INCOMPLETE"
+  ],
+  "dry_run": {
+    "self_test": {
+      "carry": {
+        "expected": "CARRY",
+        "got": "CARRY",
+        "ok": true
+      },
+      "peer_regression": {
+        "expected": "RETAIN",
+        "got": "RETAIN",
+        "ok": true
+      },
+      "no_reuse_gain": {
+        "expected": "FUTILITY",
+        "got": "FUTILITY",
+        "ok": true
+      },
+      "exposure_not_reproduced": {
+        "expected": "FUTILITY",
+        "got": "FUTILITY",
+        "ok": true
+      },
+      "return_mismatch": {
+        "expected": "RETAIN",
+        "got": "RETAIN",
+        "ok": true
+      },
+      "missing_byte_custody": {
+        "expected": "RETAIN",
+        "got": "RETAIN",
+        "ok": true
+      }
+    },
+    "self_test_ok": true,
+    "recorded_fixture": {
+      "status": "REDUCED",
+      "scope": "P15 C22 CPU fixture (Stories-15M, 1,024-cell pool, cores 24-27); NOT a 27B decision",
+      "decision": "CUSTODY_INCOMPLETE",
+      "reasons": [
+        "draft_load_failure|idle0: missing arms",
+        "draft_load_failure|idle1: missing arms",
+        "no_pressure|idle0: missing arms",
+        "no_pressure|idle1: missing arms"
+      ],
+      "custody_gaps": [
+        "pressure|idle0: lb7p restore/save byte custody absent",
+        "pressure|idle1: lb7p restore/save byte custody absent",
+        "no_pressure|idle0: missing arms",
+        "no_pressure|idle1: missing arms",
+        "draft_load_failure|idle0: missing arms",
+        "draft_load_failure|idle1: missing arms",
+        "repeats 2 < min_repeats 3"
+      ],
+      "calibration": {
+        "repeats_min": 2,
+        "ttft_band": 3.1317202017870267,
+        "peer_gap_band": 2.1457214943156147,
+        "peer_ttft_band": 0.5965937147644296
+      },
+      "paths": [
+        "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/functional-first.json.gz",
+        "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/functional-repeat.json.gz"
+      ],
+      "sha256": {
+        "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/functional-first.json.gz": "32710c55b8891106c600caf2116c92389181e8c38fce91f2097d06ac4f4049a6",
+        "/workspace/artifacts/analysis/p15-idle-recovery-c22-20261128/functional-repeat.json.gz": "147ae0d81300d9a1104abd5aa4a375d9dd0a27d8724714ebea042c0667d1def5"
+      },
+      "cells": {
+        "pressure|idle0": {
+          "n_pairs": 2,
+          "baseline_reuse_fraction": 0.0,
+          "candidate_reuse_fraction": 1.0,
+          "return_ttft_ratio": 0.5475576139710103,
+          "baseline_peer_gap_p99_ms": 14.923265,
+          "candidate_peer_gap_p99_ms": 49.759206999999996,
+          "peer_gap_limit_ms": 51.94443547586791,
+          "return_grade": "PASS",
+          "peer_grade": "UNRESOLVED_SELF_NONDETERMINISM"
+        },
+        "pressure|idle1": {
+          "n_pairs": 2,
+          "baseline_reuse_fraction": 0.0,
+          "candidate_reuse_fraction": 1.0,
+          "return_ttft_ratio": 0.3876290172474775,
+          "baseline_peer_gap_p99_ms": 17.3914155,
+          "candidate_peer_gap_p99_ms": 33.877806,
+          "peer_gap_limit_ms": 59.70854955492374,
+          "return_grade": "PASS",
+          "peer_grade": "UNRESOLVED_SELF_NONDETERMINISM"
+        }
+      }
+    }
+  },
+  "live_blockers": [
+    "WINDOW_CONFIRMED=1 not set: live MI210 execution refused",
+    "candidate_impl unbound: build ad4f4cae1 libllama-server-impl.so on the C22 GPU store first",
+    "draft_fault_env unbound: draft_load_failure control has no fault hook (would RETAIN)"
+  ],
+  "non_goals": [
+    "no serving default / kernel / KV-RAM setting / signed C22 decision change"
+  ],
+  "run_command": "WINDOW_CONFIRMED=1 python3 scripts/benchmark/kpf_pressure_restore_27b_peer_gate.py --live --candidate-impl <ad4f4cae1 GPU libllama-server-impl.so> --draft-fault-env K=V --out <dir>"
+}

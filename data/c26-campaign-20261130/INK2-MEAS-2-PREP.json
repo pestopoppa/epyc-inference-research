@@ -1,0 +1,183 @@
+{
+  "id": "INK2-MEAS-2-PREP",
+  "dry_run": true,
+  "quarter": "q0-q2",
+  "cpus": "0-71",
+  "disk_audit": {
+    "AD-IQ4_XS": {
+      "present": false,
+      "files": [],
+      "bytes": 0
+    },
+    "AD-IQ3_S": {
+      "present": false,
+      "files": [],
+      "bytes": 0
+    },
+    "IQ4_NL": {
+      "present": false,
+      "files": [],
+      "bytes": 0
+    }
+  },
+  "missing_arms": [
+    "AD-IQ4_XS",
+    "AD-IQ3_S",
+    "IQ4_NL"
+  ],
+  "other_inkling_gguf": [
+    {
+      "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "bytes": 11425259648
+    },
+    {
+      "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+      "bytes": 404128576
+    },
+    {
+      "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf",
+      "bytes": 885280
+    }
+  ],
+  "commands": [
+    {
+      "arm": "AD-IQ4_XS",
+      "depth": 0,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:AD-IQ4_XS>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "0"
+      ]
+    },
+    {
+      "arm": "AD-IQ4_XS",
+      "depth": 8192,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:AD-IQ4_XS>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "8192"
+      ]
+    },
+    {
+      "arm": "AD-IQ3_S",
+      "depth": 0,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:AD-IQ3_S>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "0"
+      ]
+    },
+    {
+      "arm": "AD-IQ3_S",
+      "depth": 8192,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:AD-IQ3_S>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "8192"
+      ]
+    },
+    {
+      "arm": "IQ4_NL",
+      "depth": 0,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:IQ4_NL>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "0"
+      ]
+    },
+    {
+      "arm": "IQ4_NL",
+      "depth": 8192,
+      "reps": 3,
+      "ready": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0-71",
+        "/workspace/repos/epyc-llama/build/bin/llama-bench",
+        "-m",
+        "<MISSING:IQ4_NL>",
+        "-t",
+        "72",
+        "-p",
+        "0",
+        "-n",
+        "128",
+        "-d",
+        "8192"
+      ]
+    },
+    {
+      "arm": "KLD-vs-Q8_0",
+      "note": "KLD against our own Q8_0 logits; AtomicChat table only picks arms",
+      "booking": "measured rate + 25 percent"
+    }
+  ],
+  "live_executed": false,
+  "ready": false
+}
