@@ -1,0 +1,120 @@
+{
+  "task_id": "MEM-DSWAP-BIAS-AUDIT-1",
+  "priority": "P14",
+  "date": "2026-12-01",
+  "status": "PARTIAL_MEMRL_DSWAP_LANDED_MEMT_GGUF_NOT_CACHED",
+  "status_detail": "MemT eval_v2.py dswap/dzero (warn_mode_bias) memory-specificity audit module, default-False feature flag (memrl_dswap_bias_audit), ReplayMetrics/ReplayEngine wiring, and frozen-episode pytest suite landed in the isolated epyc-orchestrator worktree. The live memt.gguf HIP/CPU build and zero-state/swapped-state recall leg was NOT executed because neither kabedayo/llama.cpp-memt nor kabe0515/memt-Qwen3.8-27b-nf4-gguf (memt.gguf) is cached on local disk and multi-GB weight downloads / multi-core builds / GPU serving are prohibited in this zero-GPU offline packet.",
+  "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-p10-p14-20261201",
+  "branch": "feat/dec01-p10-p14",
+  "memrl_dswap_dzero_implementation": {
+    "files": [
+      "orchestration/repl_memory/mode_bias_audit.py",
+      "orchestration/repl_memory/replay/metrics.py",
+      "orchestration/repl_memory/replay/engine.py",
+      "src/features.py",
+      "orchestration/runtime_flags.spec.yaml",
+      "tests/unit/test_memrl_dswap_dzero_bias.py"
+    ],
+    "feature_flag": {
+      "name": "memrl_dswap_bias_audit",
+      "default_test": false,
+      "default_prod": false
+    },
+    "thresholds": {
+      "min_dzero": 0.3,
+      "min_dswap": 0.15,
+      "stop_on_futility_rule": "dzero = live_acc - empty_acc < 0.30 (< +30 pp)",
+      "warn_mode_bias_rule": "dzero < 0.30 or dswap < 0.15 (plus MemT eval_v2.py NLL ratio mz > 0.5 and ms / mz < 0.15 when NLLs are provided)"
+    },
+    "frozen_episodic_store_replay": {
+      "mode_biased_episodes": {
+        "n_episodes": 10,
+        "live_acc": 1.0,
+        "empty_acc": 0.8,
+        "swapped_acc": 0.8,
+        "dzero": 0.2,
+        "dswap": 0.2,
+        "warn_mode_bias": true,
+        "stop_on_futility": true,
+        "reasons": [
+          "dzero_below_threshold:0.2000<0.30"
+        ]
+      },
+      "genuine_live_memory_episodes": {
+        "n_episodes": 10,
+        "live_acc": 1.0,
+        "empty_acc": 0.0,
+        "swapped_acc": 0.0,
+        "dzero": 1.0,
+        "dswap": 1.0,
+        "warn_mode_bias": false,
+        "stop_on_futility": false,
+        "reasons": []
+      }
+    }
+  },
+  "memt_gguf_local_cache_audit": {
+    "checked_paths": [
+      "/mnt/raid0/llm/models",
+      "/mnt/raid0/llm/cache",
+      "/mnt/raid0/llm/tmp"
+    ],
+    "memt_gguf_cached": false,
+    "llama_cpp_memt_cached": false,
+    "verified_source_audit": {
+      "source_dive": [
+        "/workspace/research/deep-dives/dec01-2026-morning-brief/sweep1c-harness-adapters-bridgekv-memt.md",
+        "/workspace/research/deep-dives/dec01-2026-morning-brief/sweep2c-harness-artifacts-thinking-leak-memt-pt.md"
+      ],
+      "llama_cpp_memt_repo": "https://github.com/kabedayo/llama.cpp-memt",
+      "llama_cpp_memt_commit": "60a5fc4429b6b61f9dc1ad9186e2232f8d21ce0c",
+      "llama_cpp_fork_base": "e56d55d67",
+      "cuda_only_ops": 0,
+      "ggml_ops_used": [
+        "MUL_MAT",
+        "L2_NORM",
+        "CLAMP",
+        "SCALE",
+        "MUL",
+        "ADD",
+        "SIGMOID",
+        "TRANSPOSE",
+        "CONT",
+        "RESHAPE",
+        "PERMUTE"
+      ],
+      "hip_gfx90a_and_zen5_cpu_compatible": true,
+      "generation_state_read_only": true,
+      "memt_commit_flag_during_decode": false,
+      "spec_dec_guard_location": "tools/server/server-context.cpp:1093-1099",
+      "spec_dec_guard_note": "MTP/speculative decoding was disabled defensively in load_model(); (S,z) is strictly read-only during generation so DFlash2 verify rollback is unnecessary, though recalled-fact hidden-state perturbation requires empirical acceptance probe if MemT clears recall futility.",
+      "plan_a_centering_drift": "kabe0515/memt-Qwen3.8-27b-nf4@339784ed (2026-11-30, step=2000, 41,862,112 params) adds mu_k/mu_q EMA centering missing from llama.cpp-memt@60a5fc44 (step=1500, 41,747,392 params).",
+      "published_dev200_empty_acc": 0.8,
+      "published_dev200_live_acc": 0.815,
+      "published_dswap_dzero_absent": true
+    },
+    "required_assets_for_live_leg": [
+      {
+        "artifact": "memt.gguf",
+        "repo": "https://huggingface.co/kabe0515/memt-Qwen3.8-27b-nf4-gguf",
+        "revision": "9819ed9c19dfd0d1ca832fb4823f0cfdcf73d918",
+        "size_bytes": 167006048,
+        "params": 41747392,
+        "dtype": "F32",
+        "state_sz_bytes": 16842752
+      },
+      {
+        "artifact": "kabedayo/llama.cpp-memt source tree",
+        "repo": "https://github.com/kabedayo/llama.cpp-memt",
+        "revision": "60a5fc4429b6b61f9dc1ad9186e2232f8d21ce0c",
+        "note": "Build bounded CPU/HIP test binary against existing local Qwen3.8-27B Q8_0 GGUF (or fetch 16.8 GB Q4_K_M if needed)."
+      }
+    ],
+    "bounded_fetch_and_audit_commands": [
+      "git clone --depth 1 --branch memt-v0.1.0 https://github.com/kabedayo/llama.cpp-memt /mnt/raid0/llm/cache/llama.cpp-memt",
+      "hf download kabe0515/memt-Qwen3.8-27b-nf4-gguf memt.gguf --revision 9819ed9c19dfd0d1ca832fb4823f0cfdcf73d918 --local-dir /mnt/raid0/llm/models/memt-qwen38-27b",
+      "cmake -S /mnt/raid0/llm/cache/llama.cpp-memt -B /mnt/raid0/llm/cache/llama.cpp-memt/build-cpu -DGGML_HIP=OFF && cmake --build /mnt/raid0/llm/cache/llama.cpp-memt/build-cpu --target llama-server test-memt -j24",
+      "Run bounded zero-state / swapped-state / live-state recall check on spot-20; STOP ON FUTILITY if (live_acc - empty_acc) < 0.30 (+30 pp) before any INF-50 DFlash2 coexistence test."
+    ]
+  }
+}

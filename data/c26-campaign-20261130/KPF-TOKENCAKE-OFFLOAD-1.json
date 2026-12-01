@@ -1,0 +1,255 @@
+{
+  "task_id": "KPF-TOKENCAKE-OFFLOAD-1",
+  "priority": "P10",
+  "hardware_model": {
+    "gpu": "MI210 gfx90a (64 GiB HBM2e, 24 GiB active KV+GDN pool, 16 GiB --cache-ram, np4)",
+    "pcie_gen4_x16_bps": 24000000000.0,
+    "kpf_rs1_checkpoint_mib": 189.65,
+    "gdn_base_state_mib": 149.6,
+    "kv_bytes_per_token": 38960,
+    "can_shift": false,
+    "rope_shifts_applied": 0
+  },
+  "frozen_log_profile": {
+    "sources": {
+      "tool_call_audit": "/workspace/repos/epyc-orchestrator/logs/tool_call_audit.jsonl",
+      "tool_call_audit_present": true,
+      "tool_call_audit_rows": 570,
+      "dispatch_log": "/workspace/repos/epyc-orchestrator/logs/dispatch/dispatch.jsonl",
+      "dispatch_log_present": true,
+      "dispatch_rows": 746,
+      "seeding_log": "/workspace/repos/epyc-orchestrator/logs/seeding_diagnostics.jsonl",
+      "seeding_log_present": true,
+      "seeding_rows": 3187,
+      "seeding_tool_using_rows": 143
+    },
+    "tool_durations_s": {
+      "fetch_docs": {
+        "count": 25.0,
+        "p50": 0.0004,
+        "p90": 0.0008,
+        "max": 0.0009,
+        "mean": 0.000416
+      },
+      "run_python_code": {
+        "count": 381.0,
+        "p50": 5.5662,
+        "p90": 9.2213,
+        "max": 12.4355,
+        "mean": 4.885236
+      },
+      "run_shell": {
+        "count": 160.0,
+        "p50": 0.0001,
+        "p90": 0.31258,
+        "max": 9.2638,
+        "mean": 0.418058
+      },
+      "web_fetch": {
+        "count": 4.0,
+        "p50": 0.0001,
+        "p90": 0.0001,
+        "max": 0.0001,
+        "mean": 0.0001
+      }
+    },
+    "dispatch_service_ms": {
+      "p50": 6.52,
+      "p95": 16528.879,
+      "max": 80153.953
+    },
+    "dispatch_queue_wait_ms": {
+      "p50": 1.065,
+      "p95": 260.593,
+      "max": 48570.834
+    },
+    "seeding_elapsed_s": {
+      "p50": 50.327,
+      "p95": 205.103,
+      "max": 418.11
+    }
+  },
+  "incumbent_blind_cache_idle_slots": {
+    "policy": "blind_cache_idle_slots",
+    "episodes": 64,
+    "turns": 256,
+    "d2h_pcie_bytes": 1156248187272,
+    "h2d_pcie_bytes": 1090420709384,
+    "total_pcie_bytes": 2246668896656,
+    "offload_count": 256,
+    "rejected_short_stalls": 0,
+    "mistimed_offloads": 155,
+    "preemptions": 12,
+    "critical_preemptions": 8,
+    "mean_latency_s": 1034.5485,
+    "p95_latency_s": 1708.2386,
+    "p99_latency_s": 1715.5163,
+    "max_latency_s": 1720.3957,
+    "final_reserve_ratio": 0.05,
+    "rope_shifts_applied": 0,
+    "can_shift_required": false
+  },
+  "tokencake_gdn_offload": {
+    "policy": "tokencake_gdn_offload",
+    "episodes": 64,
+    "turns": 256,
+    "d2h_pcie_bytes": 474696705462,
+    "h2d_pcie_bytes": 440965730960,
+    "total_pcie_bytes": 915662436422,
+    "offload_count": 103,
+    "rejected_short_stalls": 153,
+    "mistimed_offloads": 17,
+    "preemptions": 6,
+    "critical_preemptions": 2,
+    "mean_latency_s": 397.9752,
+    "p95_latency_s": 753.0107,
+    "p99_latency_s": 1104.8535,
+    "max_latency_s": 1122.844,
+    "final_reserve_ratio": 0.2,
+    "rope_shifts_applied": 0,
+    "can_shift_required": false
+  },
+  "comparison": {
+    "pcie_bytes_reduction_pct": 59.24,
+    "p95_tail_latency_reduction_pct": 55.92,
+    "p99_tail_latency_reduction_pct": 35.6,
+    "preemptions_reduction_pct": 50.0,
+    "critical_preemptions_incumbent": 8,
+    "critical_preemptions_tokencake": 2
+  },
+  "s025_cliff_stress_check": {
+    "noise_levels": [
+      "s=0.00",
+      "s=0.10",
+      "s=0.25",
+      "s=0.50"
+    ],
+    "unbuffered": {
+      "s=0.00": {
+        "mean_latency_s": 638.5934,
+        "p95_latency_s": 1275.2893,
+        "mistimed_offloads": 20,
+        "offload_count": 106,
+        "total_pcie_bytes": 944789210376
+      },
+      "s=0.10": {
+        "mean_latency_s": 554.4646,
+        "p95_latency_s": 930.8854,
+        "mistimed_offloads": 19,
+        "offload_count": 106,
+        "total_pcie_bytes": 951224644050
+      },
+      "s=0.25": {
+        "mean_latency_s": 547.302,
+        "p95_latency_s": 1114.8408,
+        "mistimed_offloads": 22,
+        "offload_count": 105,
+        "total_pcie_bytes": 917473722028
+      },
+      "s=0.50": {
+        "mean_latency_s": 630.274,
+        "p95_latency_s": 1252.4116,
+        "mistimed_offloads": 23,
+        "offload_count": 103,
+        "total_pcie_bytes": 908250187030
+      }
+    },
+    "variance_buffered": {
+      "s=0.00": {
+        "mean_latency_s": 397.9752,
+        "p95_latency_s": 753.0107,
+        "mistimed_offloads": 17,
+        "offload_count": 103,
+        "total_pcie_bytes": 915662436422
+      },
+      "s=0.10": {
+        "mean_latency_s": 527.1362,
+        "p95_latency_s": 1097.5758,
+        "mistimed_offloads": 16,
+        "offload_count": 101,
+        "total_pcie_bytes": 880473805294
+      },
+      "s=0.25": {
+        "mean_latency_s": 447.1637,
+        "p95_latency_s": 780.6958,
+        "mistimed_offloads": 17,
+        "offload_count": 102,
+        "total_pcie_bytes": 923239692354
+      },
+      "s=0.50": {
+        "mean_latency_s": 640.4117,
+        "p95_latency_s": 1177.4881,
+        "mistimed_offloads": 20,
+        "offload_count": 95,
+        "total_pcie_bytes": 841550444642
+      }
+    },
+    "unbuffered_s025_mistimed_offloads": 22,
+    "variance_buffered_s025_mistimed_offloads": 17,
+    "unbuffered_s025_p95_delta_pct": -12.581,
+    "variance_buffered_s025_p95_delta_pct": 3.677,
+    "cliff_mitigated": true
+  },
+  "a3b_preservation_exact_path_replay": {
+    "source": "/workspace/artifacts/analysis/v11-currentboot-20261128/A3B-PRESERVATION-RESULTS.json",
+    "total_format_fixer_arms": 4,
+    "incumbent_strict_passes": 0,
+    "exact_agents_bypass_routed": 4,
+    "exact_agents_strict_passes": 4,
+    "clears_4_of_4": true,
+    "arms": [
+      {
+        "case": "pfxc-summary-1-preserved",
+        "incumbent_strict_format_pass": false,
+        "incumbent_format_errors": [
+          "literal template wrapper",
+          "unexpected heading or content outside summary",
+          "expected nonempty single-line bullets under ## Objective",
+          "Next Move requires consecutively numbered single lines",
+          "expected nonempty single-line bullets under ## Important Context"
+        ],
+        "exact_path_routed": true,
+        "exact_path_strict_format_pass": true
+      },
+      {
+        "case": "pfxc-summary-1-original",
+        "incumbent_strict_format_pass": false,
+        "incumbent_format_errors": [
+          "literal template wrapper",
+          "unexpected heading or content outside summary",
+          "expected nonempty single-line bullets under ## Objective",
+          "Next Move requires consecutively numbered single lines",
+          "expected nonempty single-line bullets under ## Important Context"
+        ],
+        "exact_path_routed": true,
+        "exact_path_strict_format_pass": true
+      },
+      {
+        "case": "pfxc-summary-2-original",
+        "incumbent_strict_format_pass": false,
+        "incumbent_format_errors": [
+          "literal template wrapper",
+          "unexpected heading or content outside summary",
+          "expected nonempty single-line bullets under ## Objective",
+          "Next Move requires consecutively numbered single lines",
+          "expected nonempty single-line bullets under ## Important Context"
+        ],
+        "exact_path_routed": true,
+        "exact_path_strict_format_pass": true
+      },
+      {
+        "case": "pfxc-summary-2-preserved",
+        "incumbent_strict_format_pass": false,
+        "incumbent_format_errors": [
+          "literal template wrapper",
+          "unexpected heading or content outside summary",
+          "expected nonempty single-line bullets under ## Objective",
+          "Next Move requires consecutively numbered single lines",
+          "expected nonempty single-line bullets under ## Important Context"
+        ],
+        "exact_path_routed": true,
+        "exact_path_strict_format_pass": true
+      }
+    ]
+  }
+}

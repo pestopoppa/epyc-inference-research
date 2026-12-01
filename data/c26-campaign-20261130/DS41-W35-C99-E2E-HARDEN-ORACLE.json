@@ -1,0 +1,57 @@
+{
+  "schema": "epyc.autokernel.e2e_harden_oracle_receipt.v1",
+  "created_at": "2026-12-01T13:02:00Z",
+  "task_id": "DS41-W-35",
+  "claim_id": "DS41-C99",
+  "verdict": "PASS",
+  "repo": "/workspace/repos/epyc-inference-research",
+  "constraints_honored": {
+    "zero_gpu_touch": true,
+    "zero_live_inference": true,
+    "zero_server_launches": true,
+    "zero_loop_launches": true,
+    "single_core_cpu_taskset_c1": true,
+    "custody_pinned_loop_files_untouched": true,
+    "no_git_commit_or_push": true,
+    "zero_standalone_tmp_paths": true
+  },
+  "created_files": [
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/e2e_harden_oracle.py",
+    "/workspace/repos/epyc-inference-research/tests/test_ds41_w35_e2e_harden_oracle.py",
+    "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/DS41-W35-C99-E2E-HARDEN-ORACLE.json"
+  ],
+  "design": {
+    "motivation": "Per-op test-backend-ops suites on scheduling-only routes (cpu_graph_sync, cpu_graph_sched, cpu_graph_optimize, default:graph_scheduling) execute use_ref through the candidate's own barrier/walk scheduler (DS41-C96 caveat), leaving shared deterministic walk defects invisible to op-level suites.",
+    "capabilities": [
+      "Explicit scripts/utils/verify_ggml_linkage.sh pre-check hook (run_verify_ggml_linkage) before running either anchor or candidate binaries; fails closed as LINKAGE_PRECHECK_FAILED on wrong-tree (exit 1) or vacuous/uninspectable (exit 2) checks.",
+      "Multi-prompt / multi-depth probe set (DEFAULT_SCHEDULING_PROBES: p64-g16-d0, p128-g32-d256, p32-g16-d512) under deterministic llama-bench --autokernel-harden <seed> -o json.",
+      "Non-vacuous hardening verification (verify_hardening_active): requires --autokernel-harden <seed> in argv, zero stderr rejection/error diagnostics, all five HARDENED_RECEIPT_FLAGS strictly True, rotated input/context addresses, unique input hashes matching between anchor and candidate, stable thread-set hashes, and expected device sync mode.",
+      "Canonical SHA-256 comparison (compute_e2e_output_sha256) across autokernel_output_hashes and optional token_ids/logits/raw_output_bytes, failing closed with WALK_DEFECT_DETECTED on any single-token, single-logit, single-byte, or replicate-invariance divergence."
+    ],
+    "custody_isolation": "Implemented as standalone module scripts/kernel_rnd/autokernel/e2e_harden_oracle.py so zero custody-pinned files under scripts/kernel_rnd/autokernel/loop/ were modified."
+  },
+  "verification": {
+    "pytest_w35": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider tests/test_ds41_w35_e2e_harden_oracle.py",
+      "result": "18 passed in 0.08s",
+      "checks_covered": [
+        "Pass across all 4 admitted scheduling-only routes (cpu_graph_sync, cpu_graph_sched, cpu_graph_optimize, default:graph_scheduling)",
+        "Refusal of unlisted non-scheduling route (dense_q8_tinyblas)",
+        "Real verify_ggml_linkage.sh vacuous-check refusal (exit 2 on /bin/true) blocking probe execution",
+        "Real verify_ggml_linkage.sh pass on C27-r3 CPU llama-bench binary (/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/llama-bench)",
+        "8 parametrized anti-vacuity checks preventing unhardened or mismatched-input passes",
+        "5 parametrized synthetic walk-defect mutants (shared deterministic walk hash divergence at depth 512, single-token divergence, single-byte divergence, single-logit 1-ULP divergence, candidate replicate divergence) all caught as WALK_DEFECT_DETECTED",
+        "Fail-closed refusal on empty probe set"
+      ]
+    },
+    "custody_invariant": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py -k \"not actors.py and not critic_provenance.py\"",
+      "result": "24 passed, 2 deselected in 1.30s",
+      "note": "actors.py and critic_provenance.py are pre-existing untouched HEAD mismatches; zero custody files modified by DS41-W-35."
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/kernel_rnd/autokernel/e2e_harden_oracle.py tests/test_ds41_w35_e2e_harden_oracle.py",
+      "result": "All checks passed!"
+    }
+  }
+}

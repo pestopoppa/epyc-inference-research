@@ -1,0 +1,314 @@
+{
+  "c27_r3_fold_status": "ALREADY_FOLDED_AND_PRESENT_IN_C27R3",
+  "claim_id": "DS41-C93",
+  "constraints_honored": {
+    "no_git_commit_or_push": true,
+    "zero_gpu_touch": true,
+    "zero_live_inference": true,
+    "zero_loop_launches": true,
+    "zero_standalone_tmp_paths": true
+  },
+  "created_at": "2026-12-01T13:01:00Z",
+  "disposition": "RECONSTRUCTED_RECEIPT",
+  "fold_history_and_ancestry": {
+    "archived_fold_dir": "/mnt/raid0/llm/archive/scratch-evidence-20261125/fold-allkeeps-20261004",
+    "c26_head": "ce91b69d29330832656eed11601d61fab54f571a",
+    "c27_r3_head": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "c27_r3_sgemm_cvtph_present": true,
+    "c27_r3_sgemm_prmb_present": true,
+    "champion_consolidation_20261020_commit": "f07671130ce47f05571572bda82ed5d370450964",
+    "commit_messages": {
+      "candidate_Z": "akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-t48-dspark-b2 over 5 pairs\n\nFold: champion candidate Z (fold-allkeeps-20261004), layer L4-held-keeps.\n(cherry picked from commit 6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0193dSiMqFBvCyhRkNKY8aV5",
+      "candidate_Zp": "akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-t48-dspark-b2 over 5 pairs\n\nFold: champion candidate Zp (fold-allkeeps-20261004), layer L4-held-keeps.\n(cherry picked from commit 6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0193dSiMqFBvCyhRkNKY8aV5",
+      "fold_allkeeps_20261004": "akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-t48-dspark-b2 over 5 pairs\n\nFold: champion-allkeeps-20261004, layer L4-held-keeps.\n(cherry picked from commit 6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0193dSiMqFBvCyhRkNKY8aV5"
+    },
+    "inventory_rows": [
+      "6f8e232aa\t853a1a00e\takm-ds41-dense-q8-bscale-cvtph\tkept +2.266% (5 pairs); bundle serving gate @dca32b0e3 DIVERGED +0.10% vs 4.533% floor\tDS41\tFOLD held keep (L4) - candidate-level DS41 gate decides\takm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-t48-dspark"
+    ],
+    "is_ancestor_of_c26": true,
+    "is_ancestor_of_c27_r3": true,
+    "original_6f8e232aa_is_direct_ancestor_of_c27_r3": false,
+    "shamap_rows": {
+      "shamap-Z.tsv": [
+        "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04 c81eaec7ea4f9e122521bf38239b1e7f9af92a9d L4-held-keeps akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-"
+      ],
+      "shamap-Zp.tsv": [
+        "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04 5ec3d9af14bde4a8f324b4ba2a5807455e7f04ca L4-held-keeps akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-"
+      ],
+      "shamap.tsv": [
+        "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04 853a1a00ef133f294de9f0f2bc6bf2c900a54d08 L4-held-keeps akm-ds41-dense-q8-bscale-cvtph: +2.266% on serving:ds41-00d118d44-cpu-"
+      ]
+    }
+  },
+  "legacy_surface_fold_notes": {
+    "ds41_c125_impact": "bscale-cvtph was already folded via Zp 5ec3d9af1 into f07671130c on 2026-10-20 and is live in C26 and C27-r3; Z' re-gating for this commit is superseded/already satisfied.",
+    "surface_fold_v1_caveat": "Historical Oct 2026 keeps lack measured-comparisons/<sha>.json and retained lane worktree directories (MC-1/MC-4), so this reconstructed receipt serves as durable historical donor provenance and C27-r3 fold proof.",
+    "why_missing_on_disk": "run10i -> run10s resume at critic2 committed git + experiments.db without writing store/fold-receipts/<keep_id>.json (AKX-DONOR-REOPEN.json MC-3)."
+  },
+  "original_keep_provenance": {
+    "attempt_id": "650714d5f093d008fc4e47be16e7ecf4081adb29443c01927708be92ee4875e6",
+    "attempt_identity": "62b22225f38c4f6376ad3972f8a47654aeb59f09b1fe4b40648523487f1f2cca",
+    "belief_receipt_id": "sha256:10d9cca63927a528a45fa9d271b620e4bb83f3e2ef3339b6f61878f6ff18873b",
+    "branch_id": "detached:lane1",
+    "candidate_diff_sha256": "3837dcdf00eec117aa04366fdbcfdd6db40dc912ac39cadce79b3d37644fc0d9",
+    "comparison": {
+      "anchor_samples": [
+        24.752013349070197,
+        24.45843437166712,
+        25.109099527860657,
+        25.242527940569623,
+        25.039351394726108
+      ],
+      "anchor_spread": {
+        "cv_pct": 1.123,
+        "max": 25.242527940569623,
+        "max_dev_pct": 2.32,
+        "mean": 24.920285316778738,
+        "median": 25.039351394726108,
+        "min": 24.45843437166712,
+        "n": 5,
+        "p95_dev_pct": 2.32,
+        "range_pct": 3.131,
+        "runs": [
+          24.752013349070197,
+          24.45843437166712,
+          25.109099527860657,
+          25.242527940569623,
+          25.039351394726108
+        ],
+        "sd": 0.28117240135862875
+      },
+      "anchor_tok_s": 25.039351394726108,
+      "baseline_scope": "experimental_candidate_not_champion",
+      "candidate_samples": [
+        24.631359473042856,
+        25.819056622098877,
+        25.674059391721357,
+        24.6331038701974,
+        25.60668590568998
+      ],
+      "candidate_spread": {
+        "cv_pct": 2.06,
+        "max": 25.819056622098877,
+        "max_dev_pct": 3.809,
+        "mean": 25.272853052550094,
+        "median": 25.60668590568998,
+        "min": 24.631359473042856,
+        "n": 5,
+        "p95_dev_pct": 3.809,
+        "range_pct": 4.638,
+        "runs": [
+          24.631359473042856,
+          25.819056622098877,
+          25.674059391721357,
+          24.6331038701974,
+          25.60668590568998
+        ],
+        "sd": 0.5275494798944467
+      },
+      "candidate_tok_s": 25.60668590568998,
+      "comparison_digest": "694295ee467db13af4b6a7d0a39d764987dbb59e928cd50d6aa662024fc72b96",
+      "decisive": false,
+      "effect": 0.022657715929629285,
+      "effect_pct": 2.2657715929629285,
+      "effect_unit": "process",
+      "floor_request_digest": "e50732d9ce365259d5bb95fe31e36995f98bcd0986dc0e48d489f99390e42f58",
+      "floor_sha256": "a45f68ed67b029ec121b9c2fbe97d8eb5452c504ca9af210dbecc8b1766374b8",
+      "floor_unit": "process",
+      "launch_membership": [
+        {
+          "arm": "anchor",
+          "arm_sample_index": 0,
+          "ordinal": 0,
+          "pair_index": 0,
+          "residency_sha256": "500a403c1af5bd23588cf76ecfaf39c3990ab2c8da5461c553727ea99101c94a"
+        },
+        {
+          "arm": "candidate",
+          "arm_sample_index": 0,
+          "ordinal": 1,
+          "pair_index": 0,
+          "residency_sha256": "9f14f33d82fdf8c451e59b5bccc33068ed1fdd524bdc8ab7267b66a38247126a"
+        },
+        {
+          "arm": "anchor",
+          "arm_sample_index": 1,
+          "ordinal": 2,
+          "pair_index": 1,
+          "residency_sha256": "06ac233e7aa301a96e9b4e60f47c3e907a0f6e50a458122b271a48c02446e01b"
+        },
+        {
+          "arm": "candidate",
+          "arm_sample_index": 1,
+          "ordinal": 3,
+          "pair_index": 1,
+          "residency_sha256": "2153050d561997098601d88c2f41d09c5932d90d8da333ebd4d33e4ffe1e0ce0"
+        },
+        {
+          "arm": "candidate",
+          "arm_sample_index": 2,
+          "ordinal": 4,
+          "pair_index": 2,
+          "residency_sha256": "32f956b08b4ea3b742d7649e90e5fdf78564a0508a1dcb687b4374a9992a0ff4"
+        },
+        {
+          "arm": "anchor",
+          "arm_sample_index": 2,
+          "ordinal": 5,
+          "pair_index": 2,
+          "residency_sha256": "54e6dc809b116e5b6b9bb59ce43089aaf73df09346f3873838a45d8f74e30ecc"
+        },
+        {
+          "arm": "candidate",
+          "arm_sample_index": 3,
+          "ordinal": 6,
+          "pair_index": 3,
+          "residency_sha256": "6c226c6445b12e21bc883a44198b3527fb57e789f176673789a16e8aa0b10dd9"
+        },
+        {
+          "arm": "anchor",
+          "arm_sample_index": 3,
+          "ordinal": 7,
+          "pair_index": 3,
+          "residency_sha256": "a259878514feb9df155ca877012a3b6e291bb5c2e61deb2f785389a2da3ecaaf"
+        },
+        {
+          "arm": "candidate",
+          "arm_sample_index": 4,
+          "ordinal": 8,
+          "pair_index": 4,
+          "residency_sha256": "6a1ea0c9b29f9903094e5795a9a64e0515b93a8a981bd8a3a8928eb2a7200a3a"
+        },
+        {
+          "arm": "anchor",
+          "arm_sample_index": 4,
+          "ordinal": 9,
+          "pair_index": 4,
+          "residency_sha256": "4d3ca363749b69ccc512a1136719afe0b1ae0c5deea6aa854e0b8e4e6635571c"
+        }
+      ],
+      "measurement_plan": {
+        "estimator": "median(candidate)/median(anchor)-1;paired-bootstrap-p95.v1",
+        "instrument": "matched_process_v2",
+        "order_algorithm": "autokernel.evaluator.statistics.OrderSchedule.v1",
+        "orders": [
+          [
+            "anchor",
+            "candidate"
+          ],
+          [
+            "anchor",
+            "candidate"
+          ],
+          [
+            "candidate",
+            "anchor"
+          ],
+          [
+            "candidate",
+            "anchor"
+          ],
+          [
+            "candidate",
+            "anchor"
+          ]
+        ],
+        "pairs": 5,
+        "seed": "748a6f84c9b9c96e03066617389e4fc6",
+        "stopping": "fixed_pairs",
+        "unit": "process"
+      },
+      "metric": "aggregate_tok_s",
+      "noise_floor_pct": 3.412,
+      "np": 1,
+      "pairs": 5,
+      "recipe": "ds41-00d118d44-cpu-t48-dspark-b2",
+      "recipe_hash": "fe8ee8f377dbee464891bbf23a35f091dfd1402136ef4062d96a171e24b0612b",
+      "request_digest": "e50732d9ce365259d5bb95fe31e36995f98bcd0986dc0e48d489f99390e42f58",
+      "schema": "epyc.autokernel.serving_ab.v2",
+      "surface": "serving:ds41-00d118d44-cpu-t48-dspark-b2"
+    },
+    "epoch_sha256": "6a267bf94a34330da51cb1fd0d8e88fff988a3781ca54d2213fc5a82a31f6fb1",
+    "gates_summary": [
+      {
+        "gate": "compile",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "gate": "correctness",
+        "passed": true,
+        "reason": null
+      },
+      {
+        "gate": "reference_comparison",
+        "passed": true,
+        "reason": "dense_q8_tinyblas: route-entry witness and independent scalar Q8_0 MUL_MAT widths 1-8 passed; branch coverage not claimed"
+      }
+    ],
+    "integrity_screen": {
+      "attempt_identity": "62b22225f38c4f6376ad3972f8a47654aeb59f09b1fe4b40648523487f1f2cca",
+      "evidence_key": "296b8f1c96fdab7d45bf189612459815fb3b62efa599fc8edf819e81cdea8de4",
+      "findings": [],
+      "measured_tree": "b1604a91d3c555bae9ed4aa4cf9cea36131347a8",
+      "needs_confirm": false,
+      "paths": [
+        "ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+      ],
+      "schema": "epyc.autokernel.candidate_integrity.v1"
+    },
+    "kept_commit": "6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04",
+    "kept_tree": "b1604a91d3c555bae9ed4aa4cf9cea36131347a8",
+    "mechanism_id": "akm-ds41-dense-q8-bscale-cvtph",
+    "parent_commit": "1ef72c2287664f2b2be8ba95fde0d3abe734c36b",
+    "patch_id_stable": "8aaa5af976111cb251841a2b0f3e99775031db1d",
+    "patch_metadata_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/patches/akm-ds41-dense-q8-bscale-cvtph.lane1.63d0f1bf726658fa056a380e199d782509aa0c9c9d002ef84ccddf73a1ebd4eb.json",
+    "patch_metadata_schema": "epyc.autokernel.source_patch_archive.v1",
+    "patch_metadata_sha256": "5236ed2c7c59b321f56f8da0a26caf3183c865c862494163e69210c7024681f6",
+    "patch_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/patches/akm-ds41-dense-q8-bscale-cvtph.lane1.63d0f1bf726658fa056a380e199d782509aa0c9c9d002ef84ccddf73a1ebd4eb.patch",
+    "patch_sha256": "ff327c2a7d9762a228994b977a7d766a10220c3c20421db1fbd31d177ea1851a",
+    "pre_rebase_metadata_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/patches/akm-ds41-dense-q8-bscale-cvtph.lane1.31c34eb317048b98b412230650eb8d39af2748260710f648add7116e0e78d8a9.json",
+    "pre_rebase_metadata_sha256": "aac25793a7a02d681e245d1969175436632eabf152349db51a842b578980cbc9",
+    "pre_rebase_patch_path": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/patches/akm-ds41-dense-q8-bscale-cvtph.lane1.31c34eb317048b98b412230650eb8d39af2748260710f648add7116e0e78d8a9.patch",
+    "pre_rebase_patch_sha256": "24c2803e2afb2a3f717ba4112d132fc112580765534658880f3c493121be614c",
+    "rebuilt_tree": "b1604a91d3c555bae9ed4aa4cf9cea36131347a8",
+    "recorded_at": "2026-09-30T07:18:48.836951Z",
+    "resume_carry": {
+      "action": "rebased",
+      "apply_checked": true,
+      "author_attempt_charged": false,
+      "carried_from_anchor": "053c3bd82d00c1be41cc2b7d502a715b8b820410",
+      "carried_to_anchor": "1ef72c2287664f2b2be8ba95fde0d3abe734c36b",
+      "carry_family_sha256": "32164b1638540a03ee8e101367be1e7ad889a4deccaaefa9fd3e9bba3439a1ce",
+      "from_epoch_sha256": "b74a6b9da81492eda1ec26833ecf042c8227e20390d7d0ab85f5c3be61fa0b36",
+      "from_measurement_epoch_sha256": "46d906b3b6f797834d889ef4dc1b163cd3522b61e3ee7bcec6984d5c1e145523",
+      "from_stage": "critic2",
+      "from_target": {
+        "measurement_surface": "serving:ds41-00d118d44-cpu-t48-dspark-b2",
+        "model": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-Q4.gguf"
+      },
+      "patch": {
+        "formed_on": "053c3bd82d00c1be41cc2b7d502a715b8b820410",
+        "patch_file": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store/patches/akm-ds41-dense-q8-bscale-cvtph.lane1.31c34eb317048b98b412230650eb8d39af2748260710f648add7116e0e78d8a9.patch",
+        "patch_sha256": "24c2803e2afb2a3f717ba4112d132fc112580765534658880f3c493121be614c"
+      },
+      "reason": "an unmeasured accepted hypothesis follows the champion: formed on 053c3bd82d00, an ancestor of the current anchor 1ef72c228766 (a keep moved it); it is measured afresh in epoch 6a267bf94a34, never compared across epochs; its patch applies at the new anchor, so critic pass 2 re-reviews the rebased diff and the build re-runs",
+      "resume_depth": 1,
+      "schema": "epyc.autokernel.resume_carry.v1",
+      "stage": "critic2",
+      "to_epoch_sha256": "6a267bf94a34330da51cb1fd0d8e88fff988a3781ca54d2213fc5a82a31f6fb1",
+      "to_measurement_epoch_sha256": "c279e153ce91ccb5a5b4714b835b1fc2bbb5c0da6ca01880c47b012f05a293c6"
+    },
+    "resume_stage": "critic2",
+    "resumed_from": "1f4d1531c94accee458abc439dde87d1ae5f240a2472db1c5124a1300e160fae#1",
+    "status": "kept",
+    "store": "/mnt/raid0/llm/autokernel/campaigns/ak-ds41-cpu-decode-20260923/store",
+    "target_surface": "ggml/src/ggml-cpu/llamafile/sgemm.cpp",
+    "target_symbol": "gemm4xN",
+    "tree_reconstructed_exact": true
+  },
+  "re_gate_reference": "DS41-C125",
+  "schema": "epyc.autokernel.reconstructed_fold_receipt.v1",
+  "summary": "Reconstructed the complete source-bound provenance and fold receipt for akm-ds41-dense-q8-bscale-cvtph (6f8e232aa41fdd68e18d01090a5b6d4bde5ecf04), whose fold-receipts/<keep_id>.json file was omitted when attempt 650714d5f093... resumed across run10i/run10s at critic2. Verified private-index tree reconstruction matches 6f8e232aa41f^{tree} bit-exact, verified the 2026-10-04 held-keep inventory/shamap commits (853a1a00e / Z c81eaec7e / Zp 5ec3d9af1), and verified that the 2026-10-20 champion consolidation folded Zp 5ec3d9af1 into f07671130ce47f05571572bda82ed5d370450964, which is an ancestor of both C26 (ce91b69d29) and C27-r3 (dc7f6eb49) with the exact bscale-cvtph code live in ggml/src/ggml-cpu/llamafile/sgemm.cpp.",
+  "task_id": "DS41-W-33"
+}

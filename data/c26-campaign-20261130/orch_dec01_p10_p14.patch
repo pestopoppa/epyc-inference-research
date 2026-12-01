@@ -1,0 +1,1636 @@
+From b0e3d149ee578f13d53d60af8927cd0076da82cd Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:01:33 +0000
+Subject: [PATCH] feat(kpf,memrl): wire EXACT_AGENTS bypass + Prop 3 telemetry
+ (P10) and MemT dswap/dzero mode-bias audit (P14)
+
+---
+ orchestration/repl_memory/mode_bias_audit.py | 428 +++++++++++++++++++
+ orchestration/repl_memory/replay/engine.py   |  45 +-
+ orchestration/repl_memory/replay/metrics.py  |   9 +-
+ orchestration/runtime_flags.spec.yaml        |   2 +
+ src/features.py                              |   9 +
+ src/scheduling/kv_pool_admission.py          |  50 ++-
+ src/scheduling/prefix_history.py             | 313 +++++++++++++-
+ tests/unit/test_kpf_exact_agents_bypass.py   | 280 ++++++++++++
+ tests/unit/test_memrl_dswap_dzero_bias.py    | 256 +++++++++++
+ 9 files changed, 1374 insertions(+), 18 deletions(-)
+ create mode 100644 orchestration/repl_memory/mode_bias_audit.py
+ create mode 100644 tests/unit/test_kpf_exact_agents_bypass.py
+ create mode 100644 tests/unit/test_memrl_dswap_dzero_bias.py
+
+diff --git a/orchestration/repl_memory/mode_bias_audit.py b/orchestration/repl_memory/mode_bias_audit.py
+new file mode 100644
+index 00000000..a67af3bf
+--- /dev/null
++++ b/orchestration/repl_memory/mode_bias_audit.py
+@@ -0,0 +1,428 @@
++"""MemT eval_v2.py-derived dswap/dzero (warn_mode_bias) specificity audit for MemRL.
++
++Adopts the memory-specificity control from ``kabedayo/memt`` (``memtv2/eval_v2.py``
++lines 292-353) into MemRL offline evaluation suites:
++
++* ``dzero = live_acc - empty_acc`` measures improvement over zero-state / no-memory
++  prior (stop-on-futility gate when ``dzero < 0.30``, i.e. ``< +30 pp``).
++* ``dswap = live_acc - swapped_acc`` measures improvement over partner/swapped
++  memories (catches mode/template bias where any non-empty memory elicits the
++  same answer).
++* ``warn_mode_bias = (dzero < 0.30 or dswap < 0.15)`` (plus optional per-item NLL
++  ratio check ``mz > 0.5 and ms / mz < 0.15`` when log-likelihoods are provided).
++"""
++
++from __future__ import annotations
++
++import shutil
++import tempfile
++import uuid
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any, Mapping, Optional, Sequence
++
++import numpy as np
++
++from .episodic_store import EpisodicStore
++from .memory_record import build_memory_record
++from .q_scorer import ScoringConfig
++from .retriever import RetrievalConfig, TwoPhaseRetriever
++
++DEFAULT_MIN_DZERO = 0.30
++DEFAULT_MIN_DSWAP = 0.15
++DEFAULT_MIN_NLL_DZERO = 0.50
++DEFAULT_MIN_NLL_RATIO = 0.15
++DEFAULT_MAX_NLL_BIAS_RATE = 0.50
++
++
++def memrl_dswap_bias_audit_enabled() -> bool:
++    """Return True iff ``features().memrl_dswap_bias_audit`` is enabled (default off)."""
++    try:
++        from src.features import features as _get_features
++
++        return bool(_get_features().memrl_dswap_bias_audit)
++    except Exception:  # noqa: BLE001 - fail closed when off or outside src context
++        return False
++
++
++@dataclass(frozen=True)
++class ModeBiasThresholds:
++    """Thresholds for MemRL dswap/dzero specificity and stop-on-futility."""
++
++    min_dzero: float = DEFAULT_MIN_DZERO
++    min_dswap: float = DEFAULT_MIN_DSWAP
++    min_nll_dzero: float = DEFAULT_MIN_NLL_DZERO
++    min_nll_ratio: float = DEFAULT_MIN_NLL_RATIO
++    max_nll_bias_rate: float = DEFAULT_MAX_NLL_BIAS_RATE
++
++
++@dataclass(frozen=True)
++class EpisodeSpecificityInput:
++    """Per-episode outcome (and optional NLL) across live/empty/swapped arms."""
++
++    episode_id: str
++    live_correct: bool
++    empty_correct: bool
++    swapped_correct: bool
++    live_nll: Optional[float] = None
++    empty_nll: Optional[float] = None
++    swapped_nll: Optional[float] = None
++    live_action: Optional[str] = None
++    empty_action: Optional[str] = None
++    swapped_action: Optional[str] = None
++    expected_action: Optional[str] = None
++
++
++@dataclass(frozen=True)
++class FrozenMemRLEpisode:
++    """Frozen episode fixture for offline MemRL EpisodicStore specificity replay."""
++
++    episode_id: str
++    task_type: str
++    objective: str
++    query_embedding: np.ndarray
++    expected_action: str
++    correct_memory_embedding: np.ndarray
++    correct_memory_action: str
++    partner_memory_embedding: np.ndarray
++    partner_memory_action: str
++    fallback_empty_action: Optional[str] = None
++    correct_memory_q: float = 0.92
++    partner_memory_q: float = 0.92
++
++
++@dataclass(frozen=True)
++class ModeBiasAuditReport:
++    """Summary of MemT-style dswap/dzero specificity checks over frozen episodes."""
++
++    n_episodes: int
++    live_acc: float
++    empty_acc: float
++    swapped_acc: float
++    dzero: float
++    dswap: float
++    warn_mode_bias: bool
++    stop_on_futility: bool
++    reasons: tuple[str, ...] = ()
++    nll_evaluated: int = 0
++    nll_dzero_mean: Optional[float] = None
++    nll_dswap_mean: Optional[float] = None
++    nll_mode_bias_rate: Optional[float] = None
++    per_episode: tuple[dict[str, Any], ...] = field(default_factory=tuple)
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "n_episodes": self.n_episodes,
++            "live_acc": round(self.live_acc, 6),
++            "empty_acc": round(self.empty_acc, 6),
++            "swapped_acc": round(self.swapped_acc, 6),
++            "dzero": round(self.dzero, 6),
++            "dswap": round(self.dswap, 6),
++            "warn_mode_bias": self.warn_mode_bias,
++            "stop_on_futility": self.stop_on_futility,
++            "reasons": list(self.reasons),
++            "nll_evaluated": self.nll_evaluated,
++            "nll_dzero_mean": (
++                round(self.nll_dzero_mean, 6) if self.nll_dzero_mean is not None else None
++            ),
++            "nll_dswap_mean": (
++                round(self.nll_dswap_mean, 6) if self.nll_dswap_mean is not None else None
++            ),
++            "nll_mode_bias_rate": (
++                round(self.nll_mode_bias_rate, 6)
++                if self.nll_mode_bias_rate is not None
++                else None
++            ),
++            "per_episode": list(self.per_episode),
++        }
++
++
++def _coerce_episode_input(
++    item: EpisodeSpecificityInput | Mapping[str, Any],
++) -> EpisodeSpecificityInput:
++    if isinstance(item, EpisodeSpecificityInput):
++        return item
++    return EpisodeSpecificityInput(
++        episode_id=str(item["episode_id"]),
++        live_correct=bool(item["live_correct"]),
++        empty_correct=bool(item["empty_correct"]),
++        swapped_correct=bool(item["swapped_correct"]),
++        live_nll=(float(item["live_nll"]) if item.get("live_nll") is not None else None),
++        empty_nll=(float(item["empty_nll"]) if item.get("empty_nll") is not None else None),
++        swapped_nll=(
++            float(item["swapped_nll"]) if item.get("swapped_nll") is not None else None
++        ),
++        live_action=item.get("live_action"),
++        empty_action=item.get("empty_action"),
++        swapped_action=item.get("swapped_action"),
++        expected_action=item.get("expected_action"),
++    )
++
++
++def compute_mode_bias_audit(
++    episodes: Sequence[EpisodeSpecificityInput | Mapping[str, Any]],
++    *,
++    thresholds: ModeBiasThresholds | None = None,
++) -> ModeBiasAuditReport:
++    """Compute ``dzero``, ``dswap``, and ``warn_mode_bias`` over frozen episodes.
++
++    Follows MemT ``eval_v2.py``:
++    - ``dzero = live_acc - empty_acc`` (< ``min_dzero`` => ``warn_mode_bias`` & ``stop_on_futility``)
++    - ``dswap = live_acc - swapped_acc`` (< ``min_dswap`` => ``warn_mode_bias``)
++    - If NLL triples are present, also checks per-episode and aggregate
++      ``mz = empty_nll - live_nll``, ``ms = swapped_nll - live_nll``,
++      flagging ``mz > min_nll_dzero and (ms / mz) < min_nll_ratio``.
++    """
++    cfg = thresholds or ModeBiasThresholds()
++    if not episodes:
++        return ModeBiasAuditReport(
++            n_episodes=0,
++            live_acc=0.0,
++            empty_acc=0.0,
++            swapped_acc=0.0,
++            dzero=0.0,
++            dswap=0.0,
++            warn_mode_bias=True,
++            stop_on_futility=True,
++            reasons=("no_episodes",),
++        )
++
++    coerced = [_coerce_episode_input(ep) for ep in episodes]
++    n = len(coerced)
++    live_acc = sum(1 for ep in coerced if ep.live_correct) / n
++    empty_acc = sum(1 for ep in coerced if ep.empty_correct) / n
++    swapped_acc = sum(1 for ep in coerced if ep.swapped_correct) / n
++    dzero = live_acc - empty_acc
++    dswap = live_acc - swapped_acc
++
++    nll_dzeros: list[float] = []
++    nll_dswaps: list[float] = []
++    nll_bias_flags: list[bool] = []
++    per_ep: list[dict[str, Any]] = []
++
++    for ep in coerced:
++        row: dict[str, Any] = {
++            "episode_id": ep.episode_id,
++            "live_correct": ep.live_correct,
++            "empty_correct": ep.empty_correct,
++            "swapped_correct": ep.swapped_correct,
++            "live_action": ep.live_action,
++            "empty_action": ep.empty_action,
++            "swapped_action": ep.swapped_action,
++            "expected_action": ep.expected_action,
++        }
++        if (
++            ep.live_nll is not None
++            and ep.empty_nll is not None
++            and ep.swapped_nll is not None
++        ):
++            mz = ep.empty_nll - ep.live_nll
++            ms = ep.swapped_nll - ep.live_nll
++            item_nll_bias = mz > cfg.min_nll_dzero and (ms / mz) < cfg.min_nll_ratio
++            nll_dzeros.append(mz)
++            nll_dswaps.append(ms)
++            nll_bias_flags.append(item_nll_bias)
++            row["nll_dzero"] = round(mz, 6)
++            row["nll_dswap"] = round(ms, 6)
++            row["nll_mode_bias"] = item_nll_bias
++        per_ep.append(row)
++
++    reasons: list[str] = []
++    stop_on_futility = dzero < cfg.min_dzero
++    if stop_on_futility:
++        reasons.append(f"dzero_below_threshold:{dzero:.4f}<{cfg.min_dzero:.2f}")
++    if dswap < cfg.min_dswap:
++        reasons.append(f"dswap_below_threshold:{dswap:.4f}<{cfg.min_dswap:.2f}")
++
++    nll_dzero_mean: Optional[float] = None
++    nll_dswap_mean: Optional[float] = None
++    nll_bias_rate: Optional[float] = None
++    if nll_dzeros:
++        nll_dzero_mean = sum(nll_dzeros) / len(nll_dzeros)
++        nll_dswap_mean = sum(nll_dswaps) / len(nll_dswaps)
++        nll_bias_rate = sum(1 for flag in nll_bias_flags if flag) / len(nll_bias_flags)
++        if nll_bias_rate > cfg.max_nll_bias_rate or (
++            nll_dzero_mean > cfg.min_nll_dzero
++            and (nll_dswap_mean / nll_dzero_mean) < cfg.min_nll_ratio
++        ):
++            reasons.append(
++                f"nll_mode_bias:rate={nll_bias_rate:.3f},mz={nll_dzero_mean:.3f},ms={nll_dswap_mean:.3f}"
++            )
++
++    warn_mode_bias = bool(reasons)
++    return ModeBiasAuditReport(
++        n_episodes=n,
++        live_acc=live_acc,
++        empty_acc=empty_acc,
++        swapped_acc=swapped_acc,
++        dzero=dzero,
++        dswap=dswap,
++        warn_mode_bias=warn_mode_bias,
++        stop_on_futility=stop_on_futility,
++        reasons=tuple(reasons),
++        nll_evaluated=len(nll_dzeros),
++        nll_dzero_mean=nll_dzero_mean,
++        nll_dswap_mean=nll_dswap_mean,
++        nll_mode_bias_rate=nll_bias_rate,
++        per_episode=tuple(per_ep),
++    )
++
++
++def _predict_action_from_store(
++    store: EpisodicStore,
++    retriever: TwoPhaseRetriever,
++    query_embedding: np.ndarray,
++    fallback_action: Optional[str],
++) -> Optional[str]:
++    candidates = store.retrieve_by_similarity(
++        query_embedding,
++        k=retriever.config.semantic_k,
++        action_type="routing",
++        min_q_value=retriever.config.min_q_value,
++    )
++    if not candidates:
++        return fallback_action
++
++    by_action: dict[str, list[Any]] = {}
++    for cand in candidates:
++        by_action.setdefault(cand.action, []).append(cand)
++
++    scored: list[tuple[str, float, float]] = []
++    for action, memories in by_action.items():
++        q_vals = [float(m.q_value) for m in memories]
++        q_conf = retriever._compute_robust_confidence(
++            q_vals[: max(retriever.config.confidence_min_neighbors, 1)]
++        )
++        expected_costs = []
++        cold_costs = []
++        for mem in memories:
++            p_warm, warm_cost, cold_cost = retriever._estimate_cost_components(mem)
++            expected_costs.append(p_warm * warm_cost + (1.0 - p_warm) * cold_cost)
++            cold_costs.append(cold_cost)
++        avg_expected = float(np.mean(expected_costs)) if expected_costs else 0.0
++        avg_cold = float(np.mean(cold_costs)) if cold_costs else 1.0
++        cost_ratio = avg_expected / max(avg_cold, 1e-6)
++        posterior = q_conf - (float(retriever.config.cost_lambda) * cost_ratio)
++        scored.append((action, posterior, q_conf))
++
++    scored.sort(key=lambda item: item[1], reverse=True)
++    top_action, _top_post, top_conf = scored[0]
++    threshold = retriever.get_effective_confidence_threshold()
++    if top_conf >= threshold:
++        return top_action
++    return fallback_action
++
++
++class _NullEmbedder:
++    def __getattr__(self, name: str) -> Any:
++        raise RuntimeError(f"_NullEmbedder.{name} called during offline mode-bias audit")
++
++
++def evaluate_episodic_specificity(
++    episodes: Sequence[FrozenMemRLEpisode],
++    *,
++    retrieval_config: RetrievalConfig | None = None,
++    scoring_config: ScoringConfig | None = None,
++    tmp_dir: Path | None = None,
++    embedding_dim: int = 1024,
++    thresholds: ModeBiasThresholds | None = None,
++) -> ModeBiasAuditReport:
++    """Run frozen episodes through isolated live/empty/swapped EpisodicStore arms."""
++    _ = scoring_config  # reserved for future Q-shaping hooks
++    r_cfg = retrieval_config or RetrievalConfig()
++    owns_tmp = tmp_dir is None
++    base_dir = Path(tempfile.mkdtemp(prefix="memrl_dswap_")) if owns_tmp else Path(tmp_dir)
++    base_dir.mkdir(parents=True, exist_ok=True)
++    null_embedder = _NullEmbedder()
++
++    results: list[EpisodeSpecificityInput] = []
++    try:
++        for ep in episodes:
++            arm_preds: dict[str, Optional[str]] = {}
++            for arm_name in ("live", "empty", "swapped"):
++                arm_dir = base_dir / f"{ep.episode_id}_{arm_name}_{uuid.uuid4().hex[:6]}"
++                arm_dir.mkdir(parents=True, exist_ok=True)
++                store = EpisodicStore(
++                    db_path=arm_dir,
++                    embedding_dim=embedding_dim,
++                    use_faiss=True,
++                )
++                try:
++                    if arm_name == "live":
++                        rec = build_memory_record(
++                            objective=ep.objective,
++                            task_type=ep.task_type,
++                            source="mode_bias_live",
++                            extra={"role": ep.correct_memory_action},
++                        )
++                        store.store(
++                            embedding=ep.correct_memory_embedding,
++                            action=ep.correct_memory_action,
++                            action_type="routing",
++                            context=rec.to_context(),
++                            outcome="success",
++                            initial_q=ep.correct_memory_q,
++                        )
++                    elif arm_name == "swapped":
++                        rec = build_memory_record(
++                            objective=f"{ep.objective} [swapped]",
++                            task_type=ep.task_type,
++                            source="mode_bias_swapped",
++                            extra={"role": ep.partner_memory_action},
++                        )
++                        store.store(
++                            embedding=ep.partner_memory_embedding,
++                            action=ep.partner_memory_action,
++                            action_type="routing",
++                            context=rec.to_context(),
++                            outcome="success",
++                            initial_q=ep.partner_memory_q,
++                        )
++                    retriever = TwoPhaseRetriever(
++                        store=store,
++                        embedder=null_embedder,
++                        config=r_cfg,
++                    )
++                    arm_preds[arm_name] = _predict_action_from_store(
++                        store,
++                        retriever,
++                        ep.query_embedding,
++                        ep.fallback_empty_action,
++                    )
++                finally:
++                    store.close()
++                    shutil.rmtree(arm_dir, ignore_errors=True)
++
++            results.append(
++                EpisodeSpecificityInput(
++                    episode_id=ep.episode_id,
++                    live_correct=(arm_preds["live"] == ep.expected_action),
++                    empty_correct=(arm_preds["empty"] == ep.expected_action),
++                    swapped_correct=(arm_preds["swapped"] == ep.expected_action),
++                    live_action=arm_preds["live"],
++                    empty_action=arm_preds["empty"],
++                    swapped_action=arm_preds["swapped"],
++                    expected_action=ep.expected_action,
++                )
++            )
++    finally:
++        if owns_tmp:
++            shutil.rmtree(base_dir, ignore_errors=True)
++
++    return compute_mode_bias_audit(results, thresholds=thresholds)
++
++
++__all__ = [
++    "DEFAULT_MAX_NLL_BIAS_RATE",
++    "DEFAULT_MIN_DSWAP",
++    "DEFAULT_MIN_DZERO",
++    "DEFAULT_MIN_NLL_DZERO",
++    "DEFAULT_MIN_NLL_RATIO",
++    "EpisodeSpecificityInput",
++    "FrozenMemRLEpisode",
++    "ModeBiasAuditReport",
++    "ModeBiasThresholds",
++    "compute_mode_bias_audit",
++    "evaluate_episodic_specificity",
++    "memrl_dswap_bias_audit_enabled",
++]
+diff --git a/orchestration/repl_memory/replay/engine.py b/orchestration/repl_memory/replay/engine.py
+index 5ac4ab6d..8bc49724 100644
+--- a/orchestration/repl_memory/replay/engine.py
++++ b/orchestration/repl_memory/replay/engine.py
+@@ -116,12 +116,41 @@ class ReplayEngine:
+             except Exception as e:
+                 logger.warning("Failed to clean up replay dir %s: %s", store_dir, e)
+ 
++    def run_mode_bias_audit(
++        self,
++        retrieval_config: RetrievalConfig,
++        scoring_config: ScoringConfig,
++        episodes: List[Any],
++        *,
++        thresholds: Any = None,
++    ) -> Any:
++        """Evaluate MemRL memory specificity via MemT-style dswap/dzero audit."""
++        from ..mode_bias_audit import (
++            compute_mode_bias_audit,
++            evaluate_episodic_specificity,
++            FrozenMemRLEpisode,
++        )
++
++        if episodes and isinstance(episodes[0], FrozenMemRLEpisode):
++            return evaluate_episodic_specificity(
++                episodes,
++                retrieval_config=retrieval_config,
++                scoring_config=scoring_config,
++                tmp_dir=self.tmp_dir,
++                embedding_dim=self.embedding_dim,
++                thresholds=thresholds,
++            )
++        return compute_mode_bias_audit(episodes, thresholds=thresholds)
++
+     def run_with_metrics(
+         self,
+         retrieval_config: RetrievalConfig,
+         scoring_config: ScoringConfig,
+         trajectories: List[Trajectory],
+         candidate_id: Optional[str] = None,
++        *,
++        mode_bias_episodes: Optional[List[Any]] = None,
++        mode_bias_thresholds: Any = None,
+     ) -> ReplayMetrics:
+         """Run replay and compute aggregate metrics.
+ 
+@@ -130,6 +159,9 @@ class ReplayEngine:
+             scoring_config: Scoring parameters for this candidate.
+             trajectories: Pre-sorted trajectories (by started_at).
+             candidate_id: Optional ID for this candidate.
++            mode_bias_episodes: Optional frozen specificity episodes evaluated
++                when ``features().memrl_dswap_bias_audit`` is enabled.
++            mode_bias_thresholds: Optional ``ModeBiasThresholds`` override.
+ 
+         Returns:
+             Aggregate ReplayMetrics.
+@@ -138,7 +170,7 @@ class ReplayEngine:
+         start_time = time.monotonic()
+         results = self.run(retrieval_config, scoring_config, trajectories, cid)
+         elapsed = time.monotonic() - start_time
+-        return self._compute_metrics(
++        metrics = self._compute_metrics(
+             candidate_id=cid,
+             trajectories=trajectories,
+             results=results,
+@@ -146,6 +178,17 @@ class ReplayEngine:
+             retrieval_config=retrieval_config,
+             scoring_config=scoring_config,
+         )
++        if mode_bias_episodes is not None:
++            from ..mode_bias_audit import memrl_dswap_bias_audit_enabled
++
++            if memrl_dswap_bias_audit_enabled():
++                metrics.mode_bias_audit = self.run_mode_bias_audit(
++                    retrieval_config,
++                    scoring_config,
++                    mode_bias_episodes,
++                    thresholds=mode_bias_thresholds,
++                ).to_dict()
++        return metrics
+ 
+     def _replay(
+         self,
+diff --git a/orchestration/repl_memory/replay/metrics.py b/orchestration/repl_memory/replay/metrics.py
+index 020a59bd..8d6a20d6 100644
+--- a/orchestration/repl_memory/replay/metrics.py
++++ b/orchestration/repl_memory/replay/metrics.py
+@@ -58,9 +58,12 @@ class ReplayMetrics:
+     # Timing
+     replay_duration_seconds: float = 0.0
+ 
++    # MemT dswap/dzero mode-bias specificity audit (optional; None when off)
++    mode_bias_audit: Optional[Dict[str, Any]] = None
++
+     def to_dict(self) -> Dict[str, Any]:
+         """Serialize to dict for JSON storage."""
+-        return {
++        d: Dict[str, Any] = {
+             "candidate_id": self.candidate_id,
+             "num_trajectories": self.num_trajectories,
+             "num_complete": self.num_complete,
+@@ -86,6 +89,9 @@ class ReplayMetrics:
+             "tier_usage": self.tier_usage,
+             "replay_duration_seconds": self.replay_duration_seconds,
+         }
++        if self.mode_bias_audit is not None:
++            d["mode_bias_audit"] = self.mode_bias_audit
++        return d
+ 
+     @classmethod
+     def from_dict(cls, data: Dict[str, Any]) -> ReplayMetrics:
+@@ -115,6 +121,7 @@ class ReplayMetrics:
+             conformal_risk=data.get("conformal_risk", 0.0),
+             tier_usage=data.get("tier_usage", {}),
+             replay_duration_seconds=data.get("replay_duration_seconds", 0.0),
++            mode_bias_audit=data.get("mode_bias_audit"),
+         )
+ 
+     def compare(self, baseline: ReplayMetrics) -> Dict[str, Dict[str, float]]:
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 19c9b38a..e4431468 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -96,6 +96,7 @@ flags:
+   injection_scanning: baseline
+   input_formalizer: baseline
+   interleaved_edit_rider: baseline
++  kpf_exact_agents_bypass: baseline
+   l3_textrow:
+     expected: on
+     reason: "STACKCHG-OCR-LIGHTON-20261117 (operator-approved 2026-11-17): scripts/server/orchestrator_stack.py env.setdefault ORCHESTRATOR_L3_TEXTROW=1 enables the empty-L3 text-row table fallback. The code default stays off; revert by relaunch/reload with the env =0 or POST /config."
+@@ -109,6 +110,7 @@ flags:
+   langgraph_worker: baseline
+   logit_probe: baseline
+   memrl: baseline
++  memrl_dswap_bias_audit: baseline
+   mock_mode: baseline
+   model_fallback: baseline
+   model_grading: baseline
+diff --git a/src/features.py b/src/features.py
+index 7d139eb9..5d3b8f37 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -535,6 +535,13 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # and last-complete") storing state.provisional_answers; at max turns, selects the last
+     # provisional validating against output_schema. Default OFF in test and prod.
+     FeatureSpec("provisional_answer", False, False, "PROVISIONAL_ANSWER", "UFH14-B1e: expose non-terminal PROVISIONAL(answer) REPL primitive and rescue last schema-valid provisional answer at max turns (default off)"),
++    # KPF-TOKENCAKE-OFFLOAD-1 (2026-12-01): RebaseKV §7.1 EXACT_AGENTS format-fixer bypass
++    # + Prop 3 zero-cost greedy logit-margin telemetry in src/scheduling/prefix_history.py.
++    # Default OFF in test and prod; off = 100% legacy PrefixHistory behavior preserved.
++    FeatureSpec("kpf_exact_agents_bypass", False, False, "KPF_EXACT_AGENTS_BYPASS", "KPF-TOKENCAKE-OFFLOAD-1: bypass prefix-history reuse for format-fixer/decision EXACT_AGENTS roles (RebaseKV §7.1) and record Prop 3 greedy logit-margin telemetry (default off)", env_on="1", env_off="0"),
++    # MEM-DSWAP-BIAS-AUDIT-1 (2026-12-01): MemT eval_v2.py dswap/dzero (warn_mode_bias)
++    # memory-specificity audit hook in MemRL replay diagnostics. Default OFF in test and prod.
++    FeatureSpec("memrl_dswap_bias_audit", False, False, "MEMRL_DSWAP_BIAS_AUDIT", "MEM-DSWAP-BIAS-AUDIT-1: emit MemT eval_v2.py dswap/dzero (warn_mode_bias) specificity diagnostics in MemRL replay suites (default off)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1121,6 +1128,8 @@ class Features:
+     ri25_delegation_record_capture: bool = False  # RI-25a: persist replayable per-delegate() JSONL records for RI-25 fold replay (default off)
+     patch_pre_gate_dispatch: bool = False  # EV-21 (EV-12): execution-free patch pre-gate before coder_escalation inference (default off)
+     provisional_answer: bool = False  # UFH14-B1e: non-terminal PROVISIONAL(answer) primitive + max-turns last-complete rescue (default off)
++    kpf_exact_agents_bypass: bool = False  # KPF-TOKENCAKE-OFFLOAD-1: RebaseKV §7.1 EXACT_AGENTS bypass + Prop 3 logit-margin telemetry (default off)
++    memrl_dswap_bias_audit: bool = False  # MEM-DSWAP-BIAS-AUDIT-1: MemT dswap/dzero (warn_mode_bias) MemRL specificity audit hook (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/scheduling/kv_pool_admission.py b/src/scheduling/kv_pool_admission.py
+index 04426e80..2840a8aa 100644
+--- a/src/scheduling/kv_pool_admission.py
++++ b/src/scheduling/kv_pool_admission.py
+@@ -442,7 +442,8 @@ class SharedKVPoolAdmission:
+         return get_prefix_history()
+ 
+     def history_prefill_estimate(self, url: str, prompt_tokens: int,
+-                                 prefix_ladder: dict[str, Any] | None
++                                 prefix_ladder: dict[str, Any] | None, *,
++                                 role: str | None = None, format_fixer: bool = False
+                                  ) -> tuple[int, dict[str, Any]]:
+         """``(new-token estimate, facts)`` from the KVU-15c prefix history.
+         ``facts`` carries ``matched_chars`` / ``prefix_tokens_est`` on a match,
+@@ -452,7 +453,16 @@ class SharedKVPoolAdmission:
+         if margin < 0:
+             return prompt_tokens, {"reason": "disabled"}
+         try:
+-            match, reason = self._history_source().lookup(url, prefix_ladder)
++            hist_src = self._history_source()
++            if role is not None or format_fixer:
++                try:
++                    match, reason = hist_src.lookup(
++                        url, prefix_ladder, role=role, format_fixer=format_fixer
++                    )
++                except TypeError:
++                    match, reason = hist_src.lookup(url, prefix_ladder)
++            else:
++                match, reason = hist_src.lookup(url, prefix_ladder)
+         except Exception:
+             logger.debug("KV pool admission: prefix history lookup failed", exc_info=True)
+             match, reason = None, "no_history"
+@@ -476,16 +486,26 @@ class SharedKVPoolAdmission:
+         }
+ 
+     def _credit(self, url: str, tokens: int, prompt_text: str | None,
+-                prefix_ladder: dict[str, Any] | None, observed: tuple | None
++                prefix_ladder: dict[str, Any] | None, observed: tuple | None, *,
++                role: str | None = None, format_fixer: bool = False
+                 ) -> tuple[int, dict[str, Any]]:
+         """The new-token estimate and the admission-record credit fields: the
+         better of the history and /slots-text sources (KVU-15c)."""
+         tokens = int(tokens)
+-        hist_tokens, hist = self.history_prefill_estimate(url, tokens, prefix_ladder)
+-        cached_chars = int(observed[3]) if observed is not None and len(observed) > 3 else 0
+-        slots_tokens = self.prefill_tokens_estimate(tokens, prompt_text, cached_chars)
+-        if self.cache_credit_margin() < 0:
+-            slots_reason: str | None = "disabled"
++        hist_tokens, hist = self.history_prefill_estimate(
++            url, tokens, prefix_ladder, role=role, format_fixer=format_fixer
++        )
++        exact_bypass = hist.get("reason") == "exact_agent_bypass"
++        cached_chars = 0 if exact_bypass else (
++            int(observed[3]) if observed is not None and len(observed) > 3 else 0
++        )
++        slots_tokens = tokens if exact_bypass else self.prefill_tokens_estimate(
++            tokens, prompt_text, cached_chars
++        )
++        if exact_bypass:
++            slots_reason: str | None = "exact_agent_bypass"
++        elif self.cache_credit_margin() < 0:
++            slots_reason = "disabled"
+         elif observed is None:
+             slots_reason = "no_prompt_text" if not prompt_text else "slots_unavailable"
+         else:
+@@ -744,6 +764,8 @@ class SharedKVPoolAdmission:
+         prompt_text: str | None = None,
+         prefix_ladder: dict[str, Any] | None = None,
+         prefix_key: str | None = None,
++        role: str | None = None,
++        format_fixer: bool = False,
+     ) -> int | None:
+         """Queue for ``tokens`` (+ ratio-weighted ``max_new_tokens``) of ``url``'s
+         pool; return a ticket, or None when the wait ends (deadline, timeout,
+@@ -842,9 +864,15 @@ class SharedKVPoolAdmission:
+             while True:
+                 # Read the server outside the lock (an HTTP GET, cached ~1.5 s).
+                 observed = self._observed(url, prompt_text)
+-                prefill_tokens, credit = self._credit(url, tokens, prompt_text,
+-                                                      prefix_ladder, observed)
+-                if pidx is not None:
++                prefill_tokens, credit = self._credit(
++                    url, tokens, prompt_text, prefix_ladder, observed,
++                    role=role, format_fixer=format_fixer,
++                )
++                exact_bypass = (
++                    (credit.get("cache_credit_unavailable") or {}).get("fp_history")
++                    == "exact_agent_bypass"
++                )
++                if pidx is not None and not exact_bypass:
+                     prefill_tokens, credit, pview = self._prefix_index_view(
+                         url, ticket, pidx, prefix_key, tokens, want, prefill_tokens, credit,
+                         first=pview is None, hashes=phashes, caps=caps,
+diff --git a/src/scheduling/prefix_history.py b/src/scheduling/prefix_history.py
+index bb506761..6b256c96 100644
+--- a/src/scheduling/prefix_history.py
++++ b/src/scheduling/prefix_history.py
+@@ -70,7 +70,7 @@ import time
+ import uuid
+ from dataclasses import dataclass
+ from pathlib import Path
+-from typing import Any, Callable
++from typing import Any, Callable, Iterable, Sequence
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -90,6 +90,189 @@ SERVED_OUTCOMES = ("ok", "early_stop")
+ _MIB = 1024 * 1024
+ _OFF = {"0", "false", "no", "off"}
+ 
++# RebaseKV §7.1 EXACT_AGENTS format-fixer bypass (KPF-TOKENCAKE-OFFLOAD-1).
++EXACT_AGENTS_ENV = "ORCHESTRATOR_KPF_EXACT_AGENTS"
++DEFAULT_EXACT_AGENTS: frozenset[str] = frozenset(
++    {
++        "format_fixer",
++        "pfxc_summary",
++        "decision_maker",
++        "output_formalizer",
++        "json_formatter",
++        "rubric_formatter",
++        "structured_output",
++        "strict_formatter",
++    }
++)
++MAX_LOGIT_MARGIN_RECORDS = 128
++
++
++def kpf_exact_agents_bypass_enabled() -> bool:
++    """Return True iff ``features().kpf_exact_agents_bypass`` is enabled (default off)."""
++    try:
++        from src.features import features as _get_features
++
++        return bool(_get_features().kpf_exact_agents_bypass)
++    except Exception:  # noqa: BLE001 - fail closed to legacy behavior
++        return False
++
++
++def configured_exact_agents() -> frozenset[str]:
++    """Return normalized role names routed to exact-path execution (RebaseKV §7.1)."""
++    raw = os.environ.get(EXACT_AGENTS_ENV, "").strip()
++    if not raw:
++        return DEFAULT_EXACT_AGENTS
++    parsed = {part.strip().lower().replace("-", "_") for part in raw.split(",") if part.strip()}
++    return frozenset(parsed) if parsed else DEFAULT_EXACT_AGENTS
++
++
++def is_exact_agent_role(
++    role: str | None,
++    *,
++    format_fixer: bool = False,
++    exact_agents: Iterable[str] | None = None,
++) -> bool:
++    """Return True when ``role`` (or explicit ``format_fixer``) must bypass prefix reuse."""
++    if format_fixer:
++        return True
++    if not role or not isinstance(role, str):
++        return False
++    agents = (
++        frozenset(a.strip().lower().replace("-", "_") for a in exact_agents if a.strip())
++        if exact_agents is not None
++        else configured_exact_agents()
++    )
++    norm = role.strip().lower().replace("-", "_")
++    if norm in agents:
++        return True
++    # Match structured suffixes like "pfxc_summary_1" or scoped names like "worker:format_fixer".
++    tokens = [tok for seg in norm.split("/") for tok in seg.split(":") if tok]
++    for tok in tokens:
++        if tok in agents:
++            return True
++        for agent in agents:
++            if tok.startswith(f"{agent}_"):
++                return True
++    return False
++
++
++@dataclass(frozen=True)
++class LogitMarginStep:
++    """Per-token RebaseKV Proposition 3 greedy identity certificate."""
++
++    step: int
++    linf_error: float
++    gamma_margin: float
++    half_gamma: float
++    certified_greedy_identical: bool
++    exact_top_token: int
++    draft_top_token: int
++    greedy_match: bool
++
++
++@dataclass(frozen=True)
++class LogitMarginTelemetry:
++    """Aggregate RebaseKV Prop 3 telemetry over a K-token replay/verify window."""
++
++    steps: int
++    certified_steps: int
++    certification_rate: float
++    greedy_agreement_rate: float
++    max_linf_error: float
++    min_gamma_margin: float
++    min_safety_slack: float
++    all_certified: bool
++    step_details: tuple[LogitMarginStep, ...] = ()
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "steps": self.steps,
++            "certified_steps": self.certified_steps,
++            "certification_rate": round(self.certification_rate, 6),
++            "greedy_agreement_rate": round(self.greedy_agreement_rate, 6),
++            "max_linf_error": round(self.max_linf_error, 6),
++            "min_gamma_margin": round(self.min_gamma_margin, 6),
++            "min_safety_slack": round(self.min_safety_slack, 6),
++            "all_certified": self.all_certified,
++        }
++
++
++def evaluate_logit_margin_step(
++    exact_logits: Sequence[float],
++    draft_logits: Sequence[float],
++    *,
++    step: int = 0,
++) -> LogitMarginStep:
++    """Verify RebaseKV Prop 3: ``||z_tilde_t - z_t||_inf < gamma_t / 2``.
++
++    Here ``gamma_t = z_t(a*_t) - max_{a != a*_t} z_t(a)`` is the exact top-1 vs
++    top-2 logit margin, computable at zero extra model passes whenever exact
++    prefill/verify and draft logits are both available.
++    """
++    if len(exact_logits) == 0 or len(exact_logits) != len(draft_logits):
++        raise ValueError("exact_logits and draft_logits must be non-empty and equal length")
++    exact_vals = [float(x) for x in exact_logits]
++    draft_vals = [float(x) for x in draft_logits]
++    exact_top = max(range(len(exact_vals)), key=exact_vals.__getitem__)
++    draft_top = max(range(len(draft_vals)), key=draft_vals.__getitem__)
++    if len(exact_vals) == 1:
++        gamma = float("inf")
++    else:
++        second_best = max(v for idx, v in enumerate(exact_vals) if idx != exact_top)
++        gamma = exact_vals[exact_top] - second_best
++    half_gamma = 0.5 * gamma
++    linf_error = max(abs(d - e) for e, d in zip(exact_vals, draft_vals))
++    certified = linf_error < half_gamma
++    return LogitMarginStep(
++        step=step,
++        linf_error=linf_error,
++        gamma_margin=gamma,
++        half_gamma=half_gamma,
++        certified_greedy_identical=certified,
++        exact_top_token=exact_top,
++        draft_top_token=draft_top,
++        greedy_match=(exact_top == draft_top),
++    )
++
++
++def evaluate_logit_margin_trajectory(
++    exact_logits_seq: Sequence[Sequence[float]],
++    draft_logits_seq: Sequence[Sequence[float]],
++) -> LogitMarginTelemetry:
++    """Aggregate RebaseKV Prop 3 certificates across a sequence of token steps."""
++    if len(exact_logits_seq) != len(draft_logits_seq):
++        raise ValueError("exact_logits_seq and draft_logits_seq must have equal length")
++    if not exact_logits_seq:
++        return LogitMarginTelemetry(
++            steps=0,
++            certified_steps=0,
++            certification_rate=0.0,
++            greedy_agreement_rate=0.0,
++            max_linf_error=0.0,
++            min_gamma_margin=0.0,
++            min_safety_slack=0.0,
++            all_certified=False,
++            step_details=(),
++        )
++    details = tuple(
++        evaluate_logit_margin_step(exact_l, draft_l, step=idx)
++        for idx, (exact_l, draft_l) in enumerate(zip(exact_logits_seq, draft_logits_seq))
++    )
++    n = len(details)
++    certified_steps = sum(1 for s in details if s.certified_greedy_identical)
++    greedy_matches = sum(1 for s in details if s.greedy_match)
++    return LogitMarginTelemetry(
++        steps=n,
++        certified_steps=certified_steps,
++        certification_rate=certified_steps / n,
++        greedy_agreement_rate=greedy_matches / n,
++        max_linf_error=max(s.linf_error for s in details),
++        min_gamma_margin=min(s.gamma_margin for s in details),
++        min_safety_slack=min(s.half_gamma - s.linf_error for s in details),
++        all_certified=(certified_steps == n),
++        step_details=details,
++    )
++
+ 
+ def _env_float(name: str, default: float) -> float:
+     try:
+@@ -175,6 +358,8 @@ class PrefixHistory:
+         self._mem: dict[str, dict[str, Any]] = {}
+         # path -> (mtime_ns, size, state) for the host-wide file
+         self._file_cache: dict[str, tuple[int, int, dict[str, Any]]] = {}
++        # key -> list of Prop 3 logit-margin telemetry summaries
++        self._logit_margin_history: dict[str, list[dict[str, Any]]] = {}
+ 
+     # -- configuration --------------------------------------------------------
+     @staticmethod
+@@ -342,15 +527,29 @@ class PrefixHistory:
+         except Exception:
+             logger.debug("prefix history: remember failed", exc_info=True)
+ 
+-    def lookup(self, url: str, ladder: dict[str, Any] | None
++    @staticmethod
++    def should_bypass_prefix(
++        *,
++        role: str | None = None,
++        format_fixer: bool = False,
++    ) -> bool:
++        """True when RebaseKV §7.1 EXACT_AGENTS bypass applies (gated off by default)."""
++        if not kpf_exact_agents_bypass_enabled():
++            return False
++        return is_exact_agent_role(role, format_fixer=format_fixer)
++
++    def lookup(self, url: str, ladder: dict[str, Any] | None, *,
++               role: str | None = None, format_fixer: bool = False,
+                ) -> tuple[HistoryMatch | None, str | None]:
+         """``(best match, None)`` or ``(None, reason)`` — reason is one of
+-        ``disabled``, ``no_fingerprint``, ``cache_ram_off``, ``no_history``,
+-        ``no_match`` or ``idle_purge_risk`` (a fingerprint matched, but every matching
+-        entry fails the idle-slot no-purge bound). Never raises."""
++        ``disabled``, ``exact_agent_bypass``, ``no_fingerprint``, ``cache_ram_off``,
++        ``no_history``, ``no_match`` or ``idle_purge_risk`` (a fingerprint matched,
++        but every matching entry fails the idle-slot no-purge bound). Never raises."""
+         try:
+             if not self.enabled():
+                 return None, "disabled"
++            if self.should_bypass_prefix(role=role, format_fixer=format_fixer):
++                return None, "exact_agent_bypass"
+             if not url or not ladder or not ladder.get("fp"):
+                 return None, "no_fingerprint"
+             capacity = self.capacity_tokens(url)
+@@ -397,10 +596,105 @@ class PrefixHistory:
+             logger.debug("prefix history: lookup failed", exc_info=True)
+             return None, "no_history"
+ 
++    def resolve_routing_path(
++        self,
++        url: str,
++        ladder: dict[str, Any] | None,
++        *,
++        role: str | None = None,
++        format_fixer: bool = False,
++    ) -> dict[str, Any]:
++        """Resolve whether a request routes via ``exact_path`` or ``prefix_reuse``."""
++        if self.should_bypass_prefix(role=role, format_fixer=format_fixer):
++            return {
++                "routing_path": "exact_path",
++                "prefix_reused": False,
++                "bypassed": True,
++                "reason": "exact_agent_bypass",
++                "role": role,
++                "matched_chars": 0,
++            }
++        match, reason = self.lookup(url, ladder)
++        if match is not None:
++            return {
++                "routing_path": "prefix_reuse",
++                "prefix_reused": True,
++                "bypassed": False,
++                "reason": None,
++                "role": role,
++                "matched_chars": match.matched_chars,
++            }
++        return {
++            "routing_path": "exact_path",
++            "prefix_reused": False,
++            "bypassed": False,
++            "reason": reason,
++            "role": role,
++            "matched_chars": 0,
++        }
++
++    def record_logit_margin(
++        self,
++        url: str,
++        exact_logits_seq: Sequence[Sequence[float]],
++        draft_logits_seq: Sequence[Sequence[float]],
++        *,
++        role: str | None = None,
++    ) -> LogitMarginTelemetry | None:
++        """Evaluate and record Prop 3 greedy logit-margin telemetry when enabled."""
++        if not kpf_exact_agents_bypass_enabled():
++            return None
++        telemetry = evaluate_logit_margin_trajectory(exact_logits_seq, draft_logits_seq)
++        record = telemetry.to_dict()
++        record["role"] = role
++        record["ts"] = self._clock()
++        k = self.key(url) if url else "unknown"
++        with self._lock:
++            bucket = self._logit_margin_history.setdefault(k, [])
++            bucket.append(record)
++            if len(bucket) > MAX_LOGIT_MARGIN_RECORDS:
++                del bucket[:-MAX_LOGIT_MARGIN_RECORDS]
++        return telemetry
++
++    def logit_margin_summary(self, url: str | None = None) -> dict[str, Any]:
++        """Return aggregated Prop 3 logit-margin telemetry (for ``url`` or all servers)."""
++        with self._lock:
++            if url is not None:
++                records = list(self._logit_margin_history.get(self.key(url), ()))
++            else:
++                records = [r for bucket in self._logit_margin_history.values() for r in bucket]
++        if not records:
++            return {
++                "records": 0,
++                "total_steps": 0,
++                "certified_steps": 0,
++                "certification_rate": 0.0,
++                "greedy_agreement_rate": 0.0,
++                "max_linf_error": 0.0,
++                "min_safety_slack": 0.0,
++                "all_certified": False,
++            }
++        total_steps = sum(int(r["steps"]) for r in records)
++        certified_steps = sum(int(r["certified_steps"]) for r in records)
++        greedy_matches = sum(
++            round(float(r["greedy_agreement_rate"]) * int(r["steps"])) for r in records
++        )
++        return {
++            "records": len(records),
++            "total_steps": total_steps,
++            "certified_steps": certified_steps,
++            "certification_rate": (certified_steps / total_steps) if total_steps > 0 else 0.0,
++            "greedy_agreement_rate": (greedy_matches / total_steps) if total_steps > 0 else 0.0,
++            "max_linf_error": max(float(r["max_linf_error"]) for r in records),
++            "min_safety_slack": min(float(r["min_safety_slack"]) for r in records),
++            "all_certified": all(bool(r["all_certified"]) for r in records),
++        }
++
+     def clear(self) -> None:
+         with self._lock:
+             self._mem.clear()
+             self._file_cache.clear()
++            self._logit_margin_history.clear()
+ 
+ 
+ def remember_record(record: dict[str, Any], ladder: dict[str, Any] | None) -> None:
+@@ -448,9 +742,18 @@ def set_prefix_history(history: PrefixHistory | None) -> None:
+ 
+ 
+ __all__ = [
++    "DEFAULT_EXACT_AGENTS",
++    "EXACT_AGENTS_ENV",
+     "HistoryMatch",
++    "LogitMarginStep",
++    "LogitMarginTelemetry",
+     "PrefixHistory",
++    "configured_exact_agents",
++    "evaluate_logit_margin_step",
++    "evaluate_logit_margin_trajectory",
+     "get_prefix_history",
++    "is_exact_agent_role",
++    "kpf_exact_agents_bypass_enabled",
+     "remember_record",
+     "set_prefix_history",
+ ]
+diff --git a/tests/unit/test_kpf_exact_agents_bypass.py b/tests/unit/test_kpf_exact_agents_bypass.py
+new file mode 100644
+index 00000000..ff35396b
+--- /dev/null
++++ b/tests/unit/test_kpf_exact_agents_bypass.py
+@@ -0,0 +1,280 @@
++"""Unit tests for RebaseKV §7.1 EXACT_AGENTS bypass + Prop 3 logit-margin telemetry.
++
++Covers KPF-TOKENCAKE-OFFLOAD-1 orchestrator wiring in
++``src/scheduling/prefix_history.py``, ``src/scheduling/kv_pool_admission.py``,
++and ``src/features.py`` including the A3B-PRESERVATION 4/4 format-fixer
++exact-path routing replay fixture.
++"""
++
++from __future__ import annotations
++
++import pytest
++
++from src.backends import serving_calls
++from src.backends.context_limits import PoolOccupancy, SlotState
++from src.features import Features, get_features, reset_features, set_features
++from src.scheduling import prefix_history as ph
++from src.scheduling.kv_pool_admission import SharedKVPoolAdmission
++
++URL = "http://localhost:8083"
++POOL = 131072
++SYSTEM = "<|im_start|>system\nYou are a careful coding agent.<|im_end|>\n"
++PREDECESSOR_PREFIX = (
++    SYSTEM
++    + "<|im_start|>assistant\n## Literal Template Wrapper\n"
++    + ("Prior trajectory prose " * 300)
++    + "<|im_end|>\n"
++)
++FORMAT_FIXER_TURN = (
++    "<|im_start|>user\nFormat the summary strictly with ## Objective and Next Move."
++    "<|im_end|>\n<|im_start|>assistant\n"
++)
++COMBINED_PROMPT = PREDECESSOR_PREFIX + FORMAT_FIXER_TURN
++
++
++@pytest.fixture(autouse=True)
++def _clean_features(monkeypatch, tmp_path):
++    monkeypatch.setenv(
++        "ORCHESTRATOR_RUNTIME_FLAGS_PATH",
++        str(tmp_path / "missing-runtime-flags.json"),
++    )
++    monkeypatch.delenv("ORCHESTRATOR_KPF_EXACT_AGENTS_BYPASS", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_KPF_EXACT_AGENTS_BYPASS", raising=False)
++    monkeypatch.delenv(ph.EXACT_AGENTS_ENV, raising=False)
++    reset_features()
++    yield
++    reset_features()
++
++
++def _history() -> ph.PrefixHistory:
++    return ph.PrefixHistory(
++        clock=lambda: 1_000_000.0,
++        cache_ram_mib=lambda _u: 65536,
++        launch_id=lambda _u: "L1",
++        host_wide=False,
++        idle_residency=lambda _u: None,
++    )
++
++
++def _ladder(text: str):
++    return serving_calls.prefix_ladder_for_text(text)
++
++
++def _strict_pfxc_format_check(rendered: str) -> tuple[bool, list[str]]:
++    errors: list[str] = []
++    if "literal template wrapper" in rendered.lower():
++        errors.append("literal template wrapper")
++    lines = [ln.strip() for ln in rendered.strip().splitlines() if ln.strip()]
++    if not lines or lines[0] != "## Objective":
++        errors.append("unexpected heading or content outside summary")
++    if "## Important Context" not in lines:
++        errors.append("missing ## Important Context")
++    if "Next Move" not in rendered:
++        errors.append("missing Next Move")
++    return (len(errors) == 0), errors
++
++
++class TestDefaultOffBehavior:
++    def test_flag_defaults_false_everywhere(self):
++        assert Features().kpf_exact_agents_bypass is False
++        assert get_features(production=False).kpf_exact_agents_bypass is False
++        assert get_features(production=True).kpf_exact_agents_bypass is False
++
++    def test_off_preserves_legacy_lookup_and_skips_margin_telemetry(self):
++        hist = _history()
++        hist.remember(URL, _ladder(PREDECESSOR_PREFIX), prompt_tokens=3000)
++
++        match, reason = hist.lookup(
++            URL, _ladder(COMBINED_PROMPT), role="format_fixer", format_fixer=True
++        )
++        assert match is not None and reason is None
++
++        rec = hist.record_logit_margin(
++            URL,
++            [[4.0, 1.0, 0.0]],
++            [[3.9, 1.1, 0.0]],
++            role="format_fixer",
++        )
++        assert rec is None
++        assert hist.logit_margin_summary(URL)["records"] == 0
++
++
++class TestExactAgentsBypass:
++    def test_format_fixer_roles_bypass_while_non_format_roles_reuse(self):
++        set_features(Features(kpf_exact_agents_bypass=True))
++        hist = _history()
++        hist.remember(URL, _ladder(PREDECESSOR_PREFIX), prompt_tokens=3000)
++        ladder = _ladder(COMBINED_PROMPT)
++
++        for role in ("format_fixer", "pfxc-summary-1", "decision_maker", "output_formalizer"):
++            match, reason = hist.lookup(URL, ladder, role=role)
++            assert match is None
++            assert reason == "exact_agent_bypass"
++
++        # Explicit format_fixer flag also triggers bypass regardless of role name.
++        match_flag, reason_flag = hist.lookup(
++            URL, ladder, role="worker_general", format_fixer=True
++        )
++        assert match_flag is None and reason_flag == "exact_agent_bypass"
++
++        # Normal coding / worker roles keep prefix-history reuse.
++        for normal_role in ("coder_escalation", "worker_general", "architect_general"):
++            match_ok, reason_ok = hist.lookup(URL, ladder, role=normal_role)
++            assert match_ok is not None and reason_ok is None
++
++    def test_kv_pool_admission_skips_history_and_slots_credit_on_bypass(self):
++        set_features(Features(kpf_exact_agents_bypass=True))
++        hist = _history()
++        hist.remember(URL, _ladder(PREDECESSOR_PREFIX), prompt_tokens=3000)
++        occ = PoolOccupancy(
++            url=URL,
++            slots=(
++                SlotState(
++                    slot_id=0,
++                    n_ctx=POOL,
++                    is_processing=False,
++                    n_prompt_tokens=3000,
++                    n_remain=None,
++                    prompt_text=PREDECESSOR_PREFIX,
++                ),
++            ),
++        )
++        pool = SharedKVPoolAdmission(occupancy=lambda _u: occ, history=hist)
++        ticket = pool.acquire(
++            URL,
++            4000,
++            POOL,
++            timeout_s=0,
++            prompt_text=COMBINED_PROMPT,
++            prefix_ladder=_ladder(COMBINED_PROMPT),
++            role="pfxc_summary",
++            format_fixer=True,
++        )
++        assert ticket is not None
++        info = pool.admission_record(ticket)
++        assert info["cache_credit_source"] is None
++        assert info["cache_credited_tokens"] == 0
++        assert info["cache_credit_unavailable"] == {
++            "fp_history": "exact_agent_bypass",
++            "slots_text": "exact_agent_bypass",
++        }
++        pool.release(URL, ticket)
++
++
++class TestProp3LogitMarginTelemetry:
++    def test_prop3_certified_and_un_certified_steps(self):
++        # Exact margin gamma = 5.0 - 2.0 = 3.0 -> half_gamma = 1.5
++        step_ok = ph.evaluate_logit_margin_step([5.0, 2.0, 0.5], [4.4, 2.5, 0.4], step=0)
++        assert step_ok.gamma_margin == pytest.approx(3.0)
++        assert step_ok.half_gamma == pytest.approx(1.5)
++        assert step_ok.linf_error == pytest.approx(0.6)
++        assert step_ok.certified_greedy_identical is True
++        assert step_ok.greedy_match is True
++
++        # Perturbation >= half_gamma flips greedy argmax
++        step_bad = ph.evaluate_logit_margin_step([5.0, 4.0, 0.5], [3.8, 4.9, 0.5], step=1)
++        assert step_bad.gamma_margin == pytest.approx(1.0)
++        assert step_bad.half_gamma == pytest.approx(0.5)
++        assert step_bad.linf_error == pytest.approx(1.2)
++        assert step_bad.certified_greedy_identical is False
++        assert step_bad.greedy_match is False
++
++    def test_prefix_history_records_prop3_summary_when_enabled(self):
++        set_features(Features(kpf_exact_agents_bypass=True))
++        hist = _history()
++        tel = hist.record_logit_margin(
++            URL,
++            [[6.0, 2.0, 1.0], [4.5, 1.5, 0.0]],
++            [[5.6, 2.2, 1.1], [4.2, 1.7, 0.1]],
++            role="coder_escalation",
++        )
++        assert tel is not None
++        assert tel.all_certified is True
++        assert tel.certification_rate == pytest.approx(1.0)
++        assert tel.greedy_agreement_rate == pytest.approx(1.0)
++        assert tel.min_safety_slack > 0.0
++
++        summary = hist.logit_margin_summary(URL)
++        assert summary["records"] == 1
++        assert summary["total_steps"] == 2
++        assert summary["certified_steps"] == 2
++        assert summary["all_certified"] is True
++
++
++class TestA3BPreservationFixtureReplay:
++    """Replays the 4 held-out PFXC format-fixer arms from A3B-PRESERVATION.md."""
++
++    def test_a3b_preservation_clears_4_of_4_format_fixer_exact_path(self):
++        # Frozen 4 PFXC arms from A3B-PRESERVATION-RESULTS.json:
++        # All 4 emitted literal template wrappers (0/4 strict_format_pass) when
++        # inheriting predecessor trajectory prefixes.
++        frozen_pfxc_arms = [
++            {
++                "case": "pfxc-summary-1-preserved",
++                "role": "pfxc_summary",
++                "incumbent_strict_format_pass": False,
++                "incumbent_output": "## Literal Template Wrapper\nSummary text...",
++                "exact_output": "## Objective\n- Verify 8192 MiB sizing.\n## Important Context\n- 41 eviction rows vs 8 zero-eviction probe.\nNext Move\n1. Run CPU bound check.",
++            },
++            {
++                "case": "pfxc-summary-1-original",
++                "role": "pfxc_summary",
++                "incumbent_strict_format_pass": False,
++                "incumbent_output": "## Literal Template Wrapper\nSummary text...",
++                "exact_output": "## Objective\n- Verify 8192 MiB sizing.\n## Important Context\n- Selection-bias unknown.\nNext Move\n1. Run CPU bound check.",
++            },
++            {
++                "case": "pfxc-summary-2-original",
++                "role": "pfxc_summary",
++                "incumbent_strict_format_pass": False,
++                "incumbent_output": "## Literal Template Wrapper\nSummary text...",
++                "exact_output": "## Objective\n- Keep 12288 MiB recommendation.\n## Important Context\n- 32K/np1 separate from canonical.\nNext Move\n1. Complete bound check.",
++            },
++            {
++                "case": "pfxc-summary-2-preserved",
++                "role": "pfxc_summary",
++                "incumbent_strict_format_pass": False,
++                "incumbent_output": "## Literal Template Wrapper\nSummary text...",
++                "exact_output": "## Objective\n- Retain omission bias warning.\n## Important Context\n- Host RAM vs VRAM split.\nNext Move\n1. Complete bound check.",
++            },
++        ]
++
++        hist = _history()
++        hist.remember(URL, _ladder(PREDECESSOR_PREFIX), prompt_tokens=64128)
++        ladder = _ladder(COMBINED_PROMPT)
++
++        # Incumbent (flag OFF): prefix reuse fires on all 4 -> 0/4 strict pass
++        reset_features()
++        incumbent_reused = 0
++        incumbent_strict_passes = 0
++        for arm in frozen_pfxc_arms:
++            route = hist.resolve_routing_path(
++                URL, ladder, role=arm["role"], format_fixer=True
++            )
++            if route["prefix_reused"]:
++                incumbent_reused += 1
++            ok, _ = _strict_pfxc_format_check(arm["incumbent_output"])
++            if ok:
++                incumbent_strict_passes += 1
++        assert incumbent_reused == 4
++        assert incumbent_strict_passes == 0
++
++        # Treatment (flag ON): 4/4 EXACT_AGENTS bypass -> exact_path -> 4/4 strict pass
++        set_features(Features(kpf_exact_agents_bypass=True))
++        exact_routed = 0
++        strict_passes = 0
++        for arm in frozen_pfxc_arms:
++            route = hist.resolve_routing_path(
++                URL, ladder, role=arm["role"], format_fixer=True
++            )
++            assert route["routing_path"] == "exact_path"
++            assert route["bypassed"] is True
++            assert route["prefix_reused"] is False
++            assert route["reason"] == "exact_agent_bypass"
++            exact_routed += 1
++            ok, errs = _strict_pfxc_format_check(arm["exact_output"])
++            assert ok, f"{arm['case']} failed strict format: {errs}"
++            strict_passes += 1
++
++        assert exact_routed == 4
++        assert strict_passes == 4
+diff --git a/tests/unit/test_memrl_dswap_dzero_bias.py b/tests/unit/test_memrl_dswap_dzero_bias.py
+new file mode 100644
+index 00000000..0b03c139
+--- /dev/null
++++ b/tests/unit/test_memrl_dswap_dzero_bias.py
+@@ -0,0 +1,256 @@
++"""Unit tests for MemT eval_v2.py dswap/dzero (warn_mode_bias) audit in MemRL."""
++
++from __future__ import annotations
++
++import numpy as np
++import pytest
++
++from orchestration.repl_memory.mode_bias_audit import (
++    EpisodeSpecificityInput,
++    FrozenMemRLEpisode,
++    compute_mode_bias_audit,
++    evaluate_episodic_specificity,
++)
++from orchestration.repl_memory.q_scorer import ScoringConfig
++from orchestration.repl_memory.replay.engine import ReplayEngine
++from orchestration.repl_memory.replay.metrics import ReplayMetrics
++from orchestration.repl_memory.retriever import RetrievalConfig
++from src.features import Features, get_features, reset_features, set_features
++
++
++@pytest.fixture(autouse=True)
++def _clean_features(monkeypatch, tmp_path):
++    monkeypatch.setenv(
++        "ORCHESTRATOR_RUNTIME_FLAGS_PATH",
++        str(tmp_path / "missing-runtime-flags.json"),
++    )
++    monkeypatch.delenv("ORCHESTRATOR_MEMRL_DSWAP_BIAS_AUDIT", raising=False)
++    reset_features()
++    yield
++    reset_features()
++
++
++def _unit_vec(seed: int, dim: int = 128) -> np.ndarray:
++    vec = np.random.default_rng(seed).standard_normal(dim).astype(np.float32)
++    vec /= np.linalg.norm(vec) + 1e-8
++    return vec
++
++
++def _make_genuine_episodes(n: int = 10, dim: int = 128) -> list[FrozenMemRLEpisode]:
++    actions = ["coder_escalation", "architect_general", "ingest_long_context", "worker_math"]
++    episodes: list[FrozenMemRLEpisode] = []
++    for i in range(n):
++        q = _unit_vec(1000 + i, dim=dim)
++        correct_action = actions[i % len(actions)]
++        partner_action = actions[(i + 1) % len(actions)]
++        episodes.append(
++            FrozenMemRLEpisode(
++                episode_id=f"ep_{i}",
++                task_type="code",
++                objective=f"Episode {i}",
++                query_embedding=q.copy(),
++                expected_action=correct_action,
++                correct_memory_embedding=q.copy(),
++                correct_memory_action=correct_action,
++                # Partner memory sits near the query (simulating swapped state) with wrong action
++                partner_memory_embedding=q.copy(),
++                partner_memory_action=partner_action,
++                fallback_empty_action="frontdoor",
++            )
++        )
++    return episodes
++
++
++def _make_mode_biased_episodes(n: int = 10, dim: int = 128) -> list[FrozenMemRLEpisode]:
++    """All episodes have fallback/prior already predicting expected_action (memorized)."""
++    episodes: list[FrozenMemRLEpisode] = []
++    for i in range(n):
++        q = _unit_vec(2000 + i, dim=dim)
++        expected = "coder_escalation"
++        # 8/10 episodes succeed even with empty state or swapped memory (80% prior/mode bias)
++        fallback = expected if i < 8 else "frontdoor"
++        partner_action = expected if i < 8 else "worker_explore"
++        episodes.append(
++            FrozenMemRLEpisode(
++                episode_id=f"bias_{i}",
++                task_type="code",
++                objective=f"Biased episode {i}",
++                query_embedding=q.copy(),
++                expected_action=expected,
++                correct_memory_embedding=q.copy(),
++                correct_memory_action=expected,
++                partner_memory_embedding=q.copy(),
++                partner_memory_action=partner_action,
++                fallback_empty_action=fallback,
++            )
++        )
++    return episodes
++
++
++class TestModeBiasFlagAndMetrics:
++    def test_feature_flag_defaults_false(self):
++        assert Features().memrl_dswap_bias_audit is False
++        assert get_features(production=False).memrl_dswap_bias_audit is False
++        assert get_features(production=True).memrl_dswap_bias_audit is False
++
++    def test_replay_metrics_round_trip_with_and_without_audit(self):
++        m_plain = ReplayMetrics(candidate_id="plain", num_trajectories=2, num_complete=2)
++        d_plain = m_plain.to_dict()
++        assert "mode_bias_audit" not in d_plain
++        assert ReplayMetrics.from_dict(d_plain).mode_bias_audit is None
++
++        m_audit = ReplayMetrics(
++            candidate_id="audited",
++            num_trajectories=2,
++            num_complete=2,
++            mode_bias_audit={"dzero": 0.8, "dswap": 0.75, "warn_mode_bias": False},
++        )
++        d_audit = m_audit.to_dict()
++        assert d_audit["mode_bias_audit"]["dzero"] == 0.8
++        assert ReplayMetrics.from_dict(d_audit).mode_bias_audit["warn_mode_bias"] is False
++
++
++class TestDswapDzeroSpecificityDiagnostic:
++    def test_catches_high_empty_prior_memorization_mode_bias(self):
++        # Analogous to MemT dev-200 where empty=80.0%, live=81.5% -> dzero=+1.5 pp (<30 pp)
++        episodes = [
++            EpisodeSpecificityInput(
++                episode_id=f"m{i}",
++                live_correct=(i < 16),
++                empty_correct=(i < 16),
++                swapped_correct=(i < 15),
++            )
++            for i in range(20)
++        ]
++        report = compute_mode_bias_audit(episodes)
++        assert report.live_acc == pytest.approx(0.80)
++        assert report.empty_acc == pytest.approx(0.80)
++        assert report.swapped_acc == pytest.approx(0.75)
++        assert report.dzero == pytest.approx(0.0)
++        assert report.dswap == pytest.approx(0.05)
++        assert report.warn_mode_bias is True
++        assert report.stop_on_futility is True
++        assert any("dzero_below_threshold" in r for r in report.reasons)
++        assert any("dswap_below_threshold" in r for r in report.reasons)
++
++    def test_catches_swapped_state_template_bias_even_when_dzero_high(self):
++        # Empty state fails (0.10), but ANY non-empty partner memory gives 0.80 vs 0.85 live
++        episodes = [
++            EpisodeSpecificityInput(
++                episode_id=f"s{i}",
++                live_correct=(i < 17),
++                empty_correct=(i < 2),
++                swapped_correct=(i < 16),
++            )
++            for i in range(20)
++        ]
++        report = compute_mode_bias_audit(episodes)
++        assert report.dzero == pytest.approx(0.75)
++        assert report.dswap == pytest.approx(0.05)
++        assert report.stop_on_futility is False
++        assert report.warn_mode_bias is True
++        assert any("dswap_below_threshold" in r for r in report.reasons)
++
++    def test_catches_eval_v2_nll_ratio_mode_bias(self):
++        # MemT eval_v2.py rule: mz = empty_nll - live_nll > 0.5 and ms / mz < 0.15
++        episodes = [
++            EpisodeSpecificityInput(
++                episode_id=f"nll_{i}",
++                live_correct=True,
++                empty_correct=False,
++                swapped_correct=False,
++                live_nll=0.5,
++                empty_nll=2.5,     # mz = 2.0
++                swapped_nll=0.6,   # ms = 0.1 -> ms / mz = 0.05 < 0.15
++            )
++            for i in range(5)
++        ]
++        report = compute_mode_bias_audit(episodes)
++        assert report.nll_dzero_mean == pytest.approx(2.0)
++        assert report.nll_dswap_mean == pytest.approx(0.1)
++        assert report.nll_mode_bias_rate == pytest.approx(1.0)
++        assert report.warn_mode_bias is True
++        assert any("nll_mode_bias" in r for r in report.reasons)
++
++    def test_genuine_live_memory_retrieval_passes(self):
++        episodes = [
++            EpisodeSpecificityInput(
++                episode_id=f"g{i}",
++                live_correct=(i < 18),     # 0.90
++                empty_correct=(i < 2),     # 0.10
++                swapped_correct=(i < 3),   # 0.15
++                live_nll=0.3,
++                empty_nll=2.8,             # mz = 2.5
++                swapped_nll=2.3,           # ms = 2.0 -> ratio 0.80
++            )
++            for i in range(20)
++        ]
++        report = compute_mode_bias_audit(episodes)
++        assert report.dzero == pytest.approx(0.80)
++        assert report.dswap == pytest.approx(0.75)
++        assert report.stop_on_futility is False
++        assert report.warn_mode_bias is False
++        assert report.reasons == ()
++
++
++class TestFrozenEpisodicStoreSpecificityReplay:
++    def test_episodic_store_replay_catches_mode_biased_and_passes_genuine(self, tmp_path):
++        r_cfg = RetrievalConfig(confidence_threshold=0.5, min_q_value=0.0)
++
++        biased_eps = _make_mode_biased_episodes(n=10, dim=128)
++        biased_report = evaluate_episodic_specificity(
++            biased_eps,
++            retrieval_config=r_cfg,
++            tmp_dir=tmp_path / "biased",
++            embedding_dim=128,
++        )
++        assert biased_report.live_acc == pytest.approx(1.0)
++        assert biased_report.empty_acc == pytest.approx(0.8)
++        assert biased_report.swapped_acc == pytest.approx(0.8)
++        assert biased_report.dzero == pytest.approx(0.2)
++        assert biased_report.dswap == pytest.approx(0.2)
++        assert biased_report.stop_on_futility is True
++        assert biased_report.warn_mode_bias is True
++
++        genuine_eps = _make_genuine_episodes(n=10, dim=128)
++        genuine_report = evaluate_episodic_specificity(
++            genuine_eps,
++            retrieval_config=r_cfg,
++            tmp_dir=tmp_path / "genuine",
++            embedding_dim=128,
++        )
++        assert genuine_report.live_acc == pytest.approx(1.0)
++        assert genuine_report.empty_acc == pytest.approx(0.0)
++        assert genuine_report.swapped_acc == pytest.approx(0.0)
++        assert genuine_report.dzero == pytest.approx(1.0)
++        assert genuine_report.dswap == pytest.approx(1.0)
++        assert genuine_report.stop_on_futility is False
++        assert genuine_report.warn_mode_bias is False
++
++    def test_replay_engine_integration_flag_gated(self, tmp_path):
++        engine = ReplayEngine(tmp_dir=tmp_path / "replay", embedding_dim=128)
++        genuine_eps = _make_genuine_episodes(n=6, dim=128)
++
++        # Flag OFF -> mode_bias_audit omitted
++        m_off = engine.run_with_metrics(
++            RetrievalConfig(),
++            ScoringConfig(),
++            [],
++            candidate_id="off",
++            mode_bias_episodes=genuine_eps,
++        )
++        assert m_off.mode_bias_audit is None
++
++        # Flag ON -> mode_bias_audit emitted
++        set_features(Features(memrl_dswap_bias_audit=True))
++        m_on = engine.run_with_metrics(
++            RetrievalConfig(confidence_threshold=0.5, min_q_value=0.0),
++            ScoringConfig(),
++            [],
++            candidate_id="on",
++            mode_bias_episodes=genuine_eps,
++        )
++        assert m_on.mode_bias_audit is not None
++        assert m_on.mode_bias_audit["dzero"] == pytest.approx(1.0)
++        assert m_on.mode_bias_audit["dswap"] == pytest.approx(1.0)
++        assert m_on.mode_bias_audit["warn_mode_bias"] is False
+-- 
+2.56.0
+
