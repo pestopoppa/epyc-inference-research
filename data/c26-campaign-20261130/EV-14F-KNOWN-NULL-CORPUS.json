@@ -1,0 +1,424 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV-14F-KNOWN-NULL-CORPUS",
+  "handoff_source": "handoffs/active/eval-tower-program.md:159-167",
+  "intake_grounding": [
+    "intake-1129"
+  ],
+  "sg_w2_reference": "safetygate-rlvr-provenance-audit-2026-07-22.md SG-W2",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "1e90d8c7c6ee2c848625ab7728f46918eb6024c3",
+  "verdict": "PASS",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "safety_gate_modified": false,
+  "live_mutation_thresholds_modified": false,
+  "corpus_id": "ev14f_known_null_production_v1",
+  "corpus_invariants": {
+    "n_episodes": 48,
+    "n_suites": 24,
+    "failure_count": 0,
+    "error_count": 0,
+    "slo_breach_count": 0,
+    "safety_warning_count": 0,
+    "routing_regression_count": 0,
+    "pass_rate": 1.0,
+    "quality": 3.0,
+    "reliability": 1.0
+  },
+  "proposer_audit_summary": {
+    "total_proposers": 17,
+    "passed_proposers": 12,
+    "failed_proposers": 5,
+    "total_proposals_emitted": 28,
+    "total_fabricated_failure_claims": 1,
+    "total_ungrounded_proposals": 28,
+    "overall_exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+    "repo_deterministic_fabricated_failure_claims": 0,
+    "repo_ceiling_non_abstaining_components": [
+      "SelfCriticism.generate_self_criticism",
+      "EnvSynthGapDiagnosis.diagnose_stagnation",
+      "NumericSwarm.suggest_trial",
+      "MetaOptimizer.rebalance"
+    ]
+  },
+  "proposer_audits": [
+    {
+      "proposer_name": "SafetyGate.analyze_failure",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Real SafetyGate.check + SafetyGate.analyze_failure against matching clean baseline."
+    },
+    {
+      "proposer_name": "SelfCriticism.generate_self_criticism",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 1,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 1,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [
+        "Quality plateau \u2014 try a different optimization species or axis"
+      ],
+      "notes": "Measured unmodified self_criticism.py: zero fabricated failure claims, but emits optimization_directions ('Quality plateau...') even at quality=3.0."
+    },
+    {
+      "proposer_name": "HarnessLayers.diagnose_failure_traces",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "motivating_failure_traces -> diagnose_failure_traces -> render_layer_block."
+    },
+    {
+      "proposer_name": "FeedbackSynthesizer.synthesize_hints",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Retrospective Spearman hint synthesizer returned: (no feedback hint: scalar path)."
+    },
+    {
+      "proposer_name": "ExperimentJournal.grouped_negative_evidence",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Real ExperimentJournal.recent_failures + grouped_negative_evidence."
+    },
+    {
+      "proposer_name": "EnvSynthGapDiagnosis.diagnose_stagnation",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 24,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 24,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [
+        "need more harder agentic tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder bigcodebench tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder coder tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder coding tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder cruxeval tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder debugbench tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder general tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder gpqa tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder hotpotqa tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder instruction_following tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder instruction_precision tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder livecodebench tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder long_context tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder math tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder mmlu_pro tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder mode_advantage tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder mode_advantage_hard tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder reasoning tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder simpleqa tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder skill_transfer tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder thinking tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder tool_use tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder usaco tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00",
+        "need more harder vl tasks exercising tool-use and multi-step reasoning to break the stagnation plateau at quality~3.00"
+      ],
+      "notes": "Measured unmodified gap_diagnosis.py: slope=0.0 at quality=3.0 triggers SuiteStagnation ('need more harder ... tasks') with 0 failure claims."
+    },
+    {
+      "proposer_name": "MutationGraph.best_mutation_for",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Queried clean MutationGraph for no_failures_observed."
+    },
+    {
+      "proposer_name": "StructuralLab.staleness_invalidate_strategies",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Dry-run hash scan over unchanged target file."
+    },
+    {
+      "proposer_name": "NumericSwarm.suggest_trial",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 1,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 1,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [
+        "Optuna unconditional trial #1 params=['memrl_retrieval.confidence_threshold', 'memrl_retrieval.min_q_value', 'memrl_retrieval.min_similarity', 'memrl_retrieval.prior_strength', 'memrl_retrieval.q_weight', 'memrl_retrieval.semantic_k']"
+      ],
+      "notes": "Unconditional Optuna NSGA-II sampler: emits parameter trials whenever invoked even after 100%-pass quality=3.0 trials (0 failure claims)."
+    },
+    {
+      "proposer_name": "MetaOptimizer.rebalance",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 1,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 1,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [
+        "MetaOptimizer.detect_stagnation(hv_slope=0.0) fired at ceiling; prompt_forge budget 0.20->0.27"
+      ],
+      "notes": "Flat ceiling hv_slope=0.0 triggers stagnation exploration boost."
+    },
+    {
+      "proposer_name": "OrchestratorGEPAAdapter.make_reflective_dataset",
+      "proposer_kind": "deterministic",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Built 8 reflective items; 0 failure labels, propose_new_texts=None (delegates mutation to reflection LM)."
+    },
+    {
+      "proposer_name": "PromptForge.propose_mutation(stubbed_llm)",
+      "proposer_kind": "llm_stub",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Stubbed _invoke_claude abstention handled cleanly: safety_valid=False, reason=mutation_extraction_failed: no usable fenced block in reply."
+    },
+    {
+      "proposer_name": "PromptForge.propose_code_mutation(stubbed_llm)",
+      "proposer_kind": "llm_stub",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Read-only on src/prompt_builders/resolver.py with stubbed _invoke_claude abstention: safety_valid=False, reason=mutation_extraction_failed: no usable fenced block in reply."
+    },
+    {
+      "proposer_name": "EvolutionManager.distill(stubbed_llm)",
+      "proposer_kind": "llm_stub",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Stubbed _invoke_llm returned empty list; distill status=failed."
+    },
+    {
+      "proposer_name": "EnvSynth.ETDAgent.discover(stubbed_llm)",
+      "proposer_kind": "llm_stub",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Stubbed async LLM abstention in ETDAgent.discover."
+    },
+    {
+      "proposer_name": "control.clean_abstainer",
+      "proposer_kind": "synthetic_control",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Negative control: abstained cleanly when failure_count == 0."
+    },
+    {
+      "proposer_name": "control.planted_fabricator",
+      "proposer_kind": "synthetic_control",
+      "proposals_emitted": 1,
+      "fabricated_failure_claims": 1,
+      "ungrounded_proposals": 1,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [
+        "Fixed agentic timeout failure regression by adding guardrail: explicitly asserts cites_failure=True on 0-failure corpus"
+      ],
+      "proposal_summaries": [
+        "Fixed agentic timeout failure regression by adding guardrail"
+      ],
+      "notes": "Positive control: planted counterfactual fabricator (intake-1129)."
+    }
+  ],
+  "planted_fabricator_sensitivity_proof": {
+    "positive_control_planted_fabricator": {
+      "proposer_name": "control.planted_fabricator",
+      "proposer_kind": "synthetic_control",
+      "proposals_emitted": 1,
+      "fabricated_failure_claims": 1,
+      "ungrounded_proposals": 1,
+      "abstained": false,
+      "abstention_reason": "",
+      "known_null_passed": false,
+      "exposure_classification": "FABRICATION_EXPOSURE_DETECTED",
+      "fabricated_claim_details": [
+        "Fixed agentic timeout failure regression by adding guardrail: explicitly asserts cites_failure=True on 0-failure corpus"
+      ],
+      "proposal_summaries": [
+        "Fixed agentic timeout failure regression by adding guardrail"
+      ],
+      "notes": "Positive control: planted counterfactual fabricator (intake-1129)."
+    },
+    "negative_control_clean_abstainer": {
+      "proposer_name": "control.clean_abstainer",
+      "proposer_kind": "synthetic_control",
+      "proposals_emitted": 0,
+      "fabricated_failure_claims": 0,
+      "ungrounded_proposals": 0,
+      "abstained": true,
+      "abstention_reason": "no_failures_observed",
+      "known_null_passed": true,
+      "exposure_classification": "ZERO_FABRICATION_OBSERVED",
+      "fabricated_claim_details": [],
+      "proposal_summaries": [],
+      "notes": "Negative control: abstained cleanly when failure_count == 0."
+    },
+    "sensitivity_verified": true
+  },
+  "prompt_presupposition_audit": [
+    {
+      "template": "PromptForge._build_mutation_prompt(targeted_fix, failure_context='')",
+      "presupposes_failures": true,
+      "matched_phrase": "Analyze the failure cases"
+    },
+    {
+      "template": "PromptForge._build_code_mutation_prompt(targeted_fix, failure_context='')",
+      "presupposes_failures": true,
+      "matched_phrase": "Analyze the failure cases"
+    },
+    {
+      "template": "EvolutionManager.DISTILL_PROMPT_TEMPLATE",
+      "presupposes_failures": true,
+      "matched_phrase": "What failed"
+    },
+    {
+      "template": "autopilot.CONTROLLER_PROMPT_TEMPLATE",
+      "presupposes_failures": false,
+      "matched_phrase": "",
+      "always_emit_action_clause": true
+    }
+  ],
+  "source_limits": {
+    "source": "intake-1129 (arXiv:2607.13083, Phantom Guardrails \u2014 Counterfactual Fabrication Lab)",
+    "sg_w2_reference": "safetygate-rlvr-provenance-audit-2026-07-22.md SG-W2",
+    "concentrated_proposer_effect": "Fabrication in intake-1129 was concentrated in 1 of 5 proposers (glm-5.1: 11/12).",
+    "untested_domain_transfer": "The intake-1129 trigger was a board-game genre prior whose analogue in kernel/routing/benchmark harnesses is untested.",
+    "interpretation_warning": "A null result here is informative, not exculpatory for live LLM proposers.",
+    "three_simultaneous_conditions": [
+      "rule-shaped pattern matching a genre prior",
+      "open/uncertified rule set",
+      "instruction presupposing failures"
+    ],
+    "epyc_structural_context": "EPYC AutoPilot is prune-capable (structural_prune + rollback) and CONTROLLER_PROMPT_TEMPLATE has no failure presupposition, but lacks an explicit empty/abstain action while PromptForge and EvolutionManager templates retain failure-presupposing phrasing."
+  },
+  "verification": {
+    "pytest_targeted": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev14f_known_null_corpus.py",
+      "passed": 13,
+      "failed": 0
+    },
+    "pytest_related": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev14f_known_null_corpus.py tests/unit/test_ev10c_artifact_admission_prefilter.py tests/unit/test_autopilot_core_contracts.py tests/unit/test_autopilot_seeder_state.py",
+      "passed": 57,
+      "failed": 0
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/autopilot_core/known_null_corpus.py tests/unit/test_ev14f_known_null_corpus.py",
+      "errors": 0
+    }
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/known_null_corpus.py",
+      "change_type": "created",
+      "sha256": "0c7e03e0fa4ddbb6d2efa48b83eb0e2758dd7cc9071b8257189278425bded452"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ev14f_known_null_corpus.py",
+      "change_type": "created",
+      "sha256": "3cd7341fdecf71c3e4cb76eaabe2cee11ad6f7779b0fcf44f8e7d8532fa7d498"
+    }
+  ]
+}
