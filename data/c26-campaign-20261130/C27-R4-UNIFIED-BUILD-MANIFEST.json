@@ -1,0 +1,652 @@
+{
+  "schema": "epyc.c27r4_unified_build_manifest.v1",
+  "candidate": "C27-r4-20261201-unified-stage4",
+  "built_at_utc": "2026-12-01T15:45:38Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-unified-stage4-20261201",
+  "branch": "experimental/c27r4-unified-stage4-20261201",
+  "base_commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+  "head_commit": "e46ef8f8a1333300919e290b668ed43148514ea9",
+  "short_sha": "e46ef8f8a",
+  "llama_version": "10849",
+  "commit_count_since_c27r3": 20,
+  "commits": [
+    {
+      "seq": 1,
+      "sha": "e0f055b05dc6266f4352e090cc60c1a3c71f2e19",
+      "short_sha": "e0f055b05",
+      "subject": "ggml-hip: Q8-MULTICOL-GEMV-1 ncols=9..16 4-WG/CU natural-Q8_0 MFMA16 + wvsk extension (GGML_HIP_Q8WV_16=1)"
+    },
+    {
+      "seq": 2,
+      "sha": "c9061179b94c5442616dec99bcee6b7ebe4a8333",
+      "short_sha": "c9061179b",
+      "subject": "hip: add 4-WG/CU 13KB-LDS natural-Q8_0 MFMA8 kernel for M=2..8 (GGML_HIP_Q8WV_MFMA_SMALLM)"
+    },
+    {
+      "seq": 3,
+      "sha": "9880a0b461d9d6f769737f840e169749a49422e4",
+      "short_sha": "9880a0b46",
+      "subject": "hip: add 8-WG/CU fused-quantize coalesced M=1 Q8_0 GEMV+SwiGLU kernel (GGML_HIP_Q8_M1_OPT)"
+    },
+    {
+      "seq": 4,
+      "sha": "2d8a11a165349aaeaa1f8fa924c8521f117bc65f",
+      "short_sha": "2d8a11a16",
+      "subject": "ggml-hip: fix ink2 split-input copy lifetime (rs_idxs clobber) & Pass 6 C7R guard"
+    },
+    {
+      "seq": 5,
+      "sha": "548df91ead651336c1ec64462ae53d2fda4370d5",
+      "short_sha": "548df91ea",
+      "subject": "ggml-hip: vectorize k_ink2_mix (512T wave-parallel + reg-norm) and T-tile k_ink2_ctrl_{down,apply}"
+    },
+    {
+      "seq": 6,
+      "sha": "3b6b56ae3de7f3f45bd6072943435666714599ee",
+      "short_sha": "3b6b56ae3",
+      "subject": "ggml-hip: add CDNA2 shared-y packed-tail MoE WPR (vdr4/qk256) + fix iq2_xxs/q4_0 vec_dot"
+    },
+    {
+      "seq": 7,
+      "sha": "64fd02a86d27896c5ba260aec07984b067e705d5",
+      "short_sha": "64fd02a86",
+      "subject": "speculative: reserve n_seq_max * block_size outputs for multi-sequence DSpark drafting"
+    },
+    {
+      "seq": 8,
+      "sha": "494fd2eb007103d94e2755dc84bf77e5fb5b32df",
+      "short_sha": "494fd2eb0",
+      "subject": "ink2-v3 (1/6): default-ON AK_CPY_BATCH max48 multi-state + ns>=2 C7R disjoint-slice conv fusion"
+    },
+    {
+      "seq": 9,
+      "sha": "d75840788e8b272b4525e680a5962624ed8c7401",
+      "short_sha": "d75840788",
+      "subject": "ink2-v3 (2/6): batched multi-slot Inkling-2 DSpark process() + auto-unified ctx_dft (LLAMA_DSPARK_BATCH_SLOTS)"
+    },
+    {
+      "seq": 10,
+      "sha": "822569d6a95105a0c0d5489000ac387f08d5a2f3",
+      "short_sha": "822569d6a",
+      "subject": "ink2-v3 (3/6): targeted DSpark LM-head rows [1..K] + in-graph device argmax without logits materialization (LLAMA_DSPARK_DEV_ARGMAX)"
+    },
+    {
+      "seq": 11,
+      "sha": "3fac912ae4453fdab4567cfeac484480ee7be39c",
+      "short_sha": "3fac912ae",
+      "subject": "ink2-v3 (4/6): safe MUL_MAT_ID HIP-graph cap up to 64 (GGML_HIP_GRAPH_MMID_MAX_NE2) + hybrid-ISWA slot-drain split stability (LLAMA_HYBRID_RS_COMPACT_IDLE)"
+    },
+    {
+      "seq": 12,
+      "sha": "8328b87b2f43dcf74771872339fa8837fb8fad05",
+      "short_sha": "8328b87b2",
+      "subject": "ink2-v3 (5/6): parallel 32-lane k_ink2_ctrl_apply_batched + IQ2_S WPR Occ 7->8 zero-spill VGPR fix"
+    },
+    {
+      "seq": 13,
+      "sha": "131423adb6132eb4498bc9a66c5319cd9c79f028",
+      "short_sha": "131423adb",
+      "subject": "ink2-v3 (6/6): CDNA2 expert-grouped (G=4) packed-tail compact WPR MUL_MAT_ID (GGML_HIP_MMID_COMPACT_WPR)"
+    },
+    {
+      "seq": 14,
+      "sha": "50d17a815f042e167ba5f8b90df06721815ed975",
+      "short_sha": "50d17a815",
+      "subject": "ggml-cpu: multi-threaded AVX-512 SUM_ROWS + 16-row short-row ZMM batching (CPU-SUMROWS-MT-AVX512-1 / P2)"
+    },
+    {
+      "seq": 15,
+      "sha": "6f37f47bee922b0bdcfe17da94bdc010e97f368a",
+      "short_sha": "6f37f47be",
+      "subject": "ggml-hip: PR #33187 one-thread-per-row + fastdiv short-row soft_max & sum_rows (SHORTROW-HIP-WAVE64-1 / P3)"
+    },
+    {
+      "seq": 16,
+      "sha": "2d1c71bd46da12fdc695b8291f50ffbd1271283f",
+      "short_sha": "2d1c71bd4",
+      "subject": "ggml-hip: PR #32520 indexed kv_rows in-place vec FlashAttention for quantized KV (FA-MMA-DEQ-D512-1 / P1)"
+    },
+    {
+      "seq": 17,
+      "sha": "bfc7f25ed453368202ad795233d3520b2de2cc53",
+      "short_sha": "bfc7f25ed",
+      "subject": "speculative: default LLAMA_DSPARK_BATCH_SLOTS=0 after MI210 np=4 regression (INK2-DSPARK-BATCH-DEFAULT-OFF)"
+    },
+    {
+      "seq": 18,
+      "sha": "85038154da537ce4aa7f41e2fdd2d41503151988",
+      "short_sha": "85038154d",
+      "subject": "kv-cache: independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V switches with DISABLE=1 precedence (KVQ-ROT-SPLIT-KV-1 / M4)"
+    },
+    {
+      "seq": 19,
+      "sha": "907309bbd14b127e3a9fc8b49602a0402d712260",
+      "short_sha": "907309bbd",
+      "subject": "llama,speculative: eliminate redundant DFlash2/DSpark host<->device syncs via dirty-bit guard + accessor hoist (DF2-SINGLE-SYNC-RING-1 / P6)"
+    },
+    {
+      "seq": 20,
+      "sha": "e46ef8f8a1333300919e290b668ed43148514ea9",
+      "short_sha": "e46ef8f8a",
+      "subject": "ggml-hip: fuse 1D F32 MUL_MAT+ADD x_bias into q8m1_gemv to close 18.88% M=1 fallthrough (Q8-BW-ROOFLINE-V2)"
+    }
+  ],
+  "unified_patch": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r4_unified_from_dc7f6eb49.patch",
+    "bytes": 726386,
+    "sha256": "e2f1fe3d38b25aa9c543cc32591052f43b3459be9aa0e3b850eb01f8bb2cadac"
+  },
+  "stores": {
+    "cpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/cpu-20261201-e46ef8f8a-c27r4",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-e46ef8f8a-c27r4/bin",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/cpu-20261201-e46ef8f8a-c27r4/BUILD-IDENTITY.json",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/cpu-20261201-e46ef8f8a-c27r4/SHA256SUMS",
+      "sha256sums_sha256": "8c6309a9c76285a077ebdcab01896acb0d5770ae6f62fc663bcaa94b3d967623",
+      "linkage_verified_binaries": 34,
+      "linkage_pure_stdlib_tests": 1,
+      "file_sha256": {
+        "libggml-base.so.0.16.0": "c7eeca2bc7d582ca381b6a21a015f15f5222034c39d98d731146b8224a942c43",
+        "libggml-cpu.so.0.16.0": "3f1baf4c14c0044fea84b2a256679e95aef14ebd603953d54b2cf65c78bff404",
+        "libggml.so.0.16.0": "7f0f9c43d670463665a066049935aa60981d1b2cb7fc5d0764fe7134bfa6c81d",
+        "libllama-batched-bench-impl.so": "38362e5635da8a83438c0e96f43bf34924cfdef26e68652b5762cb54460c2bc8",
+        "libllama-bench-impl.so": "811ad8354f36d015b7e57723d012592ab0b6a395ee8e89871713416f36bc3779",
+        "libllama-cli-impl.so": "d6f4e223d4b25999516e684598f167b148d29a652fdab95268fbf59b041afc4b",
+        "libllama-common.so.0.0.10849": "58934846c61a85a60c1b203c1423a373f0d3bfd66ff7feb990a027476d4550e1",
+        "libllama-completion-impl.so": "2bcc10255482edfed3bac60ee1ee6530e4ca416a1d8c23c9ddfdd7800a95e589",
+        "libllama-perplexity-impl.so": "baa4aab90e94d5bc138f1ff688133e6ebb81d9309715f0472bd5db297a8d6b94",
+        "libllama-quantize-impl.so": "55f218c7a7d6ac060ca2e22694bfae680ce62931ad578d6dc3f8c423634697af",
+        "libllama-server-impl.so": "e04563c0ecd8bb521b07465564cc2bfce3f0de08f20ad8db904148b329442e87",
+        "libllama.so.0.0.10849": "8958fe2b25695e0830b8c25b875fe435d866266d9c14da0981c8f1d43b3822c7",
+        "libmtmd.so.0.0.10849": "f7cd4391d1445b7bf8ee498462dd594593d8507787136bbcf7f1369b5338e13f",
+        "llama-batched-bench": "1cebadca73f766528e1ca5a78597694ed4932593b79012970b90c88c822bcca0",
+        "llama-bench": "5231289ad80f6bdefc317df194c6da8cbe190625c8388a8bb3bc45b365b719e3",
+        "llama-cli": "e455f7b301f0b6b20ec785352e36d10aac32ef5e684b2ff24af84f5f3d5b7d31",
+        "llama-completion": "fb262ce02ab9867cd9f18dbc352c4fc3a52dd4ff8a7f8c002fa36408fd62e2f6",
+        "llama-imatrix": "5a95545b20b2aa83d1b3b0c90fc578ffc080b69030982b452158ad5b137c4a2e",
+        "llama-perplexity": "c3be12ac6e4a424f5325e03c3e4dec78573ef92f1cd14cc2b5e8f0266847a7d2",
+        "llama-quantize": "5280a5129f2045bb640639b6ca396c046ce56ecc6fa823a0c00d43e02d7a4c12",
+        "llama-server": "31098103b6c374d7ed9d81e1546c6278da08b0dd02f80a8d33c4968655e5009e",
+        "llama-tokenize": "8cd553d8825791cca7cf7f003c12efc9c2078e219eb2cfc89e68197a8448ec75",
+        "test-backend-ops": "26bcfd4f01c0d84d46735ba91c7e93019d7c6761df6777f9c650911ae04c03c2",
+        "test-batch-alloc": "29e5b9ce6d3e72393c9d3bd69f11f2408a0744374fcb3c6007637c9af6fdc2f2",
+        "test-dflash-dev-select": "555092480f3781e33ed648825ca2c6bf9d45ba37b7343fd8b52da3967da24956",
+        "test-dflash-hc-last-layer": "22fe9c880d443ca3869ed35a50995ff231a83fc180eeaed61a26bc329efb5eb6",
+        "test-dsv41-dspark-mask": "0854265afa6dabeb63ce62c6672f33f53d264e194d06cfe31727262e10344a7d",
+        "test-dsv41-dspark-rollback": "ccddea8e41d7fdc27e915448d3a0b56553eed4eb328c22d863f02939b591e836",
+        "test-dsv41-dspark-width": "0c81c2b77f177d82c3cdfce59849799a5bd4ca707ea99749bd88a5685571d29e",
+        "test-gdn-sublayer-plan": "fefd9e824354471cf920a4e8fd2759af3a987a0677a16637a1e5687d246a5b75",
+        "test-hybrid-iswa-rs-split": "1d35013765b8aea2c9aa8c14b97294a5433a3b21c9dca53d3b5a040aed14c63a",
+        "test-ink2-v3-300tps": "ef49bae7bddf1863d209f1f462ac2a69160dda4e5cf9c7966474845cbfcb5c2e",
+        "test-inkling2-dspark": "b0d6128f141bba299a58205d1ebeb614c3c9f9a8b45d4875dae77c9f940ed3c4",
+        "test-inkling2-fuse-plan": "1b5ca484d9fa30909a4ed197e2e2d3829621bd92f7ee043154e0b4075d56dfd5",
+        "test-inkling2-schema": "345b62194eeab3e73acfffec2f83526606ebb7c7e05d737e0499c9b785699122",
+        "test-kld-ear": "98893952bc2bd9e0950665102aefaffa2ddff7e1993103b1902ce08aa65ba68e",
+        "test-kld-mask": "e66b2dcff83d270a9efa28fb31675e95f3a5f6de3c6a35d4a80596021f93296b",
+        "test-kpf-restore-recovery": "ad8d3bb8e9c4858b899af118980afbe0aad92e2b3b3f7036dd00d7ad53b71432",
+        "test-llama-archs": "75eb95b282975e233b50c0738e3857c4555a23f56251ed4b5898c2168daa11ae",
+        "test-m4-kvrot-split": "9da123aaebe0830c01bacbe2f29f883b2b07bc9dc273088641260dae5f80bd1a",
+        "test-p1-fa-vec-kvrows-dispatch": "0ca9d315944ce25d755f476d3556ed8ff0ee8334f85ace4fa9ce9c0278c2db9f",
+        "test-p2-sum-rows-mt": "48a317bf53f2fa3ca3ae821ce8a1040655792b5a073739dd3e873af8f1d74611",
+        "test-p3-shortrow-plan": "152e02b1412ed76284d78823af8e7fa7b17222b62a560f5810124bb59ad7e489",
+        "test-p6-df2-single-sync": "7135719e368e0326ffb2d6265f17800945278216b06bab8aeda62cbcf5e1d0c1",
+        "test-q8-bw-roofline-m1-8": "7b0645a06ffe59997c30ffcfa191de1a9babef4f3c3f105929c8cd6cca963e37",
+        "test-q8wv-multicol16": "4384989fb6303c5433b8cd8be1feb48d5bd6e021864871b17cd80383047a8068",
+        "test-qwen35-euler-layer-inp": "e369d1551d8b214b92b01d64f0630f16b47707c22840cf04e20689a42f2f8bcf",
+        "test-qwen4exp-fused-rope": "ce78073eb8a07720b3e21b799a2aa017c6a7c8b5e8d595456fd1df5511ab903b"
+      }
+    },
+    "gpu": {
+      "root": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4",
+      "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/bin",
+      "target_arch": "gfx90a",
+      "build_identity_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/BUILD-IDENTITY.json",
+      "sha256sums_file": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/SHA256SUMS",
+      "sha256sums_sha256": "ec7a7d18981bd7a87246d07c2c4b7116fd89060985ef777fa132e8c75bb3088e",
+      "resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/resources.json",
+      "resources_json_sha256": "27746e08890a2e6b334a35670569b19a4c1a4cbcb2c3d951a98ef39c10017865",
+      "linkage_verified_binaries": 11,
+      "file_sha256": {
+        "libggml-base.so.0.16.0": "6bc1c077fde3f85961e48a3a19715ec97ceb9f1fd519304a18ef99b06773f911",
+        "libggml-cpu.so.0.16.0": "5d1fb653ee5df8542172c2b4b64ea5e91387b42d7471cac37e42cd5faff8cac4",
+        "libggml-hip.so.0.16.0": "84092c9b1adc3e0ae1b2c396ed4992db741c11bbc527a3eb489dd8c01e61f691",
+        "libggml.so.0.16.0": "5a10ed138bfc1313587b383e9f74fbfa8375918d7f0a91136ad251cb91bb7d91",
+        "libllama-batched-bench-impl.so": "7b7dffbe27420ca4b840e69e8f61d0cc4c67c9985b81edad516420393157c5da",
+        "libllama-bench-impl.so": "e4a0abf47cae88de7bebf6f02a2fa1b212a98361b039f37cd04b43af833d04a0",
+        "libllama-cli-impl.so": "10bc3b544bc3474d84655a377793a1cd204a4c01062384d7791c772031cf1e7a",
+        "libllama-common.so.0.0.10849": "7bb951c9cb0baebf555756bc00eeaec9a64611b9811de3f095a97c52b6950ee3",
+        "libllama-completion-impl.so": "a1049949f26329627acf551435caf257d4a5d6ab634c1831cde17c222f96ea48",
+        "libllama-perplexity-impl.so": "0e6a8b2902d956cdc052b37951781cd4238e92c89586c2d05c5a106b3cf13ca2",
+        "libllama-quantize-impl.so": "6f131d01dd975a6d2e1f09abe6f204cfdd7b48f48f579322353b0b7a160d2640",
+        "libllama-server-impl.so": "d3e89e7848efa284e008eb7ab428d9e18a543bee636723637f96c3988da65d0a",
+        "libllama.so.0.0.10849": "9204b2ad5f3669360bad5eccb89a04a0a6eead0b23ff9903a4f16f60e6ce7e41",
+        "libmtmd.so.0.0.10849": "c98db62973160817e7f1479330a0b9c592f56469a05248dd0bab670e2c7778fb",
+        "llama-batched-bench": "61851e464482c99ff36ebc4c224d3911707fc744fa64fc125d831d6c44dc049d",
+        "llama-bench": "21938338f79fead91b41a8cf0a2fde5677c5f7abcb499d6acbba6ba51b37b3c4",
+        "llama-cli": "5055c5faed257b04de0775f6d64dd652b31b6ab22482ca50e6a40df47a0e9aa7",
+        "llama-completion": "7a4e7d0f11291ea8b9ef10364a265422f9292209d89b815128d9b367f147d223",
+        "llama-imatrix": "47f6be9dcd3d68529bc2986c864a06f229fcb7521ce94420ae71088d5628f8e5",
+        "llama-perplexity": "2480121fda299cac124c552be6551c46e9f1c4d1641063b3a6ee327a775ce149",
+        "llama-quantize": "d6085f0ada5654b9025464c1e10a9321152b7255c8a45bc23ebee21cc8de1479",
+        "llama-server": "6f1eaca34c1055f59a574fe20af9f0298d389ae9772c324a4704b6e46bd8f83d",
+        "llama-tokenize": "bf874350c47a11ddc0e15595ce5514a3ae0763ab137c3e8be4e08653a4f6c3c0",
+        "test-backend-ops": "68a8a2b159f50209a41449fdaf469e853cbafd9c88061bc82ad5ea68b927b541",
+        "test_gdn_sublayer_parity": "f26d7651d4571e5f6295e93e02af7d5b332a72b05007b5128a973eadf05a1f31"
+      }
+    }
+  },
+  "hip_kernel_resources": {
+    "baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/resources.json",
+    "candidate": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/resources.json",
+    "gate_status": "PASS",
+    "matched": 6659,
+    "baseline_kernels": 6659,
+    "candidate_kernels": 6762,
+    "new_kernels": 103,
+    "removed_kernels": 0,
+    "violations": 0,
+    "improvements": 2,
+    "new_kernels_with_scratch_or_spills": 0,
+    "disasm_audit": {
+      "mcpu": "gfx90a",
+      "audited_count": 169,
+      "total_instructions": 81675,
+      "total_scratch_insts": 0,
+      "kernels_with_scratch_insts": 0,
+      "total_accvgpr_copies": 0,
+      "kernels_with_accvgpr_copies": 0,
+      "total_mfma": 112
+    },
+    "key_new_kernels": [
+      {
+        "name": "_ZL16q8wv_mfma_pre_i8PKfliiPcPji",
+        "vgpr": 14,
+        "agpr": 0,
+        "sgpr": 23,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL17q8wv_mfma8_pre_i8PKfliiPcPji",
+        "vgpr": 16,
+        "agpr": 0,
+        "sgpr": 23,
+        "lds_bytes": 0,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL18q8wv_mul_mat_mfma8ILi2ELi0EEvPKcijjS1_ji15HIP_vector_typeIjLj3EEiS3_iS3_iiPflS4_Pj",
+        "vgpr": 92,
+        "agpr": 0,
+        "sgpr": 72,
+        "lds_bytes": 13056,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL18q8wv_mul_mat_mfma8ILi2ELi2EEvPKcijjS1_ji15HIP_vector_typeIjLj3EEiS3_iS3_iiPflS4_Pj",
+        "vgpr": 92,
+        "agpr": 0,
+        "sgpr": 72,
+        "lds_bytes": 13056,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL18q8wv_mul_mat_mfma8ILi3ELi0EEvPKcijjS1_ji15HIP_vector_typeIjLj3EEiS3_iS3_iiPflS4_Pj",
+        "vgpr": 108,
+        "agpr": 0,
+        "sgpr": 74,
+        "lds_bytes": 13056,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL18q8wv_mul_mat_mfma8ILi3ELi2EEvPKcijjS1_ji15HIP_vector_typeIjLj3EEiS3_iS3_iiPflS4_Pj",
+        "vgpr": 108,
+        "agpr": 0,
+        "sgpr": 74,
+        "lds_bytes": 13056,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL19q8wv_mul_mat_mfma16ILi2ELi0EEvPKcijjS1_jiiiiiPflS2_Pj",
+        "vgpr": 122,
+        "agpr": 0,
+        "sgpr": 76,
+        "lds_bytes": 15360,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL19q8wv_mul_mat_mfma16ILi2ELi2EEvPKcijjS1_jiiiiiPflS2_Pj",
+        "vgpr": 122,
+        "agpr": 0,
+        "sgpr": 76,
+        "lds_bytes": 15360,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL24k_ink2_ctrl_down_batched20ink2_ctrl_batch_desciiif",
+        "vgpr": 36,
+        "agpr": 0,
+        "sgpr": 61,
+        "lds_bytes": 256,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi128EL9ggml_type2ELS0_2ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 71,
+        "agpr": 0,
+        "sgpr": 48,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 7
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi128EL9ggml_type2ELS0_2ELb1EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 62,
+        "agpr": 0,
+        "sgpr": 48,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi128EL9ggml_type8ELS0_8ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 67,
+        "agpr": 0,
+        "sgpr": 48,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 7
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi128EL9ggml_type8ELS0_8ELb1EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 58,
+        "agpr": 0,
+        "sgpr": 50,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi256EL9ggml_type2ELS0_2ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 105,
+        "agpr": 0,
+        "sgpr": 48,
+        "lds_bytes": 2816,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 4
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi256EL9ggml_type2ELS0_2ELb1EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 83,
+        "agpr": 0,
+        "sgpr": 48,
+        "lds_bytes": 2816,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 5
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi256EL9ggml_type8ELS0_8ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 89,
+        "agpr": 0,
+        "sgpr": 50,
+        "lds_bytes": 2816,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 5
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi256EL9ggml_type8ELS0_8ELb1EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 74,
+        "agpr": 0,
+        "sgpr": 54,
+        "lds_bytes": 2816,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 6
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi64EL9ggml_type2ELS0_2ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 47,
+        "agpr": 0,
+        "sgpr": 50,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL25flash_attn_ext_vec_kvrowsILi64EL9ggml_type8ELS0_8ELb0EEvPKcS2_S2_S2_S2_PKiPfP15HIP_vector_typeIfLj2EEffiiiiiiiiiil",
+        "vgpr": 45,
+        "agpr": 0,
+        "sgpr": 50,
+        "lds_bytes": 1792,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL25k_ink2_ctrl_apply_batched20ink2_ctrl_batch_desciii",
+        "vgpr": 37,
+        "agpr": 0,
+        "sgpr": 72,
+        "lds_bytes": 2048,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi2ELb0ELi0EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 61,
+        "agpr": 0,
+        "sgpr": 58,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi2ELb0ELi2EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 61,
+        "agpr": 0,
+        "sgpr": 58,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 8
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi2ELb1ELi0EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 79,
+        "agpr": 0,
+        "sgpr": 63,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 6
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi2ELb1ELi2EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 79,
+        "agpr": 0,
+        "sgpr": 63,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 6
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi4ELb0ELi0EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 79,
+        "agpr": 0,
+        "sgpr": 66,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 6
+      },
+      {
+        "name": "_ZL9q8m1_gemvILi4ELb0ELi2EEvPKcS1_iiijPKfiiS3_Pf",
+        "vgpr": 79,
+        "agpr": 0,
+        "sgpr": 66,
+        "lds_bytes": 8064,
+        "scratch_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "occ_gfx90a": 6
+      }
+    ]
+  },
+  "strings_freshness_markers_verified": {
+    "libggml-cpu.so.0": [
+      "GGML_CPU_SUM_ROWS_MT_AVX512_V1"
+    ],
+    "libggml-hip.so.0": [
+      "Q8-MULTICOL-GEMV-1-NCOLS16",
+      "Q8-BW-ROOFLINE-SMALLM28",
+      "Q8-BW-ROOFLINE-M1:",
+      "Q8-BW-ROOFLINE-M1-V2-BIAS",
+      "GGML_HIP_SHORTROW_OPT_SOFTMAX_WAVE64_V1",
+      "GGML_HIP_SHORTROW_OPT_SUMROWS_WAVE64_V1",
+      "GGML_HIP_FA_VEC_KVROWS_V1",
+      "INK2-MMID-COMPACT-PAIRS-V3",
+      "INK2-MMVQ-CDNA2-MOE-COMPACT-WPR-V3",
+      "GGML_HIP_GRAPH_MMID_MAX_NE2"
+    ],
+    "libllama.so.0": [
+      "LLAMA_ATTN_ROT_SPLIT_KV_V1",
+      "DF2-SINGLE-SYNC-RING-1"
+    ],
+    "libllama-common.so.0": [
+      "INK2-DSPARK-BATCH-DEFAULT-OFF"
+    ]
+  },
+  "cpu_unit_tests": {
+    "suites_passed": 13,
+    "suites_total": 13,
+    "results": [
+      {
+        "binary": "test-p2-sum-rows-mt",
+        "status": "PASS",
+        "detail": "34/34 cases passed"
+      },
+      {
+        "binary": "test-p3-shortrow-plan",
+        "status": "PASS",
+        "detail": "4/4 suites passed"
+      },
+      {
+        "binary": "test-p1-fa-vec-kvrows-dispatch",
+        "status": "PASS",
+        "detail": "4/4 suites passed"
+      },
+      {
+        "binary": "test-ink2-v3-300tps",
+        "status": "PASS",
+        "detail": "PASSED (incl. default LLAMA_DSPARK_BATCH_SLOTS=0)"
+      },
+      {
+        "binary": "test-m4-kvrot-split",
+        "status": "PASS",
+        "detail": "493/493 checks, 0 failures"
+      },
+      {
+        "binary": "test-p6-df2-single-sync",
+        "status": "PASS",
+        "detail": "135/135 checks, 0 failures"
+      },
+      {
+        "binary": "test-q8wv-multicol16",
+        "status": "PASS",
+        "detail": "ALL Q8-MULTICOL-GEMV-1 CPU TESTS PASSED"
+      },
+      {
+        "binary": "test-q8-bw-roofline-m1-8",
+        "status": "PASS",
+        "detail": "ALL Q8-BW-ROOFLINE-M1-8 CPU TESTS PASSED (incl. Part 3c M=1 V2 bias fusion)"
+      },
+      {
+        "binary": "test-inkling2-fuse-plan",
+        "status": "PASS",
+        "detail": "ALL PASSED"
+      },
+      {
+        "binary": "test-gdn-sublayer-plan",
+        "status": "PASS",
+        "detail": "ALL PASSED"
+      },
+      {
+        "binary": "test-hybrid-iswa-rs-split",
+        "status": "PASS",
+        "detail": "PASSED"
+      },
+      {
+        "binary": "test-kpf-restore-recovery",
+        "status": "PASS",
+        "detail": "78/78 cases passed, 0 failed"
+      },
+      {
+        "binary": "test-backend-ops test -o SUM_ROWS -b CPU",
+        "status": "PASS",
+        "detail": "10/10 tests passed"
+      }
+    ]
+  },
+  "safety_attestation": {
+    "gpu_execution_count": 0,
+    "cpu_cores_pinned": "16-23",
+    "frozen_production_v10_untouched": true,
+    "frozen_production_v10_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "git_push_count": 0
+  }
+}
