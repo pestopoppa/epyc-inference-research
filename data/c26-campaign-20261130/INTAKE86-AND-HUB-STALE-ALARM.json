@@ -1,0 +1,104 @@
+{
+  "schema": "epyc.intake86_and_hub_stale_alarm.v1",
+  "generated_date": "2026-12-01",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/root-dec01-intake86-hubstale-20261201",
+  "branch": "feat/dec01-intake86-hubstale",
+  "base_commit": "6e171078a",
+  "commits": [
+    {
+      "sha": "e4f433332",
+      "task": "INTAKE-VALIDATE-86",
+      "subject": "handoffs(intake): close INTAKE-VALIDATE-86 (verified 0 errors across 3,280 entries)"
+    },
+    {
+      "sha": "cd324cc3f",
+      "task": "HUB-SUPERVISOR-STALE-ALARM",
+      "subject": "feat(dashboard): add HUB-SUPERVISOR-STALE-ALARM for frozen/malformed/missing hub view refresh reports"
+    }
+  ],
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/root_dec01_intake86_hubstale.patch",
+  "patch_sha256": "e0684262210910ff5e4d162feb3b1c7520ce4896bddeca523306b9cf5c5c40d7",
+  "forbidden_paths_modified": [],
+  "tasks": {
+    "INTAKE-VALIDATE-86": {
+      "source_line": "handoffs/active/engineering-hygiene-backlog.md:246",
+      "status": "CLOSED",
+      "resolution": "Already resolved on origin/main by commit c93a97531 (PIPE-EVE-VALIDATOR-REFS: extended validate_intake._HandoffReferences._load_successors() to accept committed handoffs/archived/<subdir>/<file>.md targets and registered 40 committed 2026-11-29 reset b1a257df1 successor mappings in docs/design/backlog-refactor-2026-11/archive-successors.json). Verified bash scripts/validate/validate_intake.sh exits 0 with 0 errors across all 3,280 index entries and closed the stale INTAKE-VALIDATE-86 checkbox.",
+      "validate_intake_before_on_head": {
+        "exit_code": 0,
+        "errors": 0,
+        "entries_validated": 3280,
+        "historical_backlog_count": 86,
+        "historical_pre_c93a97531_count": 577
+      },
+      "validate_intake_after": {
+        "exit_code": 0,
+        "errors": 0,
+        "entries_validated": 3280,
+        "duplicate_locator_warnings": 0
+      },
+      "categorized_cross_references": {
+        "total_chapters": 855,
+        "total_experiments": 32,
+        "total_handoffs": 6994,
+        "handoff_direct": 2418,
+        "handoff_via_fold_redirect": 4524,
+        "handoff_via_file_successor": 52,
+        "handoff_resolved_active": 5090,
+        "handoff_resolved_completed": 1226,
+        "handoff_resolved_archived": 678
+      },
+      "intake_unit_tests": "tests/skills/test_research_intake_fold_mapping.py + tests/validate/test_validate_intake_cross_reference_map.py + tests/validate/test_validate_intake_dispositions.py + .claude/skills/research-intake/scripts/tests/test_folded_resolve.py -> 33/33 PASSED"
+    },
+    "HUB-SUPERVISOR-STALE-ALARM": {
+      "source_line": "handoffs/active/engineering-hygiene-backlog.md:122",
+      "status": "CLOSED",
+      "design": {
+        "panels_registry": "Tightened hub_view PanelSource in dashboard/panels.py from warn_s=3600s/stale_s=21600s/watched=False to warn_s=600s, stale_s=1800s, silent_after_s=1800s, watched=True (matching the 180s refresh_hub_view.sh cadence and catching the 2026-11-09 86-minute freeze).",
+        "server_detection": "Updated dashboard/server.py (_view_state, _hub_view_observation, _evaluate_hub_view, hub_view_payload, board_payload, health_payload): reads .git/epyc-view-refresh.json and .epyc-view-readonly fresh on each call (keeping git metadata TTL-cached), supports HUB_VIEW_STALE_S env override, detects stale attempted_at and >60s-older file mtime, degrades malformed JSON or missing/invalid attempted_at, degrades missing report when .epyc-view-readonly is present (while preserving non-degraded absent state on non-view dev checkouts), deduplicates attention entries in health_payload(), and exports stale_alarm/stale_reason/staleness_class/age_s/is_view onto board _freshness.view.",
+        "page_ui": "Updated dashboard/static/handoffs.html: added #flow-view-alarm banner and viewAlarmMessage()/viewLine() alarm handling so stale, failed, malformed, or missing-on-view reports render a visible STALE VIEW ALARM banner and replace unqualified '0 behind origin/main' with explicit unverified/frozen-ref status."
+      },
+      "negative_controls_and_tests": {
+        "new_test_file": "tests/test_hub_view_stale_alarm.py",
+        "cases": [
+          "test_negative_control_fresh_report_stays_healthy (fresh attempted_at=60s ago -> staleness_class=fresh, watchdog=ok, stale_alarm=False, /api/health status=ok)",
+          "test_frozen_attempted_at_degrades_health_and_sets_alarm (86m / 5160s frozen attempted_at with ok=True & behind=0 -> staleness_class=stale, watchdog=stopped_reporting, stale_alarm=True, /api/health status=degraded)",
+          "test_stale_file_mtime_degrades_health_even_if_attempted_at_recent (mtime 3600s old -> staleness_class=stale, stale_alarm=True, /api/health status=degraded)",
+          "test_custom_stale_threshold_env_override_applies (HUB_VIEW_STALE_S=60 -> stale_alarm=True)",
+          "test_malformed_json_degrades_health_and_triggers_alarm (corrupt JSON -> data_health=degraded, stale_alarm=True, /api/health status=degraded)",
+          "test_missing_attempted_at_degrades_health_and_triggers_alarm (missing attempted_at -> data_health=degraded, stale_alarm=True, /api/health status=degraded)",
+          "test_missing_report_on_marked_view_degrades_health (.epyc-view-readonly present + missing report -> data_health=degraded, stale_alarm=True, /api/health status=degraded)",
+          "test_missing_report_on_non_view_checkout_stays_absent_non_degraded (negative control: non-view absent report stays reporting=absent, data_health=ok, /api/health status=ok)",
+          "test_stale_and_failed_fetch_deduplicates_attention_entry (single hub_view attention entry)",
+          "test_alarm_banner_element_exists_and_render_flow_updates_it",
+          "test_view_line_hides_zero_behind_claim_on_stale_alarm_and_shows_on_fresh (Node execution proving staleView omits '0 behind origin/main' while freshView negative control preserves it)"
+        ]
+      }
+    }
+  },
+  "files_changed": {
+    "dashboard/panels.py": {
+      "sha256": "d6ae4055b1ec507895e82a3c0f4f6d47abaf2eee515154ff6f6f1dd084410782"
+    },
+    "dashboard/server.py": {
+      "sha256": "cc4e6b10be40128ad85a08b8e68e7a9e498cdbbd4a172fde1f60d29091d60177"
+    },
+    "dashboard/static/handoffs.html": {
+      "sha256": "3a8b70c34bcba841133350baf35f8fe1a5f7a0669816162ec191cbdb28d4396f"
+    },
+    "handoffs/active/engineering-hygiene-backlog.md": {
+      "sha256": "fd6e9285139ad9554ba8338ebe69b8b710fcd28aa8d689afe18410fffb012ed2"
+    },
+    "tests/test_hub_view_stale_alarm.py": {
+      "sha256": "6b1494cdafcb5cd0d8dc78f4871b07763fc2415a05b0a77638c6b56b3dc5e988"
+    }
+  },
+  "verification": {
+    "validate_intake_sh": "EXIT 0 (OK: Taxonomy valid, 3280 index entries validated)",
+    "index_state_check": "EXIT 0 (0 problems)",
+    "targeted_dashboard_pytest": "tests/test_hub_view_stale_alarm.py + tests/test_dashboard_flow_counter.py + tests/test_dashboard_panels.py + tests/test_dashboard_panels_redteam.py + tests/test_dashboard_static_js.py + tests/test_dashboard_freshness_vocabulary.py + tests/test_dashboard_nav.py -> 219 passed, 174 subtests passed",
+    "hub_view_refresh_shell_tests": "bash scripts/dashboard/tests/test_hub_view_refresh.sh -> 57 passed, 0 failed",
+    "ruff_new_test": "/usr/local/bin/ruff check tests/test_hub_view_stale_alarm.py -> All checks passed!",
+    "full_test_dashboard_glob_baseline_caveat": "Running all tests/test_dashboard*.py on the worktree checkout produces 4 pre-existing unrelated failures (test_dashboard_dom_contract.py on loop.html, test_dashboard_pipeline.py::StoppedRows, test_dashboard_serving_scoreboard.py drift vs live kernel store) and 11 pre-existing setup errors in campaign_control dataclass."
+  }
+}

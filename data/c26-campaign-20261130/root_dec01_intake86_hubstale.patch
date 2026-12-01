@@ -1,0 +1,806 @@
+From e4f433332c87d51839e53ee343729cddad7045a6 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:55:44 +0000
+Subject: [PATCH 1/2] handoffs(intake): close INTAKE-VALIDATE-86 (verified 0
+ errors across 3,280 entries)
+
+---
+ handoffs/active/engineering-hygiene-backlog.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/handoffs/active/engineering-hygiene-backlog.md b/handoffs/active/engineering-hygiene-backlog.md
+index ed9131a25..ac2d8e481 100644
+--- a/handoffs/active/engineering-hygiene-backlog.md
++++ b/handoffs/active/engineering-hygiene-backlog.md
+@@ -243,7 +243,7 @@
+       · section: 2026-11-05 operator-adhoc follow-ups (operator-adhoc-ops-20261105 wrap-up)
+ - [ ] **GRANT-UNFILED-SUCCESSORS — 12 disk-refused rows need owner successors and 4 need cancel confirmation (table: /mnt/raid0/llm/tmp/rtg22-grant-unfiled-20261109.md).** [no-belief: tooling-repair]
+       · section: 2026-11-05 operator-adhoc follow-ups (operator-adhoc-ops-20261105 wrap-up)
+-- [ ] **INTAKE-VALIDATE-86 — `bash scripts/validate/validate_intake.sh` reports 86 dangling cross-reference errors in `research/intake_index.yaml` (found 2026-11-09).** They pre-date and are unchanged by the class C correction verdicts (same 86 with and without that change). Resolve or explicitly decline each dangling reference; DONE WHEN the validator exits 0. [no-belief: tooling-repair]
++- [x] **INTAKE-VALIDATE-86 — `bash scripts/validate/validate_intake.sh` reports 86 dangling cross-reference errors in `research/intake_index.yaml` (found 2026-11-09).** They pre-date and are unchanged by the class C correction verdicts (same 86 with and without that change). Resolve or explicitly decline each dangling reference; DONE WHEN the validator exits 0. [no-belief: tooling-repair] ✅ 2026-12-01 DONE (already resolved on `main` by `c93a97531` via `PIPE-EVE-VALIDATOR-REFS`: `archive-successors.json` + `_load_successors()` support for `handoffs/archived/<subdir>/<file>.md`; verified `bash scripts/validate/validate_intake.sh` exits `0` with `0` errors across `3,280` index entries, `0` duplicate-locator warnings, and `33/33` intake-validator unit tests PASS)
+       · section: 2026-11-05 operator-adhoc follow-ups (operator-adhoc-ops-20261105 wrap-up)
+ - [ ] **WG-TOOLPERM-DRIFT — worker_general web exposure: `executor.py:159` ROLE_PERMISSIONS grants `web`, the registry row says `web_access: false`.** Trace which source the production chat and REPL path enforces for worker_general. Make the other agree with it, or document why they differ. Code reading only. Owner workspace-f2. ✅ 2026-11-11 Traced: production enforces model_registry `tool_permissions`; executor.py ROLE_PERMISSIONS is legacy, off the serving path. Reconciliation (LEGACY note, deny-default) [moved: TOOLPERM-DENY-DEFAULT]. [no-belief: code trace, no measurement]
+   - *(workspace-f2 2026-11-11.)* Traced. Production enforces `model_registry.yaml` `roles.*.tool_permissions` through `src/registry/production.py:53`, then `load_permissions_from_registry` (`src/registry/tool_registry.py:370`), then the cascading policy. `executor.py` ROLE_PERMISSIONS is legacy, off the serving path; its only consumer is a `stack_commands.py:2853` print. worker_general resolves to 26 tools with no web.
+-- 
+2.56.0
+
+
+From cd324cc3f4df4f1a89410b7eb00b531fdb0685a1 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:56:15 +0000
+Subject: [PATCH 2/2] feat(dashboard): add HUB-SUPERVISOR-STALE-ALARM for
+ frozen/malformed/missing hub view refresh reports
+
+---
+ dashboard/panels.py                           |  11 +-
+ dashboard/server.py                           | 183 +++++++--
+ dashboard/static/handoffs.html                |  50 ++-
+ .../active/engineering-hygiene-backlog.md     |   2 +-
+ tests/test_hub_view_stale_alarm.py            | 386 ++++++++++++++++++
+ 5 files changed, 590 insertions(+), 42 deletions(-)
+ create mode 100644 tests/test_hub_view_stale_alarm.py
+
+diff --git a/dashboard/panels.py b/dashboard/panels.py
+index fa1ef8dd2..c53c2dd5b 100644
+--- a/dashboard/panels.py
++++ b/dashboard/panels.py
+@@ -295,11 +295,16 @@ _PANEL_SOURCE_CATALOG = _index((
+             "this checkout has no refresh report: it is not the read-only view, or the "
+             "supervisor still runs a pinned refresh script older than the report. The board "
+             "still renders, but nothing here can say whether the fetch that advances it works."),
+-        warn_s=_HOUR,
+-        stale_s=6 * _HOUR,
++        warn_s=10 * _MINUTE,
++        stale_s=30 * _MINUTE,
++        silent_after_s=30 * _MINUTE,
++        watched=True,
+         gates_health=True,
+         absence_is_anomalous=False,
+-        notes="A failed fetch or checkout is data health (degraded), independent of age.",
++        notes="refresh_hub_view.sh runs every ~180s; >30m without advancing attempted_at "
++              "means the supervisor/refresher died. A failed fetch/checkout, malformed report, "
++              "missing attempted_at, or missing report on a marked read-only view is data "
++              "health (degraded), independent of age.",
+     ),
+     PanelSource(
+         panel="handoff_graph",
+diff --git a/dashboard/server.py b/dashboard/server.py
+index 5d6881679..484c54bdf 100644
+--- a/dashboard/server.py
++++ b/dashboard/server.py
+@@ -109,6 +109,7 @@ import urllib.error
+ import urllib.request
+ 
+ 
++from dataclasses import replace
+ from datetime import datetime, timedelta, timezone
+ 
+ 
+@@ -771,16 +772,30 @@ def board_payload(*, force: bool = False) -> dict:
+         "board", panels.live(populated=any(
+             bool(v) for v in columns.values()) if isinstance(columns, dict)
+             else bool(columns)))
+-    # The served checkout's identity travels with the board, so the page can name the
+-    # commit it is showing and how far behind origin/main that commit is.
+-    payload["_freshness"]["view"] = _view_state()
++    # The served checkout's identity and refresh freshness travel with the board,
++    # so the page can name the commit it is showing and alarm when refresh stalls.
++    view_state = _view_state()
++    view_env = _evaluate_hub_view(view_state, now=now)
++    payload["_freshness"]["view"] = {
++        **view_state,
++        "staleness_class": view_env["staleness_class"],
++        "age_s": view_env["age_s"],
++        "reporting": view_env["reporting"],
++        "data_health": view_env["data_health"],
++        "data_errors": view_env.get("data_errors") or [],
++        "stale_alarm": view_env["stale_alarm"],
++        "stale_reason": view_env["stale_reason"],
++        "thresholds": view_env["thresholds"],
++    }
+     return payload
+ 
+ 
++HUB_VIEW_MARKER = os.environ.get("HUB_VIEW_MARKER", ".epyc-view-readonly")
+ VIEW_STATUS_PATH = REPO / ".git" / "epyc-view-refresh.json"
+ _VIEW_TTL_S = 30.0
+ _view_cache: dict | None = None
+ _view_cache_ts = 0.0
++_view_cache_repo: str | None = None
+ _view_lock = threading.Lock()
+ 
+ 
+@@ -799,27 +814,61 @@ def _view_state(*, force: bool = False) -> dict:
+ 
+     ``behind`` compares against the local origin/main ref, which only moves when a fetch
+     succeeds, so it reads 0 over a dead fetch. ``refresh`` is what catches that.
++    Git metadata is TTL-cached for ``_VIEW_TTL_S``; the status file and marker are
++    read fresh on every call so staleness/recovery updates immediately.
+     """
+-    global _view_cache, _view_cache_ts
++    global _view_cache, _view_cache_ts, _view_cache_repo
++    repo_key = str(REPO)
+     with _view_lock:
+         now = time.time()
+-        if not force and _view_cache is not None and (now - _view_cache_ts) < _VIEW_TTL_S:
+-            return dict(_view_cache)
+-        head = _git_out("rev-parse", "HEAD")
+-        origin = _git_out("rev-parse", "origin/main")
+-        behind = _git_out("rev-list", "--count", "HEAD..origin/main")
+-        committed = _git_out("log", "-1", "--format=%ct", "HEAD")
+-        # In a linked worktree ``.git`` is a file, so "no report" is the path not being one.
+-        present, status, err = ((False, None, None) if not VIEW_STATUS_PATH.is_file() else
+-                                _read_json_object(VIEW_STATUS_PATH, "hub view refresh status"))
+-        state = {
+-            "head": head, "origin_main": origin,
+-            "behind": int(behind) if behind and behind.isdigit() else None,
+-            "head_committed_at": int(committed) if committed and committed.isdigit() else None,
+-            "refresh": status, "refresh_present": present, "refresh_error": err,
+-        }
+-        _view_cache, _view_cache_ts = state, now
+-        return dict(state)
++        if (force or _view_cache is None or _view_cache_repo != repo_key
++                or (now - _view_cache_ts) >= _VIEW_TTL_S):
++            head = _git_out("rev-parse", "HEAD")
++            origin = _git_out("rev-parse", "origin/main")
++            behind = _git_out("rev-list", "--count", "HEAD..origin/main")
++            committed = _git_out("log", "-1", "--format=%ct", "HEAD")
++            _view_cache = {
++                "head": head,
++                "origin_main": origin,
++                "behind": int(behind) if behind and behind.isdigit() else None,
++                "head_committed_at": int(committed) if committed and committed.isdigit() else None,
++            }
++            _view_cache_ts = now
++            _view_cache_repo = repo_key
++        git_state = dict(_view_cache)
++    # In a linked worktree ``.git`` is a file, so "no report" is the path not being one.
++    if not VIEW_STATUS_PATH.is_file():
++        present, status, err, refresh_mtime = False, None, None, None
++    else:
++        present, status, err = _read_json_object(VIEW_STATUS_PATH, "hub view refresh status")
++        try:
++            refresh_mtime = VIEW_STATUS_PATH.stat().st_mtime
++        except OSError:
++            refresh_mtime = None
++    return {
++        **git_state,
++        "is_view": (REPO / HUB_VIEW_MARKER).is_file(),
++        "refresh": status,
++        "refresh_present": present,
++        "refresh_error": err,
++        "refresh_mtime": refresh_mtime,
++    }
++
++
++def _hub_view_source_for_request() -> panels.PanelSource:
++    """Return the hub_view PanelSource, honouring optional HUB_VIEW_STALE_S override."""
++    src = panels.source("hub_view")
++    raw = os.environ.get("HUB_VIEW_STALE_S")
++    if not raw:
++        return src
++    try:
++        stale_s = float(raw)
++    except ValueError:
++        return src
++    if not math.isfinite(stale_s) or stale_s <= 0 or stale_s > panels.MAX_STALE_S:
++        return src
++    warn_s = min(src.warn_s or stale_s, stale_s)
++    return replace(src, warn_s=warn_s, stale_s=stale_s, silent_after_s=stale_s)
+ 
+ 
+ def _hub_view_observation(state: dict) -> panels.Observation:
+@@ -831,29 +880,85 @@ def _hub_view_observation(state: dict) -> panels.Observation:
+             artifact_present=False,
+             detail="no refresh report in this checkout (not a view, or the supervisor's "
+                    "pinned refresh_hub_view.sh predates the report)")
++    ts = _parse_semantic_timestamp(status.get("attempted_at"))
++    if ts is None:
++        return panels.Observation(
++            artifact_present=True,
++            timestamp=None,
++            source="attempted_at",
++            populated=True,
++            detail="hub view refresh report malformed: missing or invalid 'attempted_at'",
++        )
++    mtime = state.get("refresh_mtime")
++    if isinstance(mtime, (int, float)) and not isinstance(mtime, bool) and (ts - mtime) > 60.0:
++        effective_ts = float(mtime)
++        ts_source = "attempted_at (file_mtime older)"
++    else:
++        effective_ts = ts
++        ts_source = "attempted_at"
+     return panels.Observation(
+         artifact_present=True,
+-        timestamp=_parse_semantic_timestamp(status.get("attempted_at")),
+-        source="attempted_at", populated=True, detail=status.get("detail"))
++        timestamp=effective_ts,
++        source=ts_source,
++        populated=True,
++        detail=status.get("detail"),
++    )
+ 
+ 
+-def hub_view_payload() -> dict:
+-    """``/api/hub_view`` -- which commit the hub serves and whether its refresh works."""
+-    state = _view_state()
+-    out = dict(state)
+-    env = _panel_envelope("hub_view", _hub_view_observation(state))
++def _evaluate_hub_view(state: dict, *, now: float | None = None) -> dict:
++    """Build the hub_view freshness envelope + stale-alarm / data-health flags."""
++    src = _hub_view_source_for_request()
++    env = _panel_envelope("hub_view", _hub_view_observation(state), now=now, source_override=src)
+     status = state.get("refresh")
+     errors = []
+     if state.get("refresh_error"):
+         errors.append(state["refresh_error"])
+-    elif isinstance(status, dict) and status.get("ok") is False:
+-        errors.append(f"hub view refresh failed at {status.get('stage')}: "
+-                      f"{status.get('detail')} (served head {str(state.get('head'))[:12]})")
++    elif status is None:
++        if state.get("is_view"):
++            errors.append(
++                "hub view refresh report missing (.git/epyc-view-refresh.json) on read-only "
++                "view — supervisor/refresher has not reported"
++            )
++    elif isinstance(status, dict):
++        if _parse_semantic_timestamp(status.get("attempted_at")) is None:
++            errors.append("hub view refresh report malformed: missing or invalid 'attempted_at'")
++        if status.get("ok") is False:
++            errors.append(f"hub view refresh failed at {status.get('stage')}: "
++                          f"{status.get('detail')} (served head {str(state.get('head'))[:12]})")
++    else:
++        errors.append("hub view refresh report malformed (not an object)")
++
++    is_stale = (
++        env.get("staleness_class") == panels.CLASS_STALE
++        or (env.get("watchdog") or {}).get("state") in panels.WATCHDOG_ALARMS
++    )
++    if is_stale:
++        attempted = status.get("attempted_at") if isinstance(status, dict) else None
++        stale_msg = (
++            f"hub view refresh report stopped advancing ({env.get('age_s')}s old, "
++            f"threshold {src.stale_s}s; last attempted_at {attempted})"
++        )
++        env["stale_alarm"] = True
++        env["stale_reason"] = stale_msg
++    elif errors:
++        env["stale_alarm"] = True
++        env["stale_reason"] = errors[0]
++    else:
++        env["stale_alarm"] = False
++        env["stale_reason"] = None
++
+     if errors:
+         env["data_health"], env["data_errors"] = "degraded", errors
+     else:
+         env["data_health"] = "ok"
+-    out["_freshness"] = env
++    return env
++
++
++def hub_view_payload(*, now: float | None = None) -> dict:
++    """``/api/hub_view`` -- which commit the hub serves and whether its refresh works."""
++    state = _view_state()
++    out = dict(state)
++    out["_freshness"] = _evaluate_hub_view(state, now=now)
+     return out
+ 
+ 
+@@ -2043,9 +2148,17 @@ def health_payload() -> dict:
+         env = envs[name]
+         if env.get("data_health") != "degraded":
+             continue
+-        entry = {"panel": name, "verdict": panels.STATUS_DEGRADED,
+-                 "why": "; ".join(env.get("data_errors") or []), "gates_health": True}
+-        verdict["attention"].append(entry)
++        why = "; ".join(env.get("data_errors") or [])
++        existing = next((a for a in verdict["attention"] if a.get("panel") == name), None)
++        if existing is not None:
++            existing["verdict"] = panels.STATUS_DEGRADED
++            if why and why not in existing["why"]:
++                existing["why"] = f"{existing['why']}; {why}"
++            entry = existing
++        else:
++            entry = {"panel": name, "verdict": panels.STATUS_DEGRADED,
++                     "why": why, "gates_health": True}
++            verdict["attention"].append(entry)
+         if verdict["status"] != panels.STATUS_DEGRADED:
+             verdict.update(status=panels.STATUS_DEGRADED, status_set_by=entry, worst=entry)
+     return {
+diff --git a/dashboard/static/handoffs.html b/dashboard/static/handoffs.html
+index 73f5a8d66..22d3e4568 100644
+--- a/dashboard/static/handoffs.html
++++ b/dashboard/static/handoffs.html
+@@ -93,6 +93,12 @@
+   .flow-spark .b{flex:1;min-width:3px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+   .flow-spark .b i{display:block;border-radius:1px}
+   .flow-foot{font-size:11px;color:var(--muted);margin-top:8px}
++  .flow-foot.alarm{color:#fca5a5}
++  .view-alarm{margin:0 0 16px;padding:10px 14px;border:1px solid var(--p0);border-radius:8px;
++    background:rgba(248,81,73,.12);color:#fca5a5;font-size:12.5px;font-weight:600;line-height:1.4}
++  .view-alarm .va-tag{display:inline-block;padding:1px 6px;border-radius:4px;
++    background:var(--p0);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.4px;
++    text-transform:uppercase;margin-right:8px}
+ 
+   /* backlog banner */
+   .backlog{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--border);
+@@ -338,6 +344,7 @@
+ <script defer src="/nav.js"></script>
+ 
+ <main>
++  <div class="view-alarm" id="flow-view-alarm" role="alert" hidden></div>
+   <section class="flow">
+     <h2>Flow — is the backlog moving?</h2>
+     <p class="why">Tasks closed vs newly filed, from handoff commits. Net = filed − closed;
+@@ -678,22 +685,59 @@ function flowVerdict(delta){
+   if(delta>0) return "open stock growing";
+   return "open stock unchanged";
+ }
++function viewAlarmMessage(view){
++  if(!view) return "";
++  if(view.stale_alarm && view.stale_reason) return String(view.stale_reason);
++  if(view.refresh_error) return String(view.refresh_error);
++  if(Array.isArray(view.data_errors) && view.data_errors.length) return view.data_errors.join("; ");
++  const r = view.refresh;
++  if(r && r.ok===false) return "REFRESH FAILED at "+r.stage+(r.detail?" — "+r.detail:"");
++  if(view.staleness_class==="stale"){
++    const age = view.age_s!=null ? Math.round(view.age_s)+"s old" : "age unknown";
++    return "hub view refresh report is stale ("+age+")";
++  }
++  if(view.is_view && view.refresh_present===false) return "hub view refresh report missing on read-only view";
++  return "";
++}
+ function viewLine(view, win){
+   const bits=[];
++  const alarm = viewAlarmMessage(view);
+   if(view && view.head){
+     bits.push("serving commit "+view.head.slice(0,10));
+-    if(view.behind!=null) bits.push(view.behind+" behind origin/main");
++    if(alarm){
++      bits.push(view.behind!=null && view.behind>0
++        ? view.behind+"+ behind origin/main (UNVERIFIED — view refresh alarm)"
++        : "behind origin/main UNKNOWN (view refresh alarm — local ref may be frozen)");
++    } else if(view.refresh_present===false){
++      bits.push((view.behind!=null ? view.behind+" behind local origin/main" : "origin/main distance unknown")+" (no refresh report)");
++    } else if(view.behind!=null){
++      bits.push(view.behind+" behind origin/main");
++    }
+   } else { bits.push("served commit unknown"); }
+   const r = view && view.refresh;
+   if(r && r.ok===false) bits.push("REFRESH FAILED at "+r.stage);
++  if(alarm && (!r || r.ok!==false)) bits.push("ALARM: "+alarm);
+   if(r && r.last_regen_at) bits.push("artifacts regenerated "+r.last_regen_at);
+   if(win && win.as_of) bits.push("flow as of "+win.as_of+(win.commit?" ("+String(win.commit).slice(0,10)+")":""));
+   return bits.join(" · ");
+ }
+ function renderFlow(win, act, view){
+-  const head=$("#flow-head"), rows=$("#flow-rows"), spark=$("#flow-spark"), viewEl=$("#flow-view");
++  const head=$("#flow-head"), rows=$("#flow-rows"), spark=$("#flow-spark"), viewEl=$("#flow-view"), alarmEl=$("#flow-view-alarm");
+   if(!head) return;
+-  if(viewEl) viewEl.textContent = viewLine(view, win);
++  const alarm = viewAlarmMessage(view);
++  if(alarmEl){
++    if(alarm){
++      alarmEl.hidden = false;
++      alarmEl.innerHTML = '<span class="va-tag">STALE VIEW ALARM</span>' + esc(alarm);
++    } else {
++      alarmEl.hidden = true;
++      alarmEl.textContent = "";
++    }
++  }
++  if(viewEl){
++    viewEl.textContent = viewLine(view, win);
++    viewEl.classList.toggle("alarm", Boolean(alarm));
++  }
+   head.innerHTML = "";
+   if(!win || win.available===false || !win.rollups || !win.rollups["7d"]){
+     head.innerHTML = '<span class="nt bad">flow unavailable</span> <span class="muted">'+
+diff --git a/handoffs/active/engineering-hygiene-backlog.md b/handoffs/active/engineering-hygiene-backlog.md
+index ac2d8e481..67eff683d 100644
+--- a/handoffs/active/engineering-hygiene-backlog.md
++++ b/handoffs/active/engineering-hygiene-backlog.md
+@@ -119,7 +119,7 @@
+       · class: non-inference
+ - [ ] **LOOP-58** `rowflow.publish` refuses a null or empty `decision_rule`/`result_path` (rowflow.py:770-771), but the legacy migration path (rowflow.py:1101-1105) substitutes placeholders so such rows still pass. Close that path or accept it; the qual-v2 package is not installed. Owner: Pipeline. (workspace-f2 audit 2026-11-09: text corrected) rowflow2 now refuses a `MIGRATED:` decision_rule unless legacy-mapped; the live migration path is unchanged, box stays open until cutover. [no-belief: tooling-repair]
+       · class: non-inference
+-- [ ] **HUB-SUPERVISOR-STALE-ALARM — alarm when `.git/epyc-view-refresh.json` stops advancing.** A dead supervisor writes no failure, so the view froze unnoticed from 13:02 to 14:28 on 2026-11-09 and the page still read 0 behind. Done when a stale report degrades `/api/health` and the page, with a negative control. Owner: Pipeline. [no-belief: tooling-repair]
++- [x] **HUB-SUPERVISOR-STALE-ALARM — alarm when `.git/epyc-view-refresh.json` stops advancing.** A dead supervisor writes no failure, so the view froze unnoticed from 13:02 to 14:28 on 2026-11-09 and the page still read 0 behind. Done when a stale report degrades `/api/health` and the page, with a negative control. Owner: Pipeline. [no-belief: tooling-repair] ✅ 2026-12-01 DONE (`dashboard/panels.py`, `dashboard/server.py`, `dashboard/static/handoffs.html`, `tests/test_hub_view_stale_alarm.py`): tightened `hub_view` thresholds (`warn_s=600s`, `stale_s=1800s`, `silent_after_s=1800s`, `watched=True`), added stale `attempted_at`/mtime, malformed/missing-timestamp, and missing-on-view detection degrading `/api/health` + `board` view freshness, and added `#flow-view-alarm` banner + unverified-distance rendering in `handoffs.html` instead of silent `0 behind origin/main` (verified with positive + negative controls)
+       · inputs-missing: `.git/epyc-view-refresh.json`
+ - [ ] **PIN-CLOSURE-CHECK — installer must verify every file the pinned scripts source is pinned.** On 2026-11-09 a pin without `observer_guard.sh` passed install and killed every supervisor pass. Done when the installer refuses an incomplete closure, or runs `once` against the pin before swapping cron. Owner: Pipeline. 2026-11-09 partial (763f9ed9a, 82ef9c06d): the pin now includes `observer_guard.sh` and `env.sh` and the pin test seeds them, but the installer still has no closure check, so box stays open. [no-belief: tooling-repair]
+ - [ ] **KERNEL-SUMS-WRITER — add a build/stage step that writes SHA256SUMS, then backfill the 55 non-production builds.** Operator chose this 2026-11-09; wait for AutoKernel's disposition of the C5/C6 objcopy leftovers and c9fold unlisted binaries. Owner: AutoKernel. [no-belief: tooling-repair]
+diff --git a/tests/test_hub_view_stale_alarm.py b/tests/test_hub_view_stale_alarm.py
+new file mode 100644
+index 000000000..cfbea3819
+--- /dev/null
++++ b/tests/test_hub_view_stale_alarm.py
+@@ -0,0 +1,386 @@
++"""Regression tests for HUB-SUPERVISOR-STALE-ALARM.
++
++Verifies staleness, malformed-report, and missing-on-view detection for
++``.git/epyc-view-refresh.json`` across ``dashboard/panels.py``,
++``dashboard/server.py`` (``/api/hub_view``, ``/api/handoff_board``, ``/api/health``),
++and ``dashboard/static/handoffs.html`` (view alarm banner and viewLine output),
++alongside explicit negative controls proving a fresh report stays healthy.
++
++Run: ``taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q tests/test_hub_view_stale_alarm.py``
++"""
++from __future__ import annotations
++
++import json
++import os
++import shutil
++import subprocess
++import tempfile
++import unittest
++from datetime import UTC, datetime, timedelta
++from pathlib import Path
++from unittest import mock
++
++from dashboard import panels, server
++
++
++def _iso(dt: datetime) -> str:
++    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
++
++
++def _healthy_panel_envelopes(hub_env: dict) -> dict[str, dict]:
++    """Return a total panel-envelope dict where every other panel is fresh/ok."""
++    now = datetime.now(UTC).timestamp()
++    envs: dict[str, dict] = {}
++    for name, src in panels.PANELS.items():
++        if name == "hub_view":
++            envs[name] = hub_env
++        elif src.kind in panels.LIVE_KINDS:
++            envs[name] = panels.envelope(src, panels.live(), now=now)
++        else:
++            envs[name] = panels.envelope(
++                src,
++                panels.Observation(
++                    artifact_present=True,
++                    timestamp=now - 30.0,
++                    source=src.timestamp_field,
++                    populated=True,
++                ),
++                now=now,
++            )
++    return envs
++
++
++class HubViewStaleAlarmTests(unittest.TestCase):
++    def setUp(self) -> None:
++        self._tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self._tmp.cleanup)
++        self.repo = Path(self._tmp.name)
++        (self.repo / ".git").mkdir()
++        (self.repo / "handoffs" / "active").mkdir(parents=True)
++        (self.repo / "handoffs" / "blocked").mkdir(parents=True)
++        (self.repo / "handoffs" / "completed").mkdir(parents=True)
++        (self.repo / "handoffs" / "archived").mkdir(parents=True)
++        self.status_path = self.repo / ".git" / "epyc-view-refresh.json"
++        self.marker_path = self.repo / ".epyc-view-readonly"
++
++    def _run_with_repo(self, fn, *, is_view: bool = True, env_override: dict | None = None):
++        if is_view:
++            self.marker_path.write_text("readonly\n", encoding="utf-8")
++        elif self.marker_path.exists():
++            self.marker_path.unlink()
++        git_values = {
++            ("rev-parse", "HEAD"): "a" * 40,
++            ("rev-parse", "origin/main"): "a" * 40,
++            ("rev-list", "--count", "HEAD..origin/main"): "0",
++            ("log", "-1", "--format=%ct", "HEAD"): "1700000000",
++        }
++        with (
++            mock.patch.object(server, "REPO", self.repo),
++            mock.patch.object(server, "VIEW_STATUS_PATH", self.status_path),
++            mock.patch.object(server, "HANDOFF_DIR", self.repo / "handoffs"),
++            mock.patch.object(server, "TIMELINE_PATH", self.repo / "data" / "handoff_timeline.json"),
++            mock.patch.object(server, "_git_out", side_effect=lambda *args: git_values.get(args)),
++            mock.patch.dict(os.environ, env_override or {}, clear=False),
++        ):
++            server._watchdog_state.clear()
++            server._view_cache = None
++            return fn()
++
++    def test_negative_control_fresh_report_stays_healthy(self):
++        now_dt = datetime.now(UTC)
++        self.status_path.write_text(
++            json.dumps({
++                "attempted_at": _iso(now_dt - timedelta(seconds=60)),
++                "ok": True,
++                "stage": "done",
++                "detail": None,
++                "head": "a" * 40,
++                "last_ok_at": _iso(now_dt - timedelta(seconds=60)),
++            }),
++            encoding="utf-8",
++        )
++
++        def _check():
++            hub = server.hub_view_payload()
++            env = hub["_freshness"]
++            board_view = server.board_payload(force=True)["_freshness"]["view"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return hub, env, board_view, health
++
++        _, env, board_view, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["staleness_class"], panels.CLASS_FRESH)
++        self.assertEqual(env["reporting"], panels.REPORTING_OBSERVED)
++        self.assertEqual(env["watchdog"]["state"], panels.WATCHDOG_OK)
++        self.assertEqual(env["data_health"], "ok")
++        self.assertFalse(env["stale_alarm"])
++        self.assertIsNone(env["stale_reason"])
++        self.assertFalse(board_view["stale_alarm"])
++        self.assertEqual(board_view["staleness_class"], panels.CLASS_FRESH)
++        self.assertEqual(health["status"], panels.STATUS_OK)
++        self.assertEqual(health["attention"], [])
++
++    def test_frozen_attempted_at_degrades_health_and_sets_alarm(self):
++        # Reproduce the 2026-11-09 13:02 -> 14:28 (86 min = 5160 s) supervisor freeze
++        # where ok=True and behind=0 while attempted_at stopped advancing.
++        now_dt = datetime.now(UTC)
++        self.status_path.write_text(
++            json.dumps({
++                "attempted_at": _iso(now_dt - timedelta(seconds=5160)),
++                "ok": True,
++                "stage": "done",
++                "detail": None,
++                "head": "a" * 40,
++                "last_ok_at": _iso(now_dt - timedelta(seconds=5160)),
++            }),
++            encoding="utf-8",
++        )
++
++        def _check():
++            hub = server.hub_view_payload()
++            env = hub["_freshness"]
++            board_view = server.board_payload(force=True)["_freshness"]["view"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, board_view, health
++
++        env, board_view, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["staleness_class"], panels.CLASS_STALE)
++        self.assertEqual(env["watchdog"]["state"], panels.WATCHDOG_STOPPED)
++        self.assertGreaterEqual(env["age_s"], 5100.0)
++        self.assertTrue(env["stale_alarm"])
++        self.assertIn("stopped advancing", env["stale_reason"])
++        self.assertTrue(board_view["stale_alarm"])
++        self.assertEqual(board_view["staleness_class"], panels.CLASS_STALE)
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++        self.assertEqual(health["status_set_by"]["panel"], "hub_view")
++        self.assertTrue(
++            any(a["panel"] == "hub_view" and a["verdict"] == panels.STATUS_DEGRADED for a in health["attention"])
++        )
++
++    def test_stale_file_mtime_degrades_health_even_if_attempted_at_recent(self):
++        now_dt = datetime.now(UTC)
++        self.status_path.write_text(
++            json.dumps({
++                "attempted_at": _iso(now_dt - timedelta(seconds=30)),
++                "ok": True,
++                "stage": "done",
++            }),
++            encoding="utf-8",
++        )
++        old_epoch = (now_dt - timedelta(seconds=3600)).timestamp()
++        os.utime(self.status_path, (old_epoch, old_epoch))
++
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, health
++
++        env, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["staleness_class"], panels.CLASS_STALE)
++        self.assertIn("file_mtime older", env["source"])
++        self.assertTrue(env["stale_alarm"])
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++
++    def test_custom_stale_threshold_env_override_applies(self):
++        now_dt = datetime.now(UTC)
++        self.status_path.write_text(
++            json.dumps({
++                "attempted_at": _iso(now_dt - timedelta(seconds=120)),
++                "ok": True,
++                "stage": "done",
++            }),
++            encoding="utf-8",
++        )
++        env = self._run_with_repo(
++            lambda: server.hub_view_payload()["_freshness"],
++            is_view=True,
++            env_override={"HUB_VIEW_STALE_S": "60"},
++        )
++        self.assertEqual(env["staleness_class"], panels.CLASS_STALE)
++        self.assertTrue(env["stale_alarm"])
++        self.assertEqual(env["thresholds"]["stale_s"], 60.0)
++
++    def test_malformed_json_degrades_health_and_triggers_alarm(self):
++        self.status_path.write_text("{corrupt", encoding="utf-8")
++
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, health
++
++        env, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["data_health"], "degraded")
++        self.assertTrue(env["stale_alarm"])
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++        self.assertTrue(any(a["panel"] == "hub_view" for a in health["attention"]))
++
++    def test_missing_attempted_at_degrades_health_and_triggers_alarm(self):
++        self.status_path.write_text(json.dumps({"ok": True, "stage": "done"}), encoding="utf-8")
++
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, health
++
++        env, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["data_health"], "degraded")
++        self.assertTrue(env["stale_alarm"])
++        self.assertIn("attempted_at", env["stale_reason"])
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++
++    def test_missing_report_on_marked_view_degrades_health(self):
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            board_view = server.board_payload(force=True)["_freshness"]["view"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, board_view, health
++
++        env, board_view, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["data_health"], "degraded")
++        self.assertTrue(env["stale_alarm"])
++        self.assertTrue(board_view["stale_alarm"])
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++
++    def test_missing_report_on_non_view_checkout_stays_absent_non_degraded(self):
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, health
++
++        env, health = self._run_with_repo(_check, is_view=False)
++        self.assertEqual(env["reporting"], panels.REPORTING_ABSENT)
++        self.assertEqual(env["data_health"], "ok")
++        self.assertFalse(env["stale_alarm"])
++        self.assertEqual(health["status"], panels.STATUS_OK)
++
++    def test_stale_and_failed_fetch_deduplicates_attention_entry(self):
++        now_dt = datetime.now(UTC)
++        self.status_path.write_text(
++            json.dumps({
++                "attempted_at": _iso(now_dt - timedelta(seconds=5160)),
++                "ok": False,
++                "stage": "fetch",
++                "detail": "git fetch origin failed",
++            }),
++            encoding="utf-8",
++        )
++
++        def _check():
++            env = server.hub_view_payload()["_freshness"]
++            with mock.patch.object(
++                server, "panel_envelopes", return_value=_healthy_panel_envelopes(env)
++            ):
++                health = server.health_payload()
++            return env, health
++
++        env, health = self._run_with_repo(_check, is_view=True)
++        self.assertEqual(env["staleness_class"], panels.CLASS_STALE)
++        self.assertEqual(env["data_health"], "degraded")
++        self.assertTrue(env["stale_alarm"])
++        self.assertEqual(health["status"], panels.STATUS_DEGRADED)
++        hub_entries = [a for a in health["attention"] if a["panel"] == "hub_view"]
++        self.assertEqual(len(hub_entries), 1)
++        self.assertIn("fetch", hub_entries[0]["why"])
++
++
++class HubViewPageAlarmContractTests(unittest.TestCase):
++    html = (Path(server.__file__).parent / "static" / "handoffs.html").read_text(encoding="utf-8")
++
++    def test_alarm_banner_element_exists_and_render_flow_updates_it(self):
++        self.assertIn('id="flow-view-alarm"', self.html)
++        render = self.html[self.html.index("function renderFlow"):self.html.index("function renderBacklog")]
++        self.assertIn('$("#flow-view-alarm")', render)
++        self.assertIn("viewAlarmMessage(view)", render)
++        self.assertIn("STALE VIEW ALARM", render)
++
++    @unittest.skipIf(shutil.which("node") is None, "node unavailable")
++    def test_view_line_hides_zero_behind_claim_on_stale_alarm_and_shows_on_fresh(self):
++        start = self.html.index("function viewAlarmMessage(view)")
++        end = self.html.index("function renderFlow(win, act, view)")
++        js_fns = self.html[start:end]
++        probe = js_fns + """
++const staleView = {
++  head: "abcdef1234567890",
++  behind: 0,
++  is_view: true,
++  refresh_present: true,
++  staleness_class: "stale",
++  age_s: 5160,
++  stale_alarm: true,
++  stale_reason: "hub view refresh report stopped advancing (5160s old)",
++  refresh: { ok: true, stage: "done", attempted_at: "2026-11-09T13:02:00Z" },
++};
++const freshView = {
++  head: "abcdef1234567890",
++  behind: 0,
++  is_view: true,
++  refresh_present: true,
++  staleness_class: "fresh",
++  age_s: 42,
++  stale_alarm: false,
++  stale_reason: null,
++  refresh: { ok: true, stage: "done", attempted_at: "2026-11-09T13:02:00Z" },
++};
++const absentNonView = {
++  head: "abcdef1234567890",
++  behind: 0,
++  is_view: false,
++  refresh_present: false,
++  staleness_class: "missing",
++  stale_alarm: false,
++  refresh: null,
++};
++console.log(JSON.stringify({
++  staleAlarm: viewAlarmMessage(staleView),
++  staleLine: viewLine(staleView, null),
++  freshAlarm: viewAlarmMessage(freshView),
++  freshLine: viewLine(freshView, null),
++  absentAlarm: viewAlarmMessage(absentNonView),
++  absentLine: viewLine(absentNonView, null),
++}));
++"""
++        proc = subprocess.run(
++            [shutil.which("node"), "-e", probe],
++            capture_output=True,
++            text=True,
++            check=True,
++            timeout=30,
++        )
++        out = json.loads(proc.stdout)
++        self.assertIn("stopped advancing", out["staleAlarm"])
++        self.assertNotIn("0 behind origin/main", out["staleLine"])
++        self.assertIn("UNKNOWN", out["staleLine"])
++        self.assertIn("ALARM:", out["staleLine"])
++
++        # Negative control: fresh view keeps healthy 0 behind origin/main and empty alarm
++        self.assertEqual(out["freshAlarm"], "")
++        self.assertIn("0 behind origin/main", out["freshLine"])
++
++        # Non-view checkout with no report qualifies local ref and raises no alarm
++        self.assertEqual(out["absentAlarm"], "")
++        self.assertNotIn("0 behind origin/main", out["absentLine"])
++        self.assertIn("no refresh report", out["absentLine"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+-- 
+2.56.0
+
