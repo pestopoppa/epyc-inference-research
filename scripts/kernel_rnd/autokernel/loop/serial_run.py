@@ -158,8 +158,19 @@ class _BoundedChildOutput:
 
 
 def _source_loo_result(value, *, target=None, source_commit=None):
-    if not isinstance(value, dict) or set(value) != {"loo", "rebaseline"} \
-            or not isinstance(value["loo"], list) or not value["loo"]:
+    if not isinstance(value, dict) or not {"loo", "rebaseline"} <= set(value) \
+            or not set(value) <= {"loo", "rebaseline", "loo_scope"} \
+            or not isinstance(value["loo"], list):
+        raise SerialRefused("source LOO result is malformed")
+    scope = value.get("loo_scope")
+    if scope is not None and (
+            not isinstance(scope, dict)
+            or set(scope) != {"surface_id", "skipped_inert"}
+            or not isinstance(scope["surface_id"], str) or not scope["surface_id"]
+            or not isinstance(scope["skipped_inert"], list)
+            or any(not isinstance(item, str) or not item for item in scope["skipped_inert"])):
+        raise SerialRefused("source LOO scope is malformed")
+    if not value["loo"] and (scope is None or not scope["skipped_inert"]):
         raise SerialRefused("source LOO result is malformed")
     references = [*value["loo"], value["rebaseline"]]
     if references[-1] is None:

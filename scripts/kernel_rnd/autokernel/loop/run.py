@@ -1290,6 +1290,180 @@ def _load_heldout_floor(store: Path, recipe, launch, *, tip_build: Path,
     return floor_store, reading
 
 
+def _resolve_keep_screen_entry(store: Path | str, reference: Mapping[str, Any], receipt: Any, *,
+                               resolved_targets, campaign_id: str | None,
+                               manifest_digest: str | None, manifest_path: str | None) -> dict[str, list[str]]:
+    """Load one keep's stored keep-screen via `keep_screen.project`; missing/malformed -> all UNKNOWN."""
+    from . import keep_screen as akx_keep_screen
+    store_path = Path(store)
+    candidates: list[tuple[Path, str]] = []
+    stores = [store_path]
+    ref_path = reference.get("path") if isinstance(reference, Mapping) else None
+    if isinstance(ref_path, str) and ref_path:
+        ref_store = Path(ref_path).parent.parent
+        if ref_store.resolve() != store_path.resolve():
+            stores.append(ref_store)
+    for cand_store in stores:
+        for kid in (receipt.keep_id, getattr(receipt, "mechanism_id", None)):
+            if isinstance(kid, str) and akx_keep_screen._KEEP_ID.fullmatch(kid):
+                candidates.append((cand_store, kid))
+    lookup_store, lookup_id = store_path, receipt.keep_id
+    for cand_store, cand_id in candidates:
+        path = akx_keep_screen.record_path(cand_store, cand_id)
+        if path.exists() or path.is_symlink():
+            lookup_store, lookup_id = cand_store, cand_id
+            break
+    projection = akx_keep_screen.project(
+        lookup_store, keeps=[lookup_id], resolved_targets=resolved_targets,
+        campaign_id=campaign_id, manifest_digest=manifest_digest,
+        manifest_path=manifest_path, stale_after_s=1800)
+    rows = projection["keeps"][0]["rows"] if projection.get("keeps") else ()
+    if projection.get("state") == "missing_manifest" or not rows:
+        return {"touched_ids": [], "inert_ids": [], "unknown_ids": []}
+    return {
+        "touched_ids": [r["workload_id"] for r in rows if r["classification"] == "TOUCHED"],
+        "inert_ids": [r["workload_id"] for r in rows if r["classification"] == "INERT"],
+        "unknown_ids": [r["workload_id"] for r in rows if r["classification"] == "UNKNOWN"],
+    }
+
+
+def _build_source_loo_plan(store: Path | str, keep_references, receipts, *,
+                           resolved_campaign: Any, manifest_path: Path | str | None) -> dict[str, dict]:
+    """Build the TOUCHED-scoped LOO plan from stored keep-screens (AKX-P3b)."""
+    from . import loo_touched
+    resolved_targets = ([target.to_dict() for target in resolved_campaign.targets]
+                        if resolved_campaign is not None else None)
+    campaign_id = resolved_campaign.campaign_id if resolved_campaign is not None else None
+    manifest_digest = resolved_campaign.manifest_digest if resolved_campaign is not None else None
+    abs_manifest = str(Path(manifest_path).resolve()) if manifest_path is not None else None
+    refs = list(keep_references) if keep_references else [{} for _ in receipts]
+    screens = {
+        receipt.keep_id: _resolve_keep_screen_entry(
+            store, reference, receipt, resolved_targets=resolved_targets,
+            campaign_id=campaign_id, manifest_digest=manifest_digest,
+            manifest_path=abs_manifest)
+        for reference, receipt in zip(refs, receipts)
+    }
+    return loo_touched.loo_plan(screens)
+
+
+def _positive_median(samples: Any, label: str) -> float:
+    from . import loo_touched
+    if not isinstance(samples, (list, tuple)) or not samples or any(
+            isinstance(v, bool) or not isinstance(v, (int, float))
+            or not math.isfinite(v) or v <= 0 for v in samples):
+        raise loo_touched.LOOTouchedRefusal(f"{label} lacks finite positive samples")
+    return float(statistics.median(samples))
+
+
+def _keep_time_effect(receipt: Any) -> float:
+    comp = receipt.comparison
+    eff = comp.get("effect") if isinstance(comp, Mapping) else None
+    if not isinstance(eff, bool) and isinstance(eff, (int, float)) and math.isfinite(eff):
+        return float(eff)
+    anchor = _positive_median(comp.get("anchor_samples"), f"keep {receipt.keep_id} anchor")
+    candidate = _positive_median(comp.get("candidate_samples"), f"keep {receipt.keep_id} candidate")
+    return candidate / anchor - 1.0
+
+
+def _build_source_loo_record(plan: Mapping[str, Mapping], receipts,
+                             loo_results_by_surface: Mapping[str, Mapping]) -> tuple[dict, dict]:
+    """Compute AK-GH-1 count_touched and build the validated promotion LOO record."""
+    from . import loo_touched
+    if not isinstance(plan, Mapping) or not plan:
+        raise loo_touched.LOOTouchedRefusal("TOUCHED-scoped LOO plan is required")
+    if not isinstance(loo_results_by_surface, Mapping) or not loo_results_by_surface:
+        raise loo_touched.LOOTouchedRefusal("LOO surface results are required")
+    receipt_by_id = {receipt.keep_id: receipt for receipt in receipts}
+    arms_by_keep: dict[str, dict[str, float]] = {}
+    anchor_by_surface: dict[str, list[float]] = {}
+    loo_receipts: list[str] = []
+    for surface_id, result in loo_results_by_surface.items():
+        if not isinstance(surface_id, str) or not surface_id or not isinstance(result, Mapping):
+            raise loo_touched.LOOTouchedRefusal("LOO surface result is malformed")
+        refs = result.get("loo")
+        if not isinstance(refs, (list, tuple)):
+            raise loo_touched.LOOTouchedRefusal(f"surface {surface_id}: LOO reference list is malformed")
+        for ref in refs:
+            if not isinstance(ref, Mapping) or not isinstance(ref.get("path"), str) or not ref["path"]:
+                raise loo_touched.LOOTouchedRefusal(f"surface {surface_id}: LOO receipt path is missing")
+            try:
+                raw = Path(ref["path"]).read_bytes()
+                if ref.get("sha256") and hashlib.sha256(raw).hexdigest() != ref["sha256"]:
+                    raise loo_touched.LOOTouchedRefusal(f"LOO receipt digest differs: {ref['path']}")
+                body = json.loads(raw)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise loo_touched.LOOTouchedRefusal(f"LOO receipt unreadable: {exc}") from exc
+            if not isinstance(body, Mapping):
+                raise loo_touched.LOOTouchedRefusal("LOO receipt body is malformed")
+            kid = body.get("keep_id")
+            if not isinstance(kid, str) or not kid:
+                raise loo_touched.LOOTouchedRefusal("LOO receipt lacks keep_id")
+            if kid not in plan:
+                raise loo_touched.LOOTouchedRefusal(f"keep {kid}: absent from the TOUCHED-scoped LOO plan")
+            entry = plan[kid]
+            if surface_id not in entry.get("required", ()) and surface_id not in entry.get("skipped_inert", ()):
+                raise loo_touched.LOOTouchedRefusal(f"keep {kid}: surface {surface_id} is not classed by its screen")
+            comp = body.get("comparison")
+            if not isinstance(comp, Mapping):
+                raise loo_touched.LOOTouchedRefusal(f"keep {kid} on {surface_id}: missing LOO comparison")
+            anchor_tp = _positive_median(comp.get("anchor_samples"), f"keep {kid} {surface_id} anchor")
+            loo_tp = _positive_median(comp.get("candidate_samples"), f"keep {kid} {surface_id} loo")
+            if surface_id in arms_by_keep.get(kid, {}):
+                raise loo_touched.LOOTouchedRefusal(f"duplicate LOO arm for keep {kid} on {surface_id}")
+            anchor_by_surface.setdefault(surface_id, []).append(anchor_tp)
+            arms_by_keep.setdefault(kid, {})[surface_id] = loo_tp
+            loo_receipts.append(ref["path"])
+    full_bundle = {surface: _positive_median(vals, f"full bundle {surface}")
+                   for surface, vals in anchor_by_surface.items()}
+    arms = []
+    for kid, loo_map in arms_by_keep.items():
+        receipt = receipt_by_id.get(kid)
+        if receipt is None:
+            raise loo_touched.LOOTouchedRefusal(f"keep {kid}: missing original keep receipt")
+        arms.append({"keep_id": kid, "keep_time_effect": _keep_time_effect(receipt), "loo": loo_map})
+    count = loo_touched.count_touched(arms, full_bundle=full_bundle, plan=plan)
+    record = loo_touched.promotion_loo_record(plan=plan, count=count, loo_receipts=loo_receipts)
+    return count, record
+
+
+def _try_source_loo_record_from_surface(plan: Mapping[str, Mapping], receipts,
+                                        surface_id: str | None,
+                                        source_loo_result: Mapping[str, Any] | None) -> dict | None:
+    """Build `source_loo_record` when this single surface satisfies all required plan arms."""
+    from . import loo_touched
+    if not surface_id or not isinstance(source_loo_result, Mapping):
+        return None
+    required_surfaces = {s for entry in plan.values() for s in entry.get("required", ())}
+    if not required_surfaces or required_surfaces != {surface_id}:
+        return None
+    try:
+        _count, record = _build_source_loo_record(plan, receipts, {surface_id: source_loo_result})
+    except loo_touched.LOOTouchedRefusal:
+        return None
+    return record
+
+
+def build_source_promotion_record(*, launches, deciding_pair_ids, production_commit: str,
+                                  recipe_hash: str, min_launches: int = 1,
+                                  goodhart=None, loo_record=None, plan=None,
+                                  receipts=(), loo_results_by_surface=None) -> dict:
+    """Build a held-out promotion record requiring the AK-GH-1 count and LOO receipts."""
+    from . import loo_touched, promotion_evidence
+    if loo_record is None:
+        if plan is None or loo_results_by_surface is None:
+            raise promotion_evidence.PromotionEvidenceRefusal(
+                "LOO block refused: promotion record requires count and LOO receipts")
+        try:
+            _count, loo_record = _build_source_loo_record(plan, receipts, loo_results_by_surface)
+        except loo_touched.LOOTouchedRefusal as exc:
+            raise promotion_evidence.PromotionEvidenceRefusal(f"LOO block refused: {exc}") from exc
+    return promotion_evidence.compound_from_heldout(
+        launches=launches, deciding_pair_ids=deciding_pair_ids,
+        production_commit=production_commit, recipe_hash=recipe_hash,
+        min_launches=min_launches, goodhart=goodhart, loo_record=loo_record)
+
+
 #: `serving_floor_provenance` of a floor admitted by `_carry_forward_floor`: a sealed
 #: floor of an EARLIER execution identity in this recipe's lineage, re-used read-only on
 #: the strength of a fresh anchor-guard A/A on the current anchor. Never "verified".
@@ -7394,6 +7568,8 @@ def _main(argv: list[str] | None = None) -> int:
     runtime_status = [None]
     source_validation_reference = None
     source_loo_result = None
+    source_loo_plan = None
+    source_loo_record = None
     if source_authoring:
         source_validation_reference = dict(resumed["source_validation"])
     runtime_env_keys = _runtime_env_keys(direct_launch, cpu_launch)
@@ -8714,6 +8890,10 @@ def _main(argv: list[str] | None = None) -> int:
                     _source_repo, assembled_tree = surface_validation.shared_git_commit(
                         args.worktree, source_checkout,
                         source_resumed["current_anchor"]["commit"])
+                    loo_surface_id = args.target_id or (selected_identity or {}).get("selected_id")
+                    source_loo_plan = _build_source_loo_plan(
+                        args.store, source_lineage_references, validation_receipts,
+                        resolved_campaign=resolved_campaign, manifest_path=args.resolved_campaign)
                     with (stage_scope.stage("build") if stage_scope is not None else nullcontext()):
                         # CTC-2b: LOO takes the claims held at execution time (this stage's
                         # in coordinated mode), never a released run-long object.
@@ -8732,7 +8912,10 @@ def _main(argv: list[str] | None = None) -> int:
                             jobs=build_jobs, build_cpu_list=build_cpu_list,
                             held_cpu=loo_cpu, held_gpu=None if cpu_launch else loo_gpu,
                             epoch=epoch, campaign_id="ak-loop", should_stop=should_stop,
-                            on_serving_export=feedback.exported)
+                            on_serving_export=feedback.exported,
+                            loo_plan=source_loo_plan, surface_id=loo_surface_id)
+                    source_loo_record = _try_source_loo_record_from_surface(
+                        source_loo_plan, validation_receipts, loo_surface_id, source_loo_result)
                 validation_status = "source_validation_" + validation_body["disposition"]
                 validation_comparison_view = (ServingComparison(
                     validation_body["comparison"], "whole_source_regression_guard")
@@ -8872,6 +9055,10 @@ def _main(argv: list[str] | None = None) -> int:
                 **({"held_claim_evidence": held_claim_evidence}
                    if held_claim_evidence is not None else {}),
                 **({"held_claim_error": held_claim_error} if held_claim_error else {}),
+                **({"source_loo_plan": source_loo_plan}
+                   if source_loo_plan is not None else {}),
+                **({"source_loo_record": source_loo_record}
+                   if source_loo_record is not None else {}),
                 **({"target": selected_identity} if selected_identity is not None else {}),
                 **({"cpu_screen": screen_state} if screen_state is not None else {}),
                 **({"baseline_scope": "experimental_candidate_not_champion",

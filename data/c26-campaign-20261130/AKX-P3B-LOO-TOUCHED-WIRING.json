@@ -1,0 +1,80 @@
+{
+  "schema": "epyc.autokernel.akx_p3b_loo_touched_wiring_receipt.v1",
+  "task_id": "AKX-P3b",
+  "handoff": "handoffs/active/autokernel-akx-program.md:84-88",
+  "created_utc": "2026-12-01T12:06:00Z",
+  "repo": "repos/epyc-inference-research",
+  "base_head_commit": "d83f48f59",
+  "prior_akx_p3b_commits": [
+    "d3b512b74",
+    "55fea1913"
+  ],
+  "execution_constraints": {
+    "op_ak_hold_respected": true,
+    "live_inference_executed": false,
+    "autokernel_loop_launched": false,
+    "git_commit_or_push_executed": false,
+    "serial_pytest_only": true
+  },
+  "status": "CODE_WIRING_AND_OFFLINE_VERIFICATION_COMPLETE",
+  "modified_and_added_files": [
+    "scripts/kernel_rnd/autokernel/loop/run.py",
+    "scripts/kernel_rnd/autokernel/loop/serial_run.py",
+    "scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py",
+    "scripts/kernel_rnd/autokernel/loop/test_akx_p3b_validate_source_loo_wiring.py",
+    "data/c26-campaign-20261130/AKX-P3B-LOO-TOUCHED-WIRING.json"
+  ],
+  "implementation_summary": {
+    "keep_screen_lookup": {
+      "helpers": [
+        "run._resolve_keep_screen_entry",
+        "run._build_source_loo_plan"
+      ],
+      "behavior": [
+        "Looks up each keep's stored keep-screen via keep_screen.project (checking receipt.keep_id then receipt.mechanism_id in args.store and the keep receipt's originating store).",
+        "Missing, malformed, tampered, campaign/manifest-mismatched, or stale keep-screens degrade to all UNKNOWN so affected keeps owe an arm (fail-closed).",
+        "Missing resolved campaign manifest produces empty class sets so loo_touched.owed_keeps refuses unclassed surfaces fail-closed.",
+        "Builds loo_plan via loo_touched.loo_plan and passes loo_plan= and surface_id= into source_loo.execute_surface."
+      ]
+    },
+    "loo_record_and_promotion": {
+      "helpers": [
+        "run._build_source_loo_record",
+        "run._try_source_loo_record_from_surface",
+        "run.build_source_promotion_record"
+      ],
+      "behavior": [
+        "Computes AK-GH-1 count_touched via loo_touched.count_touched over TOUCHED/UNKNOWN arms and builds validated loo_record via loo_touched.promotion_loo_record.",
+        "Records source_loo_plan and source_loo_record (when single-surface covers required plan arms) on loop-run.json.",
+        "Passes loo_record to promotion_evidence.compound_from_heldout(loo_record=...), refusing fail-closed on missing goodharted_count, missing/empty/insufficient loo_receipts, missing/unclassed surface, or unplanned keep."
+      ]
+    },
+    "serial_continuation_compat": {
+      "function": "serial_run._source_loo_result",
+      "behavior": "Accepts optional loo_scope ({surface_id, skipped_inert}) returned by source_loo.execute_surface(loo_plan=...) and permits empty loo list only when skipped_inert is non-empty."
+    },
+    "custody_fingerprint": {
+      "file": "scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py",
+      "entry": "run.py",
+      "sha256": "1dfebba8935cc202fdd748e7b1c47f94262d60eb91033c0c19f416dedac844e3"
+    }
+  },
+  "verification": {
+    "pytest_akx_p3b_suite": {
+      "command": "pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_akx_p3b_validate_source_loo_wiring.py scripts/kernel_rnd/autokernel/loop/test_loo_touched.py scripts/kernel_rnd/autokernel/loop/test_source_loo.py scripts/kernel_rnd/autokernel/loop/test_promotion_goodhart.py",
+      "result": "53 passed in 7.69s"
+    },
+    "pytest_custody": {
+      "command": "pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py -k \"run.py\"",
+      "result": "1 passed, 25 deselected in 0.43s"
+    },
+    "pytest_related": {
+      "command": "pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_stage_coordination.py scripts/kernel_rnd/autokernel/loop/test_blast_radius_keep_path.py && pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_serial_run.py -k \"test_required_source_loo_routes_each_validated_target_once\"",
+      "result": "22 passed in 0.44s; 1 passed, 73 deselected in 0.37s"
+    },
+    "ruff": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check scripts/kernel_rnd/autokernel/loop/run.py scripts/kernel_rnd/autokernel/loop/serial_run.py scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py scripts/kernel_rnd/autokernel/loop/test_akx_p3b_validate_source_loo_wiring.py",
+      "result": "0 errors in serial_run.py, test_discard_invariant.py, test_akx_p3b_validate_source_loo_wiring.py; 0 new errors in run.py (3 pre-existing errors at lines 101, 793, 5988)"
+    }
+  }
+}
