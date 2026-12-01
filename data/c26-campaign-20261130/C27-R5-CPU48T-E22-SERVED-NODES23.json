@@ -1,0 +1,182 @@
+{
+  "schema": "epyc.c27r5.cpu48t_e22_served.nodes23.v1",
+  "timestamp_utc": "2026-12-01T19:19:37Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "numa_binding": "numactl --cpunodebind=2,3 --membind=2,3 (48T)",
+  "build_store": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin",
+  "commit": "0x857d70ad1",
+  "llama_version": 10855,
+  "models": {
+    "35B_A3B_Q8": {
+      "plain": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 23.186565,
+          "peak_tg_tps": 23.223949,
+          "med_pp_tps": 351.595996,
+          "mean_acc": 0.0,
+          "sha12": "0x7925040c0931"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 21.745858,
+          "peak_tg_tps": 22.520949,
+          "med_pp_tps": 368.766898,
+          "mean_acc": 0.0,
+          "sha12": "0x330305f2b15a"
+        }
+      },
+      "mtp_D3_p75": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 26.898254,
+          "peak_tg_tps": 27.084393,
+          "med_pp_tps": 356.655724,
+          "mean_acc": 0.927273,
+          "sha12": "0x5645c6d9a29a"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 25.518073,
+          "peak_tg_tps": 26.579999,
+          "med_pp_tps": 357.779086,
+          "mean_acc": 0.939394,
+          "sha12": "0x330305f2b15a"
+        }
+      },
+      "mtp_D5_p85": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 27.79315,
+          "peak_tg_tps": 27.866548,
+          "med_pp_tps": 452.569701,
+          "mean_acc": 0.959184,
+          "sha12": "0xac5cc03a6452"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 25.671144,
+          "peak_tg_tps": 25.716863,
+          "med_pp_tps": 433.295809,
+          "mean_acc": 0.982759,
+          "sha12": "0x0edd6ed49751"
+        }
+      }
+    },
+    "VL_30B_A3B_Q4KM": {
+      "plain": {
+        "d1k": {
+          "prompt_n": 972,
+          "med_tg_tps": 47.893052,
+          "peak_tg_tps": 48.293139,
+          "med_pp_tps": 536.927313,
+          "mean_acc": 0.0,
+          "sha12": "0x59c0f010877a"
+        },
+        "d16k": {
+          "prompt_n": 15515,
+          "med_tg_tps": 26.865677,
+          "peak_tg_tps": 26.898396,
+          "med_pp_tps": 364.778507,
+          "mean_acc": 0.0,
+          "sha12": "0xc877118016cc"
+        }
+      }
+    },
+    "Q38FN_125B_IQ4XS": {
+      "plain_zmm1": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 14.60161,
+          "peak_tg_tps": 14.639621,
+          "med_pp_tps": 154.374746,
+          "mean_acc": 0.0,
+          "sha12": "0xc275bcfafb97"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 12.49572,
+          "peak_tg_tps": 12.536152,
+          "med_pp_tps": 144.877964,
+          "mean_acc": 0.0,
+          "sha12": "0x737650f6e769"
+        }
+      },
+      "mtp_D4_p50_zmm1": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 21.680529,
+          "peak_tg_tps": 21.811552,
+          "med_pp_tps": 142.193434,
+          "mean_acc": 0.787879,
+          "sha12": "0xcfe857c7f291"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 16.720203,
+          "peak_tg_tps": 16.731431,
+          "med_pp_tps": 111.840323,
+          "mean_acc": 0.688,
+          "sha12": "0xb6e044db8bb6"
+        }
+      },
+      "mtp_D5_p50_zmm1": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 22.030018,
+          "peak_tg_tps": 22.937366,
+          "med_pp_tps": 117.274742,
+          "mean_acc": 0.854167,
+          "sha12": "0xfc1bdc6ac0e4"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 19.081891,
+          "peak_tg_tps": 19.193256,
+          "med_pp_tps": 132.749065,
+          "mean_acc": 0.704545,
+          "sha12": "0xd9fb7443fd7f"
+        }
+      }
+    },
+    "27B_Q8": {
+      "plain": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 3.520182,
+          "peak_tg_tps": 3.754421,
+          "med_pp_tps": 112.148397,
+          "mean_acc": 0.0,
+          "sha12": "0x7e73d76c1117"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 3.485493,
+          "peak_tg_tps": 3.505493,
+          "med_pp_tps": 110.14821,
+          "mean_acc": 0.0,
+          "sha12": "0xd9d3db00af79"
+        }
+      },
+      "df2_q4k": {
+        "d1k": {
+          "prompt_n": 973,
+          "med_tg_tps": 6.759928,
+          "peak_tg_tps": 7.49884,
+          "med_pp_tps": 113.041254,
+          "mean_acc": 0.244582,
+          "sha12": "0xb456a25da79c"
+        },
+        "d16k": {
+          "prompt_n": 15516,
+          "med_tg_tps": 10.70305,
+          "peak_tg_tps": 10.740781,
+          "med_pp_tps": 103.519153,
+          "mean_acc": 0.49,
+          "sha12": "0x81212ed33c47"
+        }
+      }
+    }
+  },
+  "verdict": "PASS_UNIFIED_C27R5_CPU48T_E22_SERVED"
+}

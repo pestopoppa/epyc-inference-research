@@ -1,0 +1,85 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "LRC1-ROUTING-POLICY-NONINF",
+  "date_utc": "2026-12-01T19:55:32Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/routing-program.md:260-265",
+  "box_id": "LRC-1",
+  "alias_id": "TD-39",
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-lrc1-routing-20261201",
+  "branch": "feat/dec01-lrc1-routing",
+  "base_commit_sha": "0e9410d8803d1a0782a990444b452e2cb185f2bb",
+  "commit_sha": "b099b9087d8985914dd87e04d2afc18b5c04ff82",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_lrc1_routing.patch",
+  "patch_sha256": "9040fddcc8459b293be43004f4836a234a59e206bac77f802efebc8e76e69a6a",
+  "touched_files": [
+    {
+      "path": "src/routing/lrc1_routing_policy.py",
+      "sha256": "732fa7dee65f5053740c0c0b98911b56685e4f470727fd53d9c0499faa108c74",
+      "lines": 1842
+    },
+    {
+      "path": "tests/unit/test_lrc1_routing_policy.py",
+      "sha256": "ceb9f3097600b03922614d755146c06e5267ee4063a8630452f404187b1324a6",
+      "lines": 557
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py",
+    "src/routing/__init__.py"
+  ],
+  "verification": {
+    "ruff_errors": 0,
+    "pytest_passed": 36,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "self_test": {
+      "self_test_passed": true,
+      "frozen_gate_status": "FROZEN_BLOCKED",
+      "live_writeback_isolated": false,
+      "questions_projected": 100,
+      "distilled_accuracy": 1.0,
+      "measured_baseline_accuracy": 0.1,
+      "baseline_reference_accuracy": 0.81,
+      "heldout_n": 20,
+      "retrain_gate_status": "BEATS_BASELINE"
+    },
+    "readonly_journal_audit": {
+      "journal_path": "orchestration/autopilot_journal_1.jsonl",
+      "gate_status": "FROZEN_DRY_RUN_ONLY",
+      "trials_seen": 507,
+      "trials_accepted": 41,
+      "trials_rejected": 466,
+      "questions_seen": 25925,
+      "questions_projected": 2579,
+      "questions_rejected": 23346,
+      "label_counts": {
+        "qwen3-vl-30b-a3b-q4_k_m": 157,
+        "qwen3.6-35b-a3b-mtp-q8_0": 2101,
+        "qwen3.8-27b-q8_0": 282,
+        "qwen3.8-flash-next-ud-iq4_xs": 39
+      }
+    }
+  },
+  "done_when_audit": {
+    "freeze_posture": "TD-39 / LRC-1 remains FROZEN in routing-program.md pending autopilot training on swapped stack, UFH-13 reopen, ratified post-E18 era, and EG2 decision; non-inference code slice implemented fail-closed.",
+    "projection_defined": true,
+    "live_writeback_m21_isolation": true,
+    "heldout_split_and_81pct_baseline_gate": true
+  }
+}

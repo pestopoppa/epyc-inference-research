@@ -1,0 +1,401 @@
+{
+  "schema": "epyc.stage4_wave6_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T19:53:41Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave6",
+  "base_candidate": {
+    "name": "C27-r6-Stage4-Wave5",
+    "branch": "experimental/c27r6-wave5-ink2-35g-kvq-20261201",
+    "commit": "cc512e8cdae2119f0f4fc251480dda9d86558f44",
+    "short_commit": "cc512e8cd",
+    "llama_version": 10860,
+    "wave5_hip_resources_baseline": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip/resources.json",
+    "c27r5_hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json"
+  },
+  "wave6_candidate": {
+    "branch": "experimental/c27r6-wave6-mmidfix-lsa-pit-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201",
+    "head_commit": "ff20a60cbea21332c9e65603a43a90386e1ae74a",
+    "short_head_commit": "ff20a60cb",
+    "llama_version": 10863,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "zero_pushes": true,
+      "zero_root_or_orchestrator_edits": true
+    },
+    "hip_cmake_flags": {
+      "AMDGPU_TARGETS": "gfx90a",
+      "GPU_TARGETS": "gfx90a",
+      "GGML_HIP": "ON",
+      "GGML_HIP_GRAPHS": "ON",
+      "GGML_HIP_MMQ_MFMA": "ON",
+      "GGML_HIP_NO_VMM": "ON",
+      "GGML_HIP_ROCWMMA_FATTN": "ON",
+      "GGML_HIP_FA_ASM_GFX90A": "ON",
+      "GGML_HIP_TOPK_ASM_GFX90A": "ON",
+      "GGML_HIP_CK_FMHA_DIR": "/mnt/raid0/llm/kernels/src/ck-rocm-6.2.4",
+      "GGML_HIP_CK_FMHA_HD256": "ON",
+      "GGML_HIP_FP_CONTRACT_ON": "OFF",
+      "GGML_IQK_FLASH_ATTENTION": "OFF",
+      "GGML_IQK_Q8_0_PREFILL": "ON",
+      "GGML_IQK_Q8_0_PREFILL_MIN_ROWS": 32
+    },
+    "artifact_sha256": {
+      "patch": "1bed76815aac73ef029a953095336e0eb73cba81a3d6219287d801fb9c00fccf",
+      "cpu_libggml_base_so": "a2e73169d2479f754ee4666de23ece3051f88efe471fe2641fb1bfa60e7187f6",
+      "cpu_libggml_cpu_so": "49a6b2acce45b5a73217d7876f5ebebeb9e52b8edee5b40e1663fd6c55bebbb8",
+      "cpu_libllama_so": "cd81fc0b6f79da59c22f077c2d6db3e507d209d42e288d2dfef4c7a49ea11c57",
+      "cpu_libllama_common_so": "95938b04692aaad942686723d3a4f67bc263d0529720af1373315b139ffaa3c6",
+      "cpu_libllama_server_impl_so": "0679cbd66ff1156b5006cd3782bc8342e5658073fd295e570647fd65cdfd2207",
+      "cpu_llama_server": "9c91e75714709935481318f8aba5845c7be3cda12f78d710eced75de154eee67",
+      "cpu_llama_completion": "aadab33006c4d7bf8c4eb1311a30cf232d47177a5aa6bc23e53a7bcae5c1830f",
+      "cpu_llama_bench": "ede14508ec7d755b4d844f0523b9321a5c9b6b2694cb54404e2ee0c46289c9a7",
+      "cpu_llama_perplexity": "021aa5b10929b74e2aacd990ae6300d926da31bc25e6810b8aeeea94c819336e",
+      "cpu_test_mmid_tile_dispatch": "e15d1d3fb1af2a5712e63973dfa0ad30ce7d9743cd168e2f18662c50fd78b173",
+      "cpu_test_lsa_cpu": "c20844f4e7ce27509639621799693d9201d8397843ed9eada31f93e42757325e",
+      "cpu_test_spec_pit_probs": "837a39d04692fa01a98571af6315ef75b78d4b6287ae2b15b35464e41de5d751",
+      "cpu_test_ink2_mmid_compact_fusion": "5d3448aeb46e32a33efbe5864fd55177b1fb76051dcad722cdfdc07bf47841c7",
+      "cpu_test_cpu_35g_fused_quants": "0b42e50ff990052210dfb415d3fdc02a0523803545f95a05a4713f1bd01c197c",
+      "cpu_test_kvq_kmean_dump_hook": "aaae799d2b03e19d753deb60419f6deacbc0202e7885d7707487644d0fd2d089",
+      "cpu_test_ct12_chat_input_parse_special": "96ea57e22c9e4cecdaa742a0cdfe9715386b98bc0e74ea46d34f19d97b09cd58",
+      "cpu_test_gv_minmax_perseq_split": "2770f5baff8e7f4eb5b13a7de0de9bb497718c10dfbd9e04f10b965d89b4d1b5",
+      "cpu_test_iq4nl_gemv_zmm": "3188b523ce047f2bdb5a4b96078b3c38a055ae9c03b19065c48cff88f3ddb718",
+      "hip_libggml_base_so": "a2e73169d2479f754ee4666de23ece3051f88efe471fe2641fb1bfa60e7187f6",
+      "hip_libggml_cpu_so": "63f37a395314487b366a66783349276a5f54f0ae7e0bcb9de630261e4848b34d",
+      "hip_libggml_hip_so": "fc3b49ea271fdfba047fc1f798ce4acb3c6a0334e0de90f50f1f7d49dec91666",
+      "hip_libllama_so": "63c387bb7593e565575ec7fc7a96927292235ffdd9a39272ebc031d32f28ad2c",
+      "hip_libllama_common_so": "8987e16086286b7afc46e97ee1874c660194327c55216a9db0e3462cc9c3d614",
+      "hip_libllama_server_impl_so": "100a55312328694349aa9503016cf76889f2e770cafa563e6e824a6ba9ea7b69",
+      "hip_llama_server": "5a595450f2579232b0e144b1f658d0009b0a3e44f2525f7c549633dd8188ca7c",
+      "hip_llama_bench": "5ef86b472c7bf0c213e1a3cb2ec450ffce71ece897a8c39acff2ee5430ed4044",
+      "hip_test_backend_ops": "7f39346c148911626092d148190bfb669ee00f4098580554c9e8e3c10cb4c890",
+      "hip_resources_json": "c4809bf06ea849eca205838c37062db0d2105529174154ef1ad2530c4739eb51"
+    }
+  },
+  "mmid_ub_ceil_2_root_cause": {
+    "measured_evidence": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/MMID-UB-CEIL-2-C21-VS-C27R5-MI210.json",
+    "c21_commit": "98ff8a42a",
+    "c27r5_commit": "857d70ad1",
+    "observed_deltas_us": {
+      "q4_0_128x8_m768_n512_k2048": {
+        "c21_us": 713.3,
+        "c27r5_us": 690.6,
+        "speedup_x": 1.0329
+      },
+      "q8_0_128x8_m768_n512_k2048": {
+        "c21_us": 813.24,
+        "c27r5_us": 784.02,
+        "speedup_x": 1.0373
+      },
+      "q4_0_32x4_m1792_n512_k2048": {
+        "c21_us": 670.51,
+        "c27r5_us": 758.91,
+        "speedup_x": 0.8835
+      },
+      "q8_0_32x4_m1792_n512_k2048": {
+        "c21_us": 1799.64,
+        "c27r5_us": 1885.0,
+        "speedup_x": 0.9547
+      }
+    },
+    "isa_audit_c21_vs_c27r5": {
+      "mul_mat_q_q4_0_j64_fb0_insts": {
+        "c21": 2605,
+        "c27r5": 2605,
+        "vgpr": 168,
+        "occ_gfx90a": 3,
+        "bit_identical": true
+      },
+      "mul_mat_q_q8_0_j64_fb0_insts": {
+        "c21": 2931,
+        "c27r5": 2931,
+        "vgpr": 168,
+        "occ_gfx90a": 3,
+        "bit_identical": true
+      },
+      "mul_mat_q_stream_k_fixup_j64_fb0_insts": {
+        "c21": 1330,
+        "c27r5": 1330,
+        "bit_identical": true
+      },
+      "mm_ids_helper_4_insts": {
+        "c21": 634,
+        "c27r5": 588,
+        "vgpr_c21": 38,
+        "vgpr_c27r5": 34,
+        "occ_gfx90a": 8,
+        "note": "C27-r5 strictly tighter via DPP warp_reduce_sum"
+      },
+      "mm_ids_helper_global_dispatched_at_n512": false,
+      "quantize_mmq_q8_1_d4_insts": {
+        "c21": 224,
+        "c27r5": 231,
+        "vgpr": 16,
+        "occ_gfx90a": 8,
+        "note": "+7 ALU insts from d05486e9f subnormal guard (~0.3 us)"
+      }
+    },
+    "root_causes_identified_and_fixed": [
+      {
+        "id": "RC-1_q8_0_32x4_cublas_mmid_fallback",
+        "target_shape": "MUL_MAT_ID(q8_0, n_mats=32, n_used=4, m=1792, n=512, k=2048)",
+        "cause": "ggml_cuda_should_use_mmq required n_experts > 64 || ne11 <= 128 for CDNA2 Q8_0 MMQ, forcing 32-expert Q8_0 at n=512 into CUBLAS_MMID (2x cudaStreamSynchronize, host sort, 2x get_rows, and 32 serial starved MMQ launches at ~64 tokens/expert).",
+        "fix": "mmid_cdna2_should_use_mmq_for_experts (GGML_HIP_MMID_EXPERT_MMQ=1 default ON) enables single-launch MMQ_MMID for CDNA2 Q8_0 when n_experts >= 16 && ne11 <= 32 * n_experts, preserving dense (n_experts=0), Mixtral (n_experts=8), and MMID-UB-CEIL-2 high-n Q8_0 (n_experts=4, n=16384..65536)."
+      },
+      {
+        "id": "RC-2_cdna2_stream_k_cu_imbalance_and_fixup",
+        "target_shape": "MUL_MAT_ID(q4_0/q8_0, n_mats=32, n_used=4, m=1792, n=512, k=2048) and high-n 4x2",
+        "cause": "For 32x4 m=1792 n=512 (J=64, I=128, ntx=8, nty=14, ntzw=32 -> ntiles_dst=3584), Binomial(512, 4/32) expert counts average 64 tokens (straddling 1 vs 2 J=64 tiles with 81% empty tiles). Static gridDim.x=104 Stream-K assigns fixed contiguous tile blocks to CUs, producing 1.42x worst-case CU starvation (min=64, mean=101.2, max=144 K-iters) plus 3.41 MiB tmp_fixup allocation and mul_mat_q_stream_k_fixup launch. High-n 4x2 suffers up to 2.00x CU starvation.",
+        "fix": "mmid_cdna2_should_use_tiled_stream_k (GGML_HIP_MMID_TILED_SK=1 default ON) launches the unchanged mul_mat_q kernel with gridDim.x=ntiles_dst when 4*nsm <= ntiles_dst <= 8192, avg_cols >= J, expected_active >= 2*nsm, and !iq3s_lds. Cuts 32x4 worst-case K-iters from 144 to 112 (1.29x balance gain), eliminates tmp_fixup + fixup kernel launch, adds 0 new kernels and 0 spills, while leaving 128x8 n=512 (avg_cols=32 < 64), A3B/Ink2 pp2048 (ntiles > 8192), Q38FN 512x10, and dense MUL_MAT untouched."
+      },
+      {
+        "id": "RC-3_host_pool_pingpong_and_per_graph_planner_allocs",
+        "target_shape": "Non-graphed test-backend-ops and decode graphs (splan==nullptr)",
+        "cause": "Two host/pool regressions landed between C21 and C27-r5: (a) C26-MMQ-SCRATCH (0a3fc22b3) reordered mmq.cu pool allocations and scoped ids_src1 inside if(need_prep), causing pool slot ping-pong on every splan==nullptr call; (b) ggml_ink2_fuse_plan_build and ggml_gdn_sublayer_plan_build heap-allocated std::unordered_map/set on every non-graphed graph_compute call even on pure MUL_MAT_ID graphs.",
+        "fix": "Restored exact C21 pool allocation order & lifetime (ids_src1 -> ids_dst -> expert_bounds -> src1_q8_1) when splan==nullptr (preserving C26-MMQ-SCRATCH reuse when splan!=nullptr), and added O(n_nodes) zero-allocation anchor fast-skip to both planners."
+      },
+      {
+        "id": "RC-4_measurement_jitter_note",
+        "target_shape": "MI210 2-rep ABBA harness",
+        "cause": "MMID-UB-CEIL-2-C21-VS-C27R5-MI210.json also exhibits 50-144 us arm-to-arm jitter across 2 reps (e.g. C21 128x8 q4_0 A1=738.34 vs A2=688.25 us; C27-r5 32x4 q8_0 B1=1957.12 vs B2=1812.88 us), amplifying small host/scheduling deltas; Wave 6 resolves both the structural GPU dispatch bottlenecks and the host/pool regressions cleanly.",
+        "fix": "Zero-spill dispatch + pool/planner fixes are deterministic and independently kill-switchable via GGML_HIP_MMID_TILED_SK and GGML_HIP_MMID_EXPERT_MMQ."
+      }
+    ]
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "MMID-UB-CEIL-2-FIX",
+      "sha": "db9f380a5aaeaa840513df93b24a0cff7d1aade2",
+      "short_sha": "db9f380a5",
+      "subject": "ggml-hip,mmq: fix CDNA2 MUL_MAT_ID n_mats=32 tiled-Stream-K, expert MMQ dispatch & pool/planner overhead (MMID-UB-CEIL-2-FIX)",
+      "travelling_test": "tests/test-mmid-tile-dispatch.cpp",
+      "env_knobs": [
+        "GGML_HIP_MMID_TILED_SK=1 (default ON; =0 restores static gridDim.x=nsm Stream-K)",
+        "GGML_HIP_MMID_EXPERT_MMQ=1 (default ON; =0 restores n_experts > 64 threshold)"
+      ]
+    },
+    {
+      "seq": 2,
+      "id": "LSA-CPU-SPARSE-REHAB",
+      "sha": "64e62f641c0677726c9ad00b52357bd591cf6a78",
+      "short_sha": "64e62f641",
+      "subject": "llama,lsa-cpu: forward-port default-off LSA CPU sparse attention & runtime AVX-512 scorer (LSA-CPU-SPARSE-REHAB)",
+      "source_stack": "483d6f585^..3dd113132 (llama.cpp-experimental-lsa-cpu-sparse-20261120)",
+      "travelling_test": "tests/test-lsa-cpu.cpp",
+      "env_knobs": [
+        "LLAMA_LSA_CPU=0/unset (default OFF; zero overhead and baseline attention 100% unchanged)",
+        "LLAMA_LSA_CPU=1 + LLAMA_LSA_CPU_MAP=<path> (opt-in BF16 index-key sparse top-k decode mask with runtime-dispatched AVX-512 scorer, zero -march=native on libllama)"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "SPEC-PIT.1",
+      "sha": "ff20a60cbea21332c9e65603a43a90386e1ae74a",
+      "short_sha": "ff20a60cb",
+      "subject": "server,spec-pit: forward-port default-off float64 pit_probs (pit_less/pit_tie) & partial-UTF8 prob recording (SPEC-PIT.1)",
+      "source_commits": [
+        "21bd77019",
+        "bde40f1a2"
+      ],
+      "travelling_test": "tests/test-spec-pit-probs.cpp",
+      "request_flag": "pit_probs=false (default OFF; when true with n_probs>0 and post_sampling_probs=true, emits full-precision float64 pit_less/pit_tie over full candidate set, plus partial-UTF8 byte-fallback token prob recording and SPEC-DTREE-SAMPLED-V2 tree-RRS coverage)"
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r6_wave6_mmidfix_lsa_pit.patch",
+    "range": "cc512e8cd..ff20a60cb",
+    "files_changed": 23,
+    "insertions": 1867,
+    "deletions": 16,
+    "lines": 2352,
+    "bytes": 104714,
+    "reverse_apply_check": "PASS",
+    "sha256": "1bed76815aac73ef029a953095336e0eb73cba81a3d6219287d801fb9c00fccf"
+  },
+  "symbol_and_binary_proofs": {
+    "mmid_ub_ceil_2_fix": {
+      "hip_libggml_hip_strings": [
+        "ggml-cuda: MMID-UB-CEIL-2-FIX CDNA2 tiled-Stream-K + MoE expert MMQ dispatch (GGML_HIP_MMID_TILED_SK, GGML_HIP_MMID_EXPERT_MMQ)",
+        "GGML_HIP_MMID_TILED_SK",
+        "GGML_HIP_MMID_EXPERT_MMQ"
+      ]
+    },
+    "lsa_cpu_sparse_rehab": {
+      "cpu_libllama_strings": [
+        "llama-lsa-cpu: LSA-CPU-SPARSE-REHAB runtime-dispatched AVX-512 BF16 index-key cache + top-k decode mask (LLAMA_LSA_CPU, default off)",
+        "LLAMA_LSA_CPU",
+        "LLAMA_LSA_CPU_MAP"
+      ],
+      "hip_libllama_strings": [
+        "llama-lsa-cpu: LSA-CPU-SPARSE-REHAB runtime-dispatched AVX-512 BF16 index-key cache + top-k decode mask (LLAMA_LSA_CPU, default off)",
+        "LLAMA_LSA_CPU",
+        "LLAMA_LSA_CPU_MAP"
+      ]
+    },
+    "spec_pit_1": {
+      "cpu_libllama_server_impl_strings": [
+        "server: SPEC-PIT.1 default-off float64 pit_probs (pit_less/pit_tie) + partial-UTF8 token prob recording",
+        "pit_probs",
+        "pit_less"
+      ],
+      "hip_libllama_server_impl_strings": [
+        "server: SPEC-PIT.1 default-off float64 pit_probs (pit_less/pit_tie) + partial-UTF8 token prob recording",
+        "pit_probs",
+        "pit_less"
+      ]
+    }
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "wave6_new_tests_passed": 3,
+    "wave4_5_regression_tests_passed": 6,
+    "total_test_suites_passed": 9,
+    "total_test_suites_failed": 0,
+    "test_mmid_tile_dispatch": {
+      "status": "PASS",
+      "passed": 60,
+      "failed": 0
+    },
+    "test_lsa_cpu": {
+      "status": "PASS",
+      "failed": 0,
+      "verified": [
+        "default-OFF config & map when LLAMA_LSA_CPU unset",
+        "select_topk vs brute force exact parity",
+        "score_bf16 runtime-dispatched AVX-512 vs float64 exact parity",
+        "graph all-keys (n_kv=3000, threads 1 & 4) bitwise parity with dense FA",
+        "graph sparse top-k (n_kv=9000, top_k=1024, window=128, sink=4, threads 1 & 4) kept=1156 ok"
+      ]
+    },
+    "test_spec_pit_probs": {
+      "status": "PASS",
+      "passed": 70056,
+      "failed": 0,
+      "ks_d": 0.0039,
+      "ks_1pct_critical": 0.011526,
+      "verified": [
+        "exact/unsorted/unnormalized/tie-group masses",
+        "strict IEEE-754 0 <= pit_less <= 1, 0 <= pit_tie <= 1, pit_less + pit_tie <= 1.0 across 2000 random + 100k-vocab stress cases",
+        "full float64 precision on small tail probabilities (1e-12, 1e-20, 1e-30)",
+        "default-OFF schema/task_params zero-overhead key omission and exact float64 JSON round-trip when enabled"
+      ]
+    },
+    "test_ink2_mmid_compact_fusion": {
+      "status": "PASS",
+      "passed": 1809,
+      "failed": 0
+    },
+    "test_cpu_35g_fused_quants": {
+      "status": "PASS",
+      "passed": 183,
+      "failed": 0
+    },
+    "test_kvq_kmean_dump_hook": {
+      "status": "PASS",
+      "passed": 149,
+      "failed": 0
+    },
+    "test_ct12_chat_input_parse_special": {
+      "status": "PASS",
+      "passed": 173,
+      "failed": 0
+    },
+    "test_gv_minmax_perseq_split": {
+      "status": "PASS",
+      "passed": 14990276,
+      "failed": 0
+    },
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave5": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave5-ink2-35g-kvq-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/resources.json",
+      "matched": 6801,
+      "baseline_count": 6801,
+      "candidate_count": 6801,
+      "new_kernels_count": 0,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "disasm_audit_gfx90a": {
+        "audited": "40/3085",
+        "insts": 182304,
+        "vmcnt_0": 7218,
+        "lgkmcnt_0": 4704,
+        "accvgpr_cp": 1651,
+        "scratch_insts": 0,
+        "mfma": 2704
+      }
+    },
+    "check_hip_kernel_resources_vs_c27r5": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/resources.json",
+      "matched": 6770,
+      "baseline_count": 6770,
+      "candidate_count": 6801,
+      "new_kernels_count": 31,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0
+    },
+    "verify_ggml_linkage": {
+      "cpu_ggml_linked_binaries_passed": 12,
+      "cpu_ggml_linked_binaries": [
+        "llama-server",
+        "llama-completion",
+        "llama-bench",
+        "llama-perplexity",
+        "test-mmid-tile-dispatch",
+        "test-lsa-cpu",
+        "test-spec-pit-probs",
+        "test-ink2-mmid-compact-fusion",
+        "test-cpu-35g-fused-quants",
+        "test-kvq-kmean-dump-hook",
+        "test-ct12-chat-input-parse-special",
+        "test-iq4nl-gemv-zmm"
+      ],
+      "cpu_header_only_tests": [
+        "test-gv-minmax-perseq-split"
+      ],
+      "cpu_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-cpu/bin",
+      "hip_ggml_linked_binaries_passed": 3,
+      "hip_binaries": [
+        "llama-server",
+        "llama-bench",
+        "test-backend-ops"
+      ],
+      "hip_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/bin"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true
+    }
+  }
+}

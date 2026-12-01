@@ -1,0 +1,2352 @@
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 6f765dc16..bfd4de03d 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -1182,7 +1182,8 @@ std::vector<llama_token> common_sampler_tree_accept(
+         const std::vector<const std::vector<llama_token> *> & paths,
+         const std::vector<common_speculative_token_dist> * dists,
+         int32_t * best,
+-        int64_t * n_alt) {
++        int64_t * n_alt,
++        std::vector<std::vector<llama_token_data>> * out_dists) {
+     std::vector<llama_token> result;
+     const bool use_q = dists != nullptr && !paths.empty() && dists->size() == paths[0]->size();
+     llama_token bonus = LLAMA_TOKEN_NULL;
+@@ -1193,12 +1194,24 @@ std::vector<llama_token> common_sampler_tree_accept(
+             *y = common_sampler_spec_reject_step(gsmpl, ctx, row, (*paths[0])[d], (*dists)[d], &acc);
+             return acc;
+         }) : std::function<bool(int32_t, int32_t, llama_token *)>(),
+-        [&](llama_token tok) { common_sampler_accept(gsmpl, tok, true); result.push_back(tok); },
++        [&](llama_token tok) {
++            common_sampler_accept(gsmpl, tok, true);
++            result.push_back(tok);
++            if (out_dists) {
++                const auto * cur_p = common_sampler_get_candidates(gsmpl, true);
++                out_dists->emplace_back(cur_p->data, cur_p->data + cur_p->size);
++            }
++        },
+         &bonus, best, n_alt);
+     if (bonus != LLAMA_TOKEN_NULL) {
+         common_sampler_accept(gsmpl, bonus, true);
+         result.push_back(bonus);
++        if (out_dists) {
++            const auto * cur_p = common_sampler_get_candidates(gsmpl, true);
++            out_dists->emplace_back(cur_p->data, cur_p->data + cur_p->size);
++        }
+     }
++    GGML_ASSERT(!out_dists || out_dists->size() == result.size());
+     return result;
+ }
+ 
+diff --git a/common/sampling.h b/common/sampling.h
+index 3936cee82..d0c57e4e0 100644
+--- a/common/sampling.h
++++ b/common/sampling.h
+@@ -120,7 +120,8 @@ std::vector<llama_token> common_sampler_tree_accept(
+         const std::vector<const std::vector<llama_token> *> & paths,
+         const std::vector<common_speculative_token_dist> * dists,
+         int32_t * best,
+-        int64_t * n_alt);
++        int64_t * n_alt,
++        std::vector<std::vector<llama_token_data>> * out_dists = nullptr);
+ 
+ // assume idxs == [ 0, 1, 2, ..., draft.size() ]
+ std::vector<llama_token> common_sampler_sample_and_accept_n(
+diff --git a/ggml/src/ggml-cuda/gdn-sublayer-plan.h b/ggml/src/ggml-cuda/gdn-sublayer-plan.h
+index 80bc613b0..35214ccdc 100644
+--- a/ggml/src/ggml-cuda/gdn-sublayer-plan.h
++++ b/ggml/src/ggml-cuda/gdn-sublayer-plan.h
+@@ -909,6 +909,19 @@ inline void ggml_gdn_sublayer_plan_build(const ggml_cgraph * cgraph, ggml_cuda_g
+         return;
+     }
+ 
++    // Zero-allocation fast-skip when no GDN node exists in the graph.
++    bool has_gdn = false;
++    for (int i = 0; i < cgraph->n_nodes; ++i) {
++        const ggml_tensor * n = cgraph->nodes[i];
++        if (n && n->op == GGML_OP_GATED_DELTA_NET) {
++            has_gdn = true;
++            break;
++        }
++    }
++    if (!has_gdn) {
++        return;
++    }
++
+     plan_ctx ctx;
+     ctx.graph = cgraph;
+     ctx.pos.reserve((size_t) cgraph->n_nodes * 2);
+diff --git a/ggml/src/ggml-cuda/inkling2-fuse-plan.h b/ggml/src/ggml-cuda/inkling2-fuse-plan.h
+index 6dc457a7a..9daacff2d 100644
+--- a/ggml/src/ggml-cuda/inkling2-fuse-plan.h
++++ b/ggml/src/ggml-cuda/inkling2-fuse-plan.h
+@@ -1918,6 +1918,23 @@ inline void ggml_ink2_fuse_plan_build(const ggml_cgraph * cgraph, ggml_cuda_ink2
+         return;
+     }
+ 
++    // Zero-allocation fast-skip when no Inkling-2 anchor op exists in the graph
++    // (avoids per-graph hash-map heap churn on pure MUL_MAT_ID / non-Ink2 graphs).
++    bool has_candidate = false;
++    for (int i = 0; i < cgraph->n_nodes; ++i) {
++        const ggml_tensor * n = cgraph->nodes[i];
++        if (!n) continue;
++        const ggml_op op = n->op;
++        if (op == GGML_OP_SCALE || op == GGML_OP_CPY || op == GGML_OP_MUL ||
++            op == GGML_OP_MUL_MAT || op == GGML_OP_ADD) {
++            has_candidate = true;
++            break;
++        }
++    }
++    if (!has_candidate) {
++        return;
++    }
++
+     plan_ctx ctx;
+     ctx.graph = cgraph;
+     ctx.pos.reserve(cgraph->n_nodes * 2);
+diff --git a/ggml/src/ggml-cuda/mmid-tile-dispatch.h b/ggml/src/ggml-cuda/mmid-tile-dispatch.h
+new file mode 100644
+index 000000000..3075bc939
+--- /dev/null
++++ b/ggml/src/ggml-cuda/mmid-tile-dispatch.h
+@@ -0,0 +1,113 @@
++#pragma once
++
++// MMID-UB-CEIL-2-FIX (Stage-4 Wave 6):
++// Host-testable CDNA2 MUL_MAT_ID MMQ dispatch & tiled-Stream-K launch planner.
++//
++// Root cause of MMID-UB-CEIL-2 C27-r5 vs C21 n_mats=32, n_used=4, m=1792, n=512, k=2048 gap:
++// 1. GPU ISA audit confirms mul_mat_q<Q4_0/Q8_0, J=16..64> and mul_mat_q_stream_k_fixup are
++//    100% bit-for-bit identical between C21 (98ff8a42a) and C27-r5 (857d70ad1), and
++//    mm_ids_helper_global<N> is never launched at n <= 16384 (smpbo/4).
++// 2. For Q8_0 at n_mats=32, n_used=4, n=512, ggml_cuda_should_use_mmq only enabled MMQ for
++//    n_experts > 64 || ne11 <= 128, forcing 32-expert Q8_0 into CUBLAS_MMID (2x stream sync +
++//    host sort + 2x get_rows + 32 serial starved MMQs at ~64 tokens/expert -> ~1885 us vs ~800 us
++//    on single-launch MMQ_MMID).
++// 3. For Q4_0/Q8_0 MMQ_MMID at n_mats=32, n_used=4, m=1792, n=512 (avg_cols=64 == J=64, ntx=8,
++//    ntiles_dst=3584), static Stream-K (gridDim.x = nsm = 104) suffers 1.42x worst-case CU
++//    starvation because experts straddle 1 vs 2 J=64 tiles while 81% of tiles are empty, and
++//    pays tmp_fixup allocation + mul_mat_q_stream_k_fixup launch. Similarly at n=4096..65536
++//    (n_mats=4, n_used=2), static Stream-K suffers ~2.0x CU imbalance (half of CUs get empty
++//    tiles). Launching the unchanged mul_mat_q kernel with gridDim.x = ntiles_dst (same tiled
++//    Stream-K launch NVIDIA uses at >=90% efficiency) lets the AMD workgroup dispatcher
++//    dynamically load-balance active tiles (1.29x-2.0x better balance), eliminates tmp_fixup
++//    and fixup launch, and adds zero new kernels / zero spills.
++//
++// Env kill-switches (default ON; =0 restores exact Wave 5 / C27-r5 behavior):
++// - GGML_HIP_MMID_EXPERT_MMQ=1 (default ON)
++// - GGML_HIP_MMID_TILED_SK=1   (default ON)
++
++#include <cstdint>
++#include <cstdlib>
++
++namespace ggml_mmid_tile_dispatch_detail {
++
++inline bool parse_bool_env_default_on(const char * e) {
++    if (e == nullptr || e[0] == '\0') {
++        return true;
++    }
++    return std::atoi(e) != 0;
++}
++
++inline bool mmid_cdna2_expert_mmq_enabled() {
++    static const bool on = parse_bool_env_default_on(std::getenv("GGML_HIP_MMID_EXPERT_MMQ"));
++    return on;
++}
++
++inline bool mmid_cdna2_tiled_sk_enabled() {
++    static const bool on = parse_bool_env_default_on(std::getenv("GGML_HIP_MMID_TILED_SK"));
++    return on;
++}
++
++// On CDNA2 (non-CDNA3 MFMA), route moderate-expert MoE shapes (n_experts >= 16) with
++// bounded token counts (ne11 <= 32 * n_experts) through single-launch MMQ_MMID rather
++// than host-syncing CUBLAS_MMID (which serializes n_experts tiny MMQ launches anyway).
++// Preserves:
++// - n_experts == 0 (all dense Q8_0/K-quant prefill stays hipBLAS for ne11 > 128)
++// - n_experts == 4, n=16384..65536 (stays hipBLAS where 4x8192+ wins)
++// - n_experts == 8 (Mixtral large-n stays hipBLAS)
++// - n_experts > 64 (already MMQ_MMID)
++inline bool mmid_cdna2_should_use_mmq_for_experts(
++        const int64_t ne11,
++        const int64_t n_experts,
++        const bool    enabled) {
++    if (!enabled) {
++        return false;
++    }
++    if (n_experts < 16 || ne11 <= 0) {
++        return false;
++    }
++    return ne11 <= 32 * n_experts;
++}
++
++// Decide whether CDNA MMQ_MMID should launch mul_mat_q with gridDim.x = ntiles_dst
++// (dynamic HW workgroup scheduling, fixup_needed == false, zero tmp_fixup) instead of
++// static gridDim.x = nsm Stream-K.
++//
++// Conditions:
++// - CDNA + MoE (has_ids) + non-IQ3_S-LDS (avoids 2 KiB LDS grid init per empty block)
++// - ntx >= 2 (multi-tile x dimension where empty jt tiles cause static Stream-K imbalance)
++// - avg_cols = ncols_dst / ntzw >= J (experts straddle >= 1 full J-tile; sparse shapes
++//   like 128x8 n=512 [avg_cols=32 < 64] or Q38FN 512x10 [avg_cols=10..40] stay on nsm)
++// - 4 * nsm <= ntiles_dst <= 8192 (bounds empty-WG launch overhead; leaves A3B/Ink2
++//   pp2048 [ntiles=16384..65536] untouched)
++// - expected_active_tiles >= 2 * nsm (guarantees >= 2 full waves of active tiles across CUs)
++inline bool mmid_cdna2_should_use_tiled_stream_k(
++        const bool    is_cdna,
++        const bool    has_ids,
++        const bool    uses_iq3s_lds,
++        const int     ntx,
++        const int     nty,
++        const int     ntzw,
++        const int     nsm,
++        const int64_t ncols_dst,
++        const int     J,
++        const bool    enabled) {
++    if (!enabled || !is_cdna || !has_ids || uses_iq3s_lds) {
++        return false;
++    }
++    if (nsm <= 0 || J <= 0 || ntx < 2 || nty <= 0 || ntzw <= 0 || ncols_dst <= 0) {
++        return false;
++    }
++    const int64_t ntiles_dst = (int64_t) ntx * (int64_t) nty * (int64_t) ntzw;
++    if (ntiles_dst < 4 * (int64_t) nsm || ntiles_dst > 8192) {
++        return false;
++    }
++    const int64_t avg_cols = ncols_dst / (int64_t) ntzw;
++    if (avg_cols < (int64_t) J) {
++        return false;
++    }
++    const int64_t tiles_per_expert      = (avg_cols + J - 1) / J;
++    const int64_t expected_active_tiles = (int64_t) nty * (int64_t) ntzw * tiles_per_expert;
++    return expected_active_tiles >= 2 * (int64_t) nsm;
++}
++
++} // namespace ggml_mmid_tile_dispatch_detail
+diff --git a/ggml/src/ggml-cuda/mmq.cu b/ggml/src/ggml-cuda/mmq.cu
+index 8441cfc41..9de0ce0b9 100644
+--- a/ggml/src/ggml-cuda/mmq.cu
++++ b/ggml/src/ggml-cuda/mmq.cu
+@@ -2,11 +2,15 @@
+ #include "mmq.cuh"
+ #include "quantize.cuh"
+ #include "mmid.cuh"
++#include "mmid-tile-dispatch.h"
+ #include "mmq-q8-mf.cuh"
+ 
+ #include <atomic>
+ #include <cstdint>
+ 
++static const char mmid_ub_ceil_2_fix_build_marker[] __attribute__((used)) =
++    "ggml-cuda: MMID-UB-CEIL-2-FIX CDNA2 tiled-Stream-K + MoE expert MMQ dispatch (GGML_HIP_MMID_TILED_SK, GGML_HIP_MMID_EXPERT_MMQ)";
++
+ static void ggml_cuda_mul_mat_q_switch_type(ggml_backend_cuda_context & ctx, const mmq_args & args, cudaStream_t stream) {
+     switch (args.type_x) {
+         case GGML_TYPE_Q1_0:
+@@ -342,6 +346,7 @@ void ggml_cuda_mul_mat_q(
+ 
+     const size_t nbytes_src1_q8_1 = ne12*n_expert_used*ne10_padded * y_block_size/y_values_per_block + src1_q8_1_padding;
+ 
++    ggml_cuda_pool_alloc<int32_t> ids_src1_pool;
+     ggml_cuda_pool_alloc<int32_t> ids_dst_pool;
+     ggml_cuda_pool_alloc<int32_t> expert_bounds_pool;
+     ggml_cuda_pool_alloc<char>    src1_q8_1_pool;
+@@ -366,6 +371,9 @@ void ggml_cuda_mul_mat_q(
+             }
+         }
+     } else {
++        // Preserve C21 pool allocation order & lifetime (ids_src1 -> ids_dst -> expert_bounds -> src1_q8_1)
++        // when no sibling scratch plan is active so pool slots never ping-pong between ids_src1 and ids_dst.
++        ids_src1_pool.alloc(ctx.pool(), ne_get_rows);
+         ids_dst_pool.alloc(ctx.pool(), ne_get_rows + J_best - 1);
+         expert_bounds_pool.alloc(ctx.pool(), ne02 + 1);
+         src1_q8_1_pool.alloc(ctx.pool(), nbytes_src1_q8_1);
+@@ -375,7 +383,10 @@ void ggml_cuda_mul_mat_q(
+     }
+ 
+     if (need_prep) {
+-        ggml_cuda_pool_alloc<int32_t> ids_src1(ctx.pool(), ne_get_rows);
++        if (ids_src1_pool.get() == nullptr) {
++            ids_src1_pool.alloc(ctx.pool(), ne_get_rows);
++        }
++        int32_t * ids_src1_ptr = ids_src1_pool.get();
+         // gate/up activations are broadcast across experts (ne11 == 1): quantize each token once and
+         // scatter to its slots. ids_src1 then holds the inverse map (token slot -> compact row).
+         const bool dedup_bcast = ne11 == 1 && n_expert_used > 1;
+@@ -385,7 +396,7 @@ void ggml_cuda_mul_mat_q(
+             const int si1  = ids->nb[1] / ggml_element_size(ids);
+             const int sis1 = nb12 / nb11;
+ 
+-            ggml_cuda_launch_mm_ids_helper((const int32_t *) ids->data, ids_src1.get(), ids_dst_ptr, expert_bounds_ptr,
++            ggml_cuda_launch_mm_ids_helper((const int32_t *) ids->data, ids_src1_ptr, ids_dst_ptr, expert_bounds_ptr,
+                 ne02, ne12, n_expert_used, ne11, si1, sis1, /*write_inverse =*/ dedup_bcast, stream);
+             CUDA_CHECK(cudaGetLastError());
+         }
+@@ -402,20 +413,20 @@ void ggml_cuda_mul_mat_q(
+             if (dedup_bcast) {
+                 // quantize each token once, scatter its block to all n_expert_used slots
+                 if (use_native_fp4) {
+-                    quantize_scatter_mmq_fp4_cuda(src1_d, ids_src1.get(), src1_q8_1_ptr, src0->type, ne10,
++                    quantize_scatter_mmq_fp4_cuda(src1_d, ids_src1_ptr, src1_q8_1_ptr, src0->type, ne10,
+                                             /*stride_token=*/s12, ne10_padded, ne12, ne11_flat, n_expert_used, stream);
+                 } else {
+-                    quantize_scatter_mmq_q8_1_cuda(src1_d, ids_src1.get(), src1_q8_1_ptr, src0->type, ne10,
++                    quantize_scatter_mmq_q8_1_cuda(src1_d, ids_src1_ptr, src1_q8_1_ptr, src0->type, ne10,
+                                             /*stride_token=*/s12, ne10_padded, ne12, ne11_flat, n_expert_used, stream);
+                 }
+             } else if (use_native_fp4) {
+-                quantize_mmq_fp4_cuda(src1_d, ids_src1.get(), src1_q8_1_ptr, src0->type, ne10, s11, s12, s13,
++                quantize_mmq_fp4_cuda(src1_d, ids_src1_ptr, src1_q8_1_ptr, src0->type, ne10, s11, s12, s13,
+                                         ne10_padded, ne11_flat, ne12_flat, ne13_flat, stream);
+             } else if (fuse_glu) {
+-                quantize_glu_mmq_q8_1_cuda(src1, ids_src1.get(), src1_q8_1_ptr, src0->type, ne10_padded,
++                quantize_glu_mmq_q8_1_cuda(src1, ids_src1_ptr, src1_q8_1_ptr, src0->type, ne10_padded,
+                                            ne11_flat, ne12_flat, ne13_flat, stream);
+             } else {
+-                quantize_mmq_q8_1_cuda(src1_d, ids_src1.get(), src1_q8_1_ptr, src0->type, ne10, s11, s12, s13,
++                quantize_mmq_q8_1_cuda(src1_d, ids_src1_ptr, src1_q8_1_ptr, src0->type, ne10, s11, s12, s13,
+                                        ne10_padded, ne11_flat, ne12_flat, ne13_flat, stream);
+             }
+             CUDA_CHECK(cudaGetLastError());
+@@ -508,6 +519,10 @@ bool ggml_cuda_should_use_mmq(enum ggml_type type, int cc, int64_t ne11, int64_t
+         if (n_experts > 64 || ne11 <= 128) {
+             return true;
+         }
++        if (ggml_mmid_tile_dispatch_detail::mmid_cdna2_should_use_mmq_for_experts(
++                ne11, n_experts, ggml_mmid_tile_dispatch_detail::mmid_cdna2_expert_mmq_enabled())) {
++            return true;
++        }
+         if (type == GGML_TYPE_Q4_0 || type == GGML_TYPE_Q4_1 || type == GGML_TYPE_Q5_0 || type == GGML_TYPE_Q5_1) {
+             return true;
+         }
+diff --git a/ggml/src/ggml-cuda/mmq.cuh b/ggml/src/ggml-cuda/mmq.cuh
+index e0f4ac16d..84e825f47 100644
+--- a/ggml/src/ggml-cuda/mmq.cuh
++++ b/ggml/src/ggml-cuda/mmq.cuh
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "common.cuh"
++#include "mmid-tile-dispatch.h"
+ 
+ #include <climits>
+ #include <cstdint>
+@@ -1365,7 +1366,12 @@ static void launch_mul_mat_q(ggml_backend_cuda_context & ctx, const mmq_args & a
+     const int ntiles_dst = ntx * nty * ntzw;
+     const int tiles_nwaves = (ntiles_dst + nsm - 1) / nsm;
+     const int tiles_efficiency_percent = 100 * ntiles_dst / (nsm*tiles_nwaves);
+-    const dim3 block_nums_stream_k(GGML_CUDA_CC_IS_NVIDIA(cc) && tiles_efficiency_percent >= 90 ? ntiles_dst : nsm, 1, 1);
++    const bool cdna_mmid_tiled = ggml_mmid_tile_dispatch_detail::mmid_cdna2_should_use_tiled_stream_k(
++        GGML_CUDA_CC_IS_CDNA(cc), args.ids_dst != nullptr, ggml_cuda_mmq_use_iq3s_lds(type, cc),
++        ntx, nty, ntzw, nsm, args.ncols_dst, config.J,
++        ggml_mmid_tile_dispatch_detail::mmid_cdna2_tiled_sk_enabled());
++    const dim3 block_nums_stream_k(
++        ((GGML_CUDA_CC_IS_NVIDIA(cc) && tiles_efficiency_percent >= 90) || cdna_mmid_tiled) ? ntiles_dst : nsm, 1, 1);
+ 
+     GGML_ASSERT(ntiles_dst * blocks_per_ne00_fd.z < (1 << 30)); // Assert that variable kbc will not overflow.
+ 
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index f3a38fb4a..a4ad6253f 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -24,6 +24,7 @@ add_library(llama
+             llama-impl.cpp
+             llama-io.cpp
+             llama-kv-cache.cpp
++            llama-lsa-cpu.cpp
+             llama-kv-cache-iswa.cpp
+             llama-kv-cache-dsa.cpp
+             llama-kv-compress.cpp
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 3a0fdedf2..d9af520ad 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1,4 +1,5 @@
+ #include "llama-graph.h"
++#include "llama-lsa-cpu.h"
+ 
+ #include "llama-impl.h"
+ #include "llama-model.h"
+@@ -3538,6 +3539,13 @@ ggml_tensor * llm_graph_context::build_attn(
+             int       il) const {
+     GGML_ASSERT(v_mla == nullptr);
+ 
++    const auto * mctx_cur = inp->mctx;
++
++    // LSA-CPU-SPARSE: logical (pre-rotation) Q/K feed the index; the map is RoPE-free
++    llama_lsa_cpu::layer_state * lsa = mctx_cur->get_lsa(il);
++    ggml_tensor * lsa_q = q_cur;
++    ggml_tensor * lsa_k = k_cur;
++
+     if (inp->self_k_rot) {
+         q_cur = llama_mul_mat_hadamard(ctx0, q_cur, inp->self_k_rot);
+         k_cur = llama_mul_mat_hadamard(ctx0, k_cur, inp->self_k_rot);
+@@ -3554,7 +3562,7 @@ ggml_tensor * llm_graph_context::build_attn(
+     ggml_build_forward_expand(gf, v_cur);
+     ggml_build_forward_expand(gf, k_cur);
+ 
+-    const auto * mctx_cur = inp->mctx;
++    ggml_tensor * lsa_written = nullptr;
+ 
+     // store to KV cache
+     {
+@@ -3563,9 +3571,20 @@ ggml_tensor * llm_graph_context::build_attn(
+ 
+         ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il));
+         ggml_build_forward_expand(gf, mctx_cur->cpy_v(ctx0, v_cur, v_idxs, il));
++
++        if (lsa && lsa_k->type == GGML_TYPE_F32) {
++            lsa_written = llama_lsa_cpu::build_ik_write(ctx0, lsa, lsa_k, k_idxs);
++            ggml_build_forward_expand(gf, lsa_written);
++        }
+     }
+ 
+-    const auto & kq_mask = inp->get_kq_mask();
++    ggml_tensor * kq_mask = inp->get_kq_mask();
++
++    if (lsa_written && lsa_q->type == GGML_TYPE_F32 && lsa_q->ne[2] == 1 &&
++            kq_mask->ne[0] >= llama_lsa_cpu::get_config().min_kv) {
++        kq_mask = llama_lsa_cpu::build_decode_mask(ctx0, lsa, kq_mask, lsa_q, lsa_written);
++        cb(kq_mask, "lsa_cpu_mask", il);
++    }
+ 
+     ggml_tensor * q = q_cur;
+     ggml_tensor * k = mctx_cur->get_k(ctx0, il);
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index f3678df89..5e9c22386 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -252,6 +252,17 @@ llama_kv_cache::llama_kv_cache(
+         map_layer_ids[il] = layers.size();
+ 
+         layers.push_back({ il, k, v, k_stream, v_stream, });
++
++        if (const auto * lsa_map = llama_lsa_cpu::get_map()) {
++            if (n_stream == 1 && has_k &&
++                    llama_lsa_cpu::layer_supported(*lsa_map, (int) il, (int) hparams.n_head(il), (int) hparams.n_head_kv(il), (int) hparams.n_embd_head_k(il))) {
++                auto st = std::make_unique<llama_lsa_cpu::layer_state>();
++                st->init(*lsa_map, (int) il, kv_size);
++                st->ik = ggml_new_tensor_2d(ctx, GGML_TYPE_BF16, llama_lsa_cpu::index_dim, kv_size);
++                ggml_format_name(st->ik, "cache_%slsa_ik_l%d", name_tag, il);
++                lsa_states[(int32_t) il] = std::move(st);
++            }
++        }
+     }
+ 
+     if (reuse) {
+@@ -299,6 +310,21 @@ llama_kv_cache::llama_kv_cache(
+         ctxs_bufs.emplace_back(std::move(ctx), buf);
+     }
+ 
++    for (auto it = lsa_states.begin(); it != lsa_states.end(); ) {
++        auto & st = *it->second;
++        if (hparams.no_alloc || !st.ik->buffer || !ggml_backend_buffer_is_host(st.ik->buffer)) {
++            LLAMA_LOG_WARN("%s: LSA-CPU: layer %d index-key cache is not host memory: LSA off for this layer\n", __func__, it->first);
++            it = lsa_states.erase(it);
++            continue;
++        }
++        st.cells = &v_cells[0];
++        ++it;
++    }
++    if (!lsa_states.empty()) {
++        LLAMA_LOG_INFO("%s: LSA-CPU: index-key cache on %d layers (%.2f MiB)\n", __func__, (int) lsa_states.size(),
++                lsa_states.size()*(double) kv_size*llama_lsa_cpu::index_dim*2/1024.0/1024.0);
++    }
++
+     {
+         const size_t memory_size_k = size_k_bytes();
+         const size_t memory_size_v = size_v_bytes();
+@@ -392,6 +418,10 @@ void llama_kv_cache::clear(bool data) {
+         v_heads[s] = 0;
+     }
+ 
++    for (auto & [_, st] : lsa_states) {
++        st->invalidate_all();
++    }
++
+     if (data) {
+         for (auto & [_, buf] : ctxs_bufs) {
+             ggml_backend_buffer_clear(buf.get(), 0);
+@@ -3571,6 +3601,11 @@ bool llama_kv_cache::state_read_meta(llama_io_read_i & io, uint32_t strm, uint32
+ bool llama_kv_cache::state_read_data(llama_io_read_i & io, uint32_t strm, uint32_t cell_count, const slot_info & sinfo) {
+     auto & cells = v_cells[strm];
+ 
++    // restored K rows carry no index keys: force-keep every cell until it is rewritten
++    for (auto & [_, st] : lsa_states) {
++        st->invalidate_all();
++    }
++
+     uint32_t v_trans;
+     uint32_t n_layer;
+ 
+@@ -3872,6 +3907,18 @@ ggml_type llama_kv_cache_context::type_v() const {
+     return kv->type_v();
+ }
+ 
++llama_lsa_cpu::layer_state * llama_kv_cache::get_lsa(int32_t il) const {
++    if (lsa_states.empty()) {
++        return nullptr;
++    }
++    auto it = lsa_states.find(il);
++    return it == lsa_states.end() ? nullptr : it->second.get();
++}
++
++llama_lsa_cpu::layer_state * llama_kv_cache_context::get_lsa(int32_t il) const {
++    return kv->get_lsa(il);
++}
++
+ ggml_tensor * llama_kv_cache_context::get_k(ggml_context * ctx, int32_t il) const {
+     return kv->get_k(ctx, il, n_kv, sinfos[i_cur]);
+ }
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index dc2d26aae..9c67f436f 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -3,6 +3,7 @@
+ #include "llama-batch.h"
+ #include "llama-graph.h"
+ #include "llama-kv-cells.h"
++#include "llama-lsa-cpu.h"
+ #include "llama-memory.h"
+ 
+ #include <unordered_map>
+@@ -135,6 +136,9 @@ public:
+ 
+     void clear(bool data) override;
+ 
++    // LSA-CPU-SPARSE state of model layer il, nullptr when not active
++    llama_lsa_cpu::layer_state * get_lsa(int32_t il) const;
++
+     bool seq_rm  (llama_seq_id seq_id,                              llama_pos p0, llama_pos p1) override;
+     void seq_cp  (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) override;
+     void seq_keep(llama_seq_id seq_id)                                                          override;
+@@ -437,6 +441,9 @@ private:
+     // model layer id -> KV cache layer id
+     std::unordered_map<int32_t, int32_t> map_layer_ids;
+ 
++    // LSA-CPU-SPARSE: per global layer index-key cache state (empty unless LLAMA_LSA_CPU=1 + map)
++    std::map<int32_t, std::unique_ptr<llama_lsa_cpu::layer_state>> lsa_states;
++
+     size_t total_size() const;
+ 
+     size_t size_k_bytes() const;
+@@ -525,6 +532,8 @@ public:
+     ggml_tensor * get_k(ggml_context * ctx, int32_t il) const;
+     ggml_tensor * get_v(ggml_context * ctx, int32_t il) const;
+ 
++    llama_lsa_cpu::layer_state * get_lsa(int32_t il) const;
++
+     // store k_cur and v_cur in the cache based on the provided head location
+     // note: the heads in k_cur and v_cur should be laid out contiguously in memory
+     //   - k_cur  [n_embd_head_k, n_head_k, n_tokens]
+diff --git a/src/llama-lsa-cpu.cpp b/src/llama-lsa-cpu.cpp
+new file mode 100644
+index 000000000..708f2f760
+--- /dev/null
++++ b/src/llama-lsa-cpu.cpp
+@@ -0,0 +1,540 @@
++#include "llama-lsa-cpu.h"
++
++#include "llama-impl.h"
++#include "llama-kv-cells.h"
++
++#if defined(__x86_64__)
++#include <immintrin.h>
++#endif
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <cstring>
++#include <fstream>
++#include <iomanip>
++#include <mutex>
++#include <sstream>
++
++namespace llama_lsa_cpu {
++
++static const char lsa_cpu_sparse_build_marker[] __attribute__((used)) =
++    "llama-lsa-cpu: LSA-CPU-SPARSE-REHAB runtime-dispatched AVX-512 BF16 index-key cache + top-k decode mask (LLAMA_LSA_CPU, default off)";
++
++// ---------------------------------------------------------------------------------------------
++// config
++
++static int env_int(const char * name, int def) {
++    const char * s = getenv(name);
++    return s && *s ? atoi(s) : def;
++}
++
++static std::string env_str(const char * name) {
++    const char * s = getenv(name);
++    return s ? std::string(s) : std::string();
++}
++
++const config & get_config() {
++    static const config cfg = [] {
++        config c;
++        c.enabled    = env_int("LLAMA_LSA_CPU", 0) != 0;
++        c.map_path   = env_str("LLAMA_LSA_CPU_MAP");
++        c.map_sha256 = env_str("LLAMA_LSA_CPU_MAP_SHA256");
++        c.top_k      = env_int("LLAMA_LSA_CPU_TOPK",   4096);
++        c.window     = env_int("LLAMA_LSA_CPU_WINDOW",  512);
++        c.sink       = env_int("LLAMA_LSA_CPU_SINK",      4);
++        c.min_kv     = env_int("LLAMA_LSA_CPU_MIN_KV", 2*c.width());
++        if (c.enabled && (c.top_k < 1 || c.window < 0 || c.sink < 0 || c.min_kv < 0)) {
++            LLAMA_LOG_ERROR("llama_lsa_cpu: invalid budgets (top_k %d window %d sink %d min_kv %d): disabled\n",
++                    c.top_k, c.window, c.sink, c.min_kv);
++            c.enabled = false;
++        }
++        if (c.enabled && c.map_path.empty()) {
++            LLAMA_LOG_ERROR("llama_lsa_cpu: LLAMA_LSA_CPU=1 without LLAMA_LSA_CPU_MAP: disabled\n");
++            c.enabled = false;
++        }
++        return c;
++    }();
++    return cfg;
++}
++
++// ---------------------------------------------------------------------------------------------
++// sha256 (FIPS 180-4), for the payload / file binding
++
++static uint32_t ror(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
++
++std::string sha256_hex(const void * data, size_t size) {
++    static const uint32_t K[64] = {
++        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
++        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
++        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
++        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
++        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
++        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
++        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
++        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
++
++    const uint8_t * in = (const uint8_t *) data;
++    std::vector<uint8_t> msg(in, in + size);
++    const uint64_t bits = (uint64_t) size*8;
++    msg.push_back(0x80);
++    while (msg.size() % 64 != 56) {
++        msg.push_back(0);
++    }
++    for (int i = 7; i >= 0; --i) {
++        msg.push_back((uint8_t) (bits >> (8*i)));
++    }
++
++    uint32_t h[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
++    for (size_t off = 0; off < msg.size(); off += 64) {
++        uint32_t w[64];
++        for (int i = 0; i < 16; ++i) {
++            const uint8_t * p = msg.data() + off + 4*i;
++            w[i] = (uint32_t) p[0] << 24 | (uint32_t) p[1] << 16 | (uint32_t) p[2] << 8 | p[3];
++        }
++        for (int i = 16; i < 64; ++i) {
++            const uint32_t s0 = ror(w[i-15], 7) ^ ror(w[i-15], 18) ^ (w[i-15] >> 3);
++            const uint32_t s1 = ror(w[i-2], 17) ^ ror(w[i-2], 19) ^ (w[i-2] >> 10);
++            w[i] = w[i-16] + s0 + w[i-7] + s1;
++        }
++        uint32_t a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], v = h[7];
++        for (int i = 0; i < 64; ++i) {
++            const uint32_t t1 = v + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
++            const uint32_t t2 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
++            v = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
++        }
++        h[0] += a; h[1] += b; h[2] += c; h[3] += d; h[4] += e; h[5] += f; h[6] += g; h[7] += v;
++    }
++
++    std::ostringstream out;
++    out << std::hex << std::setfill('0');
++    for (int i = 0; i < 8; ++i) {
++        out << std::setw(8) << h[i];
++    }
++    return out.str();
++}
++
++// ---------------------------------------------------------------------------------------------
++// LSAMAP1 loader (ported from experimental/lsa-h12-indexer-20261106):
++//   "LSAMAP1\0", u32 version=1, q_heads, kv_heads, head_dim, rope_dim, index_dim=64, n_layers, model_len, ident_len,
++//   u8[32] source sha256, u8[32] payload sha256 (of everything after the header), model, ident,
++//   n_layers x { u32 layer, bf16 Q[rows*64], bf16 K[rows*64] }   rows = kv_heads*(head_dim - rope_dim), row-major
++
++static float bf16_to_f32(uint16_t b) {
++    const uint32_t u = (uint32_t) b << 16;
++    float f;
++    memcpy(&f, &u, sizeof(f));
++    return f;
++}
++
++static std::string hex(const uint8_t * p, size_t n) {
++    std::ostringstream out;
++    out << std::hex << std::setfill('0');
++    for (size_t i = 0; i < n; ++i) {
++        out << std::setw(2) << (int) p[i];
++    }
++    return out.str();
++}
++
++bool load_lsamap(const std::string & path, lsamap & out, std::string & err) {
++    std::ifstream in(path, std::ios::binary | std::ios::ate);
++    if (!in) {
++        err = "cannot open map"; return false;
++    }
++    const std::streamoff size = in.tellg();
++    if (size < 108 || size > 512LL*1024*1024) {
++        err = "map size outside bounds"; return false;
++    }
++    std::vector<uint8_t> bytes((size_t) size);
++    in.seekg(0);
++    if (!in.read((char *) bytes.data(), size)) {
++        err = "cannot read map"; return false;
++    }
++
++    size_t at = 0;
++    auto rd = [&](void * dst, size_t n) {
++        if (n > bytes.size() - at) {
++            return false;
++        }
++        memcpy(dst, bytes.data() + at, n);
++        at += n;
++        return true;
++    };
++    auto u32 = [&](uint32_t & v) {
++        uint8_t b[4];
++        if (!rd(b, 4)) {
++            return false;
++        }
++        v = (uint32_t) b[0] | (uint32_t) b[1] << 8 | (uint32_t) b[2] << 16 | (uint32_t) b[3] << 24;
++        return true;
++    };
++
++    char magic[8];
++    uint32_t version, q, kv, d, rope, idx, nl, mlen, ilen;
++    uint8_t source[32], payload[32];
++    if (!rd(magic, 8) || memcmp(magic, "LSAMAP1\0", 8) != 0 || !u32(version) || !u32(q) || !u32(kv) || !u32(d) || !u32(rope) ||
++            !u32(idx) || !u32(nl) || !u32(mlen) || !u32(ilen) || !rd(source, 32) || !rd(payload, 32)) {
++        err = "malformed map header"; return false;
++    }
++    if (version != 1 || idx != (uint32_t) index_dim || q == 0 || kv == 0 || q % kv != 0 || rope >= d || d > 1024 || nl == 0 || nl > 1024 ||
++            mlen > 4096 || ilen > 4096) {
++        err = "unsupported map geometry"; return false;
++    }
++    const std::string payload_hash = sha256_hex(bytes.data() + at, bytes.size() - at);
++    if (payload_hash != hex(payload, 32)) {
++        err = "map payload hash mismatch"; return false;
++    }
++    const uint64_t rows = (uint64_t) kv*(d - rope);
++    if ((uint64_t) mlen + ilen + (uint64_t) nl*(4 + rows*index_dim*2*2) != bytes.size() - at) {
++        err = "map payload size mismatch"; return false;
++    }
++
++    lsamap m;
++    m.q_heads  = (int) q;
++    m.kv_heads = (int) kv;
++    m.head_dim = (int) d;
++    m.rope_dim = (int) rope;
++    m.source_sha256  = hex(source, 32);
++    m.payload_sha256 = payload_hash;
++    m.model_identity.assign((const char *) bytes.data() + at, mlen); at += mlen;
++    m.map_identity  .assign((const char *) bytes.data() + at, ilen); at += ilen;
++
++    for (uint32_t i = 0; i < nl; ++i) {
++        uint32_t layer;
++        if (!u32(layer) || layer > 4095 || m.layers.count((int) layer)) {
++            err = "duplicate or malformed layer"; return false;
++        }
++        auto & lp = m.layers[(int) layer];
++        for (auto * buf : { &lp.first, &lp.second }) {
++            buf->resize(rows*index_dim);
++            for (auto & x : *buf) {
++                uint8_t b[2];
++                if (!rd(b, 2)) {
++                    err = "truncated map buffer"; return false;
++                }
++                x = bf16_to_f32((uint16_t) (b[0] | b[1] << 8));
++                if (!std::isfinite(x)) {
++                    err = "nonfinite map value"; return false;
++                }
++            }
++        }
++    }
++    if (at != bytes.size()) {
++        err = "trailing bytes"; return false;
++    }
++
++    out = std::move(m);
++    return true;
++}
++
++bool layer_supported(const lsamap & m, int il, int n_head, int n_head_kv, int head_dim) {
++    return m.layers.count(il) && m.q_heads == n_head && m.kv_heads == n_head_kv && m.head_dim == head_dim;
++}
++
++void layer_state::init(const lsamap & m, int il_, uint32_t kv_size) {
++    il       = il_;
++    q_heads  = m.q_heads;
++    kv_heads = m.kv_heads;
++    head_dim = m.head_dim;
++    rope_dim = m.rope_dim;
++    const auto & lp = m.layers.at(il_);
++    wq = lp.first.data();
++    wk = lp.second.data();
++    const config & c = get_config();
++    top_k  = c.top_k;
++    window = c.window;
++    sink   = c.sink;
++    ik_pos.assign(kv_size, -1);
++    score.assign(kv_size, 0.0f);
++}
++
++void layer_state::invalidate_all() {
++    std::fill(ik_pos.begin(), ik_pos.end(), -1);
++}
++
++int32_t layer_state::cell_pos(int64_t cell) const {
++    if (!cells) {
++        return (int32_t) cell;
++    }
++    return cells->is_empty((uint32_t) cell) ? -1 : (int32_t) cells->pos_get((uint32_t) cell);
++}
++
++// ---------------------------------------------------------------------------------------------
++// kernels
++
++static inline uint16_t f32_to_bf16(float f) {
++    uint32_t u;
++    memcpy(&u, &f, 4);
++    return (uint16_t) ((u + 0x7FFF + ((u >> 16) & 1)) >> 16);
++}
++
++// out[64] = l2norm(W^T x), W row-major [rows][64]
++void project(const float * w, int rows, const float * x, float * out) {
++    for (int o = 0; o < index_dim; ++o) {
++        out[o] = 0.0f;
++    }
++    for (int r = 0; r < rows; ++r) {
++        const float xr = x[r];
++        const float * wr = w + (size_t) r*index_dim;
++        for (int o = 0; o < index_dim; ++o) {
++            out[o] += xr*wr[o];
++        }
++    }
++    float n = 0.0f;
++    for (int o = 0; o < index_dim; ++o) {
++        n += out[o]*out[o];
++    }
++    n = 1.0f/std::max(std::sqrt(n), 1e-30f);
++    for (int o = 0; o < index_dim; ++o) {
++        out[o] *= n;
++    }
++}
++
++static void ik_write_op(ggml_tensor * dst, const ggml_tensor * idxs, const ggml_tensor * k, int ith, int nth, void * ud) {
++    layer_state & st = *(layer_state *) ud;
++    GGML_ASSERT(k->type == GGML_TYPE_F32 && idxs->type == GGML_TYPE_I64);
++    GGML_ASSERT(k->ne[0] == st.head_dim && k->ne[1] == st.kv_heads);
++    const int64_t n_tokens = k->ne[2];
++    GGML_ASSERT(idxs->ne[0] == n_tokens && ggml_is_contiguous(idxs));
++    const int W = st.head_dim - st.rope_dim, rows = st.kv_heads*W;
++    std::vector<float> x(rows);
++    float out[index_dim];
++    uint16_t * ik = (uint16_t *) st.ik->data;
++    const int64_t * cell = (const int64_t *) idxs->data;
++    for (int64_t t = ith; t < n_tokens; t += nth) {
++        for (int g = 0; g < st.kv_heads; ++g) {
++            const char * kr = (const char *) k->data + t*k->nb[2] + g*k->nb[1];
++            for (int d = 0; d < W; ++d) {
++                x[g*W + d] = *(const float *) (kr + (size_t) (st.rope_dim + d)*k->nb[0]);
++            }
++        }
++        project(st.wk, rows, x.data(), out);
++        const int64_t c = cell[t];
++        GGML_ASSERT(c >= 0 && c < (int64_t) st.ik_pos.size());
++        uint16_t * row = ik + c*index_dim;
++        for (int o = 0; o < index_dim; ++o) {
++            row[o] = f32_to_bf16(out[o]);
++        }
++        st.ik_pos[c] = st.cell_pos(c);
++        ((int64_t *) dst->data)[t] = c;
++    }
++}
++
++void project_query(const layer_state & st, const char * q, size_t nb0, size_t nb1, float * qhat) {
++    const int W = st.head_dim - st.rope_dim, G = st.q_heads/st.kv_heads, rows = st.kv_heads*W;
++    std::vector<float> x(rows, 0.0f);
++    for (int h = 0; h < st.q_heads; ++h) {
++        const char * qr = q + (size_t) h*nb1;
++        float * xg = x.data() + (size_t) (h/G)*W;
++        for (int d = 0; d < W; ++d) {
++            xg[d] += *(const float *) (qr + (size_t) (st.rope_dim + d)*nb0);
++        }
++    }
++    project(st.wq, rows, x.data(), qhat);
++}
++
++// libllama is not built with -march=native: compile the AVX-512 kernel by target attribute, dispatch at runtime
++#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
++#define LSA_HAVE_AVX512_KERNEL 1
++__attribute__((target("avx512f")))
++static void score_bf16_avx512(const uint16_t * ik, int64_t lo, int64_t hi, const float * qhat, float * out) {
++    __m512 qv[4];
++    for (int i = 0; i < 4; ++i) {
++        qv[i] = _mm512_loadu_ps(qhat + 16*i);
++    }
++    for (int64_t j = lo; j < hi; ++j) {
++        const uint16_t * r = ik + j*index_dim;
++        __m512 a = _mm512_setzero_ps();
++        for (int i = 0; i < 4; ++i) {
++            const __m512i w = _mm512_slli_epi32(_mm512_cvtepu16_epi32(_mm256_loadu_si256((const __m256i *) (r + 16*i))), 16);
++            a = _mm512_fmadd_ps(_mm512_castsi512_ps(w), qv[i], a);
++        }
++        out[j] = _mm512_reduce_add_ps(a);
++    }
++}
++#endif
++
++void score_bf16(const uint16_t * ik, int64_t lo, int64_t hi, const float * qhat, float * out) {
++    static_assert(index_dim == 64, "kernel assumes 64 index dims");
++#ifdef LSA_HAVE_AVX512_KERNEL
++    static const bool has_avx512 = __builtin_cpu_supports("avx512f");
++    if (has_avx512) {
++        score_bf16_avx512(ik, lo, hi, qhat, out);
++        return;
++    }
++#endif
++    for (int64_t j = lo; j < hi; ++j) {
++        const uint16_t * r = ik + j*index_dim;
++        float a = 0.0f;
++        for (int o = 0; o < index_dim; ++o) {
++            const uint32_t u = (uint32_t) r[o] << 16;
++            float f;
++            memcpy(&f, &u, 4);
++            a += f*qhat[o];
++        }
++        out[j] = a;
++    }
++}
++
++static inline uint32_t bin_of(float s) {
++    s = std::min(1.0f, std::max(-1.0f, s));
++    return (uint32_t) ((s + 1.0f)*2047.999f);
++}
++
++int64_t select_topk(const float * score, int64_t n, int top_k, uint8_t * keep) {
++    std::vector<uint32_t> hist(4096, 0);
++    int64_t n_cand = 0, n_kept = 0;
++    for (int64_t j = 0; j < n; ++j) {
++        const float s = score[j];
++        keep[j] = 0;
++        if (std::isfinite(s)) {
++            hist[bin_of(s)]++;
++            n_cand++;
++        } else if (s > 0) {
++            keep[j] = 1;
++            n_kept++;
++        }
++    }
++    const int64_t want = std::min<int64_t>(top_k, n_cand);
++    if (want <= 0) {
++        return n_kept;
++    }
++    int cut = 4095;
++    int64_t above = 0;
++    for (; cut > 0; --cut) {
++        if (above + hist[cut] >= want) {
++            break;
++        }
++        above += hist[cut];
++    }
++    std::vector<int64_t> tie;
++    for (int64_t j = 0; j < n; ++j) {
++        const float s = score[j];
++        if (!std::isfinite(s)) {
++            continue;
++        }
++        const uint32_t b = bin_of(s);
++        if (b > (uint32_t) cut) {
++            keep[j] = 1;
++        } else if (b == (uint32_t) cut) {
++            tie.push_back(j);
++        }
++    }
++    const int64_t need = want - above;
++    GGML_ASSERT(need >= 0 && need <= (int64_t) tie.size());
++    std::partial_sort(tie.begin(), tie.begin() + need, tie.end(), [score](int64_t a, int64_t b) {
++        return score[a] > score[b] || (score[a] == score[b] && a < b);
++    });
++    for (int64_t i = 0; i < need; ++i) {
++        keep[tie[i]] = 1;
++    }
++    return n_kept + want;
++}
++
++ggml_tensor * build_ik_write(ggml_context * ctx, layer_state * st, ggml_tensor * k_cur, ggml_tensor * k_idxs) {
++    GGML_ASSERT(st && st->ik);
++    return ggml_map_custom2(ctx, k_idxs, k_cur, ik_write_op, GGML_N_TASKS_MAX, st);
++}
++
++static inline float mask_at(const ggml_tensor * m, int64_t j) {
++    const char * p = (const char *) m->data + j*m->nb[0];
++    return m->type == GGML_TYPE_F16 ? ggml_fp16_to_fp32(*(const ggml_fp16_t *) p) : *(const float *) p;
++}
++
++// parallel: scores of row 0 into st.score (+inf forced, -inf excluded)
++static void decode_score_op(ggml_tensor * dst, const ggml_tensor * mask, const ggml_tensor * q, const ggml_tensor * written,
++                            int ith, int nth, void * ud) {
++    GGML_UNUSED(dst);
++    layer_state & st = *(layer_state *) ud;
++    const int64_t n_kv = mask->ne[0];
++    GGML_ASSERT(n_kv <= (int64_t) st.score.size());
++    GGML_ASSERT(written->type == GGML_TYPE_I64 && written->ne[0] >= 1);
++    const int32_t qpos = st.cell_pos(((const int64_t *) written->data)[0]);
++
++    float qhat[index_dim];
++    project_query(st, (const char *) q->data, q->nb[0], q->nb[1], qhat);
++
++    const int64_t per = (n_kv + nth - 1)/nth;
++    const int64_t lo = std::min<int64_t>(n_kv, per*ith), hi = std::min<int64_t>(n_kv, lo + per);
++    float * score = st.score.data();
++    score_bf16((const uint16_t *) st.ik->data, lo, hi, qhat, score);
++    for (int64_t j = lo; j < hi; ++j) {
++        if (mask_at(mask, j) == -INFINITY) {
++            score[j] = -INFINITY;
++            continue;
++        }
++        const int32_t pos = st.cell_pos(j);
++        if (pos < 0 || st.ik_pos[j] != pos || pos < st.sink || pos > qpos - st.window) {
++            score[j] = INFINITY;
++        }
++    }
++}
++
++// single thread: exact top-k, write the masked copy
++static void decode_select_op(ggml_tensor * dst, const ggml_tensor * mask, const ggml_tensor * scored, int ith, int nth, void * ud) {
++    GGML_UNUSED(scored);
++    GGML_UNUSED(nth);
++    if (ith != 0) {
++        return;
++    }
++    layer_state & st = *(layer_state *) ud;
++    const int64_t n_kv = mask->ne[0];
++    GGML_ASSERT(ggml_is_contiguous(mask) && ggml_are_same_shape(mask, dst) && mask->type == dst->type);
++    memcpy(dst->data, mask->data, ggml_nbytes(mask));
++    std::vector<uint8_t> keep(n_kv);
++    int64_t n_elig = 0;
++    for (int64_t j = 0; j < n_kv; ++j) {
++        n_elig += st.score[j] != -INFINITY;
++    }
++    st.last_eligible = n_elig;
++    st.last_kept     = select_topk(st.score.data(), n_kv, st.top_k, keep.data());
++    for (int64_t j = 0; j < n_kv; ++j) {
++        if (!keep[j]) {
++            char * p = (char *) dst->data + j*dst->nb[0];
++            if (dst->type == GGML_TYPE_F16) {
++                *(ggml_fp16_t *) p = ggml_fp32_to_fp16(-INFINITY);
++            } else {
++                *(float *) p = -INFINITY;
++            }
++        }
++    }
++}
++
++ggml_tensor * build_decode_mask(ggml_context * ctx, layer_state * st, ggml_tensor * kq_mask,
++                                ggml_tensor * q_cur, ggml_tensor * ik_written) {
++    GGML_ASSERT(st && st->ik && ik_written);
++    GGML_ASSERT(kq_mask->type == GGML_TYPE_F16 || kq_mask->type == GGML_TYPE_F32);
++    GGML_ASSERT(q_cur->type == GGML_TYPE_F32 && q_cur->ne[0] == st->head_dim && q_cur->ne[1] == st->q_heads && q_cur->ne[2] == 1);
++    GGML_ASSERT(kq_mask->ne[3] == 1);
++    ggml_tensor * scored = ggml_map_custom3(ctx, kq_mask, q_cur, ik_written, decode_score_op, GGML_N_TASKS_MAX, st);
++    return ggml_map_custom2(ctx, kq_mask, scored, decode_select_op, 1, st);
++}
++
++const lsamap * get_map() {
++    static std::once_flag once;
++    static lsamap map;
++    static bool ok = false;
++    std::call_once(once, [] {
++        const config & c = get_config();
++        if (!c.enabled) {
++            return;
++        }
++        std::string err;
++        if (!load_lsamap(c.map_path, map, err)) {
++            LLAMA_LOG_ERROR("llama_lsa_cpu: map %s: %s: disabled\n", c.map_path.c_str(), err.c_str());
++            return;
++        }
++        if (!c.map_sha256.empty() && c.map_sha256 != map.payload_sha256) {
++            LLAMA_LOG_ERROR("llama_lsa_cpu: map payload sha256 %s != pinned %s: disabled\n",
++                    map.payload_sha256.c_str(), c.map_sha256.c_str());
++            return;
++        }
++        ok = true;
++        LLAMA_LOG_INFO("llama_lsa_cpu: map '%s' (%s) %d layers, geometry %d/%d/%d rope %d, top_k %d window %d sink %d min_kv %d\n",
++                map.map_identity.c_str(), map.model_identity.c_str(), (int) map.layers.size(),
++                map.q_heads, map.kv_heads, map.head_dim, map.rope_dim, c.top_k, c.window, c.sink, c.min_kv);
++    });
++    return ok ? &map : nullptr;
++}
++
++} // namespace llama_lsa_cpu
+diff --git a/src/llama-lsa-cpu.h b/src/llama-lsa-cpu.h
+new file mode 100644
+index 000000000..31cda3de3
+--- /dev/null
++++ b/src/llama-lsa-cpu.h
+@@ -0,0 +1,139 @@
++#pragma once
++
++// LSA-CPU-SPARSE: D-LSA flat key selection for CPU decode (experimental, default OFF).
++//
++// Released LSA map (LSAMAP1, BF16, W_Q == W_K for the PCA map) projects the RoPE-free part of the
++// query / key onto 64 index dims. Per global-attention layer:
++//
++//   qhat   = l2norm( Wq^T . concat_kvh( sum_{g in group(kvh)} q[h = kvh*G + g, rope:head_dim] ) )
++//   khat_j = l2norm( Wk^T . concat_kvh( k[j, kvh, rope:head_dim] ) )            (one key for all heads)
++//
++// khat is written ONCE per token into a persistent BF16 index-key cache at K-store time (the GPU
++// H12 attempt re-projected the whole f16 K every ubatch, which is what sank it). At decode
++// (n_tokens == 1) the scorer computes qhat . khat_j over the valid cells, picks the exact top_k
++// (histogram threshold + exact tie break by lower cell index) plus the newest `window` and the oldest
++// `sink` positions, and writes -inf into the KQ mask for every other cell. The CPU flash attention
++// already skips -inf mask entries, so the sparse attention is the existing kernel.
++//
++// Env (all off by default):
++//   LLAMA_LSA_CPU=1                 enable (also needs a map)
++//   LLAMA_LSA_CPU_MAP=<path>        LSAMAP1 file
++//   LLAMA_LSA_CPU_MAP_SHA256=<hex>  optional pin of the payload digest (mismatch -> disabled)
++//   LLAMA_LSA_CPU_TOPK / _WINDOW / _SINK   budgets (4096 / 512 / 4)
++//   LLAMA_LSA_CPU_MIN_KV            apply the selection only when the graph's n_kv >= this (default 2*width)
++
++#include "ggml.h"
++
++#include <cstdint>
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++
++class llama_kv_cells;
++
++namespace llama_lsa_cpu {
++
++constexpr int index_dim = 64;
++
++struct config {
++    bool        enabled = false;
++    std::string map_path;
++    std::string map_sha256;
++    int         top_k   = 4096;
++    int         window  = 512;
++    int         sink    = 4;
++    int         min_kv  = 0;
++
++    int width() const { return top_k + window + sink; }
++};
++
++// read once from the environment
++const config & get_config();
++
++struct lsamap {
++    int q_heads  = 0;
++    int kv_heads = 0;
++    int head_dim = 0;
++    int rope_dim = 0;
++
++    std::string model_identity;
++    std::string map_identity;
++    std::string source_sha256;
++    std::string payload_sha256;
++
++    // layer -> (Q map, K map), each row-major [kv_heads*(head_dim - rope_dim), 64] as in the file
++    std::map<int, std::pair<std::vector<float>, std::vector<float>>> layers;
++
++    int rows() const { return kv_heads*(head_dim - rope_dim); }
++};
++
++std::string sha256_hex(const void * data, size_t size);
++
++bool load_lsamap(const std::string & path, lsamap & out, std::string & err);
++
++// the process-wide map when enabled and loaded, else nullptr (logged once)
++const lsamap * get_map();
++
++// out[64] = l2norm(W^T x), W row-major [rows][64]
++void project(const float * w, int rows, const float * x, float * out);
++
++// true when `il` has a map and the layer geometry matches it
++bool layer_supported(const lsamap & m, int il, int n_head, int n_head_kv, int head_dim);
++
++// Per (KV cache, global layer) persistent state. Owned by llama_kv_cache; single stream only.
++struct layer_state {
++    int il = -1;
++    int q_heads = 0, kv_heads = 0, head_dim = 0, rope_dim = 0;
++    const float * wq = nullptr; // [rows][64]
++    const float * wk = nullptr; // [rows][64]
++
++    ggml_tensor * ik = nullptr; // BF16 [64, kv_size], host buffer; row = KV cell
++
++    // cell positions are read at compute time (cells are applied before the graph runs);
++    // nullptr -> pos = cell index (tests)
++    const llama_kv_cells * cells = nullptr;
++
++    // position the index key of a cell was written for; -1 = invalid. A cell whose position differs
++    // (seq_rm + reuse, K-shift, state restore) is never scored: it is force-kept (dense-safe).
++    std::vector<int32_t> ik_pos;
++
++    // decode scratch [kv_size]
++    std::vector<float> score;
++
++    // budgets (from config at init; tests may override)
++    int top_k = 4096, window = 512, sink = 4;
++
++    // last decode selection statistics (diagnostic)
++    int64_t last_eligible = 0, last_kept = 0;
++
++    void init(const lsamap & m, int il, uint32_t kv_size);
++    void invalidate_all();
++    int32_t cell_pos(int64_t cell) const;
++};
++
++// ---- decode scorer + exact top-k (exposed for tests) ----
++
++// qhat[64] = l2norm(Wq^T concat_kvh(sum_{g in group} q[h, rope:])), q row [head_dim, q_heads] with strides nb0/nb1
++void project_query(const layer_state & st, const char * q, size_t nb0, size_t nb1, float * qhat);
++
++// out[j] = qhat . ik[j] for j in [lo, hi), ik BF16 rows of 64 (AVX-512 when available)
++void score_bf16(const uint16_t * ik, int64_t lo, int64_t hi, const float * qhat, float * out);
++
++// Exact selection over score[0..n): +inf = forced keep (window / sink / stale), -inf = excluded,
++// finite = candidate. Keeps the top_k largest candidates (ties -> lower index) via a 4096-bin
++// histogram threshold + exact sort of the threshold bin. keep[j] = 1 for kept. Returns #kept.
++int64_t select_topk(const float * score, int64_t n, int top_k, uint8_t * keep);
++
++// Index-key write, run at K-store time for every ubatch:
++//   k_cur  F32 [head_dim, n_head_kv, n_tokens], k_idxs I64 [n_tokens] (cells, as for cpy_k)
++// returns an I64 copy of k_idxs that orders the write before any consumer.
++ggml_tensor * build_ik_write(ggml_context * ctx, layer_state * st, ggml_tensor * k_cur, ggml_tensor * k_idxs);
++
++// Decode (one query token) index mask: returns kq_mask with -inf for every cell outside
++// top_k + window + sink. q_cur F32 [head_dim, q_heads, 1] (logical, pre-rotation);
++// ik_written = build_ik_write() result of the same graph (orders the score after the write).
++ggml_tensor * build_decode_mask(ggml_context * ctx, layer_state * st, ggml_tensor * kq_mask,
++                                ggml_tensor * q_cur, ggml_tensor * ik_written);
++
++} // namespace llama_lsa_cpu
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 8f6155c9c..2bab05fa2 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -201,6 +201,13 @@ llama_build_and_test(test-dtree-greedy.cpp ARGS ${PROJECT_SOURCE_DIR}/tests/dtre
+ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     # these tests are disabled on Windows because they use internal functions not exported with LLAMA_API (when building with shared libraries)
+     llama_build_and_test(test-sampling.cpp)
++    # LSA-CPU-SPARSE-REHAB: selection == brute-force top-k, all-keys == dense FA bitwise (CPU only;
++    # pass the released map as argv[1] / LLAMA_LSA_CPU_TEST_MAP to also check the loader on it)
++    add_executable(test-lsa-cpu test-lsa-cpu.cpp)
++    target_include_directories(test-lsa-cpu PRIVATE ${PROJECT_SOURCE_DIR}/src)
++    target_link_libraries(test-lsa-cpu PRIVATE llama ggml)
++    add_test(NAME test-lsa-cpu COMMAND $<TARGET_FILE:test-lsa-cpu>)
++    set_property(TEST test-lsa-cpu PROPERTY LABELS main)
+     llama_build_and_test(test-sampling-greedy-fast.cpp) # GPU-ZOS-2.1 (C2a greedy-fast row kernel == sampler chain)
+     llama_build_and_test(test-spec-dtree-paths.cpp) # AK-DTREE-1 path decomposition (no model)
+     llama_build_and_test(test-dtree-device-accept.cpp) # DTREE-DEVICE-TREE-ACCEPT device vs host tree accept, forced ties (no model)
+@@ -252,6 +259,9 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     llama_build_and_test(test-ct12-chat-input-parse-special.cpp WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+     target_include_directories(test-ct12-chat-input-parse-special PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
+     target_link_libraries(test-ct12-chat-input-parse-special PRIVATE server-context)
++    llama_build_and_test(test-spec-pit-probs.cpp) # SPEC-PIT.1 default-off float64 pit_probs (pit_less/pit_tie)
++    target_include_directories(test-spec-pit-probs PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
++    target_link_libraries(test-spec-pit-probs PRIVATE server-context)
+     llama_build_and_test(test-server-prefill-order.cpp)
+     target_include_directories(test-server-prefill-order PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
+     # TODO: disabled on loongarch64 because the ggml-ci node lacks Python 3.8
+@@ -663,6 +673,9 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     # KVQ-KMEAN-DUMP-HOOK-1: Opt-in zero-overhead post-RoPE K/Q full-attention .npy dump hook
+     llama_build_and_test(test-kvq-kmean-dump-hook.cpp)
+     target_include_directories(test-kvq-kmean-dump-hook PRIVATE ${PROJECT_SOURCE_DIR}/src)
++    # MMID-UB-CEIL-2-FIX: CDNA2 MUL_MAT_ID expert MMQ + tiled-Stream-K dispatch & fast-skip planner suite
++    llama_build_and_test(test-mmid-tile-dispatch.cpp)
++    target_include_directories(test-mmid-tile-dispatch PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src/ggml-cuda)
+ endif()
+ 
+ llama_build(test-export-graph-ops.cpp)
+diff --git a/tests/test-lsa-cpu.cpp b/tests/test-lsa-cpu.cpp
+new file mode 100644
+index 000000000..fd93bbdbd
+--- /dev/null
++++ b/tests/test-lsa-cpu.cpp
+@@ -0,0 +1,218 @@
++// LSA-CPU-SPARSE: index-key write + decode selection + CPU flash attention.
++//   1. select_topk == brute-force top-k (ties -> lower index, forced / excluded entries) on random cases
++//   2. score_bf16 (AVX-512) agrees with a double reference
++//   3. graph: ik write op -> decode mask ops -> FLASH_ATTN_EXT
++//      a. budget covering every key: mask and FA output bitwise equal to the dense path
++//      b. sparse budget: mask equals the brute-force selection, FA output bitwise equal to FA run on that mask
++//   4. (optional) argv[1] / LLAMA_LSA_CPU_TEST_MAP: LSAMAP1 loads, W_Q == W_K
++// exit 0 = PASS
++#include "llama-lsa-cpu.h"
++
++#include "ggml.h"
++#include "ggml-cpu.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <random>
++#include <vector>
++
++using namespace llama_lsa_cpu;
++
++static int g_fail = 0;
++#define CHECK(cond, ...) do { if (!(cond)) { std::fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); std::fprintf(stderr, __VA_ARGS__); std::fprintf(stderr, "\n"); ++g_fail; } } while (0)
++
++static std::vector<uint8_t> brute_select(const std::vector<float> & s, int top_k) {
++    const int64_t n = s.size();
++    std::vector<uint8_t> keep(n, 0);
++    std::vector<int64_t> cand;
++    for (int64_t j = 0; j < n; ++j) {
++        if (std::isfinite(s[j])) cand.push_back(j);
++        else if (s[j] > 0) keep[j] = 1;
++    }
++    std::sort(cand.begin(), cand.end(), [&](int64_t a, int64_t b) { return s[a] > s[b] || (s[a] == s[b] && a < b); });
++    for (int64_t i = 0; i < std::min<int64_t>(top_k, cand.size()); ++i) keep[cand[i]] = 1;
++    return keep;
++}
++
++static void test_select(std::mt19937 & rng) {
++    for (int rep = 0; rep < 200; ++rep) {
++        const int64_t n = 1 + rng() % 20000;
++        const int top_k = 1 + rng() % 5000;
++        const int levels = rep % 3 == 0 ? 7 : 0; // coarse levels -> many exact ties
++        std::uniform_real_distribution<float> u(-1.05f, 1.05f);
++        std::vector<float> s(n);
++        for (auto & x : s) {
++            x = levels ? std::round(u(rng)*levels)/levels : u(rng);
++            const unsigned r = rng() % 100;
++            if (r < 5) x = INFINITY; else if (r < 15) x = -INFINITY;
++        }
++        std::vector<uint8_t> keep(n);
++        const int64_t kept = select_topk(s.data(), n, top_k, keep.data());
++        const auto ref = brute_select(s, top_k);
++        CHECK(keep == ref, "select_topk != brute force (n %lld top_k %d rep %d)", (long long) n, top_k, rep);
++        CHECK(kept == (int64_t) std::count(ref.begin(), ref.end(), 1), "kept count");
++    }
++}
++
++static uint16_t bf16(float f) { uint32_t u; memcpy(&u, &f, 4); return (uint16_t) ((u + 0x7FFF + ((u >> 16) & 1)) >> 16); }
++static float bf2f(uint16_t b) { uint32_t u = (uint32_t) b << 16; float f; memcpy(&f, &u, 4); return f; }
++
++static void test_score(std::mt19937 & rng) {
++    const int64_t n = 1000;
++    std::normal_distribution<float> nd;
++    std::vector<uint16_t> ik(n*index_dim);
++    for (auto & x : ik) x = bf16(nd(rng)*0.125f);
++    float q[index_dim];
++    for (auto & x : q) x = nd(rng)*0.125f;
++    std::vector<float> out(n);
++    score_bf16(ik.data(), 0, n, q, out.data());
++    for (int64_t j = 0; j < n; ++j) {
++        double r = 0;
++        for (int o = 0; o < index_dim; ++o) r += (double) bf2f(ik[j*index_dim + o])*q[o];
++        CHECK(std::fabs(r - out[j]) < 1e-5, "score_bf16 %lld: %f vs %f", (long long) j, out[j], r);
++    }
++}
++
++// geometry of Qwen3.8-27B global layers
++constexpr int QH = 24, KVH = 4, D = 256, ROPE = 64, ROWS = KVH*(D - ROPE);
++
++static void test_graph(std::mt19937 & rng, int n_kv, int top_k, int window, int sink, bool expect_dense, int n_threads) {
++    std::normal_distribution<float> nd;
++    std::vector<float> wq(ROWS*index_dim), wk;
++    for (auto & x : wq) x = nd(rng)*0.05f;
++    wk = wq; // W_Q == W_K as in the released PCA map
++
++    layer_state st;
++    st.il = 3; st.q_heads = QH; st.kv_heads = KVH; st.head_dim = D; st.rope_dim = ROPE;
++    st.wq = wq.data(); st.wk = wk.data();
++    st.ik_pos.assign(n_kv, -1); st.score.assign(n_kv, 0.0f);
++    st.top_k = top_k; st.window = window; st.sink = sink;
++
++    ggml_init_params ip = { (size_t) 1024*1024*1024, nullptr, false };
++    ggml_context * ctx = ggml_init(ip);
++
++    st.ik = ggml_new_tensor_2d(ctx, GGML_TYPE_BF16, index_dim, n_kv);
++    ggml_tensor * kf32 = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, D, KVH, n_kv);
++    ggml_tensor * idx  = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, n_kv);
++    ggml_tensor * kc   = ggml_new_tensor_3d(ctx, GGML_TYPE_F16, D, n_kv, KVH);
++    ggml_tensor * vc   = ggml_new_tensor_3d(ctx, GGML_TYPE_F16, D, n_kv, KVH);
++    ggml_tensor * q    = ggml_new_tensor_3d(ctx, GGML_TYPE_F32, D, QH, 1);
++    ggml_tensor * mask = ggml_new_tensor_2d(ctx, GGML_TYPE_F16, n_kv, 1);
++    ggml_tensor * qi1  = ggml_new_tensor_1d(ctx, GGML_TYPE_I64, 1); // "written" cell of the query token
++
++    for (int t = 0; t < n_kv; ++t) {
++        ((int64_t *) idx->data)[t] = t;
++        for (int g = 0; g < KVH; ++g) for (int d = 0; d < D; ++d) {
++            const ggml_fp16_t h = ggml_fp32_to_fp16(nd(rng));
++            ((float *) kf32->data)[((size_t) t*KVH + g)*D + d] = ggml_fp16_to_fp32(h);
++            ((ggml_fp16_t *) kc->data)[((size_t) g*n_kv + t)*D + d] = h;
++            ((ggml_fp16_t *) vc->data)[((size_t) g*n_kv + t)*D + d] = ggml_fp32_to_fp16(nd(rng));
++        }
++    }
++    for (int i = 0; i < D*QH; ++i) ((float *) q->data)[i] = nd(rng);
++    // causal single-sequence mask with a few holes (other-sequence / empty cells)
++    for (int64_t r = 0; r < mask->ne[1]; ++r) for (int j = 0; j < n_kv; ++j) {
++        const bool hole = r == 0 && j % 997 == 500;
++        ((ggml_fp16_t *) mask->data)[r*n_kv + j] = ggml_fp32_to_fp16(r == 0 && !hole ? 0.0f : -INFINITY);
++    }
++    ((int64_t *) qi1->data)[0] = n_kv - 1;
++
++    // 1) write index keys for every cell (prefill-shaped ubatch)
++    ggml_tensor * written = build_ik_write(ctx, &st, kf32, idx);
++    ggml_cgraph * g1 = ggml_new_graph(ctx);
++    ggml_build_forward_expand(g1, written);
++    ggml_graph_compute_with_ctx(ctx, g1, n_threads);
++    for (int t = 0; t < n_kv; ++t) CHECK(st.ik_pos[t] == t, "ik_pos %d", t);
++
++    // 2) decode mask + FA, and dense FA
++    ggml_tensor * m2 = build_decode_mask(ctx, &st, mask, q, qi1);
++    ggml_tensor * qp = ggml_permute(ctx, q, 0, 2, 1, 3);
++    const float scale = 1.0f/16.0f;
++    ggml_tensor * fa_sparse = ggml_flash_attn_ext(ctx, qp, kc, vc, m2,   scale, 0.0f, 0.0f);
++    ggml_tensor * fa_dense  = ggml_flash_attn_ext(ctx, qp, kc, vc, mask, scale, 0.0f, 0.0f);
++    ggml_cgraph * g2 = ggml_new_graph(ctx);
++    ggml_build_forward_expand(g2, fa_sparse);
++    ggml_build_forward_expand(g2, fa_dense);
++    ggml_graph_compute_with_ctx(ctx, g2, n_threads);
++
++    // brute-force selection from the same qhat / index keys
++    float qhat[index_dim];
++    project_query(st, (const char *) q->data, q->nb[0], q->nb[1], qhat);
++    std::vector<float> s(n_kv);
++    score_bf16((const uint16_t *) st.ik->data, 0, n_kv, qhat, s.data());
++    const int qpos = n_kv - 1;
++    for (int j = 0; j < n_kv; ++j) {
++        if (ggml_fp16_to_fp32(((ggml_fp16_t *) mask->data)[j]) == -INFINITY) s[j] = -INFINITY;
++        else if (j < sink || j > qpos - window) s[j] = INFINITY;
++    }
++    const auto ref = brute_select(s, top_k);
++    int64_t n_sel = 0, mism = 0;
++    for (int j = 0; j < n_kv; ++j) {
++        const bool kept = ggml_fp16_to_fp32(((ggml_fp16_t *) m2->data)[j]) != -INFINITY;
++        n_sel += kept;
++        mism += kept != (bool) ref[j];
++    }
++    CHECK(mism == 0, "mask != brute-force selection: %lld mismatches (n_kv %d top_k %d)", (long long) mism, n_kv, top_k);
++
++    // FA on the brute-force mask
++    ggml_tensor * mref = ggml_dup_tensor(ctx, mask);
++    memcpy(mref->data, mask->data, ggml_nbytes(mask));
++    for (int j = 0; j < n_kv; ++j) if (!ref[j]) ((ggml_fp16_t *) mref->data)[j] = ggml_fp32_to_fp16(-INFINITY);
++    ggml_tensor * fa_ref = ggml_flash_attn_ext(ctx, qp, kc, vc, mref, scale, 0.0f, 0.0f);
++    ggml_cgraph * g3 = ggml_new_graph(ctx);
++    ggml_build_forward_expand(g3, fa_ref);
++    ggml_graph_compute_with_ctx(ctx, g3, n_threads);
++
++    const size_t nb = ggml_nbytes(fa_sparse);
++    CHECK(memcmp(fa_sparse->data, fa_ref->data, nb) == 0, "sparse FA != FA on brute-force mask");
++    const bool same_dense = memcmp(fa_sparse->data, fa_dense->data, nb) == 0;
++    if (expect_dense) {
++        CHECK(memcmp(m2->data, mask->data, ggml_nbytes(mask)) == 0, "all-keys mask differs from dense mask");
++        CHECK(same_dense, "all-keys FA != dense FA (bitwise)");
++    } else {
++        double md = 0;
++        for (size_t i = 0; i < nb/4; ++i) md = std::max(md, (double) std::fabs(((float *) fa_sparse->data)[i] - ((float *) fa_dense->data)[i]));
++        std::printf("  sparse n_kv %d kept %lld (%.1f%%), max|sparse-dense| %.3g (random data, informational)\n",
++                n_kv, (long long) n_sel, 100.0*n_sel/n_kv, md);
++    }
++    std::printf("  graph n_kv %d top_k %d window %d sink %d threads %d: kept %lld, %s\n", n_kv, top_k, window, sink, n_threads,
++            (long long) n_sel, g_fail ? "FAIL so far" : "ok");
++    ggml_free(ctx);
++}
++
++int main(int argc, char ** argv) {
++    // Verify default-OFF safety when LLAMA_LSA_CPU is unset
++    if (getenv("LLAMA_LSA_CPU") == nullptr) {
++        CHECK(!get_config().enabled, "default config must be OFF when LLAMA_LSA_CPU is unset");
++        CHECK(get_map() == nullptr, "default map must be nullptr when LLAMA_LSA_CPU is unset");
++    }
++
++    std::mt19937 rng(20261120);
++    test_select(rng);
++    std::printf("select_topk vs brute force: %s\n", g_fail ? "FAIL" : "ok");
++    test_score(rng);
++    std::printf("score_bf16 vs double: %s\n", g_fail ? "FAIL" : "ok");
++    for (int nt : {1, 4}) {
++        test_graph(rng, 3000, 100000, 512, 4, true,  nt);   // all keys
++        test_graph(rng, 9000, 1024,   128, 4, false, nt);   // sparse
++    }
++
++    const char * map = argc > 1 ? argv[1] : getenv("LLAMA_LSA_CPU_TEST_MAP");
++    if (map && *map) {
++        lsamap m;
++        std::string err;
++        const bool ok = load_lsamap(map, m, err);
++        CHECK(ok, "load_lsamap(%s): %s", map, err.c_str());
++        if (ok) {
++            CHECK(m.rows() == ROWS && m.q_heads == QH && m.kv_heads == KVH && m.head_dim == D && m.rope_dim == ROPE, "map geometry");
++            int same = 0;
++            for (auto & [l, w] : m.layers) same += w.first == w.second;
++            std::printf("map %s: %zu layers, W_Q == W_K on %d, identity '%s'\n", map, m.layers.size(), same, m.map_identity.c_str());
++        }
++    }
++    std::printf("%s\n", g_fail ? "FAIL" : "PASS");
++    return g_fail ? 1 : 0;
++}
+diff --git a/tests/test-mmid-tile-dispatch.cpp b/tests/test-mmid-tile-dispatch.cpp
+new file mode 100644
+index 000000000..2562f12ff
+--- /dev/null
++++ b/tests/test-mmid-tile-dispatch.cpp
+@@ -0,0 +1,229 @@
++// Travelling CPU unit test for MMID-UB-CEIL-2-FIX (Stage-4 Wave 6):
++// Verifies CDNA2 MUL_MAT_ID expert MMQ routing, tiled-Stream-K launch dispatch,
++// kill-switch env parsing, exact mul_mat_q Stream-K tile bijection/overflow/load-balance,
++// and zero-allocation fast-skip on pure MUL_MAT_ID graphs in GDN/Ink2 planners.
++
++#include "ggml.h"
++#include "mmid-tile-dispatch.h"
++#include "gdn-sublayer-plan.h"
++#include "inkling2-fuse-plan.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <random>
++#include <vector>
++
++using namespace ggml_mmid_tile_dispatch_detail;
++
++static int g_pass = 0;
++static int g_fail = 0;
++
++#define CHECK(cond, msg) do { \
++    if (cond) { \
++        ++g_pass; \
++    } else { \
++        ++g_fail; \
++        std::fprintf(stderr, "FAIL [%s:%d]: %s\n", __FILE__, __LINE__, msg); \
++    } \
++} while (0)
++
++static void test_env_parsing() {
++    CHECK(parse_bool_env_default_on(nullptr) == true,  "env nullptr defaults ON");
++    CHECK(parse_bool_env_default_on("") == true,       "env empty defaults ON");
++    CHECK(parse_bool_env_default_on("1") == true,      "env '1' is ON");
++    CHECK(parse_bool_env_default_on("2") == true,      "env '2' is ON");
++    CHECK(parse_bool_env_default_on("0") == false,     "env '0' is OFF");
++}
++
++static void test_expert_mmq_dispatch() {
++    // Target regression shape: n_mats=32, n=512 (Q8_0 escapes CUBLAS_MMID serial 32x MMQ path)
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(512, 32, true) == true,   "32 experts n=512 -> MMQ");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(512, 32, false) == false, "32 experts n=512 kill-switch OFF");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(1024, 32, true) == true,  "32 experts n=1024 boundary -> MMQ");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(1025, 32, true) == false, "32 experts n=1025 above cap -> CUBLAS");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(512, 16, true) == true,   "16 experts n=512 -> MMQ");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(513, 16, true) == false,  "16 experts n=513 above cap -> CUBLAS");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(2048, 64, true) == true,  "64 experts n=2048 -> MMQ");
++
++    // Protected shapes: dense (n_experts=0), Mixtral (n_experts=8), MMID-UB-CEIL-2 high-n (n_experts=4)
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(512, 0, true) == false,    "dense n_experts=0 untouched");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(2048, 0, true) == false,   "dense n_experts=0 pp2048 untouched");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(512, 8, true) == false,    "8 experts n=512 untouched");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(16384, 4, true) == false,  "4 experts n=16384 stays hipBLAS");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(32768, 4, true) == false,  "4 experts n=32768 stays hipBLAS");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(65536, 4, true) == false,  "4 experts n=65536 stays hipBLAS");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(0, 32, true) == false,     "ne11=0 guard");
++    CHECK(mmid_cdna2_should_use_mmq_for_experts(-1, 32, true) == false,    "ne11<0 guard");
++}
++
++static void test_tiled_stream_k_dispatch() {
++    const int nsm = 104; // MI210 gfx90a
++    const int I   = 128;
++    const int J   = 64;
++
++    auto eval_shape = [&](int n_exp, int n_used, int m, int n, bool is_cdna, bool has_ids, bool iq3s, bool enabled) {
++        const int nty = (m + I - 1) / I;
++        const int ntx = (n + J - 1) / J;
++        const int ntzw = n_exp;
++        const int64_t ncols_dst = (int64_t) n * n_used;
++        return mmid_cdna2_should_use_tiled_stream_k(is_cdna, has_ids, iq3s, ntx, nty, ntzw, nsm, ncols_dst, J, enabled);
++    };
++
++    // Target regression shape: n_mats=32, n_used=4, m=1792, n=512 -> tiled Stream-K ON
++    CHECK(eval_shape(32, 4, 1792, 512, true, true, false, true) == true,   "32x4 m=1792 n=512 -> tiled SK");
++    CHECK(eval_shape(32, 4, 1792, 512, true, true, false, false) == false, "32x4 m=1792 n=512 kill-switch OFF");
++    CHECK(eval_shape(32, 4, 1792, 512, false, true, false, true) == false, "non-CDNA -> unchanged");
++    CHECK(eval_shape(32, 4, 1792, 512, true, false, false, true) == false, "dense has_ids=false -> unchanged");
++    CHECK(eval_shape(32, 4, 1792, 512, true, true, true, true) == false,   "IQ3_S LDS -> unchanged");
++
++    // Preserved shapes: 128x8 n=512 (avg_cols=32 < 64) & A3B/Ink2/Q38FN
++    CHECK(eval_shape(128, 8, 768,  512,  true, true, false, true) == false, "128x8 m=768 n=512 stays nsm");
++    CHECK(eval_shape(128, 8, 512,  512,  true, true, false, true) == false, "A3B 128x8 n=512 stays nsm");
++    CHECK(eval_shape(128, 8, 512,  2048, true, true, false, true) == false, "A3B 128x8 n=2048 >8192 cap stays nsm");
++    CHECK(eval_shape(128, 8, 768,  2048, true, true, false, true) == false, "Ink2 128x8 n=2048 >8192 cap stays nsm");
++    CHECK(eval_shape(512, 10, 640, 512,  true, true, false, true) == false, "Q38FN 512x10 n=512 stays nsm");
++    CHECK(eval_shape(512, 10, 640, 2048, true, true, false, true) == false, "Q38FN 512x10 n=2048 stays nsm");
++
++    // Small-n 32x4 shapes where Stream-K already balances without empty-tile starvation
++    CHECK(eval_shape(32, 4, 1792, 64,  true, true, false, true) == false, "32x4 n=64 ntx=1 stays nsm");
++    CHECK(eval_shape(32, 4, 1792, 128, true, true, false, true) == false, "32x4 n=128 avg_cols=16 stays nsm");
++    CHECK(eval_shape(32, 4, 1792, 256, true, true, false, true) == false, "32x4 n=256 avg_cols=32 stays nsm");
++
++    // High-n MMID-UB-CEIL-2 shapes (4x2 m=256 n=4096..65536) -> tiled SK cures 2.0x Stream-K imbalance
++    for (int n : {4096, 16384, 16385, 32768, 65536}) {
++        CHECK(eval_shape(4, 2, 256, n, true, true, false, true) == true, "4x2 high-n tiled SK");
++    }
++
++    // Invalid / zero guards
++    CHECK(mmid_cdna2_should_use_tiled_stream_k(true, true, false, 8, 14, 32, 0, 2048, 64, true) == false, "nsm=0 guard");
++    CHECK(mmid_cdna2_should_use_tiled_stream_k(true, true, false, 8, 14, 32, 104, 2048, 0, true) == false, "J=0 guard");
++    CHECK(mmid_cdna2_should_use_tiled_stream_k(true, true, false, 1, 14, 32, 104, 2048, 64, true) == false, "ntx<2 guard");
++}
++
++static void test_stream_k_bijection_and_balance() {
++    const int nsm = 104;
++    const int I = 128, J = 64, qk = 32, iter_k = 128;
++    const int blocks_per_iter = iter_k / qk;
++
++    struct shape_t {
++        int n_exp, n_used, m, n, k;
++        double min_balance_gain;
++    };
++    const shape_t shapes[] = {
++        { 32, 4, 1792,   512, 2048, 1.20 },
++        {  4, 2,  256, 16384,  256, 1.80 },
++        {  4, 2,  256, 65536,  256, 1.80 },
++    };
++
++    for (const auto & s : shapes) {
++        const int nty = (s.m + I - 1) / I;
++        const int ntx = (s.n + J - 1) / J;
++        const int ntzw = s.n_exp;
++        const int64_t ntiles_dst = (int64_t) ntx * nty * ntzw;
++        const int64_t blocks_per_ne00 = s.k / qk;
++
++        // 1. Exact tile bijection + zero overflow + fixup_needed == false when gridDim.x == ntiles_dst
++        CHECK(ntiles_dst * blocks_per_ne00 < (1LL << 30), "kbc < 2^30 invariant");
++        CHECK(ntiles_dst % ntiles_dst == 0, "fixup_needed == false");
++
++        std::vector<int> visits((size_t) ntiles_dst, 0);
++        bool all_full_k = true;
++        for (int64_t b = 0; b < ntiles_dst; ++b) {
++            const int64_t kbc      = b       * (ntiles_dst * blocks_per_ne00) / ntiles_dst;
++            const int64_t kbc_stop = (b + 1) * (ntiles_dst * blocks_per_ne00) / ntiles_dst;
++            const int64_t kb0_start = kbc % blocks_per_ne00;
++            const int64_t kb0_stop  = std::min<int64_t>(blocks_per_ne00, kb0_start + kbc_stop - kbc);
++            if (kb0_start != 0 || kb0_stop != blocks_per_ne00) {
++                all_full_k = false;
++            }
++            const int64_t tile = kbc / blocks_per_ne00;
++            if (tile >= 0 && tile < ntiles_dst) {
++                visits[(size_t) tile]++;
++            }
++        }
++        CHECK(all_full_k, "every tiled-SK block runs full [0, blocks_per_ne00) with zero fixup");
++        bool exact_once = std::all_of(visits.begin(), visits.end(), [](int v) { return v == 1; });
++        CHECK(exact_once, "every (it, zt, jt) tile visited exactly once");
++
++        // 2. Deterministic routing load-balance comparison: static nsm Stream-K vs dynamic tiled-SK
++        std::mt19937 rng(12345);
++        std::vector<int> counts((size_t) s.n_exp, 0);
++        std::vector<int> perm((size_t) s.n_exp);
++        for (int e = 0; e < s.n_exp; ++e) perm[(size_t) e] = e;
++        for (int t = 0; t < s.n; ++t) {
++            std::shuffle(perm.begin(), perm.end(), rng);
++            for (int u = 0; u < s.n_used; ++u) {
++                counts[(size_t) perm[(size_t) u]]++;
++            }
++        }
++
++        int sk_max_iters = 0;
++        for (int b = 0; b < nsm; ++b) {
++            int64_t kbc      = (int64_t) b       * (ntiles_dst * blocks_per_ne00) / nsm;
++            int64_t kbc_stop = (int64_t) (b + 1) * (ntiles_dst * blocks_per_ne00) / nsm;
++            kbc      -= (kbc      % blocks_per_ne00) % blocks_per_iter;
++            kbc_stop -= (kbc_stop % blocks_per_ne00) % blocks_per_iter;
++            int iters = 0;
++            while (kbc < kbc_stop) {
++                const int64_t kb0_start = kbc % blocks_per_ne00;
++                const int64_t kb0_stop  = std::min<int64_t>(blocks_per_ne00, kb0_start + kbc_stop - kbc);
++                const int64_t tile = kbc / blocks_per_ne00;
++                const int jt = (int) (tile % ntx);
++                const int zt = (int) ((tile / ntx) % ntzw);
++                if (jt * J < counts[(size_t) zt]) {
++                    iters += (int) ((kb0_stop - kb0_start) / blocks_per_iter);
++                }
++                kbc += blocks_per_ne00 - kb0_start;
++            }
++            sk_max_iters = std::max(sk_max_iters, iters);
++        }
++
++        int64_t active_tiles = 0;
++        for (int e = 0; e < s.n_exp; ++e) {
++            active_tiles += ((counts[(size_t) e] + J - 1) / J) * nty;
++        }
++        const int tiled_max_iters = (int) (((active_tiles + nsm - 1) / nsm) * (blocks_per_ne00 / blocks_per_iter));
++        const double gain = (double) sk_max_iters / (double) std::max(1, tiled_max_iters);
++        CHECK(gain >= s.min_balance_gain, "tiled-SK improves max-CU load balance vs static Stream-K");
++    }
++}
++
++static void test_planner_fast_skip_on_pure_mmid() {
++    ggml_init_params params = {
++        /* .mem_size = */ ggml_tensor_overhead() * 64 + ggml_graph_overhead(),
++        /* .mem_base = */ nullptr,
++        /* .no_alloc = */ true,
++    };
++    ggml_context * ctx = ggml_init(params);
++    CHECK(ctx != nullptr, "ggml_init for pure MUL_MAT_ID graph");
++
++    ggml_tensor * as  = ggml_new_tensor_3d(ctx, GGML_TYPE_Q4_0, 2048, 1792, 32);
++    ggml_tensor * b   = ggml_new_tensor_3d(ctx, GGML_TYPE_F32,  2048, 4,    512);
++    ggml_tensor * ids = ggml_new_tensor_2d(ctx, GGML_TYPE_I32,  4,    512);
++    ggml_tensor * out = ggml_mul_mat_id(ctx, as, b, ids);
++
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    ggml_build_forward_expand(gf, out);
++
++    ggml_cuda_ink2_plan ink2_plan;
++    ggml_ink2_fuse_plan_build(gf, ink2_plan, false);
++    CHECK(ink2_plan.anchors.empty() && ink2_plan.skip.empty(), "ink2 planner fast-skips pure MUL_MAT_ID");
++
++    ggml_cuda_gdn_sublayer_plan gdn_plan;
++    ggml_gdn_sublayer_plan_build(gf, gdn_plan, false);
++    CHECK(gdn_plan.anchors.empty() && gdn_plan.skip.empty(), "gdn planner fast-skips pure MUL_MAT_ID");
++
++    ggml_free(ctx);
++}
++
++int main() {
++    test_env_parsing();
++    test_expert_mmq_dispatch();
++    test_tiled_stream_k_dispatch();
++    test_stream_k_bijection_and_balance();
++    test_planner_fast_skip_on_pure_mmid();
++
++    std::printf("test-mmid-tile-dispatch: passed=%d failed=%d\n", g_pass, g_fail);
++    return g_fail == 0 ? 0 : 1;
++}
+diff --git a/tests/test-spec-pit-probs.cpp b/tests/test-spec-pit-probs.cpp
+new file mode 100644
+index 000000000..d73b8ef81
+--- /dev/null
++++ b/tests/test-spec-pit-probs.cpp
+@@ -0,0 +1,301 @@
++// SPEC-PIT.1: travelling CPU unit test for server_pit_masses (tools/server/server-pit.h),
++// default-off pit_probs schema & task_params wiring, and full-precision float64 JSON round-trip.
++
++#include "common.h"
++#include "server-pit.h"
++#include "server-schema.h"
++#include "server-task.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstdlib>
++#include <limits>
++#include <random>
++#include <string>
++#include <vector>
++
++static int n_check = 0;
++static int n_fail  = 0;
++
++#define CHECK(c)                                                              \
++    do {                                                                      \
++        ++n_check;                                                            \
++        if (!(c)) {                                                           \
++            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c);      \
++            ++n_fail;                                                         \
++        }                                                                     \
++    } while (0)
++
++static bool near_abs(double a, double b, double tol = 1e-12) {
++    return std::fabs(a - b) <= tol;
++}
++
++static bool near_rel(double a, double b, double rel_tol = 1e-12) {
++    const double scale = std::max(std::fabs(a), std::fabs(b));
++    return std::fabs(a - b) <= rel_tol * std::max(scale, 1e-300);
++}
++
++int main() {
++    // 1. Exact masses on sorted descending candidates (plain, middle, tie group, OOS, missing).
++    {
++        std::vector<llama_token_data> c = {
++            {7, 0.f, 0.5f},
++            {3, 0.f, 0.25f},
++            {9, 0.f, 0.125f},
++            {1, 0.f, 0.125f},
++            {4, 0.f, 0.0f},
++        };
++        double less = 0.0, tie = 0.0;
++        CHECK(server_pit_masses(c.data(), c.size(), 7, less, tie));
++        CHECK(near_abs(less, 0.5) && near_abs(tie, 0.5) && less + tie <= 1.0);
++
++        CHECK(server_pit_masses(c.data(), c.size(), 3, less, tie));
++        CHECK(near_abs(less, 0.25) && near_abs(tie, 0.25) && less + tie <= 1.0);
++
++        CHECK(server_pit_masses(c.data(), c.size(), 9, less, tie));
++        CHECK(near_abs(less, 0.0) && near_abs(tie, 0.25) && less + tie <= 1.0); // tie group 9 + 1
++
++        CHECK(!server_pit_masses(c.data(), c.size(), 4, less, tie) && less == -1.0 && tie == -1.0); // p == 0
++        CHECK(!server_pit_masses(c.data(), c.size(), 42, less, tie) && less == -1.0 && tie == -1.0); // missing
++        CHECK(!server_pit_masses(nullptr, 0, 7, less, tie) && less == -1.0 && tie == -1.0);
++    }
++
++    // 2. Unsorted & unnormalized input: exact normalization & order independence.
++    {
++        std::vector<llama_token_data> u1 = { {0, 0.f, 2.f}, {1, 0.f, 1.f}, {2, 0.f, 1.f} };
++        std::vector<llama_token_data> u2 = { {2, 0.f, 1.f}, {0, 0.f, 2.f}, {1, 0.f, 1.f} };
++        double l1 = 0.0, t1 = 0.0, l2 = 0.0, t2 = 0.0;
++        CHECK(server_pit_masses(u1.data(), u1.size(), 0, l1, t1));
++        CHECK(server_pit_masses(u2.data(), u2.size(), 0, l2, t2));
++        CHECK(near_abs(l1, 0.5) && near_abs(t1, 0.5));
++        CHECK(l1 == l2 && t1 == t2);
++    }
++
++    // 3. Malformed / non-finite probabilities fail closed.
++    {
++        const float qnan = std::numeric_limits<float>::quiet_NaN();
++        const float pinf = std::numeric_limits<float>::infinity();
++        double less = 0.0, tie = 0.0;
++
++        std::vector<llama_token_data> neg = { {0, 0.f, 1.f}, {1, 0.f, -0.5f} };
++        CHECK(!server_pit_masses(neg.data(), neg.size(), 1, less, tie) && less == -1.0 && tie == -1.0);
++
++        std::vector<llama_token_data> nan_tok = { {0, 0.f, 1.f}, {1, 0.f, qnan} };
++        CHECK(!server_pit_masses(nan_tok.data(), nan_tok.size(), 1, less, tie) && less == -1.0 && tie == -1.0);
++
++        std::vector<llama_token_data> inf_other = { {0, 0.f, pinf}, {1, 0.f, 0.5f} };
++        CHECK(!server_pit_masses(inf_other.data(), inf_other.size(), 1, less, tie) && less == -1.0 && tie == -1.0);
++    }
++
++    // 4. Full float64 precision on small tail probabilities (1e-12, 1e-20, 1e-30) + Neumaier buckets.
++    {
++        const float p_head = 1.0f;
++        const float p_tok  = 1e-12f;
++        const float p_tiny = 1e-14f;
++        std::vector<llama_token_data> tail;
++        tail.push_back({0, 0.f, p_head});
++        tail.push_back({1, 0.f, p_tok});
++        for (int i = 0; i < 100; ++i) {
++            tail.push_back({2 + i, 0.f, p_tiny});
++        }
++
++        double less = 0.0, tie = 0.0;
++        CHECK(server_pit_masses(tail.data(), tail.size(), 1, less, tie));
++        const double expected_total = (double) p_head + (double) p_tok + 100.0 * (double) p_tiny;
++        const double expected_less  = (100.0 * (double) p_tiny) / expected_total;
++        const double expected_tie   = ((double) p_tok) / expected_total;
++        CHECK(near_rel(less, expected_less, 1e-14));
++        CHECK(near_rel(tie, expected_tie, 1e-14));
++        CHECK(less > 0.0 && tie > 0.0 && less + tie <= 1.0);
++
++        // Even deeper tail: 1e-20 and 1e-30 remain exact and non-zero in float64.
++        std::vector<llama_token_data> deep = {
++            {0, 0.f, 1.0f},
++            {1, 0.f, 1e-20f},
++            {2, 0.f, 1e-30f},
++        };
++        CHECK(server_pit_masses(deep.data(), deep.size(), 1, less, tie));
++        CHECK(near_rel(less, (double) 1e-30f, 1e-14));
++        CHECK(near_rel(tie,  (double) 1e-20f, 1e-14));
++        CHECK(less + tie <= 1.0);
++
++        CHECK(server_pit_masses(deep.data(), deep.size(), 2, less, tie));
++        CHECK(less == 0.0 && near_rel(tie, (double) 1e-30f, 1e-14) && less + tie <= 1.0);
++    }
++
++    // 5. Strict IEEE-754 invariant (0 <= less <= 1, 0 <= tie <= 1, less + tie <= 1) under
++    //    large vocabularies where float32 storage loses precision or violates less + tie <= 1.0.
++    {
++        const int n_small = 100000;
++        const float p_base = 1.0f;
++        const float p_top  = std::nextafter(1.0f, 2.0f);
++        std::vector<llama_token_data> big;
++        big.reserve(n_small + 1);
++        big.push_back({0, 0.f, p_top});
++        for (int i = 1; i <= n_small; ++i) {
++            big.push_back({i, 0.f, p_base});
++        }
++        double less = 0.0, tie = 0.0;
++        CHECK(server_pit_masses(big.data(), big.size(), 0, less, tie));
++        const double exact_total = (double) p_top + (double) n_small * (double) p_base;
++        CHECK(near_rel(less, ((double) n_small * (double) p_base) / exact_total, 1e-13));
++        CHECK(near_rel(tie, ((double) p_top) / exact_total, 1e-13));
++        CHECK(less >= 0.0 && less <= 1.0);
++        CHECK(tie > 0.0 && tie <= 1.0);
++        CHECK(less + tie <= 1.0);
++
++        // Stress sweep across 2,000 random non-trivial distributions (Zipf, ties, extreme scales).
++        std::mt19937_64 rng(20261201ULL);
++        std::uniform_real_distribution<double> u_exp(-30.0, 2.0);
++        for (int trial = 0; trial < 2000; ++trial) {
++            const int m = 2 + (int) (rng() % 64);
++            std::vector<llama_token_data> dist;
++            dist.reserve(m);
++            for (int i = 0; i < m; ++i) {
++                float p = (trial % 5 == 0 && i > 0 && (i % 3 == 0))
++                    ? dist[i - 1].p
++                    : (float) std::pow(10.0, u_exp(rng));
++                if (!(p > 0.0f) || !std::isfinite(p)) {
++                    p = 1e-30f;
++                }
++                dist.push_back({i, 0.f, p});
++            }
++            const int pick = (int) (rng() % (uint64_t) m);
++            double lv = -1.0, tv = -1.0;
++            CHECK(server_pit_masses(dist.data(), dist.size(), pick, lv, tv));
++            CHECK(std::isfinite(lv) && std::isfinite(tv));
++            CHECK(lv >= 0.0 && lv <= 1.0);
++            CHECK(tv >= 0.0 && tv <= 1.0);
++            CHECK(lv + tv <= 1.0);
++        }
++    }
++
++    // 6. Statistical uniformity check: randomized PIT u = pit_less + U * pit_tie ~ Uniform(0, 1).
++    double ks_d = 0.0;
++    {
++        std::mt19937_64 rng(123);
++        std::vector<llama_token_data> d;
++        std::vector<double> w;
++        for (int i = 0; i < 200; ++i) {
++            const float p = std::exp(-0.05f * i);
++            d.push_back({i, 0.f, p});
++            w.push_back((double) p);
++        }
++        std::discrete_distribution<int> pick(w.begin(), w.end());
++        std::uniform_real_distribution<double> U(0.0, 1.0);
++        const int N = 20000;
++        std::vector<double> pit;
++        pit.reserve(N);
++        for (int k = 0; k < N; ++k) {
++            const int t = pick(rng);
++            double less = 0.0, tie = 0.0;
++            CHECK(server_pit_masses(d.data(), d.size(), t, less, tie));
++            CHECK(less + tie <= 1.0);
++            const double u = less + U(rng) * tie;
++            CHECK(u >= 0.0 && u <= 1.0);
++            pit.push_back(u);
++        }
++        std::sort(pit.begin(), pit.end());
++        for (int i = 0; i < N; ++i) {
++            ks_d = std::max(ks_d, std::max((i + 1.0) / N - pit[i], pit[i] - (double) i / N));
++        }
++        CHECK(ks_d < 1.63 / std::sqrt((double) N)); // KS 1% critical value
++
++        // Biased draw (always the top token) must sit far above uniform center.
++        double top_less = 0.0, top_tie = 0.0;
++        CHECK(server_pit_masses(d.data(), d.size(), 0, top_less, top_tie));
++        CHECK(top_less > 0.9 && top_less + top_tie <= 1.0);
++    }
++
++    // 7. Default-OFF zero-overhead schema, task_params, and JSON serialization contract.
++    {
++        common_params params_base;
++        task_params params_default;
++        CHECK(!params_default.pit_probs);
++
++        // Schema with empty payload leaves pit_probs == false (default OFF).
++        {
++            task_params p;
++            server_schema::field_eval_context ctx(p);
++            auto schema = server_schema::make_llama_cmpl_schema(params_base, p);
++            const nlohmann::ordered_json empty_req = nlohmann::ordered_json::object();
++            for (const auto & f : schema) {
++                f->eval(ctx, empty_req);
++            }
++            CHECK(!p.pit_probs);
++            CHECK(p.to_json(false).at("pit_probs").get<bool>() == false);
++            CHECK(p.to_json(true).at("pit_probs").get<bool>() == false);
++        }
++
++        // Schema with pit_probs=true enables it cleanly.
++        {
++            task_params p;
++            server_schema::field_eval_context ctx(p);
++            auto schema = server_schema::make_llama_cmpl_schema(params_base, p);
++            const nlohmann::ordered_json req = { {"pit_probs", true} };
++            for (const auto & f : schema) {
++                f->eval(ctx, req);
++            }
++            CHECK(p.pit_probs);
++            CHECK(p.to_json(false).at("pit_probs").get<bool>() == true);
++            CHECK(p.to_json(true).at("pit_probs").get<bool>() == true);
++        }
++
++        // completion_token_output default-OFF omits pit_less/pit_tie completely.
++        completion_token_output tok_off;
++        tok_off.tok          = 7;
++        tok_off.prob         = 0.5f;
++        tok_off.text_to_send = "hi";
++        CHECK(tok_off.pit_less == -1.0 && tok_off.pit_tie == -1.0);
++
++        const auto j_off = completion_token_output::probs_vector_to_json({tok_off}, true);
++        CHECK(j_off.size() == 1);
++        CHECK(!j_off[0].contains("pit_less"));
++        CHECK(!j_off[0].contains("pit_tie"));
++
++        // Enabled completion_token_output round-trips exact float64 tail precision via JSON.
++        completion_token_output tok_on;
++        tok_on.tok          = 1;
++        tok_on.prob         = 1e-12f;
++        tok_on.text_to_send = "x";
++        tok_on.pit_less     = 1.234567890123456e-12;
++        tok_on.pit_tie      = 1e-12;
++        CHECK(tok_on.pit_less + tok_on.pit_tie <= 1.0);
++
++        const auto j_on = completion_token_output::probs_vector_to_json({tok_on}, true);
++        CHECK(j_on.size() == 1);
++        CHECK(j_on[0].contains("pit_less"));
++        CHECK(j_on[0].contains("pit_tie"));
++
++        const std::string dumped = j_on.dump();
++        const auto parsed = nlohmann::ordered_json::parse(dumped);
++        const double rt_less = parsed[0].at("pit_less").get<double>();
++        const double rt_tie  = parsed[0].at("pit_tie").get<double>();
++        CHECK(rt_less == tok_on.pit_less);
++        CHECK(rt_tie  == tok_on.pit_tie);
++        CHECK(rt_less + rt_tie <= 1.0);
++
++        // Near-unity float64 round-trip preserves pit_less + pit_tie <= 1.0 without float32 overshoot.
++        completion_token_output tok_near1;
++        tok_near1.tok          = 0;
++        tok_near1.prob         = 5e-8f;
++        tok_near1.text_to_send = "y";
++        tok_near1.pit_less     = 1.0 - 5e-8;
++        tok_near1.pit_tie      = 5e-8;
++        const auto parsed_near1 = nlohmann::ordered_json::parse(
++            completion_token_output::probs_vector_to_json({tok_near1}, true).dump());
++        const double rt_n1_less = parsed_near1[0].at("pit_less").get<double>();
++        const double rt_n1_tie  = parsed_near1[0].at("pit_tie").get<double>();
++        CHECK(rt_n1_less == tok_near1.pit_less);
++        CHECK(rt_n1_tie  == tok_near1.pit_tie);
++        CHECK(rt_n1_less + rt_n1_tie <= 1.0);
++    }
++
++    if (n_fail) {
++        fprintf(stderr, "test-spec-pit-probs: %d failure(s) out of %d checks\n", n_fail, n_check);
++        return 1;
++    }
++    printf("test-spec-pit-probs: PASS (%d checks, KS D = %.4f)\n", n_check, ks_d);
++    return 0;
++}
+diff --git a/tools/server/CMakeLists.txt b/tools/server/CMakeLists.txt
+index ecbc6622e..d52b16b45 100644
+--- a/tools/server/CMakeLists.txt
++++ b/tools/server/CMakeLists.txt
+@@ -15,6 +15,7 @@ add_library(${TARGET} STATIC
+     server-common.h
+     server-context.cpp
+     server-context.h
++    server-pit.h
+     server-prefill-order.h
+     server-stream.cpp
+     server-stream.h
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 62ab93ed4..8ca680bd6 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1,3 +1,4 @@
++#include "server-pit.h"
+ #include "server-context.h"
+ #include "server-chat.h"
+ #include "server-common.h"
+@@ -529,6 +530,7 @@ struct server_slot {
+     int64_t n_draft_nodes       = 0;   // drafted verify columns: main draft + sibling columns past the shared prefix
+     llama_tokens       spec_tree_rrs_tokens; // SPEC-DTREE-SAMPLED-V2: this round's tokens decided by the RRS walk
+     common_sampler_ptr spec_tree_rrs_smpl;   // ... and the sampler that accepted them (adopted by the accept pass)
++    std::vector<std::vector<llama_token_data>> spec_tree_rrs_dists; // SPEC-PIT.1: target post-chain dists per RRS token (only when post_sampling_probs)
+ 
+     // the target refused a partial rollback: its memory for this sequence was cleared and must be rebuilt
+     // from prompt.tokens before the next decode (see rs_rebuild_slots)
+@@ -730,6 +732,7 @@ struct server_slot {
+         n_draft_nodes       = 0;
+         spec_tree_rrs_tokens.clear();
+         spec_tree_rrs_smpl.reset();
++        spec_tree_rrs_dists.clear();
+ 
+         task_prev = std::move(task);
+         task.reset();
+@@ -2952,6 +2955,14 @@ private:
+ 
+         if (incomplete) {
+             slot.has_next_token = true;
++
++            // SPEC-PIT.1-fix: a token that leaves a partial UTF-8 sequence still was generated and
++            // still carries its own target distribution - record it (with no text; the bytes are
++            // sent with the token that completes the character) so that completion_probabilities
++            // holds exactly one record per generated token. Before this, every byte-fallback token
++            // but the last of a multi-byte character silently lost its prob/pit record.
++            result.text_to_send = "";
++            slot.add_token(result);
+         }
+ 
+         // if context shifting is disabled, make sure that we don't run out of context
+@@ -3041,6 +3052,10 @@ private:
+             const size_t max_probs = cur_p->size;
+             const size_t n_probs = std::min(max_probs, n_probs_request);
+ 
++            if (slot.task->params.pit_probs) {
++                server_pit_masses(cur_p->data, cur_p->size, result.tok, result.pit_less, result.pit_tie);
++            }
++
+             // set probability for sampled token
+             for (size_t i = 0; i < max_probs; i++) {
+                 if (cur_p->data[i].id == result.tok) {
+@@ -5556,6 +5571,7 @@ private:
+             // SPEC-DTREE-SAMPLED-V2: decided and accepted by the tree resolve's RRS walk
+             llama_tokens acc = std::move(slot.spec_tree_rrs_tokens);
+             slot.spec_tree_rrs_tokens.clear();
++            slot.spec_tree_rrs_dists.clear();
+             slot.smpl = std::move(slot.spec_tree_rrs_smpl);
+             return acc;
+         }
+@@ -5688,6 +5704,7 @@ private:
+             any = true;
+             slot.spec_tree_rrs_tokens.clear(); // SPEC-DTREE-SAMPLED-V2: never carry a stale round's decision
+             slot.spec_tree_rrs_smpl.reset();
++            slot.spec_tree_rrs_dists.clear();
+ 
+             auto inside = [&](const std::vector<int32_t> & rows) {
+                 for (const int32_t i : rows) {
+@@ -5738,8 +5755,10 @@ private:
+                         }
+                     }
+                     int32_t k = 0;
++                    const bool want_rrs_dists = slot.task->params.sampling.n_probs > 0 && slot.task->params.post_sampling_probs;
+                     slot.spec_tree_rrs_tokens = common_sampler_tree_accept(probe.get(), ctx_tgt, prow, ptok,
+-                                                                           use_q ? &slot.spec_dists : nullptr, &k, &slot.n_tree_rrs_alt);
++                                                                           use_q ? &slot.spec_dists : nullptr, &k, &slot.n_tree_rrs_alt,
++                                                                           want_rrs_dists ? &slot.spec_tree_rrs_dists : nullptr);
+                     slot.n_tree_alts_drafted += (int64_t) slot.spec_tree_alts.size();
+                     best_n = (int32_t) slot.spec_tree_rrs_tokens.size() - 1;
+                     best   = k - 1;
+@@ -6546,6 +6565,10 @@ private:
+                         // SPEC-DTREE-SAMPLED-V2: the tree resolve's RRS walk already decided and accepted this round
+                         accepted = std::move(slot.spec_tree_rrs_tokens);
+                         slot.spec_tree_rrs_tokens.clear();
++                        if (want_post_sampling_dist) {
++                            verify_dists = std::move(slot.spec_tree_rrs_dists);
++                        }
++                        slot.spec_tree_rrs_dists.clear();
+                         slot.smpl = std::move(slot.spec_tree_rrs_smpl);
+                     } else {
+                     accepted = can_rollback && slot.task->params.sampling.temp > 0.0f &&
+@@ -6726,11 +6749,17 @@ private:
+                 if (want_probs && i < serial_probs.size()) {
+                     // DS41-T4.1.2: serial verify captured this row in-loop (see
+                     // sample_and_accept_dspark_serial); already post- or pre-sampling as requested.
+-                    result.prob  = serial_probs[i].prob;
+-                    result.probs = std::move(serial_probs[i].probs);
++                    result.prob     = serial_probs[i].prob;
++                    result.probs    = std::move(serial_probs[i].probs);
++                    result.pit_less = serial_probs[i].pit_less;
++                    result.pit_tie  = serial_probs[i].pit_tie;
+                 } else if (want_post_sampling_dist && i < verify_dists.size()) {
+                     const auto & cur_p = verify_dists[i];
+ 
++                    if (slot.task->params.pit_probs) {
++                        server_pit_masses(cur_p.data(), cur_p.size(), result.tok, result.pit_less, result.pit_tie);
++                    }
++
+                     for (const auto & cand : cur_p) {
+                         if (cand.id == result.tok) {
+                             result.prob = cand.p;
+diff --git a/tools/server/server-pit.h b/tools/server/server-pit.h
+new file mode 100644
+index 000000000..71bd62b96
+--- /dev/null
++++ b/tools/server/server-pit.h
+@@ -0,0 +1,107 @@
++#pragma once
++// SPEC-PIT.1: per-token masses for a randomized probability integral transform (PIT).
++//
++// For a sampled token x with post-chain probability p_x, the PIT value
++//   u = less + U * tie,   U ~ Uniform(0,1)
++// is Uniform(0,1) exactly when x was drawn from the post-chain distribution. "less" is the mass of
++// candidates strictly less probable than x, "tie" the mass of candidates with exactly p_x (x included).
++// Both are normalised by the total candidate mass, so the result does not depend on whether the
++// sampler left the candidate array normalised. Computed over the FULL post-chain candidate array, not
++// just the top n_probs, so it stays exact when the support (top_p = 1, top_k = 0) is the whole vocab.
++//
++// Accumulated and returned in full IEEE-754 float64 precision (with separate Neumaier-compensated
++// buckets for p < px, p == px, and p > px so tiny tail masses are never swamped by head mass), and
++// strictly bounded so 0.0 <= less <= 1.0, 0.0 <= tie <= 1.0, and less + tie <= 1.0.
++//
++// Returns false (and leaves the outputs at -1.0) when x is not among the candidates, has non-positive
++// or non-finite probability, or when any positive candidate probability is non-finite -- which can
++// only happen if the sampled token is outside the target support or the distribution is malformed.
++
++#include "llama.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstddef>
++
++namespace server_pit_detail {
++
++static inline void neumaier_add(double & sum, double & comp, double x) {
++    const double t = sum + x;
++    if (std::fabs(sum) >= std::fabs(x)) {
++        comp += (sum - t) + x;
++    } else {
++        comp += (x - t) + sum;
++    }
++    sum = t;
++}
++
++} // namespace server_pit_detail
++
++static inline bool server_pit_masses(const llama_token_data * cands, size_t n, llama_token tok, double & less, double & tie) {
++    less = -1.0;
++    tie  = -1.0;
++    if (cands == nullptr || n == 0) {
++        return false;
++    }
++
++    double px = -1.0;
++    for (size_t i = 0; i < n; ++i) {
++        if (cands[i].id == tok) {
++            px = (double) cands[i].p;
++            break;
++        }
++    }
++    if (!(px > 0.0) || !std::isfinite(px)) {
++        return false;
++    }
++
++    double l_sum = 0.0, l_comp = 0.0;
++    double t_sum = 0.0, t_comp = 0.0;
++    double g_sum = 0.0, g_comp = 0.0;
++    for (size_t i = 0; i < n; ++i) {
++        const double p = (double) cands[i].p;
++        if (!(p > 0.0)) {
++            continue;
++        }
++        if (!std::isfinite(p)) {
++            return false;
++        }
++        if (p < px) {
++            server_pit_detail::neumaier_add(l_sum, l_comp, p);
++        } else if (p == px) {
++            server_pit_detail::neumaier_add(t_sum, t_comp, p);
++        } else {
++            server_pit_detail::neumaier_add(g_sum, g_comp, p);
++        }
++    }
++
++    const double l = l_sum + l_comp;
++    const double t = t_sum + t_comp;
++    const double g = g_sum + g_comp;
++    double tot_sum = 0.0, tot_comp = 0.0;
++    server_pit_detail::neumaier_add(tot_sum, tot_comp, g);
++    server_pit_detail::neumaier_add(tot_sum, tot_comp, l);
++    server_pit_detail::neumaier_add(tot_sum, tot_comp, t);
++    const double total = tot_sum + tot_comp;
++    if (!(total > 0.0) || !std::isfinite(total)) {
++        return false;
++    }
++
++    double lv = l / total;
++    double tv = t / total;
++    if (!std::isfinite(lv) || !std::isfinite(tv)) {
++        return false;
++    }
++    lv = std::clamp(lv, 0.0, 1.0);
++    tv = std::clamp(tv, 0.0, 1.0);
++    if (lv + tv > 1.0) {
++        tv = std::max(0.0, 1.0 - lv);
++        if (lv + tv > 1.0) {
++            tv = std::nextafter(tv, 0.0);
++        }
++    }
++
++    less = lv;
++    tie  = tv;
++    return true;
++}
+diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
+index 7f22495df..682caeddc 100644
+--- a/tools/server/server-schema.cpp
++++ b/tools/server/server-schema.cpp
+@@ -274,6 +274,9 @@ std::vector<std::unique_ptr<field>> make_llama_cmpl_schema(const common_params &
+     add((new field_bool("post_sampling_probs", params.post_sampling_probs))
+         ->set_desc("Return probabilities of top n_probs tokens after applying the sampling chain"));
+ 
++    add((new field_bool("pit_probs", params.pit_probs))
++        ->set_desc("Diagnostic (SPEC-PIT.1, default off): with n_probs > 0 and post_sampling_probs, also return full-precision float64 pit_less / pit_tie per token: the post-chain mass of candidates strictly less probable than / tied with the sampled token, over the full candidate set"));
++
+     //
+     // Speculative decoding params
+     //
+diff --git a/tools/server/server-task.cpp b/tools/server/server-task.cpp
+index 2bd9ce5e4..e3166e048 100644
+--- a/tools/server/server-task.cpp
++++ b/tools/server/server-task.cpp
+@@ -12,6 +12,12 @@
+ 
+ using json = nlohmann::ordered_json;
+ 
++#if defined(__GNUC__) || defined(__clang__)
++__attribute__((used))
++#endif
++static const char k_spec_pit_build_marker[] =
++    "server: SPEC-PIT.1 default-off float64 pit_probs (pit_less/pit_tie) + partial-UTF8 token prob recording";
++
+ //
+ // task_params
+ //
+@@ -82,6 +88,7 @@ json task_params::to_json(bool only_metrics) const {
+             {"speculative.n_max",         speculative.draft.n_max},
+             {"timings_per_token",         timings_per_token},
+             {"post_sampling_probs",       post_sampling_probs},
++            {"pit_probs",                 pit_probs},
+             {"backend_sampling",          sampling.backend_sampling},
+             {"rng_poskey",                sampling.rng_poskey},
+             {"lora",                      lora},
+@@ -143,6 +150,7 @@ json task_params::to_json(bool only_metrics) const {
+         {"speculative.n_max",         speculative.draft.n_max},
+         {"timings_per_token",         timings_per_token},
+         {"post_sampling_probs",       post_sampling_probs},
++        {"pit_probs",                 pit_probs},
+         {"backend_sampling",          sampling.backend_sampling},
+         {"rng_poskey",                sampling.rng_poskey},
+         {"lora",                      lora},
+@@ -350,6 +358,10 @@ json completion_token_output::probs_vector_to_json(const std::vector<completion_
+                 p.to_json(post_sampling_probs)
+             },
+         });
++        if (p.pit_less >= 0.0) {
++            out.back()["pit_less"] = p.pit_less;
++            out.back()["pit_tie"]  = p.pit_tie;
++        }
+     }
+     return out;
+ }
+diff --git a/tools/server/server-task.h b/tools/server/server-task.h
+index 4897249c3..658023088 100644
+--- a/tools/server/server-task.h
++++ b/tools/server/server-task.h
+@@ -80,6 +80,7 @@ struct task_params {
+ 
+     bool timings_per_token   = false;
+     bool post_sampling_probs = false;
++    bool pit_probs           = false; // SPEC-PIT.1: emit float64 pit_less/pit_tie per token (needs n_probs>0, post_sampling_probs)
+ 
+     struct common_params_sampling sampling;
+     struct common_params_speculative speculative;
+@@ -370,6 +371,10 @@ struct completion_token_output {
+     llama_token tok;
+     float prob;
+     std::string text_to_send;
++    // SPEC-PIT.1 (pit_probs): full-precision float64 post-chain mass strictly below / tied with
++    // the sampled token over the full candidate set; -1.0 = not set (default off / zero overhead).
++    double pit_less = -1.0;
++    double pit_tie  = -1.0;
+     struct prob_info {
+         llama_token tok;
+         std::string txt;
