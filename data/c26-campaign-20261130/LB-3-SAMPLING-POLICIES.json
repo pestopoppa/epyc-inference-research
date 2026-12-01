@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "LB-3-SAMPLING-POLICIES",
+  "created_at_utc": "2026-12-01T09:10:06Z",
+  "campaign": "c26-campaign-20261130",
+  "source_handoff": "handoffs/active/reviewer-control-plane.md",
+  "source_box": {
+    "id": "LB-3",
+    "lines": "151-154",
+    "class": "non-inference",
+    "title": "Sampling policies (k% sampling, quick_mode tier wiring, fan-out effort-scaling rules)"
+  },
+  "repo": {
+    "name": "epyc-orchestrator",
+    "base_head_sha": "42b351845c98b0969c501be770d56591f9c96ac0",
+    "committed": false,
+    "inference_executed": false,
+    "defaults_preserved": true
+  },
+  "implementation": {
+    "k_percent_sampling": {
+      "module": "src/proactive_delegation/sampling_policy.py",
+      "functions": [
+        "resolve_sample_rate",
+        "deterministic_sample_draw",
+        "is_critical_or_escalated",
+        "evaluate_review_sampling_policy"
+      ],
+      "knobs": {
+        "review_sample_rate": {
+          "range": [0.0, 1.0],
+          "default": 1.0
+        },
+        "review_sampling_seed": {
+          "range": [0, 2147483647],
+          "default": 0
+        }
+      },
+      "keying": "sha256(seed, session_id, task_id)",
+      "never_dropped_overrides": [
+        "explicit_critical",
+        "explicit_escalated",
+        "risk_class in {critical, high}",
+        "priority in {critical, urgent}",
+        "severity == critical",
+        "signals.architect_requested",
+        "signals.thinking_requested",
+        "HG-3 classify_protected_action"
+      ]
+    },
+    "quick_mode_tier_wiring": {
+      "selector": "src/proactive_delegation/sampling_policy.py::select_review_tier",
+      "service_wiring": "src/proactive_delegation/review_service.py::ArchitectReviewService._resolve_quick_mode_tier",
+      "delegator_wiring": "src/proactive_delegation/delegator.py::ProactiveDelegator.evaluate_step_review_policy",
+      "parallel_wiring": "src/parallel_step_executor.py::StepExecutor.resolve_review_policy",
+      "prompt_template_quick": "ArchitectReviewService.QUICK_REVIEW_PROMPT",
+      "prompt_template_full": "ArchitectReviewService.REVIEW_PROMPT_TEMPLATE",
+      "knobs": {
+        "quick_mode_tiering_enabled": {
+          "type": "bool",
+          "default": false
+        },
+        "quick_mode_max_complexity": {
+          "range": [0, 3],
+          "default": 2
+        }
+      },
+      "telemetry_fields": [
+        "review_tier",
+        "quick_mode",
+        "prompt_template",
+        "tier_reason",
+        "sampling_policy"
+      ]
+    },
+    "fanout_effort_scaling": {
+      "functions": [
+        "src/proactive_delegation/sampling_policy.py::resolve_fanout_budget",
+        "src/proactive_delegation/sampling_policy.py::validate_fanout_allocation",
+        "src/proactive_delegation/delegator.py::ProactiveDelegator.resolve_fanout_budget"
+      ],
+      "rules": {
+        "trivial": { "min_agents": 1, "max_agents": 1, "min_calls": 1, "max_calls": 3 },
+        "simple": { "min_agents": 1, "max_agents": 1, "min_calls": 3, "max_calls": 10 },
+        "moderate": { "min_agents": 1, "max_agents": 2, "min_calls": 4, "max_calls": 16 },
+        "complex_comparison": { "min_agents": 2, "max_agents": 4, "min_calls": 6, "max_calls": 24 }
+      },
+      "fail_closed_error": "FanoutCapError",
+      "knobs": {
+        "fanout_effort_scaling_enabled": {
+          "type": "bool",
+          "default": false
+        },
+        "fanout_max_calls_ceiling": {
+          "range": [1, 100],
+          "default": 24
+        }
+      }
+    }
+  },
+  "verification": {
+    "ruff": {
+      "binary": "/usr/local/bin/ruff",
+      "files_checked": 8,
+      "errors": 0
+    },
+    "pytest": {
+      "core_reviewer_suite": {
+        "command": ".venv/bin/pytest -q tests/unit/test_lb3_sampling_policies.py tests/unit/test_hg2_hg3_reviewer_policy.py tests/test_review_decision_plane.py tests/test_policy_reducer.py",
+        "passed": 257,
+        "failed": 0,
+        "skipped": 0,
+        "duration_seconds": 65.51
+      },
+      "new_lb3_suite": {
+        "file": "tests/unit/test_lb3_sampling_policies.py",
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0
+      },
+      "config_and_autopilot_numeric_suite": {
+        "files": [
+          "tests/unit/test_config_consolidation.py",
+          "tests/unit/test_autopilot_numeric_apply.py"
+        ],
+        "passed": 106,
+        "failed": 0,
+        "skipped": 0
+      },
+      "delegation_hygiene_sync_subset": {
+        "file": "tests/test_delegation_hygiene.py",
+        "passed": 23,
+        "failed": 0,
+        "deselected_async_without_plugin": 14
+      }
+    }
+  },
+  "files": {
+    "created": [
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/sampling_policy.py",
+        "sha256": "47864e45e6fe5d8942d283ce776b23616a5bff719f548e64dae8fcc46fa9637c"
+      },
+      {
+        "path": "repos/epyc-orchestrator/tests/unit/test_lb3_sampling_policies.py",
+        "sha256": "c0254f27107f5b69883586b05680658a8f9b44c908718e9cf23471134cdb065b"
+      }
+    ],
+    "modified": [
+      {
+        "path": "repos/epyc-orchestrator/orchestration/review_plane_knobs.yaml",
+        "sha256": "28452d960539e1751b44eff930d3e868b9625d50b7967126612c72876fda6717"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/config/models.py",
+        "sha256": "f2206e6f4333cf37b9e50437f8d2220bfc7cd3ad0690b3a90274da5252588f00"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/parallel_step_executor.py",
+        "sha256": "cddc3f39459c3719301b821343f858d6399cebc6c9584ec19f7c7b7ff97a0ce0"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/__init__.py",
+        "sha256": "64712725adc573076b7ece4e92ba27706b206b9057e3c0f72dcc4846517a98cf"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/delegator.py",
+        "sha256": "d55c67bd12a040d577f9a49bc8c03222dcfc688b2620ddd393616dcd91e4856e"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/review_service.py",
+        "sha256": "91ef21d4fd7266b992f86c70e6acba2c7a55d6ff361dce335e40706a48e6ebb3"
+      },
+      {
+        "path": "repos/epyc-orchestrator/src/proactive_delegation/types.py",
+        "sha256": "7f7bc507c6db6aa7e6be11ebc6ce4713d419fb93040a85e11d2224ea5e2664b2"
+      }
+    ]
+  }
+}
