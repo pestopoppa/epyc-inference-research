@@ -1,0 +1,115 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "DATAFILTER-8B-PREP",
+  "handoff_source": "handoffs/active/harness-program.md:22",
+  "intake_ref": "intake-2933#record",
+  "arxiv_id": "2510.19207v2",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T14:29:00Z",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-datafilter-prep-20261201",
+  "branch": "feat/dec01-datafilter-prep",
+  "base_head_sha": "68b1f742ec1762b9a18b7ea40a41ad25f30cc7cf",
+  "commit_sha": "dfa01e019da695dd80ec5718384718b842700231",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_datafilter_prep.patch",
+  "patch_sha256": "33e9df0c364b39e29369a6d62829c674e249a2eafcb7dd622204a67f52e18a2d",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "local_weight_cache_audit": {
+    "status": "not_cached_requires_download",
+    "paths_audited": [
+      "/mnt/raid0/llm/models/",
+      "/mnt/raid0/llm/cache/",
+      "/mnt/raid0/llm/cache/huggingface/hub/",
+      "/mnt/raid0/llm/models/lmstudio-community/Meta-Llama-3.1-8B-Instruct-GGUF"
+    ],
+    "datafilter_8b_weights_present": false,
+    "llama31_8b_instruct_gguf_dir_empty": true,
+    "related_hf_hub_entries": [
+      "models--yuhuili--EAGLE-LLaMA3-Instruct-8B",
+      "models--yuhuili--EAGLE-LLaMA3-Instruct-70B"
+    ],
+    "note": "No DataFilter-8B safetensors or GGUF weights exist locally; /mnt/raid0/llm/models/lmstudio-community/Meta-Llama-3.1-8B-Instruct-GGUF is an empty directory. Exact download, conversion, quantization, and GGUF-security-gate pin commands are recorded below.",
+    "pin_and_conversion_commands": {
+      "safe_download": "python3 /workspace/scripts/utils/safe_download.py --dest /mnt/raid0/llm/models/datafilter-8b-hf --hf-repo <DATAFILTER_HF_ORG>/DataFilter-8B -- hf download <DATAFILTER_HF_ORG>/DataFilter-8B --local-dir /mnt/raid0/llm/models/datafilter-8b-hf",
+      "convert_bf16_gguf": "python3 /mnt/raid0/llm/llama.cpp/convert_hf_to_gguf.py /mnt/raid0/llm/models/datafilter-8b-hf --outfile /mnt/raid0/llm/models/DataFilter-8B-BF16.gguf --outtype bf16",
+      "quantize_q8_0": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/production/cpu /mnt/raid0/llm/kernels/production/cpu/llama-quantize /mnt/raid0/llm/models/DataFilter-8B-BF16.gguf /mnt/raid0/llm/models/DataFilter-8B-Q8_0.gguf Q8_0",
+      "quantize_q4_k_m": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/production/cpu /mnt/raid0/llm/kernels/production/cpu/llama-quantize /mnt/raid0/llm/models/DataFilter-8B-BF16.gguf /mnt/raid0/llm/models/DataFilter-8B-Q4_K_M.gguf Q4_K_M",
+      "security_gate_and_sha256_pin": "python3 /workspace/scripts/utils/gguf_security_gate.py scan /mnt/raid0/llm/models/DataFilter-8B-Q8_0.gguf /mnt/raid0/llm/models/DataFilter-8B-Q4_K_M.gguf --base meta-llama/Llama-3.1-8B-Instruct --require-base --json /mnt/raid0/llm/models/DataFilter-8B.gguf-security-receipt.json && sha256sum /mnt/raid0/llm/models/DataFilter-8B-Q8_0.gguf /mnt/raid0/llm/models/DataFilter-8B-Q4_K_M.gguf"
+    }
+  },
+  "feature_flag": {
+    "name": "datafilter_tool_sanitizer",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_DATAFILTER_TOOL_SANITIZER",
+      "ORCHESTRATOR_FEATURE_DATAFILTER_TOOL_SANITIZER"
+    ],
+    "runtime_flags_spec_entry": "datafilter_tool_sanitizer: baseline",
+    "flag_off_behavior": "Zero-overhead no-op; REPLEnvironment._maybe_wrap_tool_output and untrusted_text.sanitize_tool_text perform zero sanitizer calls and leave outputs/artifacts byte-identical.",
+    "flag_on_shadow_behavior": "Runs DataFilterSanitizer in shadow_only=True mode in front of REPLEnvironment._maybe_wrap_tool_output (<<<TOOL_OUTPUT>>> path) and untrusted_text.sanitize_tool_text; fail-open-in-shadow, zero live output mutation, emits structured audit telemetry (injection_detected, removed_span_ratio, special_token_spoof_stripped, latency_ms, shadow_only=True)."
+  },
+  "implementation_summary": {
+    "module": "src/security/datafilter_sanitizer.py",
+    "llama31_framing_tokens": [
+      "<|begin_of_text|>",
+      "<|start_header_id|>",
+      "<|end_header_id|>",
+      "<|eot_id|>"
+    ],
+    "round_trip_guard": "verify_special_token_round_trip verifies exact Llama-3.1 system/user/assistant header structure, expected token counts (BOS=1, start_header=3, end_header=3, eot=2), single-token ID encoding/decoding when tokenizer is supplied, and SpecialTokenSpoofError rejection of unstripped raw special tokens.",
+    "adapter_backends": [
+      "injected completion_client callable",
+      "local llama-server POST /completion HTTP client",
+      "deterministic offline rule backend (JSON-recursive & CT-18 IB2-aware)"
+    ]
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/security/datafilter_sanitizer.py",
+      "sha256": "f1b22998973b91dcc0c159ec25a346ba4c2d287ab7e7191087eb52286431bb3d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_datafilter_8b_prep.py",
+      "sha256": "9f599c0477a37703d0e818c35b6e83d05b8aa370aa6f1f504ceee5941e2a0254"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "a89ea8d71455cfc14147c5de6a48671d11461029827ae0cac315295c2b0f0faf"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "9bcc0e25a9d4ac6e68b6b954deba5d4d8fcbc6c223b198b0eb73d27d64762a07"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/environment.py",
+      "sha256": "4dd69499c6bc52473e452c29cbd212eb66c57f85b17a473baa825cac50163e02"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/security/untrusted_text.py",
+      "sha256": "34def07e20b5295930417f8d992d01f2a756f57c547246508045cfc4031948f3"
+    }
+  ],
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/security/datafilter_sanitizer.py src/features.py src/repl_environment/environment.py src/security/untrusted_text.py tests/unit/test_datafilter_8b_prep.py",
+    "ruff_result": "All checks passed!",
+    "pytest_required_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_datafilter_8b_prep.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py",
+    "pytest_required_result": "85 passed, 3 warnings in 25.93s",
+    "pytest_regression_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_injection_fixes_ct12.py tests/unit/test_untrusted_tool_text.py tests/unit/test_repl_deferred_tools.py tests/unit/test_ct18_injection_fixtures.py",
+    "pytest_regression_result": "51 passed, 3 warnings in 3.40s"
+  }
+}
