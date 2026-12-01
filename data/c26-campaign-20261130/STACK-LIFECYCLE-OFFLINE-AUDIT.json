@@ -1,0 +1,1696 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "STACK-LIFECYCLE-OFFLINE-AUDIT",
+  "date_utc": "2026-12-01T20:21:12Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:282-304",
+  "box_ids": [
+    "Is promotion-gate coverage insufficient?",
+    "Finish W4 swap-CI"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-stack-lifecycle-audit-20261201",
+  "branch": "feat/dec01-stack-lifecycle-audit",
+  "base_commit_sha": "5e26c87688c8ff32cdff5cd8925eebf3e15fa513",
+  "commit_sha": "34bd3b5ea9314ab441d53413046e2d0a9786136a",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_stack_lifecycle_audit.patch",
+  "patch_sha256": "491b4afc9bcfae96d414ea944325b9247ddcedde588dc641a741b6f0f3d64663",
+  "touched_files": [
+    {
+      "path": "scripts/server/stack_lifecycle_audit.py",
+      "sha256": "20d182cea9159818d3f354df4b5e1374c9f02fca91d7c9f919a1248b80920328",
+      "lines": 1652
+    },
+    {
+      "path": "tests/unit/test_stack_lifecycle_audit.py",
+      "sha256": "dbb2b4765e15dc0634c51215ec712f0ae068792fd1765775989aeafcf6deb1de",
+      "lines": 375
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "scripts/server/orchestrator_stack.py",
+    "scripts/server/llama_log_retention.py",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_stack_lifecycle_audit.py",
+    "pytest_passed": 7,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "pii_precommit_sh": "exit 0 (clean)",
+    "verifier_schema": "epyc.stack_lifecycle_audit.v1"
+  },
+  "done_when_audit": {
+    "promotion_gate_coverage_enumerated_all_entrypoints": true,
+    "promotion_gate_coverage_is_insufficient": true,
+    "promotion_gate_scripts_scanned": 1452,
+    "promotion_gate_canonical_gated_count": 10,
+    "promotion_gate_bypass_candidate_count": 54,
+    "promotion_gate_ratification_bypass_count": 54,
+    "w4_swap_ci_existing_covered_4_of_7": [
+      "frontdoor",
+      "worker",
+      "vision",
+      "long_context_ingest"
+    ],
+    "w4_swap_ci_existing_missing_3_of_7": [
+      "architect",
+      "critic",
+      "speech"
+    ],
+    "w4_swap_ci_offline_all_7_role_classes_passed": true,
+    "stack_lifecycle_invariants_passed": true,
+    "zero_blocking_manifest_topology_pin_pid_errors": true,
+    "advisories_surfaced": [
+      "aux_services wildcard bind 0.0.0.0 (SEC-CONTROL-PLANE loopback drift): handoff_dashboard",
+      "SCG-PRIORS-WARM pending recompile: stack_priors.yaml still marks WARM roles as live_stack without default_launch=false: vision_escalation, worker_vision",
+      "SEC-ART-POST-f pending: pins_strict=False, template_pins_strict=False",
+      "runtime_defaults.binaries.base_dir points to legacy in-tree build path: /mnt/raid0/llm/llama.cpp/build/bin"
+    ],
+    "zero_disjoint_boundary_violations": true
+  },
+  "self_test": {
+    "schema_version": "epyc.stack_lifecycle_audit.v1",
+    "mode": "self_test",
+    "passed": true,
+    "checks": {
+      "promotion_gate_positive_clean": true,
+      "promotion_gate_negative_catches_bypass": true,
+      "w4_swap_ci_all_7_role_classes": true,
+      "invariants_negative_fail_closed": true
+    },
+    "w4_swap_ci_witnesses": {
+      "all_7_role_classes_passed": true,
+      "role_classes_verified": [
+        "frontdoor",
+        "architect",
+        "critic",
+        "worker",
+        "vision",
+        "speech",
+        "long_context_ingest"
+      ],
+      "witnesses": {
+        "frontdoor": {
+          "role_class": "frontdoor",
+          "eval_role": "frontdoor",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.6-35b-a3b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.6-35b-a3b-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 18.5
+        },
+        "architect": {
+          "role_class": "architect",
+          "eval_role": "architect_general",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-flash-next-ud-iq4_xs-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.8-flash-next-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 14.1
+        },
+        "critic": {
+          "role_class": "critic",
+          "eval_role": "architect_critic",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-27b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.8-27b-q6_k-q8_0"
+          ],
+          "after_q_scorer_tps": 44.6
+        },
+        "worker": {
+          "role_class": "worker",
+          "eval_role": "worker_general",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.6-35b-a3b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.6-35b-a3b-q6_k-q8_0"
+          ],
+          "after_q_scorer_tps": 27.1
+        },
+        "vision": {
+          "role_class": "vision",
+          "eval_role": "worker_vision",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3-vl-30b-a3b-q4_k_m-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3-vl-30b-a3b-q8_0"
+          ],
+          "after_q_scorer_tps": 12.6
+        },
+        "speech": {
+          "role_class": "speech",
+          "eval_role": "whisper+tts",
+          "passed": true,
+          "before_clean": true,
+          "after_clean": true,
+          "negative_control_rejected": true,
+          "negative_control_errors": [
+            "aux_services[whisper] backend='stt' requires verify_ggml_linkage=true",
+            "aux_services[tts] port 9002 != port_map[tts]=9099"
+          ],
+          "manifest_moved": true
+        },
+        "long_context_ingest": {
+          "role_class": "long_context_ingest",
+          "eval_role": "ingest_long_context",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-27b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3-next-80b-a3b-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 14.2
+        }
+      }
+    },
+    "hygiene": {
+      "clean": true,
+      "long_digit_hits": 0,
+      "tmp_path_hits": 0,
+      "belief_tag_hits": 0,
+      "overlong_float_hits": 0
+    }
+  },
+  "audit_repo": {
+    "schema_version": "epyc.stack_lifecycle_audit.v1",
+    "mode": "audit_repo",
+    "date_utc": "2026-12-01T20:20:52Z",
+    "inference_executed": false,
+    "live_servers_modified": false,
+    "promotion_gate_coverage": {
+      "box_id": "Is promotion-gate coverage insufficient?",
+      "roots_scanned": [
+        "orchestrator",
+        "research"
+      ],
+      "total_scripts_scanned": 1452,
+      "counts_by_status": {
+        "canonical_gated": 10,
+        "direct_bypass_candidate": 54,
+        "offline_non_launch": 1387,
+        "parse_error": 1
+      },
+      "counts_by_category": {
+        "autopilot_driver": 236,
+        "autopilot_preflight": 7,
+        "bench_canonical": 3,
+        "benchmark_driver": 1092,
+        "llama_bench_wrapper": 71,
+        "server_launcher": 43
+      },
+      "canonical_gated_count": 10,
+      "bypass_candidate_count": 54,
+      "ratification_bypass_count": 54,
+      "parse_error_count": 1,
+      "is_insufficient": true,
+      "canonical_gated_paths": [
+        "orchestrator:scripts/benchmark/dripreview1_filler_job.sh",
+        "orchestrator:scripts/benchmark/td16_sidecar_job.sh",
+        "research:scripts/benchmark/ab_arms.sh",
+        "research:scripts/benchmark/architect_bench_cpu_lib.sh",
+        "research:scripts/benchmark/bench_canonical.sh",
+        "research:scripts/benchmark/bench_kv_hadamard.sh",
+        "research:scripts/benchmark/gpu_champion_ab.sh",
+        "research:scripts/benchmark/occ1/launch_reader.sh",
+        "research:scripts/benchmark/prove_paged_attention.sh",
+        "research:scripts/benchmark/yarn_e1/launch_arm.sh"
+      ],
+      "bypass_candidates": [
+        {
+          "path": "research:scripts/benchmark/add_model_to_benchmark.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            67
+          ],
+          "binaries": [
+            "llama-cli"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/architect_bench_gpu_lib.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            32,
+            34,
+            38
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build-hip/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_all_spec_sweeps.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            177,
+            192
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_coder_192t.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            146,
+            151
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_formalizers.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            133
+          ],
+          "binaries": [
+            "llama-cli"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_hispec_external.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            217,
+            225,
+            236,
+            247,
+            260,
+            285,
+            293,
+            303,
+            314,
+            325,
+            337,
+            348
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_hsd_ab.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            166,
+            194
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_hybrid_quant_scaling.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            46
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_kv_cache_quant.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            204
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_largek_speculation.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            183
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_35b_moe6_lookup.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            118,
+            155,
+            160,
+            165,
+            170
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_cd_only.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            97,
+            101,
+            171,
+            175,
+            179,
+            183
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_coder_quant_sweep.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            154,
+            197,
+            200,
+            203,
+            206
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_new_models_sweep.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            127,
+            131,
+            167,
+            173,
+            214,
+            220,
+            226,
+            232,
+            301
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_parallel_decode.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            130,
+            161,
+            194,
+            198,
+            267,
+            271,
+            275,
+            279
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_production_sweep.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            168,
+            193,
+            222,
+            234,
+            289
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_qwen35_sweep.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            89,
+            91,
+            112
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_s3_hybrid_draft.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            127,
+            173
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_s5_prefill.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            143,
+            146,
+            194,
+            198
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_t6_480b.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            121,
+            125
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_numa_tree_spec.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            149,
+            167,
+            190,
+            195,
+            200,
+            205,
+            251,
+            256,
+            261,
+            266
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_page_cache_s1.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            97,
+            112,
+            128
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_page_cache_s3.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            124,
+            129,
+            134
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_reap_246b_full_pipeline.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            161
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_reap_246b_numa.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            75,
+            95,
+            98
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_reap_25b_phase1.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            121
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_reap_363b_phase1.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            123
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_self_speculation.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            194,
+            219,
+            247,
+            275
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_sweep_coder_spec_params.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            122,
+            125,
+            147,
+            150
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_sweep_spec_params.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            23,
+            203,
+            207,
+            250,
+            254
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_tree_speculation.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            62,
+            105
+          ],
+          "binaries": [
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_tree_speculation_server.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            246,
+            248
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/bench_zen5.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            32,
+            83,
+            90,
+            135
+          ],
+          "binaries": [
+            "llama-bench"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/boundary_20260901.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            420,
+            438,
+            460,
+            577,
+            579,
+            691,
+            697,
+            718
+          ],
+          "binaries": [
+            "llama-bench"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/deprecated/lib/benchmark_common.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [],
+          "binaries": [],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/deprecated/lib/optimization_configs.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            290,
+            303,
+            384,
+            508
+          ],
+          "binaries": [
+            "llama-cli",
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/deprecated/lib/registry_reader.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            169
+          ],
+          "binaries": [
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/deprecated/run_coder_rubric.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            145,
+            161
+          ],
+          "binaries": [
+            "llama-cli",
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/deprecated/run_thinking_rubric.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            220,
+            332
+          ],
+          "binaries": [
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/dflash2_capability_smoke.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            37,
+            38,
+            63
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/ds_e1_kv_measurements.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            42,
+            46,
+            103,
+            104,
+            179,
+            348
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/full_optimization_benchmark.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            244,
+            295,
+            320
+          ],
+          "binaries": [
+            "llama-bench",
+            "llama-cli",
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/kpf64_replay/tests/test_kpf64.py",
+          "kind": "python",
+          "category": "benchmark_driver",
+          "is_entrypoint": false,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            189
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/m27_q4xl_dmsweep.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            28
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/n5_frontdoor_drafter_retest.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            14,
+            47,
+            62,
+            232,
+            310,
+            372,
+            427,
+            428,
+            432,
+            434,
+            436,
+            439,
+            442,
+            471,
+            481,
+            593,
+            665
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/numa_sweep.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            293,
+            364,
+            389,
+            416,
+            425,
+            475
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/process_benchmark_results.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [],
+          "binaries": [],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/profile_verification_cost.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            64,
+            108
+          ],
+          "binaries": [
+            "llama-bench"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/run_clbench_epyc_local.sh",
+          "kind": "shell",
+          "category": "llama_bench_wrapper",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            38
+          ],
+          "binaries": [
+            "llama-server"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/run_combination_benchmarks.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            159,
+            248
+          ],
+          "binaries": [
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/run_draft_discovery.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            284,
+            330,
+            350,
+            392
+          ],
+          "binaries": [
+            "llama-cli",
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": true,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/run_inference.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            82
+          ],
+          "binaries": [
+            "llama-cli"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/sweep_draft_max.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [],
+          "binaries": [],
+          "gate_hooks": [],
+          "legacy_paths": [
+            "llama.cpp/build/bin"
+          ],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        },
+        {
+          "path": "research:scripts/benchmark/systematic_optimization_benchmark.sh",
+          "kind": "shell",
+          "category": "benchmark_driver",
+          "is_entrypoint": true,
+          "gate_status": "direct_bypass_candidate",
+          "launch_lines": [
+            115
+          ],
+          "binaries": [
+            "llama-speculative"
+          ],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        }
+      ],
+      "parse_errors": [
+        {
+          "path": "research:scripts/benchmark/autokernel_funsafe_math_admission.py",
+          "kind": "python",
+          "category": "benchmark_driver",
+          "is_entrypoint": false,
+          "gate_status": "parse_error",
+          "parse_error": "unterminated string literal (detected at line 218) (autokernel_funsafe_math_admission.py, line 218)",
+          "launch_lines": [],
+          "binaries": [],
+          "gate_hooks": [],
+          "legacy_paths": [],
+          "emits_ratification_metrics": false,
+          "ratification_risk": true
+        }
+      ]
+    },
+    "w4_swap_ci_existing_coverage": {
+      "box_id": "Finish W4 swap-CI",
+      "fixture_file_present": true,
+      "fixture_file": "tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
+      "required_role_classes": [
+        "frontdoor",
+        "architect",
+        "critic",
+        "worker",
+        "vision",
+        "speech",
+        "long_context_ingest"
+      ],
+      "covered_role_classes": [
+        "frontdoor",
+        "worker",
+        "vision",
+        "long_context_ingest"
+      ],
+      "missing_role_classes": [
+        "architect",
+        "critic",
+        "speech"
+      ],
+      "matched_tests": {
+        "frontdoor": [
+          "test_simulated_frontdoor_swap_updates_generated_consumers_with_approval"
+        ],
+        "architect": [],
+        "critic": [],
+        "worker": [
+          "test_simulated_worker_swap_updates_generated_consumers_with_approval"
+        ],
+        "vision": [
+          "test_simulated_vision_swap_updates_generated_consumers_with_approval"
+        ],
+        "speech": [],
+        "long_context_ingest": [
+          "test_simulated_ingest_swap_updates_generated_consumers_with_approval"
+        ]
+      },
+      "complete_in_existing_file": false
+    },
+    "w4_swap_ci_7_role_witnesses": {
+      "all_7_role_classes_passed": true,
+      "role_classes_verified": [
+        "frontdoor",
+        "architect",
+        "critic",
+        "worker",
+        "vision",
+        "speech",
+        "long_context_ingest"
+      ],
+      "witnesses": {
+        "frontdoor": {
+          "role_class": "frontdoor",
+          "eval_role": "frontdoor",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.6-35b-a3b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.6-35b-a3b-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 18.5
+        },
+        "architect": {
+          "role_class": "architect",
+          "eval_role": "architect_general",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-flash-next-ud-iq4_xs-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.8-flash-next-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 14.1
+        },
+        "critic": {
+          "role_class": "critic",
+          "eval_role": "architect_critic",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-27b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.8-27b-q6_k-q8_0"
+          ],
+          "after_q_scorer_tps": 44.6
+        },
+        "worker": {
+          "role_class": "worker",
+          "eval_role": "worker_general",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.6-35b-a3b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3.6-35b-a3b-q6_k-q8_0"
+          ],
+          "after_q_scorer_tps": 27.1
+        },
+        "vision": {
+          "role_class": "vision",
+          "eval_role": "worker_vision",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3-vl-30b-a3b-q4_k_m-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3-vl-30b-a3b-q8_0"
+          ],
+          "after_q_scorer_tps": 12.6
+        },
+        "speech": {
+          "role_class": "speech",
+          "eval_role": "whisper+tts",
+          "passed": true,
+          "before_clean": true,
+          "after_clean": true,
+          "negative_control_rejected": true,
+          "negative_control_errors": [
+            "aux_services[whisper] backend='stt' requires verify_ggml_linkage=true",
+            "aux_services[tts] port 9002 != port_map[tts]=9099"
+          ],
+          "manifest_moved": true
+        },
+        "long_context_ingest": {
+          "role_class": "long_context_ingest",
+          "eval_role": "ingest_long_context",
+          "passed": true,
+          "descriptors_moved": true,
+          "priors_moved": true,
+          "q_scorer_moved": true,
+          "summary_moved": true,
+          "gate_positive_ok": true,
+          "gate_negative_rejected": true,
+          "gate_positive_errors": [],
+          "before_model_ids": [
+            "qwen3.8-27b-q8_0"
+          ],
+          "after_model_ids": [
+            "qwen3-next-80b-a3b-q4_k_m-q8_0"
+          ],
+          "after_q_scorer_tps": 14.2
+        }
+      }
+    },
+    "stack_lifecycle_invariants": {
+      "passed": true,
+      "blocking_errors": [],
+      "advisories": [
+        "aux_services wildcard bind 0.0.0.0 (SEC-CONTROL-PLANE loopback drift): handoff_dashboard",
+        "SCG-PRIORS-WARM pending recompile: stack_priors.yaml still marks WARM roles as live_stack without default_launch=false: vision_escalation, worker_vision",
+        "SEC-ART-POST-f pending: pins_strict=False, template_pins_strict=False",
+        "runtime_defaults.binaries.base_dir points to legacy in-tree build path: /mnt/raid0/llm/llama.cpp/build/bin"
+      ],
+      "topology_role_count": 5,
+      "launch_meta_role_count": 15,
+      "aux_service_count": 7,
+      "wildcard_bind_services": [
+        "handoff_dashboard"
+      ],
+      "scg_priors_warm_readiness": {
+        "warm_roles_in_hot_roles": [],
+        "derived_default_launch_stamped": false,
+        "warm_live_stack_without_default_launch_false": [
+          "vision_escalation",
+          "worker_vision"
+        ]
+      },
+      "sec_art_pin_readiness": {
+        "server_mode_roles": 7,
+        "roles_with_64hex_template_pin": 4,
+        "roles_with_64hex_gguf_pin": 6,
+        "pins_strict": false,
+        "template_pins_strict": false,
+        "runtime_defaults_binaries_base_dir": "/mnt/raid0/llm/llama.cpp/build/bin"
+      },
+      "pid_and_reload_contracts": {
+        "passed": true,
+        "errors": [],
+        "warnings": [],
+        "checked_functions": [
+          "_cmdline_matches_server",
+          "_proc_cmdline",
+          "_proc_start_epoch",
+          "_stop_logs",
+          "child_pids",
+          "collect_descendants",
+          "free_memory_gb",
+          "is_port_in_use",
+          "kill_process_tree",
+          "pid_alive",
+          "pids_on_port",
+          "process_cmdline",
+          "renice_all_threads",
+          "scan_known_ports",
+          "set_oom_score_adj",
+          "verify_state_pid"
+        ]
+      },
+      "surface_manifest": {
+        "passed": true,
+        "errors": [],
+        "surface_count": 26,
+        "consumer_surface_count": 13,
+        "migration_state_counts": {
+          "degraded_fallback": 9,
+          "migrated": 3,
+          "pending": 1
+        },
+        "pending_consumers": [
+          "planner_prompt_guidance"
+        ]
+      }
+    },
+    "hygiene": {
+      "clean": true,
+      "long_digit_hits": 0,
+      "tmp_path_hits": 0,
+      "belief_tag_hits": 0,
+      "overlong_float_hits": 0
+    }
+  },
+  "hygiene": {
+    "clean": true,
+    "long_digit_hits": 0,
+    "tmp_path_hits": 0,
+    "belief_tag_hits": 0,
+    "overlong_float_hits": 0
+  }
+}

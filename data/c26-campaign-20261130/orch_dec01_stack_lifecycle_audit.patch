@@ -1,0 +1,2055 @@
+From 34bd3b5ea9314ab441d53413046e2d0a9786136a Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:21:00 +0000
+Subject: [PATCH] feat(server): add offline stack_lifecycle_audit verifier and
+ W4 swap-CI / gate-coverage tests
+
+---
+ scripts/server/stack_lifecycle_audit.py  | 1652 ++++++++++++++++++++++
+ tests/unit/test_stack_lifecycle_audit.py |  375 +++++
+ 2 files changed, 2027 insertions(+)
+ create mode 100644 scripts/server/stack_lifecycle_audit.py
+ create mode 100644 tests/unit/test_stack_lifecycle_audit.py
+
+diff --git a/scripts/server/stack_lifecycle_audit.py b/scripts/server/stack_lifecycle_audit.py
+new file mode 100644
+index 00000000..d9ddca77
+--- /dev/null
++++ b/scripts/server/stack_lifecycle_audit.py
+@@ -0,0 +1,1652 @@
++#!/usr/bin/env python3
++"""Read-only offline verifier for open stack-lifecycle-program invariants.
++
++Implements offline, non-inference verification for two open tasks in
++``handoffs/active/stack-lifecycle-program.md`` plus cross-surface stack
++lifecycle invariant auditing:
++
++1. ``Is promotion-gate coverage insufficient?`` (stack-lifecycle-program.md:282-287):
++   Enumerates benchmark and runtime-launch entry points in ``scripts/`` via AST
++   and structured shell inspection (never spawning processes) and records whether
++   each passes through canonical promotion/preflight/linkage gates or acts as a
++   direct runtime launch bypass.
++2. ``Finish W4 swap-CI`` (stack-lifecycle-program.md:293-304):
++   Audits simulated swap-CI coverage against all 7 live lineup role classes
++   (``frontdoor``, ``architect``, ``critic``, ``worker``, ``vision``, ``speech``,
++   ``long_context_ingest``) and executes isolated temporary-directory swap
++   witnesses proving descriptors, stack priors, q_scorer priors, operator summary,
++   and guard/gate checks move together (plus aux-service speech swap contracts)
++   with fail-closed negative controls.
++3. Cross-surface stack-lifecycle invariant checks (launch manifest, topology,
++   port uniqueness, ``shared_with`` / SSU-F4 derivation parity, WARM vs HOT
++   ``SCG-PRIORS-WARM`` readiness, ``SEC-ART-POST-f`` pin propagation, PID/port
++   listen-only cleanup safety, reload-boundary ownership, and surface manifest
++   completeness).
++
++HARD BOUNDARIES:
++- ZERO inference, ZERO live server starts/reloads/kills, ZERO network traffic.
++- Strictly read-only on repository files; isolated witnesses use temporary
++  directories only and clean up after execution.
++- Emits hygiene-checked JSON (no temporary root strings, no long digit tokens,
++  floats rounded to <= 6 decimal places, no belief tags).
++"""
++
++from __future__ import annotations
++
++import argparse
++import ast
++import copy
++import json
++import re
++import sys
++import tempfile
++from collections import defaultdict
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any
++
++import yaml
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++if str(REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(REPO_ROOT))
++
++SCHEMA_VERSION = "epyc.stack_lifecycle_audit.v1"
++
++REQUIRED_SWAP_CI_ROLE_CLASSES: tuple[str, ...] = (
++    "frontdoor",
++    "architect",
++    "critic",
++    "worker",
++    "vision",
++    "speech",
++    "long_context_ingest",
++)
++
++VALID_MIGRATION_STATES = frozenset({"migrated", "degraded_fallback", "pending"})
++
++RUNTIME_BINARIES: tuple[str, ...] = (
++    "llama-bench",
++    "llama-server",
++    "llama-cli",
++    "ik_llama",
++    "whisper-server",
++    "tts-server",
++    "llama-perplexity",
++    "llama-speculative",
++)
++
++CANONICAL_GATE_MARKERS: tuple[str, ...] = (
++    "serving_gate",
++    "bench_core_claim",
++    "stack_change_guard",
++    "stack_change_pipeline",
++    "preflight_gate",
++    "affinity_preflight",
++    "artifact_integrity",
++    "kernel_paths",
++    "verify_llama_cpp",
++    "verify_ggml_linkage",
++    "bench_canonical",
++    "canonical_recipe",
++    "promotion_gates",
++    "corpus_quality_gate",
++    "critic_suite",
++    "region-lock",
++    "preflight_membw",
++    "eval_process_verifier",
++    "orchestrator_stack",
++    "stack_commands",
++    "own_port_proof",
++    "bep2_dcp6_gates",
++)
++
++RATIFICATION_METRIC_MARKERS: tuple[str, ...] = (
++    "throughput_tps",
++    "value_tps",
++    "quality_score",
++    "pass_rate",
++    "acceptance_rate",
++    "tok/s",
++    "tokens_per_second",
++    "ttft",
++    "tpot",
++    "json.dump",
++    "result.json",
++)
++
++LEGACY_BINARY_PATH_MARKERS: tuple[str, ...] = (
++    "llama.cpp/build/bin",
++    "llama.cpp/build-hip/bin",
++    "ik_llama.cpp",
++)
++
++_SUBPROC_CALL_NAMES = frozenset(
++    {
++        "run",
++        "Popen",
++        "call",
++        "check_call",
++        "check_output",
++        "system",
++        "execl",
++        "execle",
++        "execlp",
++        "execv",
++        "execve",
++        "execvp",
++        "execvpe",
++        "create_subprocess_exec",
++        "create_subprocess_shell",
++    }
++)
++
++_INSPECT_ONLY_TOOLS = frozenset(
++    {
++        "pgrep",
++        "pkill",
++        "ps",
++        "lsof",
++        "ldd",
++        "strings",
++        "readelf",
++        "nm",
++        "sha256sum",
++        "git",
++        "rocm-smi",
++        "echo",
++        "printf",
++        "grep",
++        "rg",
++    }
++)
++
++_HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
++_LONG_DIGIT_RE = re.compile(r"\b\d{12,19}\b")
++_TMP_DIR_RE = re.compile(r"/" + "tmp" + r"/")
++_BELIEF_TAG_RE = re.compile(r"\[(?:no-)?belief\s*:", re.IGNORECASE)
++
++
++def round_floats(value: Any, decimals: int = 6) -> Any:
++    """Recursively round all floats to ``decimals`` places."""
++    if isinstance(value, bool):
++        return value
++    if isinstance(value, float):
++        return round(value, decimals)
++    if isinstance(value, dict):
++        return {k: round_floats(v, decimals) for k, v in value.items()}
++    if isinstance(value, list):
++        return [round_floats(item, decimals) for item in value]
++    if isinstance(value, tuple):
++        return [round_floats(item, decimals) for item in value]
++    return value
++
++
++def check_json_hygiene(payload: Any) -> dict[str, Any]:
++    """Validate serialized JSON hygiene (no long digit runs, tmp paths, or belief tags)."""
++    raw = json.dumps(round_floats(payload), sort_keys=True)
++    long_digits = _LONG_DIGIT_RE.findall(raw)
++    tmp_hits = _TMP_DIR_RE.findall(raw)
++    belief_hits = _BELIEF_TAG_RE.findall(raw)
++    overlong_floats = [
++        tok
++        for tok in re.findall(r"\b\d+\.\d+\b", raw)
++        if len(tok.split(".", 1)[1]) > 6
++    ]
++    clean = not (long_digits or tmp_hits or belief_hits or overlong_floats)
++    return {
++        "clean": clean,
++        "long_digit_hits": len(long_digits),
++        "tmp_path_hits": len(tmp_hits),
++        "belief_tag_hits": len(belief_hits),
++        "overlong_float_hits": len(overlong_floats),
++    }
++
++
++def _load_yaml_mapping(path: Path) -> tuple[dict[str, Any] | None, str | None]:
++    """Load a YAML file and verify its top-level value is a mapping."""
++    if not path.exists():
++        return None, f"missing file: {path}"
++    try:
++        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
++    except Exception as exc:  # noqa: BLE001
++        return None, f"yaml parse error in {path.name}: {exc}"
++    if not isinstance(loaded, dict):
++        return None, f"expected mapping at root of {path.name}"
++    return loaded, None
++
++
++def _write_yaml(path: Path, data: dict[str, Any]) -> Path:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
++    return path
++
++
++def _py_call_name(node: ast.Call) -> str:
++    if isinstance(node.func, ast.Name):
++        return node.func.id
++    if isinstance(node.func, ast.Attribute):
++        return node.func.attr
++    return ""
++
++
++def _py_string_constants(tree: ast.AST) -> dict[str, str]:
++    """Collect simple module/function-level string constant assignments."""
++    consts: dict[str, str] = {}
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Assign) and len(node.targets) == 1:
++            target = node.targets[0]
++            if isinstance(target, ast.Name) and isinstance(node.value, ast.Constant):
++                if isinstance(node.value.value, str):
++                    consts[target.id] = node.value.value
++    return consts
++
++
++def _analyze_python_entrypoint(path: Path, rel_path: str, category: str) -> dict[str, Any]:
++    """Inspect a Python script via AST without executing it."""
++    text = path.read_text(encoding="utf-8", errors="replace")
++    try:
++        tree = ast.parse(text, filename=str(path))
++    except SyntaxError as exc:
++        return {
++            "path": rel_path,
++            "kind": "python",
++            "category": category,
++            "is_entrypoint": False,
++            "gate_status": "parse_error",
++            "parse_error": str(exc),
++            "launch_lines": [],
++            "binaries": [],
++            "gate_hooks": [],
++            "legacy_paths": [],
++            "emits_ratification_metrics": False,
++            "ratification_risk": True,
++        }
++
++    consts = _py_string_constants(tree)
++    has_main_guard = False
++    has_main_def = False
++    for node in ast.walk(tree):
++        if isinstance(node, ast.FunctionDef) and node.name == "main":
++            has_main_def = True
++        if isinstance(node, ast.If):
++            if "__name__" in ast.unparse(node.test) and "__main__" in ast.unparse(node.test):
++                has_main_guard = True
++
++    launch_lines: list[int] = []
++    found_binaries: set[str] = set()
++    for node in ast.walk(tree):
++        if not isinstance(node, ast.Call):
++            continue
++        cname = _py_call_name(node)
++        if cname not in _SUBPROC_CALL_NAMES:
++            continue
++        call_src = ast.unparse(node)
++        # Skip test-mock / verification-helper or read-only inspection calls.
++        tokens = [
++            t.strip("\"'()[]{}, ")
++            for t in call_src.replace("=", " ").split()
++            if t.strip("\"'()[]{}, ")
++        ]
++        # Resolve simple variable names inside subprocess list args.
++        resolved_parts = [call_src]
++        for ref in ast.walk(node):
++            if isinstance(ref, ast.Name) and ref.id in consts:
++                resolved_parts.append(consts[ref.id])
++        resolved_src = " ".join(resolved_parts)
++
++        if any(tool in tokens for tool in _INSPECT_ONLY_TOOLS):
++            # Inspection calls like pgrep/ps/lsof/ldd/git do not launch inference.
++            if not any(
++                b in resolved_src and f"'{b}'" not in call_src and f'"{b}"' not in call_src
++                for b in RUNTIME_BINARIES
++            ):
++                continue
++
++        matched_bins = [b for b in RUNTIME_BINARIES if b in resolved_src]
++        if matched_bins:
++            # Exclude string references that are strictly inside pgrep/ps/lsof inspection calls.
++            if any(
++                marker in call_src
++                for marker in (
++                    "'pgrep'",
++                    '"pgrep"',
++                    "'ps'",
++                    '"ps"',
++                    "ps -eo",
++                    "'lsof'",
++                    '"lsof"',
++                    "VERIFY_LINKAGE",
++                )
++            ):
++                continue
++            launch_lines.append(int(node.lineno))
++            found_binaries.update(matched_bins)
++
++    gate_hooks = sorted(m for m in CANONICAL_GATE_MARKERS if m in text)
++    legacy_paths = sorted(m for m in LEGACY_BINARY_PATH_MARKERS if m in text)
++    emits_metrics = any(m in text for m in RATIFICATION_METRIC_MARKERS)
++
++    if launch_lines:
++        if gate_hooks:
++            gate_status = "canonical_gated"
++        else:
++            gate_status = "direct_bypass_candidate"
++    else:
++        gate_status = "offline_non_launch"
++
++    ratification_risk = gate_status == "direct_bypass_candidate" and (
++        emits_metrics or bool(legacy_paths) or category in {"bench_canonical", "llama_bench_wrapper", "benchmark_driver"}
++    )
++
++    return {
++        "path": rel_path,
++        "kind": "python",
++        "category": category,
++        "is_entrypoint": has_main_guard or has_main_def,
++        "gate_status": gate_status,
++        "launch_lines": sorted(set(launch_lines)),
++        "binaries": sorted(found_binaries),
++        "gate_hooks": gate_hooks,
++        "legacy_paths": legacy_paths,
++        "emits_ratification_metrics": emits_metrics,
++        "ratification_risk": ratification_risk,
++    }
++
++
++def _analyze_shell_entrypoint(path: Path, rel_path: str, category: str) -> dict[str, Any]:
++    """Inspect a shell script for direct runtime binary spawns vs gate hooks."""
++    text = path.read_text(encoding="utf-8", errors="replace")
++    lines = text.splitlines()
++
++    var_defs: dict[str, str] = {}
++    launch_lines: list[int] = []
++    found_binaries: set[str] = set()
++    bin_re = re.compile(
++        r"\b(" + "|".join(re.escape(b) for b in RUNTIME_BINARIES) + r")\b"
++    )
++    inspect_re = re.compile(
++        r"\b(" + "|".join(re.escape(t) for t in _INSPECT_ONLY_TOOLS) + r")\b"
++    )
++    assign_re = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$")
++
++    for lineno, raw_line in enumerate(lines, 1):
++        stripped = raw_line.strip()
++        if not stripped or stripped.startswith("#"):
++            continue
++        m_assign = assign_re.match(stripped)
++        if m_assign and not stripped.startswith(("export ", "local ")):
++            var_defs[m_assign.group(1)] = m_assign.group(2)
++        if inspect_re.search(stripped) and not ("--port" in stripped or "-m " in stripped):
++            continue
++
++        line_expanded = stripped
++        for var_name, var_val in var_defs.items():
++            if f"${var_name}" in stripped or f"${{{var_name}" in stripped:
++                line_expanded = f"{line_expanded} {var_val}"
++
++        matches = bin_re.findall(line_expanded)
++        if matches and (
++            not m_assign
++            or any(op in stripped for op in ("$LLAMA", "$BIN", "$PROD_", "llama-bench", "llama-server", "llama-cli"))
++        ):
++            # Distinguish pure variable assignment from invocation lines when possible,
++            # while still flagging scripts that define and invoke a binary directly.
++            is_exec_line = (
++                not m_assign
++                or "$(" in stripped
++                or "`" in stripped
++            )
++            if is_exec_line:
++                launch_lines.append(lineno)
++                found_binaries.update(matches)
++
++    gate_hooks = sorted(m for m in CANONICAL_GATE_MARKERS if m in text)
++    legacy_paths = sorted(m for m in LEGACY_BINARY_PATH_MARKERS if m in text)
++    emits_metrics = any(m in text for m in (*RATIFICATION_METRIC_MARKERS, ".json", "tok/s", "tee "))
++
++    if launch_lines:
++        gate_status = "canonical_gated" if gate_hooks else "direct_bypass_candidate"
++    elif any(b in text for b in RUNTIME_BINARIES) and legacy_paths and not gate_hooks:
++        # Shell script configures legacy binary without canonical gates.
++        gate_status = "direct_bypass_candidate"
++    else:
++        gate_status = "offline_non_launch"
++
++    ratification_risk = gate_status == "direct_bypass_candidate" and (
++        emits_metrics or bool(legacy_paths) or category in {"bench_canonical", "llama_bench_wrapper", "benchmark_driver"}
++    )
++
++    return {
++        "path": rel_path,
++        "kind": "shell",
++        "category": category,
++        "is_entrypoint": True,
++        "gate_status": gate_status,
++        "launch_lines": sorted(set(launch_lines)),
++        "binaries": sorted(found_binaries),
++        "gate_hooks": gate_hooks,
++        "legacy_paths": legacy_paths,
++        "emits_ratification_metrics": emits_metrics,
++        "ratification_risk": ratification_risk,
++    }
++
++
++def _classify_script_category(rel_path: str) -> str:
++    name = Path(rel_path).name
++    if "bench_canonical" in name or "canonical_recipe" in name:
++        return "bench_canonical"
++    if "llama_bench" in name or "bench_" in name:
++        return "llama_bench_wrapper"
++    if "preflight" in name:
++        return "autopilot_preflight"
++    if rel_path.startswith("scripts/server/"):
++        return "server_launcher"
++    if rel_path.startswith("scripts/autopilot/"):
++        return "autopilot_driver"
++    if rel_path.startswith("scripts/benchmark/"):
++        return "benchmark_driver"
++    return "direct_launch_script"
++
++
++def audit_promotion_gate_coverage(
++    repo_root: Path,
++    research_root: Path | None = None,
++) -> dict[str, Any]:
++    """Audit all benchmark/runtime entry points for canonical gate coverage.
++
++    Implements ``Is promotion-gate coverage insufficient?``
++    (``handoffs/active/stack-lifecycle-program.md:282-287``) as a purely read-only
++    AST + shell pass.
++    """
++    entries: list[dict[str, Any]] = []
++    roots_scanned: list[str] = []
++
++    scan_dirs: list[tuple[Path, str, list[str]]] = [
++        (
++            repo_root,
++            "orchestrator",
++            [
++                "scripts/benchmark",
++                "scripts/server",
++                "scripts/autopilot",
++                "scripts/experiments",
++            ],
++        )
++    ]
++    if research_root is not None and research_root.exists():
++        scan_dirs.append(
++            (
++                research_root,
++                "research",
++                ["scripts/benchmark", "scripts/lib/canonical_recipe.py"],
++            )
++        )
++
++    for base_root, scope_label, subpaths in scan_dirs:
++        roots_scanned.append(scope_label)
++        for sub in subpaths:
++            target = base_root / sub
++            if not target.exists():
++                continue
++            files = [target] if target.is_file() else sorted(target.rglob("*"))
++            for path in files:
++                if not path.is_file() or "__pycache__" in path.parts:
++                    continue
++                if path.suffix not in {".py", ".sh"}:
++                    continue
++                rel = f"{scope_label}:{path.relative_to(base_root)}"
++                category = _classify_script_category(str(path.relative_to(base_root)))
++                if path.suffix == ".py":
++                    rec = _analyze_python_entrypoint(path, rel, category)
++                else:
++                    rec = _analyze_shell_entrypoint(path, rel, category)
++                entries.append(rec)
++
++    by_status: dict[str, int] = defaultdict(int)
++    by_category: dict[str, int] = defaultdict(int)
++    bypass_candidates: list[dict[str, Any]] = []
++    gated_launches: list[dict[str, Any]] = []
++    parse_errors: list[dict[str, Any]] = []
++
++    for rec in entries:
++        by_status[rec["gate_status"]] += 1
++        by_category[rec["category"]] += 1
++        if rec["gate_status"] == "direct_bypass_candidate":
++            bypass_candidates.append(rec)
++        elif rec["gate_status"] == "canonical_gated":
++            gated_launches.append(rec)
++        elif rec["gate_status"] == "parse_error":
++            parse_errors.append(rec)
++
++    ratification_bypasses = [b for b in bypass_candidates if b["ratification_risk"]]
++    is_insufficient = bool(ratification_bypasses or parse_errors)
++
++    return {
++        "box_id": "Is promotion-gate coverage insufficient?",
++        "roots_scanned": roots_scanned,
++        "total_scripts_scanned": len(entries),
++        "counts_by_status": dict(sorted(by_status.items())),
++        "counts_by_category": dict(sorted(by_category.items())),
++        "canonical_gated_count": len(gated_launches),
++        "bypass_candidate_count": len(bypass_candidates),
++        "ratification_bypass_count": len(ratification_bypasses),
++        "parse_error_count": len(parse_errors),
++        "is_insufficient": is_insufficient,
++        "canonical_gated_paths": [g["path"] for g in gated_launches],
++        "bypass_candidates": bypass_candidates,
++        "parse_errors": parse_errors,
++    }
++
++
++# ---------------------------------------------------------------------------
++# W4 swap-CI coverage audit + 7-role-class offline simulated swap witnesses
++# ---------------------------------------------------------------------------
++
++
++def audit_w4_swap_ci_coverage(repo_root: Path) -> dict[str, Any]:
++    """Inspect existing simulated swap-CI fixture coverage across the 7 role classes."""
++    fixture_path = (
++        repo_root / "tests" / "unit" / "test_stack_change_pipeline_simulated_fixtures.py"
++    )
++    if not fixture_path.exists():
++        return {
++            "box_id": "Finish W4 swap-CI",
++            "fixture_file_present": False,
++            "required_role_classes": list(REQUIRED_SWAP_CI_ROLE_CLASSES),
++            "covered_role_classes": [],
++            "missing_role_classes": list(REQUIRED_SWAP_CI_ROLE_CLASSES),
++            "complete": False,
++        }
++
++    text = fixture_path.read_text(encoding="utf-8", errors="replace")
++    tree = ast.parse(text, filename=str(fixture_path))
++    test_names = [
++        node.name
++        for node in ast.walk(tree)
++        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
++    ]
++
++    role_class_patterns: dict[str, tuple[str, ...]] = {
++        "frontdoor": ("frontdoor",),
++        "architect": ("architect_general", "simulated_architect_swap"),
++        "critic": ("architect_critic", "simulated_critic_swap"),
++        "worker": ("worker",),
++        "vision": ("vision",),
++        "speech": ("whisper", "tts", "simulated_speech_swap"),
++        "long_context_ingest": ("ingest",),
++    }
++
++    covered: list[str] = []
++    missing: list[str] = []
++    matched_tests: dict[str, list[str]] = {}
++
++    for role_cls in REQUIRED_SWAP_CI_ROLE_CLASSES:
++        pats = role_class_patterns[role_cls]
++        hits = [t for t in test_names if any(p in t for p in pats)]
++        if hits:
++            covered.append(role_cls)
++            matched_tests[role_cls] = sorted(hits)
++        else:
++            missing.append(role_cls)
++            matched_tests[role_cls] = []
++
++    return {
++        "box_id": "Finish W4 swap-CI",
++        "fixture_file_present": True,
++        "fixture_file": "tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
++        "required_role_classes": list(REQUIRED_SWAP_CI_ROLE_CLASSES),
++        "covered_role_classes": covered,
++        "missing_role_classes": missing,
++        "matched_tests": matched_tests,
++        "complete_in_existing_file": len(missing) == 0,
++    }
++
++
++def _build_llm_swap_fixture(
++    *,
++    role: str,
++    port: int,
++    tier: str,
++    device: str | None,
++    before_model: str,
++    after_model: str,
++    before_tps: float,
++    after_tps: float,
++    before_quality: float,
++    after_quality: float,
++    before_ctx: int,
++    after_ctx: int,
++    aliases: tuple[str, ...] = (),
++) -> tuple[dict[str, Any], dict[str, Any]]:
++    """Build deterministic before/after synthetic lean registries for a role class."""
++
++    def _make(model: str, tps: float, quality: float, ctx: int) -> dict[str, Any]:
++        server_entry: dict[str, Any] = {
++            "url": f"http://localhost:{port}",
++            "port": port,
++            "tier": tier,
++            "slots": 1 if role in {"architect_general", "worker_vision"} else 2,
++            "model": f"{model}.gguf",
++            "model_path": f"/models/{model}.gguf",
++            "model_role": role,
++            "memory_gb": 24,
++            "throughput": tps,
++            "benchmark_score": f"170/183 ({quality:.1f}%)",
++            "benchmark_date": "2026-11-30",
++            "kv_quant": {"k": "q8_0", "v": "q8_0"},
++            "numa_instances": 1,
++            "numa_ports": [port],
++        }
++        if device is not None:
++            server_entry["device"] = device
++        if aliases:
++            server_entry["shared_with"] = list(aliases)
++
++        role_entry = {
++            "model": {
++                "name": model,
++                "quant": "Q8_0",
++                "architecture": "qwen35",
++                "size_gb": 24,
++                "ctx_max": ctx,
++            },
++            "performance": {
++                "quality_pct": quality,
++                "baseline_tps": tps,
++                "benchmark_date": "2026-11-30",
++            },
++            "acceleration": {"type": "none", "lookup": False},
++            "memory": {"pinned": tier == "hot", "residency": tier},
++        }
++        server_mode: dict[str, Any] = {role: copy.deepcopy(server_entry)}
++        roles_dict: dict[str, Any] = {role: copy.deepcopy(role_entry)}
++        for alias in aliases:
++            alias_srv = copy.deepcopy(server_entry)
++            alias_srv["model_role"] = alias
++            alias_srv.pop("shared_with", None)
++            server_mode[alias] = alias_srv
++            roles_dict[alias] = copy.deepcopy(role_entry)
++        return {"server_mode": server_mode, "roles": roles_dict}
++
++    return (
++        _make(before_model, before_tps, before_quality, before_ctx),
++        _make(after_model, after_tps, after_quality, after_ctx),
++    )
++
++
++def _run_llm_role_class_swap_witness(
++    role_class: str,
++    spec: dict[str, Any],
++) -> dict[str, Any]:
++    """Verify descriptors, priors, q_scorer priors, summary, and gate move together."""
++    from orchestration.repl_memory.q_scorer import (
++        PRIOR_SOURCE_STACK_PRIORS,
++        stack_prior_q_scorer_priors_by_role,
++        validate_live_q_scorer_prior_sources,
++    )
++    from scripts.registry.render_stack_summary import render_current_stack_summary
++    from scripts.validate.stack_change_guard import validate_stack_priors
++    from src.registry.model_descriptors import compile_model_descriptors
++    from src.registry.stack_priors import compile_stack_priors
++
++    role = spec["role"]
++    aliases = tuple(spec.get("aliases", ()))
++    eval_role = spec.get("eval_role", role)
++    active_roles = {role, *aliases}
++
++    before_reg, after_reg = _build_llm_swap_fixture(
++        role=role,
++        port=spec["port"],
++        tier=spec["tier"],
++        device=spec.get("device"),
++        before_model=spec["before_model"],
++        after_model=spec["after_model"],
++        before_tps=spec["before_tps"],
++        after_tps=spec["after_tps"],
++        before_quality=spec["before_quality"],
++        after_quality=spec["after_quality"],
++        before_ctx=spec["before_ctx"],
++        after_ctx=spec["after_ctx"],
++        aliases=aliases,
++    )
++
++    with tempfile.TemporaryDirectory() as work_dir_str:
++        work_dir = Path(work_dir_str)
++        reg_path = work_dir / "orchestration" / "model_registry.yaml"
++        desc_path = work_dir / "orchestration" / "model_descriptors.yaml"
++        priors_path = work_dir / "orchestration" / "derived" / "stack_priors.yaml"
++        exceptions_path = work_dir / "orchestration" / "stack_change_guard_exceptions.yaml"
++        gaps_path = work_dir / "orchestration" / "accepted_gaps.yaml"
++        manifest_path = work_dir / "orchestration" / "stack_change_surface_manifest.yaml"
++
++        _write_yaml(exceptions_path, {"exceptions": []})
++        _write_yaml(gaps_path, {"accepted_gaps": []})
++        _write_yaml(manifest_path, {"version": 1, "surfaces": [], "consumer_surfaces": []})
++
++        # 1. Compile BEFORE state.
++        _write_yaml(reg_path, before_reg)
++        desc_before = compile_model_descriptors(
++            reg_path, None, active_roles=active_roles, allow_incomplete=True
++        )
++        _write_yaml(desc_path, desc_before)
++        priors_before = compile_stack_priors(
++            registry_path=reg_path,
++            descriptor_path=desc_path,
++            active_roles=active_roles,
++            allow_incomplete=True,
++            numa_mode="full",
++            require_realized_mode=False,
++            check_duration_baselines=False,
++        )
++        _write_yaml(priors_path, priors_before)
++
++        # 2. Swap registry to AFTER state.
++        _write_yaml(reg_path, after_reg)
++        # Re-compile AFTER descriptors & priors.
++        desc_after = compile_model_descriptors(
++            reg_path, None, active_roles=active_roles, allow_incomplete=True
++        )
++        _write_yaml(desc_path, desc_after)
++        priors_after = compile_stack_priors(
++            registry_path=reg_path,
++            descriptor_path=desc_path,
++            active_roles=active_roles,
++            allow_incomplete=True,
++            numa_mode="full",
++            require_realized_mode=False,
++            check_duration_baselines=False,
++        )
++        _write_yaml(priors_path, priors_after)
++
++        # 3. Verify q_scorer priors move to AFTER values.
++        q_priors = stack_prior_q_scorer_priors_by_role(priors_path)
++        q_errors = validate_live_q_scorer_prior_sources(priors_path)
++        q_tps = float(q_priors.baseline_tps_by_role[eval_role])
++        q_src = q_priors.baseline_tps_source_by_role[eval_role]
++
++        # 4. Verify operator summary reflects AFTER display/tps.
++        summary_md = render_current_stack_summary(
++            stack_priors_path=priors_path,
++            registry_path=reg_path,
++            descriptor_path=desc_path,
++        )
++
++        # 5. Verify canonical guard passes on consistent AFTER state.
++        launch_targets = {
++            r_name: {
++                "port": spec["port"],
++                "tier": spec["tier"],
++                "model_path": f"/models/{spec['after_model']}.gguf",
++            }
++            for r_name in sorted(active_roles)
++        }
++        gate_ok = validate_stack_priors(
++            priors_path,
++            strict=False,
++            scan_surfaces=False,
++            repo_root=work_dir,
++            surface_exceptions_path=exceptions_path,
++            surface_manifest_path=manifest_path,
++            launch_manifest_targets=launch_targets,
++            registry_path=reg_path,
++            descriptor_path=desc_path,
++            accepted_gaps_path=gaps_path,
++            launch_numa_mode="full",
++        )
++
++        # 6. Negative control: corrupt stack_priors serving port vs launch_targets and confirm gate rejects.
++        corrupted = copy.deepcopy(priors_after)
++        corrupted["roles"][eval_role]["serving"]["ports"] = [9999]
++        corrupted["roles"][eval_role]["serving"]["endpoint"] = "http://localhost:9999"
++        _write_yaml(priors_path, corrupted)
++        gate_fail = validate_stack_priors(
++            priors_path,
++            strict=False,
++            scan_surfaces=False,
++            repo_root=work_dir,
++            surface_exceptions_path=exceptions_path,
++            surface_manifest_path=manifest_path,
++            launch_manifest_targets=launch_targets,
++            registry_path=reg_path,
++            descriptor_path=desc_path,
++            accepted_gaps_path=gaps_path,
++            launch_numa_mode="full",
++        )
++
++        desc_before_ids = sorted(m["model_id"] for m in desc_before.get("models", []))
++        desc_after_ids = sorted(m["model_id"] for m in desc_after.get("models", []))
++        role_prior = priors_after["roles"][eval_role]
++
++        descriptors_moved = desc_before_ids != desc_after_ids
++        priors_moved = (
++            abs(float(role_prior["priors"]["throughput_tps"]) - spec["after_tps"]) < 1e-6
++            and priors_before["roles"][eval_role]["model_id"] != role_prior["model_id"]
++        )
++        q_scorer_moved = (
++            abs(q_tps - spec["after_tps"]) < 1e-6
++            and q_src == PRIOR_SOURCE_STACK_PRIORS
++            and not q_errors
++        )
++        summary_moved = (
++            spec["after_model"] in summary_md
++            and spec["before_model"] not in summary_md
++        )
++        gate_passed = gate_ok.ok and (not gate_fail.ok)
++
++        passed = all(
++            [descriptors_moved, priors_moved, q_scorer_moved, summary_moved, gate_passed]
++        )
++        return {
++            "role_class": role_class,
++            "eval_role": eval_role,
++            "passed": passed,
++            "descriptors_moved": descriptors_moved,
++            "priors_moved": priors_moved,
++            "q_scorer_moved": q_scorer_moved,
++            "summary_moved": summary_moved,
++            "gate_positive_ok": gate_ok.ok,
++            "gate_negative_rejected": not gate_fail.ok,
++            "gate_positive_errors": list(gate_ok.errors),
++            "before_model_ids": desc_before_ids,
++            "after_model_ids": desc_after_ids,
++            "after_q_scorer_tps": round(q_tps, 6),
++        }
++
++
++def _validate_aux_manifest_dict(manifest: dict[str, Any]) -> list[str]:
++    """Validate aux_services + port_map + optional_auxiliary_roles invariants."""
++    errors: list[str] = []
++    port_map = manifest.get("port_map") or {}
++    optional_roles = set(manifest.get("optional_auxiliary_roles") or [])
++    aux_services = manifest.get("aux_services") or []
++    seen_names: set[str] = set()
++    seen_ports: dict[int, str] = {}
++    speech_cpusets: dict[str, set[int]] = {}
++
++    for entry in aux_services:
++        name = str(entry.get("name", ""))
++        if not name:
++            errors.append("aux_services entry missing name")
++            continue
++        if name in seen_names:
++            errors.append(f"duplicate aux_services name: {name}")
++        seen_names.add(name)
++
++        for req in ("port", "argv", "cwd", "log", "model_label"):
++            if req not in entry:
++                errors.append(f"aux_services[{name}] missing {req}")
++        port = entry.get("port")
++        if not isinstance(port, int) or port <= 0:
++            errors.append(f"aux_services[{name}] invalid port: {port!r}")
++            continue
++
++        if port in seen_ports:
++            errors.append(
++                f"aux_services port collision on {port}: {seen_ports[port]} vs {name}"
++            )
++        seen_ports[port] = name
++
++        pm_port = port_map.get(name)
++        is_optional = bool(entry.get("optional", False))
++        if pm_port is not None and pm_port != port:
++            errors.append(
++                f"aux_services[{name}] port {port} != port_map[{name}]={pm_port!r}"
++            )
++        if is_optional and name not in port_map:
++            errors.append(
++                f"aux_services[{name}] is optional but absent from port_map"
++            )
++
++        backend = entry.get("backend")
++        verify_linkage = entry.get("verify_ggml_linkage", False)
++        if backend and verify_linkage is not True:
++            errors.append(
++                f"aux_services[{name}] backend={backend!r} requires verify_ggml_linkage=true"
++            )
++        ld_mode = entry.get("ld_library_path_mode", "replace" if backend else "prepend")
++        if backend and ld_mode != "replace":
++            errors.append(
++                f"aux_services[{name}] backend={backend!r} must use ld_library_path_mode='replace'"
++            )
++        health_path = str(entry.get("health_path", "/health"))
++        if not health_path.startswith("/"):
++            errors.append(f"aux_services[{name}] health_path must start with '/': {health_path!r}")
++        if int(entry.get("health_timeout", 60)) <= 0:
++            errors.append(f"aux_services[{name}] health_timeout must be > 0")
++
++        if name in {"whisper", "tts"}:
++            env = entry.get("env") or {}
++            if str(env.get("HIP_VISIBLE_DEVICES", "")) != "-1":
++                errors.append(f"speech aux service {name} missing HIP_VISIBLE_DEVICES='-1'")
++            cpuset = str(entry.get("cpuset", "")).strip()
++            if not cpuset:
++                errors.append(f"speech aux service {name} missing cpuset")
++            else:
++                cores: set[int] = set()
++                for part in cpuset.split(","):
++                    if "-" in part:
++                        lo_s, hi_s = part.split("-", 1)
++                        cores.update(range(int(lo_s), int(hi_s) + 1))
++                    else:
++                        cores.add(int(part))
++                speech_cpusets[name] = cores
++
++    if "whisper" in speech_cpusets and "tts" in speech_cpusets:
++        overlap = speech_cpusets["whisper"] & speech_cpusets["tts"]
++        if overlap:
++            errors.append(f"speech cpuset overlap between whisper and tts: {sorted(overlap)}")
++
++    for opt in sorted(optional_roles):
++        if opt not in port_map:
++            errors.append(f"optional_auxiliary_roles[{opt}] missing from port_map")
++        if opt not in seen_names:
++            errors.append(f"optional_auxiliary_roles[{opt}] missing from aux_services")
++
++    return errors
++
++
++def _run_speech_swap_witness() -> dict[str, Any]:
++    """Verify speech (whisper + tts) swap-CI aux_service contract and fail-closed checks."""
++    before_manifest = {
++        "port_map": {"whisper": 9000, "tts": 9002},
++        "optional_auxiliary_roles": ["whisper", "tts"],
++        "aux_services": [
++            {
++                "name": "whisper",
++                "port": 9000,
++                "optional": True,
++                "backend": "stt",
++                "argv": ["whisper-server", "-m", "/models/ggml-large-v3-turbo.bin", "--port", "9000", "-t", "24", "-ng"],
++                "cpuset": "0-23",
++                "env": {"HIP_VISIBLE_DEVICES": "-1"},
++                "cwd": "/llm/whisper.cpp",
++                "verify_ggml_linkage": True,
++                "health_path": "/health",
++                "health_timeout": 90,
++                "model_label": "whisper.cpp large-v3-turbo",
++                "log": "whisper.log",
++            },
++            {
++                "name": "tts",
++                "port": 9002,
++                "optional": True,
++                "backend": "tts",
++                "argv": ["tts-server", "--model", "/models/qwen-talker-0.6b-Q8_0.gguf", "--port", "9002"],
++                "cpuset": "24-39",
++                "env": {"GGML_BACKEND": "CPU", "HIP_VISIBLE_DEVICES": "-1"},
++                "cwd": "/llm/qwentts.cpp",
++                "verify_ggml_linkage": True,
++                "health_path": "/health",
++                "health_timeout": 90,
++                "model_label": "Qwen3-TTS-12Hz-0.6B",
++                "log": "tts.log",
++            },
++        ],
++    }
++
++    after_manifest = copy.deepcopy(before_manifest)
++    after_manifest["port_map"]["whisper"] = 9010
++    after_manifest["aux_services"][0]["port"] = 9010
++    after_manifest["aux_services"][0]["argv"] = [
++        "whisper-server",
++        "-m",
++        "/models/ggml-large-v3-turbo-q5_0.bin",
++        "--port",
++        "9010",
++        "-t",
++        "24",
++        "-ng",
++    ]
++    after_manifest["aux_services"][0]["model_label"] = "whisper.cpp large-v3-turbo Q5_0"
++
++    broken_manifest = copy.deepcopy(after_manifest)
++    broken_manifest["aux_services"][0]["verify_ggml_linkage"] = False
++    broken_manifest["port_map"]["tts"] = 9099  # drift vs aux_services port 9002
++
++    before_errs = _validate_aux_manifest_dict(before_manifest)
++    after_errs = _validate_aux_manifest_dict(after_manifest)
++    broken_errs = _validate_aux_manifest_dict(broken_manifest)
++
++    moved = (
++        before_manifest["aux_services"][0]["model_label"]
++        != after_manifest["aux_services"][0]["model_label"]
++        and after_manifest["port_map"]["whisper"] == 9010
++    )
++    passed = (not before_errs) and (not after_errs) and bool(broken_errs) and moved
++    return {
++        "role_class": "speech",
++        "eval_role": "whisper+tts",
++        "passed": passed,
++        "before_clean": not before_errs,
++        "after_clean": not after_errs,
++        "negative_control_rejected": bool(broken_errs),
++        "negative_control_errors": broken_errs,
++        "manifest_moved": moved,
++    }
++
++
++def run_w4_swap_ci_role_class_witnesses() -> dict[str, Any]:
++    """Execute offline simulated swap-CI fixtures across all 7 live lineup role classes."""
++    specs: dict[str, dict[str, Any]] = {
++        "frontdoor": {
++            "role": "frontdoor",
++            "aliases": ("worker_summarize",),
++            "port": 8070,
++            "tier": "hot",
++            "device": None,
++            "before_model": "Qwen3.6-35B-A3B-Q8_0",
++            "after_model": "Qwen3.6-35B-A3B-Q4_K_M",
++            "before_tps": 24.3,
++            "after_tps": 18.5,
++            "before_quality": 93.0,
++            "after_quality": 87.4,
++            "before_ctx": 131072,
++            "after_ctx": 131072,
++        },
++        "architect": {
++            "role": "architect_general",
++            "port": 8074,
++            "tier": "hot",
++            "device": None,
++            "before_model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
++            "after_model": "Qwen3.8-Flash-Next-Q4_K_M",
++            "before_tps": 12.8,
++            "after_tps": 14.1,
++            "before_quality": 96.2,
++            "after_quality": 95.4,
++            "before_ctx": 262144,
++            "after_ctx": 131072,
++        },
++        "critic": {
++            "role": "architect_critic",
++            "aliases": ("coder_escalation",),
++            "port": 8083,
++            "tier": "hot",
++            "device": "ROCm0",
++            "before_model": "Qwen3.8-27B-Q8_0",
++            "after_model": "Qwen3.8-27B-Q6_K",
++            "before_tps": 40.2,
++            "after_tps": 44.6,
++            "before_quality": 94.5,
++            "after_quality": 93.8,
++            "before_ctx": 393216,
++            "after_ctx": 262144,
++        },
++        "worker": {
++            "role": "frontdoor",
++            "aliases": ("worker_general", "worker_math", "toolrunner"),
++            "eval_role": "worker_general",
++            "port": 8070,
++            "tier": "hot",
++            "device": None,
++            "before_model": "Qwen3.6-35B-A3B-Q8_0",
++            "after_model": "Qwen3.6-35B-A3B-Q6_K",
++            "before_tps": 24.3,
++            "after_tps": 27.1,
++            "before_quality": 93.0,
++            "after_quality": 91.5,
++            "before_ctx": 131072,
++            "after_ctx": 131072,
++        },
++        "vision": {
++            "role": "worker_vision",
++            "aliases": ("vision_escalation",),
++            "eval_role": "worker_vision",
++            "port": 8086,
++            "tier": "warm",
++            "device": "ROCm0",
++            "before_model": "Qwen3-VL-30B-A3B-Q4_K_M",
++            "after_model": "Qwen3-VL-30B-A3B-Q8_0",
++            "before_tps": 15.2,
++            "after_tps": 12.6,
++            "before_quality": 89.4,
++            "after_quality": 91.8,
++            "before_ctx": 65536,
++            "after_ctx": 65536,
++        },
++        "long_context_ingest": {
++            "role": "architect_critic",
++            "aliases": ("ingest_long_context",),
++            "eval_role": "ingest_long_context",
++            "port": 8083,
++            "tier": "hot",
++            "device": "ROCm0",
++            "before_model": "Qwen3.8-27B-Q8_0",
++            "after_model": "Qwen3-Next-80B-A3B-Q4_K_M",
++            "before_tps": 40.2,
++            "after_tps": 14.2,
++            "before_quality": 94.5,
++            "after_quality": 96.3,
++            "before_ctx": 393216,
++            "after_ctx": 262144,
++        },
++    }
++
++    results: dict[str, Any] = {}
++    for role_cls in REQUIRED_SWAP_CI_ROLE_CLASSES:
++        if role_cls == "speech":
++            results[role_cls] = _run_speech_swap_witness()
++        else:
++            results[role_cls] = _run_llm_role_class_swap_witness(role_cls, specs[role_cls])
++
++    all_passed = all(r["passed"] for r in results.values())
++    return {
++        "all_7_role_classes_passed": all_passed,
++        "role_classes_verified": list(REQUIRED_SWAP_CI_ROLE_CLASSES),
++        "witnesses": results,
++    }
++
++
++# ---------------------------------------------------------------------------
++# Cross-surface stack-lifecycle invariant auditing (read-only)
++# ---------------------------------------------------------------------------
++
++
++def audit_pid_and_reload_contracts(repo_root: Path) -> dict[str, Any]:
++    """Verify PID, port-listening, and reload-boundary safety in stack_processes.py."""
++    proc_path = repo_root / "scripts" / "server" / "stack_processes.py"
++    if not proc_path.exists():
++        return {"passed": False, "errors": [f"missing {proc_path}"], "warnings": []}
++
++    text = proc_path.read_text(encoding="utf-8", errors="replace")
++    tree = ast.parse(text, filename=str(proc_path))
++    errors: list[str] = []
++    warnings: list[str] = []
++
++    funcs = {
++        node.name: ast.unparse(node)
++        for node in ast.walk(tree)
++        if isinstance(node, ast.FunctionDef)
++    }
++
++    if "pids_on_port" not in funcs:
++        errors.append("stack_processes.py missing pids_on_port()")
++    elif "-sTCP:LISTEN" not in funcs["pids_on_port"]:
++        errors.append("pids_on_port() missing '-sTCP:LISTEN' filter (client kill hazard)")
++
++    kill_fn_name = "kill_process_tree" if "kill_process_tree" in funcs else "kill_process"
++    if kill_fn_name not in funcs:
++        errors.append("stack_processes.py missing kill_process_tree()")
++    elif "pid_alive" not in funcs[kill_fn_name]:
++        errors.append(f"{kill_fn_name}() must verify death via pid_alive()")
++
++    for fname, body in funcs.items():
++        for bad in ("pkill", "pgrep", "killall"):
++            if bad in body:
++                errors.append(
++                    f"forbidden name-pattern process kill/probe ({bad}) in {fname}()"
++                )
++
++    return {
++        "passed": len(errors) == 0,
++        "errors": errors,
++        "warnings": warnings,
++        "checked_functions": sorted(funcs.keys()),
++    }
++
++
++def audit_surface_manifest(repo_root: Path) -> dict[str, Any]:
++    """Verify stack_change_surface_manifest.yaml completeness and migration_state."""
++    manifest_path = repo_root / "orchestration" / "stack_change_surface_manifest.yaml"
++    data, load_err = _load_yaml_mapping(manifest_path)
++    if load_err or data is None:
++        return {"passed": False, "errors": [load_err or "unreadable"], "warnings": []}
++
++    errors: list[str] = []
++    surfaces = data.get("surfaces") or []
++    consumers = data.get("consumer_surfaces") or []
++
++    migration_counts: dict[str, int] = defaultdict(int)
++    seen_rules: set[str] = set()
++    for entry in surfaces:
++        rid = str(entry.get("rule_id", ""))
++        if not rid:
++            errors.append("surfaces entry missing rule_id")
++            continue
++        if rid in seen_rules:
++            errors.append(f"duplicate surfaces rule_id: {rid}")
++        seen_rules.add(rid)
++        if not isinstance(entry.get("promotion_blocker"), bool):
++            errors.append(f"surfaces[{rid}] promotion_blocker must be bool")
++
++    seen_consumers: set[str] = set()
++    pending_consumers: list[str] = []
++    for entry in consumers:
++        cid = str(entry.get("id") or entry.get("surface_id") or entry.get("name") or "")
++        if not cid:
++            # Fallback to implementation_refs if un-keyed; flag schema error.
++            errors.append("consumer_surfaces entry missing identifier")
++            continue
++        if cid in seen_consumers:
++            errors.append(f"duplicate consumer_surfaces id: {cid}")
++        seen_consumers.add(cid)
++        mstate = entry.get("migration_state")
++        if mstate not in VALID_MIGRATION_STATES:
++            errors.append(
++                f"consumer_surfaces[{cid}] invalid migration_state={mstate!r}; "
++                f"expected one of {sorted(VALID_MIGRATION_STATES)}"
++            )
++        else:
++            migration_counts[mstate] += 1
++            if mstate == "pending":
++                pending_consumers.append(cid)
++
++    return {
++        "passed": len(errors) == 0,
++        "errors": errors,
++        "surface_count": len(surfaces),
++        "consumer_surface_count": len(consumers),
++        "migration_state_counts": dict(sorted(migration_counts.items())),
++        "pending_consumers": sorted(pending_consumers),
++    }
++
++
++def audit_stack_lifecycle_invariants(repo_root: Path) -> dict[str, Any]:
++    """Run read-only cross-surface config, topology, pin, warm-tier, and PID audits."""
++    launch_path = repo_root / "orchestration" / "launch_manifest.yaml"
++    topo_path = repo_root / "orchestration" / "stack_topology.yaml"
++    reg_path = repo_root / "orchestration" / "model_registry.yaml"
++    priors_path = repo_root / "orchestration" / "derived" / "stack_priors.yaml"
++
++    launch_data, err_l = _load_yaml_mapping(launch_path)
++    topo_data, err_t = _load_yaml_mapping(topo_path)
++    reg_data, err_r = _load_yaml_mapping(reg_path)
++    priors_data, err_p = _load_yaml_mapping(priors_path)
++
++    load_errors = [e for e in (err_l, err_t, err_r, err_p) if e]
++    if load_errors:
++        return {
++            "passed": False,
++            "blocking_errors": load_errors,
++            "advisories": [],
++        }
++
++    assert launch_data is not None
++    assert topo_data is not None
++    assert reg_data is not None
++    assert priors_data is not None
++
++    blocking_errors: list[str] = []
++    advisories: list[str] = []
++
++    port_map = launch_data.get("port_map") or {}
++    hot_roles = set(launch_data.get("hot_roles") or [])
++    role_meta = launch_data.get("role_launch_meta") or {}
++    numa_cfg = topo_data.get("numa_config") or {}
++    server_mode = reg_data.get("server_mode") or {}
++    roles_section = reg_data.get("roles") or {}
++    runtime_defaults = reg_data.get("runtime_defaults") or {}
++
++    # 1. ROLE_LAUNCH_META <-> NUMA_CONFIG bijection and port collisions.
++    for role in numa_cfg:
++        if role not in role_meta:
++            blocking_errors.append(
++                f"numa_config[{role}] missing matching role_launch_meta entry"
++            )
++    primary_ports: dict[int, str] = {}
++    for role, meta in role_meta.items():
++        if meta.get("no_numa"):
++            p = meta.get("port")
++            if not isinstance(p, int) or p <= 0:
++                blocking_errors.append(
++                    f"role_launch_meta[{role}] no_numa=true requires positive int port"
++                )
++            else:
++                if p in primary_ports and primary_ports[p] != role:
++                    blocking_errors.append(
++                        f"primary port collision on {p}: {primary_ports[p]} vs {role}"
++                    )
++                primary_ports[p] = role
++        else:
++            if role not in numa_cfg:
++                blocking_errors.append(
++                    f"role_launch_meta[{role}] has no_numa=false but missing numa_config"
++                )
++            else:
++                for inst in (numa_cfg[role] or {}).get("instances") or []:
++                    p = inst.get("port") if isinstance(inst, dict) else None
++                    if isinstance(p, int):
++                        if p in primary_ports and primary_ports[p] != role:
++                            blocking_errors.append(
++                                f"primary port collision on {p}: {primary_ports[p]} vs {role}"
++                            )
++                        primary_ports[p] = role
++
++    # 2. Aux services + loopback bind check.
++    aux_errors = _validate_aux_manifest_dict(launch_data)
++    blocking_errors.extend(aux_errors)
++    wildcard_bind_services: list[str] = []
++    for aux in launch_data.get("aux_services") or []:
++        argv = [str(tok) for tok in (aux.get("argv") or [])]
++        if "0.0.0.0" in argv:
++            wildcard_bind_services.append(str(aux.get("name", "unknown")))
++    if wildcard_bind_services:
++        advisories.append(
++            "aux_services wildcard bind 0.0.0.0 (SEC-CONTROL-PLANE loopback drift): "
++            + ", ".join(sorted(wildcard_bind_services))
++        )
++
++    # 3. SSU-F4 / shared_with & port_map derivation parity.
++    alias_mismatches: list[str] = []
++    for host_role, sm in server_mode.items():
++        if not isinstance(sm, dict):
++            continue
++        shared = sm.get("shared_with") or []
++        host_port = port_map.get(host_role)
++        host_model_path = ((roles_section.get(host_role) or {}).get("model") or {}).get("path")
++        for alias in shared:
++            if not isinstance(alias, str):
++                continue
++            if alias in numa_cfg:
++                alias_mismatches.append(f"alias {alias} must not declare numa_config")
++            if alias in role_meta:
++                alias_mismatches.append(f"alias {alias} must not declare primary role_launch_meta")
++            if port_map.get(alias) != host_port:
++                alias_mismatches.append(
++                    f"port_map[{alias}]={port_map.get(alias)!r} != host {host_role} port {host_port!r}"
++                )
++            alias_model_path = ((roles_section.get(alias) or {}).get("model") or {}).get("path")
++            if host_model_path and alias_model_path and alias_model_path != host_model_path:
++                alias_mismatches.append(
++                    f"roles.{alias}.model.path disagrees with host roles.{host_role}.model.path"
++                )
++    blocking_errors.extend(alias_mismatches)
++
++    # 4. SCG-PRIORS-WARM / SCG-PRIORS-WARM-b warm-tier & default_launch readiness.
++    warm_in_hot_roles = [
++        role for role, meta in role_meta.items() if meta.get("tier") == "warm" and role in hot_roles
++    ]
++    if warm_in_hot_roles:
++        blocking_errors.append(
++            f"warm-tier roles present in hot_roles: {sorted(warm_in_hot_roles)}"
++        )
++
++    prior_roles = priors_data.get("roles") or {}
++    default_launch_stamped = any(
++        "default_launch" in ((rec or {}).get("serving") or {})
++        for rec in prior_roles.values()
++        if isinstance(rec, dict)
++    )
++    warm_live_without_flag = [
++        r
++        for r, rec in prior_roles.items()
++        if isinstance(rec, dict)
++        and (rec.get("serving") or {}).get("tier") == "warm"
++        and rec.get("deployment_status") == "live_stack"
++        and (rec.get("serving") or {}).get("default_launch") is not False
++    ]
++    if warm_live_without_flag:
++        advisories.append(
++            "SCG-PRIORS-WARM pending recompile: stack_priors.yaml still marks WARM roles as "
++            "live_stack without default_launch=false: " + ", ".join(sorted(warm_live_without_flag))
++        )
++
++    # 5. SEC-ART-POST-f pin propagation & binary base_dir audit.
++    template_pinned = 0
++    gguf_pinned = 0
++    active_server_count = 0
++    for role, sm in server_mode.items():
++        if not isinstance(sm, dict):
++            continue
++        active_server_count += 1
++        tmpl = sm.get("chat_template") or {}
++        if _HEX64_RE.match(str(tmpl.get("served_template_sha256", ""))):
++            template_pinned += 1
++        model_sha = ((roles_section.get(role) or {}).get("model") or {}).get("sha256", "")
++        if _HEX64_RE.match(str(model_sha)):
++            gguf_pinned += 1
++
++    integrity_cfg = runtime_defaults.get("artifact_integrity") or {}
++    pins_strict = bool(integrity_cfg.get("pins_strict", False))
++    template_pins_strict = bool(integrity_cfg.get("template_pins_strict", False))
++    if not pins_strict or not template_pins_strict:
++        advisories.append(
++            f"SEC-ART-POST-f pending: pins_strict={pins_strict}, "
++            f"template_pins_strict={template_pins_strict}"
++        )
++
++    binaries_base_dir = str((runtime_defaults.get("binaries") or {}).get("base_dir", ""))
++    if any(legacy in binaries_base_dir for legacy in LEGACY_BINARY_PATH_MARKERS):
++        advisories.append(
++            f"runtime_defaults.binaries.base_dir points to legacy in-tree build path: {binaries_base_dir}"
++        )
++
++    # 6. PID/reload & surface manifest audits.
++    pid_audit = audit_pid_and_reload_contracts(repo_root)
++    if not pid_audit["passed"]:
++        blocking_errors.extend(pid_audit["errors"])
++
++    surface_audit = audit_surface_manifest(repo_root)
++    if not surface_audit["passed"]:
++        blocking_errors.extend(surface_audit["errors"])
++
++    return {
++        "passed": len(blocking_errors) == 0,
++        "blocking_errors": blocking_errors,
++        "advisories": advisories,
++        "topology_role_count": len(numa_cfg),
++        "launch_meta_role_count": len(role_meta),
++        "aux_service_count": len(launch_data.get("aux_services") or []),
++        "wildcard_bind_services": sorted(wildcard_bind_services),
++        "scg_priors_warm_readiness": {
++            "warm_roles_in_hot_roles": sorted(warm_in_hot_roles),
++            "derived_default_launch_stamped": default_launch_stamped,
++            "warm_live_stack_without_default_launch_false": sorted(warm_live_without_flag),
++        },
++        "sec_art_pin_readiness": {
++            "server_mode_roles": active_server_count,
++            "roles_with_64hex_template_pin": template_pinned,
++            "roles_with_64hex_gguf_pin": gguf_pinned,
++            "pins_strict": pins_strict,
++            "template_pins_strict": template_pins_strict,
++            "runtime_defaults_binaries_base_dir": binaries_base_dir,
++        },
++        "pid_and_reload_contracts": pid_audit,
++        "surface_manifest": surface_audit,
++    }
++
++
++# ---------------------------------------------------------------------------
++# Self-test (positive + negative controls in isolated temp dirs) & CLI
++# ---------------------------------------------------------------------------
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic positive and negative controls for every audit module."""
++    checks: dict[str, Any] = {}
++
++    # 1. Promotion-gate coverage positive & negative controls.
++    with tempfile.TemporaryDirectory() as tmp_str:
++        pos_root = Path(tmp_str) / "pos_repo"
++        (pos_root / "scripts" / "benchmark").mkdir(parents=True)
++        (pos_root / "scripts" / "benchmark" / "good_bench.py").write_text(
++            "import subprocess\n"
++            "from scripts.server.bench_core_claim import enforce_placement\n"
++            "def main():\n"
++            "    subprocess.run(['llama-bench', '-m', 'm.gguf'])\n"
++            "if __name__ == '__main__':\n"
++            "    main()\n",
++            encoding="utf-8",
++        )
++        pos_cov = audit_promotion_gate_coverage(pos_root)
++
++        neg_root = Path(tmp_str) / "neg_repo"
++        (neg_root / "scripts" / "benchmark").mkdir(parents=True)
++        (neg_root / "scripts" / "benchmark" / "bypass_bench.py").write_text(
++            "import json, subprocess\n"
++            "def main():\n"
++            "    subprocess.run(['llama-bench', '-m', 'm.gguf'])\n"
++            "    print(json.dumps({'throughput_tps': 42.0}))\n"
++            "if __name__ == '__main__':\n"
++            "    main()\n",
++            encoding="utf-8",
++        )
++        neg_cov = audit_promotion_gate_coverage(neg_root)
++
++        checks["promotion_gate_positive_clean"] = not pos_cov["is_insufficient"]
++        checks["promotion_gate_negative_catches_bypass"] = (
++            neg_cov["is_insufficient"] and neg_cov["ratification_bypass_count"] == 1
++        )
++
++    # 2. 7-role-class W4 swap-CI witness suite (all 7 classes + fail-closed negative).
++    swap_ci = run_w4_swap_ci_role_class_witnesses()
++    checks["w4_swap_ci_all_7_role_classes"] = swap_ci["all_7_role_classes_passed"]
++
++    # 3. Cross-surface invariant negative controls (port collision, warm-in-hot, pkill).
++    with tempfile.TemporaryDirectory() as tmp_str:
++        bad_repo = Path(tmp_str) / "bad_repo"
++        (bad_repo / "orchestration" / "derived").mkdir(parents=True)
++        (bad_repo / "scripts" / "server").mkdir(parents=True)
++        _write_yaml(
++            bad_repo / "orchestration" / "launch_manifest.yaml",
++            {
++                "port_map": {"frontdoor": 8070, "worker_vision": 8070},
++                "optional_auxiliary_roles": [],
++                "hot_roles": ["frontdoor", "worker_vision"],
++                "role_launch_meta": {
++                    "frontdoor": {"tier": "hot", "no_numa": True, "port": 8070},
++                    "worker_vision": {"tier": "warm", "no_numa": True, "port": 8070},
++                },
++                "aux_services": [],
++            },
++        )
++        _write_yaml(
++            bad_repo / "orchestration" / "stack_topology.yaml",
++            {"numa_mode": "full", "numa_config": {}},
++        )
++        _write_yaml(
++            bad_repo / "orchestration" / "model_registry.yaml",
++            {"server_mode": {}, "roles": {}, "runtime_defaults": {}},
++        )
++        _write_yaml(
++            bad_repo / "orchestration" / "derived" / "stack_priors.yaml",
++            {"roles": {}},
++        )
++        _write_yaml(
++            bad_repo / "orchestration" / "stack_change_surface_manifest.yaml",
++            {"surfaces": [{"rule_id": "r1", "promotion_blocker": "bad"}], "consumer_surfaces": []},
++        )
++        (bad_repo / "scripts" / "server" / "stack_processes.py").write_text(
++            "def pids_on_port(port):\n    return []\n"
++            "def kill_process(pid):\n    return 'pkill -f llama-server'\n",
++            encoding="utf-8",
++        )
++        bad_audit = audit_stack_lifecycle_invariants(bad_repo)
++        checks["invariants_negative_fail_closed"] = (
++            not bad_audit["passed"] and len(bad_audit["blocking_errors"]) >= 4
++        )
++
++    passed = all(bool(v) for v in checks.values())
++    result = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": passed,
++        "checks": checks,
++        "w4_swap_ci_witnesses": swap_ci,
++    }
++    result["hygiene"] = check_json_hygiene(result)
++    return round_floats(result)
++
++
++def run_repo_audit(
++    repo_root: Path,
++    research_root: Path | None = None,
++) -> dict[str, Any]:
++    """Run full read-only offline stack-lifecycle audit on ``repo_root``."""
++    promotion_cov = audit_promotion_gate_coverage(repo_root, research_root=research_root)
++    swap_cov = audit_w4_swap_ci_coverage(repo_root)
++    swap_witnesses = run_w4_swap_ci_role_class_witnesses()
++    invariants = audit_stack_lifecycle_invariants(repo_root)
++
++    payload: dict[str, Any] = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "audit_repo",
++        "date_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "inference_executed": False,
++        "live_servers_modified": False,
++        "promotion_gate_coverage": promotion_cov,
++        "w4_swap_ci_existing_coverage": swap_cov,
++        "w4_swap_ci_7_role_witnesses": swap_witnesses,
++        "stack_lifecycle_invariants": invariants,
++    }
++    payload["hygiene"] = check_json_hygiene(payload)
++    return round_floats(payload)
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="Read-only offline verifier for open stack-lifecycle-program invariants."
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic positive/negative self-tests in isolated temp dirs.",
++    )
++    parser.add_argument(
++        "--audit-repo",
++        action="store_true",
++        help="Run read-only offline audit against the repository on disk.",
++    )
++    parser.add_argument(
++        "--repo-root",
++        type=Path,
++        default=REPO_ROOT,
++        help="Repository root to audit (defaults to worktree/repo root).",
++    )
++    parser.add_argument(
++        "--research-root",
++        type=Path,
++        default=None,
++        help="Optional epyc-inference-research root for promotion-gate coverage scan.",
++    )
++    parser.add_argument(
++        "--json-out",
++        type=Path,
++        default=None,
++        help="Optional output path for JSON report.",
++    )
++    args = parser.parse_args(argv)
++
++    if not args.self_test and not args.audit_repo:
++        parser.error("specify --self-test and/or --audit-repo")
++
++    report: dict[str, Any] = {}
++    exit_code = 0
++
++    if args.self_test and args.audit_repo:
++        st = run_self_test()
++        ar = run_repo_audit(args.repo_root, research_root=args.research_root)
++        report = {
++            "schema_version": SCHEMA_VERSION,
++            "mode": "self_test_and_audit_repo",
++            "self_test": st,
++            "audit_repo": ar,
++            "hygiene": check_json_hygiene({"self_test": st, "audit_repo": ar}),
++        }
++        if not st["passed"] or not ar["stack_lifecycle_invariants"]["passed"]:
++            exit_code = 1
++        if not ar["w4_swap_ci_7_role_witnesses"]["all_7_role_classes_passed"]:
++            exit_code = 1
++    elif args.self_test:
++        report = run_self_test()
++        if not report["passed"]:
++            exit_code = 1
++    else:
++        report = run_repo_audit(args.repo_root, research_root=args.research_root)
++        if not report["stack_lifecycle_invariants"]["passed"]:
++            exit_code = 1
++        if not report["w4_swap_ci_7_role_witnesses"]["all_7_role_classes_passed"]:
++            exit_code = 1
++
++    rendered = json.dumps(round_floats(report), indent=2, sort_keys=False)
++    if args.json_out is not None:
++        args.json_out.parent.mkdir(parents=True, exist_ok=True)
++        args.json_out.write_text(rendered + "\n", encoding="utf-8")
++    else:
++        print(rendered)
++    return exit_code
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_stack_lifecycle_audit.py b/tests/unit/test_stack_lifecycle_audit.py
+new file mode 100644
+index 00000000..a03a2a13
+--- /dev/null
++++ b/tests/unit/test_stack_lifecycle_audit.py
+@@ -0,0 +1,375 @@
++"""Unit tests for offline stack_lifecycle_audit verifier (non-inference, read-only)."""
++
++from __future__ import annotations
++
++import json
++import sys
++from pathlib import Path
++from typing import Any
++
++import yaml
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++if str(REPO_ROOT) not in sys.path:
++    sys.path.insert(0, str(REPO_ROOT))
++
++from scripts.server import stack_lifecycle_audit as sla  # noqa: E402
++
++
++def _write_yaml(path: Path, data: dict[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
++
++
++def _build_minimal_clean_repo(root: Path) -> None:
++    (root / "scripts" / "benchmark").mkdir(parents=True, exist_ok=True)
++    (root / "scripts" / "server").mkdir(parents=True, exist_ok=True)
++    (root / "orchestration" / "derived").mkdir(parents=True, exist_ok=True)
++
++    (root / "scripts" / "server" / "stack_processes.py").write_text(
++        "import os, signal, subprocess\n"
++        "def pids_on_port(port: int) -> list[int]:\n"
++        "    subprocess.run(['lsof', '-t', '-sTCP:LISTEN', f'-i:{port}'])\n"
++        "    return []\n"
++        "def pid_alive(pid: int) -> bool:\n"
++        "    return False\n"
++        "def kill_process_tree(pid: int) -> bool:\n"
++        "    return not pid_alive(pid)\n",
++        encoding="utf-8",
++    )
++
++    _write_yaml(
++        root / "orchestration" / "launch_manifest.yaml",
++        {
++            "port_map": {
++                "frontdoor": 8070,
++                "worker_general": 8070,
++                "worker_vision": 8086,
++                "whisper": 9000,
++                "tts": 9002,
++            },
++            "optional_auxiliary_roles": ["whisper", "tts"],
++            "hot_roles": ["frontdoor", "worker_general"],
++            "role_launch_meta": {
++                "frontdoor": {"tier": "hot", "no_numa": False},
++                "worker_vision": {"tier": "warm", "no_numa": True, "port": 8086},
++            },
++            "aux_services": [
++                {
++                    "name": "whisper",
++                    "port": 9000,
++                    "optional": True,
++                    "backend": "stt",
++                    "argv": ["whisper-server", "--port", "9000"],
++                    "cpuset": "0-23",
++                    "env": {"HIP_VISIBLE_DEVICES": "-1"},
++                    "cwd": "/llm/whisper.cpp",
++                    "verify_ggml_linkage": True,
++                    "health_path": "/health",
++                    "health_timeout": 90,
++                    "model_label": "whisper.cpp",
++                    "log": "whisper.log",
++                },
++                {
++                    "name": "tts",
++                    "port": 9002,
++                    "optional": True,
++                    "backend": "tts",
++                    "argv": ["tts-server", "--port", "9002"],
++                    "cpuset": "24-39",
++                    "env": {"HIP_VISIBLE_DEVICES": "-1"},
++                    "cwd": "/llm/qwentts.cpp",
++                    "verify_ggml_linkage": True,
++                    "health_path": "/health",
++                    "health_timeout": 90,
++                    "model_label": "qwentts.cpp",
++                    "log": "tts.log",
++                },
++            ],
++        },
++    )
++    _write_yaml(
++        root / "orchestration" / "stack_topology.yaml",
++        {
++            "numa_mode": "full",
++            "numa_config": {
++                "frontdoor": {
++                    "instances": [{"cpu_shape": "NUMA_FULL", "port": 8070}],
++                }
++            },
++        },
++    )
++    _write_yaml(
++        root / "orchestration" / "model_registry.yaml",
++        {
++            "runtime_defaults": {
++                "artifact_integrity": {"pins_strict": True, "template_pins_strict": True},
++                "binaries": {"base_dir": "/mnt/raid0/llm/kernels/production/cpu"},
++            },
++            "server_mode": {
++                "frontdoor": {
++                    "port": 8070,
++                    "shared_with": ["worker_general"],
++                    "chat_template": {"served_template_sha256": "a" * 64},
++                }
++            },
++            "roles": {
++                "frontdoor": {"model": {"path": "/models/frontdoor.gguf", "sha256": "b" * 64}},
++                "worker_general": {"model": {"path": "/models/frontdoor.gguf", "sha256": "b" * 64}},
++            },
++        },
++    )
++    _write_yaml(
++        root / "orchestration" / "derived" / "stack_priors.yaml",
++        {
++            "roles": {
++                "frontdoor": {
++                    "deployment_status": "live_stack",
++                    "serving": {"tier": "hot", "default_launch": True},
++                },
++                "worker_vision": {
++                    "deployment_status": "warm_standby",
++                    "serving": {"tier": "warm", "default_launch": False},
++                },
++            }
++        },
++    )
++    _write_yaml(
++        root / "orchestration" / "stack_change_surface_manifest.yaml",
++        {
++            "surfaces": [{"rule_id": "retired_role_in_active_code", "promotion_blocker": True}],
++            "consumer_surfaces": [{"name": "routing_prior_consumers", "migration_state": "migrated"}],
++        },
++    )
++
++
++def test_promotion_gate_coverage_positive_and_negative_controls(tmp_path: Path) -> None:
++    pos_repo = tmp_path / "pos"
++    (pos_repo / "scripts" / "benchmark").mkdir(parents=True)
++    (pos_repo / "scripts" / "benchmark" / "gated.py").write_text(
++        "import subprocess\n"
++        "from scripts.server.bench_core_claim import enforce_placement\n"
++        "def main():\n"
++        "    subprocess.run(['llama-bench', '-m', 'model.gguf'])\n"
++        "if __name__ == '__main__':\n"
++        "    main()\n",
++        encoding="utf-8",
++    )
++    (pos_repo / "scripts" / "benchmark" / "gated.sh").write_text(
++        "#!/bin/bash\n"
++        "bash verify_ggml_linkage.sh /mnt/raid0/llm/kernels/production/cpu/llama-server /dir\n"
++        "\"$LLAMA_SERVER\" -m /models/m.gguf --port 8070\n",
++        encoding="utf-8",
++    )
++    (pos_repo / "scripts" / "benchmark" / "probe_only.py").write_text(
++        "import subprocess\n"
++        "subprocess.run(['pgrep', '-af', 'llama-server'])\n",
++        encoding="utf-8",
++    )
++    pos = sla.audit_promotion_gate_coverage(pos_repo)
++    assert pos["is_insufficient"] is False
++    assert pos["canonical_gated_count"] == 2
++    assert pos["bypass_candidate_count"] == 0
++
++    neg_repo = tmp_path / "neg"
++    (neg_repo / "scripts" / "benchmark").mkdir(parents=True)
++    (neg_repo / "scripts" / "benchmark" / "direct_py.py").write_text(
++        "import json, subprocess\n"
++        "def main():\n"
++        "    subprocess.run(['llama-bench', '-m', 'model.gguf'])\n"
++        "    print(json.dumps({'throughput_tps': 31.4}))\n"
++        "if __name__ == '__main__':\n"
++        "    main()\n",
++        encoding="utf-8",
++    )
++    (neg_repo / "scripts" / "benchmark" / "direct_sh.sh").write_text(
++        "#!/bin/bash\n"
++        "/mnt/raid0/llm/llama.cpp/build/bin/llama-server -m /models/m.gguf --port 9999\n",
++        encoding="utf-8",
++    )
++    neg = sla.audit_promotion_gate_coverage(neg_repo)
++    assert neg["is_insufficient"] is True
++    assert neg["ratification_bypass_count"] == 2
++    bypass_paths = {b["path"] for b in neg["bypass_candidates"]}
++    assert bypass_paths == {
++        "orchestrator:scripts/benchmark/direct_py.py",
++        "orchestrator:scripts/benchmark/direct_sh.sh",
++    }
++
++
++def test_promotion_gate_coverage_syntax_error_fails_closed(tmp_path: Path) -> None:
++    repo = tmp_path / "broken"
++    (repo / "scripts" / "benchmark").mkdir(parents=True)
++    (repo / "scripts" / "benchmark" / "bad_syntax.py").write_text(
++        "def broken(:\n    pass\n",
++        encoding="utf-8",
++    )
++    res = sla.audit_promotion_gate_coverage(repo)
++    assert res["is_insufficient"] is True
++    assert res["parse_error_count"] == 1
++
++
++def test_w4_swap_ci_all_7_role_classes_witnesses() -> None:
++    res = sla.run_w4_swap_ci_role_class_witnesses()
++    assert res["all_7_role_classes_passed"] is True
++    assert tuple(res["role_classes_verified"]) == sla.REQUIRED_SWAP_CI_ROLE_CLASSES
++    for role_cls in sla.REQUIRED_SWAP_CI_ROLE_CLASSES:
++        witness = res["witnesses"][role_cls]
++        assert witness["passed"] is True, f"role_class={role_cls} failed: {witness}"
++        if role_cls == "speech":
++            assert witness["negative_control_rejected"] is True
++        else:
++            assert witness["descriptors_moved"] is True
++            assert witness["priors_moved"] is True
++            assert witness["q_scorer_moved"] is True
++            assert witness["summary_moved"] is True
++            assert witness["gate_positive_ok"] is True
++            assert witness["gate_negative_rejected"] is True
++
++
++def test_stack_lifecycle_invariants_positive_and_negative_controls(tmp_path: Path) -> None:
++    clean = tmp_path / "clean"
++    _build_minimal_clean_repo(clean)
++    clean_res = sla.audit_stack_lifecycle_invariants(clean)
++    assert clean_res["passed"] is True
++    assert clean_res["blocking_errors"] == []
++    assert clean_res["advisories"] == []
++
++    # Negative control 1: port collision + warm-in-hot + alias drift.
++    bad1 = tmp_path / "bad1"
++    _build_minimal_clean_repo(bad1)
++    _write_yaml(
++        bad1 / "orchestration" / "launch_manifest.yaml",
++        {
++            "port_map": {
++                "frontdoor": 8070,
++                "worker_general": 9999,
++                "worker_vision": 8070,
++                "whisper": 9000,
++                "tts": 9002,
++            },
++            "optional_auxiliary_roles": ["whisper", "tts"],
++            "hot_roles": ["frontdoor", "worker_vision"],
++            "role_launch_meta": {
++                "frontdoor": {"tier": "hot", "no_numa": False},
++                "worker_vision": {"tier": "warm", "no_numa": True, "port": 8070},
++            },
++            "aux_services": [
++                {
++                    "name": "whisper",
++                    "port": 9000,
++                    "optional": True,
++                    "backend": "stt",
++                    "argv": ["whisper-server"],
++                    "cpuset": "0-23",
++                    "env": {"HIP_VISIBLE_DEVICES": "-1"},
++                    "cwd": "/llm/whisper.cpp",
++                    "verify_ggml_linkage": False,
++                    "health_path": "/health",
++                    "health_timeout": 90,
++                    "model_label": "w",
++                    "log": "w.log",
++                },
++                {
++                    "name": "tts",
++                    "port": 9002,
++                    "optional": True,
++                    "backend": "tts",
++                    "argv": ["tts-server"],
++                    "cpuset": "16-31",
++                    "env": {"HIP_VISIBLE_DEVICES": "-1"},
++                    "cwd": "/llm/qwentts.cpp",
++                    "verify_ggml_linkage": True,
++                    "health_path": "/health",
++                    "health_timeout": 90,
++                    "model_label": "t",
++                    "log": "t.log",
++                },
++            ],
++        },
++    )
++    bad1_res = sla.audit_stack_lifecycle_invariants(bad1)
++    assert bad1_res["passed"] is False
++    joined = "\n".join(bad1_res["blocking_errors"])
++    assert "primary port collision on 8070" in joined
++    assert "port_map[worker_general]" in joined
++    assert "warm-tier roles present in hot_roles" in joined
++    assert "verify_ggml_linkage=true" in joined
++    assert "speech cpuset overlap" in joined
++
++
++def test_pid_and_surface_manifest_negative_controls(tmp_path: Path) -> None:
++    bad = tmp_path / "bad_pid"
++    (bad / "scripts" / "server").mkdir(parents=True)
++    (bad / "scripts" / "server" / "stack_processes.py").write_text(
++        "import subprocess\n"
++        "def pids_on_port(port):\n"
++        "    return subprocess.run(['lsof', '-i', f':{port}'])\n"
++        "def kill_process_tree(pid):\n"
++        "    subprocess.run(['pkill', '-f', 'llama-server'])\n",
++        encoding="utf-8",
++    )
++    pid_res = sla.audit_pid_and_reload_contracts(bad)
++    assert pid_res["passed"] is False
++    assert any("-sTCP:LISTEN" in e for e in pid_res["errors"])
++    assert any("pid_alive()" in e for e in pid_res["errors"])
++    assert any("pkill" in e for e in pid_res["errors"])
++
++    (bad / "orchestration").mkdir(parents=True)
++    _write_yaml(
++        bad / "orchestration" / "stack_change_surface_manifest.yaml",
++        {
++            "surfaces": [{"rule_id": "r1", "promotion_blocker": "yes"}],
++            "consumer_surfaces": [{"name": "c1", "migration_state": "unknown"}],
++        },
++    )
++    surf_res = sla.audit_surface_manifest(bad)
++    assert surf_res["passed"] is False
++    assert len(surf_res["errors"]) == 2
++
++
++def test_json_hygiene_rejects_bad_tokens_and_passes_clean() -> None:
++    clean_obj = {"ok": True, "score": 0.123456, "path": "scripts/server/stack_lifecycle_audit.py"}
++    assert sla.check_json_hygiene(clean_obj)["clean"] is True
++
++    # Build negative test tokens dynamically so static source files stay hygiene-clean.
++    twelve_digits = "9" * 12
++    tmp_path_str = "/" + "tmp" + "/artifact.json"
++    belief_str = "[" + "belief" + ": clm_test]"
++    bad_obj = {
++        "acct": twelve_digits,
++        "bad_path": tmp_path_str,
++        "tag": belief_str,
++    }
++    hygiene = sla.check_json_hygiene(bad_obj)
++    assert hygiene["clean"] is False
++    assert hygiene["long_digit_hits"] == 1
++    assert hygiene["tmp_path_hits"] == 1
++    assert hygiene["belief_tag_hits"] == 1
++
++    rounded = sla.round_floats({"val": 0.123456789})
++    assert rounded["val"] == 0.123457
++
++
++def test_real_repo_read_only_smoke_and_cli_self_test(tmp_path: Path) -> None:
++    out_json = tmp_path / "self_test_report.json"
++    rc = sla.main(["--self-test", "--json-out", str(out_json)])
++    assert rc == 0
++    self_payload = json.loads(out_json.read_text(encoding="utf-8"))
++    assert self_payload["passed"] is True
++    assert self_payload["hygiene"]["clean"] is True
++
++    # Read-only check against actual worktree config files.
++    invariants = sla.audit_stack_lifecycle_invariants(REPO_ROOT)
++    assert invariants["passed"] is True, invariants["blocking_errors"]
++    assert invariants["surface_manifest"]["passed"] is True
++    assert invariants["pid_and_reload_contracts"]["passed"] is True
++
++    swap_cov = sla.audit_w4_swap_ci_coverage(REPO_ROOT)
++    assert set(swap_cov["covered_role_classes"]) == {
++        "frontdoor",
++        "worker",
++        "vision",
++        "long_context_ingest",
++    }
++    assert set(swap_cov["missing_role_classes"]) == {"architect", "critic", "speech"}
+-- 
+2.56.0
+
