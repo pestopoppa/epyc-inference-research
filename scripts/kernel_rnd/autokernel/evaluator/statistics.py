@@ -3548,6 +3548,18 @@ def _check_block_identity(blocks: Sequence[PairedBlock]) -> schemas.Check:
         else schemas.Check(schemas.PASS)
 
 
+def segment_for(index: int, *, b_min: int, blocks_per_round: int) -> tuple[str, int | None]:
+    """`(segment, extension_round)` for a block index: the one labelling rule.
+
+    The first `b_min` blocks are the base segment; every later block belongs to
+    the declared round `(index - b_min) // blocks_per_round + 1` (1-based), the
+    shape `_check_extension_structure` enforces.
+    """
+    if index < b_min:
+        return SEGMENT_BASE, None
+    return SEGMENT_EXTENSION, (index - b_min) // blocks_per_round + 1
+
+
 def _check_extension_structure(blocks: Sequence[PairedBlock], *, b_min: int,
                                rule: StoppingRule) -> schemas.Check:
     """Base blocks first, exactly `b_min` of them, then whole declared rounds."""

@@ -1486,9 +1486,8 @@ class AnchorNamesOneToolTest(unittest.TestCase):
 class CombineIsTheOneLatticeTest(unittest.TestCase):
     """`api._combine` delegates to `schemas.Check.worst_of` — including the empty case.
 
-    This module's own `check_gate_derivation_is_locked` names the defect in
-    prose — "an empty gate list derives to PASS and that is a fail-open verdict"
-    — while `_combine()` did exactly that.
+    An empty gate list deriving to PASS is a fail-open verdict, and `_combine()`
+    used to do exactly that.
     """
 
     def test_combining_nothing_is_could_not_check_and_never_pass(self):

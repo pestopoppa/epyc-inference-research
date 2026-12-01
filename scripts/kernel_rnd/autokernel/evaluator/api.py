@@ -1866,10 +1866,8 @@ def _combine(*checks: schemas.Check) -> schemas.Check:
     """Worst-of over Checks: FAIL beats COULD_NOT_CHECK beats PASS.
 
     Delegates to `schemas.Check.worst_of`, which is the package's one lattice.
-    `_combine()` with no arguments used to answer PASS — the fail-open this
-    module's own prose names at `check_gate_derivation_is_locked` ("an empty gate
-    list derives to PASS and that is a fail-open verdict") — and now answers
-    COULD_NOT_CHECK.
+    `_combine()` with no arguments used to answer PASS ("an empty gate list
+    derives to PASS" is a fail-open verdict) and now answers COULD_NOT_CHECK.
     """
     return schemas.Check.worst_of(checks)
 

@@ -2312,5 +2312,13 @@ class TestC416MinSamplesForQuantileRounding(unittest.TestCase):
                 self.assertEqual(st.min_samples_for_quantile(q), expected)
 
 
+class TestSegmentFor(unittest.TestCase):
+    def test_base_then_declared_rounds(self):
+        got = [st.segment_for(i, b_min=5, blocks_per_round=3) for i in (0, 4, 5, 7, 8, 10)]
+        self.assertEqual(got, [(st.SEGMENT_BASE, None), (st.SEGMENT_BASE, None),
+                               (st.SEGMENT_EXTENSION, 1), (st.SEGMENT_EXTENSION, 1),
+                               (st.SEGMENT_EXTENSION, 2), (st.SEGMENT_EXTENSION, 2)])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
