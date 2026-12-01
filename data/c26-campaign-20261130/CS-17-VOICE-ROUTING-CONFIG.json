@@ -1,0 +1,184 @@
+{
+  "schema": "epyc.cs17_voice_routing_config.receipt.v1",
+  "task_id": "CS-17",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "78-81",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T08:54:59Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "91a88fcce5e22e0315f616065c6541fb6ff48fef",
+  "implementation_summary": {
+    "declarative_config": {
+      "path": "orchestration/voice_routing.yaml",
+      "default_cognition_target": "architect_critic",
+      "default_max_tokens": 2048,
+      "env_overrides": [
+        "ORCHESTRATOR_VOICE_COGNITION_TARGET",
+        "ORCHESTRATOR_VOICE_ROUTING_CONFIG",
+        "ORCHESTRATOR_VOICE_MAX_TOKENS",
+        "ORCHESTRATOR_SERVER_URLS_<ROLE>"
+      ]
+    },
+    "typed_resolver": {
+      "module": "src/voice/routing_config.py",
+      "exports": [
+        "DEFAULT_VOICE_COGNITION_TARGET",
+        "VOICE_COGNITION_TARGET_ENV",
+        "VOICE_ROUTING_CONFIG_PATH_ENV",
+        "VoiceCognitionRoute",
+        "VoiceRoutingConfig",
+        "VoiceRoutingConfigError",
+        "load_voice_routing_config",
+        "parse_server_url_endpoints",
+        "resolve_voice_cognition_target"
+      ],
+      "precedence": [
+        "explicit override argument",
+        "ORCHESTRATOR_VOICE_COGNITION_TARGET environment variable",
+        "explicit config_path or ORCHESTRATOR_VOICE_ROUTING_CONFIG YAML",
+        "config.voice.cognition_target",
+        "orchestration/voice_routing.yaml (defaults to architect_critic)"
+      ],
+      "dynamic_endpoint_resolution": [
+        "ORCHESTRATOR_SERVER_URLS_<ROLE> env override",
+        "config.server_urls.as_dict() / explicit server_urls mapping",
+        "orchestration/derived/stack_priors.yaml via src.registry.stack_priors helpers",
+        "registry RoleConfig model metadata enrichment"
+      ],
+      "fail_closed_validation": [
+        "Rejects blank, malformed, or whitespace-containing role tokens",
+        "Rejects retired roles (thinking_reasoning, deprecated_models / deprecated=true)",
+        "Rejects Tier D draft roles and non-live benchmark_or_candidate roles",
+        "Rejects unknown roles or targets without a valid http(s) serving endpoint",
+        "Rejects missing/malformed YAML config or non-positive max_tokens"
+      ]
+    },
+    "config_and_route_wiring": {
+      "config_models": [
+        "src/config/models.py (VoiceRoutingConfigData on OrchestratorConfigData.voice)",
+        "src/config/__init__.py (VoiceRoutingSettings on OrchestratorSettings.voice)"
+      ],
+      "voice_route": "src/api/routes/voice.py (/v1/voice/turn resolves voice_target via resolve_voice_cognition_target before lease acquisition, uses role_timeout_for(voice_target.role), forwards voice_target.server_url into LLMPrimitives server_urls, applies _direct_call_prompt(prompt, voice_target.role, state.registry), calls primitives.llm_call(..., role=voice_target.role, n_tokens=voice_target.max_tokens), and fails closed with HTTP 503 on VoiceRoutingConfigError without writing session turns or leaking leases)"
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/voice_routing.yaml",
+      "bytes": 500,
+      "lines": 11,
+      "sha256_grouped": "27b30772:7becda7d:6dd7f614:1701a8cc:263f8711:14d2fe74:bf81a9b5:5d823e81"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/routing_config.py",
+      "bytes": 18893,
+      "lines": 517,
+      "sha256_grouped": "eca2ccde:f9c39bf4:c01f4e3a:eb02544e:7b21a56b:e0d98411:6e35a3bd:7ab0291a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs17_voice_routing_config.py",
+      "bytes": 22067,
+      "lines": 579,
+      "sha256_grouped": "90ad64d4:e4e99137:03c822af:dc294712:f6169170:355688fd:571ba9f2:d38e1e56"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 1249,
+      "lines": 47,
+      "sha256_grouped": "cdeb6f77:a6f6e709:5da72a99:1c114e48:67205c51:dac6c5f5:4c1f91de:30b4ab87"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/config/models.py",
+      "bytes": 72461,
+      "lines": 1798,
+      "sha256_grouped": "2405bbd8:c8ce0eab:1aac88ea:b852c18d:bf119ec4:b3c36159:9109e83e:9dfabca6"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/config/__init__.py",
+      "bytes": 47972,
+      "lines": 1025,
+      "sha256_grouped": "0d1431a9:98b2a633:e121a529:ca0b0e24:a2bf355a:9e369630:f9888b03:b1a0d51f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/voice.py",
+      "bytes": 24239,
+      "lines": 579,
+      "sha256_grouped": "751380b9:7a19518c:68960fae:3a5319ea:e8fafae7:a84e7b94:a7fe15fd:3cc0a129"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs14_token_streaming.py",
+      "bytes": 49241,
+      "lines": 1304,
+      "sha256_grouped": "0879dd34:e9110ed2:dfc0301a:e1688abb:1e5d2e1d:1620a7d4:c96e7bc7:70af1193"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs19_voice_contract_acceptance.py",
+      "bytes": 64275,
+      "lines": 1564,
+      "sha256_grouped": "2dbf3bdb:bf63607d:8fcca66d:8d594971:768ef35c:f0ae9406:6694f3de:79ac380f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "bytes": 35986,
+      "lines": 870,
+      "sha256_grouped": "c6da292c:eb3632b7:101c93e7:b3d2795d:f3475f92:2a92503d:93cc6ce0:cc29af2a"
+    }
+  ],
+  "verification": {
+    "required_voice_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs17_voice_routing_config.py tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs26_degraded_and_language_fallback.py tests/unit/test_voice_route_contract.py",
+      "exit_code": 0,
+      "passed": 90,
+      "failed": 0,
+      "skipped": 0,
+      "breakdown": {
+        "test_cs17_voice_routing_config": 23,
+        "test_cs19_voice_contract_acceptance": 17,
+        "test_cs26_degraded_and_language_fallback": 35,
+        "test_voice_route_contract": 15
+      }
+    },
+    "voice_and_config_regression_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs14_token_streaming.py tests/unit/test_cs15_conversation_store.py tests/unit/test_voice_http_clients.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_config.py tests/unit/test_config_consolidation.py tests/unit/test_config_validation.py",
+      "exit_code": 0,
+      "passed": 226,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/voice/routing_config.py src/voice/__init__.py src/config/models.py src/config/__init__.py src/api/routes/voice.py tests/unit/test_cs17_voice_routing_config.py tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs26_degraded_and_language_fallback.py tests/unit/test_cs14_token_streaming.py",
+      "exit_code": 0,
+      "files_checked": 9,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched": [
+      "src/features.py",
+      "src/trace/",
+      "src/proactive_delegation/",
+      "src/typed_decisions/gguf_graft.py",
+      "orchestration/stack_change_surface_manifest.yaml",
+      "SHA256SUMS",
+      "handoffs/",
+      "progress/"
+    ],
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true
+  }
+}

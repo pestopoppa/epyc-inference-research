@@ -1,0 +1,174 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_id": "AEI-TOKEN-SPAN-RATIO",
+  "handoff": "handoffs/active/eval-tower-program.md",
+  "claim_ref": "intake-2921#record claim 2",
+  "timestamp_utc": "2026-12-01T08:55:00Z",
+  "status": "complete",
+  "summary": {
+    "nested_span_double_counting_found": false,
+    "root_capture_gap_found_and_fixed": true,
+    "gap_detail": "No nested-span double counting exists in LLMPrimitives / UsageLedger / QueryCost (_usage_parent_ctx and parent_call_id scoping count leaf backend settlements exactly once). However, both /chat/stream entrypoints (unified stream_adapter.generate_stream and legacy chat.chat_stream) did not bind primitives.request_context(...) before running and calling record_stream_root(...), causing usage_roots.jsonl stream roots to record null totals (token_span_ratio status='no_root_total') or be omitted entirely and causing UsageLedger to fall back to the shared process-wide ledger.",
+    "fix_applied": [
+      "src/api/routes/chat_pipeline/stream_adapter.py: wrap generate_stream real-mode execution in primitives.request_context(request_id=effective_request_id, task_id=routing.task_id) and call record_stream_root(effective_request_id, primitives) before ContextVar teardown.",
+      "src/api/routes/chat.py: assign default request_id in chat_stream when omitted and wrap real-mode legacy generate() REPL execution in ExitStack(primitives.request_context(...)) + registered record_stream_root callback.",
+      "scripts/analysis/token_span_ratio.py: add total_tokens ratio checking and check_all_fields() helper alongside prompt_tokens and completion_tokens."
+    ]
+  },
+  "stored_runs_audited": {
+    "usage_provenance_log": {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/logs/serving_calls/usage_provenance.jsonl",
+      "total_lines": 274,
+      "settled_rows": 137,
+      "unique_request_ids": 122,
+      "complete_request_ids": 88,
+      "incomplete_or_failed_request_ids": 34,
+      "settled_breakdown": {
+        "worker_fast_completion_server_reported": 60,
+        "frontdoor_completion_stream_server_reported": 21,
+        "frontdoor_chat_completions_stream_server_reported": 5,
+        "worker_mock_estimated": 4,
+        "frontdoor_uncaptured_or_failed": 29,
+        "worker_uncaptured_or_failed": 9,
+        "architect_general_failed": 3,
+        "architect_critic_failed": 3,
+        "worker_general_uncaptured": 2,
+        "coder_escalation_failed": 1
+      },
+      "usage_roots_jsonl_present_on_disk": false,
+      "token_span_ratio_cli_without_roots": {
+        "completion_tokens": {"no_root_total": 122},
+        "prompt_tokens": {"no_root_total": 122},
+        "total_tokens": {"no_root_total": 122}
+      }
+    },
+    "golden_streaming_contract": {
+      "path": "/workspace/repos/epyc-orchestrator/tests/unit/fixtures/v1_escalation_off_golden-public62-stream-contract.json",
+      "section": "client_stream_answer_include_usage",
+      "chat_completion_calls": 1,
+      "llm_calls": 0,
+      "terminal_usage": {
+        "prompt_tokens": 91,
+        "completion_tokens": 17,
+        "total_tokens": 108,
+        "cached_tokens": 64,
+        "usage_status": "reported"
+      }
+    }
+  },
+  "serving_paths": {
+    "cpu": {
+      "roles": ["frontdoor", "worker_general"],
+      "path_tag": "cpu",
+      "stored_run": {
+        "response_path": "/workspace/docs/reports/kv-cache/kpf26-api-results-20261104/off/run/result/response.bin",
+        "server_log_path": "/workspace/docs/reports/kv-cache/kpf26-api-results-20261104/off/run/server.log.gz",
+        "root_tokens": {"prompt_tokens": 495, "completion_tokens": 41, "total_tokens": 536},
+        "per_call_sum_tokens": {"prompt_tokens": 495, "completion_tokens": 41, "total_tokens": 536},
+        "ratios_before": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0},
+        "ratios_after": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0},
+        "pre_root_scouts_note": "2 pre-root scout HTTP calls (3658+3658=7316 prompt, 85+57=142 completion) are isolated in response.scouts and match 1.0 without double counting into response.prompt_tokens / response.output_tokens_reported."
+      },
+      "offline_replay": {
+        "nested_batch_and_cache_replay": {
+          "calls_counted": 4,
+          "all_span_tokens": {"prompt_tokens": 130, "completion_tokens": 22, "total_tokens": 152},
+          "root_tokens": {"prompt_tokens": 130, "completion_tokens": 22, "total_tokens": 152},
+          "ratios": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        },
+        "chat_endpoint": {
+          "calls_counted": 1,
+          "all_span_tokens": {"prompt_tokens": 50, "completion_tokens": 10, "total_tokens": 60},
+          "root_tokens": {"prompt_tokens": 50, "completion_tokens": 10, "total_tokens": 60},
+          "ratios": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        }
+      }
+    },
+    "mi210": {
+      "roles": ["coder_escalation", "architect_critic", "ingest_long_context"],
+      "path_tag": "gpu",
+      "stored_run": {
+        "root_records": [
+          "/workspace/docs/reports/harness-run-filings-20261104/s4/live-83a4c9b73cf9440c81256705eaa47834.records.jsonl",
+          "/workspace/docs/reports/harness-run-filings-20261104/s4/live-a1880d0d487c4b8ea2a21bedf8bab9f1.records.jsonl"
+        ],
+        "sample_record_totals": {
+          "live-83a4c9b73cf9440c81256705eaa47834": {
+            "role_history": ["frontdoor", "coder_escalation"],
+            "turns": 3,
+            "prompt_tokens": 5582,
+            "output_tokens_reported": 358,
+            "output_tokens_status": "reported"
+          },
+          "live-a1880d0d487c4b8ea2a21bedf8bab9f1": {
+            "role_history": ["frontdoor", "coder_escalation"],
+            "turns": 3,
+            "prompt_tokens": 5506,
+            "output_tokens_reported": 184
+          }
+        },
+        "companion_per_call_ledger_present": false,
+        "provenance_log_gpu_calls": 4,
+        "provenance_log_gpu_status": "all 4 failed with generation_error (null tokens); no usage_roots.jsonl companion"
+      },
+      "offline_replay": {
+        "cross_device_cpu_to_mi210_escalation": {
+          "calls_counted": 3,
+          "roles_invoked": ["frontdoor", "coder_escalation", "architect_critic"],
+          "all_span_tokens": {"prompt_tokens": 300, "completion_tokens": 45, "total_tokens": 345},
+          "root_tokens": {"prompt_tokens": 300, "completion_tokens": 45, "total_tokens": 345},
+          "ratios_before": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0},
+          "ratios_after": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        }
+      }
+    },
+    "streaming": {
+      "roles": ["frontdoor"],
+      "path_tag": "stream",
+      "stored_run": {
+        "provenance_log_metered_stream_calls": 26,
+        "companion_usage_roots_present": false,
+        "golden_contract_terminal_usage": {"prompt_tokens": 91, "completion_tokens": 17, "total_tokens": 108}
+      },
+      "offline_replay": {
+        "unified_chat_stream_adapter": {
+          "status_before_fix": "no_root_total (record_stream_root recorded null prompt/output because request_context was never entered; UsageLedger leaked onto process-wide default ledger)",
+          "calls_counted": 1,
+          "all_span_tokens": {"prompt_tokens": 30, "completion_tokens": 6, "total_tokens": 36},
+          "root_tokens_after": {"prompt_tokens": 30, "completion_tokens": 6, "total_tokens": 36},
+          "ratios_before": null,
+          "ratios_after": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        },
+        "legacy_chat_stream": {
+          "status_before_fix": "missing_root_and_request_context (chat_stream neither bound request_context nor called record_stream_root)",
+          "calls_counted": 1,
+          "all_span_tokens": {"prompt_tokens": 50, "completion_tokens": 9, "total_tokens": 59},
+          "root_tokens_after": {"prompt_tokens": 50, "completion_tokens": 9, "total_tokens": 59},
+          "ratios_before": null,
+          "ratios_after": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        },
+        "openai_compat_stream_repl_nested_calls": {
+          "calls_counted": 3,
+          "all_span_tokens": {"prompt_tokens": 240, "completion_tokens": 24, "total_tokens": 264},
+          "root_tokens": {"prompt_tokens": 240, "completion_tokens": 24, "total_tokens": 264},
+          "ratios_before": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0},
+          "ratios_after": {"prompt_tokens": 1.0, "completion_tokens": 1.0, "total_tokens": 1.0}
+        }
+      }
+    }
+  },
+  "changed_files": [
+    "epyc-orchestrator/src/api/routes/chat.py",
+    "epyc-orchestrator/src/api/routes/chat_pipeline/stream_adapter.py",
+    "epyc-orchestrator/scripts/analysis/token_span_ratio.py",
+    "epyc-orchestrator/tests/unit/test_aei_token_span_ratio.py"
+  ],
+  "verification": {
+    "pytest_command": ".venv/bin/pytest -q tests/unit/test_aei_token_span_ratio.py tests/unit/test_token_span_ratio.py tests/unit/test_usage_root_capture.py tests/unit/test_usage_provenance.py tests/unit/test_usage_provenance_log.py tests/unit/test_stream_adapter.py tests/unit/test_v1_escalation_off_golden.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_boundary_laundering_lint.py tests/unit/test_flag_surface.py",
+    "pytest_passed": 179,
+    "pytest_failed": 0,
+    "pytest_new_file_only_passed": 7,
+    "ruff_command": "/usr/local/bin/ruff check src/api/routes/chat.py src/api/routes/chat_pipeline/stream_adapter.py scripts/analysis/token_span_ratio.py tests/unit/test_aei_token_span_ratio.py",
+    "ruff_passed": true
+  }
+}
