@@ -1,0 +1,465 @@
+{
+  "schema": "epyc.ink2_gsq_base_screen.v1",
+  "task_id": "INK2-GSQ-BASE-SCREEN",
+  "handoff_row": "EVL-02",
+  "handoff_anchor": "handoffs/active/model-evaluation-queue.md:182-185",
+  "mode": "non_inference_manifest_and_operator_audit",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T02:15:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "pinned_incumbent": {
+    "production_kernel": {
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "llama_version": 10303,
+      "note": "Frozen production v10 has no inkling2/inkling2_loop support; Inkling-2 work targets experimental C26+."
+    },
+    "experimental_candidate_build": {
+      "branch": "llama.cpp-experimental-c24-tier1-20261129",
+      "commit": "ce91b69d29330832656eed11601d61fab54f571a",
+      "llama_version": 10817,
+      "cpu_store": "/mnt/raid0/llm/kernels/builds/cpu-20261130-ce91b69d2-c26",
+      "gpu_store": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26",
+      "gpu_resources_sha256": "5b35d6e2f62b2fee47580227cf5d5f8c8942fb568f89b126bc52c4cc502ec745",
+      "folded_inkling2_commit": "2bf09814ed5168f801c5abb912923d4e28800509 (#39: #32217 base 1092-tensor inkling2, SITU, SWA-wrap, 4D fa_mask, Jinja tojson, PEG parser)",
+      "cpu_iq3s_vbmi_default": "GGML_IQK_IQ3S_VBMI=1 (default ON in ce91b69d2, iqk_gemm_iquants.cpp:1160)",
+      "inkling2_loop_support_present": false,
+      "dspark_markov_support_present": false
+    },
+    "served_cpu_incumbent_for_ink2_meas1": {
+      "model_id": "Qwen3.6-35B-A3B-MTP-Q8_0",
+      "note": "Paired Inkblot attribution (INK2-INKBLOT-ART/PAIR) requires identical IQ4_NL quant across Base and Inkblot and is NOT replaced by GSQ-RCO screening."
+    },
+    "upstream_base_checkpoint": {
+      "repo": "thinkingmachines/Inkling-2-Mini",
+      "commit": "c9d028302cd0f035fdf8e7e91f089a4ce94d2195",
+      "main_shard_bytes": "19_526_019_168",
+      "main_shard_sha256": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1",
+      "mtp_shard_bytes": 635801416,
+      "mtp_shard_sha256": "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2"
+    }
+  },
+  "inputs": {
+    "intake_sources": [
+      "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3038.md",
+      "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3046.md",
+      "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3051.md",
+      "/workspace/research/deep-dives/intake-nov28-gdn-serving/stage3-plan.md#L146-L168",
+      "/workspace/research/deep-dives/intake-inkblot-20261127/findings.md"
+    ],
+    "upstream_gsq_rco_repo": {
+      "repo": "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF",
+      "revision": "f0da1097633dd7c2f5733e4077cff861be122245"
+    },
+    "local_pack_dir": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF",
+    "local_gguf_artifacts": [
+      {
+        "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        "bytes": "11_425_259_648",
+        "gib": 10.6406,
+        "sha256": "8a3515374c3cd9b65a1677b17e805bb1e32df8e98756e5f0d2fe1837d62aa4cb",
+        "gguf_version": 3,
+        "n_tensors": 704,
+        "n_kv": 66,
+        "architecture": "inkling2_loop",
+        "imatrix_meta": {
+          "file": "imatrix.gguf",
+          "dataset": "calib_inkling-2-mini.tokids",
+          "entries_count": 392,
+          "chunks_count": 3000,
+          "quantization_version": 2,
+          "file_type": 26
+        }
+      },
+      {
+        "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+        "bytes": 404128576,
+        "mib": 385.41,
+        "sha256": "7cca0010feae71c25c8530b202e05fd9d1eae09f635ae4f5f31b9f20470e8c48",
+        "gguf_version": 3,
+        "n_tensors": 58,
+        "architecture": "dflash",
+        "target_layers": [
+          5,
+          23,
+          41,
+          48
+        ],
+        "has_markov_context": true,
+        "block_count": 3,
+        "block_size": 8
+      },
+      {
+        "path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/refusal-directions/Inkling-2-Mini-GSQ-RCO-IQ3_S-refusal-direction.gguf",
+        "bytes": 885280,
+        "sha256": "1e7a5d6ee7134ff1831ab7b17676881f5ee2d5626265570cd9a5c8b7c605a229",
+        "architecture": "controlvector",
+        "maya_ablate_scope": "visit",
+        "maya_ablate_site": "stream_moe",
+        "maya_ablate_n_steered": 19
+      }
+    ],
+    "local_tokenizer_and_readme": {
+      "readme_path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/README.md",
+      "readme_sha256": "fb446fcb789d654342f558a1ce21115d434ac469dbfa3171bb76cece85a0d16b",
+      "chat_template_path": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/tokenizer/chat_template.jinja",
+      "chat_template_sha256": "e9cfd8e75d1272633c2e72b3cc76e99567e2bc8912b960483aed483ad35d54c7",
+      "vocab_json_sha256": "e31303ccaacbe11b82275695f26c25515505210a379193a6336a760cf91888f6",
+      "merges_txt_sha256": "fe0bc77954037ef9863de7066fab02302f0f739a4122eaf2e9bfdaa5a63ac39f"
+    },
+    "source_code_inspected": [
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/src/llama-arch.cpp",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/src/models/inkling2.cpp",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/include/ggml.h",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/iqk/iqk_gemm_iquants.cpp",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/quants.c",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/ops.cpp",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/ggml-cuda.cu",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/mmvq.cu",
+      "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn.cu"
+    ]
+  },
+  "per_item_outcomes": {
+    "four_gsq_rco_allocation_manifests": [
+      {
+        "variant_id": "GSQ-RCO-IQ3_S",
+        "filename": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+        "avg_bpw": 3.5,
+        "reported_gb": 11.43,
+        "on_disk": true,
+        "on_disk_bytes": "11_425_259_648",
+        "on_disk_gib": 10.6406,
+        "tensor_payload_bytes": "11_413_281_792",
+        "total_elements": "26_070_385_152",
+        "n_tensors": 704,
+        "card_reported_non_authoritative": {
+          "aime25": 98.33,
+          "gpqa_d": 86.2,
+          "lcb_v6": 79.05,
+          "recovery_pct": 99.2
+        },
+        "manifest_status": "FROZEN_FROM_DISK_GGUF_HEADER",
+        "notes": "Contains 3 Q2_0 tensors (blk.0/1/3.ffn_down_exps, 286.65 MB) and 3 IQ1_S tensors (blk.0/1/2.ffn_gate_up_exps, 398.13 MB); all 6 are in once-run early layers 0-2/3."
+      },
+      {
+        "variant_id": "GSQ-RCO-IQ3_XXS",
+        "filename": "Inkling-2-Mini-GSQ-RCO-IQ3_XXS.gguf",
+        "avg_bpw": 3.25,
+        "reported_gb": 10.61,
+        "on_disk": false,
+        "card_reported_non_authoritative": {
+          "aime25": 96.0,
+          "gpqa_d": 85.86,
+          "lcb_v6": 77.9,
+          "recovery_pct": 97.7
+        },
+        "manifest_status": "HEADLINE_METADATA_FROZEN_ONLY_TENSOR_MAP_MISSING",
+        "notes": "Pinned to ISTA-DASLab revision f0da1097; per-tensor GGUF inventory not on disk."
+      },
+      {
+        "variant_id": "GSQ-RCO-Q2_K_XL",
+        "filename": "Inkling-2-Mini-GSQ-RCO-Q2_K_XL.gguf",
+        "avg_bpw": 3.0,
+        "reported_gb": 9.79,
+        "on_disk": false,
+        "card_reported_non_authoritative": {
+          "aime25": 97.0,
+          "gpqa_d": 86.53,
+          "lcb_v6": 76.95,
+          "recovery_pct": 98.0
+        },
+        "manifest_status": "HEADLINE_METADATA_FROZEN_ONLY_TENSOR_MAP_MISSING",
+        "notes": "Pinned to ISTA-DASLab revision f0da1097; kaitchup (intake-3051) reports 0.0642 KLD at ~8.5 GiB; per-tensor GGUF inventory not on disk."
+      },
+      {
+        "variant_id": "GSQ-RCO-IQ2_S",
+        "filename": "Inkling-2-Mini-GSQ-RCO-IQ2_S.gguf",
+        "avg_bpw": 2.75,
+        "reported_gb": 8.98,
+        "on_disk": false,
+        "card_reported_non_authoritative": {
+          "aime25": 92.33,
+          "gpqa_d": 84.34,
+          "lcb_v6": 73.9,
+          "recovery_pct": 94.3
+        },
+        "manifest_status": "HEADLINE_METADATA_FROZEN_ONLY_TENSOR_MAP_MISSING",
+        "notes": "Pinned to ISTA-DASLab revision f0da1097; kaitchup (intake-3051) reports 0.0970 KLD vs 0.0592 for UD-IQ2_XXS; per-tensor GGUF inventory not on disk."
+      }
+    ],
+    "iq3s_tensor_byte_and_operator_map": [
+      {
+        "ggml_type": "IQ4_NL",
+        "tensor_count": 21,
+        "elements": 7134511104,
+        "bytes": 4013162496,
+        "gib": 3.7375,
+        "share_pct_bytes": 35.16,
+        "cpu_operator_path_ce91b69d2": "native ggml_vec_dot_iq4_nl_q8_0 (AVX2/AVX-512 vl256; ggml-cpu/arch/x86/quants.c:4133). GGML_IQK_IQ4_NL=0 default OFF (iqk_dispatch.cpp:277).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6193): CDNA2 zero-barrier WPR MMVQ rpb=4/8 (#35g-gpu, mmvq.cu:2223) for ncols_dst==1, mul_mat_vec_q_moe_launch for n_tok>1, MMQ CDNA (mmq-config-cdna.cuh)."
+      },
+      {
+        "ggml_type": "IQ3_XXS",
+        "tensor_count": 6,
+        "elements": 4076863488,
+        "bytes": 1560674304,
+        "gib": 1.4535,
+        "share_pct_bytes": 13.67,
+        "cpu_operator_path_ce91b69d2": "iqk AVX-512 VBMI (e120912cc) for MUL_MAT and MUL_MAT_ID at n_tokens==1 only (iqk_dispatch.cpp:394); n_tokens>1 MUL_MAT_ID falls back to native ggml_vec_dot_iq3_xxs_q8_K_vl512 (arch/x86/quants.c:5457).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6192): MMVQ (mmvq.cu) and MMQ (mmq-config-cdna.cuh).",
+        "tensor_names": [
+          "blk.8.ffn_gate_up_exps.weight",
+          "blk.11.ffn_gate_up_exps.weight",
+          "blk.13.ffn_gate_up_exps.weight",
+          "blk.17.ffn_gate_up_exps.weight",
+          "blk.20.ffn_gate_up_exps.weight",
+          "blk.22.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "IQ3_S",
+        "tensor_count": 4,
+        "elements": 2717908992,
+        "bytes": 1167851520,
+        "gib": 1.0876,
+        "share_pct_bytes": 10.23,
+        "cpu_operator_path_ce91b69d2": "iqk AVX-512 VBMI vpermi2b (GGML_IQK_IQ3S_VBMI=1 default ON in ce91b69d2, iqk_gemm_iquants.cpp:1155-1165) for both MUL_MAT and MUL_MAT_ID.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6191): CDNA2 zero-barrier WPR MMVQ + 6-op sign+LDS grid (#35f/#35g-gpu, mmvq.cu:2223) and MMQ CDNA.",
+        "tensor_names": [
+          "blk.9.ffn_gate_up_exps.weight",
+          "blk.10.ffn_gate_up_exps.weight",
+          "blk.15.ffn_gate_up_exps.weight",
+          "blk.21.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "IQ2_XXS",
+        "tensor_count": 6,
+        "elements": 4076863488,
+        "bytes": 1051066368,
+        "gib": 0.9789,
+        "share_pct_bytes": 9.21,
+        "cpu_operator_path_ce91b69d2": "iqk AVX-512 VBMI direct IQK kernel (e120912cc, iqk_dispatch.cpp:266, iqk_mul_mat.cpp:306) for MUL_MAT and MUL_MAT_ID.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6190): MMVQ and MMQ CDNA.",
+        "tensor_names": [
+          "blk.3.ffn_gate_up_exps.weight",
+          "blk.4.ffn_gate_up_exps.weight",
+          "blk.5.ffn_gate_up_exps.weight",
+          "blk.7.ffn_gate_up_exps.weight",
+          "blk.18.ffn_gate_up_exps.weight",
+          "blk.19.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "BF16",
+        "tensor_count": 57,
+        "elements": 486309888,
+        "bytes": 972619776,
+        "gib": 0.9058,
+        "share_pct_bytes": 8.52,
+        "cpu_operator_path_ce91b69d2": "GET_ROWS (token_embd) and ggml_vec_dot_bf16 / ggml_vec_dot_bf16_f32_exact (ggml-cpu/vec.cpp:150,195) for attn_rel, attn_sink_proj, attn_{k,v}_conv_proj.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6195): rocBLAS / cublas batched GEMM (ggml-cuda.cu:1835) + GET_ROWS."
+      },
+      {
+        "ggml_type": "IQ2_S",
+        "tensor_count": 3,
+        "elements": 2038431744,
+        "bytes": 652935168,
+        "gib": 0.6081,
+        "share_pct_bytes": 5.72,
+        "cpu_operator_path_ce91b69d2": "iqk AVX-512 VBMI direct IQK kernel (e120912cc, iqk_dispatch.cpp:266, iqk_mul_mat.cpp:308) for MUL_MAT and MUL_MAT_ID.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6188): MMVQ and MMQ CDNA.",
+        "tensor_names": [
+          "blk.6.ffn_gate_up_exps.weight",
+          "blk.16.ffn_gate_up_exps.weight",
+          "blk.23.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "Q5_K",
+        "tensor_count": 29,
+        "elements": 604717056,
+        "bytes": 415742976,
+        "gib": 0.3872,
+        "share_pct_bytes": 3.64,
+        "cpu_operator_path_ce91b69d2": "iqk Q8_2_X4 path (iqk_dispatch.cpp:263).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6183): MMVQ and MMQ CDNA."
+      },
+      {
+        "ggml_type": "IQ1_S",
+        "tensor_count": 3,
+        "elements": 2038431744,
+        "bytes": 398131200,
+        "gib": 0.3708,
+        "share_pct_bytes": 3.49,
+        "cpu_operator_path_ce91b69d2": "NOT enabled in iqk_dispatch.cpp:261-271; falls back to native ggml_vec_dot_iq1_s_q8_K AVX2 path (arch/x86/quants.c:3807).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6187): MMVQ vec_dot_iq1_s_q8_1 (mmvq.cu:451) and MMQ CDNA (mmq-config-cdna.cuh:94-100).",
+        "tensor_names": [
+          "blk.0.ffn_gate_up_exps.weight",
+          "blk.1.ffn_gate_up_exps.weight",
+          "blk.2.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "IQ2_XS",
+        "tensor_count": 2,
+        "elements": 1358954496,
+        "bytes": 392822784,
+        "gib": 0.3658,
+        "share_pct_bytes": 3.44,
+        "cpu_operator_path_ce91b69d2": "iqk AVX-512 VBMI direct IQK kernel (e120912cc, iqk_dispatch.cpp:266, iqk_mul_mat.cpp:307) for MUL_MAT and MUL_MAT_ID.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6189): MMVQ and MMQ CDNA.",
+        "tensor_names": [
+          "blk.12.ffn_gate_up_exps.weight",
+          "blk.14.ffn_gate_up_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "Q2_0",
+        "tensor_count": 3,
+        "elements": 1019215872,
+        "bytes": 286654464,
+        "gib": 0.267,
+        "share_pct_bytes": 2.51,
+        "cpu_operator_path_ce91b69d2": "NOT in iqk AND NO x86 SIMD vec_dot; falls back to pure scalar C loop ggml_vec_dot_q2_0_q8_0_generic (ggml-cpu/quants.c:177-223, arch-fallback.h:20).",
+        "hip_operator_path_ce91b69d2": "UNSUPPORTED on ggml-cuda (absent from ggml_backend_cuda_device_supports_op switch at ggml-cuda.cu:6169-6198 -> returns false). Forces CPU scalar fallback + PCIe D2H/H2D bounce on blk.{0,1,3}.ffn_down_exps.",
+        "tensor_names": [
+          "blk.0.ffn_down_exps.weight",
+          "blk.1.ffn_down_exps.weight",
+          "blk.3.ffn_down_exps.weight"
+        ]
+      },
+      {
+        "ggml_type": "Q6_K",
+        "tensor_count": 49,
+        "elements": 252444672,
+        "bytes": 207083520,
+        "gib": 0.1929,
+        "share_pct_bytes": 1.81,
+        "cpu_operator_path_ce91b69d2": "iqk Q8_2_X4 path when n_rows>=32 (iqk_dispatch.cpp:263,375).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6184): MMVQ and MMQ CDNA."
+      },
+      {
+        "ggml_type": "F32",
+        "tensor_count": 478,
+        "elements": 36880896,
+        "bytes": 147523584,
+        "gib": 0.1374,
+        "share_pct_bytes": 1.29,
+        "cpu_operator_path_ce91b69d2": "native AVX-512 F32 vector/matmul ops (norms, routers, convs, clip scales, loop_ctrl).",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6170): rocBLAS / native CUDA/HIP elementwise & conv kernels."
+      },
+      {
+        "ggml_type": "Q4_K",
+        "tensor_count": 22,
+        "elements": 132120576,
+        "bytes": 74317824,
+        "gib": 0.0692,
+        "share_pct_bytes": 0.65,
+        "cpu_operator_path_ce91b69d2": "iqk Q8_2_X4 path when n_rows>=32 (iqk_dispatch.cpp:263,374); else native AVX-512.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6182): MMVQ and MMQ CDNA."
+      },
+      {
+        "ggml_type": "Q8_0",
+        "tensor_count": 11,
+        "elements": 40108032,
+        "bytes": 42614784,
+        "gib": 0.0397,
+        "share_pct_bytes": 0.37,
+        "cpu_operator_path_ce91b69d2": "native AVX-512 VNNI for ny=1; iqk 6x32 R16U VNNI (#30036) when GGML_IQK_Q8_0=1 and ny>=2.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6177): MMVQ and MMQ CDNA (skinny/mf deterministic split-K)."
+      },
+      {
+        "ggml_type": "IQ4_XS",
+        "tensor_count": 10,
+        "elements": 56623104,
+        "bytes": 30081024,
+        "gib": 0.028,
+        "share_pct_bytes": 0.26,
+        "cpu_operator_path_ce91b69d2": "iqk direct kernel (iqk_dispatch.cpp:267, iqk_mul_mat.cpp:305) for MUL_MAT and MUL_MAT_ID.",
+        "hip_operator_path_ce91b69d2": "SUPPORTED (ggml-cuda.cu:6194): CDNA2 zero-barrier WPR MMVQ (#35g-gpu, mmvq.cu:2224) and MMQ CDNA."
+      }
+    ],
+    "iq3s_layer_group_bytes": {
+      "global_embed": {
+        "tensor_count": 1,
+        "bytes": 926318592,
+        "gib": 0.8627
+      },
+      "global_head_and_norms": {
+        "tensor_count": 4,
+        "bytes": 318449664,
+        "gib": 0.2966
+      },
+      "once_early_0_5": {
+        "tensor_count": 135,
+        "bytes": 1914129408,
+        "gib": 1.7827
+      },
+      "recurrent_core_6_17": {
+        "tensor_count": 428,
+        "bytes": 5610485760,
+        "gib": 5.2252
+      },
+      "once_late_18_23": {
+        "tensor_count": 136,
+        "bytes": 2643898368,
+        "gib": 2.4623
+      }
+    },
+    "runtime_and_operator_readiness_ce91b69d2": {
+      "arch_load_status": "BLOCKED_IN_CE91B69D2 \u2014 C26 has only LLM_ARCH_INKLING2 ('inkling2', #32217 1,092-tensor non-loop); GSQ-RCO GGUF is 'inkling2_loop' (704 tensors, loop.start=6, loop.end=18, loop.count=3), requiring INK2-PORT-1c..1f (#32694+#32704+#32752+#32799).",
+      "dspark_load_status": "BLOCKED_IN_CE91B69D2 \u2014 dspark-Inkling-2-Mini-Q8_0.gguf uses dflash.has_markov_context=true + markov_w1/w2 + joint_proj, requiring INK2-PORT-2d (#32218).",
+      "cpu_operator_summary": "IQ3_S/IQ3_XXS(n=1)/IQ2_*/IQ4_XS/Q4_K/Q5_K/Q6_K hit AVX-512 (VBMI default ON for IQ3_S); IQ4_NL (3.74 GiB) uses native AVX2/AVX512 vec_dot unless GGML_IQK_IQ4_NL=1; IQ1_S (0.37 GiB) misses iqk_dispatch and uses native AVX2; Q2_0 (0.27 GiB) uses pure scalar C ggml_vec_dot_q2_0_q8_0_generic; 4D fa_mask rejects iqk FA (ops.cpp:10923) and uses generic CPU FA until INK2-PORT-2b.",
+      "hip_operator_summary": "All types EXCEPT Q2_0 are supported in ggml-cuda (including IQ1_S MMVQ/MMQ and CDNA2 WPR for IQ3_S/IQ4_NL/IQ4_XS). Q2_0 (blk.0/1/3.ffn_down_exps, 286.65 MB) is REJECTED by ggml_backend_cuda_device_supports_op (ggml-cuda.cu:6169-6198), forcing CPU scalar fallback + 6 PCIe D2H/H2D syncs/token. 4D fa_mask runs dense fattn-tile/vec (#39 2bf09814e); fattn-asm-gfx90a/gqa_verify/wmma reject mask->ne[2]!=1; INK2-PORT-2a src[8]/src[9] indexed bias remains open."
+    },
+    "separately_matched_base_reference_spec": {
+      "purpose": "Evaluate GSQ-RCO mixed-precision Base vs matched-byte/uniform-quant Base separately from the INK2-INKBLOT-ART/PAIR Base-vs-Inkblot attribution study.",
+      "non_replacement_invariant": "MUST NOT replace INK2-INKBLOT-ART / INK2-INKBLOT-PAIR (which require identical IQ4_NL quant on Base and Inkblot).",
+      "required_controls": {
+        "base_checkpoint": "thinkingmachines/Inkling-2-Mini @ c9d028302cd0f035fdf8e7e91f089a4ce94d2195",
+        "passes": "loop.count = 3 (48 logical visits, 8 full + 40 SWA@1024)",
+        "tokenizer_and_template": "inkling2 pre-tokenizer (200058 vocab), pinned chat_template.jinja sha256 e9cfd8e75d1272633c2e72b3cc76e99567e2bc8912b960483aed483ad35d54c7",
+        "sampling_and_runtime": "Same post-INK2-PORT-1c..1f llama.cpp commit, matched temperature/top_k/top_p/seed, matched q8_0 KV, explicit GGML_IQK_IQ3S_VBMI=1 and per-tensor CPU/GPU placement manifest",
+        "reference_arms": [
+          "Arm A (candidate): GSQ-RCO IQ3_S (10.64 GiB, 3.50 bpw) \u2014 draft-off and DSpark-on logged separately, --ablate OFF (no refusal-direction bank for Base fidelity screen)",
+          "Arm B (matched-bytes uniform comparator): uniform IQ3_S / UD-IQ3_S (or AD-IQ3_S from INK2-MEAS-2) on the identical Base checkpoint",
+          "Arm C (high-precision native reference): Base Q8_0 (25.92 GiB projected) and/or uniform IQ4_NL (14.03 GiB projected) from INK2-MEAS-1"
+        ],
+        "metrics_and_accounting": [
+          "Pre-sampler mean KLD vs Q8_0 (or BF16) and top-1 token agreement on pinned held-out wikitext/code/prose chunks",
+          "Independently graded held-out task outcomes (never self-reported card averages AIME25/GPQA/LCB)",
+          "Separate accounting for parse failures, generation caps, timeouts, and backend/CPU fallbacks",
+          "Retain raw outputs, draft vs non-draft traces, and host embedding/KV/scratch memory costs"
+        ]
+      }
+    }
+  },
+  "missing_cases": [
+    {
+      "case_id": "OTHER_THREE_GSQ_RCO_GGUFS_NOT_ON_DISK",
+      "detail": "Inkling-2-Mini-GSQ-RCO-{IQ3_XXS,Q2_K_XL,IQ2_S}.gguf are not present under /mnt/raid0/llm/models/; only headline bpw/sizes and card metrics are known from intake-3038 and README.md, not exact 704-tensor type maps."
+    },
+    {
+      "case_id": "CONVERTER_COMMIT_SHA_ABSENT",
+      "detail": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf GGUF KV header records quantize.imatrix.* and general.quantization_version=2 but omits converter/quantizer git commit SHA; upstream HF revision f0da1097633dd7c2f5733e4077cff861be122245 is pinned instead."
+    },
+    {
+      "case_id": "INKLING2_LOOP_LOADER_NOT_IN_C26",
+      "detail": "C26 ce91b69d2 has only #32217 'inkling2' (1092-tensor non-loop); 'inkling2_loop' (#32694+#32704+#32752+#32799, INK2-PORT-1c..1f) is not yet landed, blocking native execution of any 704-tensor Inkling-2 GGUF."
+    },
+    {
+      "case_id": "HIP_Q2_0_KERNEL_MISSING",
+      "detail": "ggml_backend_cuda_device_supports_op (ggml-cuda.cu:6169-6198) lacks GGML_TYPE_Q2_0; blk.{0,1,3}.ffn_down_exps (286.65 MB) force CPU scalar fallback unless kept on CPU host, requantized to IQ3_S/IQ4_NL, or a Q2_0 HIP MMVQ/MMQ kernel is added."
+    },
+    {
+      "case_id": "MATCHED_UNIFORM_BASE_GGUFS_NOT_ON_DISK",
+      "detail": "Uniform Base IQ3_S / IQ4_NL / Q8_0 GGUFs from thinkingmachines/Inkling-2-Mini@c9d02830 are not yet staged under /mnt/raid0/llm/models/."
+    }
+  ],
+  "disposition": {
+    "status": "SCREEN_COMPLETE_PROCEED_WITH_GUARDS_NO_COMPUTE_BOOKED_YET",
+    "summary": "GSQ-RCO IQ3_S (10.64 GiB, 704 tensors, 'inkling2_loop') is inventoried from disk and pinned against Base c9d02830 / HF f0da1097. Do NOT book GSQ-RCO compute until (1) INK2-PORT-1c..1f lands 'inkling2_loop' support, (2) Q2_0 placement in blk.{0,1,3}.ffn_down_exps is handled (CPU host offload or requantization on MI210; scalar fallback noted on CPU), and (3) missing IQ3_XXS/Q2_K_XL/IQ2_S manifests are inspected if selected. Keep GSQ-RCO Base evaluation strictly separate from the matched IQ4_NL INK2-INKBLOT-ART/PAIR study."
+  }
+}

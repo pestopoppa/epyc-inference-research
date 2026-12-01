@@ -1,0 +1,592 @@
+{
+  "schema": "epyc.cpu_kda_exp_census.v1",
+  "task_id": "CPU-KDA-EXP-CENSUS",
+  "handoff_row": "INF-70",
+  "handoff_anchor": "handoffs/active/cpu-decode-roofline-program.md:387",
+  "mode": "non_inference_offline_source_gguf_and_profile_census",
+  "generated_at_utc": "2026-12-01T02:16:28Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "model": {
+    "name": "Qwen3.8-Flash-Next-UD-IQ4_XS + MTP Q8_0",
+    "arch": "qwen4exp",
+    "trunk_gguf": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+    "mtp_gguf": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+    "trunk_layers": 48,
+    "gdn_layers": 36,
+    "full_attn_layers": 12,
+    "mtp_draft_layers": 1,
+    "mtp_draft_gdn_layers": 0,
+    "gguf_ssm_params": {
+      "state_size_S_v": 128,
+      "group_count_H_k": 16,
+      "time_step_rank_H_v": 48,
+      "inner_size": 6144,
+      "conv_kernel": 4,
+      "blk_ssm_a_shape": [
+        48
+      ],
+      "blk_ssm_a_type": "F32",
+      "blk_ssm_a_bytes": 192,
+      "verified_in_shards": [
+        "00002-of-00003 (22 ssm_a tensors)",
+        "00003-of-00003 (50 ssm_a/alpha tensors across trunk)"
+      ]
+    }
+  },
+  "graph": {
+    "decode": {
+      "description": "qwen4exp trunk (36 GDN layers) + MTP draft (layer 48, full-attn); CPU-only 48T/72T; d1k/d32k/d64k",
+      "qwen4exp_gate_construction": {
+        "v10_anchor": "/mnt/raid0/llm/llama.cpp/src/models/qwen4exp.cpp:1022",
+        "c26_anchor": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/src/models/qwen4exp.cpp:1171-1174",
+        "gate_shape": [
+          1,
+          48,
+          "n_seq_tokens",
+          "n_seqs"
+        ],
+        "gate_ne0": 1
+      },
+      "ops_cpp_kda_predicate": {
+        "v10_anchor": "/mnt/raid0/llm/llama.cpp/ggml/src/ggml-cpu/ops.cpp:11132,11201-11211",
+        "c26_anchor": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/ops.cpp:13733,13822-13831,13876-13887",
+        "predicate": "const bool kda = (neg0 == S_v);",
+        "evaluated_values": "neg0=1, S_v=128 -> kda=false",
+        "loop_1_replay_path": "c26 ops.cpp:13822-13828 (absent in v10; present in C14/C26 under if (src_pk) && if (kda))",
+        "loop_2_main_token_path": "c26 ops.cpp:13876-13884 / v10 ops.cpp:11201-11209 (under if (kda))",
+        "executed_scalar_branch": "ggml_vec_scale_f32(S_v * S_v, s_out, expf(g_d[0]));"
+      },
+      "profiled_gdn_node_shapes": "src0_ne=[128, 16, 2], dst_ne=[6144, 642, 1] (K=5 snapshots, n_tokens=2)"
+    },
+    "prefill": {
+      "description": "Same qwen4exp trunk graph at -ub 512 / prompt_n 1000..54329; fused ggml_gated_delta_net (n_nodes=7509/7507) or chunking path",
+      "chunking_predicate": {
+        "c26_anchor": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/src/models/delta-net-base.cpp:44,107-137",
+        "predicate": "const bool kda = (g->ne[0] == S_k && g->ne[1] == H_k);",
+        "evaluated_values": "g->ne[0]=1 != 128=S_k and g->ne[1]=48 != 16=H_k -> kda=false"
+      },
+      "fused_predicate": {
+        "c26_anchor": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/src/models/delta-net-base.cpp:415,821",
+        "predicate": "const bool kda = (neg0 == S_v); (1 == 128 -> false)"
+      },
+      "exp_op_nodes_in_profiles": 0
+    }
+  },
+  "cpu_isa": {
+    "host_cpu": "AMD EPYC 9655 96-Core Processor (Zen 5, x86_64)",
+    "isa_flags": [
+      "avx512f",
+      "avx512dq",
+      "avx512bw",
+      "avx512vl",
+      "avx512cd",
+      "avx512ifma",
+      "avx512vbmi",
+      "avx512_vbmi2",
+      "avx512_vnni",
+      "avx512_bf16",
+      "avx512_bitalg",
+      "avx512_vpopcntdq",
+      "avx2",
+      "fma",
+      "bmi1",
+      "bmi2"
+    ],
+    "build_flags": "GCC 15.2.0, Release -O3 -DNDEBUG, GGML_NATIVE=ON (-march=native)",
+    "binary_disassembly_proof": {
+      "library": "/mnt/raid0/llm/kernels/builds/cpu-20261130-ce91b69d2-c26/bin/libggml-cpu.so.0",
+      "symbol": "ggml_compute_forward_gated_delta_net",
+      "observed_instructions": [
+        "vbroadcastss %xmm0,%zmm1 (512-bit AVX-512F broadcast)",
+        "vmulps (%rdx),%zmm1,%zmm2 + vmovups %zmm2 (512-bit AVX-512F scale)",
+        "vfmadd213ps (%rdx),%zmm1,%zmm2 (512-bit AVX-512F FMA)",
+        "call expf@plt (scalar libm.so.6 expf for g_d[0])"
+      ]
+    }
+  },
+  "kda_count": {
+    "decode": {
+      "loop_1_structural": 0,
+      "loop_2_structural": 0,
+      "runtime_branch_counter": null,
+      "status": "CONFIRMED_STRUCTURAL_ZERO (gate ne[0]=1 != S_v=128 in qwen4exp.cpp + GGUF ssm_a=[48]; runtime per-branch counter not recorded in prof.json/perf)"
+    },
+    "prefill": {
+      "loop_1_structural": 0,
+      "loop_2_structural": 0,
+      "chunking_kda_exp_nodes": 0,
+      "runtime_branch_counter": null,
+      "status": "CONFIRMED_STRUCTURAL_ZERO (gate ne[0]=1 != S_v=128 identically in prefill; 0 EXP nodes in all 10 prof.json; runtime per-branch counter not separately recorded)"
+    }
+  },
+  "self_time": {
+    "decode": {
+      "kda_loops_self_time_ms": 0.0,
+      "gdn_ssm_op_family_inclusive_ceiling": {
+        "perop_r2_48t_c14": {
+          "d1k": {
+            "ms_per_step": 5.286,
+            "share": 0.0568
+          },
+          "d32k": {
+            "ms_per_step": 5.816,
+            "share": 0.043
+          },
+          "d64k": {
+            "ms_per_step": 4.66,
+            "share": 0.032
+          }
+        },
+        "gap_census_c18": {
+          "plain-greedy-d1k": {
+            "family": "GDN_SSM",
+            "share_pct": 3.167,
+            "ms_per_timing_step": 2.8681,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes"
+          },
+          "plain-greedy-d32k": {
+            "family": "GDN_SSM",
+            "share_pct": 1.437,
+            "ms_per_timing_step": 3.3247,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes"
+          },
+          "mtp-greedy-d1k": {
+            "family": "GDN_SSM",
+            "share_pct": 4.082,
+            "ms_per_timing_step": 13.382,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes"
+          },
+          "mtp-greedy-d32k": {
+            "family": "GDN_SSM",
+            "share_pct": 2.729,
+            "ms_per_timing_step": 8.1342,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes"
+          }
+        },
+        "served_census_q0q2_72t": {
+          "q0q2-72t-mtp-greedy-d1k": {
+            "family": "GDN_SSM",
+            "share_pct": 5.339,
+            "ms_per_timing_step": 5.0092,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes",
+            "target_surface": "flash-next-cpu/GDN_SSM"
+          },
+          "q0q2-72t-mtp-greedy-d32k": {
+            "family": "GDN_SSM",
+            "share_pct": 4.504,
+            "ms_per_timing_step": 5.2706,
+            "bytes_per_step": null,
+            "gbps": null,
+            "pct_of_ceiling": null,
+            "status": "no_bytes",
+            "target_surface": "flash-next-cpu/GDN_SSM"
+          }
+        },
+        "perf_sampled_cpu_clock_share": {
+          "perop_r2_v10_d32k_ggml_compute_forward_gated_delta_net_pct": 0.35,
+          "served_q0q2_72t_d1k_ggml_compute_forward_gated_delta_net_pct": 1.33,
+          "served_q0q2_72t_d32k_ggml_compute_forward_gated_delta_net_pct": 1.49
+        }
+      }
+    },
+    "prefill": {
+      "kda_loops_self_time_ms": 0.0,
+      "prefill_only_gdn_ssm_self_time_ms": null,
+      "combined_prefill_plus_decode_prof_json_note": "GGML_CPU_PROF_SKIP=0 in perop-r2 accumulated prefill evals (2/63/107 chunks) together with decode evals in prof.json, and raw *.eval.txt files were not retained on disk; RESULT.json isolates decode only.",
+      "prefill_whole_phase_tok_s": {
+        "perop_r2_48t_d1k": 229.790658,
+        "perop_r2_48t_d32k": 180.124935,
+        "perop_r2_48t_d64k": 154.873271
+      }
+    }
+  },
+  "upper_bound": {
+    "decode": {
+      "kda_exp_upper_bound_fraction": 0.0,
+      "gdn_ssm_op_family_inclusive_upper_bound_fraction": {
+        "perop_r2_d1k": 0.0568,
+        "perop_r2_d32k": 0.043,
+        "perop_r2_d64k": 0.032,
+        "perf_v10_d32k": 0.0035
+      },
+      "status": "CONFIRMED_ZERO_REACHABILITY (structural kda_count=0; entire GDN_SSM op family <= 5.68% of step_prof_ms and 0.35%-1.49% of perf cpu-clock)"
+    },
+    "prefill": {
+      "kda_exp_upper_bound_fraction": 0.0,
+      "gdn_ssm_op_family_prefill_only_fraction": null,
+      "status": "CONFIRMED_ZERO_REACHABILITY_MISSING_PREFILL_PEROP_SELFTIME (structural kda_count=0 because gate ne[0]=1 != S_v=128 in both chunking and fused prefill paths; standalone prefill-only GDN_SSM self-time is unmeasured because raw *.eval.txt was not retained)"
+    }
+  },
+  "retained_profile_witnesses": {
+    "perop_r2_d1k_L1": {
+      "path": "/mnt/raid0/llm/tmp/q38fn-cpu-perop-profile-20261118-r2/out/servers/d1k-L1.prof.json",
+      "graph_evals_accumulated": 496,
+      "shapes": [
+        {
+          "n_nodes": 7509,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 161,
+          "seen": 404,
+          "accumulated": 404
+        },
+        {
+          "n_nodes": 7507,
+          "seen": 90,
+          "accumulated": 90
+        }
+      ],
+      "total_wall_us": 25273.2,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 1396.004,
+      "gdn_compute_us": 1228.39,
+      "gdn_wall_share": 0.055237,
+      "exp_op_nodes_in_profile": 0
+    },
+    "perop_r2_d32k_L1": {
+      "path": "/mnt/raid0/llm/tmp/q38fn-cpu-perop-profile-20261118-r2/out/servers/d32k-L1.prof.json",
+      "graph_evals_accumulated": 688,
+      "shapes": [
+        {
+          "n_nodes": 7509,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 161,
+          "seen": 514,
+          "accumulated": 514
+        },
+        {
+          "n_nodes": 7507,
+          "seen": 172,
+          "accumulated": 172
+        }
+      ],
+      "total_wall_us": 277993.977,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 12332.776,
+      "gdn_compute_us": 10032.481,
+      "gdn_wall_share": 0.044363,
+      "exp_op_nodes_in_profile": 0
+    },
+    "perop_r2_d32k_L2": {
+      "path": "/mnt/raid0/llm/tmp/q38fn-cpu-perop-profile-20261118-r2/out/servers/d32k-L2.prof.json",
+      "graph_evals_accumulated": 688,
+      "shapes": [
+        {
+          "n_nodes": 7509,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 161,
+          "seen": 514,
+          "accumulated": 514
+        },
+        {
+          "n_nodes": 7507,
+          "seen": 172,
+          "accumulated": 172
+        }
+      ],
+      "total_wall_us": 277649.387,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 12302.38,
+      "gdn_compute_us": 9828.121,
+      "gdn_wall_share": 0.044309,
+      "exp_op_nodes_in_profile": 0
+    },
+    "perop_r2_d64k_L1": {
+      "path": "/mnt/raid0/llm/tmp/q38fn-cpu-perop-profile-20261118-r2/out/servers/d64k-L1.prof.json",
+      "graph_evals_accumulated": 880,
+      "shapes": [
+        {
+          "n_nodes": 7509,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 161,
+          "seen": 625,
+          "accumulated": 625
+        },
+        {
+          "n_nodes": 7507,
+          "seen": 253,
+          "accumulated": 253
+        }
+      ],
+      "total_wall_us": 419928.833,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 16255.38,
+      "gdn_compute_us": 12820.641,
+      "gdn_wall_share": 0.03871,
+      "exp_op_nodes_in_profile": 0
+    },
+    "gap_plain_d1k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/plain-greedy-d1k-L1.prof.json",
+      "graph_evals_accumulated": 324,
+      "shapes": [
+        {
+          "n_nodes": 6918,
+          "seen": 324,
+          "accumulated": 324
+        }
+      ],
+      "total_wall_us": 109659.096,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        130,
+        1
+      ],
+      "gdn_wall_us": 4015.943,
+      "gdn_compute_us": 3124.344,
+      "gdn_wall_share": 0.036622,
+      "exp_op_nodes_in_profile": 0
+    },
+    "gap_plain_d32k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/plain-greedy-d32k-L1.prof.json",
+      "graph_evals_accumulated": 385,
+      "shapes": [
+        {
+          "n_nodes": 6918,
+          "seen": 385,
+          "accumulated": 385
+        }
+      ],
+      "total_wall_us": 1004029.613,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        130,
+        1
+      ],
+      "gdn_wall_us": 39140.717,
+      "gdn_compute_us": 27428.761,
+      "gdn_wall_share": 0.038984,
+      "exp_op_nodes_in_profile": 0
+    },
+    "gap_mtp_d1k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/mtp-greedy-d1k-L1.prof.json",
+      "graph_evals_accumulated": 508,
+      "shapes": [
+        {
+          "n_nodes": 7510,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 162,
+          "seen": 413,
+          "accumulated": 413
+        },
+        {
+          "n_nodes": 7508,
+          "seen": 93,
+          "accumulated": 93
+        }
+      ],
+      "total_wall_us": 76611.14,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 3349.895,
+      "gdn_compute_us": 2967.988,
+      "gdn_wall_share": 0.043726,
+      "exp_op_nodes_in_profile": 0
+    },
+    "gap_mtp_d32k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/mtp-greedy-d32k-L1.prof.json",
+      "graph_evals_accumulated": 794,
+      "shapes": [
+        {
+          "n_nodes": 7510,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 162,
+          "seen": 584,
+          "accumulated": 584
+        },
+        {
+          "n_nodes": 7508,
+          "seen": 208,
+          "accumulated": 208
+        }
+      ],
+      "total_wall_us": 510630.673,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 21013.487,
+      "gdn_compute_us": 16204.272,
+      "gdn_wall_share": 0.041152,
+      "exp_op_nodes_in_profile": 0
+    },
+    "served_q0q2_72t_d1k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-served-census-q0q2-cpu-20261125/out/servers/q0q2-72t-mtp-greedy-d1k-L1.prof.json",
+      "graph_evals_accumulated": 493,
+      "shapes": [
+        {
+          "n_nodes": 7474,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 145,
+          "seen": 402,
+          "accumulated": 402
+        },
+        {
+          "n_nodes": 7472,
+          "seen": 89,
+          "accumulated": 89
+        }
+      ],
+      "total_wall_us": 23697.081,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 1409.97,
+      "gdn_compute_us": 1173.888,
+      "gdn_wall_share": 0.0595,
+      "exp_op_nodes_in_profile": 0
+    },
+    "served_q0q2_72t_d32k": {
+      "path": "/mnt/raid0/llm/tmp/ak-q38fn-served-census-q0q2-cpu-20261125/out/servers/q0q2-72t-mtp-greedy-d32k-L1.prof.json",
+      "graph_evals_accumulated": 721,
+      "shapes": [
+        {
+          "n_nodes": 7474,
+          "seen": 2,
+          "accumulated": 2
+        },
+        {
+          "n_nodes": 145,
+          "seen": 550,
+          "accumulated": 550
+        },
+        {
+          "n_nodes": 7472,
+          "seen": 169,
+          "accumulated": 169
+        }
+      ],
+      "total_wall_us": 242381.888,
+      "gdn_node_count": 36,
+      "gdn_sample_src0_ne": [
+        128,
+        16,
+        2
+      ],
+      "gdn_sample_dst_ne": [
+        6144,
+        642,
+        1
+      ],
+      "gdn_wall_us": 13394.281,
+      "gdn_compute_us": 10323.427,
+      "gdn_wall_share": 0.055261,
+      "exp_op_nodes_in_profile": 0
+    }
+  },
+  "missing_witnesses": [
+    "Runtime per-branch execution counter or logged src_g->ne shape inside ggml_compute_forward_gated_delta_net (prof.json logs src0_ne=[128,16,2] and dst_ne=[6144,642,1], not src3_ne).",
+    "Standalone prefill-only per-op GATED_DELTA_NET self-time for Q38FN (perop-r2 *.eval.txt was not retained; prof.json aggregates prefill+decode evals and RESULT.json reports decode-only per_family_by_depth)."
+  ],
+  "verdict": "CLOSE_KDA_EXP_PORT_FOR_Q38FN (structural kda=false -> 0.0 upper bound in both decode and prefill; PR #33077 vector exp does not execute on Q38FN)"
+}
