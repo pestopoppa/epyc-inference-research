@@ -1,0 +1,1109 @@
+{
+  "schema": "epyc.c27_r3_mmid_helper_n10_readlane.v1",
+  "candidate": "C27-r3-mmid-helper-n10-readlane-20261201",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T08:44:00Z",
+  "verdict": "PASS_OFFLINE_BUILD_AND_ISA_GATE",
+  "execution_constraints": {
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "gpu_execution": false,
+    "hip_compile_only": true,
+    "frozen_v10_untouched": true,
+    "handoffs_sha256sums_research_git_untouched": true,
+    "forward_port_rule": "V6R-4b / OP-58 (2 atomic 1-feature-per-commit commits atop C27-r3 dc7f6eb49, each carrying its own standalone offline CPU test)"
+  },
+  "git_worktree": {
+    "worktree_path": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201",
+    "branch": "experimental/c27r3-mmid-helper-n10-20261201",
+    "base_candidate": "C27-r3",
+    "base_commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "base_short_commit": "dc7f6eb49",
+    "head_commit": "18913861b8ff134a9b7b72e00c033b498bfe2c1f",
+    "head_short_commit": "18913861b",
+    "llama_build_number": 10831,
+    "ancestry_note": "C27-r3 (dc7f6eb49) already inherits upstream #27978 (f1793c1c4 via C22 commit 21dee95ae) containing mm_ids_pow2, case 10, and opt-in mmid_n10 test-backend-ops cases. Commit 1 completes generalized fast-path dispatch with case 12 (covering n_used in {2,4,6,8,10,12,16,32}), factors the host/device contract into mmid-helper-plan.h, and adds offline CPU test-mmid-helper-n10. Commit 2 adds the opt-in GGML_HIP_MMID_HELPER_READLANE=1 arm and offline CPU test-mmid-helper-readlane.",
+    "commits": [
+      {
+        "order": 1,
+        "feature_id": "MMID-HELPER-N10",
+        "sha": "f8ad86f9489908b01136455146a9bd98d76e5811",
+        "short_sha": "f8ad86f94",
+        "upstream_origin": "f1793c1c4e586022efa0b1d3aa6e30ccd67f4e2d (#27978)",
+        "inherited_c22_ancestor": "21dee95ae1136f2e797dba329c52358e511991e2",
+        "subject": "ggml-cuda: complete generalized fast mm_ids_helper (n_used=10/12) & offline CPU test (MMID-HELPER-N10)",
+        "files": [
+          "ggml/src/ggml-cuda/mmid-helper-plan.h",
+          "ggml/src/ggml-cuda/mmid.cuh",
+          "ggml/src/ggml-cuda/mmid.cu",
+          "tests/test-mmid-helper-n10.cpp",
+          "tests/CMakeLists.txt"
+        ],
+        "fast_path_n_expert_used": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          16,
+          32
+        ],
+        "generic_fallback_template": 0
+      },
+      {
+        "order": 2,
+        "feature_id": "MMID-HELPER-READLANE",
+        "sha": "18913861b8ff134a9b7b72e00c033b498bfe2c1f",
+        "short_sha": "18913861b",
+        "research_intake": [
+          "intake-2825#02",
+          "intake-2825#03"
+        ],
+        "env_toggle": "GGML_HIP_MMID_HELPER_READLANE",
+        "default_state": "OFF (0)",
+        "subject": "ggml-hip: add opt-in __builtin_amdgcn_readlane arm for mm_ids_helper (MMID-HELPER-READLANE)",
+        "files": [
+          "ggml/src/ggml-cuda/mmid-helper-plan.h",
+          "ggml/src/ggml-cuda/mmid.cu",
+          "tests/test-mmid-helper-readlane.cpp",
+          "tests/CMakeLists.txt"
+        ],
+        "hip_guard": "#if defined(GGML_USE_HIP)",
+        "baseline_symbol_preservation": "Exact C27-r3 mangled symbol names preserved for mm_ids_helper<{0,2,4,6,8,10,16,32}>; readlane arm compiled alongside as mm_ids_helper_readlane<{2,4,6,8,10,12,16,32}> for zero-rebuild A/B."
+      }
+    ]
+  },
+  "monitor_m3_pr32177_disposition": {
+    "monitor_id": "intake-ak-1124 M3",
+    "intake_id": "intake-2868",
+    "upstream_pr": "llama.cpp #32177 (OPEN, unmerged, head 5093ec0c6305b8117ef4b2bb9e8be22f723353ee)",
+    "disposition": "DEFERRED_PER_M3_RULE",
+    "rationale": [
+      "Upstream #32177 targets the refactored tile_spec mmid.cu interface (PR #31047 / #32505), whereas C27-r3 mmid.cu uses the expert_bounds + write_inverse (dedup broadcast) interface.",
+      "Manual adaptation of #32177 chunked compaction (pre-pass + store_cap chunk flush loops) onto expert_bounds + write_inverse exceeds the size of the ~100-line helper itself, triggering M3's explicit deferral rule ('defer to the upstream merge if the adaptation is larger than the helper').",
+      "On C27-r3, served MI210 ubatches are <= 2048 tokens (8x below the 64 KiB / 4 B = 16,384-token gfx90a LDS cap), and the separate in-house global-memory two-pass fix (a6d2fd281 on llama.cpp-experimental-c22-mmid-tile-20261124) is already tracked under MMID-UB-CEIL-2."
+    ]
+  },
+  "exported_patch": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r3_mmid_helper_n10_readlane.patch",
+    "sha256": "10d874f1844f42c43aec287bc883326dad215a51960ff794abaad8465426f216",
+    "bytes": 51051,
+    "commit_range": "dc7f6eb496a2336dac1983940d9f317ddd61943a..18913861b8ff134a9b7b72e00c033b498bfe2c1f",
+    "commit_count": 2,
+    "git_apply_check_reverse": "PASS"
+  },
+  "builds": {
+    "cpu": {
+      "build_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-cpu",
+      "cmake_flags": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_C_COMPILER": "/usr/bin/gcc-15",
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++-15",
+        "GGML_NATIVE": "OFF",
+        "GGML_AVX512": "ON",
+        "GGML_AVX512_VNNI": "ON",
+        "GGML_AVX512_VBMI": "ON",
+        "GGML_AVX512_BF16": "ON",
+        "GGML_HIP": "OFF",
+        "GGML_CUDA": "OFF"
+      },
+      "artifact_sha256": {
+        "llama-server": "b9416ddcda9e9f1a96aa85c7fc40434a42cc5e2eefe67a825cd63ebf6d5ffada",
+        "test-mmid-helper-n10": "120bac56ee56ac851a78b47764adfb1fe6bf182e06558e2b32c093bcc89502d2",
+        "test-mmid-helper-readlane": "0b2f5468cb28e187ac5216f9dfe254b1812fd61f6dcfa6a891a65aae6265febe"
+      },
+      "verify_ggml_linkage": {
+        "binary": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-cpu/bin/llama-server",
+        "exit_code": 0,
+        "status": "PASS",
+        "resolved_libs": 7
+      }
+    },
+    "hip": {
+      "build_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip",
+      "compile_only": true,
+      "gpu_execution": false,
+      "target_arch": "gfx90a",
+      "cmake_flags": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_HIP_COMPILER": "/opt/rocm/lib/llvm/bin/clang++",
+        "GGML_HIP": "ON",
+        "AMDGPU_TARGETS": "gfx90a",
+        "GPU_TARGETS": "gfx90a",
+        "GGML_HIP_GRAPHS": "ON",
+        "GGML_HIP_MMQ_MFMA": "ON",
+        "GGML_HIP_NO_VMM": "ON",
+        "GGML_HIP_ROCWMMA_FATTN": "ON",
+        "GGML_HIP_FA_ASM_GFX90A": "ON",
+        "GGML_HIP_TOPK_ASM_GFX90A": "ON",
+        "GGML_HIP_CK_FMHA_HD256": "ON",
+        "GGML_HIP_FP_CONTRACT_ON": "OFF"
+      },
+      "artifact_sha256": {
+        "libggml-hip.so": "4441f60621ee54cd655c3814086f1ecadfa3dd46c44c87353604725a77d3f3cc",
+        "llama-server": "c8b731d8c9e96e09e011b3b328198c388c1fa253d0a9926e217a451a5d81a375",
+        "llama-bench": "423b6298b3812ce04124b17da2a75920050e6e8deb97e007e06d7bc2f0749f49",
+        "test-backend-ops": "ea39ea0908f2a03aac6f798990819492b11ba562cf2cd498821ab160195b3586"
+      },
+      "verify_ggml_linkage": {
+        "status": "PASS",
+        "binaries": {
+          "llama-server": {
+            "exit_code": 0,
+            "resolved_libs": 8
+          },
+          "llama-bench": {
+            "exit_code": 0,
+            "resolved_libs": 6
+          },
+          "test-backend-ops": {
+            "exit_code": 0,
+            "resolved_libs": 5
+          }
+        }
+      }
+    }
+  },
+  "content_freshness_proofs": {
+    "status": "PASS",
+    "embedded_git_sha_cpu_libggml_base": "18913861b",
+    "embedded_git_sha_hip_libggml_base": "18913861b",
+    "libggml_hip_verified_symbols": [
+      "GGML_HIP_MMID_HELPER_READLANE",
+      "_Z32mm_ids_helper_parse_readlane_envPKc",
+      "_ZL13mm_ids_helperILi0EEvPKiPiS2_S2_iiiiib",
+      "_ZL13mm_ids_helperILi10EEvPKiPiS2_S2_iiiiib",
+      "_ZL13mm_ids_helperILi12EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi2EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi4EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi6EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi8EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi10EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi12EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi16EEvPKiPiS2_S2_iiiiib",
+      "_ZL22mm_ids_helper_readlaneILi32EEvPKiPiS2_S2_iiiiib"
+    ]
+  },
+  "hip_static_resource_gate": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/check_hip_kernel_resources.py",
+    "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+    "baseline_library": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin/libggml-hip.so",
+    "candidate_library": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/libggml-hip.so",
+    "exit_code": 0,
+    "status": "PASS",
+    "gate": {
+      "passed": true,
+      "matched_count": 6659,
+      "baseline_count": 6659,
+      "candidate_count": 6668,
+      "new_kernels_count": 9,
+      "removed_kernels_count": 0,
+      "violations_count": 0,
+      "improvements_count": 0,
+      "violations": [],
+      "improvements": []
+    },
+    "summary": {
+      "total_kernels": 6668,
+      "nonzero_agpr": 665,
+      "nonzero_scratch": 2333,
+      "nonzero_vgpr_spill": 179,
+      "nonzero_sgpr_spill": 840,
+      "dynamic_stack": 0,
+      "max_total_vgpr": 512,
+      "max_scratch_size": 5600,
+      "max_lds_bytes": 65536,
+      "min_waves_per_simd_gfx90a": 1
+    },
+    "mmid_new_kernels_spills_and_stack": {
+      "new_kernel_count": 9,
+      "vgpr_spill_total": 0,
+      "sgpr_spill_total": 0,
+      "scratch_size_total": 0,
+      "dynamic_stack_total": 0,
+      "min_waves_per_simd_gfx90a": 8
+    }
+  },
+  "gfx90a_isa_diff": {
+    "disassembler": "/opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx90a",
+    "stop_rule_assessment": {
+      "stop_rule": "Stop if the ISA is unchanged; the gate row's helper us/call decides KEEP (>= 3% helper gain) or DROP.",
+      "isa_changed": true,
+      "stop_triggered": false,
+      "recommendation": "PROCEED_TO_MMID_HELPER_N10_GATE",
+      "key_mechanism": "Replacing __shfl_sync(..., warp_size - 1, warp_size) with __builtin_amdgcn_readlane(..., 63) eliminates the lane-63 byte-offset setup (v_mov_b32 0xfc + v_lshl_or_b32), removes 1 ds_bpermute_b32 and its dependent s_waitcnt lgkmcnt(0) from the hot compaction loop, inserts 1 v_readlane_b32 + scalar s_add_i32, promotes it_compact from VGPR to SGPR, reduces static instructions by 3 (-3) and cuts VGPR usage by 2 (-2) on every fast-path template (n_used in {2,4,6,8,10,12,16,32}) while maintaining max 8 waves/SIMD occupancy and 0 spills.",
+      "historical_context": "Prior C21/C22 row ak-mmid-n10-gate-gpu-20261124-r2 measured readlane/N10 helper ratio 0.988 (-1.2%, below the >= 3% keep bar) and dropped readlane on C21; C22 N10 itself was ratified KEEP (helper 1004.08 -> 372.91 us/call [-62.86%], Q38FN pp2048 +2.96%, docs/reports/mmid-n10-c22-20261128.md). Keeping GGML_HIP_MMID_HELPER_READLANE default OFF (0) enables zero-rebuild A/B re-verification on C27-r3."
+    },
+    "generic_kernel": {
+      "symbol": "_ZL13mm_ids_helperILi0EEvPKiPiS2_S2_iiiiib",
+      "total_instructions": 462,
+      "v_readlane_b32": 1,
+      "v_readfirstlane_b32": 0,
+      "ds_bpermute_b32": 0,
+      "ds_permute_b32": 0,
+      "ds_swizzle_b32": 0,
+      "v_permlane": 0,
+      "v_dpp": 6,
+      "ds_read_write": 5,
+      "s_waitcnt": 9,
+      "vgpr_count": 26,
+      "agpr_count": 0,
+      "sgpr_count": 36,
+      "lds_bytes": 0,
+      "scratch_size": 0,
+      "vgpr_spill": 0,
+      "sgpr_spill": 0,
+      "uses_dynamic_stack": false,
+      "max_waves_per_simd_gfx90a": 8
+    },
+    "shfl_vs_readlane_pairs": {
+      "2": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi2EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 714,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 33,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 41,
+          "vgpr_count": 47,
+          "agpr_count": 0,
+          "sgpr_count": 87,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi2EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 711,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 32,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 40,
+          "vgpr_count": 45,
+          "agpr_count": 0,
+          "sgpr_count": 88,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 1,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "4": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi4EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 587,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 18,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 26,
+          "vgpr_count": 34,
+          "agpr_count": 0,
+          "sgpr_count": 55,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi4EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 584,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 17,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 25,
+          "vgpr_count": 32,
+          "agpr_count": 0,
+          "sgpr_count": 56,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 1,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "6": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi6EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 530,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 11,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 19,
+          "vgpr_count": 27,
+          "agpr_count": 0,
+          "sgpr_count": 41,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi6EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 527,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 10,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 18,
+          "vgpr_count": 25,
+          "agpr_count": 0,
+          "sgpr_count": 42,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 1,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "8": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi8EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 528,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 11,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 19,
+          "vgpr_count": 27,
+          "agpr_count": 0,
+          "sgpr_count": 39,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi8EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 525,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 10,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 18,
+          "vgpr_count": 25,
+          "agpr_count": 0,
+          "sgpr_count": 40,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 1,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "10": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi10EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 505,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 8,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 16,
+          "vgpr_count": 26,
+          "agpr_count": 0,
+          "sgpr_count": 32,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi10EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 502,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 7,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 15,
+          "vgpr_count": 24,
+          "agpr_count": 0,
+          "sgpr_count": 34,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 2,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "12": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi12EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 505,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 8,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 16,
+          "vgpr_count": 26,
+          "agpr_count": 0,
+          "sgpr_count": 32,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi12EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 502,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 7,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 15,
+          "vgpr_count": 24,
+          "agpr_count": 0,
+          "sgpr_count": 34,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 2,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "16": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi16EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 503,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 8,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 16,
+          "vgpr_count": 26,
+          "agpr_count": 0,
+          "sgpr_count": 32,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi16EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 500,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 7,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 15,
+          "vgpr_count": 24,
+          "agpr_count": 0,
+          "sgpr_count": 34,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 2,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      },
+      "32": {
+        "baseline": {
+          "symbol": "_ZL13mm_ids_helperILi32EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 497,
+          "v_readlane_b32": 1,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 7,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 15,
+          "vgpr_count": 26,
+          "agpr_count": 0,
+          "sgpr_count": 32,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "readlane": {
+          "symbol": "_ZL22mm_ids_helper_readlaneILi32EEvPKiPiS2_S2_iiiiib",
+          "total_instructions": 494,
+          "v_readlane_b32": 2,
+          "v_readfirstlane_b32": 0,
+          "ds_bpermute_b32": 6,
+          "ds_permute_b32": 0,
+          "ds_swizzle_b32": 0,
+          "v_permlane": 0,
+          "v_dpp": 6,
+          "ds_read_write": 5,
+          "s_waitcnt": 14,
+          "vgpr_count": 24,
+          "agpr_count": 0,
+          "sgpr_count": 34,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "max_waves_per_simd_gfx90a": 8
+        },
+        "delta": {
+          "total_instructions": -3,
+          "v_readlane_b32": 1,
+          "ds_bpermute_b32": -1,
+          "v_permlane": 0,
+          "s_waitcnt": -1,
+          "vgpr_count": -2,
+          "sgpr_count": 2,
+          "lds_bytes": 0,
+          "scratch_size": 0,
+          "max_waves_per_simd_gfx90a": 0
+        }
+      }
+    }
+  },
+  "cpu_unit_tests": {
+    "status": "PASS",
+    "cpu_pinning": "taskset -c 16-23",
+    "ctest_passed": 2,
+    "ctest_total": 2,
+    "ctest_wall_sec": 15.85,
+    "tests": {
+      "test-mmid-helper-n10": {
+        "status": "PASS",
+        "wall_sec": 9.04,
+        "structural_checks": 163,
+        "matrix_cases": 1036,
+        "edge_cases": 480,
+        "total_cases": 1516,
+        "coverage": {
+          "n_used": [
+            1,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            16,
+            32
+          ],
+          "n_experts": [
+            8,
+            64,
+            128,
+            384,
+            512
+          ],
+          "n_tokens": [
+            1,
+            2,
+            7,
+            16,
+            64,
+            512,
+            2048
+          ],
+          "warp_sizes": [
+            64,
+            32
+          ],
+          "write_inverse_modes": [
+            false,
+            true
+          ]
+        }
+      },
+      "test-mmid-helper-readlane": {
+        "status": "PASS",
+        "wall_sec": 6.81,
+        "env_checks": 23,
+        "equiv_cases": 672,
+        "uniform_readlane_broadcasts": 17062080,
+        "coverage": {
+          "n_used": [
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            16,
+            32
+          ],
+          "n_experts": [
+            32,
+            128,
+            512
+          ],
+          "n_tokens": [
+            1,
+            2,
+            7,
+            16,
+            64,
+            512,
+            2048
+          ],
+          "warp_sizes": [
+            64,
+            32
+          ],
+          "write_inverse_modes": [
+            false,
+            true
+          ]
+        }
+      }
+    }
+  },
+  "verify_llama_cpp": {
+    "script": "/workspace/scripts/session/verify_llama_cpp.sh",
+    "exit_code": 0,
+    "status": "PASS",
+    "production_branch": "production-consolidated-v10",
+    "production_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "production_version": "10303 (ffc1bac82)"
+  },
+  "ready_to_run_mmid_helper_n10_gate": {
+    "region": "gpu-q3 (numactl --membind=3 -- taskset -c 184-191)",
+    "candidate_hip_bin_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin",
+    "c27r3_control_hip_bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+    "models": {
+      "Q38FN": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "A3B": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+    },
+    "arms": {
+      "phase0_op_tests_baseline": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "0",
+          "TEST_BACKEND_OPS_EXTRA_CASES": "mmid_n10"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/test-backend-ops",
+          "test",
+          "-b",
+          "ROCm0",
+          "-o",
+          "MUL_MAT_ID"
+        ],
+        "expected_helper_symbol": "_ZL13mm_ids_helperILi10EEvPKiPiS2_S2_iiiiib"
+      },
+      "phase0_op_tests_readlane": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "1",
+          "TEST_BACKEND_OPS_EXTRA_CASES": "mmid_n10"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/test-backend-ops",
+          "test",
+          "-b",
+          "ROCm0",
+          "-o",
+          "MUL_MAT_ID"
+        ],
+        "expected_helper_symbol": "_ZL22mm_ids_helper_readlaneILi10EEvPKiPiS2_S2_iiiiib"
+      },
+      "q38fn_pp2048_baseline_unprofiled": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "0"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+          "-ngl",
+          "99",
+          "-ncmoe",
+          "999",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "5",
+          "-o",
+          "json"
+        ],
+        "expected_helper_symbol": "_ZL13mm_ids_helperILi10EEvPKiPiS2_S2_iiiiib"
+      },
+      "q38fn_pp2048_readlane_unprofiled": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "1"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+          "-ngl",
+          "99",
+          "-ncmoe",
+          "999",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "5",
+          "-o",
+          "json"
+        ],
+        "expected_helper_symbol": "_ZL22mm_ids_helper_readlaneILi10EEvPKiPiS2_S2_iiiiib"
+      },
+      "q38fn_pp2048_baseline_rocprof": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "0"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "rocprofv2",
+          "--kernel-trace",
+          "--stats",
+          "--",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+          "-ngl",
+          "99",
+          "-ncmoe",
+          "999",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "1",
+          "-o",
+          "json"
+        ]
+      },
+      "q38fn_pp2048_readlane_rocprof": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "1"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "rocprofv2",
+          "--kernel-trace",
+          "--stats",
+          "--",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+          "-ngl",
+          "99",
+          "-ncmoe",
+          "999",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "1",
+          "-o",
+          "json"
+        ]
+      },
+      "a3b_pp2048_regression_control_baseline": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "0"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "-ngl",
+          "99",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "5",
+          "-o",
+          "json"
+        ],
+        "expected_helper_symbol": "_ZL13mm_ids_helperILi8EEvPKiPiS2_S2_iiiiib"
+      },
+      "a3b_pp2048_regression_control_readlane": {
+        "env": {
+          "LD_LIBRARY_PATH": "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin:/opt/rocm/lib",
+          "GGML_HIP_MMID_HELPER_READLANE": "1"
+        },
+        "argv": [
+          "numactl",
+          "--membind=3",
+          "--",
+          "taskset",
+          "-c",
+          "184-191",
+          "/mnt/raid0/llm/worktrees/c27r3-mmid-helper-n10-20261201/build-hip/bin/llama-bench",
+          "-m",
+          "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "-ngl",
+          "99",
+          "-b",
+          "2048",
+          "-ub",
+          "2048",
+          "-t",
+          "8",
+          "-p",
+          "2048",
+          "-n",
+          "0",
+          "-r",
+          "5",
+          "-o",
+          "json"
+        ],
+        "expected_helper_symbol": "_ZL22mm_ids_helper_readlaneILi8EEvPKiPiS2_S2_iiiiib"
+      }
+    },
+    "decision_rules": {
+      "n10_keep": "op tests pass AND helper us/call drops >= 30% vs generic <0> AND unprofiled Q38FN pp2048 not lower beyond 0.84% GPU noise floor (A3B regression guard >= -0.84%)",
+      "readlane_keep": "op tests pass AND mm_ids_helper_readlane<10> us/call improves >= 3% vs mm_ids_helper<10> AND unprofiled Q38FN/A3B pp2048 not lower beyond 0.84%; otherwise DROP Commit 2 cleanly"
+    }
+  }
+}

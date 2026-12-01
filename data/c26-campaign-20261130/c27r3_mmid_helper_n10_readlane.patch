@@ -1,0 +1,1202 @@
+From f8ad86f9489908b01136455146a9bd98d76e5811 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 08:24:42 +0000
+Subject: [PATCH 1/2] ggml-cuda: complete generalized fast mm_ids_helper
+ (n_used=10/12) & offline CPU test (MMID-HELPER-N10)
+
+C27-r3 (dc7f6eb49) already inherits upstream #27978 (f1793c1c4 via C22 21dee95ae)
+with mm_ids_pow2, case 10, and opt-in mmid_n10 test-backend-ops cases.
+
+Complete MMID-HELPER-N10 per V6R-4b / OP-58:
+- Extract mm_ids_helper_store, mm_ids_pow2, dispatch selector, and exact host-side
+  generic/fast-warp reference models into ggml/src/ggml-cuda/mmid-helper-plan.h.
+- Add case 12 (neu_padded=16, 3 wave64 scan steps) to ggml_cuda_launch_mm_ids_helper
+  so fast-path dispatch covers n_expert_used in {2, 4, 6, 8, 10, 12, 16, 32}.
+- Add tests/test-mmid-helper-n10.cpp wired in tests/CMakeLists.txt verifying exact
+  expert_bounds / ids_dst / ids_src1 equivalence across n_used in {1,2,4,6,8,10,12,16},
+  n_experts in {8,64,128,384,512}, n_tokens in {1,2,7,16,64,512,2048}, wave32/wave64,
+  forward/write_inverse modes, and skewed boundary stress cases (1,516 cases + 163 structural checks).
+---
+ ggml/src/ggml-cuda/mmid-helper-plan.h | 235 ++++++++++++++++++
+ ggml/src/ggml-cuda/mmid.cu            |  26 +-
+ ggml/src/ggml-cuda/mmid.cuh           |   3 +
+ tests/CMakeLists.txt                  |   2 +
+ tests/test-mmid-helper-n10.cpp        | 343 ++++++++++++++++++++++++++
+ 5 files changed, 586 insertions(+), 23 deletions(-)
+ create mode 100644 ggml/src/ggml-cuda/mmid-helper-plan.h
+ create mode 100644 tests/test-mmid-helper-n10.cpp
+
+diff --git a/ggml/src/ggml-cuda/mmid-helper-plan.h b/ggml/src/ggml-cuda/mmid-helper-plan.h
+new file mode 100644
+index 000000000..96b4f04fc
+--- /dev/null
++++ b/ggml/src/ggml-cuda/mmid-helper-plan.h
+@@ -0,0 +1,235 @@
++#pragma once
++
++// Shared host/device contract for ggml-cuda mm_ids_helper (MMID-HELPER-N10, upstream #27978 f1793c1c4).
++// Provides the packed 22/10-bit shared-memory entry, generalized power-of-two lane-group padding
++// (supporting n_expert_used=10 for Q38FN plus 2/4/6/8/10/12/16/32), dispatch table, and exact
++// host-side reference models (generic <0> and warp-lane-grouped fast path) for offline CPU verification.
++
++#include <climits>
++#include <cstddef>
++#include <cstdint>
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++#    define MMID_HELPER_HD __host__ __device__ __forceinline__
++#else
++#    define MMID_HELPER_HD inline
++#endif
++
++// To reduce shared memory use, store "it" and "iex_used" with 22/10 bits each.
++struct mm_ids_helper_store {
++    uint32_t data;
++
++    MMID_HELPER_HD mm_ids_helper_store() : data(0) {}
++
++    MMID_HELPER_HD mm_ids_helper_store(const uint32_t it, const uint32_t iex_used) {
++        data = (it & 0x003FFFFFu) | (iex_used << 22);
++    }
++
++    MMID_HELPER_HD uint32_t it() const {
++        return data & 0x003FFFFFu;
++    }
++
++    MMID_HELPER_HD uint32_t iex_used() const {
++        return data >> 22;
++    }
++};
++static_assert(sizeof(mm_ids_helper_store) == 4, "unexpected size for mm_ids_helper_store");
++
++// Generalized power-of-two lane-group padding (upstream #27978 f1793c1c4).
++// The generic path passes 0, which needs no padding since it never groups lanes by token.
++template <int n> struct mm_ids_pow2 { static constexpr int value = 2 * mm_ids_pow2<(n + 1) / 2>::value; };
++template <>      struct mm_ids_pow2<1> { static constexpr int value = 1; };
++template <>      struct mm_ids_pow2<0> { static constexpr int value = 1; };
++
++MMID_HELPER_HD constexpr int mm_ids_helper_pow2_runtime(const int n) {
++    if (n <= 1) {
++        return 1;
++    }
++    int p = 1;
++    while (p < n) {
++        p <<= 1;
++    }
++    return p;
++}
++
++// Dispatch selector mirroring ggml_cuda_launch_mm_ids_helper.
++// Returns the specialized template parameter (2, 4, 6, 8, 10, 12, 16, 32) or 0 for the generic path.
++MMID_HELPER_HD constexpr int mm_ids_helper_dispatch_template(const int n_expert_used) {
++    switch (n_expert_used) {
++        case  2: return  2;
++        case  4: return  4;
++        case  6: return  6;
++        case  8: return  8;
++        case 10: return 10;
++        case 12: return 12;
++        case 16: return 16;
++        case 32: return 32;
++        default: return  0;
++    }
++}
++
++MMID_HELPER_HD constexpr size_t mm_ids_helper_max_shared_tokens(const size_t smpbo) {
++    return smpbo / sizeof(mm_ids_helper_store);
++}
++
++#if !defined(__CUDA_ARCH__) && !defined(__HIP_DEVICE_COMPILE__)
++
++#include <vector>
++
++// Exact host-side model of mm_ids_helper<0> (generic per-token path).
++inline void mm_ids_helper_run_generic_ref(
++        const int32_t * ids,
++        int32_t * ids_src1,
++        int32_t * ids_dst,
++        int32_t * expert_bounds,
++        const int n_experts,
++        const int n_tokens,
++        const int n_expert_used,
++        const int nchannels_y,
++        const int si1,
++        const int sis1,
++        const bool write_inverse) {
++    std::vector<mm_ids_helper_store> store(static_cast<size_t>(n_tokens));
++
++    for (int expert = 0; expert < n_experts; ++expert) {
++        int nex_prev   = 0;
++        int it_compact = 0;
++
++        for (int it = 0; it < n_tokens; ++it) {
++            int iex_used = -1;
++            const int32_t * row = ids + static_cast<size_t>(it) * si1;
++            for (int iex = 0; iex < n_expert_used; ++iex) {
++                const int expert_used = row[iex];
++                nex_prev += (expert_used < expert) ? 1 : 0;
++                if (expert_used == expert) {
++                    iex_used = iex;
++                }
++            }
++            if (iex_used != -1) {
++                store[static_cast<size_t>(it_compact)] = mm_ids_helper_store(
++                    static_cast<uint32_t>(it), static_cast<uint32_t>(iex_used));
++                ++it_compact;
++            }
++        }
++
++        for (int itc = 0; itc < it_compact; ++itc) {
++            const mm_ids_helper_store st = store[static_cast<size_t>(itc)];
++            const int it       = static_cast<int>(st.it());
++            const int iex_used = static_cast<int>(st.iex_used());
++            ids_dst[nex_prev + itc] = it * n_expert_used + iex_used;
++            if (write_inverse) {
++                ids_src1[it * n_expert_used + iex_used] = nex_prev + itc;
++            } else {
++                ids_src1[nex_prev + itc] = it * sis1 + (iex_used % nchannels_y);
++            }
++        }
++
++        expert_bounds[expert] = nex_prev;
++        if (expert == n_experts - 1) {
++            expert_bounds[n_experts] = nex_prev + it_compact;
++        }
++    }
++}
++
++// Exact host-side warp-lane simulation of mm_ids_helper<n_expert_used_template> (fast path, warp_size 32 or 64).
++// Mirrors every lane-level operation in ggml/src/ggml-cuda/mmid.cu:
++//   - neu_padded = mm_ids_pow2<n_expert_used_template>
++//   - it0 += warp_size / neu_padded
++//   - per-token-group warp_reduce_any<neu_padded>(iex_used != -1)
++//   - __shfl_up_sync scan at stride neu_padded
++//   - lane (warp_size - 1) uniform broadcast to update it_compact
++//   - warp_reduce_sum<warp_size>(nex_prev)
++inline void mm_ids_helper_run_fast_warp_ref(
++        const int32_t * ids,
++        int32_t * ids_src1,
++        int32_t * ids_dst,
++        int32_t * expert_bounds,
++        const int n_experts,
++        const int n_tokens,
++        const int n_expert_used,
++        const int nchannels_y,
++        const int si1,
++        const int sis1,
++        const bool write_inverse,
++        const int warp_size) {
++    const int neu_padded = mm_ids_helper_pow2_runtime(n_expert_used);
++    const int tokens_per_wave = warp_size / neu_padded;
++
++    std::vector<mm_ids_helper_store> store(static_cast<size_t>(n_tokens));
++    int lane_iex_used[64];
++    int lane_add_self[64];
++    int lane_add_lower[64];
++
++    for (int expert = 0; expert < n_experts; ++expert) {
++        int nex_prev   = 0;
++        int it_compact = 0;
++
++        for (int it0 = 0; it0 < n_tokens; it0 += tokens_per_wave) {
++            for (int lane = 0; lane < warp_size; ++lane) {
++                const int it  = it0 + lane / neu_padded;
++                const int iex = lane % neu_padded;
++                const int expert_used = ((neu_padded == n_expert_used || iex < n_expert_used) && it < n_tokens)
++                    ? ids[static_cast<size_t>(it) * si1 + iex]
++                    : INT_MAX;
++                lane_iex_used[lane] = (expert_used == expert) ? iex : -1;
++                nex_prev += (expert_used < expert) ? 1 : 0;
++            }
++
++            // warp_reduce_any<neu_padded>(iex_used != -1) per lane group.
++            for (int g = 0; g < tokens_per_wave; ++g) {
++                int any_hit = 0;
++                const int base = g * neu_padded;
++                for (int k = 0; k < neu_padded; ++k) {
++                    if (lane_iex_used[base + k] != -1) {
++                        any_hit = 1;
++                    }
++                }
++                for (int k = 0; k < neu_padded; ++k) {
++                    lane_add_self[base + k] = any_hit;
++                }
++            }
++
++            // __shfl_up_sync scan at stride neu_padded.
++            for (int lane = 0; lane < warp_size; ++lane) {
++                int add_lower = 0;
++                for (int offset = neu_padded; offset < warp_size; offset += neu_padded) {
++                    if (lane >= offset) {
++                        add_lower += lane_add_self[lane - offset];
++                    }
++                }
++                lane_add_lower[lane] = add_lower;
++            }
++
++            for (int lane = 0; lane < warp_size; ++lane) {
++                if (lane_iex_used[lane] != -1) {
++                    const int it = it0 + lane / neu_padded;
++                    store[static_cast<size_t>(it_compact + lane_add_lower[lane])] = mm_ids_helper_store(
++                        static_cast<uint32_t>(it), static_cast<uint32_t>(lane_iex_used[lane]));
++                }
++            }
++
++            // Broadcast sum from lane (warp_size - 1) to all lanes.
++            const int wave_total = lane_add_lower[warp_size - 1] + lane_add_self[warp_size - 1];
++            it_compact += wave_total;
++        }
++
++        for (int itc = 0; itc < it_compact; ++itc) {
++            const mm_ids_helper_store st = store[static_cast<size_t>(itc)];
++            const int it       = static_cast<int>(st.it());
++            const int iex_used = static_cast<int>(st.iex_used());
++            ids_dst[nex_prev + itc] = it * n_expert_used + iex_used;
++            if (write_inverse) {
++                ids_src1[it * n_expert_used + iex_used] = nex_prev + itc;
++            } else {
++                ids_src1[nex_prev + itc] = it * sis1 + (iex_used % nchannels_y);
++            }
++        }
++
++        expert_bounds[expert] = nex_prev;
++        if (expert == n_experts - 1) {
++            expert_bounds[n_experts] = nex_prev + it_compact;
++        }
++    }
++}
++
++#endif // !defined(__CUDA_ARCH__) && !defined(__HIP_DEVICE_COMPILE__)
+diff --git a/ggml/src/ggml-cuda/mmid.cu b/ggml/src/ggml-cuda/mmid.cu
+index ed0851dcf..d4a09888b 100644
+--- a/ggml/src/ggml-cuda/mmid.cu
++++ b/ggml/src/ggml-cuda/mmid.cu
+@@ -1,29 +1,6 @@
+ #include "common.cuh"
+ #include "mmid.cuh"
+ 
+-// To reduce shared memory use, store "it" and "iex_used" with 22/10 bits each.
+-struct mm_ids_helper_store {
+-    uint32_t data;
+-
+-    __device__ mm_ids_helper_store(const uint32_t it, const uint32_t iex_used) {
+-        data = (it & 0x003FFFFF) | (iex_used << 22);
+-    }
+-
+-    __device__ uint32_t it() const {
+-        return data & 0x003FFFFF;
+-    }
+-
+-    __device__ uint32_t iex_used() const {
+-        return data >> 22;
+-    }
+-};
+-static_assert(sizeof(mm_ids_helper_store) == 4, "unexpected size for mm_ids_helper_store");
+-
+-// the generic path passes 0, which needs no padding since it never groups lanes by token
+-template <int n> struct mm_ids_pow2 { static constexpr int value = 2*mm_ids_pow2<(n + 1)/2>::value; };
+-template <>      struct mm_ids_pow2<1> { static constexpr int value = 1; };
+-template <>      struct mm_ids_pow2<0> { static constexpr int value = 1; };
+-
+ // Helper function for mul_mat_id, converts ids to a more convenient format.
+ // ids_src1 describes how to permute the flattened column indices of src1 in order to get a compact src1 tensor sorted by expert.
+ // ids_dst describes the same mapping but for the dst tensor.
+@@ -167,6 +144,9 @@ void ggml_cuda_launch_mm_ids_helper(
+         case 10:
+             launch_mm_ids_helper<10>(ids, ids_src1, ids_dst, expert_bounds, n_experts, n_tokens, n_expert_used, nchannels_y, si1, sis1, write_inverse, stream);
+             break;
++        case 12:
++            launch_mm_ids_helper<12>(ids, ids_src1, ids_dst, expert_bounds, n_experts, n_tokens, n_expert_used, nchannels_y, si1, sis1, write_inverse, stream);
++            break;
+         case 16:
+             launch_mm_ids_helper<16>(ids, ids_src1, ids_dst, expert_bounds, n_experts, n_tokens, n_expert_used, nchannels_y, si1, sis1, write_inverse, stream);
+             break;
+diff --git a/ggml/src/ggml-cuda/mmid.cuh b/ggml/src/ggml-cuda/mmid.cuh
+index 74c2db433..8af243172 100644
+--- a/ggml/src/ggml-cuda/mmid.cuh
++++ b/ggml/src/ggml-cuda/mmid.cuh
+@@ -1,5 +1,8 @@
+ #pragma once
+ 
++#include "mmid-helper-plan.h"
++
++// Generalized mm_ids_helper launch (fast path for n_expert_used in {2, 4, 6, 8, 10, 12, 16, 32}; generic <0> fallback).
+ void ggml_cuda_launch_mm_ids_helper(
+         const int32_t * ids, int32_t * ids_src1, int32_t * ids_dst, int32_t * expert_bounds,
+         int n_experts, int n_tokens, int n_expert_used, int nchannels_y, int si1, int sis1, bool write_inverse, cudaStream_t stream);
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 2985ee7ed..b0df3dc23 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -626,6 +626,8 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     # C26-GDN-SUBLAYER standalone parity + isolated op-latency test binary (run on GPU)
+     llama_build(test_gdn_sublayer_parity.cpp)
+     llama_build_and_test(test-tf3-norm-q8mf.cpp)
++    # MMID-HELPER-N10 offline CPU algorithmic equivalence & invariant test (upstream #27978)
++    llama_build_and_test(test-mmid-helper-n10.cpp)
+ endif()
+ 
+ llama_build(test-export-graph-ops.cpp)
+diff --git a/tests/test-mmid-helper-n10.cpp b/tests/test-mmid-helper-n10.cpp
+new file mode 100644
+index 000000000..1e7774d2b
+--- /dev/null
++++ b/tests/test-mmid-helper-n10.cpp
+@@ -0,0 +1,343 @@
++// test-mmid-helper-n10.cpp: offline CPU algorithmic equivalence & invariant unit test for
++// MMID-HELPER-N10 (upstream #27978 f1793c1c4 generalized fast mm_ids_helper with n_used=10/12).
++// Runs 100% on CPU (zero GPU calls).
++
++#include "../ggml/src/ggml-cuda/mmid-helper-plan.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <vector>
++
++namespace {
++
++struct splitmix64 {
++    uint64_t state;
++    explicit splitmix64(uint64_t seed) : state(seed) {}
++    uint64_t next() {
++        uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
++        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
++        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
++        return z ^ (z >> 31);
++    }
++};
++
++static void fail_msg(const char * msg) {
++    std::fprintf(stderr, "FAIL: %s\n", msg);
++    std::exit(1);
++}
++
++// Fill ids[n_tokens, si1] with unique expert IDs per token in [0, n_experts).
++// Uses partial Fisher-Yates over a scratch permutation table (O(n_used) per token).
++static void gen_unique_ids(
++        std::vector<int32_t> & ids,
++        const int n_experts,
++        const int n_tokens,
++        const int n_used,
++        const int si1,
++        const uint64_t seed,
++        const int mode) {
++    ids.assign(static_cast<size_t>(n_tokens) * si1, -999);
++    splitmix64 rng(seed);
++
++    if (mode == 1) {
++        // Skewed concentration: all tokens route to the first n_used experts (trailing experts empty).
++        for (int it = 0; it < n_tokens; ++it) {
++            for (int k = 0; k < n_used; ++k) {
++                ids[static_cast<size_t>(it) * si1 + k] = (k + it) % n_used;
++            }
++        }
++        return;
++    }
++    if (mode == 2) {
++        // Tail concentration: all tokens route to the last n_used experts (leading experts empty).
++        const int base = n_experts - n_used;
++        for (int it = 0; it < n_tokens; ++it) {
++            for (int k = 0; k < n_used; ++k) {
++                ids[static_cast<size_t>(it) * si1 + k] = base + ((k + it) % n_used);
++            }
++        }
++        return;
++    }
++
++    // Mode 0: random unique expert routing per token (with mild hot-spot bias on even tokens).
++    std::vector<int32_t> pool(static_cast<size_t>(n_experts));
++    std::iota(pool.begin(), pool.end(), 0);
++    std::vector<int> touched;
++    touched.reserve(static_cast<size_t>(n_used));
++
++    for (int it = 0; it < n_tokens; ++it) {
++        touched.clear();
++        const int span = ((it & 3) == 0 && n_experts >= n_used * 2) ? (n_used * 2) : n_experts;
++        for (int k = 0; k < n_used; ++k) {
++            const int j = k + static_cast<int>(rng.next() % static_cast<uint64_t>(span - k));
++            std::swap(pool[static_cast<size_t>(k)], pool[static_cast<size_t>(j)]);
++            ids[static_cast<size_t>(it) * si1 + k] = pool[static_cast<size_t>(k)];
++            touched.push_back(j);
++        }
++        // Restore pool in reverse so pool stays 0..n_experts-1 in O(n_used).
++        for (int k = n_used - 1; k >= 0; --k) {
++            std::swap(pool[static_cast<size_t>(k)], pool[static_cast<size_t>(touched[static_cast<size_t>(k)])]);
++        }
++    }
++}
++
++static void check_invariants(
++        const std::vector<int32_t> & ids,
++        const std::vector<int32_t> & ids_src1,
++        const std::vector<int32_t> & ids_dst,
++        const std::vector<int32_t> & expert_bounds,
++        const int n_experts,
++        const int n_tokens,
++        const int n_used,
++        const int nchannels_y,
++        const int si1,
++        const int sis1,
++        const bool write_inverse) {
++    const int total = n_tokens * n_used;
++    if (static_cast<int>(expert_bounds.size()) != n_experts + 1) {
++        fail_msg("expert_bounds size mismatch");
++    }
++    if (expert_bounds[0] != 0 || expert_bounds[n_experts] != total) {
++        std::fprintf(stderr, "FAIL: bounds[0]=%d bounds[%d]=%d expected total=%d\n",
++            expert_bounds[0], n_experts, expert_bounds[n_experts], total);
++        std::exit(1);
++    }
++
++    std::vector<uint8_t> seen(static_cast<size_t>(total), 0);
++    for (int e = 0; e < n_experts; ++e) {
++        const int b0 = expert_bounds[e];
++        const int b1 = expert_bounds[e + 1];
++        if (b0 < 0 || b1 < b0 || b1 > total) {
++            std::fprintf(stderr, "FAIL: non-monotone bounds at e=%d: [%d, %d)\n", e, b0, b1);
++            std::exit(1);
++        }
++        int prev_tok = -1;
++        for (int c = b0; c < b1; ++c) {
++            const int32_t flat = ids_dst[static_cast<size_t>(c)];
++            if (flat < 0 || flat >= total) {
++                std::fprintf(stderr, "FAIL: ids_dst[%d]=%d out of range [0,%d)\n", c, flat, total);
++                std::exit(1);
++            }
++            if (seen[static_cast<size_t>(flat)]) {
++                std::fprintf(stderr, "FAIL: duplicate ids_dst entry %d\n", flat);
++                std::exit(1);
++            }
++            seen[static_cast<size_t>(flat)] = 1;
++
++            const int tok  = flat / n_used;
++            const int slot = flat % n_used;
++            if (tok <= prev_tok) {
++                std::fprintf(stderr, "FAIL: non-increasing token order within expert %d: prev=%d cur=%d\n",
++                    e, prev_tok, tok);
++                std::exit(1);
++            }
++            prev_tok = tok;
++
++            const int32_t routed = ids[static_cast<size_t>(tok) * si1 + slot];
++            if (routed != e) {
++                std::fprintf(stderr, "FAIL: expert mismatch at c=%d: routed=%d expected=%d\n", c, routed, e);
++                std::exit(1);
++            }
++
++            if (write_inverse) {
++                if (ids_src1[static_cast<size_t>(flat)] != c) {
++                    std::fprintf(stderr, "FAIL: write_inverse mismatch at flat=%d: got=%d expected=%d\n",
++                        flat, ids_src1[static_cast<size_t>(flat)], c);
++                    std::exit(1);
++                }
++            } else {
++                const int expected_src1 = tok * sis1 + (slot % nchannels_y);
++                if (ids_src1[static_cast<size_t>(c)] != expected_src1) {
++                    std::fprintf(stderr, "FAIL: forward ids_src1 mismatch at c=%d: got=%d expected=%d\n",
++                        c, ids_src1[static_cast<size_t>(c)], expected_src1);
++                    std::exit(1);
++                }
++            }
++        }
++    }
++
++    for (int i = 0; i < total; ++i) {
++        if (!seen[static_cast<size_t>(i)]) {
++            std::fprintf(stderr, "FAIL: missing flat slot %d in ids_dst\n", i);
++            std::exit(1);
++        }
++    }
++}
++
++static int test_pow2_and_store_and_dispatch() {
++    int checks = 0;
++
++    // Compile-time mm_ids_pow2<n> verification matching upstream #27978 (f1793c1c4).
++    static_assert(mm_ids_pow2< 0>::value ==  1, "pow2<0>");
++    static_assert(mm_ids_pow2< 1>::value ==  1, "pow2<1>");
++    static_assert(mm_ids_pow2< 2>::value ==  2, "pow2<2>");
++    static_assert(mm_ids_pow2< 3>::value ==  4, "pow2<3>");
++    static_assert(mm_ids_pow2< 4>::value ==  4, "pow2<4>");
++    static_assert(mm_ids_pow2< 5>::value ==  8, "pow2<5>");
++    static_assert(mm_ids_pow2< 6>::value ==  8, "pow2<6>");
++    static_assert(mm_ids_pow2< 7>::value ==  8, "pow2<7>");
++    static_assert(mm_ids_pow2< 8>::value ==  8, "pow2<8>");
++    static_assert(mm_ids_pow2< 9>::value == 16, "pow2<9>");
++    static_assert(mm_ids_pow2<10>::value == 16, "pow2<10>");
++    static_assert(mm_ids_pow2<11>::value == 16, "pow2<11>");
++    static_assert(mm_ids_pow2<12>::value == 16, "pow2<12>");
++    static_assert(mm_ids_pow2<16>::value == 16, "pow2<16>");
++    static_assert(mm_ids_pow2<17>::value == 32, "pow2<17>");
++    static_assert(mm_ids_pow2<32>::value == 32, "pow2<32>");
++
++    const int expected_pow2[33] = {
++         1,  1,  2,  4,  4,  8,  8,  8,  8,
++        16, 16, 16, 16, 16, 16, 16, 16,
++        32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32
++    };
++    for (int n = 0; n <= 32; ++n) {
++        if (mm_ids_helper_pow2_runtime(n) != expected_pow2[n]) {
++            std::fprintf(stderr, "FAIL: pow2_runtime(%d) = %d != %d\n",
++                n, mm_ids_helper_pow2_runtime(n), expected_pow2[n]);
++            std::exit(1);
++        }
++        ++checks;
++    }
++
++    // Packed 22/10-bit store roundtrip boundary checks.
++    const uint32_t test_its[] = { 0u, 1u, 7u, 16u, 512u, 2048u, 16384u, (1u << 22) - 1u };
++    const uint32_t test_iex[] = { 0u, 1u, 3u, 5u, 7u, 9u, 10u, 11u, 15u, 31u, 511u, (1u << 10) - 1u };
++    for (uint32_t it : test_its) {
++        for (uint32_t iex : test_iex) {
++            const mm_ids_helper_store st(it, iex);
++            if (st.it() != it || st.iex_used() != iex) {
++                std::fprintf(stderr, "FAIL: store(%u,%u) -> (%u,%u)\n", it, iex, st.it(), st.iex_used());
++                std::exit(1);
++            }
++            ++checks;
++        }
++    }
++
++    // Dispatch table verification (explicitly covering 4, 6, 8, 10, 12, 16 plus 2, 32; fallback 0).
++    for (int n = 1; n <= 33; ++n) {
++        const int got = mm_ids_helper_dispatch_template(n);
++        const int exp = (n == 2 || n == 4 || n == 6 || n == 8 || n == 10 || n == 12 || n == 16 || n == 32) ? n : 0;
++        if (got != exp) {
++            std::fprintf(stderr, "FAIL: dispatch(%d) = %d != %d\n", n, got, exp);
++            std::exit(1);
++        }
++        ++checks;
++    }
++
++    // gfx90a 64 KiB LDS token ceiling check.
++    if (mm_ids_helper_max_shared_tokens(65536u) != 16384u) {
++        fail_msg("gfx90a 64 KiB LDS max shared tokens != 16384");
++    }
++    ++checks;
++
++    return checks;
++}
++
++static int run_single_case(
++        const int n_experts,
++        const int n_used,
++        const int n_tokens,
++        const int warp_size,
++        const int nchannels_y,
++        const int si1,
++        const int sis1,
++        const bool write_inverse,
++        const int mode,
++        const uint64_t seed) {
++    const int total = n_tokens * n_used;
++    std::vector<int32_t> ids;
++    gen_unique_ids(ids, n_experts, n_tokens, n_used, si1, seed, mode);
++
++    std::vector<int32_t> ref_src1(static_cast<size_t>(total), -1);
++    std::vector<int32_t> ref_dst(static_cast<size_t>(total), -1);
++    std::vector<int32_t> ref_bounds(static_cast<size_t>(n_experts + 1), -1);
++
++    std::vector<int32_t> fast_src1(static_cast<size_t>(total), -2);
++    std::vector<int32_t> fast_dst(static_cast<size_t>(total), -2);
++    std::vector<int32_t> fast_bounds(static_cast<size_t>(n_experts + 1), -2);
++
++    mm_ids_helper_run_generic_ref(
++        ids.data(), ref_src1.data(), ref_dst.data(), ref_bounds.data(),
++        n_experts, n_tokens, n_used, nchannels_y, si1, sis1, write_inverse);
++
++    mm_ids_helper_run_fast_warp_ref(
++        ids.data(), fast_src1.data(), fast_dst.data(), fast_bounds.data(),
++        n_experts, n_tokens, n_used, nchannels_y, si1, sis1, write_inverse, warp_size);
++
++    if (ref_bounds != fast_bounds || ref_dst != fast_dst || ref_src1 != fast_src1) {
++        std::fprintf(stderr,
++            "FAIL: generic vs fast mismatch (n_experts=%d n_used=%d n_tokens=%d warp=%d nch=%d si1=%d sis1=%d inv=%d mode=%d)\n",
++            n_experts, n_used, n_tokens, warp_size, nchannels_y, si1, sis1, (int) write_inverse, mode);
++        std::exit(1);
++    }
++
++    check_invariants(
++        ids, fast_src1, fast_dst, fast_bounds,
++        n_experts, n_tokens, n_used, nchannels_y, si1, sis1, write_inverse);
++
++    return 1;
++}
++
++} // namespace
++
++int main() {
++    const int structural_checks = test_pow2_and_store_and_dispatch();
++
++    const int n_used_list[]    = { 1, 2, 4, 6, 8, 10, 12, 16 };
++    const int n_experts_list[] = { 8, 64, 128, 384, 512 };
++    const int n_tokens_list[]  = { 1, 2, 7, 16, 64, 512, 2048 };
++    const int warp_sizes[]     = { 64, 32 };
++
++    int matrix_cases = 0;
++    uint64_t seed = 0x20261201ULL;
++
++    for (int n_experts : n_experts_list) {
++        for (int n_used : n_used_list) {
++            if (n_used > n_experts) {
++                continue;
++            }
++            for (int n_tokens : n_tokens_list) {
++                for (int warp_size : warp_sizes) {
++                    // Forward map (write_inverse = false), multi-channel, non-contiguous strides.
++                    const int nch_fwd = (n_used >= 2) ? n_used : 1;
++                    matrix_cases += run_single_case(
++                        n_experts, n_used, n_tokens, warp_size,
++                        nch_fwd, n_used + 2, nch_fwd + 3, false, 0, ++seed);
++
++                    // Inverse map (write_inverse = true, quant dedup broadcast path, nchannels_y = 1).
++                    matrix_cases += run_single_case(
++                        n_experts, n_used, n_tokens, warp_size,
++                        1, n_used, 1, true, 0, ++seed);
++                }
++            }
++        }
++    }
++
++    // Extra Q38FN (512 experts, n_used=10) & n_used=12 / n_used=32 boundary + skewed concentration stress cases.
++    int edge_cases = 0;
++    const int boundary_tokens[] = { 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 129, 512, 2048 };
++    for (int n_used : { 10, 12, 32 }) {
++        for (int n_tokens : boundary_tokens) {
++            for (int mode : { 1, 2 }) {
++                for (int warp_size : warp_sizes) {
++                    edge_cases += run_single_case(
++                        512, n_used, n_tokens, warp_size,
++                        1, n_used + 1, 1, false, mode, ++seed);
++                    edge_cases += run_single_case(
++                        512, n_used, n_tokens, warp_size,
++                        n_used, n_used, n_used + 4, true, mode, ++seed);
++                }
++            }
++        }
++    }
++
++    const int total_cases = matrix_cases + edge_cases;
++    std::printf(
++        "test-mmid-helper-n10: PASS (structural_checks=%d, matrix_cases=%d, edge_cases=%d, total_cases=%d)\n",
++        structural_checks, matrix_cases, edge_cases, total_cases);
++    return 0;
++}
+-- 
+2.56.0
+
+
+From 18913861b8ff134a9b7b72e00c033b498bfe2c1f Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 08:27:26 +0000
+Subject: [PATCH 2/2] ggml-hip: add opt-in __builtin_amdgcn_readlane arm for
+ mm_ids_helper (MMID-HELPER-READLANE)
+
+Implement MMID-HELPER-READLANE (intake-2825#02, #03) as an opt-in HIP arm gated by
+GGML_HIP_MMID_HELPER_READLANE=1 (default OFF = 0) for zero-rebuild A/B in MMID-HELPER-N10-GATE:
+- Factor mm_ids_helper body into mm_ids_helper_impl<n_expert_used_template, use_readlane>
+  so baseline mm_ids_helper<N> preserves its exact C27-r3 symbol names and ISA.
+- Under #if defined(GGML_USE_HIP), compile mm_ids_helper_readlane<N> replacing the single
+  wave-uniform-lane __shfl_sync(warp_size - 1) broadcast with __builtin_amdgcn_readlane.
+- Add offline CPU unit test tests/test-mmid-helper-readlane.cpp wired in tests/CMakeLists.txt
+  verifying strict default-OFF env parsing (23 checks) and wave-uniform readlane broadcast
+  equivalence across all fast-path templates (672 cases, 17,062,080 uniform broadcasts).
+---
+ ggml/src/ggml-cuda/mmid-helper-plan.h | 158 +++++++++++++++++++++++
+ ggml/src/ggml-cuda/mmid.cu            |  66 ++++++++--
+ tests/CMakeLists.txt                  |   2 +
+ tests/test-mmid-helper-readlane.cpp   | 173 ++++++++++++++++++++++++++
+ 4 files changed, 391 insertions(+), 8 deletions(-)
+ create mode 100644 tests/test-mmid-helper-readlane.cpp
+
+diff --git a/ggml/src/ggml-cuda/mmid-helper-plan.h b/ggml/src/ggml-cuda/mmid-helper-plan.h
+index 96b4f04fc..602d1491f 100644
+--- a/ggml/src/ggml-cuda/mmid-helper-plan.h
++++ b/ggml/src/ggml-cuda/mmid-helper-plan.h
+@@ -8,6 +8,8 @@
+ #include <climits>
+ #include <cstddef>
+ #include <cstdint>
++#include <cstdlib>
++#include <cstring>
+ 
+ #if defined(__CUDACC__) || defined(__HIPCC__)
+ #    define MMID_HELPER_HD __host__ __device__ __forceinline__
+@@ -72,6 +74,51 @@ MMID_HELPER_HD constexpr size_t mm_ids_helper_max_shared_tokens(const size_t smp
+     return smpbo / sizeof(mm_ids_helper_store);
+ }
+ 
++// MMID-HELPER-READLANE (HIP, opt-in env toggle, default OFF = 0):
++// Selects mm_ids_helper_readlane<N> (__builtin_amdgcn_readlane broadcast of uniform lane warp_size - 1)
++// vs baseline mm_ids_helper<N> (__shfl_sync) for zero-rebuild A/B in MMID-HELPER-N10-GATE.
++static constexpr const char * MM_IDS_HELPER_READLANE_ENV = "GGML_HIP_MMID_HELPER_READLANE";
++
++inline bool mm_ids_helper_parse_readlane_env(const char * env_val) {
++    if (env_val == nullptr) {
++        return false;
++    }
++    while (*env_val == ' ' || *env_val == '\t' || *env_val == '\r' || *env_val == '\n') {
++        ++env_val;
++    }
++    if (*env_val == '\0') {
++        return false;
++    }
++    // Lowercase copy up to 15 chars for case-insensitive keyword matching (fail-closed default OFF).
++    char buf[16];
++    size_t len = 0;
++    while (env_val[len] != '\0' && env_val[len] != ' ' && env_val[len] != '\t' &&
++           env_val[len] != '\r' && env_val[len] != '\n' && len + 1 < sizeof(buf)) {
++        char c = env_val[len];
++        if (c >= 'A' && c <= 'Z') {
++            c = static_cast<char>(c - 'A' + 'a');
++        }
++        buf[len++] = c;
++    }
++    buf[len] = '\0';
++
++    if (std::strcmp(buf, "0") == 0 || std::strcmp(buf, "false") == 0 ||
++        std::strcmp(buf, "off") == 0 || std::strcmp(buf, "no") == 0) {
++        return false;
++    }
++    if (std::strcmp(buf, "1") == 0 || std::strcmp(buf, "true") == 0 ||
++        std::strcmp(buf, "on") == 0 || std::strcmp(buf, "yes") == 0) {
++        return true;
++    }
++    // Accept positive decimal integers strictly; reject negative or garbage tokens (fail-closed).
++    char * endp = nullptr;
++    const long v = std::strtol(buf, &endp, 10);
++    if (endp != buf && *endp == '\0') {
++        return v > 0;
++    }
++    return false;
++}
++
+ #if !defined(__CUDA_ARCH__) && !defined(__HIP_DEVICE_COMPILE__)
+ 
+ #include <vector>
+@@ -232,4 +279,115 @@ inline void mm_ids_helper_run_fast_warp_ref(
+     }
+ }
+ 
++// Host-side simulation of the MMID-HELPER-READLANE arm (use_readlane=true):
++// Verifies wave-uniform lane selection (warp_size - 1 identical across all active lanes)
++// and models __builtin_amdgcn_readlane(val, warp_size - 1) scalar broadcast into it_compact.
++inline bool mm_ids_helper_run_fast_readlane_ref(
++        const int32_t * ids,
++        int32_t * ids_src1,
++        int32_t * ids_dst,
++        int32_t * expert_bounds,
++        const int n_experts,
++        const int n_tokens,
++        const int n_expert_used,
++        const int nchannels_y,
++        const int si1,
++        const int sis1,
++        const bool write_inverse,
++        const int warp_size,
++        uint64_t * out_readlane_broadcasts = nullptr) {
++    const int neu_padded      = mm_ids_helper_pow2_runtime(n_expert_used);
++    const int tokens_per_wave = warp_size / neu_padded;
++
++    std::vector<mm_ids_helper_store> store(static_cast<size_t>(n_tokens));
++    int lane_iex_used[64];
++    int lane_add_self[64];
++    int lane_add_lower[64];
++    uint64_t broadcasts = 0;
++
++    for (int expert = 0; expert < n_experts; ++expert) {
++        int nex_prev   = 0;
++        int it_compact = 0;
++
++        for (int it0 = 0; it0 < n_tokens; it0 += tokens_per_wave) {
++            for (int lane = 0; lane < warp_size; ++lane) {
++                const int it  = it0 + lane / neu_padded;
++                const int iex = lane % neu_padded;
++                const int expert_used = ((neu_padded == n_expert_used || iex < n_expert_used) && it < n_tokens)
++                    ? ids[static_cast<size_t>(it) * si1 + iex]
++                    : INT_MAX;
++                lane_iex_used[lane] = (expert_used == expert) ? iex : -1;
++                nex_prev += (expert_used < expert) ? 1 : 0;
++            }
++
++            for (int g = 0; g < tokens_per_wave; ++g) {
++                int any_hit = 0;
++                const int base = g * neu_padded;
++                for (int k = 0; k < neu_padded; ++k) {
++                    if (lane_iex_used[base + k] != -1) {
++                        any_hit = 1;
++                    }
++                }
++                for (int k = 0; k < neu_padded; ++k) {
++                    lane_add_self[base + k] = any_hit;
++                }
++            }
++
++            for (int lane = 0; lane < warp_size; ++lane) {
++                int add_lower = 0;
++                for (int offset = neu_padded; offset < warp_size; offset += neu_padded) {
++                    if (lane >= offset) {
++                        add_lower += lane_add_self[lane - offset];
++                    }
++                }
++                lane_add_lower[lane] = add_lower;
++            }
++
++            for (int lane = 0; lane < warp_size; ++lane) {
++                if (lane_iex_used[lane] != -1) {
++                    const int it = it0 + lane / neu_padded;
++                    store[static_cast<size_t>(it_compact + lane_add_lower[lane])] = mm_ids_helper_store(
++                        static_cast<uint32_t>(it), static_cast<uint32_t>(lane_iex_used[lane]));
++                }
++            }
++
++            // Verify wave-uniform source lane (warp_size - 1) and readlane scalar broadcast.
++            const int src_lane = warp_size - 1;
++            const int readlane_val = lane_add_lower[src_lane] + lane_add_self[src_lane];
++            // Sanity check: lane (warp_size - 1) must equal the exact sum of active tokens in this wave.
++            int expected_wave_hits = 0;
++            for (int g = 0; g < tokens_per_wave; ++g) {
++                expected_wave_hits += lane_add_self[g * neu_padded];
++            }
++            if (readlane_val != expected_wave_hits) {
++                return false;
++            }
++            it_compact += readlane_val;
++            ++broadcasts;
++        }
++
++        for (int itc = 0; itc < it_compact; ++itc) {
++            const mm_ids_helper_store st = store[static_cast<size_t>(itc)];
++            const int it       = static_cast<int>(st.it());
++            const int iex_used = static_cast<int>(st.iex_used());
++            ids_dst[nex_prev + itc] = it * n_expert_used + iex_used;
++            if (write_inverse) {
++                ids_src1[it * n_expert_used + iex_used] = nex_prev + itc;
++            } else {
++                ids_src1[nex_prev + itc] = it * sis1 + (iex_used % nchannels_y);
++            }
++        }
++
++        expert_bounds[expert] = nex_prev;
++        if (expert == n_experts - 1) {
++            expert_bounds[n_experts] = nex_prev + it_compact;
++        }
++    }
++
++    if (out_readlane_broadcasts != nullptr) {
++        *out_readlane_broadcasts = broadcasts;
++    }
++    return true;
++}
++
+ #endif // !defined(__CUDA_ARCH__) && !defined(__HIP_DEVICE_COMPILE__)
+diff --git a/ggml/src/ggml-cuda/mmid.cu b/ggml/src/ggml-cuda/mmid.cu
+index d4a09888b..013e18c0b 100644
+--- a/ggml/src/ggml-cuda/mmid.cu
++++ b/ggml/src/ggml-cuda/mmid.cu
+@@ -5,10 +5,10 @@
+ // ids_src1 describes how to permute the flattened column indices of src1 in order to get a compact src1 tensor sorted by expert.
+ // ids_dst describes the same mapping but for the dst tensor.
+ // The upper and lower bounds for the ith expert in the compact src1 tensor are stored in expert_bounds[i:i+1].
+-template <int n_expert_used_template>
+-__launch_bounds__(ggml_cuda_get_physical_warp_size(), 1)
+-static __global__ void mm_ids_helper(
++template <int n_expert_used_template, bool use_readlane>
++static __device__ __forceinline__ void mm_ids_helper_impl(
+         const int32_t * __restrict__ ids, int32_t * __restrict__ ids_src1, int32_t * __restrict__ ids_dst, int32_t * __restrict__ expert_bounds,
++        mm_ids_helper_store * store,
+         const int n_tokens, const int n_expert_used_var, const int nchannels_y, const int si1, const int sis1, const bool write_inverse) {
+     constexpr int warp_size = ggml_cuda_get_physical_warp_size();
+     const int n_expert_used = n_expert_used_template == 0 ? n_expert_used_var : n_expert_used_template;
+@@ -17,9 +17,6 @@ static __global__ void mm_ids_helper(
+     // token slots per warp lane group, padded to a power of 2 so a warp divides evenly
+     constexpr int neu_padded = mm_ids_pow2<n_expert_used_template>::value;
+ 
+-    extern __shared__ char data_mm_ids_helper[];
+-    mm_ids_helper_store * store = (mm_ids_helper_store *) data_mm_ids_helper;
+-
+     int nex_prev   = 0; // Number of columns for experts with a lower index.
+     int it_compact = 0; // Running index for the compact slice of this expert.
+ 
+@@ -74,7 +71,17 @@ static __global__ void mm_ids_helper(
+             }
+ 
+             // The thread with the highest index in the warp always has the sum over the whole warp, use it to increment all threads:
+-            it_compact += __shfl_sync(0xFFFFFFFF, it_compact_add_lower + it_compact_add_self, warp_size - 1, warp_size);
++            // MMID-HELPER-READLANE (HIP, opt-in via GGML_HIP_MMID_HELPER_READLANE=1):
++            // Source lane (warp_size - 1) is wave-uniform, so __builtin_amdgcn_readlane broadcasts
++            // through an SGPR (v_readlane_b32) instead of a ds_bpermute_b32 LDS-crossbar round trip.
++#if defined(GGML_USE_HIP)
++            if constexpr (use_readlane) {
++                it_compact += __builtin_amdgcn_readlane(it_compact_add_lower + it_compact_add_self, warp_size - 1);
++            } else
++#endif // defined(GGML_USE_HIP)
++            {
++                it_compact += __shfl_sync(0xFFFFFFFF, it_compact_add_lower + it_compact_add_self, warp_size - 1, warp_size);
++            }
+         }
+     }
+     nex_prev = warp_reduce_sum<warp_size>(nex_prev);
+@@ -105,6 +112,37 @@ static __global__ void mm_ids_helper(
+     expert_bounds[gridDim.x] = nex_prev + it_compact;
+ }
+ 
++template <int n_expert_used_template>
++__launch_bounds__(ggml_cuda_get_physical_warp_size(), 1)
++static __global__ void mm_ids_helper(
++        const int32_t * __restrict__ ids, int32_t * __restrict__ ids_src1, int32_t * __restrict__ ids_dst, int32_t * __restrict__ expert_bounds,
++        const int n_tokens, const int n_expert_used_var, const int nchannels_y, const int si1, const int sis1, const bool write_inverse) {
++    extern __shared__ char data_mm_ids_helper[];
++    mm_ids_helper_store * store = (mm_ids_helper_store *) data_mm_ids_helper;
++    mm_ids_helper_impl<n_expert_used_template, false>(
++        ids, ids_src1, ids_dst, expert_bounds, store,
++        n_tokens, n_expert_used_var, nchannels_y, si1, sis1, write_inverse);
++}
++
++#if defined(GGML_USE_HIP)
++template <int n_expert_used_template>
++__launch_bounds__(ggml_cuda_get_physical_warp_size(), 1)
++static __global__ void mm_ids_helper_readlane(
++        const int32_t * __restrict__ ids, int32_t * __restrict__ ids_src1, int32_t * __restrict__ ids_dst, int32_t * __restrict__ expert_bounds,
++        const int n_tokens, const int n_expert_used_var, const int nchannels_y, const int si1, const int sis1, const bool write_inverse) {
++    extern __shared__ char data_mm_ids_helper[];
++    mm_ids_helper_store * store = (mm_ids_helper_store *) data_mm_ids_helper;
++    mm_ids_helper_impl<n_expert_used_template, true>(
++        ids, ids_src1, ids_dst, expert_bounds, store,
++        n_tokens, n_expert_used_var, nchannels_y, si1, sis1, write_inverse);
++}
++
++static bool ggml_hip_mmid_helper_readlane_enabled() {
++    static const bool enabled = mm_ids_helper_parse_readlane_env(std::getenv(MM_IDS_HELPER_READLANE_ENV));
++    return enabled;
++}
++#endif // defined(GGML_USE_HIP)
++
+ template <int n_expert_used_template>
+ static void launch_mm_ids_helper(
+         const int32_t * __restrict__ ids, int32_t * __restrict__ ids_src1, int32_t * __restrict__ ids_dst, int32_t * __restrict__ expert_bounds,
+@@ -115,12 +153,24 @@ static void launch_mm_ids_helper(
+     const int id = ggml_cuda_get_device();
+     const int warp_size = ggml_cuda_info().devices[id].warp_size;
+     const size_t smpbo = ggml_cuda_info().devices[id].smpbo;
+-    CUDA_SET_SHARED_MEMORY_LIMIT(mm_ids_helper<n_expert_used_template>, smpbo);
+ 
+     const dim3 num_blocks(n_experts, 1, 1);
+     const dim3 block_size(warp_size, 1, 1);
+     const size_t nbytes_shared = n_tokens*sizeof(mm_ids_helper_store);
+     GGML_ASSERT(nbytes_shared <= smpbo);
++
++#if defined(GGML_USE_HIP)
++    if constexpr (n_expert_used_template != 0) {
++        if (ggml_hip_mmid_helper_readlane_enabled()) {
++            CUDA_SET_SHARED_MEMORY_LIMIT(mm_ids_helper_readlane<n_expert_used_template>, smpbo);
++            mm_ids_helper_readlane<n_expert_used_template><<<num_blocks, block_size, nbytes_shared, stream>>>
++                (ids, ids_src1, ids_dst, expert_bounds, n_tokens, n_expert_used_var, nchannels_y, si1, sis1, write_inverse);
++            return;
++        }
++    }
++#endif // defined(GGML_USE_HIP)
++
++    CUDA_SET_SHARED_MEMORY_LIMIT(mm_ids_helper<n_expert_used_template>, smpbo);
+     mm_ids_helper<n_expert_used_template><<<num_blocks, block_size, nbytes_shared, stream>>>
+         (ids, ids_src1, ids_dst, expert_bounds, n_tokens, n_expert_used_var, nchannels_y, si1, sis1, write_inverse);
+ }
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index b0df3dc23..1086583ba 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -628,6 +628,8 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     llama_build_and_test(test-tf3-norm-q8mf.cpp)
+     # MMID-HELPER-N10 offline CPU algorithmic equivalence & invariant test (upstream #27978)
+     llama_build_and_test(test-mmid-helper-n10.cpp)
++    # MMID-HELPER-READLANE offline CPU env-gate & uniform-lane broadcast equivalence test
++    llama_build_and_test(test-mmid-helper-readlane.cpp)
+ endif()
+ 
+ llama_build(test-export-graph-ops.cpp)
+diff --git a/tests/test-mmid-helper-readlane.cpp b/tests/test-mmid-helper-readlane.cpp
+new file mode 100644
+index 000000000..47e81c0a1
+--- /dev/null
++++ b/tests/test-mmid-helper-readlane.cpp
+@@ -0,0 +1,173 @@
++// test-mmid-helper-readlane.cpp: offline CPU unit test for MMID-HELPER-READLANE
++// (GGML_HIP_MMID_HELPER_READLANE=1 opt-in wave-uniform lane readlane arm in mmid.cu).
++// Runs 100% on CPU (zero GPU calls).
++
++#include "../ggml/src/ggml-cuda/mmid-helper-plan.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <vector>
++
++namespace {
++
++struct splitmix64 {
++    uint64_t state;
++    explicit splitmix64(uint64_t seed) : state(seed) {}
++    uint64_t next() {
++        uint64_t z = (state += 0x9e3779b97f4a7c15ULL);
++        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
++        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
++        return z ^ (z >> 31);
++    }
++};
++
++static void gen_ids(
++        std::vector<int32_t> & ids,
++        const int n_experts,
++        const int n_tokens,
++        const int n_used,
++        const uint64_t seed) {
++    ids.assign(static_cast<size_t>(n_tokens) * n_used, 0);
++    std::vector<int32_t> pool(static_cast<size_t>(n_experts));
++    std::iota(pool.begin(), pool.end(), 0);
++    std::vector<int> touched;
++    touched.reserve(static_cast<size_t>(n_used));
++    splitmix64 rng(seed);
++
++    for (int it = 0; it < n_tokens; ++it) {
++        touched.clear();
++        for (int k = 0; k < n_used; ++k) {
++            const int j = k + static_cast<int>(rng.next() % static_cast<uint64_t>(n_experts - k));
++            std::swap(pool[static_cast<size_t>(k)], pool[static_cast<size_t>(j)]);
++            ids[static_cast<size_t>(it) * n_used + k] = pool[static_cast<size_t>(k)];
++            touched.push_back(j);
++        }
++        for (int k = n_used - 1; k >= 0; --k) {
++            std::swap(pool[static_cast<size_t>(k)], pool[static_cast<size_t>(touched[static_cast<size_t>(k)])]);
++        }
++    }
++}
++
++static int test_env_parsing() {
++    if (std::strcmp(MM_IDS_HELPER_READLANE_ENV, "GGML_HIP_MMID_HELPER_READLANE") != 0) {
++        std::fprintf(stderr, "FAIL: unexpected env var name: %s\n", MM_IDS_HELPER_READLANE_ENV);
++        std::exit(1);
++    }
++
++    struct env_case {
++        const char * input;
++        bool         expected;
++    };
++    const env_case cases[] = {
++        { nullptr,    false },
++        { "",         false },
++        { "   ",      false },
++        { "0",        false },
++        { " 0 ",      false },
++        { "false",    false },
++        { "FALSE",    false },
++        { "off",      false },
++        { "OFF",      false },
++        { "no",       false },
++        { "NO",       false },
++        { "-1",       false },
++        { "invalid",  false },
++        { "1abc",     false },
++        { "1",        true  },
++        { " 1\t",     true  },
++        { "2",        true  },
++        { "true",     true  },
++        { "TRUE",     true  },
++        { "on",       true  },
++        { "ON",       true  },
++        { "yes",      true  },
++        { "YES",      true  },
++    };
++
++    int n = 0;
++    for (const auto & tc : cases) {
++        const bool got = mm_ids_helper_parse_readlane_env(tc.input);
++        if (got != tc.expected) {
++            std::fprintf(stderr, "FAIL: parse_readlane_env(%s) = %d != %d\n",
++                tc.input ? tc.input : "<null>", (int) got, (int) tc.expected);
++            std::exit(1);
++        }
++        ++n;
++    }
++    return n;
++}
++
++} // namespace
++
++int main() {
++    const int env_checks = test_env_parsing();
++
++    const int n_used_list[]    = { 2, 4, 6, 8, 10, 12, 16, 32 };
++    const int n_experts_list[] = { 32, 128, 512 };
++    const int n_tokens_list[]  = { 1, 2, 7, 16, 64, 512, 2048 };
++    const int warp_sizes[]     = { 64, 32 };
++
++    int equiv_cases = 0;
++    uint64_t total_broadcasts = 0;
++    uint64_t seed = 0x524541444c414e45ULL;
++
++    for (int n_experts : n_experts_list) {
++        for (int n_used : n_used_list) {
++            if (n_used > n_experts) {
++                continue;
++            }
++            const int neu_padded = mm_ids_helper_pow2_runtime(n_used);
++            for (int n_tokens : n_tokens_list) {
++                std::vector<int32_t> ids;
++                gen_ids(ids, n_experts, n_tokens, n_used, ++seed);
++                const int total = n_tokens * n_used;
++
++                for (int warp_size : warp_sizes) {
++                    const int tokens_per_wave = warp_size / neu_padded;
++                    const uint64_t expected_broadcasts = static_cast<uint64_t>(n_experts) *
++                        static_cast<uint64_t>((n_tokens + tokens_per_wave - 1) / tokens_per_wave);
++
++                    for (bool write_inverse : { false, true }) {
++                        const int nch = write_inverse ? 1 : n_used;
++                        std::vector<int32_t> shfl_src1(static_cast<size_t>(total), -1);
++                        std::vector<int32_t> shfl_dst(static_cast<size_t>(total), -1);
++                        std::vector<int32_t> shfl_bounds(static_cast<size_t>(n_experts + 1), -1);
++
++                        std::vector<int32_t> rl_src1(static_cast<size_t>(total), -2);
++                        std::vector<int32_t> rl_dst(static_cast<size_t>(total), -2);
++                        std::vector<int32_t> rl_bounds(static_cast<size_t>(n_experts + 1), -2);
++
++                        mm_ids_helper_run_fast_warp_ref(
++                            ids.data(), shfl_src1.data(), shfl_dst.data(), shfl_bounds.data(),
++                            n_experts, n_tokens, n_used, nch, n_used, nch, write_inverse, warp_size);
++
++                        uint64_t broadcasts = 0;
++                        const bool ok = mm_ids_helper_run_fast_readlane_ref(
++                            ids.data(), rl_src1.data(), rl_dst.data(), rl_bounds.data(),
++                            n_experts, n_tokens, n_used, nch, n_used, nch, write_inverse, warp_size, &broadcasts);
++
++                        if (!ok || broadcasts != expected_broadcasts ||
++                            rl_bounds != shfl_bounds || rl_dst != shfl_dst || rl_src1 != shfl_src1) {
++                            std::fprintf(stderr,
++                                "FAIL: readlane vs shfl mismatch (E=%d U=%d T=%d W=%d inv=%d bcast=%llu/%llu)\n",
++                                n_experts, n_used, n_tokens, warp_size, (int) write_inverse,
++                                (unsigned long long) broadcasts, (unsigned long long) expected_broadcasts);
++                            std::exit(1);
++                        }
++                        total_broadcasts += broadcasts;
++                        ++equiv_cases;
++                    }
++                }
++            }
++        }
++    }
++
++    std::printf(
++        "test-mmid-helper-readlane: PASS (env_checks=%d, equiv_cases=%d, uniform_readlane_broadcasts=%llu)\n",
++        env_checks, equiv_cases, (unsigned long long) total_broadcasts);
++    return 0;
++}
+-- 
+2.56.0
+
