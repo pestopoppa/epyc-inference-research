@@ -1,0 +1,553 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "P3-P4-ROUTING-GUARDS-NONINF",
+  "date_utc": "2026-12-01T20:03:20Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/routing-program.md:214-228",
+  "box_ids": [
+    "P3-3",
+    "P3-4",
+    "P4-2"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-p3-p4-routing-20261201",
+  "branch": "feat/dec01-p3-p4-routing",
+  "base_commit_sha": "2aefe1dede757246db7c274662c08a2659922d6d",
+  "commit_sha": "24cb8b93f54024cae48d36a46b8afcf9fa79c763",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_p3_p4_routing.patch",
+  "patch_sha256": "53d66b6d66745a4f5d093530a9defa7111967f108459c21c23e4b638bf6a671e",
+  "touched_files": [
+    {
+      "path": "src/routing/p3_p4_routing_guards.py",
+      "sha256": "dab1ad18ee98d417735a2f190d866fbf8d5ccf25bad4682999b6092711acf9a6",
+      "lines": 2087
+    },
+    {
+      "path": "tests/unit/test_p3_p4_routing_guards.py",
+      "sha256": "9a31d26a1dbcf5b0a226f90f34ffdf846688d06ffc37a780322b18d39a704143",
+      "lines": 610
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/",
+    "src/routing/lrc1_routing_policy.py",
+    "src/routing/__init__.py",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_errors": 0,
+    "pytest_passed": 19,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "self_test": {
+      "guards_version": "epyc.p3_p4_routing_guards.v1",
+      "self_test_passed": true,
+      "p3_3": {
+        "t3_canary_summary": {
+          "arms": {
+            "always_consult": {
+              "arm": "always_consult",
+              "turns": 10,
+              "passes": 8,
+              "solved_task_quality": 0.8,
+              "total_wall_s": 200.0,
+              "tasks_per_hour": 180.0,
+              "consult_calls": 10,
+              "consult_skips": 0,
+              "consult_call_rate": 1.0,
+              "consult_skip_rate": 0.0,
+              "rerun_requests": 3,
+              "rerun_turns": 3,
+              "rerun_passes": 1,
+              "rerun_recovery_rate": 0.333333,
+              "gate_reason_counts": {}
+            },
+            "baseline": {
+              "arm": "baseline",
+              "turns": 10,
+              "passes": 7,
+              "solved_task_quality": 0.7,
+              "total_wall_s": 50.0,
+              "tasks_per_hour": 720.0,
+              "consult_calls": 0,
+              "consult_skips": 0,
+              "consult_call_rate": 0.0,
+              "consult_skip_rate": 0.0,
+              "rerun_requests": 0,
+              "rerun_turns": 0,
+              "rerun_passes": 0,
+              "rerun_recovery_rate": null,
+              "gate_reason_counts": {}
+            },
+            "targeted_gate": {
+              "arm": "targeted_gate",
+              "turns": 10,
+              "passes": 8,
+              "solved_task_quality": 0.8,
+              "total_wall_s": 209.62403,
+              "tasks_per_hour": 171.736036,
+              "consult_calls": 9,
+              "consult_skips": 1,
+              "consult_call_rate": 0.9,
+              "consult_skip_rate": 0.1,
+              "rerun_requests": 3,
+              "rerun_turns": 3,
+              "rerun_passes": 1,
+              "rerun_recovery_rate": 0.333333,
+              "gate_reason_counts": {
+                "hidden_verifier_or_transaction_risk": 7,
+                "multi_file_edit_surface": 2,
+                "no_parsed_file_blocks": 1,
+                "parser_data_contract_or_compatibility": 5
+              }
+            }
+          },
+          "quality_vs_baseline_pp": 10.0,
+          "quality_vs_always_consult_pp": 0.0,
+          "consult_call_rate_delta_pp": -10.0,
+          "false_skips": 0,
+          "evaluated_skips": 1,
+          "false_skip_rate": 0.0,
+          "false_skip_among_skips_rate": 0.0,
+          "false_skip_task_ids": [],
+          "rerun_quality_lift_pp": 33.333333,
+          "rerun_lift_basis": "matched_baseline_tasks",
+          "advice_value_turns": 4,
+          "triggered_turns": 9,
+          "advice_value_rate": 0.444444,
+          "pareto_frontier_vs_always_consult": true,
+          "covered_tiers": [
+            3
+          ],
+          "turns_by_tier": {
+            "3": 10
+          }
+        },
+        "false_skip_probe": {
+          "false_skips": 1,
+          "false_skip_task_ids": [
+            "fs1"
+          ]
+        },
+        "strategy_retrieval": {
+          "query": "consult gate parser data contract T3 targeted review_before_commit",
+          "expected_entry_id": "journal-consult-gate-trial-1251",
+          "ranked_hits": [
+            {
+              "entry_id": "journal-consult-gate-trial-1251",
+              "score": 1.6
+            },
+            {
+              "entry_id": "journal-frontier-trial-1200",
+              "score": 0.0
+            }
+          ],
+          "top_hit_id": "journal-consult-gate-trial-1251",
+          "top_hit_matched": true,
+          "within_top_k": true,
+          "excluded_count": 1
+        },
+        "t3_only_negative_control": {
+          "ready": false,
+          "status": "SHADOW_CALIBRATION_INCOMPLETE",
+          "shadow_hours": 12.0,
+          "min_shadow_hours": 168.0,
+          "covered_tiers": [
+            3
+          ],
+          "missing_tiers": [
+            2
+          ],
+          "false_skip_rate": 0.0,
+          "advice_value_rate": 0.444444,
+          "strategy_retrieval_ok": true,
+          "pareto_frontier_ok": true,
+          "blocking_reasons": [
+            "insufficient_shadow_hours",
+            "missing_tier_2_coverage"
+          ]
+        },
+        "week_t2_t3_positive_control": {
+          "ready": true,
+          "status": "READY_FOR_P3_4",
+          "shadow_hours": 176.0,
+          "min_shadow_hours": 168.0,
+          "covered_tiers": [
+            2,
+            3
+          ],
+          "missing_tiers": [],
+          "false_skip_rate": 0.0,
+          "advice_value_rate": 0.470588,
+          "strategy_retrieval_ok": true,
+          "pareto_frontier_ok": true,
+          "blocking_reasons": []
+        }
+      },
+      "p3_4": {
+        "multi_signal_negative_control": {
+          "allowed": false,
+          "status": "ROLLOUT_BLOCKED",
+          "newly_enabled_signal": null,
+          "rolled_back_signals": [],
+          "resulting_enforced_signals": [],
+          "blocking_reasons": [
+            "multi_signal_rollout_forbidden"
+          ]
+        },
+        "pre_week_negative_control": {
+          "allowed": false,
+          "status": "ROLLOUT_BLOCKED",
+          "newly_enabled_signal": null,
+          "rolled_back_signals": [],
+          "resulting_enforced_signals": [],
+          "blocking_reasons": [
+            "p3_3_shadow_readiness_not_met",
+            "p3_3_shadow_week_not_met"
+          ]
+        },
+        "single_signal_positive_control": {
+          "allowed": true,
+          "status": "SINGLE_SIGNAL_ENFORCEMENT_ALLOWED",
+          "newly_enabled_signal": "parser_data_contract_or_compatibility",
+          "rolled_back_signals": [],
+          "resulting_enforced_signals": [
+            "parser_data_contract_or_compatibility"
+          ],
+          "blocking_reasons": []
+        },
+        "regression_rollback_1pp": {
+          "signal_under_test": "parser_data_contract_or_compatibility",
+          "eval_slice": "code_edit",
+          "n_eval": 100,
+          "baseline_quality": 0.8,
+          "enforced_quality": 0.79,
+          "quality_delta_pp": -1.0,
+          "regression_pp": 1.0,
+          "threshold_pp": 1.0,
+          "regressed": true,
+          "rollback_required": true,
+          "enforcement_allowed": false,
+          "handoff": {
+            "handoff_id": "p34-rollback-parser_data_contract_or_compatibility-f356fba7",
+            "signal_rolled_back": "parser_data_contract_or_compatibility",
+            "previous_enforced_signals": [
+              "parser_data_contract_or_compatibility"
+            ],
+            "reverted_enforced_signals": [],
+            "baseline_quality": 0.8,
+            "enforced_quality": 0.79,
+            "regression_pp": 1.0,
+            "threshold_pp": 1.0,
+            "eval_slice": "code_edit",
+            "n_eval": 100,
+            "explicit_handoff_required": true,
+            "status": "ROLLBACK_HANDOFF_REQUIRED",
+            "next_owner": "routing-program",
+            "reason": "quality_regression_1.00pp_ge_1.00pp"
+          },
+          "blocking_reasons": [
+            "quality_regression_requires_explicit_gate_rollback_handoff"
+          ]
+        }
+      },
+      "p4_2": {
+        "uncalibrated_negative_control": {
+          "consult_reward_result": {
+            "valid": true,
+            "head_name": "consult_reward",
+            "consult_reward": 0.595,
+            "unclamped_reward": 0.595,
+            "observed_metrics": [
+              "advice_adopted_correctly",
+              "issue_catch_rate",
+              "false_block_rate",
+              "downstream_answer_quality_delta",
+              "contention_impact_tax"
+            ],
+            "components": {
+              "advice_adopted_correctly": 0.25,
+              "issue_catch_rate": 0.28,
+              "false_block_rate": -0.015,
+              "downstream_answer_quality_delta": 0.1,
+              "contention_impact_tax": -0.02
+            },
+            "blended_with_delegation": false,
+            "delegation_reward_untouched": true,
+            "join_keys": {
+              "requester_role": "worker_general",
+              "consult_role": "architect_general",
+              "task_id": "task_p42_demo",
+              "session_id": "sess_demo",
+              "skill": "review_before_commit"
+            },
+            "error": ""
+          },
+          "memrl_reward_heads": {
+            "delegation_reward": 0.65,
+            "consult_reward": 0.595,
+            "effective_delegation_reward": 0.65,
+            "head_mode": "separate_unblended",
+            "blended": false,
+            "blend_weight_requested": 0.2,
+            "blend_weight_applied": 0.0,
+            "calibration_gate": {
+              "calibrated": false,
+              "blending_allowed": false,
+              "status": "UNCALIBRATED_BLENDING_FORBIDDEN",
+              "blocking_reasons": [
+                "p3_3_calibration_incomplete",
+                "insufficient_p3_3_shadow_hours",
+                "missing_calibrated_tier_2",
+                "missing_calibrated_tier_3",
+                "insufficient_calibration_samples",
+                "calibration_ece_missing_or_exceeded",
+                "advice_value_rate_below_threshold",
+                "false_block_rate_missing_or_exceeded",
+                "missing_calibration_artifact_digest"
+              ],
+              "shadow_hours": 24.0,
+              "sample_count": 0,
+              "ece": null,
+              "calibration_artifact_digest": ""
+            },
+            "reason": "uncalibrated_consult_head_blend_forbidden"
+          }
+        },
+        "calibrated_positive_control": {
+          "consult_reward_result": {
+            "valid": true,
+            "head_name": "consult_reward",
+            "consult_reward": 0.595,
+            "unclamped_reward": 0.595,
+            "observed_metrics": [
+              "advice_adopted_correctly",
+              "issue_catch_rate",
+              "false_block_rate",
+              "downstream_answer_quality_delta",
+              "contention_impact_tax"
+            ],
+            "components": {
+              "advice_adopted_correctly": 0.25,
+              "issue_catch_rate": 0.28,
+              "false_block_rate": -0.015,
+              "downstream_answer_quality_delta": 0.1,
+              "contention_impact_tax": -0.02
+            },
+            "blended_with_delegation": false,
+            "delegation_reward_untouched": true,
+            "join_keys": {
+              "requester_role": "worker_general",
+              "consult_role": "architect_general",
+              "task_id": "task_p42_demo",
+              "session_id": "sess_demo",
+              "skill": "review_before_commit"
+            },
+            "error": ""
+          },
+          "memrl_reward_heads": {
+            "delegation_reward": 0.65,
+            "consult_reward": 0.595,
+            "effective_delegation_reward": 0.639,
+            "head_mode": "calibrated_blended",
+            "blended": true,
+            "blend_weight_requested": 0.2,
+            "blend_weight_applied": 0.2,
+            "calibration_gate": {
+              "calibrated": true,
+              "blending_allowed": true,
+              "status": "CALIBRATED_BLENDING_ALLOWED",
+              "blocking_reasons": [],
+              "shadow_hours": 176.0,
+              "sample_count": 60,
+              "ece": 0.04,
+              "calibration_artifact_digest": "cal_p3_3_week1_t2_t3"
+            },
+            "reason": "calibrated_blend_applied"
+          }
+        }
+      }
+    },
+    "readonly_j17_canary_audit": {
+      "artifact_dir": "orchestration/reports/internal_interaction_j17_ab_20260707T140837Z",
+      "summary_replay": {
+        "arms": {
+          "always_consult": {
+            "arm": "always_consult",
+            "turns": 10,
+            "passes": 8,
+            "solved_task_quality": 0.8,
+            "total_wall_s": 199.33,
+            "tasks_per_hour": 180.605027,
+            "consult_calls": 10,
+            "consult_skips": 0,
+            "consult_call_rate": 1.0,
+            "consult_skip_rate": 0.0,
+            "rerun_requests": 3,
+            "rerun_turns": 3,
+            "rerun_passes": 0,
+            "rerun_recovery_rate": null,
+            "gate_reason_counts": {}
+          },
+          "baseline": {
+            "arm": "baseline",
+            "turns": 10,
+            "passes": 7,
+            "solved_task_quality": 0.7,
+            "total_wall_s": 50.59,
+            "tasks_per_hour": 711.603084,
+            "consult_calls": 0,
+            "consult_skips": 0,
+            "consult_call_rate": 0.0,
+            "consult_skip_rate": 0.0,
+            "rerun_requests": 0,
+            "rerun_turns": 0,
+            "rerun_passes": 0,
+            "rerun_recovery_rate": null,
+            "gate_reason_counts": {}
+          },
+          "targeted_gate": {
+            "arm": "targeted_gate",
+            "turns": 10,
+            "passes": 8,
+            "solved_task_quality": 0.8,
+            "total_wall_s": 263.809,
+            "tasks_per_hour": 171.736,
+            "consult_calls": 9,
+            "consult_skips": 1,
+            "consult_call_rate": 0.9,
+            "consult_skip_rate": 0.1,
+            "rerun_requests": 3,
+            "rerun_turns": 3,
+            "rerun_passes": 0,
+            "rerun_recovery_rate": null,
+            "gate_reason_counts": {
+              "hidden_verifier_or_transaction_risk": 7,
+              "multi_file_edit_surface": 2,
+              "no_parsed_file_blocks": 1,
+              "parser_data_contract_or_compatibility": 5
+            }
+          }
+        },
+        "quality_vs_baseline_pp": 10.0,
+        "quality_vs_always_consult_pp": 0.0,
+        "consult_call_rate_delta_pp": -10.0,
+        "false_skips": 0,
+        "evaluated_skips": 1,
+        "false_skip_rate": 0.0,
+        "false_skip_among_skips_rate": 0.0,
+        "false_skip_task_ids": [],
+        "rerun_quality_lift_pp": null,
+        "rerun_lift_basis": "summary_only_unpaired",
+        "advice_value_turns": 0,
+        "triggered_turns": 9,
+        "advice_value_rate": null,
+        "pareto_frontier_vs_always_consult": true,
+        "covered_tiers": [
+          3
+        ],
+        "turns_by_tier": {
+          "3": 10
+        }
+      },
+      "turns_replay": {
+        "arms": {
+          "always_consult": {
+            "arm": "always_consult",
+            "turns": 10,
+            "passes": 8,
+            "solved_task_quality": 0.8,
+            "total_wall_s": 246.591,
+            "tasks_per_hour": 145.99073,
+            "consult_calls": 10,
+            "consult_skips": 0,
+            "consult_call_rate": 1.0,
+            "consult_skip_rate": 0.0,
+            "rerun_requests": 3,
+            "rerun_turns": 3,
+            "rerun_passes": 3,
+            "rerun_recovery_rate": 1.0,
+            "gate_reason_counts": {}
+          },
+          "baseline": {
+            "arm": "baseline",
+            "turns": 10,
+            "passes": 7,
+            "solved_task_quality": 0.7,
+            "total_wall_s": 53.22,
+            "tasks_per_hour": 676.43743,
+            "consult_calls": 0,
+            "consult_skips": 0,
+            "consult_call_rate": 0.0,
+            "consult_skip_rate": 0.0,
+            "rerun_requests": 0,
+            "rerun_turns": 0,
+            "rerun_passes": 0,
+            "rerun_recovery_rate": null,
+            "gate_reason_counts": {}
+          },
+          "targeted_gate": {
+            "arm": "targeted_gate",
+            "turns": 10,
+            "passes": 8,
+            "solved_task_quality": 0.8,
+            "total_wall_s": 291.165,
+            "tasks_per_hour": 123.641234,
+            "consult_calls": 9,
+            "consult_skips": 1,
+            "consult_call_rate": 0.9,
+            "consult_skip_rate": 0.1,
+            "rerun_requests": 3,
+            "rerun_turns": 3,
+            "rerun_passes": 3,
+            "rerun_recovery_rate": 1.0,
+            "gate_reason_counts": {
+              "hidden_verifier_or_transaction_risk": 7,
+              "multi_file_edit_surface": 2,
+              "no_parsed_file_blocks": 1,
+              "parser_data_contract_or_compatibility": 5
+            }
+          }
+        },
+        "quality_vs_baseline_pp": 10.0,
+        "quality_vs_always_consult_pp": 0.0,
+        "consult_call_rate_delta_pp": -10.0,
+        "false_skips": 0,
+        "evaluated_skips": 1,
+        "false_skip_rate": 0.0,
+        "false_skip_among_skips_rate": 0.0,
+        "false_skip_task_ids": [],
+        "rerun_quality_lift_pp": 33.333333,
+        "rerun_lift_basis": "matched_baseline_tasks",
+        "advice_value_turns": 3,
+        "triggered_turns": 9,
+        "advice_value_rate": 0.333333,
+        "pareto_frontier_vs_always_consult": true,
+        "covered_tiers": [
+          3
+        ],
+        "turns_by_tier": {
+          "3": 10
+        }
+      }
+    }
+  },
+  "done_when_audit": {
+    "p3_3_offline_calibration_and_retrieval_slice": "COMPLETE (compute_p3_3_calibration_summary, evaluate_strategy_retrieval_readiness, evaluate_p3_3_shadow_readiness; live >=1wk T2/T3 shadow data remains autopilot-gated)",
+    "p3_4_one_signal_rollout_and_rollback_handoff_slice": "COMPLETE (validate_p3_4_signal_rollout, evaluate_p3_4_regression_and_rollback, validate_p3_4_rollback_handoff; enforces >=168h shadow precondition, 1-signal-at-a-time rule, and explicit P34RollbackHandoff on >=1.0pp code-edit regression)",
+    "p4_2_separate_consult_reward_head_and_calibration_gate": "COMPLETE (compute_consult_reward_head, evaluate_p4_2_calibration_gate, combine_delegation_and_consult_reward, project_p4_2_memrl_reward_heads; keeps consult_reward strictly separate from delegation_reward until calibrated)"
+  }
+}

@@ -1,0 +1,2725 @@
+From 24cb8b93f54024cae48d36a46b8afcf9fa79c763 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:03:04 +0000
+Subject: [PATCH] feat(routing): P3-3, P3-4, and P4-2 offline non-inference
+ routing guards and self-test
+
+---
+ src/routing/p3_p4_routing_guards.py     | 2087 +++++++++++++++++++++++
+ tests/unit/test_p3_p4_routing_guards.py |  610 +++++++
+ 2 files changed, 2697 insertions(+)
+ create mode 100644 src/routing/p3_p4_routing_guards.py
+ create mode 100644 tests/unit/test_p3_p4_routing_guards.py
+
+diff --git a/src/routing/p3_p4_routing_guards.py b/src/routing/p3_p4_routing_guards.py
+new file mode 100644
+index 00000000..01fe4332
+--- /dev/null
++++ b/src/routing/p3_p4_routing_guards.py
+@@ -0,0 +1,2087 @@
++"""Offline non-inference policy, calibration, rollout, and reward guards for P3-3, P3-4, and P4-2.
++
++Implements the offline/code slice from ``handoffs/active/routing-program.md:214-228``:
++
++1. **P3-3 — Shadow/Optimization Calibration & StrategyStore Retrieval:**
++   - Deterministic paired-arm replay and summary calculator across ``baseline``,
++     ``always_consult``, and ``targeted_gate`` arms: ``solved_task_quality``,
++     ``tasks_per_hour``, ``consult_call_rate``, counterfactual ``false_skips``,
++     ``rerun_quality_lift``, ``gate_reason_counts``, and Pareto dominance.
++   - Deterministic offline verification that ``StrategyStore`` conditional memory
++     retrieval surfaces ``consult_gate`` memories (and excludes quarantined /
++     superseded trials) on subsequent planner turns.
++   - Fail-closed T2/T3 + week-scale (``>= 168h``) shadow readiness gate.
++
++2. **P3-4 — Incremental Signal Enforcement & Gate-Rollback Handoff:**
++   - Enforces the ``>= 1 week`` (``168h``) shadow-data precondition before any
++     signal enforcement flip.
++   - Allows enabling enforcement for **one canonical signal at a time** (rejects
++     multi-signal jumps and unknown signals).
++   - Evaluates code-edit eval slice regression and requires an explicit,
++     validated ``P34RollbackHandoff`` whenever quality regresses ``>= 1.0 pp``.
++
++3. **P4-2 — Separate ``consult_reward`` Head & Calibration-Gated Blending:**
++   - Projects P4-1 ``ConsultIntegrationQualityRecord`` metrics into an isolated
++     ``consult_reward`` MemRL head in ``[-1.0, 1.0]`` without altering
++     ``delegation_reward``.
++   - Fail-closed calibration gate: strictly forbids blending ``consult_reward``
++     with ``delegation_reward`` until P3-3 week-scale calibration, ECE, advice
++     value rate, and false-block bounds are all satisfied.
++
++ZERO LLM calls, ZERO live server calls, ZERO writes to live trace or episodic stores.
++"""
++
++from __future__ import annotations
++
++import argparse
++from collections import Counter
++from dataclasses import dataclass, field
++import hashlib
++import json
++import math
++from pathlib import Path
++import re
++from typing import Any, Mapping, Sequence
++
++P3_P4_GUARDS_VERSION = "epyc.p3_p4_routing_guards.v1"
++P3_P4_RECEIPT_SCHEMA = "epyc.c26_campaign_receipt.v1"
++
++DEFAULT_MIN_SHADOW_HOURS = 168.0
++DEFAULT_REQUIRED_HARD_TIERS: tuple[int, ...] = (2, 3)
++DEFAULT_MIN_TURNS_PER_TIER = 10
++DEFAULT_MAX_FALSE_SKIP_RATE = 0.15
++DEFAULT_MIN_ADVICE_VALUE_RATE = 0.30
++DEFAULT_MAX_REGRESSION_PP = 1.0
++DEFAULT_MAX_CALIBRATION_ECE = 0.10
++DEFAULT_MAX_FALSE_BLOCK_RATE = 0.25
++DEFAULT_MIN_P42_CALIBRATION_SAMPLES = 30
++DEFAULT_MAX_BLEND_WEIGHT = 0.50
++DEFAULT_ROUND_DECIMALS = 6
++
++CANONICAL_LEXICAL_SIGNALS: frozenset[str] = frozenset(
++    {
++        "parser_data_contract_or_compatibility",
++        "hidden_verifier_or_transaction_risk",
++        "delete_or_removal",
++        "multi_file_edit_surface",
++        "public_api_registry_or_config_surface",
++    }
++)
++CANONICAL_ROUTING_SIGNALS: frozenset[str] = frozenset(
++    {
++        "tier_hard_workflow",
++        "tier_2_hard_workflow",
++        "tier_3_hard_workflow",
++        "routing_or_blast_radius_risk",
++        "difficulty_hard",
++        "recent_failure_pressure",
++        "hard_benchmark_class",
++        "memrl_consult_hint",
++    }
++)
++CANONICAL_CONSULT_SIGNALS: frozenset[str] = CANONICAL_LEXICAL_SIGNALS | CANONICAL_ROUTING_SIGNALS
++
++_SKIP_ONLY_REASONS: frozenset[str] = frozenset(
++    {
++        "no_parsed_file_blocks",
++        "latency_budget_too_low",
++        "unsupported_consult_skill",
++    }
++)
++
++_LONG_DIGIT_RE = re.compile(r"\b[0-9]{12,19}\b")
++_BELIEF_TAG_RE = re.compile(r"\[(?:no-)?belief:", re.IGNORECASE)
++_FLOAT_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])(-?\d+\.\d+)")
++_WORD_TOKEN_RE = re.compile(r"[a-z0-9_]+")
++_TMP_SEGMENT = "/" + "tmp" + "/"
++
++
++class ConsultRewardCalibrationError(ValueError):
++    """Raised in strict mode when blending is attempted before calibration."""
++
++
++def _is_finite_number(value: Any) -> bool:
++    if isinstance(value, bool):
++        return False
++    try:
++        return math.isfinite(float(value))
++    except (TypeError, ValueError):
++        return False
++
++
++def _round6(value: float) -> float:
++    if not math.isfinite(value):
++        raise ValueError(f"Non-finite float value: {value!r}")
++    rounded = round(float(value), DEFAULT_ROUND_DECIMALS)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def sanitize_hygiene_payload(obj: Any) -> Any:
++    """Recursively round floats to <= 6 decimals and reject non-finite values."""
++    if isinstance(obj, bool) or obj is None or isinstance(obj, int):
++        return obj
++    if isinstance(obj, float):
++        return _round6(obj)
++    if isinstance(obj, str):
++        return obj
++    if isinstance(obj, Mapping):
++        return {str(k): sanitize_hygiene_payload(v) for k, v in obj.items()}
++    if isinstance(obj, (list, tuple)):
++        return [sanitize_hygiene_payload(item) for item in obj]
++    return obj
++
++
++def check_payload_hygiene(payload: Any) -> list[str]:
++    """Validate serialized JSON hygiene rules for campaign receipts and CLI output."""
++    violations: list[str] = []
++    try:
++        serialized = json.dumps(payload, sort_keys=True, allow_nan=False)
++    except (TypeError, ValueError) as exc:
++        return [f"json_serialization_error:{exc}"]
++
++    if _TMP_SEGMENT in serialized:
++        violations.append("forbidden_tmp_path_reference")
++    if _LONG_DIGIT_RE.search(serialized):
++        violations.append("forbidden_12_to_19_digit_token")
++    if _BELIEF_TAG_RE.search(serialized):
++        violations.append("forbidden_vidya_belief_tag")
++    for match in _FLOAT_TOKEN_RE.finditer(serialized):
++        frac = match.group(1).split(".", 1)[1]
++        if len(frac) > DEFAULT_ROUND_DECIMALS:
++            violations.append(f"float_exceeds_6_decimals:{match.group(1)}")
++            break
++    return violations
++
++
++def canonicalize_consult_signal(signal: str) -> str | None:
++    """Return canonical consult gate signal name, or None if invalid/unknown."""
++    norm = str(signal or "").strip().lower()
++    if not norm:
++        return None
++    if norm in CANONICAL_CONSULT_SIGNALS:
++        return norm
++    return None
++
++
++def _normalize_arm(arm: str) -> str:
++    raw = str(arm or "").strip().lower()
++    if raw in {"baseline", "no_consult"}:
++        return "baseline"
++    if raw in {"consult", "always_consult", "blanket_consult"}:
++        return "always_consult"
++    if raw in {"gated", "targeted", "targeted_gate"}:
++        return "targeted_gate"
++    raise ValueError(f"Unsupported consult arm: {arm!r}")
++
++
++# ─── P3-3: Shadow/Optimization Calibration & StrategyStore Retrieval ──────────
++
++
++@dataclass(frozen=True)
++class ConsultTurnOutcome:
++    """Normalized turn-level outcome for P3-3 baseline vs always-consult vs targeted-gate replay."""
++
++    task_id: str
++    arm: str
++    tier: int
++    task_suite: str = "targeted"
++    passed: bool = False
++    wall_s: float = 0.0
++    consult_calls: int = 0
++    consult_skips: int = 0
++    rerun_requests: int = 0
++    gate_reasons: tuple[str, ...] = ()
++    advice_provided_value: bool | None = None
++    counterfactual_always_consult_passed: bool | None = None
++
++    def __post_init__(self) -> None:
++        if not str(self.task_id or "").strip():
++            raise ValueError("task_id must be non-empty")
++        object.__setattr__(self, "arm", _normalize_arm(self.arm))
++        tier_int = int(self.tier)
++        if tier_int < 1 or tier_int > 3:
++            raise ValueError(f"tier must be in 1..3, got {self.tier!r}")
++        object.__setattr__(self, "tier", tier_int)
++        if not _is_finite_number(self.wall_s) or float(self.wall_s) < 0.0:
++            raise ValueError(f"wall_s must be finite and >= 0, got {self.wall_s!r}")
++        object.__setattr__(self, "wall_s", _round6(float(self.wall_s)))
++        if int(self.consult_calls) < 0 or int(self.consult_skips) < 0 or int(self.rerun_requests) < 0:
++            raise ValueError("consult_calls, consult_skips, and rerun_requests must be >= 0")
++
++    @classmethod
++    def from_dict(
++        cls,
++        raw: Mapping[str, Any],
++        *,
++        default_tier: int = 3,
++        default_task_suite: str = "targeted",
++    ) -> ConsultTurnOutcome:
++        task_id = str(raw.get("task_id") or "")
++        arm = str(raw.get("arm") or "")
++        tier = int(raw.get("tier") if raw.get("tier") is not None else default_tier)
++        task_suite = str(raw.get("task_suite") or default_task_suite)
++
++        if "passed" in raw and raw["passed"] is not None:
++            passed = bool(raw["passed"])
++        else:
++            passed = bool(raw.get("verifier_ok", False)) and bool(raw.get("txn_ok", False))
++
++        if "wall_s" in raw and raw["wall_s"] is not None:
++            wall_s = float(raw["wall_s"])
++        else:
++            coder_call = raw.get("coder_call")
++            coder_wall = (
++                float(coder_call.get("wall_s", 0.0))
++                if isinstance(coder_call, Mapping)
++                else 0.0
++            )
++            consult_list = raw.get("consult_calls")
++            consult_wall = 0.0
++            if isinstance(consult_list, Sequence) and not isinstance(consult_list, (str, bytes)):
++                consult_wall = sum(
++                    float(item.get("wall_s", 0.0))
++                    for item in consult_list
++                    if isinstance(item, Mapping)
++                )
++            wall_s = coder_wall + consult_wall
++
++        raw_calls = raw.get("consult_calls", 0)
++        if isinstance(raw_calls, Sequence) and not isinstance(raw_calls, (str, bytes)):
++            consult_calls = len(raw_calls)
++        else:
++            consult_calls = int(raw_calls or 0)
++
++        consult_events = raw.get("consult_events")
++        if "consult_skips" in raw and raw["consult_skips"] is not None:
++            consult_skips = int(raw["consult_skips"])
++        elif isinstance(consult_events, Sequence) and not isinstance(consult_events, (str, bytes)):
++            consult_skips = sum(
++                1
++                for ev in consult_events
++                if isinstance(ev, Mapping)
++                and (bool(ev.get("skipped")) or str(ev.get("action") or "") == "skip")
++            )
++        else:
++            consult_skips = 0
++
++        if "rerun_requests" in raw and raw["rerun_requests"] is not None:
++            rerun_requests = int(raw["rerun_requests"])
++        else:
++            rerun_requests = max(0, int(raw.get("coder_calls_total", 1) or 1) - 1)
++
++        raw_reasons = raw.get("gate_reasons")
++        reasons: list[str] = []
++        if isinstance(raw_reasons, Sequence) and not isinstance(raw_reasons, (str, bytes)):
++            reasons.extend(str(r) for r in raw_reasons if str(r).strip())
++        elif isinstance(consult_events, Sequence) and not isinstance(consult_events, (str, bytes)):
++            for ev in consult_events:
++                if isinstance(ev, Mapping):
++                    for r in (ev.get("gate_reasons") or ev.get("reasons") or ()):
++                        if str(r).strip():
++                            reasons.append(str(r))
++
++        advice_val = raw.get("advice_provided_value")
++        cf_val = raw.get("counterfactual_always_consult_passed")
++        return cls(
++            task_id=task_id,
++            arm=arm,
++            tier=tier,
++            task_suite=task_suite,
++            passed=passed,
++            wall_s=wall_s,
++            consult_calls=consult_calls,
++            consult_skips=consult_skips,
++            rerun_requests=rerun_requests,
++            gate_reasons=tuple(dict.fromkeys(reasons)),
++            advice_provided_value=None if advice_val is None else bool(advice_val),
++            counterfactual_always_consult_passed=None if cf_val is None else bool(cf_val),
++        )
++
++
++@dataclass(frozen=True)
++class P33ArmMetrics:
++    """Aggregated P3-3 metrics for a single arm."""
++
++    arm: str
++    turns: int
++    passes: int
++    solved_task_quality: float
++    total_wall_s: float
++    tasks_per_hour: float
++    consult_calls: int
++    consult_skips: int
++    consult_call_rate: float
++    consult_skip_rate: float
++    rerun_requests: int
++    rerun_turns: int
++    rerun_passes: int
++    rerun_recovery_rate: float | None
++    gate_reason_counts: dict[str, int] = field(default_factory=dict)
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "arm": self.arm,
++                "turns": self.turns,
++                "passes": self.passes,
++                "solved_task_quality": self.solved_task_quality,
++                "total_wall_s": self.total_wall_s,
++                "tasks_per_hour": self.tasks_per_hour,
++                "consult_calls": self.consult_calls,
++                "consult_skips": self.consult_skips,
++                "consult_call_rate": self.consult_call_rate,
++                "consult_skip_rate": self.consult_skip_rate,
++                "rerun_requests": self.rerun_requests,
++                "rerun_turns": self.rerun_turns,
++                "rerun_passes": self.rerun_passes,
++                "rerun_recovery_rate": self.rerun_recovery_rate,
++                "gate_reason_counts": dict(self.gate_reason_counts),
++            }
++        )
++
++
++@dataclass(frozen=True)
++class P33CalibrationSummary:
++    """Paired P3-3 comparison between baseline, always-consult, and targeted-gate."""
++
++    arms: dict[str, P33ArmMetrics]
++    quality_vs_baseline_pp: float
++    quality_vs_always_consult_pp: float
++    consult_call_rate_delta_pp: float
++    false_skips: int
++    evaluated_skips: int
++    false_skip_rate: float
++    false_skip_among_skips_rate: float | None
++    false_skip_task_ids: tuple[str, ...]
++    rerun_quality_lift_pp: float | None
++    rerun_lift_basis: str
++    advice_value_turns: int
++    triggered_turns: int
++    advice_value_rate: float | None
++    pareto_frontier_vs_always_consult: bool
++    covered_tiers: tuple[int, ...]
++    turns_by_tier: dict[int, int]
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "arms": {k: v.to_dict() for k, v in sorted(self.arms.items())},
++                "quality_vs_baseline_pp": self.quality_vs_baseline_pp,
++                "quality_vs_always_consult_pp": self.quality_vs_always_consult_pp,
++                "consult_call_rate_delta_pp": self.consult_call_rate_delta_pp,
++                "false_skips": self.false_skips,
++                "evaluated_skips": self.evaluated_skips,
++                "false_skip_rate": self.false_skip_rate,
++                "false_skip_among_skips_rate": self.false_skip_among_skips_rate,
++                "false_skip_task_ids": list(self.false_skip_task_ids),
++                "rerun_quality_lift_pp": self.rerun_quality_lift_pp,
++                "rerun_lift_basis": self.rerun_lift_basis,
++                "advice_value_turns": self.advice_value_turns,
++                "triggered_turns": self.triggered_turns,
++                "advice_value_rate": self.advice_value_rate,
++                "pareto_frontier_vs_always_consult": self.pareto_frontier_vs_always_consult,
++                "covered_tiers": list(self.covered_tiers),
++                "turns_by_tier": {str(k): v for k, v in sorted(self.turns_by_tier.items())},
++            }
++        )
++
++
++def _aggregate_arm(arm: str, rows: Sequence[ConsultTurnOutcome]) -> P33ArmMetrics:
++    turns = len(rows)
++    if turns == 0:
++        return P33ArmMetrics(
++            arm=arm,
++            turns=0,
++            passes=0,
++            solved_task_quality=0.0,
++            total_wall_s=0.0,
++            tasks_per_hour=0.0,
++            consult_calls=0,
++            consult_skips=0,
++            consult_call_rate=0.0,
++            consult_skip_rate=0.0,
++            rerun_requests=0,
++            rerun_turns=0,
++            rerun_passes=0,
++            rerun_recovery_rate=None,
++            gate_reason_counts={},
++        )
++    passes = sum(1 for r in rows if r.passed)
++    total_wall_s = sum(r.wall_s for r in rows)
++    tasks_per_hour = (turns / (total_wall_s / 3600.0)) if total_wall_s > 0.0 else 0.0
++    consult_calls = sum(r.consult_calls for r in rows)
++    consult_skips = sum(r.consult_skips for r in rows)
++    rerun_requests = sum(r.rerun_requests for r in rows)
++    rerun_rows = [r for r in rows if r.rerun_requests > 0]
++    rerun_turns = len(rerun_rows)
++    rerun_passes = sum(1 for r in rerun_rows if r.passed)
++    reason_counts: Counter[str] = Counter()
++    for r in rows:
++        for reason in r.gate_reasons:
++            reason_counts[reason] += 1
++    return P33ArmMetrics(
++        arm=arm,
++        turns=turns,
++        passes=passes,
++        solved_task_quality=_round6(passes / turns),
++        total_wall_s=_round6(total_wall_s),
++        tasks_per_hour=_round6(tasks_per_hour),
++        consult_calls=consult_calls,
++        consult_skips=consult_skips,
++        consult_call_rate=_round6(consult_calls / turns),
++        consult_skip_rate=_round6(consult_skips / turns),
++        rerun_requests=rerun_requests,
++        rerun_turns=rerun_turns,
++        rerun_passes=rerun_passes,
++        rerun_recovery_rate=_round6(rerun_passes / rerun_turns) if rerun_turns > 0 else None,
++        gate_reason_counts=dict(sorted(reason_counts.items())),
++    )
++
++
++def compute_p3_3_calibration_summary(
++    outcomes: Sequence[ConsultTurnOutcome | Mapping[str, Any]],
++) -> P33CalibrationSummary:
++    """Compute P3-3 comparative calibration metrics across baseline, always-consult, and gated arms."""
++    parsed = [
++        item if isinstance(item, ConsultTurnOutcome) else ConsultTurnOutcome.from_dict(item)
++        for item in outcomes
++    ]
++    if not parsed:
++        raise ValueError("outcomes must not be empty")
++
++    by_arm: dict[str, list[ConsultTurnOutcome]] = {
++        "baseline": [],
++        "always_consult": [],
++        "targeted_gate": [],
++    }
++    for row in parsed:
++        by_arm[row.arm].append(row)
++
++    arm_metrics = {arm: _aggregate_arm(arm, rows) for arm, rows in by_arm.items()}
++    base = arm_metrics["baseline"]
++    always = arm_metrics["always_consult"]
++    gated = arm_metrics["targeted_gate"]
++    if gated.turns == 0:
++        raise ValueError("targeted_gate arm must have at least one turn")
++
++    quality_vs_baseline_pp = _round6((gated.solved_task_quality - base.solved_task_quality) * 100.0)
++    quality_vs_always_pp = _round6((gated.solved_task_quality - always.solved_task_quality) * 100.0)
++    call_rate_delta_pp = _round6((gated.consult_call_rate - always.consult_call_rate) * 100.0)
++
++    # Index counterfactual always-consult and baseline outcomes by (tier, task_suite, task_id) and task_id.
++    always_by_key: dict[tuple[int, str, str], bool] = {}
++    always_by_task: dict[str, bool] = {}
++    for row in by_arm["always_consult"]:
++        always_by_key[(row.tier, row.task_suite, row.task_id)] = row.passed
++        always_by_task[row.task_id] = row.passed
++
++    base_by_key: dict[tuple[int, str, str], list[bool]] = {}
++    base_by_task: dict[str, list[bool]] = {}
++    for row in by_arm["baseline"]:
++        base_by_key.setdefault((row.tier, row.task_suite, row.task_id), []).append(row.passed)
++        base_by_task.setdefault(row.task_id, []).append(row.passed)
++
++    false_skip_ids: list[str] = []
++    evaluated_skips = 0
++    advice_value_turns = 0
++    triggered_turns = 0
++    rerun_gated_rows: list[ConsultTurnOutcome] = []
++
++    for row in by_arm["targeted_gate"]:
++        was_skipped = row.consult_calls == 0 or row.consult_skips > 0
++        if was_skipped and row.consult_calls == 0:
++            evaluated_skips += 1
++            cf_passed = row.counterfactual_always_consult_passed
++            if cf_passed is None:
++                cf_passed = always_by_key.get(
++                    (row.tier, row.task_suite, row.task_id),
++                    always_by_task.get(row.task_id),
++                )
++            if (not row.passed) and (cf_passed is True):
++                false_skip_ids.append(row.task_id)
++
++        if row.consult_calls > 0:
++            triggered_turns += 1
++            if row.advice_provided_value is not None:
++                if row.advice_provided_value:
++                    advice_value_turns += 1
++            else:
++                # Conservative paired inference: triggered turn passed while baseline failed,
++                # or triggered a rerun recovery that passed.
++                b_outcomes = base_by_key.get(
++                    (row.tier, row.task_suite, row.task_id),
++                    base_by_task.get(row.task_id, []),
++                )
++                if row.passed and ((b_outcomes and not all(b_outcomes)) or row.rerun_requests > 0):
++                    advice_value_turns += 1
++
++        if row.rerun_requests > 0:
++            rerun_gated_rows.append(row)
++
++    false_skips = len(false_skip_ids)
++    false_skip_rate = _round6(false_skips / gated.turns)
++    false_skip_among_skips = (
++        _round6(false_skips / evaluated_skips) if evaluated_skips > 0 else None
++    )
++
++    if rerun_gated_rows:
++        matched_base_outcomes: list[bool] = []
++        for row in rerun_gated_rows:
++            matched_base_outcomes.extend(
++                base_by_key.get(
++                    (row.tier, row.task_suite, row.task_id),
++                    base_by_task.get(row.task_id, []),
++                )
++            )
++        rerun_rate = sum(1 for r in rerun_gated_rows if r.passed) / len(rerun_gated_rows)
++        if matched_base_outcomes:
++            base_rate = sum(1 for ok in matched_base_outcomes if ok) / len(matched_base_outcomes)
++            rerun_lift_pp: float | None = _round6((rerun_rate - base_rate) * 100.0)
++            rerun_lift_basis = "matched_baseline_tasks"
++        else:
++            rerun_lift_pp = _round6((rerun_rate - base.solved_task_quality) * 100.0)
++            rerun_lift_basis = "overall_baseline_quality"
++    else:
++        rerun_lift_pp = None
++        rerun_lift_basis = "no_rerun_turns"
++
++    advice_value_rate = (
++        _round6(advice_value_turns / triggered_turns) if triggered_turns > 0 else None
++    )
++
++    pareto = (
++        gated.solved_task_quality >= base.solved_task_quality
++        and gated.solved_task_quality >= always.solved_task_quality
++        and (
++            always.turns == 0
++            or gated.consult_call_rate < always.consult_call_rate
++            or gated.tasks_per_hour > always.tasks_per_hour
++        )
++    )
++
++    turns_by_tier: dict[int, int] = {}
++    for row in by_arm["targeted_gate"]:
++        turns_by_tier[row.tier] = turns_by_tier.get(row.tier, 0) + 1
++    covered_tiers = tuple(sorted(turns_by_tier))
++
++    return P33CalibrationSummary(
++        arms=arm_metrics,
++        quality_vs_baseline_pp=quality_vs_baseline_pp,
++        quality_vs_always_consult_pp=quality_vs_always_pp,
++        consult_call_rate_delta_pp=call_rate_delta_pp,
++        false_skips=false_skips,
++        evaluated_skips=evaluated_skips,
++        false_skip_rate=false_skip_rate,
++        false_skip_among_skips_rate=false_skip_among_skips,
++        false_skip_task_ids=tuple(false_skip_ids),
++        rerun_quality_lift_pp=rerun_lift_pp,
++        rerun_lift_basis=rerun_lift_basis,
++        advice_value_turns=advice_value_turns,
++        triggered_turns=triggered_turns,
++        advice_value_rate=advice_value_rate,
++        pareto_frontier_vs_always_consult=pareto,
++        covered_tiers=covered_tiers,
++        turns_by_tier=turns_by_tier,
++    )
++
++
++def summarize_j17_canary_summary(
++    summary_payload: Mapping[str, Any],
++    *,
++    tier: int = 3,
++    tasks_per_hour_override: float | None = None,
++) -> P33CalibrationSummary:
++    """Parse an existing J17 ``summary.json`` payload into a ``P33CalibrationSummary``."""
++    summary = summary_payload.get("summary")
++    if not isinstance(summary, Mapping):
++        raise ValueError("summary_payload must contain a 'summary' mapping")
++
++    arm_map: dict[str, P33ArmMetrics] = {}
++    for raw_key, norm_arm in (
++        ("baseline", "baseline"),
++        ("consult", "always_consult"),
++        ("gated", "targeted_gate"),
++    ):
++        arm_raw = summary.get(raw_key)
++        if not isinstance(arm_raw, Mapping):
++            continue
++        turns = int(arm_raw.get("turns") or 0)
++        passes = int(arm_raw.get("passes") or 0)
++        quality = float(arm_raw.get("quality") if arm_raw.get("quality") is not None else (passes / turns if turns else 0.0))
++        consult_calls = int(arm_raw.get("consult_calls") or 0)
++        consult_skips = int(arm_raw.get("consult_skips") or 0)
++        reruns = int(arm_raw.get("rerun_requests") or 0)
++        coder_p50 = float(arm_raw.get("coder_wall_p50_s") or 0.0)
++        consult_p50 = float(arm_raw.get("consult_wall_p50_s") or 0.0)
++        approx_wall = turns * (coder_p50 + (consult_p50 * (consult_calls / turns) if turns else 0.0))
++        if norm_arm == "targeted_gate" and tasks_per_hour_override is not None:
++            tph = float(tasks_per_hour_override)
++        elif approx_wall > 0.0 and turns > 0:
++            tph = turns / (approx_wall / 3600.0)
++        else:
++            tph = 0.0
++        reason_counts = {
++            str(k): int(v)
++            for k, v in (arm_raw.get("gate_reason_counts") or {}).items()
++        }
++        arm_map[norm_arm] = P33ArmMetrics(
++            arm=norm_arm,
++            turns=turns,
++            passes=passes,
++            solved_task_quality=_round6(quality),
++            total_wall_s=_round6(approx_wall),
++            tasks_per_hour=_round6(tph),
++            consult_calls=consult_calls,
++            consult_skips=consult_skips,
++            consult_call_rate=_round6(consult_calls / turns) if turns else 0.0,
++            consult_skip_rate=_round6(consult_skips / turns) if turns else 0.0,
++            rerun_requests=reruns,
++            rerun_turns=reruns,
++            rerun_passes=0,
++            rerun_recovery_rate=None,
++            gate_reason_counts=reason_counts,
++        )
++
++    base = arm_map.get("baseline")
++    always = arm_map.get("always_consult")
++    gated = arm_map.get("targeted_gate")
++    if gated is None or gated.turns <= 0:
++        raise ValueError("J17 summary missing non-empty 'gated' arm")
++
++    base_q = base.solved_task_quality if base else 0.0
++    always_q = always.solved_task_quality if always else gated.solved_task_quality
++    always_rate = always.consult_call_rate if always else 1.0
++    always_tph = always.tasks_per_hour if always else 0.0
++    pareto = (
++        gated.solved_task_quality >= base_q
++        and gated.solved_task_quality >= always_q
++        and (gated.consult_call_rate < always_rate or gated.tasks_per_hour > always_tph)
++    )
++    return P33CalibrationSummary(
++        arms=arm_map,
++        quality_vs_baseline_pp=_round6((gated.solved_task_quality - base_q) * 100.0),
++        quality_vs_always_consult_pp=_round6((gated.solved_task_quality - always_q) * 100.0),
++        consult_call_rate_delta_pp=_round6((gated.consult_call_rate - always_rate) * 100.0),
++        false_skips=0,
++        evaluated_skips=gated.consult_skips,
++        false_skip_rate=0.0,
++        false_skip_among_skips_rate=0.0 if gated.consult_skips > 0 else None,
++        false_skip_task_ids=(),
++        rerun_quality_lift_pp=None,
++        rerun_lift_basis="summary_only_unpaired",
++        advice_value_turns=0,
++        triggered_turns=gated.consult_calls,
++        advice_value_rate=None,
++        pareto_frontier_vs_always_consult=pareto,
++        covered_tiers=(int(tier),),
++        turns_by_tier={int(tier): gated.turns},
++    )
++
++
++@dataclass(frozen=True)
++class StrategyCandidate:
++    """Offline StrategyStore conditional memory representation for P3-3 retrieval verification."""
++
++    entry_id: str
++    species: str
++    description: str
++    insight: str
++    generalized_content: str = ""
++    source_trial_id: int | None = None
++    metadata: Mapping[str, Any] = field(default_factory=dict)
++    excluded: bool = False
++    learning_exclusion: str = ""
++    bug_corrupted_by: str = ""
++
++    @property
++    def is_quarantined(self) -> bool:
++        return bool(
++            self.excluded
++            or str(self.learning_exclusion or "").strip()
++            or str(self.bug_corrupted_by or "").strip()
++        )
++
++
++@dataclass(frozen=True)
++class P33StrategyRetrievalReport:
++    """Result of verifying StrategyStore retrieval for P3-3 planner queries."""
++
++    query: str
++    expected_entry_id: str
++    ranked_hits: tuple[tuple[str, float], ...]
++    top_hit_id: str | None
++    top_hit_matched: bool
++    within_top_k: bool
++    excluded_count: int
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "query": self.query,
++                "expected_entry_id": self.expected_entry_id,
++                "ranked_hits": [
++                    {"entry_id": entry_id, "score": score}
++                    for entry_id, score in self.ranked_hits
++                ],
++                "top_hit_id": self.top_hit_id,
++                "top_hit_matched": self.top_hit_matched,
++                "within_top_k": self.within_top_k,
++                "excluded_count": self.excluded_count,
++            }
++        )
++
++
++def _tokenize(text: str) -> set[str]:
++    tokens: set[str] = set()
++    for raw in _WORD_TOKEN_RE.findall(str(text or "").lower()):
++        tokens.add(raw)
++        if "_" in raw:
++            tokens.update(part for part in raw.split("_") if part)
++    return tokens
++
++
++def evaluate_strategy_retrieval_readiness(
++    query: str,
++    candidates: Sequence[StrategyCandidate | Mapping[str, Any]],
++    *,
++    expected_entry_id: str,
++    top_k: int = 3,
++) -> P33StrategyRetrievalReport:
++    """Verify deterministically that StrategyStore surfaces the expected conditional memory."""
++    if not str(query or "").strip():
++        raise ValueError("query must be non-empty")
++    if top_k < 1:
++        raise ValueError("top_k must be >= 1")
++
++    parsed: list[StrategyCandidate] = []
++    for item in candidates:
++        if isinstance(item, StrategyCandidate):
++            parsed.append(item)
++        else:
++            parsed.append(
++                StrategyCandidate(
++                    entry_id=str(item.get("entry_id") or item.get("id") or ""),
++                    species=str(item.get("species") or ""),
++                    description=str(item.get("description") or ""),
++                    insight=str(item.get("insight") or ""),
++                    generalized_content=str(item.get("generalized_content") or ""),
++                    source_trial_id=item.get("source_trial_id"),
++                    metadata=item.get("metadata") or {},
++                    excluded=bool(item.get("excluded", False)),
++                    learning_exclusion=str(item.get("learning_exclusion") or ""),
++                    bug_corrupted_by=str(item.get("bug_corrupted_by") or ""),
++                )
++            )
++
++    q_tokens = _tokenize(query)
++    scored: list[tuple[str, float]] = []
++    excluded_count = 0
++
++    for cand in parsed:
++        if not cand.entry_id:
++            continue
++        if cand.is_quarantined:
++            excluded_count += 1
++            continue
++
++        meta = cand.metadata if isinstance(cand.metadata, Mapping) else {}
++        meta_parts = [
++            str(meta.get("task_suite") or ""),
++            f"t{meta.get('tier')}" if meta.get("tier") is not None else "",
++            str(meta.get("pareto_status") or ""),
++            " ".join(str(k) for k in (meta.get("gate_reason_counts") or {})),
++        ]
++        doc_text = " ".join(
++            [
++                cand.entry_id,
++                cand.species,
++                cand.description,
++                cand.insight,
++                cand.generalized_content,
++                *meta_parts,
++            ]
++        )
++        d_tokens = _tokenize(doc_text)
++        overlap = len(q_tokens & d_tokens)
++        jaccard = overlap / max(1, len(q_tokens))
++        species_bonus = 0.25 if ("consult" in q_tokens and cand.species == "consult_gate") else 0.0
++        frontier_bonus = 0.10 if str(meta.get("pareto_status") or "") == "frontier" else 0.0
++        tier_val = meta.get("tier")
++        tier_bonus = 0.15 if (tier_val is not None and f"t{tier_val}" in q_tokens) else 0.0
++        suite_val = str(meta.get("task_suite") or "").lower()
++        suite_bonus = 0.10 if (suite_val and suite_val in q_tokens) else 0.0
++        total_score = _round6(jaccard + species_bonus + frontier_bonus + tier_bonus + suite_bonus)
++        scored.append((cand.entry_id, total_score))
++
++    scored.sort(key=lambda item: (-item[1], item[0]))
++    top_hits = tuple(scored[:top_k])
++    top_hit_id = top_hits[0][0] if top_hits else None
++    return P33StrategyRetrievalReport(
++        query=query,
++        expected_entry_id=expected_entry_id,
++        ranked_hits=top_hits,
++        top_hit_id=top_hit_id,
++        top_hit_matched=(top_hit_id == expected_entry_id),
++        within_top_k=any(hit_id == expected_entry_id for hit_id, _ in top_hits),
++        excluded_count=excluded_count,
++    )
++
++
++@dataclass(frozen=True)
++class P33ShadowReadinessInput:
++    """Inputs evaluated to determine whether P3-3 week-scale calibration is complete."""
++
++    shadow_hours: float
++    calibration_summary: P33CalibrationSummary
++    strategy_retrieval: P33StrategyRetrievalReport
++    min_shadow_hours: float = DEFAULT_MIN_SHADOW_HOURS
++    required_tiers: tuple[int, ...] = DEFAULT_REQUIRED_HARD_TIERS
++    min_turns_per_tier: int = DEFAULT_MIN_TURNS_PER_TIER
++    max_false_skip_rate: float = DEFAULT_MAX_FALSE_SKIP_RATE
++    min_advice_value_rate: float = DEFAULT_MIN_ADVICE_VALUE_RATE
++
++
++@dataclass(frozen=True)
++class P33ShadowReadinessReport:
++    """Fail-closed readiness verdict for P3-3 shadow calibration."""
++
++    ready: bool
++    status: str
++    shadow_hours: float
++    min_shadow_hours: float
++    covered_tiers: tuple[int, ...]
++    missing_tiers: tuple[int, ...]
++    false_skip_rate: float
++    advice_value_rate: float | None
++    strategy_retrieval_ok: bool
++    pareto_frontier_ok: bool
++    blocking_reasons: tuple[str, ...]
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "ready": self.ready,
++                "status": self.status,
++                "shadow_hours": self.shadow_hours,
++                "min_shadow_hours": self.min_shadow_hours,
++                "covered_tiers": list(self.covered_tiers),
++                "missing_tiers": list(self.missing_tiers),
++                "false_skip_rate": self.false_skip_rate,
++                "advice_value_rate": self.advice_value_rate,
++                "strategy_retrieval_ok": self.strategy_retrieval_ok,
++                "pareto_frontier_ok": self.pareto_frontier_ok,
++                "blocking_reasons": list(self.blocking_reasons),
++            }
++        )
++
++
++def evaluate_p3_3_shadow_readiness(
++    readiness_input: P33ShadowReadinessInput,
++) -> P33ShadowReadinessReport:
++    """Fail-closed check for P3-3 T2/T3 breadth, false skips, StrategyStore retrieval, and >= 1 week shadow data."""
++    reasons: list[str] = []
++    if not _is_finite_number(readiness_input.shadow_hours) or readiness_input.shadow_hours < 0.0:
++        reasons.append("invalid_shadow_hours")
++        shadow_hours = 0.0
++    else:
++        shadow_hours = _round6(float(readiness_input.shadow_hours))
++        if shadow_hours < readiness_input.min_shadow_hours:
++            reasons.append("insufficient_shadow_hours")
++
++    summary = readiness_input.calibration_summary
++    covered = set(summary.covered_tiers)
++    missing_tiers = tuple(t for t in sorted(readiness_input.required_tiers) if t not in covered)
++    for tier in missing_tiers:
++        reasons.append(f"missing_tier_{tier}_coverage")
++
++    for tier in sorted(readiness_input.required_tiers):
++        if tier in covered and summary.turns_by_tier.get(tier, 0) < readiness_input.min_turns_per_tier:
++            reasons.append(f"insufficient_turns_tier_{tier}")
++
++    if summary.false_skip_rate > readiness_input.max_false_skip_rate:
++        reasons.append("false_skip_rate_exceeded")
++
++    if summary.advice_value_rate is None or summary.advice_value_rate <= readiness_input.min_advice_value_rate:
++        reasons.append("advice_value_rate_below_p4_threshold")
++
++    if not summary.pareto_frontier_vs_always_consult:
++        reasons.append("not_pareto_frontier_vs_always_consult")
++
++    retrieval_ok = bool(readiness_input.strategy_retrieval.top_hit_matched)
++    if not retrieval_ok:
++        reasons.append("strategy_store_retrieval_mismatch")
++
++    ready = len(reasons) == 0
++    return P33ShadowReadinessReport(
++        ready=ready,
++        status="READY_FOR_P3_4" if ready else "SHADOW_CALIBRATION_INCOMPLETE",
++        shadow_hours=shadow_hours,
++        min_shadow_hours=_round6(readiness_input.min_shadow_hours),
++        covered_tiers=summary.covered_tiers,
++        missing_tiers=missing_tiers,
++        false_skip_rate=summary.false_skip_rate,
++        advice_value_rate=summary.advice_value_rate,
++        strategy_retrieval_ok=retrieval_ok,
++        pareto_frontier_ok=summary.pareto_frontier_vs_always_consult,
++        blocking_reasons=tuple(reasons),
++    )
++
++
++# ─── P3-4: One-Signal-At-A-Time Enforcement & Gate-Rollback Handoff ───────────
++
++
++@dataclass(frozen=True)
++class P34SignalRolloutRequest:
++    """Proposed incremental transition of enforced consult gate signals."""
++
++    previous_enforced_signals: tuple[str, ...]
++    proposed_enforced_signals: tuple[str, ...]
++    shadow_hours: float
++    p3_3_ready: bool
++    active_unresolved_regression: bool = False
++    prior_signal_soak_hours: float = 0.0
++    min_prior_soak_hours: float = 0.0
++    min_shadow_hours: float = DEFAULT_MIN_SHADOW_HOURS
++
++
++@dataclass(frozen=True)
++class P34SignalRolloutVerdict:
++    """Fail-closed verdict for P3-4 one-signal-at-a-time enforcement."""
++
++    allowed: bool
++    status: str
++    newly_enabled_signal: str | None
++    rolled_back_signals: tuple[str, ...]
++    resulting_enforced_signals: tuple[str, ...]
++    blocking_reasons: tuple[str, ...]
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "allowed": self.allowed,
++                "status": self.status,
++                "newly_enabled_signal": self.newly_enabled_signal,
++                "rolled_back_signals": list(self.rolled_back_signals),
++                "resulting_enforced_signals": list(self.resulting_enforced_signals),
++                "blocking_reasons": list(self.blocking_reasons),
++            }
++        )
++
++
++def validate_p3_4_signal_rollout(request: P34SignalRolloutRequest) -> P34SignalRolloutVerdict:
++    """Validate P3-4 precondition (>= 1 week shadow data) and one-signal-at-a-time rollout."""
++    reasons: list[str] = []
++
++    prev_canon: list[str] = []
++    for sig in request.previous_enforced_signals:
++        canon = canonicalize_consult_signal(sig)
++        if canon is None:
++            reasons.append(f"unknown_previous_consult_signal:{sig}")
++        else:
++            prev_canon.append(canon)
++
++    prop_canon: list[str] = []
++    for sig in request.proposed_enforced_signals:
++        canon = canonicalize_consult_signal(sig)
++        if canon is None:
++            reasons.append(f"unknown_proposed_consult_signal:{sig}")
++        else:
++            prop_canon.append(canon)
++
++    prev_set = set(prev_canon)
++    prop_set = set(prop_canon)
++    added = sorted(prop_set - prev_set)
++    removed = sorted(prev_set - prop_set)
++
++    if reasons:
++        return P34SignalRolloutVerdict(
++            allowed=False,
++            status="INVALID_SIGNAL_REJECTED",
++            newly_enabled_signal=None,
++            rolled_back_signals=(),
++            resulting_enforced_signals=tuple(sorted(prev_set)),
++            blocking_reasons=tuple(reasons),
++        )
++
++    # Pure rollback (removing one or more signals with zero additions) is always permitted.
++    if removed and not added:
++        return P34SignalRolloutVerdict(
++            allowed=True,
++            status="SIGNAL_ROLLBACK_ALLOWED",
++            newly_enabled_signal=None,
++            rolled_back_signals=tuple(removed),
++            resulting_enforced_signals=tuple(sorted(prop_set)),
++            blocking_reasons=(),
++        )
++
++    if added and removed:
++        reasons.append("mixed_signal_addition_and_removal_forbidden")
++
++    if len(added) > 1:
++        reasons.append("multi_signal_rollout_forbidden")
++
++    if added:
++        if not request.p3_3_ready:
++            reasons.append("p3_3_shadow_readiness_not_met")
++        if not _is_finite_number(request.shadow_hours) or float(request.shadow_hours) < request.min_shadow_hours:
++            reasons.append("p3_3_shadow_week_not_met")
++        if request.active_unresolved_regression:
++            reasons.append("unresolved_regression_blocks_rollout")
++        if (
++            prev_set
++            and request.min_prior_soak_hours > 0.0
++            and (
++                not _is_finite_number(request.prior_signal_soak_hours)
++                or float(request.prior_signal_soak_hours) < request.min_prior_soak_hours
++            )
++        ):
++            reasons.append("prior_signal_soak_incomplete")
++
++    if reasons:
++        return P34SignalRolloutVerdict(
++            allowed=False,
++            status="ROLLOUT_BLOCKED",
++            newly_enabled_signal=None,
++            rolled_back_signals=(),
++            resulting_enforced_signals=tuple(sorted(prev_set)),
++            blocking_reasons=tuple(reasons),
++        )
++
++    if len(added) == 1:
++        return P34SignalRolloutVerdict(
++            allowed=True,
++            status="SINGLE_SIGNAL_ENFORCEMENT_ALLOWED",
++            newly_enabled_signal=added[0],
++            rolled_back_signals=(),
++            resulting_enforced_signals=tuple(sorted(prop_set)),
++            blocking_reasons=(),
++        )
++
++    return P34SignalRolloutVerdict(
++        allowed=True,
++        status="NOOP_UNCHANGED",
++        newly_enabled_signal=None,
++        rolled_back_signals=(),
++        resulting_enforced_signals=tuple(sorted(prev_set)),
++        blocking_reasons=(),
++    )
++
++
++@dataclass(frozen=True)
++class P34RollbackHandoff:
++    """Explicit gate-rollback handoff emitted when quality regresses >= 1.0 pp."""
++
++    handoff_id: str
++    signal_rolled_back: str
++    previous_enforced_signals: tuple[str, ...]
++    reverted_enforced_signals: tuple[str, ...]
++    baseline_quality: float
++    enforced_quality: float
++    regression_pp: float
++    threshold_pp: float
++    eval_slice: str
++    n_eval: int
++    explicit_handoff_required: bool
++    status: str
++    next_owner: str
++    reason: str
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "handoff_id": self.handoff_id,
++                "signal_rolled_back": self.signal_rolled_back,
++                "previous_enforced_signals": list(self.previous_enforced_signals),
++                "reverted_enforced_signals": list(self.reverted_enforced_signals),
++                "baseline_quality": self.baseline_quality,
++                "enforced_quality": self.enforced_quality,
++                "regression_pp": self.regression_pp,
++                "threshold_pp": self.threshold_pp,
++                "eval_slice": self.eval_slice,
++                "n_eval": self.n_eval,
++                "explicit_handoff_required": self.explicit_handoff_required,
++                "status": self.status,
++                "next_owner": self.next_owner,
++                "reason": self.reason,
++            }
++        )
++
++
++@dataclass(frozen=True)
++class P34RegressionAssessment:
++    """Result of evaluating code-edit slice quality under enforced signal rollout."""
++
++    signal_under_test: str
++    eval_slice: str
++    n_eval: int
++    baseline_quality: float
++    enforced_quality: float
++    quality_delta_pp: float
++    regression_pp: float
++    threshold_pp: float
++    regressed: bool
++    rollback_required: bool
++    enforcement_allowed: bool
++    handoff: P34RollbackHandoff | None
++    blocking_reasons: tuple[str, ...]
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "signal_under_test": self.signal_under_test,
++                "eval_slice": self.eval_slice,
++                "n_eval": self.n_eval,
++                "baseline_quality": self.baseline_quality,
++                "enforced_quality": self.enforced_quality,
++                "quality_delta_pp": self.quality_delta_pp,
++                "regression_pp": self.regression_pp,
++                "threshold_pp": self.threshold_pp,
++                "regressed": self.regressed,
++                "rollback_required": self.rollback_required,
++                "enforcement_allowed": self.enforcement_allowed,
++                "handoff": self.handoff.to_dict() if self.handoff else None,
++                "blocking_reasons": list(self.blocking_reasons),
++            }
++        )
++
++
++def evaluate_p3_4_regression_and_rollback(
++    *,
++    signal_under_test: str,
++    previous_enforced_signals: Sequence[str],
++    baseline_quality: float,
++    enforced_quality: float,
++    n_eval: int,
++    eval_slice: str = "code_edit",
++    regression_threshold_pp: float = DEFAULT_MAX_REGRESSION_PP,
++    min_eval_samples: int = 1,
++    next_owner: str = "routing-program",
++) -> P34RegressionAssessment:
++    """Check whether a P3-4 signal enforcement regresses >= 1pp and emit rollback handoff."""
++    reasons: list[str] = []
++    canon_signal = canonicalize_consult_signal(signal_under_test)
++    if canon_signal is None:
++        reasons.append(f"unknown_consult_signal:{signal_under_test}")
++        canon_signal = str(signal_under_test or "").strip()
++
++    if not str(eval_slice or "").strip():
++        reasons.append("missing_eval_slice")
++
++    if int(n_eval) < max(1, int(min_eval_samples)):
++        reasons.append("insufficient_eval_samples")
++
++    if not _is_finite_number(baseline_quality) or not (0.0 <= float(baseline_quality) <= 1.0):
++        reasons.append("invalid_baseline_quality")
++    if not _is_finite_number(enforced_quality) or not (0.0 <= float(enforced_quality) <= 1.0):
++        reasons.append("invalid_enforced_quality")
++    if not _is_finite_number(regression_threshold_pp) or float(regression_threshold_pp) <= 0.0:
++        reasons.append("invalid_regression_threshold_pp")
++
++    prev_list: list[str] = []
++    for sig in previous_enforced_signals:
++        cs = canonicalize_consult_signal(sig)
++        if cs is None:
++            reasons.append(f"unknown_previous_consult_signal:{sig}")
++        else:
++            prev_list.append(cs)
++    prev_tuple = tuple(sorted(set(prev_list)))
++
++    if reasons:
++        return P34RegressionAssessment(
++            signal_under_test=canon_signal,
++            eval_slice=str(eval_slice),
++            n_eval=int(n_eval),
++            baseline_quality=_round6(float(baseline_quality)) if _is_finite_number(baseline_quality) else 0.0,
++            enforced_quality=_round6(float(enforced_quality)) if _is_finite_number(enforced_quality) else 0.0,
++            quality_delta_pp=0.0,
++            regression_pp=0.0,
++            threshold_pp=_round6(float(regression_threshold_pp)) if _is_finite_number(regression_threshold_pp) else DEFAULT_MAX_REGRESSION_PP,
++            regressed=False,
++            rollback_required=True,
++            enforcement_allowed=False,
++            handoff=None,
++            blocking_reasons=tuple(reasons),
++        )
++
++    base_q = _round6(float(baseline_quality))
++    enf_q = _round6(float(enforced_quality))
++    thresh_pp = _round6(float(regression_threshold_pp))
++    delta_pp = _round6((enf_q - base_q) * 100.0)
++    regression_pp = _round6((base_q - enf_q) * 100.0)
++    regressed = regression_pp >= thresh_pp
++
++    if not regressed:
++        return P34RegressionAssessment(
++            signal_under_test=canon_signal,
++            eval_slice=str(eval_slice),
++            n_eval=int(n_eval),
++            baseline_quality=base_q,
++            enforced_quality=enf_q,
++            quality_delta_pp=delta_pp,
++            regression_pp=regression_pp,
++            threshold_pp=thresh_pp,
++            regressed=False,
++            rollback_required=False,
++            enforcement_allowed=True,
++            handoff=None,
++            blocking_reasons=(),
++        )
++
++    reverted = tuple(sig for sig in prev_tuple if sig != canon_signal)
++    digest = hashlib.sha256(
++        f"{canon_signal}|{eval_slice}|{n_eval}|{base_q}|{enf_q}".encode("utf-8")
++    ).hexdigest()[:8]
++    handoff = P34RollbackHandoff(
++        handoff_id=f"p34-rollback-{canon_signal}-{digest}",
++        signal_rolled_back=canon_signal,
++        previous_enforced_signals=prev_tuple,
++        reverted_enforced_signals=reverted,
++        baseline_quality=base_q,
++        enforced_quality=enf_q,
++        regression_pp=regression_pp,
++        threshold_pp=thresh_pp,
++        eval_slice=str(eval_slice),
++        n_eval=int(n_eval),
++        explicit_handoff_required=True,
++        status="ROLLBACK_HANDOFF_REQUIRED",
++        next_owner=str(next_owner or "routing-program").strip(),
++        reason=f"quality_regression_{regression_pp:.2f}pp_ge_{thresh_pp:.2f}pp",
++    )
++    return P34RegressionAssessment(
++        signal_under_test=canon_signal,
++        eval_slice=str(eval_slice),
++        n_eval=int(n_eval),
++        baseline_quality=base_q,
++        enforced_quality=enf_q,
++        quality_delta_pp=delta_pp,
++        regression_pp=regression_pp,
++        threshold_pp=thresh_pp,
++        regressed=True,
++        rollback_required=True,
++        enforcement_allowed=False,
++        handoff=handoff,
++        blocking_reasons=("quality_regression_requires_explicit_gate_rollback_handoff",),
++    )
++
++
++def validate_p3_4_rollback_handoff(
++    assessment: P34RegressionAssessment,
++    handoff: P34RollbackHandoff | None,
++) -> tuple[bool, tuple[str, ...]]:
++    """Fail-closed validator ensuring any >=1pp regression carries a valid rollback handoff."""
++    if not assessment.regressed and not assessment.rollback_required:
++        return True, ()
++    if assessment.blocking_reasons and not assessment.regressed:
++        return False, assessment.blocking_reasons
++    if handoff is None:
++        return False, ("missing_explicit_gate_rollback_handoff",)
++
++    errors: list[str] = []
++    if not handoff.explicit_handoff_required:
++        errors.append("explicit_handoff_required_flag_false")
++    if handoff.signal_rolled_back != assessment.signal_under_test:
++        errors.append("rollback_handoff_signal_mismatch")
++    if handoff.signal_rolled_back in handoff.reverted_enforced_signals:
++        errors.append("rolled_back_signal_still_present_in_reverted_signals")
++    if handoff.regression_pp < assessment.threshold_pp:
++        errors.append("rollback_handoff_regression_below_threshold")
++    if not str(handoff.next_owner or "").strip():
++        errors.append("rollback_handoff_missing_next_owner")
++    if not str(handoff.handoff_id or "").strip():
++        errors.append("rollback_handoff_missing_id")
++    return len(errors) == 0, tuple(errors)
++
++
++# ─── P4-2: Separate consult_reward Head & Calibration-Gated Blending ──────────
++
++
++@dataclass(frozen=True)
++class ConsultRewardConfig:
++    """Weights and bounds for the separate P4-2 ``consult_reward`` MemRL head."""
++
++    weight_advice_adopted: float = 0.25
++    weight_issue_catch: float = 0.35
++    weight_false_block_penalty: float = 0.30
++    weight_quality_delta: float = 0.40
++    weight_contention_tax_penalty: float = 0.20
++    reward_min: float = -1.0
++    reward_max: float = 1.0
++    max_blend_weight: float = DEFAULT_MAX_BLEND_WEIGHT
++
++    def __post_init__(self) -> None:
++        for attr in (
++            "weight_advice_adopted",
++            "weight_issue_catch",
++            "weight_false_block_penalty",
++            "weight_quality_delta",
++            "weight_contention_tax_penalty",
++            "max_blend_weight",
++        ):
++            val = getattr(self, attr)
++            if not _is_finite_number(val) or float(val) < 0.0:
++                raise ValueError(f"{attr} must be finite and >= 0, got {val!r}")
++        if self.max_blend_weight > 1.0:
++            raise ValueError("max_blend_weight must be <= 1.0")
++        if self.reward_min >= self.reward_max:
++            raise ValueError("reward_min must be < reward_max")
++
++
++@dataclass(frozen=True)
++class P42CalibrationState:
++    """Calibration evidence required before blending ``consult_reward`` into delegation reward."""
++
++    p3_3_calibrated: bool = False
++    shadow_hours: float = 0.0
++    covered_tiers: tuple[int, ...] = ()
++    sample_count: int = 0
++    ece: float | None = None
++    positive_advice_value_rate: float | None = None
++    mean_false_block_rate: float | None = None
++    calibration_artifact_digest: str = ""
++
++
++@dataclass(frozen=True)
++class P42CalibrationGateReport:
++    """Fail-closed calibration gate result for P4-2 reward blending."""
++
++    calibrated: bool
++    blending_allowed: bool
++    status: str
++    blocking_reasons: tuple[str, ...]
++    shadow_hours: float
++    sample_count: int
++    ece: float | None
++    calibration_artifact_digest: str
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "calibrated": self.calibrated,
++                "blending_allowed": self.blending_allowed,
++                "status": self.status,
++                "blocking_reasons": list(self.blocking_reasons),
++                "shadow_hours": self.shadow_hours,
++                "sample_count": self.sample_count,
++                "ece": self.ece,
++                "calibration_artifact_digest": self.calibration_artifact_digest,
++            }
++        )
++
++
++def evaluate_p4_2_calibration_gate(
++    state: P42CalibrationState | None,
++    *,
++    min_shadow_hours: float = DEFAULT_MIN_SHADOW_HOURS,
++    required_tiers: tuple[int, ...] = DEFAULT_REQUIRED_HARD_TIERS,
++    min_samples: int = DEFAULT_MIN_P42_CALIBRATION_SAMPLES,
++    max_ece: float = DEFAULT_MAX_CALIBRATION_ECE,
++    min_advice_value_rate: float = DEFAULT_MIN_ADVICE_VALUE_RATE,
++    max_false_block_rate: float = DEFAULT_MAX_FALSE_BLOCK_RATE,
++) -> P42CalibrationGateReport:
++    """Determine whether ``consult_reward`` is calibrated enough to allow blending."""
++    if state is None:
++        return P42CalibrationGateReport(
++            calibrated=False,
++            blending_allowed=False,
++            status="UNCALIBRATED_BLENDING_FORBIDDEN",
++            blocking_reasons=("missing_calibration_state",),
++            shadow_hours=0.0,
++            sample_count=0,
++            ece=None,
++            calibration_artifact_digest="",
++        )
++
++    reasons: list[str] = []
++    if not state.p3_3_calibrated:
++        reasons.append("p3_3_calibration_incomplete")
++    if not _is_finite_number(state.shadow_hours) or float(state.shadow_hours) < min_shadow_hours:
++        reasons.append("insufficient_p3_3_shadow_hours")
++    covered = set(state.covered_tiers)
++    for tier in sorted(required_tiers):
++        if tier not in covered:
++            reasons.append(f"missing_calibrated_tier_{tier}")
++    if int(state.sample_count) < min_samples:
++        reasons.append("insufficient_calibration_samples")
++    if state.ece is None or not _is_finite_number(state.ece) or not (0.0 <= float(state.ece) <= max_ece):
++        reasons.append("calibration_ece_missing_or_exceeded")
++    if (
++        state.positive_advice_value_rate is None
++        or not _is_finite_number(state.positive_advice_value_rate)
++        or float(state.positive_advice_value_rate) <= min_advice_value_rate
++    ):
++        reasons.append("advice_value_rate_below_threshold")
++    if (
++        state.mean_false_block_rate is None
++        or not _is_finite_number(state.mean_false_block_rate)
++        or not (0.0 <= float(state.mean_false_block_rate) <= max_false_block_rate)
++    ):
++        reasons.append("false_block_rate_missing_or_exceeded")
++    if not str(state.calibration_artifact_digest or "").strip():
++        reasons.append("missing_calibration_artifact_digest")
++
++    ok = len(reasons) == 0
++    return P42CalibrationGateReport(
++        calibrated=ok,
++        blending_allowed=ok,
++        status="CALIBRATED_BLENDING_ALLOWED" if ok else "UNCALIBRATED_BLENDING_FORBIDDEN",
++        blocking_reasons=tuple(reasons),
++        shadow_hours=_round6(float(state.shadow_hours)) if _is_finite_number(state.shadow_hours) else 0.0,
++        sample_count=int(state.sample_count),
++        ece=_round6(float(state.ece)) if (state.ece is not None and _is_finite_number(state.ece)) else None,
++        calibration_artifact_digest=str(state.calibration_artifact_digest or "").strip(),
++    )
++
++
++@dataclass(frozen=True)
++class ConsultRewardResult:
++    """Output of the isolated ``consult_reward`` MemRL head."""
++
++    valid: bool
++    head_name: str
++    consult_reward: float | None
++    unclamped_reward: float | None
++    observed_metrics: tuple[str, ...]
++    components: dict[str, float]
++    blended_with_delegation: bool
++    delegation_reward_untouched: bool
++    join_keys: dict[str, str | None]
++    error: str = ""
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "valid": self.valid,
++                "head_name": self.head_name,
++                "consult_reward": self.consult_reward,
++                "unclamped_reward": self.unclamped_reward,
++                "observed_metrics": list(self.observed_metrics),
++                "components": dict(self.components),
++                "blended_with_delegation": self.blended_with_delegation,
++                "delegation_reward_untouched": self.delegation_reward_untouched,
++                "join_keys": dict(self.join_keys),
++                "error": self.error,
++            }
++        )
++
++
++def _read_field(source: Any, name: str) -> Any:
++    if isinstance(source, Mapping):
++        return source.get(name)
++    return getattr(source, name, None)
++
++
++def compute_consult_reward_head(
++    record: Any,
++    *,
++    config: ConsultRewardConfig | None = None,
++) -> ConsultRewardResult:
++    """Compute the separate ``consult_reward`` MemRL head from P4-1 integration-quality metrics."""
++    cfg = config or ConsultRewardConfig()
++    join_keys = {
++        key: (None if _read_field(record, key) is None else str(_read_field(record, key)))
++        for key in ("requester_role", "consult_role", "task_id", "session_id", "skill")
++    }
++
++    observed: list[str] = []
++    components: dict[str, float] = {}
++
++    def _fail(reason: str) -> ConsultRewardResult:
++        return ConsultRewardResult(
++            valid=False,
++            head_name="consult_reward",
++            consult_reward=None,
++            unclamped_reward=None,
++            observed_metrics=tuple(observed),
++            components={},
++            blended_with_delegation=False,
++            delegation_reward_untouched=True,
++            join_keys=join_keys,
++            error=reason,
++        )
++
++    adopted = _read_field(record, "advice_adopted_correctly")
++    if adopted is not None:
++        if isinstance(adopted, bool):
++            adopted_bool = adopted
++        elif adopted in (0, 1) and not isinstance(adopted, float):
++            adopted_bool = bool(adopted)
++        else:
++            return _fail("invalid_advice_adopted_correctly")
++        observed.append("advice_adopted_correctly")
++        components["advice_adopted_correctly"] = _round6(
++            cfg.weight_advice_adopted if adopted_bool else -cfg.weight_advice_adopted
++        )
++
++    catch_rate = _read_field(record, "issue_catch_rate")
++    if catch_rate is not None:
++        if not _is_finite_number(catch_rate) or not (0.0 <= float(catch_rate) <= 1.0):
++            return _fail("invalid_issue_catch_rate")
++        observed.append("issue_catch_rate")
++        components["issue_catch_rate"] = _round6(cfg.weight_issue_catch * float(catch_rate))
++
++    false_block = _read_field(record, "false_block_rate")
++    if false_block is not None:
++        if not _is_finite_number(false_block) or not (0.0 <= float(false_block) <= 1.0):
++            return _fail("invalid_false_block_rate")
++        observed.append("false_block_rate")
++        components["false_block_rate"] = _round6(-cfg.weight_false_block_penalty * float(false_block))
++
++    quality_delta = _read_field(record, "downstream_answer_quality_delta")
++    if quality_delta is not None:
++        if not _is_finite_number(quality_delta) or not (-1.0 <= float(quality_delta) <= 1.0):
++            return _fail("invalid_downstream_answer_quality_delta")
++        observed.append("downstream_answer_quality_delta")
++        components["downstream_answer_quality_delta"] = _round6(
++            cfg.weight_quality_delta * float(quality_delta)
++        )
++
++    contention_tax = _read_field(record, "contention_impact_tax")
++    if contention_tax is not None:
++        if not _is_finite_number(contention_tax) or float(contention_tax) < 0.0:
++            return _fail("invalid_contention_impact_tax")
++        observed.append("contention_impact_tax")
++        bounded_tax = min(float(contention_tax), 2.0)
++        components["contention_impact_tax"] = _round6(-cfg.weight_contention_tax_penalty * bounded_tax)
++
++    if not observed:
++        return _fail("no_observed_consult_metrics")
++
++    raw_reward = _round6(sum(components.values()))
++    clamped = _round6(max(cfg.reward_min, min(cfg.reward_max, raw_reward)))
++    return ConsultRewardResult(
++        valid=True,
++        head_name="consult_reward",
++        consult_reward=clamped,
++        unclamped_reward=raw_reward,
++        observed_metrics=tuple(observed),
++        components=components,
++        blended_with_delegation=False,
++        delegation_reward_untouched=True,
++        join_keys=join_keys,
++        error="",
++    )
++
++
++@dataclass(frozen=True)
++class BlendedRewardDecision:
++    """Combined MemRL dual-head output respecting P4-2 calibration gating."""
++
++    delegation_reward: float
++    consult_reward: float | None
++    effective_delegation_reward: float
++    head_mode: str
++    blended: bool
++    blend_weight_requested: float
++    blend_weight_applied: float
++    calibration_gate: P42CalibrationGateReport
++    reason: str
++
++    def to_dict(self) -> dict[str, Any]:
++        return sanitize_hygiene_payload(
++            {
++                "delegation_reward": self.delegation_reward,
++                "consult_reward": self.consult_reward,
++                "effective_delegation_reward": self.effective_delegation_reward,
++                "head_mode": self.head_mode,
++                "blended": self.blended,
++                "blend_weight_requested": self.blend_weight_requested,
++                "blend_weight_applied": self.blend_weight_applied,
++                "calibration_gate": self.calibration_gate.to_dict(),
++                "reason": self.reason,
++            }
++        )
++
++
++def combine_delegation_and_consult_reward(
++    delegation_reward: float,
++    consult_result: ConsultRewardResult,
++    *,
++    calibration: P42CalibrationState | None = None,
++    requested_blend_weight: float = 0.0,
++    strict: bool = False,
++    config: ConsultRewardConfig | None = None,
++) -> BlendedRewardDecision:
++    """Keep ``consult_reward`` separate until P3-3 calibration passes; fail closed on blending."""
++    cfg = config or ConsultRewardConfig()
++    if not _is_finite_number(delegation_reward):
++        raise ValueError(f"delegation_reward must be finite, got {delegation_reward!r}")
++    deleg_val = _round6(float(delegation_reward))
++    if not (cfg.reward_min <= deleg_val <= cfg.reward_max):
++        raise ValueError(
++            f"delegation_reward must lie in [{cfg.reward_min}, {cfg.reward_max}], got {deleg_val!r}"
++        )
++
++    if not _is_finite_number(requested_blend_weight) or float(requested_blend_weight) < 0.0:
++        raise ValueError(f"requested_blend_weight must be finite and >= 0, got {requested_blend_weight!r}")
++    req_weight = _round6(float(requested_blend_weight))
++    if req_weight > cfg.max_blend_weight:
++        raise ValueError(
++            f"requested_blend_weight {req_weight} exceeds max_blend_weight {cfg.max_blend_weight}"
++        )
++
++    gate = evaluate_p4_2_calibration_gate(calibration)
++    if not consult_result.valid or consult_result.consult_reward is None:
++        if req_weight > 0.0 and strict:
++            raise ConsultRewardCalibrationError(
++                f"Cannot blend invalid consult_reward: {consult_result.error}"
++            )
++        return BlendedRewardDecision(
++            delegation_reward=deleg_val,
++            consult_reward=None,
++            effective_delegation_reward=deleg_val,
++            head_mode="separate_unblended",
++            blended=False,
++            blend_weight_requested=req_weight,
++            blend_weight_applied=0.0,
++            calibration_gate=gate,
++            reason=f"consult_reward_invalid:{consult_result.error}",
++        )
++
++    if not gate.blending_allowed:
++        if req_weight > 0.0 and strict:
++            raise ConsultRewardCalibrationError(
++                "Uncalibrated consult_reward blending forbidden: "
++                + ",".join(gate.blocking_reasons)
++            )
++        return BlendedRewardDecision(
++            delegation_reward=deleg_val,
++            consult_reward=consult_result.consult_reward,
++            effective_delegation_reward=deleg_val,
++            head_mode="separate_unblended",
++            blended=False,
++            blend_weight_requested=req_weight,
++            blend_weight_applied=0.0,
++            calibration_gate=gate,
++            reason="uncalibrated_consult_head_blend_forbidden",
++        )
++
++    if req_weight == 0.0:
++        return BlendedRewardDecision(
++            delegation_reward=deleg_val,
++            consult_reward=consult_result.consult_reward,
++            effective_delegation_reward=deleg_val,
++            head_mode="separate_unblended",
++            blended=False,
++            blend_weight_requested=0.0,
++            blend_weight_applied=0.0,
++            calibration_gate=gate,
++            reason="zero_blend_weight_separate_heads",
++        )
++
++    blended_val = _round6(
++        max(
++            cfg.reward_min,
++            min(
++                cfg.reward_max,
++                (1.0 - req_weight) * deleg_val + req_weight * consult_result.consult_reward,
++            ),
++        )
++    )
++    return BlendedRewardDecision(
++        delegation_reward=deleg_val,
++        consult_reward=consult_result.consult_reward,
++        effective_delegation_reward=blended_val,
++        head_mode="calibrated_blended",
++        blended=True,
++        blend_weight_requested=req_weight,
++        blend_weight_applied=req_weight,
++        calibration_gate=gate,
++        reason="calibrated_blend_applied",
++    )
++
++
++def project_p4_2_memrl_reward_heads(
++    record: Any,
++    *,
++    delegation_reward: float,
++    calibration: P42CalibrationState | None = None,
++    requested_blend_weight: float = 0.0,
++    strict: bool = False,
++    config: ConsultRewardConfig | None = None,
++) -> dict[str, Any]:
++    """Project P4-1 metrics + delegation reward into dual MemRL reward-head telemetry."""
++    consult_res = compute_consult_reward_head(record, config=config)
++    decision = combine_delegation_and_consult_reward(
++        delegation_reward,
++        consult_res,
++        calibration=calibration,
++        requested_blend_weight=requested_blend_weight,
++        strict=strict,
++        config=config,
++    )
++    return sanitize_hygiene_payload(
++        {
++            "consult_reward_result": consult_res.to_dict(),
++            "memrl_reward_heads": decision.to_dict(),
++        }
++    )
++
++
++# ─── Deterministic Self-Test & CLI ────────────────────────────────────────────
++
++
++def _build_synthetic_t3_canary_turns() -> list[ConsultTurnOutcome]:
++    """Build deterministic 10-task/arm T3 dataset matching J17 trial 1251 metrics."""
++    rows: list[ConsultTurnOutcome] = []
++    reason_table: list[tuple[str, ...]] = [
++        ("parser_data_contract_or_compatibility", "hidden_verifier_or_transaction_risk"),
++        ("parser_data_contract_or_compatibility",),
++        ("hidden_verifier_or_transaction_risk",),
++        ("hidden_verifier_or_transaction_risk", "multi_file_edit_surface"),
++        ("hidden_verifier_or_transaction_risk",),
++        ("hidden_verifier_or_transaction_risk",),
++        ("parser_data_contract_or_compatibility", "hidden_verifier_or_transaction_risk"),
++        ("parser_data_contract_or_compatibility",),
++        ("parser_data_contract_or_compatibility", "hidden_verifier_or_transaction_risk", "multi_file_edit_surface"),
++        ("no_parsed_file_blocks",),
++    ]
++    base_pass = [True, True, False, False, True, True, True, True, False, True]
++    consult_pass = [True, True, False, True, True, True, True, True, False, True]
++    gated_pass = [True, True, False, True, True, True, True, True, False, True]
++
++    for idx in range(10):
++        tid = f"t3_task_{idx + 1:02d}"
++        rows.append(
++            ConsultTurnOutcome(
++                task_id=tid,
++                arm="baseline",
++                tier=3,
++                task_suite="targeted",
++                passed=base_pass[idx],
++                wall_s=5.0,
++                consult_calls=0,
++                consult_skips=0,
++                rerun_requests=0,
++            )
++        )
++        rows.append(
++            ConsultTurnOutcome(
++                task_id=tid,
++                arm="always_consult",
++                tier=3,
++                task_suite="targeted",
++                passed=consult_pass[idx],
++                wall_s=20.0,
++                consult_calls=1,
++                consult_skips=0,
++                rerun_requests=1 if idx in (2, 3, 8) else 0,
++            )
++        )
++        is_skip = idx == 9
++        rows.append(
++            ConsultTurnOutcome(
++                task_id=tid,
++                arm="targeted_gate",
++                tier=3,
++                task_suite="targeted",
++                passed=gated_pass[idx],
++                wall_s=20.962403,
++                consult_calls=0 if is_skip else 1,
++                consult_skips=1 if is_skip else 0,
++                rerun_requests=1 if idx in (2, 3, 8) else 0,
++                gate_reasons=reason_table[idx],
++                advice_provided_value=(idx in (1, 3, 4, 6)) if not is_skip else None,
++            )
++        )
++    return rows
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic offline self-test with positive and negative controls across P3-3, P3-4, P4-2."""
++    # 1. P3-3 canary replay + false-skip counterfactual control + StrategyStore retrieval
++    t3_turns = _build_synthetic_t3_canary_turns()
++    t3_summary = compute_p3_3_calibration_summary(t3_turns)
++    if t3_summary.quality_vs_baseline_pp != 10.0 or t3_summary.arms["targeted_gate"].consult_calls != 9:
++        raise AssertionError(f"Unexpected T3 canary summary: {t3_summary}")
++
++    # Inject a deterministic counterfactual false-skip pair to verify false-skip tracking
++    fs_summary = compute_p3_3_calibration_summary(
++        [
++            ConsultTurnOutcome(task_id="fs1", arm="baseline", tier=2, passed=False, wall_s=4.0),
++            ConsultTurnOutcome(task_id="fs1", arm="always_consult", tier=2, passed=True, wall_s=12.0, consult_calls=1),
++            ConsultTurnOutcome(
++                task_id="fs1",
++                arm="targeted_gate",
++                tier=2,
++                passed=False,
++                wall_s=4.0,
++                consult_calls=0,
++                consult_skips=1,
++                gate_reasons=("no_parsed_file_blocks",),
++            ),
++            ConsultTurnOutcome(task_id="fs2", arm="baseline", tier=2, passed=True, wall_s=4.0),
++            ConsultTurnOutcome(task_id="fs2", arm="always_consult", tier=2, passed=True, wall_s=12.0, consult_calls=1),
++            ConsultTurnOutcome(
++                task_id="fs2",
++                arm="targeted_gate",
++                tier=2,
++                passed=True,
++                wall_s=10.0,
++                consult_calls=1,
++                advice_provided_value=True,
++            ),
++        ]
++    )
++    if fs_summary.false_skips != 1 or fs_summary.false_skip_task_ids != ("fs1",):
++        raise AssertionError(f"False-skip detector failed: {fs_summary}")
++
++    strategy_candidates = [
++        StrategyCandidate(
++            entry_id="journal-consult-gate-trial-9999",
++            species="consult_gate",
++            description="quarantined corrupted trial",
++            insight="consult gate parser data contract T3 targeted review_before_commit",
++            metadata={"tier": 3, "task_suite": "targeted", "pareto_status": "frontier"},
++            excluded=True,
++        ),
++        StrategyCandidate(
++            entry_id="journal-consult-gate-trial-1251",
++            species="consult_gate",
++            description="consult_gate_probe T3 targeted: prefer targeted consult gate",
++            insight="review_before_commit targeted gate trial=1251 tier=3 task_suite=targeted",
++            generalized_content="prefer targeted consult gate for review_before_commit on T3 targeted",
++            source_trial_id=1251,
++            metadata={
++                "tier": 3,
++                "task_suite": "targeted",
++                "pareto_status": "frontier",
++                "gate_reason_counts": {
++                    "hidden_verifier_or_transaction_risk": 7,
++                    "parser_data_contract_or_compatibility": 5,
++                },
++            },
++        ),
++        StrategyCandidate(
++            entry_id="journal-frontier-trial-1200",
++            species="numeric_trial",
++            description="unrelated numeric trial",
++            insight="speed tuning on debugbench",
++            metadata={"tier": 1, "task_suite": "debugbench"},
++        ),
++    ]
++    retrieval_report = evaluate_strategy_retrieval_readiness(
++        "consult gate parser data contract T3 targeted review_before_commit",
++        strategy_candidates,
++        expected_entry_id="journal-consult-gate-trial-1251",
++    )
++    if not retrieval_report.top_hit_matched or retrieval_report.excluded_count != 1:
++        raise AssertionError(f"StrategyStore retrieval verification failed: {retrieval_report}")
++
++    # Negative control: T3-only < 1 week fails readiness
++    t3_only_readiness = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=12.0,
++            calibration_summary=t3_summary,
++            strategy_retrieval=retrieval_report,
++        )
++    )
++    if t3_only_readiness.ready or "insufficient_shadow_hours" not in t3_only_readiness.blocking_reasons:
++        raise AssertionError(f"Expected T3-only readiness to fail closed: {t3_only_readiness}")
++
++    # Positive control: T2 + T3 week-scale shadow dataset passes readiness
++    t2_plus_t3_turns = list(t3_turns)
++    for idx in range(10):
++        tid = f"t2_task_{idx + 1:02d}"
++        t2_plus_t3_turns.extend(
++            [
++                ConsultTurnOutcome(task_id=tid, arm="baseline", tier=2, passed=(idx < 7), wall_s=4.5),
++                ConsultTurnOutcome(task_id=tid, arm="always_consult", tier=2, passed=(idx < 8), wall_s=18.0, consult_calls=1),
++                ConsultTurnOutcome(
++                    task_id=tid,
++                    arm="targeted_gate",
++                    tier=2,
++                    passed=(idx < 9),
++                    wall_s=15.0 if idx < 8 else 4.5,
++                    consult_calls=1 if idx < 8 else 0,
++                    consult_skips=0 if idx < 8 else 1,
++                    rerun_requests=1 if idx == 7 else 0,
++                    gate_reasons=("parser_data_contract_or_compatibility",) if idx < 8 else ("no_parsed_file_blocks",),
++                    advice_provided_value=(idx in (3, 4, 5, 7)) if idx < 8 else None,
++                ),
++            ]
++        )
++    full_summary = compute_p3_3_calibration_summary(t2_plus_t3_turns)
++    week_readiness = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=176.0,
++            calibration_summary=full_summary,
++            strategy_retrieval=retrieval_report,
++        )
++    )
++    if not week_readiness.ready:
++        raise AssertionError(f"Expected week-scale T2+T3 readiness to pass: {week_readiness}")
++
++    # 2. P3-4 One-signal-at-a-time rollout + >= 1pp rollback handoff
++    multi_sig_verdict = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=(
++                "parser_data_contract_or_compatibility",
++                "hidden_verifier_or_transaction_risk",
++            ),
++            shadow_hours=176.0,
++            p3_3_ready=True,
++        )
++    )
++    if multi_sig_verdict.allowed or "multi_signal_rollout_forbidden" not in multi_sig_verdict.blocking_reasons:
++        raise AssertionError(f"Expected multi-signal rollout rejection: {multi_sig_verdict}")
++
++    pre_week_verdict = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=("parser_data_contract_or_compatibility",),
++            shadow_hours=48.0,
++            p3_3_ready=False,
++        )
++    )
++    if pre_week_verdict.allowed:
++        raise AssertionError(f"Expected pre-week rollout rejection: {pre_week_verdict}")
++
++    single_sig_verdict = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=("parser_data_contract_or_compatibility",),
++            shadow_hours=176.0,
++            p3_3_ready=True,
++        )
++    )
++    if not single_sig_verdict.allowed or single_sig_verdict.newly_enabled_signal != "parser_data_contract_or_compatibility":
++        raise AssertionError(f"Expected single-signal rollout approval: {single_sig_verdict}")
++
++    regression_assessment = evaluate_p3_4_regression_and_rollback(
++        signal_under_test="parser_data_contract_or_compatibility",
++        previous_enforced_signals=("parser_data_contract_or_compatibility",),
++        baseline_quality=0.80,
++        enforced_quality=0.79,
++        n_eval=100,
++        eval_slice="code_edit",
++    )
++    handoff_ok, handoff_errs = validate_p3_4_rollback_handoff(
++        regression_assessment, regression_assessment.handoff
++    )
++    if not regression_assessment.rollback_required or not handoff_ok:
++        raise AssertionError(f"Expected valid rollback handoff at 1.0pp: {regression_assessment}, {handoff_errs}")
++
++    # 3. P4-2 Separate consult_reward head & calibration-gated blending
++    p41_record = {
++        "requester_role": "worker_general",
++        "consult_role": "architect_general",
++        "task_id": "task_p42_demo",
++        "session_id": "sess_demo",
++        "skill": "review_before_commit",
++        "advice_adopted_correctly": True,
++        "issue_catch_rate": 0.80,
++        "false_block_rate": 0.05,
++        "downstream_answer_quality_delta": 0.25,
++        "contention_impact_tax": 0.10,
++    }
++    uncal_projection = project_p4_2_memrl_reward_heads(
++        p41_record,
++        delegation_reward=0.65,
++        calibration=P42CalibrationState(p3_3_calibrated=False, shadow_hours=24.0),
++        requested_blend_weight=0.20,
++    )
++    if (
++        uncal_projection["memrl_reward_heads"]["blended"] is not False
++        or uncal_projection["memrl_reward_heads"]["effective_delegation_reward"] != 0.65
++    ):
++        raise AssertionError(f"Expected uncalibrated blending to stay forbidden: {uncal_projection}")
++
++    cal_state = P42CalibrationState(
++        p3_3_calibrated=True,
++        shadow_hours=176.0,
++        covered_tiers=(2, 3),
++        sample_count=60,
++        ece=0.04,
++        positive_advice_value_rate=0.45,
++        mean_false_block_rate=0.05,
++        calibration_artifact_digest="cal_p3_3_week1_t2_t3",
++    )
++    cal_projection = project_p4_2_memrl_reward_heads(
++        p41_record,
++        delegation_reward=0.65,
++        calibration=cal_state,
++        requested_blend_weight=0.20,
++    )
++    if not cal_projection["memrl_reward_heads"]["blended"]:
++        raise AssertionError(f"Expected calibrated blending to succeed: {cal_projection}")
++
++    payload = sanitize_hygiene_payload(
++        {
++            "guards_version": P3_P4_GUARDS_VERSION,
++            "self_test_passed": True,
++            "p3_3": {
++                "t3_canary_summary": t3_summary.to_dict(),
++                "false_skip_probe": {
++                    "false_skips": fs_summary.false_skips,
++                    "false_skip_task_ids": list(fs_summary.false_skip_task_ids),
++                },
++                "strategy_retrieval": retrieval_report.to_dict(),
++                "t3_only_negative_control": t3_only_readiness.to_dict(),
++                "week_t2_t3_positive_control": week_readiness.to_dict(),
++            },
++            "p3_4": {
++                "multi_signal_negative_control": multi_sig_verdict.to_dict(),
++                "pre_week_negative_control": pre_week_verdict.to_dict(),
++                "single_signal_positive_control": single_sig_verdict.to_dict(),
++                "regression_rollback_1pp": regression_assessment.to_dict(),
++            },
++            "p4_2": {
++                "uncalibrated_negative_control": uncal_projection,
++                "calibrated_positive_control": cal_projection,
++            },
++        }
++    )
++    hygiene_errors = check_payload_hygiene(payload)
++    if hygiene_errors:
++        raise AssertionError(f"Self-test hygiene check failed: {hygiene_errors}")
++    return payload
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="Offline P3-3, P3-4, and P4-2 routing calibration, rollout, and reward guards."
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic offline self-test and emit hygiene-clean JSON.",
++    )
++    parser.add_argument(
++        "--inspect-j17-summary",
++        type=Path,
++        default=None,
++        help="Read-only inspection of an existing J17 summary.json artifact.",
++    )
++    parser.add_argument(
++        "--tier",
++        type=int,
++        default=3,
++        help="Tier label for --inspect-j17-summary (default: 3).",
++    )
++    args = parser.parse_args(argv)
++
++    if args.self_test:
++        payload = run_self_test()
++        print(json.dumps(payload, indent=2, allow_nan=False))
++        return 0
++
++    if args.inspect_j17_summary is not None:
++        raw = json.loads(args.inspect_j17_summary.read_text(encoding="utf-8"))
++        summary = summarize_j17_canary_summary(raw, tier=args.tier)
++        payload = sanitize_hygiene_payload(
++            {
++                "guards_version": P3_P4_GUARDS_VERSION,
++                "mode": "j17_summary_audit",
++                "summary": summary.to_dict(),
++            }
++        )
++        print(json.dumps(payload, indent=2, allow_nan=False))
++        return 0
++
++    parser.print_help()
++    return 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_p3_p4_routing_guards.py b/tests/unit/test_p3_p4_routing_guards.py
+new file mode 100644
+index 00000000..837c57e5
+--- /dev/null
++++ b/tests/unit/test_p3_p4_routing_guards.py
+@@ -0,0 +1,610 @@
++"""Unit tests for P3-3, P3-4, and P4-2 offline non-inference routing guards."""
++
++from __future__ import annotations
++
++import json
++import math
++from pathlib import Path
++
++import pytest
++
++from src.routing.p3_p4_routing_guards import (
++    CANONICAL_CONSULT_SIGNALS,
++    ConsultRewardCalibrationError,
++    ConsultRewardConfig,
++    ConsultTurnOutcome,
++    P33ShadowReadinessInput,
++    P34SignalRolloutRequest,
++    P42CalibrationState,
++    StrategyCandidate,
++    canonicalize_consult_signal,
++    check_payload_hygiene,
++    combine_delegation_and_consult_reward,
++    compute_consult_reward_head,
++    compute_p3_3_calibration_summary,
++    evaluate_p3_3_shadow_readiness,
++    evaluate_p3_4_regression_and_rollback,
++    evaluate_p4_2_calibration_gate,
++    evaluate_strategy_retrieval_readiness,
++    main,
++    project_p4_2_memrl_reward_heads,
++    run_self_test,
++    sanitize_hygiene_payload,
++    summarize_j17_canary_summary,
++    validate_p3_4_rollback_handoff,
++    validate_p3_4_signal_rollout,
++)
++from src.trace.harness_schema import ConsultIntegrationQualityRecord
++
++
++def _sample_turns(
++    *,
++    tiers: tuple[int, ...] = (2, 3),
++    turns_per_tier: int = 10,
++    include_false_skip: bool = False,
++) -> list[ConsultTurnOutcome]:
++    rows: list[ConsultTurnOutcome] = []
++    for tier in tiers:
++        for idx in range(turns_per_tier):
++            tid = f"t{tier}_q{idx:02d}"
++            base_ok = idx < (turns_per_tier - 3)
++            consult_ok = idx < (turns_per_tier - 2)
++            is_skip = idx == (turns_per_tier - 1)
++            gated_ok = (not include_false_skip) if is_skip else consult_ok
++            if include_false_skip and is_skip:
++                consult_ok = True
++            rows.append(
++                ConsultTurnOutcome(
++                    task_id=tid,
++                    arm="baseline",
++                    tier=tier,
++                    task_suite="targeted",
++                    passed=base_ok,
++                    wall_s=5.0,
++                )
++            )
++            rows.append(
++                ConsultTurnOutcome(
++                    task_id=tid,
++                    arm="always_consult",
++                    tier=tier,
++                    task_suite="targeted",
++                    passed=consult_ok,
++                    wall_s=20.0,
++                    consult_calls=1,
++                    rerun_requests=1 if idx in (turns_per_tier - 3, turns_per_tier - 2) else 0,
++                )
++            )
++            rows.append(
++                ConsultTurnOutcome(
++                    task_id=tid,
++                    arm="targeted_gate",
++                    tier=tier,
++                    task_suite="targeted",
++                    passed=gated_ok,
++                    wall_s=15.0 if not is_skip else 5.0,
++                    consult_calls=0 if is_skip else 1,
++                    consult_skips=1 if is_skip else 0,
++                    rerun_requests=1 if (not is_skip and idx == turns_per_tier - 3) else 0,
++                    gate_reasons=(
++                        ("no_parsed_file_blocks",)
++                        if is_skip
++                        else (
++                            "parser_data_contract_or_compatibility",
++                            "hidden_verifier_or_transaction_risk",
++                        )
++                    ),
++                    advice_provided_value=(idx % 2 == 0) if not is_skip else None,
++                )
++            )
++    return rows
++
++
++def _sample_strategy_candidates() -> list[StrategyCandidate]:
++    return [
++        StrategyCandidate(
++            entry_id="journal-consult-gate-trial-9999",
++            species="consult_gate",
++            description="superseded corrupted canary",
++            insight="consult gate parser data contract T3 targeted review_before_commit",
++            metadata={"tier": 3, "task_suite": "targeted", "pareto_status": "frontier"},
++            excluded=True,
++        ),
++        StrategyCandidate(
++            entry_id="journal-consult-gate-trial-1251",
++            species="consult_gate",
++            description="consult_gate_probe T3 targeted: prefer targeted consult gate",
++            insight="review_before_commit targeted gate trial=1251 tier=3 task_suite=targeted",
++            generalized_content="prefer targeted consult gate for review_before_commit on T3 targeted",
++            source_trial_id=1251,
++            metadata={
++                "tier": 3,
++                "task_suite": "targeted",
++                "pareto_status": "frontier",
++                "gate_reason_counts": {
++                    "hidden_verifier_or_transaction_risk": 7,
++                    "parser_data_contract_or_compatibility": 5,
++                },
++            },
++        ),
++        StrategyCandidate(
++            entry_id="journal-frontier-trial-1200",
++            species="numeric_trial",
++            description="unrelated numeric trial",
++            insight="debugbench speed tuning",
++            metadata={"tier": 1, "task_suite": "debugbench"},
++        ),
++    ]
++
++
++# ─── P3-3 Tests ───────────────────────────────────────────────────────────────
++
++
++def test_p3_3_calibration_summary_metrics_and_false_skips() -> None:
++    turns = _sample_turns(tiers=(2, 3), turns_per_tier=10, include_false_skip=True)
++    summary = compute_p3_3_calibration_summary(turns)
++
++    assert summary.covered_tiers == (2, 3)
++    assert summary.turns_by_tier == {2: 10, 3: 10}
++    assert summary.arms["baseline"].solved_task_quality == 0.7
++    assert summary.arms["always_consult"].consult_call_rate == 1.0
++    assert summary.arms["targeted_gate"].consult_call_rate == 0.9
++    assert summary.arms["targeted_gate"].consult_skips == 2
++    assert summary.false_skips == 2
++    assert summary.false_skip_rate == 0.1
++    assert summary.false_skip_among_skips_rate == 1.0
++    assert summary.false_skip_task_ids == ("t2_q09", "t3_q09")
++    assert summary.rerun_quality_lift_pp == 100.0
++    assert summary.rerun_lift_basis == "matched_baseline_tasks"
++    assert summary.advice_value_rate is not None and summary.advice_value_rate > 0.30
++
++
++def test_p3_3_j17_artifact_summary_replay_if_present() -> None:
++    repo_root = Path(__file__).resolve().parents[2]
++    summary_path = (
++        repo_root
++        / "orchestration"
++        / "reports"
++        / "internal_interaction_j17_ab_20260707T140837Z"
++        / "summary.json"
++    )
++    if not summary_path.is_file():
++        pytest.skip("J17 summary artifact not present in worktree")
++    raw = json.loads(summary_path.read_text(encoding="utf-8"))
++    summary = summarize_j17_canary_summary(raw, tier=3, tasks_per_hour_override=171.736)
++    assert summary.arms["baseline"].solved_task_quality == 0.7
++    assert summary.arms["targeted_gate"].solved_task_quality == 0.8
++    assert summary.quality_vs_baseline_pp == 10.0
++    assert summary.arms["targeted_gate"].consult_calls == 9
++    assert summary.arms["targeted_gate"].consult_skips == 1
++    assert summary.arms["targeted_gate"].tasks_per_hour == 171.736
++    assert summary.pareto_frontier_vs_always_consult is True
++
++    turns_path = summary_path.parent / "turns.jsonl"
++    if turns_path.is_file():
++        turn_rows = [
++            ConsultTurnOutcome.from_dict(json.loads(line), default_tier=3, default_task_suite="targeted")
++            for line in turns_path.read_text(encoding="utf-8").splitlines()
++            if line.strip()
++        ]
++        turns_summary = compute_p3_3_calibration_summary(turn_rows)
++        assert turns_summary.arms["baseline"].passes == 7
++        assert turns_summary.arms["always_consult"].passes == 8
++        assert turns_summary.arms["targeted_gate"].passes == 8
++        assert turns_summary.arms["targeted_gate"].consult_calls == 9
++        assert turns_summary.arms["targeted_gate"].consult_skips == 1
++        assert turns_summary.false_skips == 0
++
++
++def test_p3_3_strategy_retrieval_excludes_quarantined_and_surfaces_top_hit() -> None:
++    report = evaluate_strategy_retrieval_readiness(
++        "consult gate parser data contract T3 targeted review_before_commit",
++        _sample_strategy_candidates(),
++        expected_entry_id="journal-consult-gate-trial-1251",
++    )
++    assert report.excluded_count == 1
++    assert report.top_hit_id == "journal-consult-gate-trial-1251"
++    assert report.top_hit_matched is True
++    assert report.within_top_k is True
++
++
++def test_p3_3_shadow_readiness_fail_closed_and_pass_controls() -> None:
++    retrieval_ok = evaluate_strategy_retrieval_readiness(
++        "consult gate parser data contract T3 targeted review_before_commit",
++        _sample_strategy_candidates(),
++        expected_entry_id="journal-consult-gate-trial-1251",
++    )
++
++    # Negative control: T3-only and < 168h fails closed
++    t3_summary = compute_p3_3_calibration_summary(_sample_turns(tiers=(3,), turns_per_tier=10))
++    bad_readiness = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=12.0,
++            calibration_summary=t3_summary,
++            strategy_retrieval=retrieval_ok,
++        )
++    )
++    assert bad_readiness.ready is False
++    assert "insufficient_shadow_hours" in bad_readiness.blocking_reasons
++    assert "missing_tier_2_coverage" in bad_readiness.blocking_reasons
++
++    # Negative control: exact boundary 167.99h still fails, NaN fails
++    full_summary = compute_p3_3_calibration_summary(_sample_turns(tiers=(2, 3), turns_per_tier=10))
++    sub_week = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=167.99,
++            calibration_summary=full_summary,
++            strategy_retrieval=retrieval_ok,
++        )
++    )
++    assert sub_week.ready is False
++    assert "insufficient_shadow_hours" in sub_week.blocking_reasons
++
++    nan_hours = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=float("nan"),
++            calibration_summary=full_summary,
++            strategy_retrieval=retrieval_ok,
++        )
++    )
++    assert nan_hours.ready is False
++    assert "invalid_shadow_hours" in nan_hours.blocking_reasons
++
++    # Positive control: exact 168.0h boundary + T2/T3 passes
++    boundary_ok = evaluate_p3_3_shadow_readiness(
++        P33ShadowReadinessInput(
++            shadow_hours=168.0,
++            calibration_summary=full_summary,
++            strategy_retrieval=retrieval_ok,
++        )
++    )
++    assert boundary_ok.ready is True
++    assert boundary_ok.status == "READY_FOR_P3_4"
++
++
++def test_p3_3_rejects_invalid_turn_inputs() -> None:
++    with pytest.raises(ValueError, match="non-empty"):
++        ConsultTurnOutcome(task_id="", arm="baseline", tier=3)
++    with pytest.raises(ValueError, match="tier"):
++        ConsultTurnOutcome(task_id="q1", arm="baseline", tier=4)
++    with pytest.raises(ValueError, match="wall_s"):
++        ConsultTurnOutcome(task_id="q1", arm="baseline", tier=3, wall_s=-1.0)
++    with pytest.raises(ValueError, match="Unsupported consult arm"):
++        ConsultTurnOutcome(task_id="q1", arm="bogus_arm", tier=3)
++
++
++# ─── P3-4 Tests ───────────────────────────────────────────────────────────────
++
++
++def test_p3_4_signal_rollout_enforces_week_gate_and_one_signal_at_a_time() -> None:
++    # Negative control 1: < 1 week shadow data blocks even a single signal
++    pre_week = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=("parser_data_contract_or_compatibility",),
++            shadow_hours=100.0,
++            p3_3_ready=False,
++        )
++    )
++    assert pre_week.allowed is False
++    assert "p3_3_shadow_readiness_not_met" in pre_week.blocking_reasons
++    assert "p3_3_shadow_week_not_met" in pre_week.blocking_reasons
++
++    # Negative control 2: enabling 2 signals simultaneously is rejected
++    two_at_once = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=(
++                "parser_data_contract_or_compatibility",
++                "hidden_verifier_or_transaction_risk",
++            ),
++            shadow_hours=180.0,
++            p3_3_ready=True,
++        )
++    )
++    assert two_at_once.allowed is False
++    assert "multi_signal_rollout_forbidden" in two_at_once.blocking_reasons
++
++    # Negative control 3: unknown signal rejected fail-closed
++    unknown = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=("invented_signal",),
++            shadow_hours=180.0,
++            p3_3_ready=True,
++        )
++    )
++    assert unknown.allowed is False
++    assert unknown.status == "INVALID_SIGNAL_REJECTED"
++
++    # Negative control 4: unresolved regression blocks adding another signal
++    blocked_by_reg = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=("parser_data_contract_or_compatibility",),
++            proposed_enforced_signals=(
++                "parser_data_contract_or_compatibility",
++                "hidden_verifier_or_transaction_risk",
++            ),
++            shadow_hours=200.0,
++            p3_3_ready=True,
++            active_unresolved_regression=True,
++        )
++    )
++    assert blocked_by_reg.allowed is False
++    assert "unresolved_regression_blocks_rollout" in blocked_by_reg.blocking_reasons
++
++    # Positive control: enabling exactly 1 signal after >= 168h passes
++    ok = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=(),
++            proposed_enforced_signals=("parser_data_contract_or_compatibility",),
++            shadow_hours=168.0,
++            p3_3_ready=True,
++        )
++    )
++    assert ok.allowed is True
++    assert ok.status == "SINGLE_SIGNAL_ENFORCEMENT_ALLOWED"
++    assert ok.newly_enabled_signal == "parser_data_contract_or_compatibility"
++
++    # Positive control: pure rollback is always allowed
++    rb = validate_p3_4_signal_rollout(
++        P34SignalRolloutRequest(
++            previous_enforced_signals=("parser_data_contract_or_compatibility",),
++            proposed_enforced_signals=(),
++            shadow_hours=168.0,
++            p3_3_ready=True,
++        )
++    )
++    assert rb.allowed is True
++    assert rb.status == "SIGNAL_ROLLBACK_ALLOWED"
++    assert rb.rolled_back_signals == ("parser_data_contract_or_compatibility",)
++
++
++@pytest.mark.parametrize(
++    ("base_q", "enf_q", "expect_regressed"),
++    [
++        (0.80, 0.7901, False),  # 0.99 pp < 1.0 pp
++        (0.80, 0.79, True),     # exact 1.00 pp boundary
++        (0.81, 0.80, True),     # IEEE-754 0.81 - 0.80 boundary = 1.00 pp
++        (0.80, 0.775, True),    # 2.50 pp regression
++        (0.80, 0.82, False),    # +2.00 pp improvement
++    ],
++)
++def test_p3_4_regression_threshold_and_explicit_rollback_handoff(
++    base_q: float, enf_q: float, expect_regressed: bool
++) -> None:
++    assessment = evaluate_p3_4_regression_and_rollback(
++        signal_under_test="hidden_verifier_or_transaction_risk",
++        previous_enforced_signals=(
++            "parser_data_contract_or_compatibility",
++            "hidden_verifier_or_transaction_risk",
++        ),
++        baseline_quality=base_q,
++        enforced_quality=enf_q,
++        n_eval=100,
++        eval_slice="code_edit",
++    )
++    assert assessment.regressed is expect_regressed
++    assert assessment.rollback_required is expect_regressed
++    assert assessment.enforcement_allowed is (not expect_regressed)
++
++    if expect_regressed:
++        assert assessment.handoff is not None
++        assert assessment.handoff.signal_rolled_back == "hidden_verifier_or_transaction_risk"
++        assert assessment.handoff.reverted_enforced_signals == (
++            "parser_data_contract_or_compatibility",
++        )
++        ok, errs = validate_p3_4_rollback_handoff(assessment, assessment.handoff)
++        assert ok is True and errs == ()
++
++        # Negative control: missing or malformed handoff fails validation
++        missing_ok, missing_errs = validate_p3_4_rollback_handoff(assessment, None)
++        assert missing_ok is False
++        assert "missing_explicit_gate_rollback_handoff" in missing_errs
++    else:
++        assert assessment.handoff is None
++
++
++def test_p3_4_regression_fails_closed_on_invalid_inputs() -> None:
++    bad = evaluate_p3_4_regression_and_rollback(
++        signal_under_test="unknown_sig",
++        previous_enforced_signals=(),
++        baseline_quality=math.nan,
++        enforced_quality=0.80,
++        n_eval=0,
++    )
++    assert bad.enforcement_allowed is False
++    assert bad.rollback_required is True
++    assert "insufficient_eval_samples" in bad.blocking_reasons
++    assert "invalid_baseline_quality" in bad.blocking_reasons
++
++
++def test_canonical_consult_signals_cover_review_gate() -> None:
++    for sig in (
++        "parser_data_contract_or_compatibility",
++        "hidden_verifier_or_transaction_risk",
++        "delete_or_removal",
++        "multi_file_edit_surface",
++        "public_api_registry_or_config_surface",
++        "tier_2_hard_workflow",
++        "tier_3_hard_workflow",
++        "routing_or_blast_radius_risk",
++        "difficulty_hard",
++        "recent_failure_pressure",
++        "hard_benchmark_class",
++        "memrl_consult_hint",
++    ):
++        assert canonicalize_consult_signal(sig) in CANONICAL_CONSULT_SIGNALS
++
++
++# ─── P4-2 Tests ───────────────────────────────────────────────────────────────
++
++
++def test_p4_2_consult_reward_head_from_p41_record() -> None:
++    p41_rec = ConsultIntegrationQualityRecord(
++        advice_adopted_correctly=True,
++        issue_catch_rate=0.80,
++        false_block_rate=0.05,
++        downstream_answer_quality_delta=0.25,
++        contention_impact_tax=0.10,
++        requester_role="worker_general",
++        consult_role="architect_general",
++        task_id="t_p41_1",
++        session_id="s_p41_1",
++        skill="review_before_commit",
++    )
++    res = compute_consult_reward_head(p41_rec)
++    assert res.valid is True
++    assert res.head_name == "consult_reward"
++    assert res.blended_with_delegation is False
++    assert res.delegation_reward_untouched is True
++    assert res.consult_reward is not None and 0.5 < res.consult_reward <= 1.0
++    assert res.join_keys["task_id"] == "t_p41_1"
++
++    # Negative consult outcome (unadopted, false block, negative quality delta, contention tax)
++    bad_rec = {
++        "advice_adopted_correctly": False,
++        "issue_catch_rate": 0.0,
++        "false_block_rate": 0.90,
++        "downstream_answer_quality_delta": -0.50,
++        "contention_impact_tax": 0.60,
++    }
++    bad_res = compute_consult_reward_head(bad_rec)
++    assert bad_res.valid is True
++    assert bad_res.consult_reward is not None and bad_res.consult_reward < 0.0
++
++
++def test_p4_2_consult_reward_fails_closed_on_empty_or_invalid_metrics() -> None:
++    empty_res = compute_consult_reward_head({})
++    assert empty_res.valid is False
++    assert empty_res.consult_reward is None
++    assert empty_res.error == "no_observed_consult_metrics"
++
++    nan_res = compute_consult_reward_head({"issue_catch_rate": float("nan")})
++    assert nan_res.valid is False
++    assert nan_res.error == "invalid_issue_catch_rate"
++
++    oob_res = compute_consult_reward_head({"false_block_rate": 1.2})
++    assert oob_res.valid is False
++    assert oob_res.error == "invalid_false_block_rate"
++
++    bad_bool = compute_consult_reward_head({"advice_adopted_correctly": "yes"})
++    assert bad_bool.valid is False
++    assert bad_bool.error == "invalid_advice_adopted_correctly"
++
++
++def test_p4_2_forbids_blending_with_delegation_reward_until_calibrated() -> None:
++    consult_res = compute_consult_reward_head(
++        {
++            "advice_adopted_correctly": True,
++            "issue_catch_rate": 0.90,
++            "false_block_rate": 0.0,
++            "downstream_answer_quality_delta": 0.30,
++            "contention_impact_tax": 0.05,
++        }
++    )
++    assert consult_res.valid is True
++
++    # Negative control 1: calibration=None
++    decision_none = combine_delegation_and_consult_reward(
++        0.65, consult_res, calibration=None, requested_blend_weight=0.25
++    )
++    assert decision_none.blended is False
++    assert decision_none.blend_weight_applied == 0.0
++    assert decision_none.effective_delegation_reward == 0.65
++    assert decision_none.consult_reward == consult_res.consult_reward
++    assert decision_none.head_mode == "separate_unblended"
++
++    # Negative control 2: ECE too high / missing tier / <168h
++    uncal = P42CalibrationState(
++        p3_3_calibrated=True,
++        shadow_hours=176.0,
++        covered_tiers=(3,),
++        sample_count=50,
++        ece=0.18,
++        positive_advice_value_rate=0.45,
++        mean_false_block_rate=0.05,
++        calibration_artifact_digest="cal_bad",
++    )
++    gate = evaluate_p4_2_calibration_gate(uncal)
++    assert gate.calibrated is False
++    assert "missing_calibrated_tier_2" in gate.blocking_reasons
++    assert "calibration_ece_missing_or_exceeded" in gate.blocking_reasons
++
++    # Strict mode raises when uncalibrated blending is attempted
++    with pytest.raises(ConsultRewardCalibrationError, match="Uncalibrated"):
++        combine_delegation_and_consult_reward(
++            0.65,
++            consult_res,
++            calibration=uncal,
++            requested_blend_weight=0.20,
++            strict=True,
++        )
++
++    # Positive control: calibrated state unlocks bounded blending
++    cal_ok = P42CalibrationState(
++        p3_3_calibrated=True,
++        shadow_hours=168.0,
++        covered_tiers=(2, 3),
++        sample_count=30,
++        ece=0.05,
++        positive_advice_value_rate=0.45,
++        mean_false_block_rate=0.05,
++        calibration_artifact_digest="cal_p3_3_week1",
++    )
++    projected = project_p4_2_memrl_reward_heads(
++        {"advice_adopted_correctly": True, "issue_catch_rate": 0.90},
++        delegation_reward=0.60,
++        calibration=cal_ok,
++        requested_blend_weight=0.20,
++    )
++    heads = projected["memrl_reward_heads"]
++    assert heads["blended"] is True
++    assert heads["head_mode"] == "calibrated_blended"
++    assert heads["blend_weight_applied"] == 0.2
++    assert heads["effective_delegation_reward"] != 0.60
++
++    # Zero blend weight keeps heads separate even when calibrated
++    sep = combine_delegation_and_consult_reward(
++        0.60, consult_res, calibration=cal_ok, requested_blend_weight=0.0
++    )
++    assert sep.blended is False
++    assert sep.effective_delegation_reward == 0.60
++    assert sep.head_mode == "separate_unblended"
++
++
++def test_p4_2_rejects_excessive_blend_weight_or_bad_config() -> None:
++    with pytest.raises(ValueError, match="max_blend_weight"):
++        ConsultRewardConfig(max_blend_weight=1.5)
++    consult_res = compute_consult_reward_head({"advice_adopted_correctly": True})
++    with pytest.raises(ValueError, match="exceeds max_blend_weight"):
++        combine_delegation_and_consult_reward(0.5, consult_res, requested_blend_weight=0.75)
++
++
++# ─── Self-Test CLI & Hygiene Tests ────────────────────────────────────────────
++
++
++def test_self_test_and_hygiene_cli(capsys: pytest.CaptureFixture[str]) -> None:
++    payload = run_self_test()
++    assert payload["self_test_passed"] is True
++    assert check_payload_hygiene(payload) == []
++
++    rc = main(["--self-test"])
++    assert rc == 0
++    out = capsys.readouterr().out
++    parsed = json.loads(out)
++    assert parsed["self_test_passed"] is True
++    assert check_payload_hygiene(parsed) == []
++
++
++def test_hygiene_checker_catches_forbidden_tokens() -> None:
++    bad_digits = {"id": "123456" + "789012"}
++    assert "forbidden_12_to_19_digit_token" in check_payload_hygiene(bad_digits)
++    bad_tmp = {"path": "/" + "tmp" + "/bad"}
++    assert "forbidden_tmp_path_reference" in check_payload_hygiene(bad_tmp)
++    bad_belief = {"note": "[belief: clm_demo]"}
++    assert "forbidden_vidya_belief_tag" in check_payload_hygiene(bad_belief)
++    bad_float = {"x": 0.123456789}
++    assert any(v.startswith("float_exceeds_6_decimals") for v in check_payload_hygiene(bad_float))
++    rounded = sanitize_hygiene_payload(bad_float)
++    assert check_payload_hygiene(rounded) == []
+-- 
+2.56.0
+
