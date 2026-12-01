@@ -1,0 +1,1198 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "HG-9-STEP1-DETECT-REPAIR-TOPOLOGY",
+  "campaign": "c26-campaign-20261130",
+  "created_at_utc": "2026-12-01T11:06:13.883509+00:00",
+  "source_handoff": "handoffs/active/reviewer-control-plane.md",
+  "source_box": {
+    "id": "HG-9",
+    "lines": "134-144",
+    "step_completed": "Step 1 (non-inference topology & AutoPilot mutation contract)",
+    "parent_hg9_box_status": "OPEN",
+    "remaining_gates": [
+      "Step 2: F1 detection parity & grounded-evidence rate on nearmiss-v1/C-CRAB (EV-13b + P-REV-1, N>=100, interim futility n=48)",
+      "Step 3: Paired fix acceptance & cost per accepted fix A/B vs monolithic review (P-AB-1 + P-REV-1 + LB-6, N>=100, interim futility n=50, OP-5b)"
+    ]
+  },
+  "constraints": {
+    "live_inference_executed": false,
+    "epyc_orchestrator_modified": false,
+    "handoff_indices_modified": false,
+    "committed": false,
+    "pytest_xdist_used": false,
+    "tmp_paths_referenced": false
+  },
+  "reused_orchestrator_surfaces": {
+    "role_catalog_and_escalation_map": [
+      "repos/epyc-orchestrator/src/roles.py",
+      "repos/epyc-orchestrator/orchestration/model_registry.yaml"
+    ],
+    "escalation_override_and_surfacing": [
+      "repos/epyc-orchestrator/src/proactive_delegation/escalation_override.py",
+      "repos/epyc-orchestrator/src/proactive_delegation/review_service.py",
+      "repos/epyc-orchestrator/src/proactive_delegation/policy_reducer.py",
+      "repos/epyc-orchestrator/src/autopilot_core/protected_actions.py",
+      "repos/epyc-orchestrator/orchestration/review_decision.schema.json"
+    ],
+    "tr_4_4_role_axis": [
+      "repos/epyc-orchestrator/src/classifiers/role_taxonomy.py",
+      "handoffs/active/routing-program.md#L265-L272"
+    ],
+    "autopilot_review_plane_surface": [
+      "repos/epyc-orchestrator/orchestration/review_plane_knobs.yaml",
+      "repos/epyc-orchestrator/scripts/autopilot/review_policy_trials.py",
+      "repos/epyc-orchestrator/scripts/autopilot/actions.py"
+    ]
+  },
+  "pre_registered_stopping_criteria": {
+    "step_2_f1_parity": {
+      "protocol": "P-REV-1 + EV-13b + P-AB-1 rerun arm",
+      "target_n": 100,
+      "interim_futility_n": 48,
+      "stop_on_answer": "F1_detector - F1_mono >= -0.02 (CI lo >= -0.03), Recall_detector >= 0.85 * Recall_mono, resolved_evidence_rate >= 0.90, parse_failure_rate <= 0.05, |delta| > rerun_flip_rate for superiority",
+      "stop_on_futility": "At n=48 (futility-only): F1_detector - F1_mono < -0.10 OR resolved_evidence_rate < 0.70 OR parse_failure_rate > 0.10"
+    },
+    "step_3_fix_acceptance_and_cost": {
+      "protocol": "P-AB-1 + P-REV-1 + LB-6 (Holm-Bonferroni across families)",
+      "target_n": 100,
+      "interim_futility_n": 50,
+      "stop_on_answer": "delta_fix_acceptance >= -0.02 (superiority requires delta > rerun_flip_rate), cost_per_accepted_fix_split <= 0.80 * cost_per_accepted_fix_mono (or LB-6 G >= threshold under OP-5b), FA/FR e-process non-breached, 0 HG-2/HG-3 bypasses",
+      "stop_on_futility": "At n=50 (futility-only): delta_fix_acceptance < -0.08 OR mean_cost_split > 1.10 * mean_cost_mono OR any HG-2/HG-3 invariant violation"
+    }
+  },
+  "topology_summary": {
+    "schema_version": "hg9.detect_repair_split.v1",
+    "generated_at_utc": "2026-12-01T11:06:13.883509+00:00",
+    "live_inference_executed": false,
+    "default_config": {
+      "schema_version": "hg9.detect_repair_split.v1",
+      "enabled": false,
+      "detector_role_pool": [
+        "worker_general",
+        "worker_math",
+        "worker_summarize"
+      ],
+      "fixer_role": "architect_general",
+      "trigger": "finding_emitted",
+      "min_finding_severity": "medium",
+      "max_findings_per_consult": 4,
+      "strip_detector_justification": true,
+      "hg2_hg3_override_invariant": true,
+      "require_grounded_evidence": true,
+      "tr_detector_role": "verifier",
+      "tr_fixer_role": "worker",
+      "escalation_edge": "EscalationOverride+ReviewService"
+    },
+    "role_catalog_summary": {
+      "architect_critic": {
+        "tier": "B",
+        "model_name": "Qwen3.8-27B-Q8_0",
+        "size_gb": 27.05,
+        "optimized_tps": 47.79,
+        "host_group": "mi210_8083_qwen38_27b",
+        "escalates_to": "architect_general",
+        "relative_cost_weight": 2.0
+      },
+      "architect_general": {
+        "tier": "A",
+        "model_name": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "size_gb": 87.25,
+        "optimized_tps": 43.281,
+        "host_group": "cpu_8074_qwen38_flash_next",
+        "escalates_to": null,
+        "relative_cost_weight": 4.0
+      },
+      "coder_escalation": {
+        "tier": "B",
+        "model_name": "Qwen3.8-27B-Q8_0",
+        "size_gb": 27.05,
+        "optimized_tps": 47.79,
+        "host_group": "mi210_8083_qwen38_27b",
+        "escalates_to": "architect_general",
+        "relative_cost_weight": 2.0
+      },
+      "draft_qwen25": {
+        "tier": "D",
+        "model_name": "Qwen2.5-0.5B",
+        "size_gb": 0.5,
+        "optimized_tps": null,
+        "host_group": "host_draft_qwen25",
+        "escalates_to": null,
+        "relative_cost_weight": 0.2
+      },
+      "draft_qwen3_coder_0_75b": {
+        "tier": "D",
+        "model_name": "Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0",
+        "size_gb": 0.45,
+        "optimized_tps": null,
+        "host_group": "host_draft_qwen3_coder_0_75b",
+        "escalates_to": null,
+        "relative_cost_weight": 0.2
+      },
+      "frontdoor": {
+        "tier": "A",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 37.0,
+        "optimized_tps": 40.22,
+        "host_group": "cpu_8070_qwen36_35b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 1.1
+      },
+      "ingest_long_context": {
+        "tier": "B",
+        "model_name": "Qwen3.8-27B-Q8_0",
+        "size_gb": 27.05,
+        "optimized_tps": null,
+        "host_group": "mi210_8083_qwen38_27b",
+        "escalates_to": "architect_general",
+        "relative_cost_weight": 2.0
+      },
+      "qwen36_35b_a3b_mtp_q8_local": {
+        "tier": "C",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 35.2,
+        "optimized_tps": null,
+        "host_group": "host_qwen36_35b_a3b_mtp_q8_local",
+        "escalates_to": null,
+        "relative_cost_weight": 1.0
+      },
+      "qwen38_27b_q8_local": {
+        "tier": "A",
+        "model_name": "Qwen3.8-27B-Q8_0",
+        "size_gb": 27.05,
+        "optimized_tps": null,
+        "host_group": "host_qwen38_27b_q8_local",
+        "escalates_to": null,
+        "relative_cost_weight": 1.3525
+      },
+      "qwen38_flash_next_ud_iq4xs_local": {
+        "tier": "A",
+        "model_name": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "size_gb": 87.25,
+        "optimized_tps": null,
+        "host_group": "host_qwen38_flash_next_ud_iq4xs_local",
+        "escalates_to": null,
+        "relative_cost_weight": 4.3625
+      },
+      "toolrunner": {
+        "tier": "C",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 35.2,
+        "optimized_tps": 43.4,
+        "host_group": "cpu_8070_qwen36_35b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 1.0
+      },
+      "vision_escalation": {
+        "tier": "C",
+        "model_name": "Qwen3-VL-30B-A3B-Instruct",
+        "size_gb": 17.3,
+        "optimized_tps": 112.2,
+        "host_group": "mi210_8086_qwen3_vl_30b",
+        "escalates_to": null,
+        "relative_cost_weight": 0.7
+      },
+      "worker_general": {
+        "tier": "C",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 35.2,
+        "optimized_tps": 40.22,
+        "host_group": "cpu_8070_qwen36_35b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 1.0
+      },
+      "worker_math": {
+        "tier": "C",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 35.2,
+        "optimized_tps": 48.5,
+        "host_group": "cpu_8070_qwen36_35b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 1.0
+      },
+      "worker_summarize": {
+        "tier": "C",
+        "model_name": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "size_gb": 37.0,
+        "optimized_tps": 40.22,
+        "host_group": "cpu_8070_qwen36_35b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 1.0
+      },
+      "worker_vision": {
+        "tier": "C",
+        "model_name": "Qwen3-VL-30B-A3B-Instruct",
+        "size_gb": 17.3,
+        "optimized_tps": 112.2,
+        "host_group": "mi210_8086_qwen3_vl_30b",
+        "escalates_to": "coder_escalation",
+        "relative_cost_weight": 0.7
+      }
+    },
+    "autopilot_mutation_count": 14,
+    "autopilot_mutations": [
+      {
+        "mutation_id": "detector_role_pool:[\"worker_general\"]",
+        "param": "detector_role_pool",
+        "old_value": [
+          "worker_general",
+          "worker_math",
+          "worker_summarize"
+        ],
+        "new_value": [
+          "worker_general"
+        ],
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "detector_role_pool:[\"worker_general\", \"worker_math\"]",
+        "param": "detector_role_pool",
+        "old_value": [
+          "worker_general",
+          "worker_math",
+          "worker_summarize"
+        ],
+        "new_value": [
+          "worker_general",
+          "worker_math"
+        ],
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "detector_role_pool:[\"worker_general\", \"worker_math\", \"worker_summarize\", \"toolrunner\"]",
+        "param": "detector_role_pool",
+        "old_value": [
+          "worker_general",
+          "worker_math",
+          "worker_summarize"
+        ],
+        "new_value": [
+          "worker_general",
+          "worker_math",
+          "worker_summarize",
+          "toolrunner"
+        ],
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize",
+            "toolrunner"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "detector_role_pool:[\"frontdoor\", \"worker_general\", \"worker_math\"]",
+        "param": "detector_role_pool",
+        "old_value": [
+          "worker_general",
+          "worker_math",
+          "worker_summarize"
+        ],
+        "new_value": [
+          "frontdoor",
+          "worker_general",
+          "worker_math"
+        ],
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "frontdoor",
+            "worker_general",
+            "worker_math"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "fixer_role:\"coder_escalation\"",
+        "param": "fixer_role",
+        "old_value": "architect_general",
+        "new_value": "coder_escalation",
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "coder_escalation",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "fixer_role:\"architect_critic\"",
+        "param": "fixer_role",
+        "old_value": "architect_general",
+        "new_value": "architect_critic",
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_critic",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "min_finding_severity:\"low\"",
+        "param": "min_finding_severity",
+        "old_value": "medium",
+        "new_value": "low",
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "low",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "min_finding_severity:\"high\"",
+        "param": "min_finding_severity",
+        "old_value": "medium",
+        "new_value": "high",
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "high",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "min_finding_severity:\"critical\"",
+        "param": "min_finding_severity",
+        "old_value": "medium",
+        "new_value": "critical",
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "critical",
+          "max_findings_per_consult": 4,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "max_findings_per_consult:1",
+        "param": "max_findings_per_consult",
+        "old_value": 4,
+        "new_value": 1,
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 1,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "max_findings_per_consult:2",
+        "param": "max_findings_per_consult",
+        "old_value": 4,
+        "new_value": 2,
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 2,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "max_findings_per_consult:8",
+        "param": "max_findings_per_consult",
+        "old_value": 4,
+        "new_value": 8,
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 8,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "max_findings_per_consult:12",
+        "param": "max_findings_per_consult",
+        "old_value": 4,
+        "new_value": 12,
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 12,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      },
+      {
+        "mutation_id": "max_findings_per_consult:16",
+        "param": "max_findings_per_consult",
+        "old_value": 4,
+        "new_value": 16,
+        "config_dict": {
+          "schema_version": "hg9.detect_repair_split.v1",
+          "enabled": false,
+          "detector_role_pool": [
+            "worker_general",
+            "worker_math",
+            "worker_summarize"
+          ],
+          "fixer_role": "architect_general",
+          "trigger": "finding_emitted",
+          "min_finding_severity": "medium",
+          "max_findings_per_consult": 16,
+          "strip_detector_justification": true,
+          "hg2_hg3_override_invariant": true,
+          "require_grounded_evidence": true,
+          "tr_detector_role": "verifier",
+          "tr_fixer_role": "worker",
+          "escalation_edge": "EscalationOverride+ReviewService"
+        }
+      }
+    ],
+    "offline_sweeps": {
+      "worker_to_architect_general_uncontended_rd12": [
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.0,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 8021.7892,
+          "split_expected_wall_ms": 917.7847,
+          "wall_speedup_ratio": 8.7404,
+          "monolithic_expected_tokens": 234.38,
+          "split_expected_tokens": 144.0,
+          "token_ratio": 0.6144,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": null,
+          "expected_cost_ms_per_accepted_fix_split": null,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.05,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 8373.7331,
+          "split_expected_wall_ms": 1726.7975,
+          "wall_speedup_ratio": 4.8493,
+          "monolithic_expected_tokens": 237.071,
+          "split_expected_tokens": 162.8,
+          "token_ratio": 0.6867,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 207398.9614,
+          "expected_cost_ms_per_accepted_fix_split": 45145.0332,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.1,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 8725.6769,
+          "split_expected_wall_ms": 2535.8103,
+          "wall_speedup_ratio": 3.441,
+          "monolithic_expected_tokens": 239.762,
+          "split_expected_tokens": 181.6,
+          "token_ratio": 0.7574,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 108057.9187,
+          "expected_cost_ms_per_accepted_fix_split": 33147.8474,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.2,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 9429.5647,
+          "split_expected_wall_ms": 4153.8359,
+          "wall_speedup_ratio": 2.2701,
+          "monolithic_expected_tokens": 245.144,
+          "split_expected_tokens": 219.2,
+          "token_ratio": 0.8942,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 58387.3973,
+          "expected_cost_ms_per_accepted_fix_split": 27149.2544,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.3,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 10133.4524,
+          "split_expected_wall_ms": 5771.8615,
+          "wall_speedup_ratio": 1.7557,
+          "monolithic_expected_tokens": 250.526,
+          "split_expected_tokens": 256.8,
+          "token_ratio": 1.025,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 41830.5568,
+          "expected_cost_ms_per_accepted_fix_split": 25149.7235,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.5,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 11541.2279,
+          "split_expected_wall_ms": 9007.9127,
+          "wall_speedup_ratio": 1.2812,
+          "monolithic_expected_tokens": 261.29,
+          "split_expected_tokens": 332.0,
+          "token_ratio": 1.2706,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 28585.0845,
+          "expected_cost_ms_per_accepted_fix_split": 23550.0987,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.75,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 13300.9472,
+          "split_expected_wall_ms": 13052.9768,
+          "wall_speedup_ratio": 1.019,
+          "monolithic_expected_tokens": 274.745,
+          "split_expected_tokens": 426.0,
+          "token_ratio": 1.5505,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 21962.3483,
+          "expected_cost_ms_per_accepted_fix_split": 22750.2863,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 1.0,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 15060.6665,
+          "split_expected_wall_ms": 17098.0408,
+          "wall_speedup_ratio": 0.8808,
+          "monolithic_expected_tokens": 288.2,
+          "split_expected_tokens": 520.0,
+          "token_ratio": 1.8043,
+          "break_even_finding_rate_wall": 0.777126,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 18650.9802,
+          "expected_cost_ms_per_accepted_fix_split": 22350.3801,
+          "cost_better_than_monolithic": false,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        }
+      ],
+      "worker_to_architect_general_contended_region_lock": [
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.0,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 87532.1817,
+          "split_expected_wall_ms": 917.7847,
+          "wall_speedup_ratio": 95.3733,
+          "monolithic_expected_tokens": 234.38,
+          "split_expected_tokens": 144.0,
+          "token_ratio": 0.6144,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": null,
+          "expected_cost_ms_per_accepted_fix_split": null,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.05,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 87670.1817,
+          "split_expected_wall_ms": 5294.3938,
+          "wall_speedup_ratio": 16.5591,
+          "monolithic_expected_tokens": 237.071,
+          "split_expected_tokens": 162.8,
+          "token_ratio": 0.6867,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 2171397.6892,
+          "expected_cost_ms_per_accepted_fix_split": 138415.5242,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.1,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 87808.1817,
+          "split_expected_wall_ms": 9671.0029,
+          "wall_speedup_ratio": 9.0795,
+          "monolithic_expected_tokens": 239.762,
+          "split_expected_tokens": 181.6,
+          "token_ratio": 0.7574,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 1087407.8229,
+          "expected_cost_ms_per_accepted_fix_split": 126418.3384,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.2,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 88084.1817,
+          "split_expected_wall_ms": 18424.2211,
+          "wall_speedup_ratio": 4.7809,
+          "monolithic_expected_tokens": 245.144,
+          "split_expected_tokens": 219.2,
+          "token_ratio": 0.8942,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 545412.8898,
+          "expected_cost_ms_per_accepted_fix_split": 120419.7455,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.3,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 88360.1817,
+          "split_expected_wall_ms": 27177.4392,
+          "wall_speedup_ratio": 3.2512,
+          "monolithic_expected_tokens": 250.526,
+          "split_expected_tokens": 256.8,
+          "token_ratio": 1.025,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 364747.9121,
+          "expected_cost_ms_per_accepted_fix_split": 118420.2145,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.5,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 88912.1817,
+          "split_expected_wall_ms": 44683.8756,
+          "wall_speedup_ratio": 1.9898,
+          "monolithic_expected_tokens": 261.29,
+          "split_expected_tokens": 332.0,
+          "token_ratio": 1.2706,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 220215.9299,
+          "expected_cost_ms_per_accepted_fix_split": 116820.5897,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 0.75,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 89602.1817,
+          "split_expected_wall_ms": 66566.921,
+          "wall_speedup_ratio": 1.346,
+          "monolithic_expected_tokens": 274.745,
+          "split_expected_tokens": 426.0,
+          "token_ratio": 1.5505,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 147949.9388,
+          "expected_cost_ms_per_accepted_fix_split": 116020.7773,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "contended_live_region_lock",
+          "finding_rate": 1.0,
+          "detector_role": "worker_general",
+          "fixer_role": "architect_general",
+          "monolithic_expected_wall_ms": 90292.1817,
+          "split_expected_wall_ms": 88449.9664,
+          "wall_speedup_ratio": 1.0208,
+          "monolithic_expected_tokens": 288.2,
+          "split_expected_tokens": 520.0,
+          "token_ratio": 1.8043,
+          "break_even_finding_rate_wall": 1.0,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 111816.9433,
+          "expected_cost_ms_per_accepted_fix_split": 115620.8711,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        }
+      ],
+      "worker_to_coder_escalation_uncontended_rd12": [
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.0,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1232.7037,
+          "split_expected_wall_ms": 917.7847,
+          "wall_speedup_ratio": 1.3431,
+          "monolithic_expected_tokens": 234.38,
+          "split_expected_tokens": 144.0,
+          "token_ratio": 0.6144,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": null,
+          "expected_cost_ms_per_accepted_fix_split": null,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.05,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1289.0126,
+          "split_expected_wall_ms": 1042.4826,
+          "wall_speedup_ratio": 1.2365,
+          "monolithic_expected_tokens": 237.071,
+          "split_expected_tokens": 162.8,
+          "token_ratio": 0.6867,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 31926.0083,
+          "expected_cost_ms_per_accepted_fix_split": 27254.4471,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.1,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1345.3214,
+          "split_expected_wall_ms": 1167.1805,
+          "wall_speedup_ratio": 1.1526,
+          "monolithic_expected_tokens": 239.762,
+          "split_expected_tokens": 181.6,
+          "token_ratio": 0.7574,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 16660.3274,
+          "expected_cost_ms_per_accepted_fix_split": 15257.2612,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.2,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1457.9391,
+          "split_expected_wall_ms": 1416.5763,
+          "wall_speedup_ratio": 1.0292,
+          "monolithic_expected_tokens": 245.144,
+          "split_expected_tokens": 219.2,
+          "token_ratio": 0.8942,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 9027.4869,
+          "expected_cost_ms_per_accepted_fix_split": 9258.6683,
+          "cost_better_than_monolithic": true,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.3,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1570.5568,
+          "split_expected_wall_ms": 1665.972,
+          "wall_speedup_ratio": 0.9427,
+          "monolithic_expected_tokens": 250.526,
+          "split_expected_tokens": 256.8,
+          "token_ratio": 1.025,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 6483.2068,
+          "expected_cost_ms_per_accepted_fix_split": 7259.1373,
+          "cost_better_than_monolithic": false,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.5,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 1795.7922,
+          "split_expected_wall_ms": 2164.7636,
+          "wall_speedup_ratio": 0.8296,
+          "monolithic_expected_tokens": 261.29,
+          "split_expected_tokens": 332.0,
+          "token_ratio": 1.2706,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 4447.7826,
+          "expected_cost_ms_per_accepted_fix_split": 5659.5126,
+          "cost_better_than_monolithic": false,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 0.75,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 2077.3365,
+          "split_expected_wall_ms": 2788.253,
+          "wall_speedup_ratio": 0.745,
+          "monolithic_expected_tokens": 274.745,
+          "split_expected_tokens": 426.0,
+          "token_ratio": 1.5505,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 3430.0706,
+          "expected_cost_ms_per_accepted_fix_split": 4859.7002,
+          "cost_better_than_monolithic": false,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        },
+        {
+          "regime": "uncontended_rd12",
+          "finding_rate": 1.0,
+          "detector_role": "worker_general",
+          "fixer_role": "coder_escalation",
+          "monolithic_expected_wall_ms": 2358.8808,
+          "split_expected_wall_ms": 3411.7424,
+          "wall_speedup_ratio": 0.6914,
+          "monolithic_expected_tokens": 288.2,
+          "split_expected_tokens": 520.0,
+          "token_ratio": 1.8043,
+          "break_even_finding_rate_wall": 0.230241,
+          "break_even_finding_rate_tokens": 0.280526,
+          "detector_recall": 0.9,
+          "monolithic_recall": 0.95,
+          "effective_split_recall": 0.9,
+          "expected_cost_ms_per_accepted_fix_monolithic": 2921.2146,
+          "expected_cost_ms_per_accepted_fix_split": 4459.794,
+          "cost_better_than_monolithic": false,
+          "provenance": "offline_analytical_model_from_lb1_and_registry",
+          "live_inference_executed": false
+        }
+      ]
+    },
+    "baseline_references": {
+      "lb1": {
+        "receipt_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/LB1-HG1-REVIEWER-ATTRIBUTION-AND-POLICY.json",
+        "rd12_mean_wall_per_call_ms": 8021.7892,
+        "rd12_mean_tokens_in": 192.2,
+        "rd12_mean_tokens_out": 42.18
+      },
+      "c27_r3": {
+        "receipt_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R3-UNIFIED-BUILD.json",
+        "candidate": "C27-r3-20261201-unified",
+        "llama_build_number": 10829,
+        "gpu_execution": false
+      }
+    }
+  },
+  "files": {
+    "created": [
+      {
+        "path": "/workspace/docs/design/hg9-detect-repair-split-topology.md",
+        "sha256": "0ab2974241449f52a4f6719968ba22ac52ebc0e2fea80499d239e198c7a60809"
+      },
+      {
+        "path": "/workspace/repos/epyc-inference-research/scripts/eval/hg9_detect_repair_topology.py",
+        "sha256": "39d8507a73f0caa0295e55683f7a35c7631341e061cc8f3563fd60910facf372"
+      },
+      {
+        "path": "/workspace/repos/epyc-inference-research/tests/test_hg9_detect_repair_topology.py",
+        "sha256": "56d16127534ccc703774aec1f5df6e19d11892dcd89b69a825d338a200b61d11"
+      }
+    ]
+  },
+  "verification": {
+    "pytest": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider tests/test_hg9_detect_repair_topology.py",
+      "serial_single_process": true,
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 6.84
+    },
+    "ruff_default": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check scripts/eval/hg9_detect_repair_topology.py tests/test_hg9_detect_repair_topology.py",
+      "errors": 0
+    },
+    "ruff_strict_efw": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check --select E,F,W scripts/eval/hg9_detect_repair_topology.py tests/test_hg9_detect_repair_topology.py",
+      "errors": 0
+    }
+  }
+}
