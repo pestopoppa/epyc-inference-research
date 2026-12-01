@@ -1,0 +1,174 @@
+{
+  "schema": "epyc.cs21_cascade_backend.receipt.v1",
+  "task_id": "CS-21",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "93",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T09:38:59Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "276440106d9fa5a447c0d051b49a197fa16feaed",
+  "architecture_summary": {
+    "pipeline": "WhisperHttpTranscriber (:9000 /inference) -> VoiceTurnSseClient (:8000 /v1/voice/turn SSE) -> QwenTtsHttpSynthesizer (:9002 /v1/audio/speech PCM)",
+    "factory_and_config": {
+      "config_class": "CascadeBackendConfig",
+      "defaults": {
+        "whisper_url": "http://127.0.0.1:9000",
+        "voice_turn_url": "http://127.0.0.1:8000",
+        "qwentts_url": "http://127.0.0.1:9002",
+        "whisper_timeout_s": 90.0,
+        "voice_turn_timeout_s": 120.0,
+        "qwentts_timeout_s": 120.0,
+        "pcm_chunk_bytes": 4096,
+        "incremental_tts": true,
+        "tts_it_normalize_default": true,
+        "tts_it_respell_default": true,
+        "cascade_languages": ["de", "en", "fr", "it"]
+      },
+      "builders": [
+        "src.voice.build_cascade_backend",
+        "src.voice.build_cascade_controller",
+        "src.voice.InMemoryAudioQueue"
+      ],
+      "teardown": "CascadeBackend.close() and VoiceController.close() (plus __enter__/__exit__ context managers) idempotently close builder-owned httpx.Client instances without closing caller-supplied clients."
+    },
+    "incremental_streaming_pcm": {
+      "mode": "Sentence/clause-level incremental synthesis in CascadeBackend when incremental_tts=True and response_mode=='normal' without must_preserve (while bare CascadeBackend() defaults incremental_tts=False for full backward compatibility with single-shot unit test mocks).",
+      "segmenter": "_extract_speakable_segment splits on sentence terminators followed by whitespace or newlines (skipping decimal/dotted identifiers such as 2.4Ghz or 802.11n and short abbreviations), plus long-clause fallback at >= 96 chars.",
+      "tts_chunking": "QwenTtsHttpSynthesizer supports optional pcm_chunk_bytes cap (default 4096 bytes in CascadeBackendConfig) that splits oversized responses into bounded even-byte s16le chunks while yielding smaller streaming frames immediately with zero buffering stall.",
+      "exact_value_and_italian_rules": "verbatim and must_preserve turns validate the complete response before emission/synthesis and preserve exact literals; Italian normalization and respelling (CS-8.L4) run per flushed segment in normal mode or on the validated response with must_preserve spans."
+    },
+    "telemetry": {
+      "dataclass": "CascadeTurnMetrics",
+      "fields": [
+        "turn_id",
+        "session_id",
+        "language",
+        "transcript",
+        "answer_text",
+        "stt_ms",
+        "ttft_ms",
+        "first_pcm_ms",
+        "total_ms",
+        "total_pcm_bytes",
+        "pcm_chunks",
+        "tts_segments",
+        "incremental_tts",
+        "completed",
+        "cancelled",
+        "error"
+      ],
+      "surfaces": [
+        "CascadeBackend.last_turn_metrics",
+        "CascadeBackend.turn_metrics_history",
+        "CascadeBackend.telemetry()",
+        "VoiceController.telemetry()['cascade_telemetry']",
+        "on_turn_metrics callback"
+      ]
+    }
+  },
+  "measured_loopback_metrics": {
+    "harness": "Real loopback ThreadingHTTPServer (Whisper :9000 stub + QwenTTS :9002 chunked PCM stub) + real FastAPI /v1/voice/turn + SQLiteSessionStore over Uvicorn TCP",
+    "incremental_streaming_turn": {
+      "turn_id": "probe-t1",
+      "stt_ms": 41.3976,
+      "ttft_ms": 422.4202,
+      "first_pcm_ms": 423.6963,
+      "total_ms": 985.3129,
+      "first_pcm_before_final_token_ms": 118.6094,
+      "total_pcm_bytes": 3840,
+      "pcm_chunks": 6,
+      "tts_segments": 2,
+      "incremental_tts": true,
+      "completed": true
+    },
+    "mid_stream_barge_in": {
+      "turn_id": "probe-c1",
+      "stage_order": [
+        "stop_queued_audio",
+        "cancel_interlocutor_and_vocoder",
+        "cancel_orchestrator_call"
+      ],
+      "audio_stopped_ms": 0.0063,
+      "interlocutor_vocoder_stopped_ms": 0.8117,
+      "orchestrator_cancelled_ms": 0.8226,
+      "total_cancel_ms": 0.8265,
+      "strict_order_verified": true,
+      "completed_cleanly": true,
+      "turn_released": true,
+      "circuit_tripped": false
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs21_cascade_backend.py",
+      "bytes": 35698,
+      "lines": 904,
+      "sha256_grouped": "12c1c5e0:ec628ef8:cd75b36c:25f6d5fb:54c79783:e684bac6:8dcb530a:397493f1"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 3139,
+      "lines": 112,
+      "sha256_grouped": "f4360380:f8b2d044:bc935b41:2e4901da:dfa3e3b9:bd1f6923:b4d6adfa:78fb0aae"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/cascade.py",
+      "bytes": 27469,
+      "lines": 658,
+      "sha256_grouped": "545a9cd3:adb37189:7eab0324:652edfb9:93207e74:66760037:a5d31b1c:6040d661"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/http_clients.py",
+      "bytes": 45134,
+      "lines": 1058,
+      "sha256_grouped": "39966926:2acd6f94:5bb4c777:ba184d63:f2dfff7e:bf6952ef:2bcfe638:258ffc3e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/controller.py",
+      "bytes": 47711,
+      "lines": 1168,
+      "sha256_grouped": "d2d487cd:a4c93648:6b1050f2:81a8b1b3:246239de:5677f0ff:118f9cf9:2e74d218"
+    }
+  ],
+  "verification": {
+    "required_pytest_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_cs21_cascade_backend.py tests/unit/test_voice_*.py tests/unit/test_cs17_voice_routing_config.py tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs23_barge_in_cancellation.py tests/unit/test_cs25_interlocutor_context.py tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "exit_code": 0,
+      "passed": 168,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 72.96
+    },
+    "tts_normalization_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider tests/unit/test_tts_text_normalize.py",
+      "exit_code": 0,
+      "passed": 143,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 0.66
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/voice/__init__.py src/voice/cascade.py src/voice/http_clients.py src/voice/controller.py tests/unit/test_cs21_cascade_backend.py",
+      "exit_code": 0,
+      "files_checked": 5,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true,
+    "sha256sums_untouched": true,
+    "gguf_graft_untouched": true
+  }
+}
