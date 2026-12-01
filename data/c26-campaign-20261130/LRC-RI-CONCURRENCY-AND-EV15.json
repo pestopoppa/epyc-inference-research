@@ -1,0 +1,144 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "LRC-RI-CONCURRENCY-AND-EV15",
+  "handoff_sources": [
+    "handoffs/active/routing-program.md:266",
+    "handoffs/active/eval-tower-program.md:180"
+  ],
+  "intake_discussions": [
+    "intake-1796#record",
+    "intake-1169",
+    "intake-1170"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-lrc-concurrency-ev15-20261201",
+  "branch": "feat/dec01-lrc-concurrency-ev15",
+  "base_head_sha": "631cf38806b214538e476f03283e565d718d0549",
+  "commit_sha": "d9ce1062682211337f838f83b85066ad06a7213c",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_lrc_concurrency_ev15.patch",
+  "patch_sha256": "1db0247036133f3bfcfaa0b20c9ae9e2915343aa75ee4b17512e1ea725762c57",
+  "policy_and_flag_invariants": {
+    "routing_policy_modified": false,
+    "dar_lat_or_learning_freeze_reopened": false,
+    "new_feature_flags_added": 0,
+    "default_off_flags_flipped_on": 0,
+    "gguf_graft_touched": false
+  },
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "lrc_ri_concurrency": {
+    "summary": "Incumbent /chat and unified-stream routing seams executed synchronous blocking embedding/retrieval/router calls (_route_request, _select_mode, ensure_memrl_initialized, build_routing_context) directly on the asyncio event loop. Isolated all sync routing/mode/MemRL-init/turn-0-context paths behind asyncio.to_thread via _route_request_async and executor boundaries while preserving ContextVar RoutingStageTiming propagation, thread-isolated HybridRouter.last_decision_meta, locked MemRL lazy init, FAISS/retriever/embedder thread safety, deterministic route parity, and clean cancellation/error propagation.",
+    "modified_modules": [
+      "src/api/routes/chat.py",
+      "src/api/routes/chat_pipeline/__init__.py",
+      "src/api/routes/chat_pipeline/routing.py",
+      "src/api/routes/chat_pipeline/stream_adapter.py",
+      "src/api/services/memrl.py",
+      "orchestration/repl_memory/hybrid_router.py",
+      "orchestration/repl_memory/retriever.py",
+      "orchestration/repl_memory/faiss_store.py",
+      "orchestration/repl_memory/embedder.py",
+      "orchestration/repl_memory/parallel_embedder.py"
+    ],
+    "probe_test_file": "tests/unit/test_lrc_ri_concurrency.py",
+    "probe_measurements": {
+      "sentinel_interval_ms": 8.0,
+      "fake_embedder_sync_delay_s": 0.15,
+      "incumbent_unpatched_handle_chat": {
+        "concurrent_requests": 4,
+        "completed_requests": 4,
+        "embed_calls": 8,
+        "wall_s": 13.8847,
+        "sentinel_ticks_during_routing": 1,
+        "sentinel_max_gap_ms": 13891.75,
+        "blocking_detected": true
+      },
+      "negative_control_sync_route_request": {
+        "concurrent_requests": 4,
+        "completed_requests": 4,
+        "embed_calls": 4,
+        "wall_s": 0.7599,
+        "sentinel_ticks_during_routing": 1,
+        "sentinel_max_gap_ms": 759.86,
+        "blocking_detected": true
+      },
+      "repaired_handle_chat": {
+        "concurrent_requests": 4,
+        "completed_requests": 4,
+        "embed_calls": 8,
+        "wall_s": 0.4448,
+        "sentinel_ticks_during_routing": 43,
+        "sentinel_max_gap_ms": 55.15,
+        "blocking_detected": false
+      }
+    },
+    "concurrency_and_safety_checks": {
+      "classifier_feature_construction_offloaded": true,
+      "unified_stream_routing_offloaded": true,
+      "request_local_metadata_isolated_across_concurrent_threads": true,
+      "routing_stage_timing_contextvar_preserved": true,
+      "deterministic_parity_with_sync_execution": true,
+      "memrl_cold_start_init_serialized": true,
+      "cancelled_error_and_exception_propagation_verified": true
+    }
+  },
+  "ev15_readout_and_guards": {
+    "summary": "Implemented EV-15c fail-loud score-position guards in src/typed_decisions/distributional_readout.py and verified all eight EV-15a Table-3 readouts with K=5 RAM sign-flip, K=9 quantile-vs-probability-of-superiority sign disagreement, float32/float64 batching, caller immutability, and bounded simplex validation.",
+    "modified_modules": [
+      "src/typed_decisions/distributional_readout.py",
+      "tests/unit/test_distributional_readout.py"
+    ],
+    "new_interfaces": [
+      "ScorePositionError",
+      "ReasoningTokenAtScorePositionError",
+      "GenerationTemplateMisalignmentError",
+      "ScorePositionValidationResult",
+      "is_reasoning_token",
+      "validate_score_position",
+      "assert_score_readout_position",
+      "readout_with_score_position_guard"
+    ],
+    "guards_implemented": {
+      "thinking_token_at_position_zero": "Rejects reasoning/thinking tokens (<think>, </think>, <|thought|>, <thought>, <|begin_of_thought|>, <|thinking|>, <reasoning>, <|channel|>thought), reasoning token IDs, unexpected non-score tokens, missing score-token support, and below-floor score mass via ReasoningTokenAtScorePositionError.",
+      "generation_oriented_chat_template": "Rejects enable_thinking=True, generation/chat/conversational template modes, unapproved chat_template_applied, generation chat template markers (<|im_start|>assistant, <|start_header_id|>assistant<|end_header_id|>, <start_of_turn>model, [/INST], <|assistant|>), unclosed reasoning blocks, missing expected score prompt suffix, non-zero readout positions, and empty no-op calls via GenerationTemplateMisalignmentError / ScorePositionError."
+    },
+    "intake_golden_vector_provenance": {
+      "intake_1169_and_1170_checked": true,
+      "raw_historical_numeric_vectors_present_in_research_tree": false,
+      "notes": "/workspace/research/intake_index.yaml and /workspace/research/deep-dives/intake-digests/2026-08-19-ids-1167-1171.md record the existence of the K=5 RAM-vs-mean sign flip and K=9 quantile-vs-PS sign disagreement properties but do not store the original numeric arrays. Independently derived hand-verified K=5 ([0.5,0,0,0,0.5] vs [0,1,0,0,0]) and K=9 ([0,0.3,0,...,0.7] vs [0.2,0,0,...,0.8]) golden fixtures in tests/unit/test_distributional_readout.py verify both properties directly and through readout_with_score_position_guard."
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/api/routes/chat.py src/api/routes/chat_pipeline/__init__.py src/api/routes/chat_pipeline/routing.py src/api/routes/chat_pipeline/stream_adapter.py src/api/services/memrl.py orchestration/repl_memory/hybrid_router.py orchestration/repl_memory/retriever.py orchestration/repl_memory/faiss_store.py orchestration/repl_memory/embedder.py orchestration/repl_memory/parallel_embedder.py src/typed_decisions/distributional_readout.py tests/unit/test_distributional_readout.py tests/unit/test_lrc_ri_concurrency.py",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "serial_pytest": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_lrc_ri_concurrency.py tests/unit/test_distributional_readout.py tests/unit/test_paired_distributional_readout.py tests/unit/test_score_token_head.py tests/unit/test_chat_routing.py tests/unit/test_chat_routing_coverage.py tests/unit/test_episodic_switch.py tests/unit/test_bep_canary.py tests/unit/test_aei_token_span_ratio.py tests/unit/test_pipeline_routing.py tests/unit/test_retriever_risk_gate.py tests/unit/test_embedder_subprocess_safety.py tests/unit/test_eg2_adoption_seam.py tests/unit/test_dar4_bilinear_predictor.py tests/unit/test_routing_stage_timing.py -k \"not test_handle_chat_stamps_stage_ms_on_response\"",
+      "passed": 398,
+      "failed": 0,
+      "deselected": 1,
+      "duration_s": 157.73,
+      "breakdown": {
+        "tests/unit/test_lrc_ri_concurrency.py": 8,
+        "tests/unit/test_distributional_readout.py": 22,
+        "tests/unit/test_paired_distributional_readout.py": 44,
+        "tests/unit/test_score_token_head.py": 26,
+        "related_routing_memrl_embedder_suites": 298
+      },
+      "asyncio_run_spot_checks": {
+        "note": "pytest-asyncio is not installed in .venv, so pre-existing @pytest.mark.asyncio tests were additionally executed directly via asyncio.run().",
+        "test_handle_chat_stamps_stage_ms_on_response": "PASS",
+        "TestHandleChat_chat_routes": "4/4 PASS"
+      }
+    }
+  }
+}

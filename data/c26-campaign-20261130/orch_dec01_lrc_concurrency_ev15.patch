@@ -1,0 +1,2105 @@
+diff --git a/orchestration/repl_memory/embedder.py b/orchestration/repl_memory/embedder.py
+index be551f42..44de6ee5 100644
+--- a/orchestration/repl_memory/embedder.py
++++ b/orchestration/repl_memory/embedder.py
+@@ -20,6 +20,7 @@ import json
+ import logging
+ import os
+ import subprocess
++import threading
+ from dataclasses import dataclass
+ from pathlib import Path
+ from typing import Any, Dict, List, Optional
+@@ -199,6 +200,7 @@ class TaskEmbedder:
+ 
+     def __init__(self, config: Optional[EmbeddingConfig] = None):
+         self.config = config or EmbeddingConfig()
++        self._client_lock = threading.RLock()
+         self._model_available = self._check_model()
+         self._server_available: Optional[bool] = None  # Lazy check
+         self._http_client = None  # Lazy httpx client
+@@ -210,37 +212,39 @@ class TaskEmbedder:
+ 
+     def _check_server(self) -> bool:
+         """Check if embedding server is available (lazy, cached)."""
+-        if self._server_available is not None:
+-            return self._server_available
+-
+-        if not self.config.use_server:
+-            self._server_available = False
+-            return False
+-
+-        try:
+-            import httpx
+-
+-            with httpx.Client(timeout=2.0) as client:
+-                resp = client.get(f"{self.config.server_url}/health")
+-                self._server_available = resp.status_code == 200
+-        except Exception as e:
+-            logger.debug("Embedding server health check failed: %s", e)
+-            self._server_available = False
+-
+-        if self._server_available:
+-            logger.debug("Embedding server available at %s", self.config.server_url)
+-        else:
+-            logger.debug("Embedding server not available")
++        with self._client_lock:
++            if self._server_available is not None:
++                return self._server_available
++
++            if not self.config.use_server:
++                self._server_available = False
++                return False
++
++            try:
++                import httpx
++
++                with httpx.Client(timeout=2.0) as client:
++                    resp = client.get(f"{self.config.server_url}/health")
++                    self._server_available = resp.status_code == 200
++            except Exception as e:
++                logger.debug("Embedding server health check failed: %s", e)
++                self._server_available = False
++
++            if self._server_available:
++                logger.debug("Embedding server available at %s", self.config.server_url)
++            else:
++                logger.debug("Embedding server not available")
+ 
+-        return self._server_available
++            return self._server_available
+ 
+     def _get_http_client(self):
+         """Get or create httpx client (lazy initialization)."""
+-        if self._http_client is None:
+-            import httpx
++        with self._client_lock:
++            if self._http_client is None:
++                import httpx
+ 
+-            self._http_client = httpx.Client(timeout=float(self.config.timeout))
+-        return self._http_client
++                self._http_client = httpx.Client(timeout=float(self.config.timeout))
++            return self._http_client
+ 
+     def _generate_embedding_http(self, text: str) -> np.ndarray:
+         """Generate embedding using HTTP server (2-5ms)."""
+@@ -529,18 +533,19 @@ class TaskEmbedder:
+ 
+     def _get_parallel_client(self):
+         """Get or create parallel embedder client (lazy initialization)."""
+-        if self._parallel_client is None:
+-            from orchestration.repl_memory.parallel_embedder import ParallelEmbedderClient
++        with self._client_lock:
++            if self._parallel_client is None:
++                from orchestration.repl_memory.parallel_embedder import ParallelEmbedderClient
+ 
+-            if self.config.truncate_dim:
+-                from orchestration.repl_memory.parallel_embedder import EmbedderPoolConfig
++                if self.config.truncate_dim:
++                    from orchestration.repl_memory.parallel_embedder import EmbedderPoolConfig
+ 
+-                self._parallel_client = ParallelEmbedderClient(
+-                    EmbedderPoolConfig(truncate_dim=self.config.truncate_dim)
+-                )
+-            else:
+-                self._parallel_client = ParallelEmbedderClient()
+-        return self._parallel_client
++                    self._parallel_client = ParallelEmbedderClient(
++                        EmbedderPoolConfig(truncate_dim=self.config.truncate_dim)
++                    )
++                else:
++                    self._parallel_client = ParallelEmbedderClient()
++            return self._parallel_client
+ 
+     def _generate_embedding(self, text: str, side: Optional[str] = None) -> np.ndarray:
+         """Generate embedding using available method (parallel > single HTTP > subprocess > hash).
+@@ -622,9 +627,10 @@ class TaskEmbedder:
+ 
+     def close(self) -> None:
+         """Close HTTP client connections."""
+-        if self._http_client is not None:
+-            self._http_client.close()
+-            self._http_client = None
+-        if self._parallel_client is not None:
+-            self._parallel_client.close_sync()
+-            self._parallel_client = None
++        with self._client_lock:
++            if self._http_client is not None:
++                self._http_client.close()
++                self._http_client = None
++            if self._parallel_client is not None:
++                self._parallel_client.close_sync()
++                self._parallel_client = None
+diff --git a/orchestration/repl_memory/faiss_store.py b/orchestration/repl_memory/faiss_store.py
+index 3018935b..681116dd 100644
+--- a/orchestration/repl_memory/faiss_store.py
++++ b/orchestration/repl_memory/faiss_store.py
+@@ -10,6 +10,7 @@ from __future__ import annotations
+ from src.embedding_dims import LEGACY_EMBEDDING_DIM, check_store_marker
+ import logging
+ import os
++import threading
+ import time
+ import uuid
+ from pathlib import Path
+@@ -118,6 +119,7 @@ class FAISSEmbeddingStore:
+             ) from e
+ 
+         self._faiss = faiss
++        self._lock = threading.RLock()
+         self.path = Path(path)
+         self.dim = dim
+         # REPL-EMB-2.10 B-4: a migrated directory pins its dimension in embedding_model.json.
+@@ -335,6 +337,10 @@ class FAISSEmbeddingStore:
+         Returns:
+             Index position in FAISS index
+         """
++        with self._lock:
++            return self._add_locked(memory_id, embedding)
++
++    def _add_locked(self, memory_id: str, embedding: np.ndarray) -> int:
+         # Ensure correct shape and type
+         embedding = embedding.astype(np.float32).reshape(1, -1)
+ 
+@@ -395,15 +401,16 @@ class FAISSEmbeddingStore:
+ 
+     def reload_if_changed(self, *, force: bool = False) -> bool:
+         """Reload persisted FAISS files when another process updated them."""
+-        if self._dirty and not force:
+-            return False
+-        current = self._current_disk_signature()
+-        if current == self._disk_signature:
+-            return False
+-        if current[0] is None or current[1] is None:
+-            return False
+-        self._load()
+-        return True
++        with self._lock:
++            if self._dirty and not force:
++                return False
++            current = self._current_disk_signature()
++            if current == self._disk_signature:
++                return False
++            if current[0] is None or current[1] is None:
++                return False
++            self._load()
++            return True
+ 
+     def search(self, query: np.ndarray, k: int = 20) -> list[tuple[str, float]]:
+         """
+@@ -416,35 +423,36 @@ class FAISSEmbeddingStore:
+         Returns:
+             List of (memory_id, similarity_score) tuples, sorted by score descending
+         """
+-        if self.index.ntotal == 0:
+-            return []
++        with self._lock:
++            if self.index.ntotal == 0:
++                return []
+ 
+-        # Ensure correct shape and type
+-        query = query.astype(np.float32).reshape(1, -1)
++            # Ensure correct shape and type
++            query = query.astype(np.float32).reshape(1, -1)
+ 
+-        # Validate dimension
+-        if query.shape[1] != self.dim:
+-            raise ValueError(
+-                f"Query dimension mismatch: got {query.shape[1]}, expected {self.dim}"
+-            )
++            # Validate dimension
++            if query.shape[1] != self.dim:
++                raise ValueError(
++                    f"Query dimension mismatch: got {query.shape[1]}, expected {self.dim}"
++                )
+ 
+-        # L2 normalize for cosine similarity
+-        self._faiss.normalize_L2(query)
++            # L2 normalize for cosine similarity
++            self._faiss.normalize_L2(query)
+ 
+-        # Clamp k to available entries
+-        k = min(k, self.index.ntotal)
++            # Clamp k to available entries
++            k = min(k, self.index.ntotal)
+ 
+-        # Search
+-        scores, indices = self.index.search(query, k)
++            # Search
++            scores, indices = self.index.search(query, k)
+ 
+-        # Build results
+-        results = []
+-        for score, idx in zip(scores[0], indices[0]):
+-            # FAISS returns -1 for invalid indices
+-            if idx >= 0 and idx < len(self.id_map):
+-                results.append((self.id_map[idx], float(score)))
++            # Build results
++            results = []
++            for score, idx in zip(scores[0], indices[0]):
++                # FAISS returns -1 for invalid indices
++                if idx >= 0 and idx < len(self.id_map):
++                    results.append((self.id_map[idx], float(score)))
+ 
+-        return results
++            return results
+ 
+     def get_embedding(self, idx: int) -> np.ndarray | None:
+         """
+@@ -458,15 +466,20 @@ class FAISSEmbeddingStore:
+         Returns:
+             Embedding vector or None if invalid index
+         """
+-        if idx < 0 or idx >= self.index.ntotal:
+-            return None
++        with self._lock:
++            if idx < 0 or idx >= self.index.ntotal:
++                return None
+ 
+-        embedding = np.zeros((1, self.dim), dtype=np.float32)
+-        self.index.reconstruct(idx, embedding[0])
+-        return embedding[0]
++            embedding = np.zeros((1, self.dim), dtype=np.float32)
++            self.index.reconstruct(idx, embedding[0])
++            return embedding[0]
+ 
+     def save(self) -> None:
+         """Persist index and id_map to disk."""
++        with self._lock:
++            self._save_locked()
++
++    def _save_locked(self) -> None:
+         if not self._dirty:
+             return
+         current = self._current_disk_signature()
+@@ -529,17 +542,20 @@ class FAISSEmbeddingStore:
+     @property
+     def count(self) -> int:
+         """Number of stored embeddings."""
+-        return self.index.ntotal
++        with self._lock:
++            return self.index.ntotal
+ 
+     def get_memory_id(self, idx: int) -> str | None:
+         """Get memory_id for a given index."""
+-        if idx < 0 or idx >= len(self.id_map):
+-            return None
+-        return self.id_map[idx]
++        with self._lock:
++            if idx < 0 or idx >= len(self.id_map):
++                return None
++            return self.id_map[idx]
+ 
+     def get_index(self, memory_id: str) -> int | None:
+         """Get index for a given memory_id. O(1) lookup."""
+-        return self.id_to_idx.get(memory_id)
++        with self._lock:
++            return self.id_to_idx.get(memory_id)
+ 
+ 
+ class NumpyEmbeddingStore:
+diff --git a/orchestration/repl_memory/hybrid_router.py b/orchestration/repl_memory/hybrid_router.py
+index fe986d84..1d788ab3 100644
+--- a/orchestration/repl_memory/hybrid_router.py
++++ b/orchestration/repl_memory/hybrid_router.py
+@@ -18,6 +18,7 @@ from __future__ import annotations
+ import logging
+ import os
+ import random
++import threading
+ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
+ 
+ import numpy as np
+@@ -92,7 +93,9 @@ class HybridRouter:
+         self.exploration_epsilon = float(
+             os.environ.get("SPO_PLUS_EPSILON", str(exploration_epsilon))
+         )
+-        self.last_decision_meta: Dict[str, Any] = {}
++        self._decision_meta_lock = threading.RLock()
++        self._decision_meta_local = threading.local()
++        self._last_decision_meta: Dict[str, Any] = {}
+ 
+         # Serving routes and control-plane actions share the episodic store but
+         # must never share an action namespace. Cache the realized serving
+@@ -142,6 +145,38 @@ class HybridRouter:
+                 logger.warning("DAR-4 bilinear scorer init failed: %s", e)
+                 self._bilinear_scorer = None
+ 
++    @property
++    def last_decision_meta(self) -> Dict[str, Any]:
++        """Thread-isolated decision metadata for the active routing call."""
++        local_meta = getattr(self._decision_meta_local, "value", None)
++        if local_meta is not None:
++            return local_meta
++        with self._decision_meta_lock:
++            return dict(self._last_decision_meta)
++
++    @last_decision_meta.setter
++    def last_decision_meta(self, value: Dict[str, Any]) -> None:
++        meta = dict(value) if value is not None else {}
++        self._decision_meta_local.value = meta
++        with self._decision_meta_lock:
++            self._last_decision_meta = dict(meta)
++
++    def _clear_thread_decision_meta(self) -> None:
++        """Reset only the calling worker thread's request-local decision metadata."""
++        self._decision_meta_local.value = {}
++
++    def _set_decision_meta_field(self, key: str, value: Any) -> None:
++        """Update one field on the thread-local metadata without mutating shared dicts."""
++        current = dict(self.last_decision_meta)
++        current[key] = value
++        self.last_decision_meta = current
++
++    def _merge_decision_meta(self, updates: Dict[str, Any]) -> None:
++        """Merge fields into the thread-local metadata without mutating shared dicts."""
++        current = dict(self.last_decision_meta)
++        current.update(updates)
++        self.last_decision_meta = current
++
+     @staticmethod
+     def _normalize_action(action: Optional[str]) -> str:
+         """Defensive remap of legacy mode suffixes to current vocabulary.
+@@ -272,8 +307,9 @@ class HybridRouter:
+             from src.features import features as _features
+             if _features().ure_uncertainty_escalation:
+                 from src.routing.uncertainty_escalation import assess_routing_uncertainty
+-                self.last_decision_meta["ure_uncertainty"] = assess_routing_uncertainty(
+-                    self.last_decision_meta
++                self._set_decision_meta_field(
++                    "ure_uncertainty",
++                    assess_routing_uncertainty(self.last_decision_meta),
+                 )
+         except Exception:
+             logger.debug("URE-1 uncertainty escalation shadow hook failed", exc_info=True)
+@@ -651,7 +687,7 @@ class HybridRouter:
+                     risk_gate=risk_gate,
+                 )
+                 if verifier_meta:
+-                    self.last_decision_meta.update(verifier_meta)
++                    self._merge_decision_meta(verifier_meta)
+             return role
+         except Exception:
+             logger.debug("outcome routing abstained", exc_info=True)
+@@ -859,9 +895,10 @@ class HybridRouter:
+                 from orchestration.repl_memory.bilinear_scorer import extract_prompt_features
+                 prompt_features = extract_prompt_features(task_ir)
+                 bilinear_scores = self._bilinear_scorer.predict_all(prompt_features)
+-                self.last_decision_meta["bilinear_scores"] = {
+-                    k: round(v, 4) for k, v in list(bilinear_scores.items())[:5]
+-                }
++                self._set_decision_meta_field(
++                    "bilinear_scores",
++                    {k: round(v, 4) for k, v in list(bilinear_scores.items())[:5]},
++                )
+             except Exception:
+                 pass
+ 
+@@ -943,7 +980,7 @@ class HybridRouter:
+                     risk_gate=risk_gate,
+                 )
+                 if dar4_scores_meta is not None:
+-                    self.last_decision_meta["dar4_bilinear_scores"] = dar4_scores_meta
++                    self._set_decision_meta_field("dar4_bilinear_scores", dar4_scores_meta)
+                 return (routing, strategy)
+ 
+         # Fall back to rule-based routing
+@@ -958,7 +995,7 @@ class HybridRouter:
+             risk_gate=risk_gate,
+         )
+         if dar4_scores_meta is not None:
+-            self.last_decision_meta["dar4_bilinear_scores"] = dar4_scores_meta
++            self._set_decision_meta_field("dar4_bilinear_scores", dar4_scores_meta)
+         return (routing, "rules")
+ 
+     def route_with_mode(
+diff --git a/orchestration/repl_memory/parallel_embedder.py b/orchestration/repl_memory/parallel_embedder.py
+index e19f7334..4dcf4ca8 100644
+--- a/orchestration/repl_memory/parallel_embedder.py
++++ b/orchestration/repl_memory/parallel_embedder.py
+@@ -24,6 +24,7 @@ from __future__ import annotations
+ import asyncio
+ import hashlib
+ import logging
++import threading
+ import time
+ from dataclasses import dataclass, field
+ from typing import TYPE_CHECKING, Optional
+@@ -131,13 +132,30 @@ class ParallelEmbedderClient:
+             config: Pool configuration. Uses defaults if not provided.
+         """
+         self.config = config or EmbedderPoolConfig()
+-        self._http_client: Optional["httpx.AsyncClient"] = None
++        self._client_local = threading.local()
++        self._health_lock = threading.RLock()
++        self._sync_pool_lock = threading.RLock()
+         self._server_health: dict[str, float] = {}  # url -> last_failure_time
+-        self._closed = False
+         self._sync_pool: Optional["concurrent.futures.ThreadPoolExecutor"] = None
+ 
++    @property
++    def _http_client(self) -> Optional["httpx.AsyncClient"]:
++        return getattr(self._client_local, "http_client", None)
++
++    @_http_client.setter
++    def _http_client(self, value: Optional["httpx.AsyncClient"]) -> None:
++        self._client_local.http_client = value
++
++    @property
++    def _closed(self) -> bool:
++        return bool(getattr(self._client_local, "closed", False))
++
++    @_closed.setter
++    def _closed(self, value: bool) -> None:
++        self._client_local.closed = bool(value)
++
+     async def _get_client(self) -> "httpx.AsyncClient":
+-        """Get or create the async HTTP client (lazy initialization)."""
++        """Get or create the thread/loop-local async HTTP client."""
+         if self._http_client is None or self._closed:
+             import httpx
+ 
+@@ -154,7 +172,8 @@ class ParallelEmbedderClient:
+ 
+     def _is_server_healthy(self, url: str) -> bool:
+         """Check if a server should be tried (not in backoff period)."""
+-        last_failure = self._server_health.get(url)
++        with self._health_lock:
++            last_failure = self._server_health.get(url)
+         if last_failure is None:
+             return True
+         # Exponential backoff: skip server for increasing time after failures
+@@ -163,11 +182,13 @@ class ParallelEmbedderClient:
+ 
+     def _mark_server_failed(self, url: str) -> None:
+         """Mark a server as failed (enters backoff period)."""
+-        self._server_health[url] = time.time()
++        with self._health_lock:
++            self._server_health[url] = time.time()
+ 
+     def _mark_server_healthy(self, url: str) -> None:
+         """Mark a server as healthy (exits backoff period)."""
+-        self._server_health.pop(url, None)
++        with self._health_lock:
++            self._server_health.pop(url, None)
+ 
+     async def _probe_server(
+         self, client: "httpx.AsyncClient", url: str
+@@ -367,11 +388,12 @@ class ParallelEmbedderClient:
+ 
+     def _get_sync_pool(self) -> "concurrent.futures.ThreadPoolExecutor":
+         """Get or create a reusable thread pool for sync wrappers."""
+-        if self._sync_pool is None:
+-            import concurrent.futures
++        with self._sync_pool_lock:
++            if self._sync_pool is None:
++                import concurrent.futures
+ 
+-            self._sync_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+-        return self._sync_pool
++                self._sync_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
++            return self._sync_pool
+ 
+     async def _embed_and_close(self, text: str, side: Optional[str] = None) -> np.ndarray:
+         """Run one embed request and always close async HTTP resources."""
+diff --git a/orchestration/repl_memory/retriever.py b/orchestration/repl_memory/retriever.py
+index 3d3ae48f..f12b83a9 100644
+--- a/orchestration/repl_memory/retriever.py
++++ b/orchestration/repl_memory/retriever.py
+@@ -12,6 +12,7 @@ Enhanced with failure anti-memory and hypothesis tracking from Graphiti-inspired
+ from __future__ import annotations
+ 
+ import logging
++import threading
+ from numbers import Real
+ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
+ 
+@@ -96,6 +97,7 @@ class TwoPhaseRetriever:
+         self.store = store
+         self.embedder = embedder
+         self.config = config or RetrievalConfig()
++        self._state_lock = threading.RLock()
+         self._last_role_used: Optional[str] = None
+         self._risk_budget_stats: Dict[str, int] = {"events": 0, "abstains": 0}
+ 
+@@ -115,7 +117,9 @@ class TwoPhaseRetriever:
+         """Estimate (p_warm, warm_cost_s, cold_cost_s) for an action."""
+         context = memory.context or {}
+         role = self._extract_role_from_memory(memory)
+-        if role and self._last_role_used and role == self._last_role_used:
++        with self._state_lock:
++            last_role = self._last_role_used
++        if role and last_role and role == last_role:
+             p_warm = self.config.warm_probability_hit
+         else:
+             p_warm = self.config.warm_probability_miss
+@@ -381,7 +385,8 @@ class TwoPhaseRetriever:
+         Call this after each routing decision to enable Phase 2.5
+         cache affinity bonus on the next retrieval.
+         """
+-        self._last_role_used = role
++        with self._state_lock:
++            self._last_role_used = role
+ 
+     def should_use_learned(
+         self,
+@@ -488,9 +493,11 @@ class TwoPhaseRetriever:
+             }
+ 
+         confidence = float(results[0].q_confidence)
+-        self._risk_budget_stats["events"] += 1
++        with self._state_lock:
++            self._risk_budget_stats["events"] += 1
++            if confidence < threshold:
++                self._risk_budget_stats["abstains"] += 1
+         if confidence < threshold:
+-            self._risk_budget_stats["abstains"] += 1
+             return {
+                 "enforced": True,
+                 "passed": False,
+@@ -517,7 +524,9 @@ class TwoPhaseRetriever:
+ 
+     def _guardrail_blocks_gate(self) -> bool:
+         """Disable strict gate when abstain rate breaches configured budget guardrail."""
+-        return _routing_risk.guardrail_blocks_gate(self.config, self._risk_budget_stats)
++        with self._state_lock:
++            stats_snapshot = dict(self._risk_budget_stats)
++        return _routing_risk.guardrail_blocks_gate(self.config, stats_snapshot)
+ 
+ 
+ # HybridRouter moved to hybrid_router.py (2026-05-22 Tranche-6 refactor).
+diff --git a/src/api/routes/chat.py b/src/api/routes/chat.py
+index 3d33d7b3..736e527b 100644
+--- a/src/api/routes/chat.py
++++ b/src/api/routes/chat.py
+@@ -118,6 +118,7 @@ def _validated_output_usage(
+ # Phase 1b: Pipeline stage functions (extracted from _handle_chat)
+ from src.api.routes.chat_pipeline import (
+     _route_request,
++    _route_request_async,
+     _preprocess,
+     _init_primitives,
+     _execute_mock,
+@@ -911,7 +912,7 @@ async def _handle_chat(
+             )
+ 
+     # Stage 1: Routing
+-    routing = _route_request(request, state)
++    routing = await _route_request_async(request, state, route_fn=_route_request)
+ 
+     # Stage 2: Input formalization
+     _preprocess(request, state, routing)
+@@ -1153,7 +1154,8 @@ async def _handle_chat(
+         elif forced_mode:
+             execution_mode = forced_mode
+         else:
+-            execution_mode = _select_mode(
++            execution_mode = await asyncio.to_thread(
++                _select_mode,
+                 mode_prompt,
+                 request.context or "",
+                 state,
+@@ -1633,7 +1635,7 @@ async def chat_stream(
+             return
+ 
+         # Real mode - initialize MemRL components on first real use (lazy loading)
+-        ensure_memrl_initialized(state)
++        await asyncio.to_thread(ensure_memrl_initialized, state)
+ 
+         server_urls = request.server_urls or get_config().server_urls.as_dict()
+         try:
+@@ -1735,7 +1737,8 @@ async def chat_stream(
+                     corpus_ctx = ""
+                     if turn == 0:
+                         if state.hybrid_router:
+-                            routing_ctx = build_routing_context(
++                            routing_ctx = await asyncio.to_thread(
++                                build_routing_context,
+                                 role=current_role,
+                                 hybrid_router=state.hybrid_router,
+                                 task_description=request.prompt,
+diff --git a/src/api/routes/chat_pipeline/__init__.py b/src/api/routes/chat_pipeline/__init__.py
+index 991da09b..d6f64584 100644
+--- a/src/api/routes/chat_pipeline/__init__.py
++++ b/src/api/routes/chat_pipeline/__init__.py
+@@ -32,6 +32,7 @@ Module layout:
+ 
+ from src.api.routes.chat_pipeline.routing import (
+     _route_request,
++    _route_request_async,
+     _preprocess,
+     _init_primitives,
+     _plan_review_gate,
+@@ -60,6 +61,7 @@ from src.api.routes.chat_vision import (  # noqa: F401
+ 
+ __all__ = [
+     "_route_request",
++    "_route_request_async",
+     "_preprocess",
+     "_init_primitives",
+     "_plan_review_gate",
+diff --git a/src/api/routes/chat_pipeline/routing.py b/src/api/routes/chat_pipeline/routing.py
+index 95acd801..bbd69cdd 100644
+--- a/src/api/routes/chat_pipeline/routing.py
++++ b/src/api/routes/chat_pipeline/routing.py
+@@ -2,11 +2,13 @@
+ 
+ from __future__ import annotations
+ 
++import asyncio
+ import logging
+ import os
+ import time
+ import urllib.request
+ import uuid
++from typing import Callable
+ 
+ from fastapi import HTTPException
+ 
+@@ -288,6 +290,9 @@ def _route_request(
+     route_start = time.perf_counter()
+     task_id = f"chat-{uuid.uuid4().hex[:8]}"
+     routing_stage_timing.begin(task_id, routing_path)
++    router = getattr(state, "hybrid_router", None)
++    if router is not None and callable(getattr(type(router), "_clear_thread_decision_meta", None)):
++        router._clear_thread_decision_meta()
+     task_ir = canonicalize_task_ir(
+         {
+             "task_type": "chat",
+@@ -497,6 +502,38 @@ def _route_request(
+     )
+ 
+ 
++async def _route_request_async(
++    request: ChatRequest,
++    state,
++    routing_path: str | None = None,
++    *,
++    route_fn: Callable[..., RoutingResult] | None = None,
++) -> RoutingResult:
++    """Run synchronous Stage-1 routing off the asyncio event loop.
++
++    Preserves caller patch points (``route_fn`` defaults to ``_route_request``)
++    and propagates the worker thread's ``RoutingStageTiming`` instance back to
++    the awaiting task's ``ContextVar`` so downstream ``_select_mode`` and
++    response telemetry observe the request-local timings.
++    """
++    fn = route_fn or _route_request
++
++    def _run() -> tuple[RoutingResult, routing_stage_timing.RoutingStageTiming | None]:
++        if routing_path is None:
++            result = fn(request, state)
++        else:
++            result = fn(request, state, routing_path=routing_path)
++        return result, routing_stage_timing.current()
++
++    result, thread_timing = await asyncio.to_thread(_run)
++    if (
++        thread_timing is not None
++        and getattr(thread_timing, "task_id", None) == getattr(result, "task_id", None)
++    ):
++        routing_stage_timing._CURRENT.set(thread_timing)
++    return result
++
++
+ # ── Stage 2: Preprocessing ──────────────────────────────────────────────
+ 
+ 
+diff --git a/src/api/routes/chat_pipeline/stream_adapter.py b/src/api/routes/chat_pipeline/stream_adapter.py
+index dc1a5257..47174da5 100644
+--- a/src/api/routes/chat_pipeline/stream_adapter.py
++++ b/src/api/routes/chat_pipeline/stream_adapter.py
+@@ -9,6 +9,7 @@ Gated behind features().unified_streaming flag.
+ 
+ from __future__ import annotations
+ 
++import asyncio
+ import contextlib
+ import logging
+ import time
+@@ -52,6 +53,7 @@ from src.api.routes.chat_pipeline.routing import (
+     _plan_review_gate,
+     _preprocess,
+     _route_request,
++    _route_request_async,
+ )
+ from src.api.routes.chat_pipeline.telemetry import llm_completion_meta
+ from src.api.routes.chat_review import (
+@@ -196,7 +198,8 @@ async def _stream_repl(
+             corpus_ctx = ""
+             if turn == 0:
+                 if state.hybrid_router:
+-                    routing_ctx = build_routing_context(
++                    routing_ctx = await asyncio.to_thread(
++                        build_routing_context,
+                         role=current_role,
+                         hybrid_router=state.hybrid_router,
+                         task_description=request.prompt,
+@@ -480,8 +483,11 @@ async def generate_stream(
+     start_time = time.perf_counter()
+ 
+     # Stage 1: Routing (shared with _handle_chat)
+-    routing = _route_request(
+-        request, state, routing_path=routing_stage_timing.PATH_UNIFIED_STREAM
++    routing = await _route_request_async(
++        request,
++        state,
++        routing_path=routing_stage_timing.PATH_UNIFIED_STREAM,
++        route_fn=_route_request,
+     )
+ 
+     # Stage 2: Preprocessing (shared with _handle_chat)
+diff --git a/src/api/services/memrl.py b/src/api/services/memrl.py
+index 9592cec9..a3c2936f 100644
+--- a/src/api/services/memrl.py
++++ b/src/api/services/memrl.py
+@@ -545,6 +545,9 @@ def _build_graph_retriever(state: "AppState", embedder, retrieval_config):
+     return retriever
+ 
+ 
++_MEMRL_INIT_LOCK = threading.RLock()
++
++
+ def ensure_memrl_initialized(state: "AppState") -> bool:
+     """Lazy-load MemRL components on first real use.
+ 
+@@ -565,6 +568,12 @@ def ensure_memrl_initialized(state: "AppState") -> bool:
+     if not features().memrl:
+         return False
+ 
++    with _MEMRL_INIT_LOCK:
++        return _ensure_memrl_initialized_locked(state)
++
++
++def _ensure_memrl_initialized_locked(state: "AppState") -> bool:
++    """Initialize MemRL components while holding ``_MEMRL_INIT_LOCK``."""
+     if state._memrl_initialized:
+         return state.q_scorer is not None
+ 
+diff --git a/src/typed_decisions/distributional_readout.py b/src/typed_decisions/distributional_readout.py
+index 334c33c6..dd0ee1be 100644
+--- a/src/typed_decisions/distributional_readout.py
++++ b/src/typed_decisions/distributional_readout.py
+@@ -19,12 +19,438 @@ mutating the supplied probabilities.
+ 
+ from __future__ import annotations
+ 
++from collections.abc import Callable, Mapping, Sequence
++from dataclasses import dataclass
++import math
++import re
++from typing import Any
++
+ import numpy as np
+ 
+ _SUPPORTED_DTYPES = (np.dtype(np.float32), np.dtype(np.float64))
+ _MAX_SUM_ABS_TOLERANCE = 1e-6
+ _MIN_SUM_ABS_TOLERANCE = 1e-12
+ 
++REASONING_TOKENS: frozenset[str] = frozenset(
++    {
++        "<think>",
++        "</think>",
++        "<|thought|>",
++        "<|/thought|>",
++        "<thought>",
++        "</thought>",
++        "<|begin_of_thought|>",
++        "<|end_of_thought|>",
++        "<|thinking|>",
++        "<|/thinking|>",
++        "<thinking>",
++        "</thinking>",
++        "<reasoning>",
++        "</reasoning>",
++        "<|channel|>thought",
++        "<|startofthought|>",
++        "<|endofthought|>",
++    }
++)
++_REASONING_TOKEN_RE = re.compile(
++    r"<\s*\|?\s*/?\s*(?:think(?:ing)?|thought|reasoning|"
++    r"begin_of_thought|end_of_thought|startofthought|endofthought)\s*\|?\s*>"
++    r"|<\|channel\|>\s*thought",
++    re.IGNORECASE,
++)
++_OPEN_CLOSE_REASONING_PAIRS: tuple[tuple[re.Pattern[str], re.Pattern[str]], ...] = (
++    (re.compile(r"<\s*think\s*>", re.IGNORECASE), re.compile(r"<\s*/\s*think\s*>", re.IGNORECASE)),
++    (
++        re.compile(r"<\s*\|?\s*thought\s*\|?\s*>", re.IGNORECASE),
++        re.compile(r"<\s*\|?\s*/\s*thought\s*\|?\s*>", re.IGNORECASE),
++    ),
++    (
++        re.compile(r"<\s*\|?\s*thinking\s*\|?\s*>", re.IGNORECASE),
++        re.compile(r"<\s*\|?\s*/\s*thinking\s*\|?\s*>", re.IGNORECASE),
++    ),
++    (
++        re.compile(r"<\s*reasoning\s*>", re.IGNORECASE),
++        re.compile(r"<\s*/\s*reasoning\s*>", re.IGNORECASE),
++    ),
++    (
++        re.compile(r"<\|begin_of_thought\|>", re.IGNORECASE),
++        re.compile(r"<\|end_of_thought\|>", re.IGNORECASE),
++    ),
++    (
++        re.compile(r"<\|startofthought\|>", re.IGNORECASE),
++        re.compile(r"<\|endofthought\|>", re.IGNORECASE),
++    ),
++)
++_CHAT_TEMPLATE_GENERATION_RE = re.compile(
++    r"(?:<\|im_start\|>\s*assistant\b|<\|start_header_id\|>\s*assistant\s*<\|end_header_id\|>|"
++    r"<start_of_turn>\s*model\b|\[/INST\]|<\|assistant\|>)",
++    re.IGNORECASE,
++)
++_DISALLOWED_TEMPLATE_MODES: frozenset[str] = frozenset(
++    {"generation", "chat", "conversational", "chat_generation"}
++)
++_SCORE_TEMPLATE_MODES: frozenset[str] = frozenset(
++    {"direct", "completion", "score", "systemone"}
++)
++
++
++class ScorePositionError(ValueError):
++    """Base error for EV-15c score-position and template-alignment failures."""
++
++
++class ReasoningTokenAtScorePositionError(ScorePositionError):
++    """Raised when a thinking/reasoning or non-score token occupies score position 0."""
++
++
++class GenerationTemplateMisalignmentError(ScorePositionError):
++    """Raised when a generation-oriented chat template misaligns the score position."""
++
++
++@dataclass(frozen=True)
++class ScorePositionValidationResult:
++    """Validated metadata confirming score tokens occupy the expected readout position."""
++
++    valid: bool
++    position: int
++    observed_token: str | None
++    observed_token_id: int | None
++    retained_score_mass: float | None
++    template_mode: str | None
++    prompt_suffix_verified: bool
++
++
++def is_reasoning_token(token: str) -> bool:
++    """Return True when ``token`` looks like a model reasoning/thinking delimiter."""
++    if not isinstance(token, str):
++        raise TypeError("token must be a string")
++    stripped = token.strip()
++    if not stripped:
++        return False
++    if stripped.lower() in REASONING_TOKENS:
++        return True
++    return _REASONING_TOKEN_RE.search(stripped) is not None
++
++
++def _has_open_reasoning_block(text: str) -> bool:
++    """Detect unclosed reasoning tags (allows closed empty ``<think>\\n\\n</think>`` blocks)."""
++    for open_re, close_re in _OPEN_CLOSE_REASONING_PAIRS:
++        opens = list(open_re.finditer(text))
++        if not opens:
++            continue
++        closes = list(close_re.finditer(text))
++        if len(opens) > len(closes):
++            return True
++        if closes and opens[-1].start() > closes[-1].start():
++            return True
++    if re.search(r"<\|channel\|>\s*thought\b", text, re.IGNORECASE) and not re.search(
++        r"<\|channel\|>\s*(?:final|answer|score)\b", text, re.IGNORECASE
++    ):
++        return True
++    return False
++
++
++def _entry_prob(entry: Mapping[str, Any], index: int) -> float | None:
++    has_prob = "prob" in entry
++    has_logprob = "logprob" in entry
++    if has_prob and has_logprob:
++        raise ScorePositionError(f"top_logprobs[{index}] cannot specify both prob and logprob")
++    if has_prob:
++        raw = entry["prob"]
++        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
++            raise TypeError(f"top_logprobs[{index}].prob must be numeric")
++        prob = float(raw)
++        if not math.isfinite(prob) or prob < 0.0 or prob > 1.0:
++            raise ScorePositionError(f"top_logprobs[{index}].prob must be finite in [0, 1]")
++        return prob
++    if has_logprob:
++        raw = entry["logprob"]
++        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
++            raise TypeError(f"top_logprobs[{index}].logprob must be numeric")
++        lp = float(raw)
++        if not math.isfinite(lp) or lp > 0.0:
++            raise ScorePositionError(f"top_logprobs[{index}].logprob must be finite and <= 0")
++        return math.exp(lp)
++    return None
++
++
++def validate_score_position(
++    *,
++    position: int = 0,
++    expected_position: int | None = None,
++    observed_token: str | None = None,
++    observed_token_id: int | None = None,
++    reasoning_token_ids: Sequence[int] | None = None,
++    top_logprobs: Sequence[Mapping[str, Any]] | None = None,
++    expected_score_tokens: Sequence[str] | None = None,
++    expected_score_token_ids: Sequence[int] | None = None,
++    min_score_mass: float = 0.0,
++    prompt: str | None = None,
++    assistant_prefix: str | None = None,
++    expected_prompt_suffix: str | None = None,
++    template_mode: str | None = None,
++    chat_template_applied: bool | None = None,
++    enable_thinking: bool | None = None,
++    allow_chat_template: bool = False,
++) -> ScorePositionValidationResult:
++    """Fail loudly on EV-15c thinking-token or chat-template score-position drift.
++
++    Guards two silent failure modes documented in intake-1170:
++    1. A thinking model emitting a reasoning token (e.g. ``<think>``, ``<|thought|>``)
++       or non-score token at position 0 instead of the expected score distribution.
++    2. A generation-oriented chat template (unaligned assistant prefix, active
++       thinking mode, or missing score prompt suffix) shifting the score position.
++    """
++    if isinstance(position, bool) or not isinstance(position, int) or position < 0:
++        raise ScorePositionError("position must be a non-negative integer")
++    if expected_position is not None:
++        if (
++            isinstance(expected_position, bool)
++            or not isinstance(expected_position, int)
++            or expected_position < 0
++        ):
++            raise ScorePositionError("expected_position must be a non-negative integer")
++        if position != expected_position:
++            raise ScorePositionError(
++                f"score readout position mismatch: expected {expected_position}, got {position}"
++            )
++    elif position != 0:
++        raise ScorePositionError(f"score readout requires position 0, got {position}")
++
++    if (
++        observed_token is None
++        and observed_token_id is None
++        and top_logprobs is None
++        and prompt is None
++        and assistant_prefix is None
++        and template_mode is None
++        and chat_template_applied is None
++        and enable_thinking is None
++    ):
++        raise ScorePositionError(
++            "explicit score-position or template alignment evidence is required"
++        )
++
++    if isinstance(min_score_mass, bool) or not isinstance(min_score_mass, (int, float)):
++        raise TypeError("min_score_mass must be numeric and not bool")
++    floor = float(min_score_mass)
++    if not math.isfinite(floor) or floor < 0.0 or floor > 1.0:
++        raise ValueError("min_score_mass must be finite and in [0, 1]")
++
++    # Guard 2: Generation-oriented chat template / prefix / suffix alignment.
++    if enable_thinking is True:
++        raise GenerationTemplateMisalignmentError(
++            "enable_thinking=True shifts score readout off position 0; pin enable_thinking=False"
++        )
++
++    normalized_mode: str | None = None
++    if template_mode is not None:
++        if not isinstance(template_mode, str) or not template_mode.strip():
++            raise GenerationTemplateMisalignmentError("template_mode must be a nonempty string")
++        normalized_mode = template_mode.strip().lower()
++        if (
++            normalized_mode in _DISALLOWED_TEMPLATE_MODES
++            or normalized_mode not in _SCORE_TEMPLATE_MODES
++        ):
++            raise GenerationTemplateMisalignmentError(
++                f"generation-oriented or unsupported template_mode={template_mode!r}; "
++                f"expected one of {sorted(_SCORE_TEMPLATE_MODES)}"
++            )
++
++    if chat_template_applied is True and not allow_chat_template and normalized_mode != "systemone":
++        raise GenerationTemplateMisalignmentError(
++            "generation-oriented chat template applied; disable chat template or use systemone"
++        )
++
++    if assistant_prefix is not None:
++        if not isinstance(assistant_prefix, str):
++            raise TypeError("assistant_prefix must be a string")
++        if _has_open_reasoning_block(assistant_prefix):
++            raise GenerationTemplateMisalignmentError(
++                "assistant_prefix ends with an unclosed reasoning block"
++            )
++
++    prompt_suffix_verified = False
++    if prompt is not None:
++        if not isinstance(prompt, str):
++            raise TypeError("prompt must be a string")
++        if _has_open_reasoning_block(prompt):
++            raise GenerationTemplateMisalignmentError(
++                "prompt ends with an unclosed reasoning block before score readout"
++            )
++        if (
++            not allow_chat_template
++            and normalized_mode != "systemone"
++            and _CHAT_TEMPLATE_GENERATION_RE.search(prompt)
++        ):
++            raise GenerationTemplateMisalignmentError(
++                "generation-oriented chat template markers detected in prompt"
++            )
++
++    if expected_prompt_suffix is not None:
++        if not isinstance(expected_prompt_suffix, str) or not expected_prompt_suffix:
++            raise ValueError("expected_prompt_suffix must be a nonempty string")
++        if prompt is None:
++            raise GenerationTemplateMisalignmentError(
++                "prompt is required when expected_prompt_suffix is specified"
++            )
++        if not prompt.endswith(expected_prompt_suffix):
++            raise GenerationTemplateMisalignmentError(
++                f"prompt is missing expected score suffix {expected_prompt_suffix!r}"
++            )
++        prompt_suffix_verified = True
++
++    # Guard 1: Reasoning / non-score token at position 0.
++    reasoning_ids: set[int] = set()
++    if reasoning_token_ids is not None:
++        if isinstance(reasoning_token_ids, (str, bytes)) or not isinstance(
++            reasoning_token_ids, Sequence
++        ):
++            raise TypeError("reasoning_token_ids must be a sequence of integer token IDs")
++        for tid in reasoning_token_ids:
++            if isinstance(tid, bool) or not isinstance(tid, int) or tid < 0:
++                raise ScorePositionError("reasoning_token_ids must contain non-negative integers")
++            reasoning_ids.add(tid)
++
++    expected_token_set: set[str] | None = None
++    if expected_score_tokens is not None:
++        if isinstance(expected_score_tokens, (str, bytes)) or not isinstance(
++            expected_score_tokens, Sequence
++        ):
++            raise TypeError("expected_score_tokens must be a sequence of token strings")
++        expected_token_set = {str(t) for t in expected_score_tokens}
++        if not expected_token_set:
++            raise ValueError("expected_score_tokens must be nonempty")
++
++    expected_id_set: set[int] | None = None
++    if expected_score_token_ids is not None:
++        if isinstance(expected_score_token_ids, (str, bytes)) or not isinstance(
++            expected_score_token_ids, Sequence
++        ):
++            raise TypeError("expected_score_token_ids must be a sequence of integer token IDs")
++        expected_id_set = set()
++        for tid in expected_score_token_ids:
++            if isinstance(tid, bool) or not isinstance(tid, int) or tid < 0:
++                raise ScorePositionError(
++                    "expected_score_token_ids must contain non-negative integers"
++                )
++            expected_id_set.add(tid)
++        if not expected_id_set:
++            raise ValueError("expected_score_token_ids must be nonempty")
++
++    if observed_token is not None:
++        if not isinstance(observed_token, str):
++            raise TypeError("observed_token must be a string")
++        if is_reasoning_token(observed_token):
++            raise ReasoningTokenAtScorePositionError(
++                f"reasoning token {observed_token!r} emitted at position {position} "
++                "instead of a score token"
++            )
++        if expected_token_set is not None and observed_token not in expected_token_set:
++            raise ReasoningTokenAtScorePositionError(
++                f"unexpected non-score token {observed_token!r} at position {position}"
++            )
++
++    if observed_token_id is not None:
++        if (
++            isinstance(observed_token_id, bool)
++            or not isinstance(observed_token_id, int)
++            or observed_token_id < 0
++        ):
++            raise ScorePositionError("observed_token_id must be a non-negative integer")
++        if observed_token_id in reasoning_ids:
++            raise ReasoningTokenAtScorePositionError(
++                f"reasoning token ID {observed_token_id} emitted at position {position}"
++            )
++        if expected_id_set is not None and observed_token_id not in expected_id_set:
++            raise ReasoningTokenAtScorePositionError(
++                f"unexpected non-score token ID {observed_token_id} at position {position}"
++            )
++
++    retained_mass: float | None = None
++    top_token_out = observed_token
++    top_id_out = observed_token_id
++    if top_logprobs is not None:
++        if isinstance(top_logprobs, (str, bytes)) or not isinstance(top_logprobs, Sequence):
++            raise TypeError("top_logprobs must be a sequence of mappings")
++        if not top_logprobs:
++            raise ReasoningTokenAtScorePositionError(
++                f"empty top_logprobs at score readout position {position}"
++            )
++
++        parsed_entries: list[tuple[str | None, int | None, float | None]] = []
++        for index, entry in enumerate(top_logprobs):
++            if not isinstance(entry, Mapping):
++                raise TypeError(f"top_logprobs[{index}] must be a mapping")
++            raw_tok = entry.get("token", entry.get("text"))
++            tok = str(raw_tok) if raw_tok is not None else None
++            raw_id = entry.get("id")
++            if raw_id is not None and (
++                isinstance(raw_id, bool) or not isinstance(raw_id, int) or raw_id < 0
++            ):
++                raise ScorePositionError(f"top_logprobs[{index}].id must be a non-negative integer")
++            prob = _entry_prob(entry, index)
++            parsed_entries.append((tok, raw_id, prob))
++
++        if all(prob is not None for _, _, prob in parsed_entries):
++            top_tok, top_id, _ = max(parsed_entries, key=lambda item: item[2] or 0.0)
++        else:
++            top_tok, top_id, _ = parsed_entries[0]
++
++        if top_token_out is None:
++            top_token_out = top_tok
++        if top_id_out is None:
++            top_id_out = top_id
++
++        if top_tok is not None and is_reasoning_token(top_tok):
++            raise ReasoningTokenAtScorePositionError(
++                f"top token {top_tok!r} at position {position} is a reasoning token"
++            )
++        if top_id is not None and top_id in reasoning_ids:
++            raise ReasoningTokenAtScorePositionError(
++                f"top token ID {top_id} at position {position} is a reasoning token"
++            )
++
++        if expected_token_set is not None or expected_id_set is not None:
++            matched_probs: list[float] = []
++            any_matched = False
++            for tok, tid, prob in parsed_entries:
++                tok_match = expected_token_set is not None and tok in expected_token_set
++                id_match = expected_id_set is not None and tid in expected_id_set
++                if tok_match or id_match:
++                    any_matched = True
++                    if prob is not None:
++                        matched_probs.append(prob)
++            if not any_matched:
++                raise ReasoningTokenAtScorePositionError(
++                    f"no expected score tokens found in top_logprobs at position {position}"
++                )
++            if matched_probs:
++                retained_mass = math.fsum(matched_probs)
++                if retained_mass <= 0.0:
++                    raise ReasoningTokenAtScorePositionError(
++                        f"zero expected score-token mass at position {position}"
++                    )
++                if retained_mass < floor:
++                    raise ReasoningTokenAtScorePositionError(
++                        f"retained score-token mass {retained_mass:.6f} below floor {floor:.6f} "
++                        f"at position {position}"
++                    )
++
++    return ScorePositionValidationResult(
++        valid=True,
++        position=position,
++        observed_token=top_token_out,
++        observed_token_id=top_id_out,
++        retained_score_mass=retained_mass,
++        template_mode=normalized_mode,
++        prompt_suffix_verified=prompt_suffix_verified,
++    )
++
++
++def assert_score_readout_position(**kwargs: Any) -> ScorePositionValidationResult:
++    """Assert EV-15c score-position and template alignment; fail loudly on drift."""
++    return validate_score_position(**kwargs)
++
+ 
+ def _validate_probabilities(p1: np.ndarray, p2: np.ndarray) -> int:
+     if not isinstance(p1, np.ndarray) or not isinstance(p2, np.ndarray):
+@@ -196,3 +622,41 @@ def probability_of_superiority(p1: np.ndarray, p2: np.ndarray) -> np.ndarray:
+     wins = (p1 * below).sum(axis=-1)
+     losses = (p1 * above).sum(axis=-1)
+     return wins - losses
++
++
++_READOUT_FUNCTIONS: dict[str, Callable[[np.ndarray, np.ndarray], np.ndarray]] = {
++    "mode": mode,
++    "mean": mean,
++    "rounded_mean": rounded_mean,
++    "median": median,
++    "first_percentile": first_percentile,
++    "risk_averse_mean": risk_averse_mean,
++    "quantile_integral": quantile_integral,
++    "probability_of_superiority": probability_of_superiority,
++}
++
++
++def readout_with_score_position_guard(
++    method: str | Callable[[np.ndarray, np.ndarray], np.ndarray],
++    p1: np.ndarray,
++    p2: np.ndarray,
++    *,
++    position_left: Mapping[str, Any],
++    position_right: Mapping[str, Any],
++) -> np.ndarray:
++    """Validate EV-15c score positions on both distributions before running a Table-3 readout."""
++    if isinstance(method, str):
++        if method not in _READOUT_FUNCTIONS:
++            raise ValueError(f"unknown readout method: {method!r}")
++        fn = _READOUT_FUNCTIONS[method]
++    elif callable(method):
++        fn = method
++    else:
++        raise TypeError("method must be a readout name or callable")
++
++    if not isinstance(position_left, Mapping) or not isinstance(position_right, Mapping):
++        raise TypeError("position_left and position_right must be mappings")
++
++    assert_score_readout_position(**dict(position_left))
++    assert_score_readout_position(**dict(position_right))
++    return fn(p1, p2)
+diff --git a/tests/unit/test_distributional_readout.py b/tests/unit/test_distributional_readout.py
+index b08650bb..a79a2e8c 100644
+--- a/tests/unit/test_distributional_readout.py
++++ b/tests/unit/test_distributional_readout.py
+@@ -6,20 +6,28 @@ intake-1169 vectors. EV-15a remains open until those original vectors are found.
+ 
+ from __future__ import annotations
+ 
++import math
+ from math import sqrt
+ 
+ import numpy as np
+ import pytest
+ 
+ from src.typed_decisions.distributional_readout import (
++    GenerationTemplateMisalignmentError,
++    ReasoningTokenAtScorePositionError,
++    ScorePositionError,
++    assert_score_readout_position,
+     first_percentile,
++    is_reasoning_token,
+     mean,
+     median,
+     mode,
+     probability_of_superiority,
+     quantile_integral,
++    readout_with_score_position_guard,
+     risk_averse_mean,
+     rounded_mean,
++    validate_score_position,
+ )
+ 
+ READOUTS = (
+@@ -185,3 +193,196 @@ def test_sum_tolerance_is_bounded_for_large_k_and_rejects_bad_mass():
+     # needs O(K²) pair support and the fixture is deliberately large.
+     assert first_percentile(near_simplex, valid).dtype == np.dtype(np.float32)
+     assert first_percentile(near_simplex, valid).item() == 1.0
++
++
++@pytest.mark.parametrize(
++    "token",
++    [
++        "<think>",
++        "</think>",
++        " <think>\n",
++        "<|thought|>",
++        "<thought>",
++        "<|begin_of_thought|>",
++        "<|thinking|>",
++        "<reasoning>",
++        "<|channel|>thought",
++    ],
++)
++def test_ev15c_guard_rejects_reasoning_token_at_position_zero(token):
++    assert is_reasoning_token(token) is True
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        validate_score_position(
++            position=0,
++            observed_token=token,
++            expected_score_tokens=("1", "2", "3", "4", "5"),
++        )
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        assert_score_readout_position(
++            position=0,
++            top_logprobs=[
++                {"token": token, "logprob": -0.01},
++                {"token": "3", "logprob": -5.0},
++            ],
++            expected_score_tokens=("1", "2", "3", "4", "5"),
++        )
++
++
++def test_ev15c_guard_rejects_reasoning_token_id_and_missing_score_support():
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        assert_score_readout_position(
++            position=0,
++            observed_token_id=151667,
++            reasoning_token_ids=(151667, 151668),
++            expected_score_token_ids=(16, 17, 18, 19, 20),
++        )
++
++    # Non-score token emitted at position 0 (even when not a <think> marker)
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        validate_score_position(
++            position=0,
++            observed_token="Sure",
++            expected_score_tokens=("1", "2", "3", "4", "5"),
++        )
++
++    # Top-logprobs head contains zero score-token support
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        assert_score_readout_position(
++            position=0,
++            top_logprobs=[{"token": "Here", "prob": 0.9}, {"token": "The", "prob": 0.1}],
++            expected_score_tokens=("1", "2", "3", "4", "5"),
++        )
++
++    # Retained score mass below required floor
++    with pytest.raises(ReasoningTokenAtScorePositionError, match="below floor"):
++        assert_score_readout_position(
++            position=0,
++            top_logprobs=[{"token": "The", "prob": 0.7}, {"token": "5", "prob": 0.3}],
++            expected_score_tokens=("1", "2", "3", "4", "5"),
++            min_score_mass=0.8,
++        )
++
++
++def test_ev15c_guard_rejects_generation_chat_templates_and_missing_suffix():
++    # Empty no-op call refuses
++    with pytest.raises(ScorePositionError, match="evidence is required"):
++        validate_score_position()
++
++    # Non-zero readout position refuses unless explicitly expected
++    with pytest.raises(ScorePositionError, match="position 0"):
++        validate_score_position(position=2, observed_token="5")
++
++    # enable_thinking=True refuses
++    with pytest.raises(GenerationTemplateMisalignmentError):
++        assert_score_readout_position(
++            enable_thinking=True,
++            prompt="Rate 1-5\nScore:",
++            expected_prompt_suffix="Score:",
++        )
++
++    # Generation template modes refuse
++    for mode_name in ("generation", "chat", "conversational"):
++        with pytest.raises(GenerationTemplateMisalignmentError):
++            validate_score_position(template_mode=mode_name)
++
++    # Chat template applied without explicit score-aligned opt-in refuses
++    with pytest.raises(GenerationTemplateMisalignmentError):
++        validate_score_position(
++            chat_template_applied=True,
++            prompt="Rate 1-5\nScore:",
++            expected_prompt_suffix="Score:",
++        )
++
++    # Generation chat-template markers in prompt refuse
++    with pytest.raises(GenerationTemplateMisalignmentError):
++        assert_score_readout_position(
++            prompt="<|im_start|>user\nRate<|im_end|>\n<|im_start|>assistant\nScore:",
++            expected_prompt_suffix="Score:",
++        )
++
++    # Unclosed <think> block in prompt or assistant prefix refuses
++    with pytest.raises(GenerationTemplateMisalignmentError, match="unclosed reasoning block"):
++        assert_score_readout_position(
++            prompt="<|im_start|>assistant\n<think>\n",
++            allow_chat_template=True,
++            template_mode="systemone",
++        )
++    with pytest.raises(GenerationTemplateMisalignmentError, match="unclosed reasoning block"):
++        validate_score_position(assistant_prefix="<|thought|>Let me think")
++
++    # Missing score prompt suffix refuses
++    with pytest.raises(GenerationTemplateMisalignmentError, match="expected score suffix"):
++        assert_score_readout_position(
++            prompt="Rate this response from 1 to 5.",
++            expected_prompt_suffix="Score:",
++            template_mode="direct",
++        )
++
++
++def test_ev15c_guard_accepts_direct_and_closed_systemone_templates_and_gates_readouts():
++    # Direct completion prompt with valid score suffix and position-0 score head
++    direct_res = assert_score_readout_position(
++        position=0,
++        template_mode="direct",
++        enable_thinking=False,
++        prompt="Rate the response from 1 to 5.\nScore:",
++        expected_prompt_suffix="Score:",
++        top_logprobs=[
++            {"token": "5", "logprob": -0.2},
++            {"token": "1", "logprob": -2.0},
++        ],
++        expected_score_tokens=("1", "2", "3", "4", "5"),
++        min_score_mass=0.8,
++    )
++    assert direct_res.valid is True
++    assert direct_res.observed_token == "5"
++    assert direct_res.prompt_suffix_verified is True
++    assert direct_res.retained_score_mass == pytest.approx(math.exp(-0.2) + math.exp(-2.0))
++
++    # Closed empty <think>\n\n</think>\n\n template (enable_thinking=False systemone) passes
++    systemone_res = validate_score_position(
++        position=0,
++        template_mode="systemone",
++        enable_thinking=False,
++        chat_template_applied=True,
++        allow_chat_template=True,
++        prompt="<|im_start|>assistant\n<think>\n\n</think>\n\nScore:",
++        expected_prompt_suffix="Score:",
++        observed_token="4",
++        expected_score_tokens=("1", "2", "3", "4", "5"),
++    )
++    assert systemone_res.valid is True
++    assert systemone_res.template_mode == "systemone"
++
++    # Guarded readout executes K=5 RAM sign-flip and K=9 quantile-vs-PS checks cleanly
++    valid_pos = {
++        "position": 0,
++        "template_mode": "direct",
++        "enable_thinking": False,
++        "prompt": "Score:",
++        "expected_prompt_suffix": "Score:",
++        "observed_token": "5",
++        "expected_score_tokens": ("1", "2", "3", "4", "5", "6", "7", "8", "9"),
++    }
++    p1_k5 = _f64([0.5, 0.0, 0.0, 0.0, 0.5])
++    p2_k5 = _f64([0.0, 1.0, 0.0, 0.0, 0.0])
++    assert readout_with_score_position_guard(
++        "mean", p1_k5, p2_k5, position_left=valid_pos, position_right=valid_pos
++    ).item() > 0.0 > readout_with_score_position_guard(
++        "risk_averse_mean", p1_k5, p2_k5, position_left=valid_pos, position_right=valid_pos
++    ).item()
++
++    p1_k9 = _f64([0.0, 0.3, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.7])
++    p2_k9 = _f64([0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8])
++    assert readout_with_score_position_guard(
++        quantile_integral, p1_k9, p2_k9, position_left=valid_pos, position_right=valid_pos
++    ).item() > 0.0 > readout_with_score_position_guard(
++        probability_of_superiority, p1_k9, p2_k9, position_left=valid_pos, position_right=valid_pos
++    ).item()
++
++    # Guarded readout fails loudly when either side emits <think> at position 0
++    bad_pos = {**valid_pos, "observed_token": "<think>"}
++    with pytest.raises(ReasoningTokenAtScorePositionError):
++        readout_with_score_position_guard(
++            "mean", p1_k5, p2_k5, position_left=valid_pos, position_right=bad_pos
++        )
+diff --git a/tests/unit/test_lrc_ri_concurrency.py b/tests/unit/test_lrc_ri_concurrency.py
+new file mode 100644
+index 00000000..3c99cafd
+--- /dev/null
++++ b/tests/unit/test_lrc_ri_concurrency.py
+@@ -0,0 +1,605 @@
++"""LRC-RI-CONCURRENCY: Zero-inference async conformance probe & repair verification.
++
++Drives the real `/chat` and unified-stream routing seams (`_handle_chat`,
++`_route_request_async`, `_route_request`, `_select_mode`, `generate_stream`,
++and `HybridRouter._build_classifier_features`) with a controllably delayed
++fake embedder and an independent asyncio event-loop sentinel ticking every 8 ms.
++
++Note: pytest-asyncio is not installed in the orchestrator venv, so every test
++uses synchronous ``def test_*(): asyncio.run(...)`` execution.
++"""
++
++from __future__ import annotations
++
++import asyncio
++from datetime import datetime, timezone
++import json
++from pathlib import Path
++import threading
++import time
++from types import SimpleNamespace
++from unittest.mock import AsyncMock, MagicMock, patch
++
++import numpy as np
++import pytest
++
++from orchestration.repl_memory.episodic_store import MemoryEntry
++from orchestration.repl_memory.hybrid_router import HybridRouter
++from orchestration.repl_memory.progress_logger import ProgressLogger
++from orchestration.repl_memory.retriever import (
++    RetrievalConfig,
++    RuleBasedRouter,
++    TwoPhaseRetriever,
++)
++from src.api.models import ChatRequest, ChatResponse
++from src.api.routes.chat import _handle_chat
++from src.api.routes.chat_pipeline import stream_adapter
++from src.api.routes.chat_pipeline.routing import _route_request, _route_request_async
++from src.api.routes.chat_routing import _select_mode
++from src.api.services import memrl as memrl_service
++
++
++class _ControllablyDelayedEmbedder:
++    """Zero-inference fake embedder simulating blocking sync HTTP/socket latency."""
++
++    def __init__(self, delay_s: float = 0.15, *, fail_on_substring: str | None = None):
++        self.delay_s = delay_s
++        self.fail_on_substring = fail_on_substring
++        self._lock = threading.Lock()
++        self.calls: list[str] = []
++
++    def embed_task_ir(self, task_ir: dict, side: str | None = None) -> np.ndarray:
++        objective = str(task_ir.get("objective", ""))
++        if self.fail_on_substring and self.fail_on_substring in objective:
++            time.sleep(self.delay_s * 0.25)
++            raise RuntimeError(f"embedder failure on {objective}")
++        time.sleep(self.delay_s)
++        with self._lock:
++            self.calls.append(objective)
++        if "beta" in objective:
++            return np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float32)
++        return np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
++
++    def embed_classification_prompt(
++        self, prompt: str, classification_type: str = "routing", side: str | None = None
++    ) -> np.ndarray:
++        time.sleep(self.delay_s)
++        return np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
++
++
++class _DeterministicFakeStore:
++    """In-memory episodic store returning distinct role/Q candidates by vector."""
++
++    def retrieve_by_similarity(
++        self,
++        query_embedding: np.ndarray,
++        k: int = 20,
++        action_type: str | None = None,
++        min_q_value: float = 0.0,
++    ) -> list[MemoryEntry]:
++        now = datetime.now(timezone.utc)
++        is_beta = float(query_embedding[1]) > float(query_embedding[0])
++        if is_beta:
++            vec = np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float32)
++            action = "coder_escalation:repl"
++            role = "coder_escalation"
++            q_val = 0.88
++        else:
++            vec = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
++            action = "frontdoor:direct"
++            role = "frontdoor"
++            q_val = 0.91
++        return [
++            MemoryEntry(
++                id=f"{role}-{i}",
++                embedding=vec,
++                action=action,
++                action_type="routing",
++                context={"role": role},
++                outcome="success",
++                q_value=q_val,
++                created_at=now,
++                updated_at=now,
++                update_count=4,
++                similarity_score=0.96,
++            )
++            for i in range(4)
++        ]
++
++    def count(self) -> int:
++        return 4
++
++
++def _make_state(
++    *,
++    delay_s: float = 0.15,
++    routing_classifier=None,
++    progress_logger: ProgressLogger | None = None,
++    fail_on_substring: str | None = None,
++):
++    embedder = _ControllablyDelayedEmbedder(delay_s=delay_s, fail_on_substring=fail_on_substring)
++    retriever = TwoPhaseRetriever(
++        store=_DeterministicFakeStore(),
++        embedder=embedder,
++        config=RetrievalConfig(min_similarity=0.1, confidence_threshold=0.1),
++    )
++    router = HybridRouter(
++        retriever=retriever,
++        rule_based_router=RuleBasedRouter(routing_hints={}),
++        routing_classifier=routing_classifier,
++    )
++    state = SimpleNamespace(
++        _memrl_initialized=True,
++        q_scorer=MagicMock(),
++        hybrid_router=router,
++        failure_graph=None,
++        progress_logger=progress_logger,
++        registry=None,
++        llm_primitives=None,
++        active_requests=0,
++        tool_registry=None,
++        script_registry=None,
++        binding_router=None,
++        increment_request=lambda **kw: None,
++    )
++    return state, embedder, router
++
++
++def _mock_primitives() -> MagicMock:
++    prims = MagicMock()
++    prims._backends = {"frontdoor": MagicMock(), "coder_escalation": MagicMock()}
++    prims.total_tokens_generated = 1
++    prims.total_generation_ms = 1.0
++    prims.get_request_prompt_tokens = lambda: 0
++    prims.get_request_output_usage = lambda: (1, "reported", ["mock"])
++    return prims
++
++
++def _fast_routing_patches():
++    """Keep routing seam pure and fast without waiting on disk/YAML cold loads."""
++    return (
++        patch(
++            "src.api.routes.chat_routing._live_heuristic_prior_roles",
++            return_value=("frontdoor", "coder_escalation"),
++        ),
++        patch(
++            "src.api.routes.chat_pipeline.routing_decision._vision_only_roles",
++            return_value=frozenset({"worker_vision", "vision_escalation"}),
++        ),
++        patch(
++            "src.registry.stack_priors.live_stack_role_ids",
++            return_value={"frontdoor", "coder_escalation"},
++        ),
++        patch(
++            "src.api.routes.chat_pipeline.routing_decision._needs_long_context",
++            return_value=(False, "fits"),
++        ),
++    )
++
++
++async def _run_with_sentinel(coro_fn, *, tick_interval_s: float = 0.008):
++    """Run ``coro_fn()`` alongside an independent asyncio loop sentinel."""
++    ticks: list[float] = []
++    stop = False
++
++    async def sentinel() -> None:
++        while not stop:
++            ticks.append(time.perf_counter())
++            await asyncio.sleep(tick_interval_s)
++
++    sentinel_task = asyncio.create_task(sentinel())
++    await asyncio.sleep(tick_interval_s * 3)
++    t0 = time.perf_counter()
++    try:
++        result = await coro_fn()
++    finally:
++        t1 = time.perf_counter()
++        stop = True
++        await sentinel_task
++
++    during = [t for t in ticks if t0 <= t <= t1]
++    window_points = [t0, *during, t1]
++    gaps_ms = [(b - a) * 1000.0 for a, b in zip(window_points, window_points[1:])]
++    return {
++        "result": result,
++        "wall_s": t1 - t0,
++        "ticks_during": len(during),
++        "max_gap_ms": max(gaps_ms) if gaps_ms else 0.0,
++    }
++
++
++def test_probe_negative_control_detects_blocking_sync_routing():
++    """Negative control: calling sync `_route_request` directly on the event loop starves sentinel."""
++    state, embedder, _ = _make_state(delay_s=0.15)
++    requests = [
++        ChatRequest(prompt=f"alpha negative control {i}", mock_mode=False, real_mode=True)
++        for i in range(4)
++    ]
++
++    async def blocking_incumbent_call(req: ChatRequest):
++        # Intentionally reproduce the un-offloaded incumbent call pattern.
++        return _route_request(req, state)
++
++    async def scenario():
++        return await asyncio.gather(*(blocking_incumbent_call(req) for req in requests))
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with p1, p2, p3, p4:
++        probe = asyncio.run(_run_with_sentinel(scenario))
++
++    assert len(probe["result"]) == 4
++    assert len(embedder.calls) == 4
++    # Direct sync calls block the event loop for the full 4 * 0.15s = 0.60s window.
++    assert probe["ticks_during"] <= 1
++    assert probe["max_gap_ms"] >= 450.0
++    assert probe["wall_s"] >= 0.55
++
++
++def test_repaired_handle_chat_routing_permits_sentinel_progress_and_concurrent_requests():
++    """Repaired `/chat` seam offloads routing + mode selection so sentinel ticks freely."""
++    state, embedder, _ = _make_state(delay_s=0.15)
++    requests = [
++        ChatRequest(
++            prompt=f"alpha analyze concurrent request {i} carefully",
++            mock_mode=False,
++            real_mode=True,
++        )
++        for i in range(4)
++    ]
++    prims = _mock_primitives()
++
++    def make_resp(*_args, **_kwargs) -> ChatResponse:
++        return ChatResponse(answer="ok", turns=1, elapsed_seconds=0.01, mock_mode=False)
++
++    async def scenario():
++        return await asyncio.gather(*(_handle_chat(req, state) for req in requests))
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with (
++        p1,
++        p2,
++        p3,
++        p4,
++        patch("src.api.routes.chat._init_primitives", return_value=prims),
++        patch("src.api.routes.chat._try_cheap_first", AsyncMock(return_value=None)),
++        patch("src.api.routes.chat._execute_direct", side_effect=make_resp),
++        patch("src.api.routes.chat._execute_repl", AsyncMock(side_effect=make_resp)),
++        patch("src.api.routes.chat._vision_roles", return_value=frozenset({"worker_vision"})),
++        patch("src.chat_completions_roles.chat_completions_roles", return_value=frozenset()),
++    ):
++        probe = asyncio.run(_run_with_sentinel(scenario))
++
++    responses = probe["result"]
++    assert len(responses) == 4
++    # 4 requests x (1 route embed + 1 mode embed) = 8 embedder calls.
++    assert len(embedder.calls) == 8
++    # Sentinel ticked repeatedly while embeddings were pending (vs <= 1 in blocking control).
++    assert probe["ticks_during"] >= 15
++    assert probe["max_gap_ms"] < 250.0
++    # Concurrent execution finishes much faster than 8 * 0.15s = 1.20s serial.
++    assert probe["wall_s"] < 0.85
++
++
++def test_classifier_feature_construction_offloaded_through_chat_seam():
++    """Classifier fast-path `_build_classifier_features` embedding never blocks event loop."""
++
++    class _FakeRoutingClassifier:
++        def predict_action(self, features: np.ndarray) -> tuple[str, float]:
++            assert features.shape == (11,)  # 4-dim fake embedding + 5 task_type + 2 scalars
++            return "coder_escalation:repl", 0.95
++
++    state, embedder, _ = _make_state(delay_s=0.15, routing_classifier=_FakeRoutingClassifier())
++    requests = [
++        ChatRequest(
++            prompt=f"alpha classifier feature request {i} step by step",
++            mock_mode=False,
++            real_mode=True,
++        )
++        for i in range(4)
++    ]
++    prims = _mock_primitives()
++
++    async def fake_repl(request, routing, primitives, _state, start_time, initial_role):
++        return ChatResponse(
++            answer="done",
++            turns=1,
++            elapsed_seconds=0.01,
++            mock_mode=False,
++            routed_to=str(initial_role),
++            routing_strategy=routing.routing_strategy,
++        )
++
++    async def scenario():
++        return await asyncio.gather(*(_handle_chat(req, state) for req in requests))
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with (
++        p1,
++        p2,
++        p3,
++        p4,
++        patch("src.api.routes.chat._init_primitives", return_value=prims),
++        patch("src.api.routes.chat._try_cheap_first", AsyncMock(return_value=None)),
++        patch("src.api.routes.chat._execute_repl", side_effect=fake_repl),
++        patch("src.api.routes.chat._vision_roles", return_value=frozenset({"worker_vision"})),
++    ):
++        probe = asyncio.run(_run_with_sentinel(scenario))
++
++    responses = probe["result"]
++    assert len(responses) == 4
++    assert all(r.routed_to == "coder_escalation" for r in responses)
++    assert all(r.routing_strategy == "classifier" for r in responses)
++    assert len(embedder.calls) == 8
++    assert probe["ticks_during"] >= 15
++    assert probe["max_gap_ms"] < 250.0
++
++
++def test_unified_stream_routing_is_non_blocking():
++    """Unified streaming adapter (`generate_stream`) offloads routing without blocking loop."""
++    state, embedder, _ = _make_state(delay_s=0.15)
++    requests = [
++        ChatRequest(prompt=f"alpha stream {i}", mock_mode=False, real_mode=True)
++        for i in range(4)
++    ]
++    prims = _mock_primitives()
++
++    async def fake_stream_repl(request, routing, primitives, _state, start_time):
++        yield {"event": "final", "data": json.dumps({"answer": routing.task_id})}
++        yield {"event": "done", "data": "[DONE]"}
++
++    async def collect_one(req: ChatRequest):
++        return [ev async for ev in stream_adapter.generate_stream(req, state)]
++
++    async def scenario():
++        return await asyncio.gather(*(collect_one(req) for req in requests))
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with (
++        p1,
++        p2,
++        p3,
++        p4,
++        patch.object(stream_adapter, "_init_primitives", return_value=prims),
++        patch.object(stream_adapter, "_plan_review_gate", return_value=None),
++        patch.object(stream_adapter, "_stream_repl", side_effect=fake_stream_repl),
++    ):
++        probe = asyncio.run(_run_with_sentinel(scenario))
++
++    streams = probe["result"]
++    assert len(streams) == 4
++    assert all(evs[-1]["event"] == "done" for evs in streams)
++    assert len(embedder.calls) == 4
++    assert probe["ticks_during"] >= 10
++    assert probe["max_gap_ms"] < 250.0
++
++
++def test_concurrent_shared_router_isolates_request_metadata_and_stage_timing(tmp_path: Path):
++    """Concurrent requests sharing one HybridRouter never cross-contaminate metadata or ContextVars."""
++    progress_logger = ProgressLogger(log_dir=tmp_path)
++    state, _, router = _make_state(delay_s=0.05, progress_logger=progress_logger)
++
++    # Stagger beta slightly faster than alpha so threads interleave between route() and log_routing_start().
++    orig_embed = router.retriever.embedder.embed_task_ir
++
++    def staggered_embed(task_ir: dict, side: str | None = None) -> np.ndarray:
++        obj = str(task_ir.get("objective", ""))
++        if "alpha" in obj:
++            time.sleep(0.08)
++        else:
++            time.sleep(0.02)
++        return orig_embed(task_ir, side=side)
++
++    router.retriever.embedder.embed_task_ir = staggered_embed
++
++    reqs = [
++        ChatRequest(
++            prompt=f"alpha task {i} analyze",
++            request_id=f"req-alpha-{i}",
++            mock_mode=False,
++            real_mode=True,
++        )
++        for i in range(3)
++    ] + [
++        ChatRequest(
++            prompt=f"beta task {i} analyze",
++            request_id=f"req-beta-{i}",
++            mock_mode=False,
++            real_mode=True,
++        )
++        for i in range(3)
++    ]
++    prims = _mock_primitives()
++
++    async def fake_repl(request, routing, primitives, _state, start_time, initial_role):
++        return ChatResponse(
++            answer=request.request_id or "",
++            turns=1,
++            elapsed_seconds=0.01,
++            mock_mode=False,
++            routed_to=str(initial_role),
++            routing_strategy=routing.routing_strategy,
++        )
++
++    def make_direct(request, routing, primitives, _state, start_time, initial_role):
++        return ChatResponse(
++            answer=request.request_id or "",
++            turns=1,
++            elapsed_seconds=0.01,
++            mock_mode=False,
++            routed_to=str(initial_role),
++            routing_strategy=routing.routing_strategy,
++        )
++
++    async def scenario():
++        return await asyncio.gather(*(_handle_chat(r, state) for r in reqs))
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with (
++        p1,
++        p2,
++        p3,
++        p4,
++        patch("src.api.routes.chat._init_primitives", return_value=prims),
++        patch("src.api.routes.chat._try_cheap_first", AsyncMock(return_value=None)),
++        patch("src.api.routes.chat._execute_direct", side_effect=make_direct),
++        patch("src.api.routes.chat._execute_repl", side_effect=fake_repl),
++        patch("src.api.routes.chat._vision_roles", return_value=frozenset({"worker_vision"})),
++        patch("src.chat_completions_roles.chat_completions_roles", return_value=frozenset()),
++    ):
++        responses = asyncio.run(scenario())
++
++    assert len(responses) == 6
++    by_id = {resp.answer: resp for resp in responses}
++    for i in range(3):
++        assert by_id[f"req-alpha-{i}"].routed_to == "frontdoor"
++        assert by_id[f"req-beta-{i}"].routed_to == "coder_escalation"
++        # ContextVar `RoutingStageTiming` survived asyncio.to_thread for every request.
++        assert isinstance(by_id[f"req-alpha-{i}"].routing_stage_ms["route"], float)
++        assert isinstance(by_id[f"req-alpha-{i}"].routing_stage_ms["mode"], float)
++        assert isinstance(by_id[f"req-beta-{i}"].routing_stage_ms["route"], float)
++
++    progress_logger.flush()
++    log_files = sorted(tmp_path.glob("*.jsonl"))
++    assert log_files
++    events = [
++        json.loads(line)
++        for path in log_files
++        for line in path.read_text().splitlines()
++        if line.strip()
++    ]
++    decisions = [ev for ev in events if ev.get("event_type") == "routing_decision"]
++    assert len(decisions) == 6
++    meta_by_req = {ev["data"]["request_id"]: ev["data"] for ev in decisions}
++    for i in range(3):
++        assert meta_by_req[f"req-alpha-{i}"]["chosen_action"] == "frontdoor:direct"
++        assert meta_by_req[f"req-alpha-{i}"]["q_topk"] == [0.91, 0.91, 0.91, 0.91]
++        assert meta_by_req[f"req-beta-{i}"]["chosen_action"] == "coder_escalation:repl"
++        assert meta_by_req[f"req-beta-{i}"]["q_topk"] == [0.88, 0.88, 0.88, 0.88]
++
++
++def test_concurrent_async_routing_is_identical_to_sync_execution():
++    """Concurrent `_route_request_async` + `_select_mode` matches synchronous execution."""
++    reqs = [
++        ChatRequest(prompt="alpha plan analysis carefully", mock_mode=False, real_mode=True),
++        ChatRequest(prompt="beta implement parser step by step", mock_mode=False, real_mode=True),
++        ChatRequest(prompt="What is 2+2?", mock_mode=False, real_mode=True),
++        ChatRequest(prompt="forced check", mock_mode=False, real_mode=True, force_role="coder_escalation"),
++    ]
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with p1, p2, p3, p4:
++        sync_state, _, _ = _make_state(delay_s=0.01)
++        sync_results = []
++        for req in reqs:
++            r = _route_request(req, sync_state)
++            m = _select_mode(req.prompt, req.context or "", sync_state)
++            sync_results.append((r.routing_decision, r.routing_strategy, m))
++
++        async_state, _, _ = _make_state(delay_s=0.03)
++
++        async def run_all():
++            async def one(req: ChatRequest):
++                r = await _route_request_async(req, async_state)
++                m = await asyncio.to_thread(_select_mode, req.prompt, req.context or "", async_state)
++                return (r.routing_decision, r.routing_strategy, m)
++
++            return await asyncio.gather(*(one(req) for req in reqs))
++
++        async_results = asyncio.run(run_all())
++
++    assert async_results == sync_results
++
++
++def test_concurrent_ensure_memrl_initialized_is_thread_safe():
++    """Cold-start `ensure_memrl_initialized` initializes once without concurrent False races."""
++    init_calls = 0
++
++    class _SlowFakeStore:
++        def __init__(self):
++            nonlocal init_calls
++            time.sleep(0.05)
++            init_calls += 1
++
++    state = SimpleNamespace(
++        _memrl_initialized=False,
++        q_scorer=None,
++        q_scorer_enabled=True,
++        episodic_store=None,
++        hybrid_router=None,
++        progress_logger=None,
++        registry=SimpleNamespace(routing_hints={}),
++    )
++
++    async def scenario():
++        return await asyncio.gather(
++            *(asyncio.to_thread(memrl_service.ensure_memrl_initialized, state) for _ in range(6))
++        )
++
++    fake_features = SimpleNamespace(
++        memrl=True,
++        specialist_routing=False,
++        skillbank=False,
++        graph_router=False,
++        routing_classifier=False,
++        dar4_bilinear_predictor=False,
++    )
++    with (
++        patch.object(memrl_service, "features", return_value=fake_features),
++        patch.object(memrl_service, "_require_live_q_scorer_priors"),
++        patch.object(memrl_service, "EpisodicStore", _SlowFakeStore),
++        patch.object(memrl_service, "TaskEmbedder", MagicMock),
++        patch.object(memrl_service, "ProgressReader", MagicMock),
++        patch.object(memrl_service, "QScorer", MagicMock),
++        patch.object(memrl_service, "ScoringConfig", MagicMock),
++        patch.object(memrl_service, "TwoPhaseRetriever", MagicMock),
++        patch.object(memrl_service, "RetrievalConfig", MagicMock),
++        patch.object(memrl_service, "RuleBasedRouter", MagicMock),
++        patch.object(memrl_service, "HybridRouter", MagicMock),
++        patch.object(
++            memrl_service,
++            "build_routing_model_bundle",
++            return_value=SimpleNamespace(routing_graph=None, hybrid_router_kwargs=lambda: {}),
++        ),
++    ):
++        results = asyncio.run(scenario())
++
++    assert results == [True] * 6
++    assert init_calls == 1
++    assert state.hybrid_router is not None
++    assert state.q_scorer is not None
++
++
++def test_cancellation_and_exception_propagation_are_clean():
++    """CancelledError and embedder exceptions propagate cleanly without stalling siblings."""
++    state, _, _ = _make_state(delay_s=0.18, fail_on_substring="boom")
++
++    async def scenario():
++        # 1. Cancellation while in-flight
++        slow_req = ChatRequest(prompt="alpha cancel me", mock_mode=False, real_mode=True)
++        ok_req = ChatRequest(prompt="alpha survivor", mock_mode=False, real_mode=True)
++        cancel_task = asyncio.create_task(_route_request_async(slow_req, state))
++        ok_task = asyncio.create_task(_route_request_async(ok_req, state))
++        await asyncio.sleep(0.03)
++        cancel_task.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await cancel_task
++        ok_res = await ok_task
++        assert ok_res.routing_decision == ["frontdoor"]
++
++        # 2. Exception propagation from router/embedder
++        def failing_route(req, _state):
++            time.sleep(0.02)
++            raise RuntimeError("injected routing boom")
++
++        with pytest.raises(RuntimeError, match="injected routing boom"):
++            await _route_request_async(ok_req, state, route_fn=failing_route)
++
++        # 3. Subsequent request still succeeds cleanly on the same shared router
++        after_res = await _route_request_async(ok_req, state)
++        assert after_res.routing_decision == ["frontdoor"]
++
++    p1, p2, p3, p4 = _fast_routing_patches()
++    with p1, p2, p3, p4:
++        probe = asyncio.run(_run_with_sentinel(scenario))
++
++    assert probe["ticks_during"] >= 10
