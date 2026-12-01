@@ -7,15 +7,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-import hashlib
-import json
+from functools import partial
 import math
 import os
 from pathlib import Path
 import re
 from typing import Any
 
-from . import serving
+from . import field_validation, serving
 
 
 ARTIFACT_SCHEMA = "epyc.autokernel.launch_artifact.v1"
@@ -54,18 +53,10 @@ class UnsupportedRecipeCapability(RuntimeError):
     """A well-formed resolved recipe cannot be launched by this consumer."""
 
 
-def _canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
-
-
-def _object(value: Any, label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping):
-        raise ResolutionError(f"{label} must be an object")
-    return dict(value)
+_V = field_validation.SchemaValidator(
+    ResolutionError, text_noun="a non-empty string", sha_via_text=True)
+_digest = partial(field_validation.canonical_digest, allow_nan=True)
+_object, _text, _sha = _V.object_dict, _V.text, _V.sha
 
 
 def _keys(value: Mapping[str, Any], required: set[str], label: str) -> None:
@@ -80,12 +71,6 @@ def _keys(value: Mapping[str, Any], required: set[str], label: str) -> None:
         raise ResolutionError(f"{label}: " + "; ".join(details))
 
 
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ResolutionError(f"{label} must be a non-empty string")
-    return value
-
-
 def _env_key(value: Any, label: str) -> str:
     key = _text(value, label)
     if "=" in key or "\0" in key:
@@ -93,13 +78,6 @@ def _env_key(value: Any, label: str) -> str:
     if any(marker in key.upper() for marker in _CREDENTIAL_MARKERS):
         raise ResolutionError(f"{label} names credential-bearing state, which is forbidden")
     return key
-
-
-def _sha(value: Any, label: str) -> str:
-    digest = _text(value, label)
-    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
-        raise ResolutionError(f"{label} must be lowercase SHA-256")
-    return digest
 
 
 def _string_sequence(value: Any, label: str) -> tuple[str, ...]:

@@ -7,15 +7,16 @@ or decide statistical gates.  Those are later consumers of ``ResolvedCampaign``.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-import copy
 from dataclasses import dataclass
-import hashlib
+from functools import partial
 import json
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any
 
 import yaml
+
+from . import field_validation
+from .immutable_values import freeze_copied
 
 
 MANIFEST_SCHEMA = "epyc.autokernel.campaign_manifest.v1"
@@ -39,18 +40,13 @@ class ManifestError(ValueError):
 FrozenPairs = tuple[tuple[str, str], ...]
 
 
-def _canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()
-
-
-def _mapping(value: Any, label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping):
-        raise ManifestError(f"{label} must be an object")
-    return dict(value)
+_V = field_validation.SchemaValidator(
+    ManifestError, text_noun="a non-empty string", sha_via_text=True,
+    pos_msg="a positive finite integer", seq_noun="an array of strings")
+_digest = partial(field_validation.canonical_digest, allow_nan=True)
+_mapping, _text, _positive_int, _strings, _sha = (
+    _V.object_dict, _V.text, _V.positive, _V.texts, _V.sha)
+_deep_freeze = partial(freeze_copied, freeze_sets=True)
 
 
 def _keys(value: Mapping[str, Any], *, required: set[str], optional: set[str],
@@ -66,33 +62,10 @@ def _keys(value: Mapping[str, Any], *, required: set[str], optional: set[str],
         raise ManifestError(f"{label}: " + "; ".join(parts))
 
 
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ManifestError(f"{label} must be a non-empty string")
-    return value
-
-
-def _positive_int(value: Any, label: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise ManifestError(f"{label} must be a positive finite integer")
-    return value
-
-
 def _nonnegative_int(value: Any, label: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ManifestError(f"{label} must be a non-negative integer")
     return value
-
-
-def _strings(value: Any, label: str, *, nonempty: bool = False) -> tuple[str, ...]:
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
-        raise ManifestError(f"{label} must be an array of strings")
-    result = tuple(_text(item, f"{label}[]") for item in value)
-    if nonempty and not result:
-        raise ManifestError(f"{label} must not be empty")
-    if len(set(result)) != len(result):
-        raise ManifestError(f"{label} contains duplicates")
-    return result
 
 
 def _pairs(value: Any, label: str) -> FrozenPairs:
@@ -570,13 +543,6 @@ def _artifact_from_optional(value: Any, kind: str) -> ArtifactIdentity | None:
     return ArtifactIdentity.from_dict(row, kind=kind, ref=_text(row.get("ref"), "artifact.ref"))
 
 
-def _sha(value: Any, label: str) -> str:
-    digest = _text(value, label)
-    if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-        raise ManifestError(f"{label} must be lowercase SHA-256")
-    return digest
-
-
 @dataclass(frozen=True)
 class ResolvedCampaign:
     campaign_id: str
@@ -703,18 +669,6 @@ def _default_resolver(kind: str, ref: str,
                       registry: Mapping[str, Any]) -> Mapping[str, Any] | None:
     group = registry.get(kind, {})
     return group.get(ref) if isinstance(group, Mapping) else None
-
-
-def _deep_freeze(value: Any) -> Any:
-    """Copy caller state, then recursively remove every mutation surface."""
-    if isinstance(value, Mapping):
-        return MappingProxyType({copy.deepcopy(key): _deep_freeze(item)
-                                 for key, item in value.items()})
-    if isinstance(value, (list, tuple)):
-        return tuple(_deep_freeze(item) for item in value)
-    if isinstance(value, set):
-        return frozenset(_deep_freeze(item) for item in value)
-    return copy.deepcopy(value)
 
 
 def _resolve(kind: str, ref: str | None, snapshot: Mapping[str, Any],

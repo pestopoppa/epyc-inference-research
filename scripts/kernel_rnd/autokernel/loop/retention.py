@@ -6,16 +6,6 @@ in :mod:`autokernel.storage` and its tombstone-first policy.
 """
 from __future__ import annotations
 
-from .field_validation import canonical_utf8 as _canonical
-
-from .field_validation import unique_texts as _unique_texts
-
-from .field_validation import integer_field as _integer_field, text_field as _text_field
-
-from .field_validation import require_sha256 as _require_sha256
-
-import hashlib
-import json
 import math
 from dataclasses import dataclass
 from datetime import datetime
@@ -24,7 +14,9 @@ from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 from .. import storage
-from .immutable_values import thaw as _thaw
+from . import field_validation
+from .field_validation import canonical_digest as digest
+from .immutable_values import record_to_dict as _record_to_dict, thaw as _thaw
 
 NODE_SCHEMA = "epyc.autokernel.retention_node.v1"
 ROOT_SCHEMA = "epyc.autokernel.retention_root.v1"
@@ -61,26 +53,9 @@ def _mapping(value: Any, fields: frozenset[str], label: str) -> Mapping[str, Any
     return value
 
 
-def _text(value: Any, label: str, *, nullable: bool = False) -> str | None:
-    return _text_field(value, label, RetentionRefused, nullable=nullable, wording=' must be ')
-
-
-def _integer(value: Any, label: str, *, minimum: int = 0) -> int:
-    return _integer_field(value, label, RetentionRefused, minimum=minimum, wording=' must be an ')
-
-
-def _texts(value: Any, label: str) -> tuple[str, ...]:
-    return _unique_texts(value, label, RetentionRefused, _text)
-
-
-def _sha(value: Any, label: str) -> str:
-    return _require_sha256(_text(value, label), label, RetentionRefused, article="a ")
-
-
-
-
-def digest(value: Mapping[str, Any]) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
+_V = field_validation.SchemaValidator(
+    RetentionRefused, int_wording=" must be an ", sha_via_text=True, sha_article="a ")
+_text, _integer, _texts, _sha = _V.text, _V.integer, _V.unique_texts, _V.sha
 
 
 def _freeze_mapping(value: Any, label: str) -> Mapping[str, Any]:
@@ -149,11 +124,7 @@ class ExpiryDescriptor:
         return cls(**dict(_mapping(value, fields, "expiry descriptor")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "campaign_id": self.campaign_id,
-                "sha256": self.sha256, "durability_class": self.durability_class,
-                "expirable_kind": self.expirable_kind, "reason": self.reason,
-                "rule_id": self.rule_id, "actor": self.actor,
-                "preconditions": _thaw(self.preconditions)}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,12 +179,7 @@ class ArtifactNode:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "artifact_id": self.artifact_id,
-                "artifact_kind": self.artifact_kind,
-                "dependencies": list(self.dependencies), "path": self.path,
-                "retention_class": self.retention_class,
-                "declared_size_bytes": self.declared_size_bytes,
-                "expiry": None if self.expiry is None else self.expiry.to_dict()}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True, slots=True)

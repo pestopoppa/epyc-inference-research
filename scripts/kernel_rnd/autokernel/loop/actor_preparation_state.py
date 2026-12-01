@@ -1,15 +1,11 @@
 """Closed native state machine for selected actor-preparation accounting."""
 from __future__ import annotations
 
-from .field_validation import require_sha256 as _require_sha256
-
-from .field_validation import canonical_json as _canonical_json
-
 from dataclasses import dataclass, field
-import hashlib
-import json
-import math
+from functools import partial
 from typing import Any, Mapping, Sequence
+
+from . import field_validation
 
 INTENT_SCHEMA = "epyc.autokernel.actor_preparation_intent.v1"
 FINISH_SCHEMA = "epyc.autokernel.actor_preparation_finish.v1"
@@ -30,35 +26,19 @@ class ActorStateRefused(ValueError):
     pass
 
 
+_V = field_validation.SchemaValidator(
+    ActorStateRefused, text_noun="nonempty text", strip=False, sha_via_text=True,
+    canonical_msg="actor state is not canonical finite JSON", finite_noun="finite and")
+_text, _sha, _positive_int = _V.text, _V.sha, _V.positive
+_finite = partial(_V.finite, minimum=0.0)
+
+
 def _canonical(value: Any) -> bytes:
-    return _canonical_json(value, ActorStateRefused, 'actor state is not canonical finite JSON')
+    return _V.canonical(value)
 
 
 def digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise ActorStateRefused(f"{label} must be nonempty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    return _require_sha256(_text(value, label), label, ActorStateRefused)
-
-
-def _finite(value: Any, label: str, *, minimum: float = 0.0) -> float:
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(value) or value < minimum):
-        raise ActorStateRefused(f"{label} must be finite and >= {minimum}")
-    return float(value)
-
-
-def _positive_int(value: Any, label: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ActorStateRefused(f"{label} must be a positive integer")
-    return value
+    return _V.digest(value)
 
 
 def _budget_map(value: Any, label: str, *, integral: bool) -> dict[str, float | int]:

@@ -613,7 +613,6 @@ def plan_registration(floor: Mapping, *, floor_file: Path | str, role: str, equi
         raise FloorRegistryError("floor_file does not contain the floor being registered")
     facts = floor_facts(floor, model_sha=model_sha)
     clean = validate_grade(grade, floor_threads=facts["threads"])
-    base = floor.get("baseline_resolved_recipe") or {}
     measured = (floor.get("conditions") or {}).get("recorded_at") or facts.get("calibrated_at") or _now()
     interval = floor.get("interval") or {}
     if is_scratch(str(Path(floor_file).resolve())):
@@ -770,7 +769,6 @@ class FloorRegistry:
         keyed = [e for e in self.entries(role) if all(e["key"].get(k) == v for k, v in want.items())]
         if not keyed:
             return LookupResult(STATUS_MISS, reasons=["no entry for this key"])
-        reasons: list[str] = []
         live = [e for e in keyed if e["era"]["numerics_epoch"] == numerics_epoch]
         if not live:
             have = sorted({str(e["era"]["numerics_epoch"]) for e in keyed})
@@ -1025,7 +1023,8 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--build", type=Path, required=True)
         s.add_argument("--floor", type=Path, help="any floor json of the recipe/requests/model "
                        "(recipe_hash, request_digest, model_sha, pairs, frame are read from it)")
-        s.add_argument("--recipe-hash"); s.add_argument("--request-digest"); s.add_argument("--model-sha")
+        for flag in ("--recipe-hash", "--request-digest", "--model-sha"):
+            s.add_argument(flag)
         s.add_argument("--pairs", type=int)
         s.add_argument("--numerics-epoch", required=True)
         s.add_argument("--require-grade", choices=GRADES, default="decision")

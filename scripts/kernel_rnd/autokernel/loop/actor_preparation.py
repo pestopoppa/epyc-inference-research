@@ -8,15 +8,16 @@ output. No public record here grants authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import hashlib
-import json
+from functools import partial
 import math
 from pathlib import Path
 import tempfile
 from types import MappingProxyType
 from typing import Any, Mapping, Protocol, Sequence
 
-from . import actors, campaign
+from . import actors, campaign, field_validation
+from .field_validation import canonical_str as _canonical
+from .immutable_values import record_to_dict as _record_to_dict
 
 PROFILE_SCHEMA = "epyc.autokernel.actor_profile.v1"
 RESERVATION_SCHEMA = "epyc.autokernel.actor_stage_reservation.v1"
@@ -42,31 +43,10 @@ class PreparationSettlementUncertain(RuntimeError):
     """Owner did not acknowledge terminal settlement; never re-invoke blindly."""
 
 
-def _canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value).encode()).hexdigest()
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise PreparationRefused(f"{label} must be a non-empty string")
-    return value
-
-
-def _sha256(value: Any, label: str) -> str:
-    digest = _text(value, label)
-    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
-        raise PreparationRefused(f"{label} must be lowercase SHA-256")
-    return digest
-
-
-def _mapping(value: Any, label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping):
-        raise PreparationRefused(f"{label} must be an object")
-    return dict(value)
+_V = field_validation.SchemaValidator(
+    PreparationRefused, text_noun="a non-empty string", sha_via_text=True)
+_digest = partial(field_validation.canonical_digest, allow_nan=True)
+_text, _sha256, _mapping = _V.text, _V.sha, _V.object_dict
 
 
 @dataclass(frozen=True)
@@ -100,10 +80,7 @@ class ActorProfile:
         return result
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "profile_id": self.profile_id, "role": self.role,
-                "provider": self.provider, "model": self.model, "effort": self.effort,
-                "backend_kind": self.backend_kind, "binary": self.binary,
-                "binary_sha256": self.binary_sha256}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -173,14 +150,7 @@ class StageReservation:
         return cls(**parsed, deadline=float(deadline), control_revision=control_revision)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "reservation_id": self.reservation_id,
-                "request_digest": self.request_digest,
-                "stage_plan_digest": self.stage_plan_digest,
-                "transition_id": self.transition_id,
-                "target_profile_digest": self.target_profile_digest,
-                "target_profile_receipt_digest": self.target_profile_receipt_digest,
-                "actor_profile_digest": self.actor_profile_digest, "deadline": self.deadline,
-                "clock_domain": self.clock_domain, "control_revision": self.control_revision}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -229,12 +199,7 @@ class StageOutcome:
                    row["resource_enforced"], row["descendants_clean"])
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "reservation_id": self.reservation_id,
-                "status": self.status, "stdout": self.stdout,
-                "failure_class": self.failure_class,
-                "charged_seconds": self.charged_seconds,
-                "resource_enforced": self.resource_enforced,
-                "descendants_clean": self.descendants_clean}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)

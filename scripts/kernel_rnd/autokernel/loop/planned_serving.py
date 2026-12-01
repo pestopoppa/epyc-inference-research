@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 import hashlib
 import json
 import math
@@ -16,10 +16,10 @@ from types import MappingProxyType
 from typing import Any, Protocol
 
 from .. import schemas
-from . import experiment_plan as ep
-from . import observation_binding as ob
-from . import resolved_recipe as rr
-from . import serving
+from . import experiment_plan as ep, field_validation, observation_binding as ob
+from . import resolved_recipe as rr, serving
+from .field_validation import canonical_bytes_utf8 as _canonical, utc_now_iso as _utc_now
+from .immutable_values import freeze as _freeze, plain as _plain
 
 
 PROMPT_SCHEMA = "epyc.autokernel.frozen_prompt_manifest.v1"
@@ -49,38 +49,8 @@ class StagePaused(PlannedServingError):
     """Trusted provider revoked or paused admission before the next unit."""
 
 
-def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False).encode("utf-8")
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, (list, tuple)):
-        return tuple(_freeze(item) for item in value)
-    return value
-
-
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    return value
-
-
-def _sha(value: str, label: str) -> str:
-    if not isinstance(value, str) or len(value) != 64 \
-            or any(char not in "0123456789abcdef" for char in value):
-        raise PlannedServingError(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise PlannedServingError(f"{label} must be non-empty text")
-    return value
+_V = field_validation.SchemaValidator(PlannedServingError)
+_sha, _text = _V.sha, _V.text
 
 
 @dataclass(frozen=True)
@@ -443,10 +413,6 @@ def _normalized_plan(plan: ep.ExperimentPlan) -> ep.ExperimentPlan:
         return ep.ExperimentPlan.from_dict(plan.to_dict())
     except Exception as exc:
         raise PlannedServingError(f"invalid experiment plan: {exc}") from exc
-
-
-def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _wall_timestamp(clock: Callable[[], str], label: str) -> tuple[str, datetime]:

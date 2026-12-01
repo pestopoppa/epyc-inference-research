@@ -8,19 +8,20 @@ issue a scheduler selection until both are present.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import os
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 import time
 from types import MappingProxyType
 from typing import Any, Collection, Literal, Mapping, Sequence
 
 from .. import journal as journal_module
-from . import campaign, campaign_control, campaign_service, experiment_plan, planned_serving
-from . import authoring_chain, scheduling, scoped_evidence, unified_planner
+from . import authoring_chain, campaign, campaign_control, campaign_service, experiment_plan
+from . import field_validation, planned_serving, scheduling, scoped_evidence, unified_planner
+from .immutable_values import record_to_dict as _record_to_dict, thaw as _thaw
 # re-exported: moved verbatim to driver_config.py
 from .driver_config import (  # noqa: F401
     CONFIG_SCHEMA, DriverConfig, DriverRefused, _canonical, _freeze, _mapping,
@@ -46,30 +47,11 @@ class DriverTransactionUncertain(DriverRefused):
     pass
 
 
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _thaw(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _thaw(item) for key, item in value.items()}
-    if isinstance(value, tuple):
-        return [_thaw(item) for item in value]
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise DriverRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _finite_positive(value: Any, label: str) -> float:
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(value) or value <= 0):
-        raise DriverRefused(f"{label} must be finite and positive")
-    return float(value)
+_V = field_validation.SchemaValidator(
+    DriverRefused, canonical_msg="value is not finite canonical JSON",
+    canonical_detail=True, finite_noun="finite")
+_digest, _sha = _V.digest, _V.sha
+_finite_positive = partial(_V.finite, positive=True)
 
 
 @dataclass(frozen=True)
@@ -116,12 +98,7 @@ class ExecutionInput:
                    row["teardown_seconds"], row["instrument_id"])
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "target_revision_digest": self.target_revision_digest,
-                "prompt_manifest": self.prompt_manifest.to_dict(),
-                "max_stage_seconds": self.max_stage_seconds,
-                "teardown_seconds": self.teardown_seconds,
-                "instrument_id": self.instrument_id}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -156,10 +133,7 @@ class ProfilePreparationRequest:
         return cls(target, stage, contract)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "target_revision_digest": self.target_revision_digest,
-                "stage_proposal": self.stage_proposal.to_dict(),
-                "profile_contract": _thaw(self.profile_contract)}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -228,13 +202,7 @@ class SelectedProfileWork:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "catalog_id": self.catalog_id,
-                "transition_id": self.transition_id,
-                "selection": self.selection.to_dict(),
-                "profile_request": self.profile_request.to_dict(),
-                "stage_plan_digest": self.stage_plan_digest,
-                "controller_binding": _thaw(self.controller_binding),
-                "execution_authorized": False}
+        return _record_to_dict(self, execution_authorized=False)
 
 
 @dataclass(frozen=True)
@@ -307,12 +275,7 @@ class SelectedActorWork:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "catalog_id": self.catalog_id,
-                "transition_id": self.transition_id, "selection": self.selection.to_dict(),
-                "actor_request": self.actor_request.to_dict(),
-                "stage_plan_digest": self.stage_plan_digest,
-                "controller_binding": _thaw(self.controller_binding),
-                "execution_authorized": False}
+        return _record_to_dict(self, execution_authorized=False)
 
 
 @dataclass(frozen=True)
@@ -442,10 +405,7 @@ class DriverOutcome:
                 self.selection, "outcome selection")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "status": self.status,
-                "reasons": list(self.reasons), "transition_id": self.transition_id,
-                "selection": None if self.selection is None else _thaw(self.selection),
-                "execution_authorized": False}
+        return _record_to_dict(self, execution_authorized=False)
 
 
 def _pinned_source_revision(resolved: campaign.ResolvedCampaign) -> str:
@@ -781,6 +741,65 @@ class UnifiedCampaignDriver:
             raise DriverRefused("restored issued intent is no longer pending")
         return work["kind"]
 
+    def _request_materialization_binding(self, outcome: DriverOutcome, selection, *,
+                                         label: str) -> Any:
+        callback = getattr(self.controller, "unified_driver_materialization_binding", None)
+        if not callable(callback):
+            raise DriverRefused(f"controller-owned {label} binding is unavailable")
+        try:
+            return callback(catalog_id=self._issued_catalog.catalog_id,
+                            transition_id=outcome.transition_id,
+                            selection=selection.to_dict())
+        except campaign_control.ControlRefused as exc:
+            raise DriverRefused(
+                f"controller refused {label} materialization: {exc}") from exc
+
+    def _validated_capture_binding(self, outcome: DriverOutcome, selection, *,
+                                   kind_label: str) -> dict[str, Any]:
+        raw = self._request_materialization_binding(outcome, selection, label=kind_label)
+        binding = dict(_mapping(raw, f"{kind_label} materialization binding"))
+        expected = {"schema", "campaign_id", "config_digest", "config_generation",
+                    "supervisor_id", "supervisor_incarnation", "artifact_root"}
+        if (set(binding) != expected
+                or binding.pop("schema") != MATERIALIZATION_BINDING_SCHEMA
+                or binding["campaign_id"] != self.resolved.campaign_id
+                or binding["config_digest"]
+                   != campaign_control.resolved_config_digest(self.resolved)):
+            raise DriverRefused(f"controller {kind_label} materialization binding is stale or foreign")
+        return binding
+
+    def _capture_context_base(self, binding: Mapping[str, Any], pair, *,
+                              instrument_id: str, plan) -> dict[str, Any]:
+        revision = _pinned_source_revision(self.resolved)
+        sources = {name: {"source_revision": revision, "model_sha256": recipe.model.sha256,
+                          "build_sha256": recipe.executable.sha256,
+                          "recipe_hash": recipe.template.recipe_hash}
+                   for name, recipe in (("anchor", pair.anchor), ("candidate", pair.candidate))}
+        return {
+            **{key: binding[key] for key in ("campaign_id", "config_digest", "config_generation",
+                                             "supervisor_id", "supervisor_incarnation")},
+            "instrument_id": instrument_id, "protocol_id": plan.protocol_ref,
+            "protocol_status": plan.protocol_status, "source_identities": sources,
+        }
+
+    def _selected_issued_work(self, outcome: DriverOutcome, *, kind: str, label: str):
+        if (not isinstance(outcome, DriverOutcome)
+                or outcome.status != "intent_recorded"
+                or outcome.transition_id is None or outcome.selection is None
+                or self._issued_catalog is None
+                or outcome.transition_id != self._issued_transition_id):
+            raise DriverRefused(f"{label} materialization requires the current issued intent")
+        try:
+            selection = scheduling.Selection.from_dict(_thaw(outcome.selection))
+        except Exception as exc:
+            raise DriverRefused(f"issued {label} selection is invalid") from exc
+        if selection.proposal is None:
+            raise DriverRefused(f"issued {label} intent has no selected proposal")
+        work = self._issued_catalog.work_by_stage_digest.get(selection.proposal.digest)
+        if work is None or work["kind"] != kind:
+            raise DriverRefused(f"selected work is not {label} preparation")
+        return selection, work
+
     def materialize_runtime(self, outcome: DriverOutcome):
         """Build the one bridge-owned prepared record selected by the controller.
 
@@ -818,28 +837,7 @@ class UnifiedCampaignDriver:
         dispatch = unified_planner.materialize_selection(planning, selection)
         if dispatch is None:
             raise DriverRefused("selected runtime dispatch could not be materialized")
-        binding_callback = getattr(
-            self.controller, "unified_driver_materialization_binding", None)
-        if not callable(binding_callback):
-            raise DriverRefused("controller-owned artifact/capture binding is unavailable")
-        try:
-            binding_value = binding_callback(
-                catalog_id=self._issued_catalog.catalog_id,
-                transition_id=outcome.transition_id,
-                selection=selection.to_dict())
-        except campaign_control.ControlRefused as exc:
-            raise DriverRefused(
-                f"controller refused runtime materialization: {exc}") from exc
-        binding = dict(_mapping(binding_value, "materialization binding"))
-        expected = {"schema", "campaign_id", "config_digest", "config_generation",
-                    "supervisor_id", "supervisor_incarnation", "artifact_root"}
-        if (set(binding) != expected
-                or binding.pop("schema") != MATERIALIZATION_BINDING_SCHEMA
-                or binding["campaign_id"] != self.resolved.campaign_id
-                or binding["config_digest"]
-                   != campaign_control.resolved_config_digest(self.resolved)):
-            raise DriverRefused("controller materialization binding is stale or foreign")
-        revision = _pinned_source_revision(self.resolved)
+        binding = self._validated_capture_binding(outcome, selection, kind_label="runtime")
         if proposal.runtime_pair is None:
             raise DriverRefused("runtime proposal lacks its frozen arm pair")
         pair = unified_planner.RuntimeArmPair.from_dict(_thaw(proposal.runtime_pair))
@@ -853,25 +851,8 @@ class UnifiedCampaignDriver:
                 raise DriverRefused(
                     "execution instrument_id differs from the v2 loaded instrument pin")
             prepared_schema = unified_worker.PREPARED_SCHEMA_V2
-        sources = {}
-        for name, recipe in (("anchor", pair.anchor), ("candidate", pair.candidate)):
-            sources[name] = {
-                "source_revision": revision,
-                "model_sha256": recipe.model.sha256,
-                "build_sha256": recipe.executable.sha256,
-                "recipe_hash": recipe.template.recipe_hash,
-            }
-        capture_base = {
-            "campaign_id": binding["campaign_id"],
-            "config_digest": binding["config_digest"],
-            "supervisor_id": binding["supervisor_id"],
-            "supervisor_incarnation": binding["supervisor_incarnation"],
-            "config_generation": binding["config_generation"],
-            "instrument_id": execution_input.instrument_id,
-            "protocol_id": plan.protocol_ref,
-            "protocol_status": plan.protocol_status,
-            "source_identities": sources,
-        }
+        capture_base = self._capture_context_base(
+            binding, pair, instrument_id=execution_input.instrument_id, plan=plan)
         body = {
             **({"kfd_gpu_ids": dict(self.kfd_gpu_ids)} if self.kfd_gpu_ids else {}),
             "schema": prepared_schema,
@@ -891,34 +872,13 @@ class UnifiedCampaignDriver:
         if self.issued_work_kind(outcome) != CALIBRATION_WORK_KIND:
             raise DriverRefused("selected work is not calibration preparation")
         selection = scheduling.Selection.from_dict(_thaw(outcome.selection))
-        catalog = self._issued_catalog
-        work = catalog.work_by_stage_digest[selection.proposal.digest]
+        work = self._issued_catalog.work_by_stage_digest[selection.proposal.digest]
         request = preparation.CalibrationPreparationRequest.from_dict(_thaw(work["payload"]))
         dispatch = preparation.CalibrationPreparationDispatch(request, selection)
-        binding = self.controller.unified_driver_materialization_binding(
-            catalog_id=catalog.catalog_id, transition_id=outcome.transition_id,
-            selection=selection.to_dict())
-        binding = dict(_mapping(binding, "calibration materialization binding"))
-        if (set(binding) != {"schema", "campaign_id", "config_digest", "config_generation",
-                "supervisor_id", "supervisor_incarnation", "artifact_root"}
-                or binding.pop("schema") != MATERIALIZATION_BINDING_SCHEMA
-                or binding["campaign_id"] != self.resolved.campaign_id
-                or binding["config_digest"] != campaign_control.resolved_config_digest(self.resolved)):
-            raise DriverRefused("controller calibration materialization binding is stale or foreign")
-        revision = _pinned_source_revision(self.resolved)
-        pair = request.pair
-        sources = {name: {"source_revision": revision,
-                          "model_sha256": recipe.model.sha256,
-                          "build_sha256": recipe.executable.sha256,
-                          "recipe_hash": recipe.template.recipe_hash}
-                   for name, recipe in (("anchor", pair.anchor), ("candidate", pair.candidate))}
-        plan = request.plan
-        capture_base = {key: binding[key] for key in (
-            "campaign_id", "config_digest", "config_generation", "supervisor_id",
-            "supervisor_incarnation")}
-        capture_base.update(instrument_id=plan.loaded_instrument["identity_sha256"],
-            protocol_id=plan.protocol_ref, protocol_status=plan.protocol_status,
-            source_identities=sources)
+        binding = self._validated_capture_binding(outcome, selection, kind_label="calibration")
+        pair, plan = request.pair, request.plan
+        capture_base = self._capture_context_base(
+            binding, pair, instrument_id=plan.loaded_instrument["identity_sha256"], plan=plan)
         body = {"schema": unified_worker.PREPARED_SCHEMA_V3, "dispatch": dispatch.to_dict(),
                 "plan": plan.to_dict(), "prompt_manifest": request.prompts.to_dict(),
                 "runtime_pair": pair.to_dict(), "capture_context_base": capture_base,
@@ -944,36 +904,14 @@ class UnifiedCampaignDriver:
 
     def materialize_profile(self, outcome: DriverOutcome) -> SelectedProfileWork:
         """Resolve exact selected profile advice through the current controller owner."""
-        if (not isinstance(outcome, DriverOutcome)
-                or outcome.status != "intent_recorded"
-                or outcome.transition_id is None or outcome.selection is None
-                or self._issued_catalog is None
-                or outcome.transition_id != self._issued_transition_id):
-            raise DriverRefused("profile materialization requires the current issued intent")
-        try:
-            selection = scheduling.Selection.from_dict(_thaw(outcome.selection))
-        except Exception as exc:
-            raise DriverRefused("issued profile selection is invalid") from exc
-        if selection.proposal is None:
-            raise DriverRefused("issued profile intent has no selected proposal")
-        work = self._issued_catalog.work_by_stage_digest.get(selection.proposal.digest)
-        if work is None or work["kind"] != "profile_preparation":
-            raise DriverRefused("selected work is not profile preparation")
+        selection, work = self._selected_issued_work(
+            outcome, kind="profile_preparation", label="profile")
         request = ProfilePreparationRequest.from_dict(_thaw(work["payload"]))
         if (request.stage_proposal != selection.proposal
                 or work["stage_plan_binding"] != "preparation_contract"
                 or work["stage_plan_digest"] != _digest(request.to_dict())):
             raise DriverRefused("selected profile catalog binding differs")
-        callback = getattr(self.controller, "unified_driver_materialization_binding", None)
-        if not callable(callback):
-            raise DriverRefused("controller-owned profile binding is unavailable")
-        try:
-            binding = callback(
-                catalog_id=self._issued_catalog.catalog_id,
-                transition_id=outcome.transition_id,
-                selection=selection.to_dict())
-        except campaign_control.ControlRefused as exc:
-            raise DriverRefused(f"controller refused profile materialization: {exc}") from exc
+        binding = self._request_materialization_binding(outcome, selection, label="profile")
         result = SelectedProfileWork(
             self._issued_catalog.catalog_id, outcome.transition_id, selection, request,
             work["stage_plan_digest"], binding)
@@ -985,28 +923,11 @@ class UnifiedCampaignDriver:
 
     def materialize_actor(self, outcome: DriverOutcome) -> SelectedActorWork:
         """Resolve selected actor advice through the existing controller binding."""
-        if (not isinstance(outcome, DriverOutcome) or outcome.status != "intent_recorded"
-                or outcome.transition_id is None or outcome.selection is None
-                or self._issued_catalog is None
-                or outcome.transition_id != self._issued_transition_id):
-            raise DriverRefused("actor materialization requires the current issued intent")
-        selection = scheduling.Selection.from_dict(_thaw(outcome.selection))
-        if selection.proposal is None:
-            raise DriverRefused("issued actor intent has no selected proposal")
-        work = self._issued_catalog.work_by_stage_digest.get(selection.proposal.digest)
-        if work is None or work["kind"] != "actor_preparation":
-            raise DriverRefused("selected work is not actor preparation")
+        selection, work = self._selected_issued_work(
+            outcome, kind="actor_preparation", label="actor")
         if work["stage_plan_binding"] != "preparation_contract":
             raise DriverRefused("selected actor preparation binding differs")
-        callback = getattr(self.controller, "unified_driver_materialization_binding", None)
-        if not callable(callback):
-            raise DriverRefused("controller-owned actor binding is unavailable")
-        try:
-            binding = callback(catalog_id=self._issued_catalog.catalog_id,
-                               transition_id=outcome.transition_id,
-                               selection=selection.to_dict())
-        except campaign_control.ControlRefused as exc:
-            raise DriverRefused(f"controller refused actor materialization: {exc}") from exc
+        binding = self._request_materialization_binding(outcome, selection, label="actor")
         result = SelectedActorWork(
             self._issued_catalog.catalog_id, outcome.transition_id, selection,
             _thaw(work["payload"]), work["stage_plan_digest"], binding)

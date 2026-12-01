@@ -5,15 +5,10 @@ worker, replay-attestation, evidence, or nomination authority.
 """
 from __future__ import annotations
 
-from .field_validation import canonical_json as _canonical_json
-
-import hashlib
-import json
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from . import discovery_screen
-from . import experiment_plan as ep
+from . import discovery_screen, experiment_plan as ep, field_validation
 
 TRANSITION_SCHEMA = "epyc.autokernel.a2_runtime_execution_transition.v1"
 BANK_REFERENCE_SCHEMA = "epyc.autokernel.a2_bank_reference.v1"
@@ -26,31 +21,14 @@ class A2ExecutionStateRefused(RuntimeError):
     pass
 
 
-def _canonical(value: Any) -> bytes:
-    return _canonical_json(value, A2ExecutionStateRefused, 'value is not canonical JSON', detail=True)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _text(value: Any, label: str, maximum: int = 512) -> str:
-    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
-        raise A2ExecutionStateRefused(f"{label} must be bounded nonempty text")
-    return value
+_V = field_validation.SchemaValidator(
+    A2ExecutionStateRefused, text_noun="bounded nonempty text", max_text_len=512,
+    canonical_detail=True)
+_canonical, _digest, _text, _positive = _V.canonical, _V.digest, _V.text, _V.positive
 
 
 def _sha(value: Any, label: str) -> str:
-    value = _text(value, label, 64)
-    if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
-        raise A2ExecutionStateRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _positive(value: Any, label: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-        raise A2ExecutionStateRefused(f"{label} must be a positive integer")
-    return value
+    return field_validation.require_sha256(_text(value, label, 64), label, A2ExecutionStateRefused)
 
 
 def _bank_reference(value: Any) -> dict[str, Any]:

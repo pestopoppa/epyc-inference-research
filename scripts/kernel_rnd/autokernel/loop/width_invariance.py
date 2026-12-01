@@ -192,19 +192,15 @@ def summarize(per_k):
     """per_k: {k: record} -> (pattern, first_fail_k or None, status)"""
     pat = ""
     first = None
-    bad = False
     for k in range(1, KMAX + 1):
         r = per_k.get(k)
         if r is None:
             pat += "?"
-            bad = True
             continue
         v = r["verdict"]
         pat += {"PASS": "P", "FAIL": "F", "NONDET": "N", "ERR": "E", "UNSUPPORTED": "U"}.get(v, "?")
         if v == "FAIL" and first is None:
             first = k
-        if v in ("NONDET", "ERR"):
-            bad = True
     if set(pat) == {"U"}:
         return pat, None, "UNSUPPORTED"
     if "N" in pat:
@@ -220,7 +216,7 @@ def cell_label(status, first):
 
 # ------------------------------------------------------------------------------------------ predictions
 def load_frozen(path: Path):
-    return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
 def frozen_selectors(rows):
@@ -436,7 +432,7 @@ def table(args):
     if any(row["split_kv_off"] != "MISSING" for row in knob_off):
         report["fa_split_kv_off"] = knob_off
     (out_dir / "summary.json").write_text(json.dumps(report, indent=1, sort_keys=True))
-    md = [f"# AKX-ALL-26 CPU first-fail-k tables", "",
+    md = ["# AKX-ALL-26 CPU first-fail-k tables", "",
           f"cells={n_cells} groups={len(cells)} A/A-unclean cells={n_aa_unclean}/{n_with_reps} missing groups={len(missing)} err cells={len(errs)}",
           f"controls: {json.dumps(ctl)} controls_ok={ctl_ok}", "", "Legend: PASS = bit-equal for k=1..9; F@N = first width N whose batched bytes differ from the serial ones; UNSUP = cannot be constructed.",
           render_tables(cells), "", "## Prediction scoring", "", "| id | source | selector | predicted | result | measured |", "|---|---|---|---|---|---|"]

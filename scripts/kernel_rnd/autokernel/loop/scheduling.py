@@ -6,22 +6,17 @@ supplied by a future trusted consumer can account actual held service.
 """
 from __future__ import annotations
 
-from .field_validation import canonical_utf8 as _canonical
-
-from .field_validation import unique_texts as _unique_texts
-
-from .field_validation import integer_field as _integer_field, text_field as _text_field
-
-from .immutable_values import thaw as _plain
-
-import hashlib
 import heapq
 import json
 import math
 from bisect import bisect_left, insort
 from dataclasses import dataclass, replace
+from functools import partial
 from types import MappingProxyType
 from typing import Any, Mapping, Sequence
+from . import field_validation
+from .field_validation import canonical_digest as digest, canonical_utf8 as _canonical
+from .immutable_values import freeze as _freeze_all, record_to_dict as _record_to_dict, thaw as _plain
 # re-exported: moved verbatim to cpu_stage_elapsed.py
 from .cpu_stage_elapsed import (  # noqa: F401
     SchedulingRefused, _exact, _number, validate_cpu_stage_elapsed,
@@ -115,38 +110,15 @@ class AccountingPreview:
                 "preview_digest": self.preview_digest}
 
 
-def _text(value: Any, label: str, *, nullable: bool = False) -> str | None:
-    return _text_field(value, label, SchedulingRefused, nullable=nullable, wording=' must be ')
-
-
-def _integer(value: Any, label: str, *, minimum: int = 0) -> int:
-    return _integer_field(value, label, SchedulingRefused, minimum=minimum, wording=' must be an ')
+_V = field_validation.SchemaValidator(SchedulingRefused, int_wording=" must be an ")
+_text, _integer, _texts = _V.text, _V.integer, _V.unique_texts
+_deep_freeze = partial(_freeze_all, tuples=False)
 
 
 def _enum(value: Any, allowed: frozenset[str], label: str) -> str:
     if not isinstance(value, str) or value not in allowed:
         raise SchedulingRefused(f"{label} is unsupported")
     return value
-
-
-def _texts(value: Any, label: str) -> tuple[str, ...]:
-    return _unique_texts(value, label, SchedulingRefused, _text)
-
-
-
-
-def _deep_freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _deep_freeze(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_deep_freeze(item) for item in value)
-    return value
-
-
-
-
-def digest(value: Mapping[str, Any]) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
 
 
 def _normalize(instance, cls):
@@ -181,10 +153,7 @@ class ResourceVector:
         return cls(**dict(row))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "physical_region_fraction": self.physical_region_fraction,
-                "gpu_devices": list(self.gpu_devices),
-                "memory_reservation_bytes": self.memory_reservation_bytes}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -291,20 +260,7 @@ class SchedulerConfig:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "config_id": self.config_id,
-                "max_stage_seconds": self.max_stage_seconds,
-                "noncoverage_slots": self.noncoverage_slots,
-                "reservation_slots": {key: list(value) for key, value in self.reservation_slots.items()},
-                "reservation_shares": dict(self.reservation_shares),
-                "campaign_attempt_cap": self.campaign_attempt_cap,
-                "campaign_charged_seconds_cap": self.campaign_charged_seconds_cap,
-                "seed_attempt_cap": self.seed_attempt_cap,
-                "seed_charged_seconds_cap": self.seed_charged_seconds_cap,
-                "capacity": self.capacity.to_dict(), "weights_source": self.weights_source,
-                "apportionment_rule": self.apportionment_rule,
-                "adaptive_rule_id": self.adaptive_rule_id,
-                "normal_weight": self.normal_weight, "seed_weight": self.seed_weight,
-                "seed_valid_comparison_cap": self.seed_valid_comparison_cap}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -381,17 +337,7 @@ class StageProposal:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "proposal_id": self.proposal_id,
-                "submitted_at": self.submitted_at, "backend": self.backend,
-                "target_revision": self.target_revision, "alias_identity": self.alias_identity,
-                "frontier_id": self.frontier_id, "production_frontier": self.production_frontier,
-                "seed_id": self.seed_id, "stage_class": self.stage_class,
-                "estimated_duration_seconds": self.estimated_duration_seconds,
-                "estimated_claims": self.estimated_claims.to_dict(), "eligible": self.eligible,
-                "eligibility_ref": self.eligibility_ref,
-                "reservation_kind": self.reservation_kind, "full_region": self.full_region,
-                "compatibility_authority_refs": list(self.compatibility_authority_refs),
-                "safe_chunking_declared": self.safe_chunking_declared}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -470,17 +416,7 @@ class HeldClaimReceipt:
         return cls(**dict(_exact(value, fields, "held claim receipt")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "receipt_id": self.receipt_id,
-                "proposal_id": self.proposal_id, "backend": self.backend,
-                "stage_class": self.stage_class, "started_at": self.started_at,
-                "ended_at": self.ended_at, "ownership_generation": self.ownership_generation,
-                "allocation_generation": self.allocation_generation,
-                "physical_claim_ids": list(self.physical_claim_ids),
-                "physical_region_fraction": self.physical_region_fraction,
-                "gpu_device_ids": list(self.gpu_device_ids),
-                "memory_reservation_bytes": self.memory_reservation_bytes,
-                "affinity_cores": list(self.affinity_cores),
-                "beneficiary_shares": dict(self.beneficiary_shares)}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -523,9 +459,7 @@ class Outage:
         return cls(**dict(_exact(value, fields, "outage")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "outage_id": self.outage_id, "kind": self.kind,
-                "started_at": self.started_at, "ended_at": self.ended_at, "reason": self.reason,
-                "backend": self.backend, "frontier_id": self.frontier_id}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -788,27 +722,7 @@ class SchedulerState:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "scheduler_id": self.scheduler_id,
-                "config_digest": self.config_digest, "policy_digest": self.policy_digest,
-                "accounting_epoch": self.accounting_epoch,
-                "capacity": self.capacity.to_dict(),
-                "capacity_digest": self.capacity_digest, "round_number": self.round_number,
-                "frozen_frontier": list(self.frozen_frontier),
-                "coverage_debt": dict(self.coverage_debt),
-                "used_coverage": dict(self.used_coverage),
-                "used_noncoverage": list(self.used_noncoverage),
-                "skipped_noncoverage": list(self.skipped_noncoverage),
-                "round_reservations": dict(self.round_reservations),
-                "round_seed_used": self.round_seed_used,
-                "deficits": dict(self.deficits),
-                "seed_accounts": [seed.to_dict() for seed in self.seed_accounts],
-                "campaign_attempts": self.campaign_attempts,
-                "campaign_charged_seconds": self.campaign_charged_seconds,
-                "receipts": [receipt.to_dict() for receipt in self.receipts],
-                "accounted_receipts": [record.to_dict() for record in self.accounted_receipts],
-                "successor_fences": list(self.successor_fences),
-                "issued_selection_digests": list(self.issued_selection_digests),
-                "existing_stage_until": self.existing_stage_until}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -889,18 +803,7 @@ class Selection:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "status": self.status, "reasons": list(self.reasons),
-                "proposal": None if self.proposal is None else self.proposal.to_dict(),
-                "slot_kind": self.slot_kind, "slot_index": self.slot_index,
-                "round_number": self.round_number,
-                "scheduler_id": self.scheduler_id, "config_digest": self.config_digest,
-                "accounting_epoch": self.accounting_epoch,
-                "capacity_digest": self.capacity_digest,
-                "proposal_digest": self.proposal_digest,
-                "service_bound_seconds": self.service_bound_seconds,
-                "outage_seconds": self.outage_seconds,
-                "existing_stage_seconds": self.existing_stage_seconds,
-                "execution_authorized": False}
+        return _record_to_dict(self, execution_authorized=False)
 
     @property
     def digest(self) -> str:
@@ -949,13 +852,7 @@ class AccountingView:
         return cls(**dict(_exact(value, fields, "accounting view")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "receipt_count": self.receipt_count,
-                "held_seconds": self.held_seconds,
-                "physical_region_seconds": self.physical_region_seconds,
-                "gpu_device_seconds": dict(self.gpu_device_seconds),
-                "memory_byte_seconds": self.memory_byte_seconds,
-                "beneficiary_seconds": dict(self.beneficiary_seconds),
-                "view_digest": self.view_digest}
+        return _record_to_dict(self)
 
 
 def initial_state(config: SchedulerConfig | Mapping[str, Any], scheduler_id: str) -> SchedulerState:

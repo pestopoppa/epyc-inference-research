@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 import hashlib
 import json
 import os
@@ -30,12 +31,15 @@ from ..controller.discovery_supervisor_secure import (
     SecureRuntimeError,
     object_identity,
 )
+from .field_validation import canonical_digest as _digest, canonical_utf8 as _canonical
+from .immutable_values import (freeze as _freeze_all, record_to_dict as _record_to_dict,
+                               thaw as _plain_json)
 from .native_capture_control import TrustedWorkerResultFence
 from .worker_bootstrap import MAX_OUTCOME_BYTES, OUTCOME_SCHEMA, make_contract
 # re-exported: moved verbatim to worker_recovery_inspection.py
 from .worker_recovery_inspection import (  # noqa: F401
     AuthorizedLaunch, GrantReceipt, LifecycleRefused, OwnedContainer, RecoveryInspection,
-    _finite, _positive, _text,
+    _V as _LIFECYCLE_V, _finite, _positive, _text,
 )
 
 
@@ -97,47 +101,8 @@ class SimulatedCrash(BaseException):
     """Test-only fault hook marker; callers must reconcile exact owned state."""
 
 
-def _canonical(value: Mapping[str, Any]) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False, allow_nan=False).encode()
-
-
-def _digest(value: Mapping[str, Any]) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _freeze_json(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return types.MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_freeze_json(item) for item in value)
-    return value
-
-
-def _plain_json(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _plain_json(item) for key, item in value.items()}
-    if isinstance(value, tuple):
-        return [_plain_json(item) for item in value]
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise LifecycleRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _timestamp(value: Any, label: str) -> str:
-    value = _text(value, label)
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise LifecycleRefused(f"{label} must be ISO-8601") from exc
-    if parsed.tzinfo is None:
-        raise LifecycleRefused(f"{label} must include timezone")
-    return value
+_freeze_json = partial(_freeze_all, tuples=False)
+_sha, _timestamp = _LIFECYCLE_V.sha, _LIFECYCLE_V.iso_tz
 
 
 @dataclass(frozen=True)
@@ -183,11 +148,7 @@ class AccountingBinding:
             raise LifecycleRefused("accounting binding scheduler stage class is invalid")
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "catalog_digest": self.catalog_digest,
-                "transition_digest": self.transition_digest,
-                "selection_digest": self.selection_digest,
-                "proposal_digest": self.proposal_digest, "proposal_id": self.proposal_id,
-                "backend": self.backend, "scheduler_stage_class": self.scheduler_stage_class}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:

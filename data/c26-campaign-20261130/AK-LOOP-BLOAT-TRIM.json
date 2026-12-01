@@ -1,0 +1,604 @@
+{
+  "schema": "epyc.autokernel.ak_loop_bloat_trim_receipt.v1",
+  "task_id": "AK-LOOP-BLOAT-TRIM",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:513-516",
+  "recorded_at": "2026-12-01T08:50:36Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "research_head_commit": "9a71ae3b8d626ec9ab822dea777f65ec3125b9f3",
+  "root_head_commit": "3a7920475933b44e6bb175e19f68960272a9316c",
+  "prior_inputs_reviewed": [
+    "loop-bloat-review-20261126/bloat-A.md",
+    "loop-bloat-review-20261126/bloat-B.md",
+    "loop-bloat-review-20261126/dead.py",
+    "loop-bloat-review-20261126/deadA.py"
+  ],
+  "done_when_clauses": {
+    "check_regrowth_guards_exit_0": "PASS",
+    "headroom_ge_500_under_unchanged_ceiling": "PASS",
+    "loop_test_suite_zero_regressions_and_parity": "PASS",
+    "ruff_check_zero_errors_modified_files": "PASS",
+    "fable_audit_per_tranche": "PASS"
+  },
+  "regrowth_guard": {
+    "script": "scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ceiling_unchanged": true,
+    "ceiling_ratification": "RATIFY-AK-LOOP-CODE-BUDGET-TOTAL-RAISE-20261124",
+    "ceiling_code_lines": 130183,
+    "non_test_file_count": 349,
+    "baseline": {
+      "exit_code": 1,
+      "code_lines": 130555,
+      "prose_lines": 20812,
+      "blank_lines": 16808,
+      "headroom_lines": -372,
+      "guard_violations": 1
+    },
+    "post_trim": {
+      "exit_code": 0,
+      "code_lines": 129473,
+      "prose_lines": 20814,
+      "blank_lines": 16607,
+      "total_loc_informational": 166894,
+      "headroom_lines": 710,
+      "guard_violations": 0
+    },
+    "net_code_lines_removed": 1082,
+    "required_min_headroom_lines": 500,
+    "excess_headroom_above_requirement": 210
+  },
+  "tranches": [
+    {
+      "tranche": "T1",
+      "title": "Dead zero-caller private helpers and safe unused imports/locals (F401/F841)",
+      "net_code_line_delta": -32,
+      "deleted_symbols": [
+        {
+          "file": "scripts/kernel_rnd/autokernel/loop/gates.py",
+          "symbol": "_iqk_q45_dot_hunks_confined",
+          "kind": "function",
+          "caller_proof": "0 code callers across 47,833 tracked/active files in 4 scopes (only 3 archived audit docs mention it in prose)"
+        },
+        {
+          "file": "scripts/kernel_rnd/autokernel/loop/scoped_evidence.py",
+          "symbol": "EvidenceIndex._claim_quarantines",
+          "kind": "method",
+          "caller_proof": "0 references across 47,833 tracked/active files in 4 scopes"
+        },
+        {
+          "file": "scripts/kernel_rnd/autokernel/loop/numerics_edge.py",
+          "symbol": "host_kernel_fp32",
+          "kind": "function",
+          "caller_proof": "0 references across 47,833 tracked/active files in 4 scopes (plus now-unused numpy import removed)"
+        }
+      ],
+      "additional_cleanups": [
+        "floor_registry.py: removed unused locals base/reasons + ruff E702 cleanup",
+        "width_invariance.py: removed unused local bad + ruff E741/F541 cleanup",
+        "Verified zero-external-ref F401 unused imports removed in a2_execution_state.py, actor_preparation_state.py, apply_registry_serving_floors.py, discovery_screen.py, evidence_feed.py, experiment_plan.py, gate_eval_replay.py, native_retention_catalog.py, source_build_preparation.py, standalone_installed_adapters.py"
+      ],
+      "fable_audit": "Zero live callers across all 4 scopes; cpu_fa_verifier_record.py (1-line F401 import subprocess) was reverted after full-suite verification caught its exact source-byte SHA-256 pin in scripts/vidya/adapters/autokernel_real_mask.py."
+    },
+    {
+      "tranche": "T2",
+      "title": "Shared SchemaValidator and immutable_values helper consolidation (cx9-dedup continuation)",
+      "net_code_line_delta": -381,
+      "shared_infrastructure": [
+        "scripts/kernel_rnd/autokernel/loop/field_validation.py (+142 code lines): canonical_str, canonical_utf8, canonical_digest, utc_now_iso, file_sha256, SchemaValidator",
+        "scripts/kernel_rnd/autokernel/loop/immutable_values.py (+35 code lines): freeze, plain, plain_roundtrip, freeze_copied(freeze_sets=...), record_to_dict"
+      ],
+      "consolidated_modules_count": 30,
+      "consolidated_modules": [
+        "a2_execution_state.py",
+        "a2_unit_permit.py",
+        "actor_preparation.py",
+        "actor_preparation_state.py",
+        "campaign.py",
+        "candidate_manifest.py",
+        "candidate_transactions.py",
+        "discovery_screen.py",
+        "driver_config.py",
+        "experiment_plan_fields.py",
+        "lifecycle_observation.py",
+        "maintenance_execution.py",
+        "measurement_capture.py",
+        "native_capture_control.py",
+        "native_retention_catalog.py",
+        "observation_binding.py",
+        "operation_accounting.py",
+        "planned_serving.py",
+        "resolved_recipe.py",
+        "retention.py",
+        "scheduling.py",
+        "scoped_evidence.py",
+        "serving_preparation.py",
+        "surface_fold.py",
+        "unified_driver.py",
+        "unified_planner.py",
+        "validation_claim_receipt.py",
+        "worker_lifecycle.py",
+        "worker_planned_result.py",
+        "worker_recovery_inspection.py"
+      ],
+      "removed_private_helpers": [
+        "campaign._canonical",
+        "candidate_manifest._canonical",
+        "maintenance_execution._canonical",
+        "resolved_recipe._canonical",
+        "retention._canonical",
+        "scoped_evidence._SHA"
+      ],
+      "caller_proof": "0 external references across 47,833 tracked/active files in 4 scopes for all 6 removed private helpers and removed re-import aliases; all public/test-used module names (_text, _sha, _digest, _freeze, _thaw, _plain, etc.) preserved with exact exception types and error messages.",
+      "fable_audit": "Preserved plain def delegators in serving_preparation.py and actor_preparation_state.py wherever lifecycle_observation.callable_identity inspects function objects; kept experiment_plan_fields._thaw and _SHA256 re-exports for experiment_plan.py."
+    },
+    {
+      "tranche": "T3",
+      "title": "Provably 1:1 dataclass to_dict() consolidation via immutable_values.record_to_dict",
+      "net_code_line_delta": -265,
+      "consolidated_modules_count": 13,
+      "consolidated_modules": [
+        "actor_preparation.py (3 classes)",
+        "candidate_manifest.py (6 classes)",
+        "discovery_screen.py (2 classes)",
+        "experiment_plan.py (3 classes)",
+        "measurement_capture.py (1 class)",
+        "native_retention_catalog.py (1 class)",
+        "retention.py (2 classes)",
+        "scheduling.py (8 classes)",
+        "scoped_evidence.py (4 classes)",
+        "serving_preparation.py (2 classes)",
+        "unified_driver.py (5 classes)",
+        "unified_planner.py (8 classes)",
+        "worker_lifecycle.py (1 class)"
+      ],
+      "caller_proof": "Every converted to_dict() retains exact keys, types, schema/property extras (e.g. RequiredRowSet.row_set_digest), and canonical digest byte parity.",
+      "fable_audit": "463/463 targeted tests passed before proceeding; zero schema or serialization drift."
+    },
+    {
+      "tranche": "T4",
+      "title": "Cross-file and intra-file structural duplicate consolidation",
+      "net_code_line_delta": -179,
+      "consolidations": [
+        "experiment_plan.py: shared _normalized_record consolidating _normalized_plan/_normalized_raw/_normalized_receipt",
+        "actor_context.py: shared _build_seal_manifest and _render_index_tail consolidating Bundle/OrchestratorBundle seal and index rendering",
+        "cpu_norm_reference.py (+13L) + cpu_fusion_reference.py (-45L): shared _f32_bits/_mix/_fnv1a and run_cpp_probe_suite",
+        "iqk_witness.py (-10L) + cpu_route_witness.py (-22L): shared run_gdb_witness consolidating 3 copies of Popen+pass_fds+killpg+fdopen block",
+        "candidate_transactions.py: shared _prepare_native_retention_view consolidating retention_view and prepare_retention",
+        "unified_driver.py: shared _request_materialization_binding, _validated_capture_binding, _capture_context_base, _selected_issued_work across materialize_{runtime,calibration,profile,actor}"
+      ],
+      "caller_proof": "All public entrypoints and return schemas preserved verbatim; host_claim_provider.py and maintenance_broker.py were reverted after targeted test caught their exact source-byte SHA-256 pins in provider_factories.py.",
+      "fable_audit": "Verified cross-repo SHA-256 source pins across all 3 repos (epyc-root, epyc-orchestrator, epyc-inference-research); 0 modified files are SHA-256 source-pinned."
+    },
+    {
+      "tranche": "T5",
+      "title": "CampaignController owner-binding, envelope, replay, snapshot, and state-reset consolidation",
+      "net_code_line_delta": -225,
+      "consolidations": [
+        "campaign_control.py: shared _reset_runtime_state() between __init__ and close() (52 identical attribute resets)",
+        "campaign_control.py: shared _matches_owner(), _owner_fields(), _compute_supervisor_id(), _require_native_payload(), _validate_handoff_locked(), _target_profile_receipt_from_row(), _owner_snapshot_tuple(), _require_profile_reservation_locked(), _fallback_v2_command(), _snapshot_body_locked(), _check_runtime_owner_locked()",
+        "campaign_control.py: merged KIND_CAMPAIGN_COMMAND_V2 and KIND_CAMPAIGN_COMMAND_V3 replay branches preserving all exact exception classes and messages",
+        "campaign_control.py: removed 4 unused local entry= assignments (ruff F841) and unused timezone import"
+      ],
+      "caller_proof": "All public CampaignController methods, exception classes, exact error messages, journal schemas, and snapshot formats preserved 100% verbatim.",
+      "fable_audit": "142/142 targeted campaign_control + runtime_aggregates + maintenance_execution + target_profile_execution + actor_lifecycle + stage_runner_wiring tests passed; 0 ruff errors."
+    }
+  ],
+  "safety_boundaries_verified": {
+    "custody_fenced_files_touched": 0,
+    "ak_rsm_1_wiring_files_touched": 0,
+    "sha256_pinned_files_touched": 0,
+    "sha256_pinned_files_caught_and_preserved": [
+      "scripts/kernel_rnd/autokernel/loop/host_claim_provider.py (pinned in provider_factories.py)",
+      "scripts/kernel_rnd/autokernel/loop/maintenance_broker.py (pinned in provider_factories.py)",
+      "scripts/kernel_rnd/autokernel/loop/cpu_fa_verifier_record.py (pinned in scripts/vidya/adapters/autokernel_real_mask.py)"
+    ],
+    "production_py_v9_rollback_anchor_untouched": true,
+    "test_files_touched": 0,
+    "handoffs_or_guards_or_coordination_touched": 0,
+    "ruff_check_modified_files_errors": 0
+  },
+  "pytest_verification": {
+    "suite_targets": [
+      "scripts/kernel_rnd/autokernel/loop/",
+      "scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py"
+    ],
+    "baseline": {
+      "total": 7956,
+      "counts": {
+        "passed": 7757,
+        "failed": 115,
+        "skipped": 83,
+        "xfailed": 1,
+        "xpassed": 0,
+        "error": 0
+      },
+      "elapsed_s": 3027.79,
+      "cpu_pin": "taskset -c 0"
+    },
+    "post_trim_final": {
+      "total": 7956,
+      "counts": {
+        "passed": 7762,
+        "failed": 110,
+        "skipped": 83,
+        "xfailed": 1,
+        "xpassed": 0,
+        "error": 0
+      },
+      "elapsed_s": 2985.9,
+      "cpu_pin": "taskset -c 0-3"
+    },
+    "node_id_parity": {
+      "total_identical": true,
+      "before_passed_minus_after_passed_count": 0,
+      "before_passed_minus_after_passed": [],
+      "after_failed_minus_before_failed_count": 0,
+      "after_failed_minus_before_failed": [],
+      "skipped_identical": true,
+      "xfailed_identical": true,
+      "xpassed_identical": true,
+      "error_identical": true,
+      "regressions": 0,
+      "baseline_only_failed_passed_in_post_trim_count": 5,
+      "baseline_only_failed_passed_in_post_trim": [
+        "autokernel/loop/test_cpu_profile_runtime.py::test_natural_eos_is_completed_full_request_not_fixed_generated_length",
+        "autokernel/loop/test_gpu_runtime.py::test_gpu_calibration_actual_http_keeps_both_original_claims_and_device_trace",
+        "autokernel/loop/test_native_final_trial.py::test_actual_child_http_original_issuer_final_pair_capture_and_restart",
+        "autokernel/loop/test_runtime_aggregates.py::test_diagnostic_publication_failure_cannot_change_recovery_or_settlement[record_runtime_aggregates]",
+        "autokernel/test_stage_runner_wiring.py::test_standalone_runtime_comparison_persists_receipts_and_replays_zero_calls"
+      ],
+      "baseline_only_flake_explanation": "All 5 tests passed cleanly in post-trim (and standalone); in the single-core taskset -c 0 baseline run they hit a pre-existing TOCTOU ProcessLookupError race in test_worker_lifecycle.py:102 MockOwnedContainer.signal_all when a worker child exited between self.pids() and os.kill()."
+    },
+    "standalone_stage_runner_wiring": {
+      "command": "taskset -c 0-3 pytest -q scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py",
+      "passed": 17,
+      "failed": 0,
+      "elapsed_s": 15.77
+    }
+  },
+  "git_diff_summary": {
+    "scope": "scripts/kernel_rnd/autokernel/loop/",
+    "files_changed": 48,
+    "insertions": 1071,
+    "deletions": 2352,
+    "committed": false
+  },
+  "modified_files": [
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/a2_execution_state.py",
+      "before_code_lines": 369,
+      "after_code_lines": 354,
+      "delta_code_lines": -15,
+      "sha256": "5d394c4fb01336ce52d5c13c59b9b87cd09221d2a36c8c444435a908b75a25bb"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/a2_unit_permit.py",
+      "before_code_lines": 231,
+      "after_code_lines": 217,
+      "delta_code_lines": -14,
+      "sha256": "f4d81a52f6f48b37300457deb8ee5131eb40a317f780de5b14a8cc5d997809b6"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/actor_context.py",
+      "before_code_lines": 569,
+      "after_code_lines": 540,
+      "delta_code_lines": -29,
+      "sha256": "2fd2f2d5dc69153fd04ccfe92d9e394a9fb88264b3afedd54055b8d9766b363d"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/actor_preparation.py",
+      "before_code_lines": 503,
+      "after_code_lines": 476,
+      "delta_code_lines": -27,
+      "sha256": "2b4ec70839662a58a0d67f55ec4c9c2309571293f5b8acfb34ebd2818708cbaa"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/actor_preparation_state.py",
+      "before_code_lines": 305,
+      "after_code_lines": 292,
+      "delta_code_lines": -13,
+      "sha256": "9eb4be224a99ac291fc3e7d584396ee011a4194d17353f0e778b6bf38f70aa8f"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/apply_registry_serving_floors.py",
+      "before_code_lines": 148,
+      "after_code_lines": 147,
+      "delta_code_lines": -1,
+      "sha256": "a35b88dd958fa4871aa750574b7f0df1bbeb9dc6bf84a55670a1315e37155216"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/campaign.py",
+      "before_code_lines": 733,
+      "after_code_lines": 701,
+      "delta_code_lines": -32,
+      "sha256": "0d06a02087dbadbc39f297ad5731f6fcf11a4745013e22cc939919d94baf91df"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/campaign_control.py",
+      "before_code_lines": 3885,
+      "after_code_lines": 3660,
+      "delta_code_lines": -225,
+      "sha256": "2be72376eee6e547a6a12504d1926b63511ab98b9a34e05658dd08bf73ed8656"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/candidate_manifest.py",
+      "before_code_lines": 1243,
+      "after_code_lines": 1186,
+      "delta_code_lines": -57,
+      "sha256": "0816d97f1a11c464228fd63c26fbd2f9b4329fe8f6cb0ba4e75cffecb9c95495"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/candidate_transactions.py",
+      "before_code_lines": 950,
+      "after_code_lines": 909,
+      "delta_code_lines": -41,
+      "sha256": "c9fb8dce43bfa86ea95940be9970f1004f0354c3ce71e085c8a5150c4bee61c4"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/cpu_fusion_reference.py",
+      "before_code_lines": 189,
+      "after_code_lines": 144,
+      "delta_code_lines": -45,
+      "sha256": "eef9492cfdd864f3456bf6929721c4ebb80886125ea7134b8c2536e29918f2f7"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/cpu_norm_reference.py",
+      "before_code_lines": 243,
+      "after_code_lines": 256,
+      "delta_code_lines": 13,
+      "sha256": "99d9b045e27df36a4acae411017c89955398f20ad3f1278d01014d0eeabb6fd0"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/cpu_route_witness.py",
+      "before_code_lines": 298,
+      "after_code_lines": 276,
+      "delta_code_lines": -22,
+      "sha256": "7884563d2768138686f89cbe69c135da5125f19490c4762fc7a608ae8e9ddfa0"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/discovery_screen.py",
+      "before_code_lines": 707,
+      "after_code_lines": 683,
+      "delta_code_lines": -24,
+      "sha256": "a951b28de1d8812f307f3e562c240e1f8c92872d44d6bb9efaa1914dc6788507"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/driver_config.py",
+      "before_code_lines": 112,
+      "after_code_lines": 102,
+      "delta_code_lines": -10,
+      "sha256": "62917de683f6fab236a0a083aeeb2ee171e548599d15edcf8e792d6d54b386e1"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/evidence_feed.py",
+      "before_code_lines": 1194,
+      "after_code_lines": 1193,
+      "delta_code_lines": -1,
+      "sha256": "78533801fe23eb579015c5200b381852e7fdf69c0e791b74b538c4474b70cf9c"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/experiment_plan.py",
+      "before_code_lines": 794,
+      "after_code_lines": 764,
+      "delta_code_lines": -30,
+      "sha256": "f2738b112eef5dee60ced5eb11d5280fdf6d19ec8828e73f17d678fd86e06c25"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/experiment_plan_fields.py",
+      "before_code_lines": 52,
+      "after_code_lines": 26,
+      "delta_code_lines": -26,
+      "sha256": "13b7a8baf851a2408f0ccdf48875267f46ff397aa10a12e681d102a6704bdb9e"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/field_validation.py",
+      "before_code_lines": 51,
+      "after_code_lines": 193,
+      "delta_code_lines": 142,
+      "sha256": "be5bb487c0881bfca0bc1610480e9491490c400b0f1b2a8e0ca8fbd4c676f042"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/floor_registry.py",
+      "before_code_lines": 827,
+      "after_code_lines": 826,
+      "delta_code_lines": -1,
+      "sha256": "ca59647a4435cac808722e21db0399fe35df6562a5cdfb5b04062d37f41d4ccb"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/gate_eval_replay.py",
+      "before_code_lines": 173,
+      "after_code_lines": 172,
+      "delta_code_lines": -1,
+      "sha256": "1423cf3061ed3b2f0f7aaaf02d80c7d5a5d9633a845688403f2e4ac50b1618d4"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/gates.py",
+      "before_code_lines": 2828,
+      "after_code_lines": 2824,
+      "delta_code_lines": -4,
+      "sha256": "858e71459128b0dec36ea41a46376ff9afe56794f13bb5e1ef143970b4f23b04"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/immutable_values.py",
+      "before_code_lines": 22,
+      "after_code_lines": 57,
+      "delta_code_lines": 35,
+      "sha256": "b1977ea85a678b3152e015341e9d9e34719f41684e026f44795c37e581d3a143"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/iqk_witness.py",
+      "before_code_lines": 283,
+      "after_code_lines": 273,
+      "delta_code_lines": -10,
+      "sha256": "569c9bea81ad27c042e890e16312091daa13e588c7aa7eddb90874b2f3981daf"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/lifecycle_observation.py",
+      "before_code_lines": 1707,
+      "after_code_lines": 1689,
+      "delta_code_lines": -18,
+      "sha256": "1da2b0e75f5e894432b19520fd41a554728badf1a77efb943baff13ae837b5d5"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/maintenance_execution.py",
+      "before_code_lines": 824,
+      "after_code_lines": 804,
+      "delta_code_lines": -20,
+      "sha256": "447ac14693b49c772e877c02092c467c1a97b6b435957fb39ff594c5c0b84a02"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/measurement_capture.py",
+      "before_code_lines": 721,
+      "after_code_lines": 683,
+      "delta_code_lines": -38,
+      "sha256": "358783d2f6d7c846c76089659739de8ff380449217c867b85fd6a7552257f916"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/native_capture_control.py",
+      "before_code_lines": 874,
+      "after_code_lines": 851,
+      "delta_code_lines": -23,
+      "sha256": "419f050831d6143af1a5e0688a3e27e697f3a79fdd00de110c7192eeefa2f620"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/native_retention_catalog.py",
+      "before_code_lines": 769,
+      "after_code_lines": 744,
+      "delta_code_lines": -25,
+      "sha256": "bdc4efeb661353cd58f78a523cdebaa9cac414689a018f2939420c6d7a5958b0"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/numerics_edge.py",
+      "before_code_lines": 527,
+      "after_code_lines": 519,
+      "delta_code_lines": -8,
+      "sha256": "36267a34be5f41c3e4d6ecd1dea7eae33c3cbef7201a64186a66922ef46fa4d1"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/observation_binding.py",
+      "before_code_lines": 784,
+      "after_code_lines": 761,
+      "delta_code_lines": -23,
+      "sha256": "a3f104d918c2ed1adeefa435d5eae2da9363378b6839d572daa793f9c5e1e03e"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/operation_accounting.py",
+      "before_code_lines": 386,
+      "after_code_lines": 374,
+      "delta_code_lines": -12,
+      "sha256": "a0c1d2578f8558241a8bc314b3a4de04643ca178274a239247d5a30073974a72"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/planned_serving.py",
+      "before_code_lines": 752,
+      "after_code_lines": 728,
+      "delta_code_lines": -24,
+      "sha256": "0e0644b665e9c1739c073de418e815b2e6a3c7100a5af2d9f6b5361c209a9b2d"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/resolved_recipe.py",
+      "before_code_lines": 1383,
+      "after_code_lines": 1369,
+      "delta_code_lines": -14,
+      "sha256": "3e326a3f947b2cbffa22ef2dd0767798a32996e777a9fca85c1d1b06e900bf80"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/retention.py",
+      "before_code_lines": 467,
+      "after_code_lines": 447,
+      "delta_code_lines": -20,
+      "sha256": "ac09e6a78d9da2c40d4356d04e93838db10dffcc1a3bbfe3b5ce9215f321d9dc"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/scheduling.py",
+      "before_code_lines": 1952,
+      "after_code_lines": 1865,
+      "delta_code_lines": -87,
+      "sha256": "add8e762ba165d7206ad942bc58fefdadcaf1f8993ca726caf4e8fb1fca7862a"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/scoped_evidence.py",
+      "before_code_lines": 1721,
+      "after_code_lines": 1667,
+      "delta_code_lines": -54,
+      "sha256": "59e8958667cb04b7c0856e72d02ef5e78cfd9f55c5f137953e268d36ae0079e8"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/serving_preparation.py",
+      "before_code_lines": 912,
+      "after_code_lines": 878,
+      "delta_code_lines": -34,
+      "sha256": "364e1c3038990631871f64ab260d90522d4462dd9f68e75714ccbb0a0fb39a90"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/source_build_preparation.py",
+      "before_code_lines": 385,
+      "after_code_lines": 384,
+      "delta_code_lines": -1,
+      "sha256": "ca33b89d4e9e1d396c9eddbbbf372909363afda3217248d4b1dda30c4bbf50c0"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/standalone_installed_adapters.py",
+      "before_code_lines": 34,
+      "after_code_lines": 33,
+      "delta_code_lines": -1,
+      "sha256": "756a18ec3b8e021c6c7c4af0a23cc35112d0fabeb04c82fcc803c25d78bc4015"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/surface_fold.py",
+      "before_code_lines": 312,
+      "after_code_lines": 303,
+      "delta_code_lines": -9,
+      "sha256": "5ec9a0e251ccd01bb1fcb15912e7ad3cf7591ede86571f730c33aa56d54be33d"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/unified_driver.py",
+      "before_code_lines": 1203,
+      "after_code_lines": 1126,
+      "delta_code_lines": -77,
+      "sha256": "f03f57333a2c1ccfe12cabe7c74d9af188c59c8e90a3945bb3c714ff1c9ad97d"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/unified_planner.py",
+      "before_code_lines": 1260,
+      "after_code_lines": 1184,
+      "delta_code_lines": -76,
+      "sha256": "0122ef4a07d8d1c55d84e8a668024ffdc1bb731b4329467f8d4619b44fdd9686"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/validation_claim_receipt.py",
+      "before_code_lines": 131,
+      "after_code_lines": 126,
+      "delta_code_lines": -5,
+      "sha256": "3f506e8229faf1b02db27027d197e3b8c8a938e6242e321a10e52c96a557ae66"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/width_invariance.py",
+      "before_code_lines": 396,
+      "after_code_lines": 392,
+      "delta_code_lines": -4,
+      "sha256": "27343524b1791feac9f50993b06751293d2b3c14d7a4b10f4daccdb7fb875143"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/worker_lifecycle.py",
+      "before_code_lines": 2439,
+      "after_code_lines": 2410,
+      "delta_code_lines": -29,
+      "sha256": "6cf7262a445332af364ee68c3d612f29bed0c06b228f0b98f7543055944614fd"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/worker_planned_result.py",
+      "before_code_lines": 152,
+      "after_code_lines": 121,
+      "delta_code_lines": -31,
+      "sha256": "18a23226adcc0cee9bf1bd8b6ef791474ae0de65345b019c4fc291dfd4e181b8"
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/worker_recovery_inspection.py",
+      "before_code_lines": 78,
+      "after_code_lines": 67,
+      "delta_code_lines": -11,
+      "sha256": "0200b38c3b2ef986a8e11048c2e308a2273de0035008281722fd57cf3930a238"
+    }
+  ]
+}

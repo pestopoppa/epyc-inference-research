@@ -25,7 +25,6 @@ import sqlite3
 import sys
 import tempfile
 import threading
-import time
 import fcntl
 from pathlib import Path
 from typing import Any, Callable, Mapping

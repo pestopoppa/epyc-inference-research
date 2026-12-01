@@ -31,11 +31,10 @@ from pathlib import Path
 from typing import Literal, Mapping
 import json
 import math
-import os
 import re
 import struct
-import subprocess
-import tempfile
+
+from .cpu_norm_reference import _f32_bits, _fnv1a, _mix, run_cpp_probe_suite
 
 
 MARKER = "AK_CPU_FUSION_REFERENCE_V1"
@@ -78,17 +77,6 @@ class FusionResult:
     detail: str = ""
 
 
-def _f32_bits(value: float) -> int:
-    return struct.unpack("<I", struct.pack("<f", value))[0]
-
-
-def _mix(z: int) -> int:
-    z = (z + 0x9E3779B97F4A7C15) & _MASK
-    z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & _MASK
-    z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & _MASK
-    return z ^ (z >> 31)
-
-
 def _value(seed: int, index: int, bits: int, exp_lo: int, exp_span: int,
            positive: bool) -> float:
     """Bit-identical to the probe's `value()`."""
@@ -102,12 +90,6 @@ def _value(seed: int, index: int, bits: int, exp_lo: int, exp_span: int,
 
 def _fp16_bits(value: float) -> int:
     return struct.unpack("<H", struct.pack("<e", value))[0]
-
-
-def _fnv1a(data: bytes, h: int = 0xCBF29CE484222325) -> int:
-    for byte in data:
-        h = ((h ^ byte) * 0x100000001B3) & _MASK
-    return h
 
 
 def _inputs(case: FusionCase, seed: int = SEED):
@@ -206,45 +188,13 @@ def check_norm_mulmat_suite(build_dir: Path, source_root: Path, *,
     Infrastructure and malformed output are `unavailable`, never numerical `wrong`."""
     if not cases or any(case.mode not in ("positive", "signed") for case in cases):
         raise ValueError("unsupported or empty fusion case selection")
-    build_dir, source_root = Path(build_dir), Path(source_root)
-    lib_dir = build_dir / "bin"
-    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
-              lib_dir / "libggml-cpu.so", source_root / "ggml/include/ggml.h", PROBE)
-    missing = [str(path) for path in needed if not path.is_file()]
-    if missing:
-        return FusionResult("unavailable", "candidate ggml library/header or probe missing",
-                            ", ".join(missing))
-    env = dict(os.environ if launch_env is None else launch_env)
-    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
-                                         if env.get("LD_LIBRARY_PATH") else "")
-    metrics = []
-    try:
-        with tempfile.TemporaryDirectory(prefix="ak-cpu-fusion-ref-") as temp:
-            binary = Path(temp) / "fusion-reference-probe"
-            command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
-                       str(PROBE), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
-                       "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
-            built = subprocess.run(command, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ))
-            if built.returncode:
-                return FusionResult("unavailable", "CPU fusion probe compile failed",
-                                    built.stderr[-2000:])
-            for case in cases:
-                run = subprocess.run([*topology_prefix, *probe_argv(binary, case)],
-                                     capture_output=True, text=True, timeout=120, env=env)
-                if run.returncode:
-                    return FusionResult("unavailable", f"{case.name} probe did not complete",
-                                        f"exit={run.returncode}; {run.stderr[-1800:]}")
-                try:
-                    result = compare(case, run.stdout)
-                except (ValueError, KeyError, OverflowError, StopIteration) as exc:
-                    return FusionResult("unavailable", f"{case.name} probe output invalid",
-                                        str(exc))
-                if result.status != "pass":
-                    return result
-                metrics.append(result.detail)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return FusionResult("unavailable", "CPU fusion probe infrastructure fault", str(exc))
+    metrics, early = run_cpp_probe_suite(
+        build_dir, source_root, probe=PROBE, temp_prefix="ak-cpu-fusion-ref-",
+        binary_name="fusion-reference-probe", label="CPU fusion", cases=cases,
+        argv_for=probe_argv, evaluate=compare, result_cls=FusionResult,
+        launch_env=launch_env, topology_prefix=topology_prefix)
+    if early is not None:
+        return early
     return FusionResult("pass", f"{len(cases)} RMS_NORM->MUL_MAT(F16) hc_mixes cases within "
                         "2^-10 of float64 and deterministic", "\n".join(metrics))
 

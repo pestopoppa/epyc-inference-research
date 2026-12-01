@@ -69,6 +69,39 @@ def _assess_case(witness: str, stdout: str, stderr: str, returncode: int,
                   "hit and use_ref=true reference", str(records))
 
 
+def run_gdb_witness(argv: list[str], env: dict[str, str], read_fd: int, write_fd: int, *,
+                    timeout_s: float, max_bytes: int, timeout_msg: str,
+                    error_prefix: str) -> tuple[str | None, str, str, int, str | None]:
+    """Run a gdb witness subprocess with pipe cleanup and process-group kill on timeout."""
+    try:
+        child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 pass_fds=(write_fd,), start_new_session=True, text=True)
+        os.close(write_fd)
+        write_fd = -1
+        try:
+            stdout, stderr = child.communicate(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGTERM)
+            try:
+                child.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(child.pid, signal.SIGKILL)
+                child.communicate()
+            return None, "", "", -1, timeout_msg
+        with os.fdopen(read_fd, "r", encoding="utf-8") as pipe:
+            read_fd = -1
+            witness = pipe.read(max_bytes)
+        return witness, stdout, stderr, child.returncode, None
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        return None, "", "", -1, f"{error_prefix}: {exc}"
+    finally:
+        if write_fd >= 0:
+            os.close(write_fd)
+        if read_fd >= 0:
+            os.close(read_fd)
+
+
 def _check_one(build_dir: Path, *, resolved_recipe, source_root: Path,
                quant: str, type_name: str, type_id: int, n_used: int) -> Result:
     """Prove one exact quant case and reference in one process."""
@@ -106,34 +139,14 @@ def _check_one(build_dir: Path, *, resolved_recipe, source_root: Path,
             "-x", str(script), "-ex", "disable 2", "-ex", "continue",
             "--args", str(binary), "test", "-o", "MUL_MAT_ID", "-b", "CPU",
             "-p", "^" + case_text + "$", "-j", "1"]
-    try:
-        child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 pass_fds=(write_fd,), start_new_session=True, text=True)
-        os.close(write_fd)
-        write_fd = -1
-        try:
-            stdout, stderr = child.communicate(timeout=TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGTERM)
-            try:
-                child.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGKILL)
-                child.communicate()
-            return Result("unavailable", "IQK debugger case timed out")
-        with os.fdopen(read_fd, "r", encoding="utf-8") as pipe:
-            read_fd = -1
-            witness = pipe.read(4096)
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        return Result("unavailable", f"IQK debugger case could not run: {exc}")
-    finally:
-        if write_fd >= 0:
-            os.close(write_fd)
-        if read_fd >= 0:
-            os.close(read_fd)
+    witness, stdout, stderr, returncode, err = run_gdb_witness(
+        argv, env, read_fd, write_fd, timeout_s=TIMEOUT_S, max_bytes=4096,
+        timeout_msg="IQK debugger case timed out",
+        error_prefix="IQK debugger case could not run")
+    if err is not None:
+        return Result("unavailable", err)
 
-    return _assess_case(witness, stdout, stderr, child.returncode,
+    return _assess_case(witness, stdout, stderr, returncode,
                         dso, case_text, type_id, quant)
 
 
@@ -238,32 +251,12 @@ def run_fused_probe(binary: Path, quant: str, *, dso: Path,
              "FUSED_UP_GATE", str(expected_width)]
     if single_expert:
         argv.append("--single-expert")
-    try:
-        child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 pass_fds=(write_fd,), start_new_session=True, text=True)
-        os.close(write_fd)
-        write_fd = -1
-        try:
-            stdout, stderr = child.communicate(timeout=TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGTERM)
-            try:
-                child.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGKILL)
-                child.communicate()
-            return Result("unavailable", "fused IQK debugger timed out"), ""
-        with os.fdopen(read_fd, "r", encoding="utf-8") as pipe:
-            read_fd = -1
-            witness = pipe.read(4096)
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        return Result("unavailable", f"fused IQK debugger failed: {exc}"), ""
-    finally:
-        if write_fd >= 0:
-            os.close(write_fd)
-        if read_fd >= 0:
-            os.close(read_fd)
+    witness, stdout, stderr, returncode, err = run_gdb_witness(
+        argv, env, read_fd, write_fd, timeout_s=TIMEOUT_S, max_bytes=4096,
+        timeout_msg="fused IQK debugger timed out",
+        error_prefix="fused IQK debugger failed")
+    if err is not None:
+        return Result("unavailable", err), ""
     try:
         records = [json.loads(line) for line in witness.splitlines()]
     except json.JSONDecodeError:
@@ -273,7 +266,7 @@ def run_fused_probe(binary: Path, quant: str, *, dso: Path,
                                          width=expected_width)
     if assessed.status != "pass":
         return assessed, ""
-    if child.returncode != 0 or "exited normally" not in stdout + stderr:
+    if returncode != 0 or "exited normally" not in stdout + stderr:
         return Result("unavailable", "fused graph did not finish after helper hit",
                       (stdout + stderr)[-1000:]), ""
     probe_lines = [line for line in stdout.splitlines()

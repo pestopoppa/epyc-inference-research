@@ -8,7 +8,7 @@ import copy
 import json
 from typing import Any, Mapping, Sequence
 
-from . import scheduling
+from . import field_validation, scheduling
 
 CHILD_ACCOUNTED_SCHEMA = "epyc.autokernel.unified_driver_child_accounted.v1"
 # v2 = a fallback invocation (attempt >= 1) of an already accounted role; v1 stays the
@@ -66,26 +66,8 @@ class OperationAccountingRefused(ValueError):
     """A child/settlement v2 record is malformed or internally inconsistent."""
 
 
-def _digest(value: Any) -> str:
-    return scheduling.digest(value)
-
-
-def _sha(value: Any, label: str) -> str:
-    if not isinstance(value, str) or len(value) != 64 or any(c not in _SHA for c in value):
-        raise OperationAccountingRefused(f"{label} must be a lowercase SHA-256")
-    return value
-
-
-def _positive(value: Any, label: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise OperationAccountingRefused(f"{label} must be a positive integer")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise OperationAccountingRefused(f"{label} must be non-empty text")
-    return value
+_V = field_validation.SchemaValidator(OperationAccountingRefused, sha_article="a ")
+_digest, _sha, _positive, _text = scheduling.digest, _V.sha, _V.positive, _V.text
 
 
 def _ordinal(role: Any) -> int:

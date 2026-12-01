@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-import hashlib
-import json
-import math
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+from . import field_validation
+from .immutable_values import record_to_dict as _record_to_dict
 from .resolved_recipe import ArtifactDigest
 
 
@@ -58,18 +58,11 @@ class TrustedVerificationRequired(TransitionError):
     """Validated-pointer advancement lacks its trusted evidence adapter."""
 
 
-def _canonical(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value).encode()).hexdigest()
-
-
-def _object(value: Any, label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping):
-        raise CandidateError(f"{label} must be an object")
-    return dict(value)
+_V = field_validation.SchemaValidator(
+    CandidateError, text_noun="a non-empty string", sha_via_text=True)
+_digest = partial(field_validation.canonical_digest, allow_nan=True)
+_object, _text, _sha, _sequence, _strings, _finite = (
+    _V.object_dict, _V.text, _V.sha, _V.sequence, _V.texts, _V.finite)
 
 
 def _keys(value: Mapping[str, Any], required: set[str], label: str) -> None:
@@ -81,41 +74,6 @@ def _keys(value: Mapping[str, Any], required: set[str], label: str) -> None:
         if extra:
             parts.append(f"unknown {sorted(extra)}")
         raise CandidateError(f"{label}: " + "; ".join(parts))
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise CandidateError(f"{label} must be a non-empty string")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    digest = _text(value, label)
-    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
-        raise CandidateError(f"{label} must be lowercase SHA-256")
-    return digest
-
-
-def _sequence(value: Any, label: str) -> Sequence[Any]:
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
-        raise CandidateError(f"{label} must be an array")
-    return value
-
-
-def _strings(value: Any, label: str, *, nonempty: bool = False) -> tuple[str, ...]:
-    result = tuple(_text(item, f"{label}[]") for item in _sequence(value, label))
-    if nonempty and not result:
-        raise CandidateError(f"{label} must not be empty")
-    if len(set(result)) != len(result):
-        raise CandidateError(f"{label} contains duplicates")
-    return result
-
-
-def _finite(value: Any, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) \
-            or not math.isfinite(float(value)):
-        raise CandidateError(f"{label} must be a finite number")
-    return float(value)
 
 
 @dataclass(frozen=True)
@@ -196,11 +154,7 @@ class BuildIdentity:
                                  for item in self.dsos]})
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": BUILD_SCHEMA, "build_id": self.build_id,
-                "build_recipe_digest": self.build_recipe_digest,
-                "source_set_digest": self.source_set_digest,
-                "executable": self.executable.to_dict(),
-                "dsos": [item.to_dict() for item in self.dsos]}
+        return _record_to_dict(self, schema=BUILD_SCHEMA)
 
 
 @dataclass(frozen=True)
@@ -314,11 +268,7 @@ class KeepTreatment:
                    tuple(sorted(_strings(row["dependencies"], "keep dependencies"))))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": KEEP_SCHEMA, "request_id": self.request_id, "keep_id": self.keep_id,
-                "parent_manifest_digest": self.parent_manifest_digest, "kind": self.kind,
-                "changes": [item.to_dict() for item in self.changes],
-                "affected_scopes": list(self.affected_scopes),
-                "dependencies": list(self.dependencies)}
+        return _record_to_dict(self, schema=KEEP_SCHEMA)
 
 
 @dataclass(frozen=True)
@@ -407,14 +357,7 @@ class CandidateManifest:
         return _digest([item.execution_digest for item in self.builds])
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": CANDIDATE_SCHEMA, "manifest_id": self.manifest_id,
-                "parent_manifest_digest": self.parent_manifest_digest,
-                "production_ref_digest": self.production_ref_digest,
-                "sources": [item.to_dict() for item in self.sources],
-                "builds": [item.to_dict() for item in self.builds],
-                "targets": [item.to_dict() for item in self.targets],
-                "keeps": [item.to_dict() for item in self.keeps],
-                "dependency_digest": self.dependency_digest}
+        return _record_to_dict(self, schema=CANDIDATE_SCHEMA)
 
     def validated(self) -> "CandidateManifest":
         return CandidateManifest.from_dict(self.to_dict())
@@ -462,12 +405,7 @@ class LOOPlan:
         return _digest(self.to_dict())
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": LOO_PLAN_SCHEMA,
-                "candidate_manifest_digest": self.candidate_manifest_digest,
-                "keep_id": self.keep_id, "status": self.status, "reason": self.reason,
-                "binary_execution_digest": self.binary_execution_digest,
-                "revert_changes": [item.to_dict() for item in self.revert_changes],
-                "derived_manifest_digest": self.derived_manifest_digest}
+        return _record_to_dict(self, schema=LOO_PLAN_SCHEMA)
 
 
 TreatmentResolver = Callable[[CandidateManifest, KeepTreatment], CandidateManifest]
@@ -635,14 +573,7 @@ class LOOResult:
                    _sha(row["evidence_digest"], "LOO evidence digest"), False)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": LOO_RESULT_SCHEMA, "plan_digest": self.plan_digest,
-                "candidate_manifest_digest": self.candidate_manifest_digest,
-                "keep_id": self.keep_id,
-                "derived_manifest_digest": self.derived_manifest_digest,
-                "row_set_digest": self.row_set_digest,
-                "receipt_digests": list(self.receipt_digests),
-                "disposition": self.disposition, "evidence_digest": self.evidence_digest,
-                "deletion_authorized": False}
+        return _record_to_dict(self, schema=LOO_RESULT_SCHEMA, deletion_authorized=False)
 
 
 @dataclass(frozen=True)
@@ -739,9 +670,7 @@ class RequiredRowSet:
         return _digest({"version": self.version, "rows": [item.to_dict() for item in self.rows]})
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": ROW_SET_SCHEMA, "version": self.version,
-                "rows": [item.to_dict() for item in self.rows],
-                "row_set_digest": self.row_set_digest}
+        return _record_to_dict(self, schema=ROW_SET_SCHEMA, row_set_digest=self.row_set_digest)
 
 
 @dataclass(frozen=True)

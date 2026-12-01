@@ -5,23 +5,21 @@ measure files, decide expiry, hold resources, or delete anything.
 """
 from __future__ import annotations
 
-from .immutable_values import freeze_copied as _freeze
-
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-import copy
+from functools import partial
 import hashlib
 import json
 import os
 from pathlib import Path
 import stat
-from types import MappingProxyType
 from typing import Any
 
-from . import campaign, candidate_manifest as cm, retention
-from . import resolved_recipe as rr, unified_planner
-from . import native_model_preparation as model_preparation
-from . import elf_retention
+from . import campaign, candidate_manifest as cm, elf_retention, field_validation
+from . import native_model_preparation as model_preparation, resolved_recipe as rr
+from . import retention, unified_planner
+from .immutable_values import (freeze_copied as _freeze, plain as _plain_base,
+                               record_to_dict as _record_to_dict)
 from .. import storage
 
 
@@ -78,39 +76,11 @@ def _bounded_regular_bytes(path: Path, maximum: int, label: str) -> bytes:
         os.close(fd)
 
 
-def _canonical(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                          ensure_ascii=False, allow_nan=False).encode()
-    except (TypeError, ValueError) as exc:
-        raise NativeRetentionCatalogRefused("catalog value is not canonical JSON") from exc
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise NativeRetentionCatalogRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value or "\0" in value:
-        raise NativeRetentionCatalogRefused(f"{label} must be non-empty text")
-    return value
-
-
-
-
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    return copy.deepcopy(value)
+_V = field_validation.SchemaValidator(
+    NativeRetentionCatalogRefused, no_nul=True, strip=False,
+    canonical_msg="catalog value is not canonical JSON", canonical_ascii=False)
+_canonical, _digest, _sha, _text = _V.canonical, _V.digest, _V.sha, _V.text
+_plain = partial(_plain_base, copy_scalars=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,13 +143,7 @@ class CatalogArtifact:
                    value["provenance"])
 
     def to_dict(self) -> dict[str, Any]:
-        return {"artifact_id": self.artifact_id, "artifact_kind": self.artifact_kind,
-                "path": self.path, "sha256": self.sha256,
-                "identity_kind": self.identity_kind,
-                "dependencies": list(self.dependencies),
-                "retention_class": self.retention_class,
-                "root_kinds": list(self.root_kinds),
-                "provenance": _plain(self.provenance)}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True, slots=True)

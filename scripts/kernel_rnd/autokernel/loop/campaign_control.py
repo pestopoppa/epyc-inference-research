@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timezone
+from datetime import datetime
 import errno
 import fcntl
 import hashlib
@@ -32,6 +32,7 @@ from . import retention_owner_journal as owner_journal
 from . import operation_accounting as operation_accounting_module
 from . import scheduling
 from . import worker_lifecycle as worker_lifecycle_module
+from .field_validation import canonical_digest as _canonical_digest, utc_now_iso as _now
 from .native_capture_control import (CurrentOwnerToken, NativeCaptureRefused,
                                      NativeCaptureValidator,
                                      PrevalidatedNativeCapture)
@@ -63,21 +64,16 @@ DRIVER_SETTLEMENT_SCHEMA_V2 = operation_accounting_module.SETTLEMENT_REQUEST_V2_
 _MAX_WORKER_STDOUT_BYTES = 64 * 1024 * 1024
 SNAPSHOT_FILE = "campaign-snapshot.json"
 _CANDIDATE_REPLAYER_TOKEN = object()
+_UNSET = object()
 
 
 class DriverAdmissionClosed(ControlRefused):
     """A driver issue lost the race with a durable admission close."""
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-
-
 def resolved_config_digest(resolved: ResolvedCampaign) -> str:
     """Hash every frozen resolved identity, not merely the requested manifest."""
-    return hashlib.sha256(json.dumps(
-        resolved.to_dict(), sort_keys=True, separators=(",", ":"),
-        ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+    return _canonical_digest(resolved.to_dict())
 
 
 @dataclass(frozen=True)
@@ -265,13 +261,6 @@ class CampaignController:
         self.snapshot_version = snapshot_version
         self._lifecycle_provider = lifecycle_provider
         self._lifecycle_dependency_check = lifecycle_dependency_check or (lambda: True)
-        self._worker_lifecycle = None
-        self._active_worker_events: list[dict[str, Any]] = []
-        self._active_acquisition_events: list[dict[str, Any]] = []
-        self._acquisition_projection = worker_lifecycle_module.project_acquisitions([])
-        self._worker_lifecycle_revision = 0
-        self._worker_last_generation = 0
-        self._worker_projection = worker_lifecycle_module.project_events([])
         self._worker_run_active = False
         self._worker_no_acquisition: tuple[Any, ...] | None = None
         self._worker_historical_logical_attempts: set[tuple[Any, ...]] = set()
@@ -281,11 +270,7 @@ class CampaignController:
         self._mutex = threading.RLock()
         self._shutdown_condition = threading.Condition(self._mutex)
         self._lease_fd: int | None = None
-        self._lock_identity: dict[str, int] | None = None
-        self._journal_root_identity: dict[str, int] | None = None
         self._runtime_root: RuntimeRoot | None = None
-        self._journal: journal_module.Journal | None = None
-        self._entered = False
         self._ever_entered = False
         self._poisoned = False
         self._journal_cursor = 0
@@ -297,10 +282,26 @@ class CampaignController:
         self.observed_state = "paused"
         self.prerequisite_reason: str | None = "explicit resume required"
         self._command_results: dict[str, dict[str, Any]] = {}
-        self._command_requests: dict[str, dict[str, Any]] = {}
         self._shutdown_requested = False
         self._shutdown_drain_request_id: str | None = None
         self._enrollment_events: list[dict[str, Any]] = []
+        self._maintenance_events: list[dict[str, Any]] = []
+        self._maintenance_state = maintenance_module.MaintenanceState()
+        self._maintenance_tombstone_intent = False
+        self._scheduler_engine = scheduler_engine
+        self._a2_unit_entries: dict[str, list[Any]] = {}
+        self._reset_runtime_state()
+        if scheduler_engine is not None and (
+                scheduler_engine.scheduler_id != normalized.campaign_id
+                or scheduler_engine.config.config_id != normalized.campaign_id):
+            raise ControlRefused(
+                "unified scheduler IDs must exactly bind the resolved campaign")
+
+    def _reset_runtime_state(self) -> None:
+        self._lock_identity: dict[str, int] | None = None
+        self._journal_root_identity: dict[str, int] | None = None
+        self._entered = False
+        self._journal: journal_module.Journal | None = None
         self._candidate_pending: tuple[str, str, str] | None = None
         self._candidate_pending_payload: Mapping[str, Any] | None = None
         self._candidate_prepared = False
@@ -309,21 +310,17 @@ class CampaignController:
         self._candidate_entries: list[Any] = []
         self._candidate_projection_cache: Any = None
         self._candidate_projection_position = 0
-        self._lifetime_token: object | None = None
         self._candidate_context_token: object | None = None
         self._native_records: dict[str, Any] = {}
         self._native_payload_digests: dict[str, str] = {}
         self._native_validator: NativeCaptureValidator | None = None
         self._native_capabilities: set[object] = set()
-        self._maintenance_events: list[dict[str, Any]] = []
-        self._maintenance_state = maintenance_module.MaintenanceState()
-        self._maintenance_tombstone_intent = False
         self._retention_catalog_seed = None
         self._retention_catalog_event = None
         self._retention_owner_records: dict[str, Any] = {}
         self._retention_worker_results: dict[tuple[str, int], dict[str, Any]] = {}
         self._prepared_retention_jobs: dict[str, tuple[Any, ...]] = {}
-        self._scheduler_engine = scheduler_engine
+        self._command_requests: dict[str, dict[str, Any]] = {}
         self._driver_issued: dict[str, dict[str, Any]] = {}
         self._driver_settled: dict[str, dict[str, Any]] = {}
         self._driver_children: dict[str, list[dict[str, Any]]] = {}
@@ -332,10 +329,8 @@ class CampaignController:
         self._driver_settlement_validator: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None
         self._driver_artifact_store: Any = None
         self._a2_execution_entries: dict[str, list[Any]] = {}
-        self._a2_unit_entries: dict[str, list[Any]] = {}
         self._a2_logical_executions: dict[str, str] = {}
         self._a2_bank_sources: dict[str, list[str]] = {}
-        self._supervisor_id: str | None = None
         self._actor_preparation_events: list[dict[str, Any]] = []
         self._actor_preparation_state = actor_state_module.ActorPreparationProjection()
         self._actor_profile_producer: Any = None
@@ -346,11 +341,101 @@ class CampaignController:
         self._actor_profile_execution_settlements: dict[str, Any] = {}
         self._actor_profile_cancelled_attempts: set[tuple[Any, ...]] = set()
         self._actor_profile_attempt_phases: dict[tuple[Any, ...], str] = {}
-        if scheduler_engine is not None and (
-                scheduler_engine.scheduler_id != normalized.campaign_id
-                or scheduler_engine.config.config_id != normalized.campaign_id):
-            raise ControlRefused(
-                "unified scheduler IDs must exactly bind the resolved campaign")
+        self._supervisor_id: str | None = None
+        self._worker_lifecycle = None
+        self._active_worker_events: list[dict[str, Any]] = []
+        self._active_acquisition_events: list[dict[str, Any]] = []
+        self._acquisition_projection = worker_lifecycle_module.project_acquisitions([])
+        self._worker_lifecycle_revision = 0
+        self._worker_last_generation = 0
+        self._worker_projection = worker_lifecycle_module.project_events([])
+        self._lifetime_token: object | None = None
+
+    def _compute_supervisor_id(self) -> str:
+        return "supervisor-" + schemas.content_hash({
+            "campaign_id": self.resolved.campaign_id,
+            "config_digest": self.config_digest, "store": str(self.store)})
+
+    def _matches_owner(self, value: Any, *, incarnation: Any = _UNSET,
+                       max_incarnation: int | None = None,
+                       supervisor_id: str | None = None) -> bool:
+        get = value.get if isinstance(value, Mapping) else lambda k: getattr(value, k, None)
+        if (get("campaign_id") != self.resolved.campaign_id
+                or get("config_generation") != self.config_generation
+                or get("config_digest") != self.config_digest):
+            return False
+        if incarnation is not _UNSET and get("supervisor_incarnation") != incarnation:
+            return False
+        if max_incarnation is not None and get("supervisor_incarnation") > max_incarnation:
+            return False
+        return supervisor_id is None or get("supervisor_id") == supervisor_id
+
+    def _owner_fields(self, *, incarnation: Any = _UNSET,
+                      supervisor_id: Any = _UNSET,
+                      with_control_revision: bool = False) -> dict[str, Any]:
+        fields: dict[str, Any] = {
+            "campaign_id": self.resolved.campaign_id,
+            "config_generation": self.config_generation,
+            "config_digest": self.config_digest,
+            "supervisor_incarnation": (self.supervisor_incarnation
+                                       if incarnation is _UNSET else incarnation)}
+        if supervisor_id is not _UNSET:
+            fields["supervisor_id"] = supervisor_id
+        if with_control_revision:
+            fields["control_revision"] = self.control_revision
+        return fields
+
+    @staticmethod
+    def _require_native_payload(kind: str, payload: Any, message: str,
+                                exc_cls=journal_module.JournalCorruption) -> None:
+        violations = journal_module._validate_native_payload(kind, payload)
+        if violations:
+            raise exc_cls(f"{message}: " + "; ".join(violations))
+
+    @staticmethod
+    def _validate_handoff_locked(intent_row: Mapping[str, Any], worker_events,
+                                 row: Mapping[str, Any], exc_cls, lack_msg: str) -> None:
+        matches = [item for item in worker_events
+                   if item["event"] == "OWNED_LAUNCH_INTENT"
+                   and item["worker_id"] == row["worker_id"]
+                   and item["worker_generation"] == row["worker_generation"]]
+        if len(matches) != 1:
+            raise exc_cls(lack_msg)
+        try:
+            grant = worker_lifecycle_module.validate_lifecycle_handoff(intent_row, matches[0])
+        except worker_lifecycle_module.LifecycleRefused as exc:
+            raise exc_cls("acquisition handoff differs from lifecycle intent") from exc
+        if (grant.grant_id, grant.generation) != (
+                row["data"]["grant_id"], row["data"]["grant_generation"]):
+            raise exc_cls("acquisition handoff grant identity differs")
+
+    @staticmethod
+    def _target_profile_receipt_from_row(row: Mapping[str, Any]):
+        from .actor_lifecycle import TargetProfileReceipt
+        return TargetProfileReceipt(
+            campaign_digest=row["config_digest"], profile_request=row["profile_request"],
+            profile_request_digest=row["profile_request_digest"],
+            target_revision_digest=row["target_revision_digest"],
+            target_profile_digest=row["target_profile_digest"],
+            verified_at=row["verified_at"], valid_until=row["valid_until"],
+            clock_domain=row["clock_domain"], verifier_ref=row["verifier_ref"])
+
+    def _owner_snapshot_tuple(self) -> tuple[Any, ...]:
+        return (self.supervisor_incarnation, self.control_revision,
+                self.config_digest, self.desired_state)
+
+    def _require_profile_reservation_locked(self, reservation) -> None:
+        from .target_profile_execution import TargetProfileExecutionReservation
+        if not isinstance(reservation, TargetProfileExecutionReservation):
+            raise ControlRefused("target-profile reservation is untyped")
+        if self._actor_profile_execution_reservations.get(
+                reservation.reservation_id) is not reservation:
+            raise ControlRefused("target-profile reservation is not current owner authority")
+
+    def _check_runtime_owner_locked(self, runtime: Any, message: str) -> None:
+        if (getattr(self, "_runtime_projection_owner", None) is not runtime
+                or self._runtime_projection_token is not self._lifetime_token):
+            raise ControlRefused(message)
 
     def _acquire(self) -> None:
         runtime: RuntimeRoot | None = None
@@ -417,11 +502,7 @@ class CampaignController:
                     entries = self._journal.read_all()
                 self._verify_store()
                 self._verify_journal_layout(journal_root)
-                self._supervisor_id = "supervisor-" + schemas.content_hash({
-                    "campaign_id": self.resolved.campaign_id,
-                    "config_digest": self.config_digest,
-                    "store": str(self.store),
-                })
+                self._supervisor_id = self._compute_supervisor_id()
                 self._replay(entries)
                 self.supervisor_incarnation += 1
                 self._retention_owner_records = owner_journal.startup_records(
@@ -517,10 +598,7 @@ class CampaignController:
                     raise journal_module.JournalCorruption(
                         f"invalid A2 runtime execution history: {exc}") from exc
                 if (not saw_start or entry.record_id != row["execution_id"]
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
+                        or not self._matches_owner(row, incarnation=last_incarnation)):
                     raise journal_module.JournalCorruption(
                         "A2 runtime execution event breaks durable owner binding")
                 prior_execution = a2_logical_executions.get(row["logical_id"])
@@ -570,27 +648,20 @@ class CampaignController:
                     raise journal_module.JournalCorruption(
                         f"invalid native retention catalog history: {exc}") from exc
                 if (self.snapshot_version != 3 or not saw_start
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation
+                        or not self._matches_owner(row, incarnation=last_incarnation)
                         or retention_catalog_event is not None):
                     raise journal_module.JournalCorruption(
                         "native retention catalog breaks durable controller binding")
                 retention_catalog_event = retention_catalog_module._plain(row)
                 continue
             if entry.kind == journal_module.KIND_WORKER_LIFECYCLE:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid worker lifecycle history: " + "; ".join(violations))
+                self._require_native_payload(
+                    entry.kind, entry.payload, "invalid worker lifecycle history")
                 if self.snapshot_version not in {2, 3}:
                     raise ControlRefused(
                         "store contains worker lifecycle v2; reopen explicitly as v2")
                 row = entry.payload
-                if (not saw_start or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest):
+                if not saw_start or not self._matches_owner(row):
                     raise journal_module.JournalCorruption(
                         "worker lifecycle event breaks controller binding")
                 if row["event"] == "OWNED_LAUNCH_INTENT":
@@ -612,12 +683,9 @@ class CampaignController:
             if entry.kind == journal_module.KIND_ACTOR_PREPARATION:
                 try:
                     row = actor_state_module.validate_event(entry.payload)
-                    if (not saw_start
-                            or row["campaign_id"] != self.resolved.campaign_id
-                            or row["config_generation"] != self.config_generation
-                            or row["config_digest"] != self.config_digest
-                            or row["supervisor_incarnation"] != last_incarnation
-                            or row["supervisor_id"] != self._supervisor_id):
+                    if (not saw_start or not self._matches_owner(
+                            row, incarnation=last_incarnation,
+                            supervisor_id=self._supervisor_id)):
                         raise actor_state_module.ActorStateRefused(
                             "actor event breaks current owner binding")
                     actor_preparation_events.append(copy.deepcopy(row))
@@ -631,13 +699,9 @@ class CampaignController:
                 try:
                     row = maintenance_module.validate_event(entry.payload)
                     token = maintenance_module.ExclusionToken.from_dict(row["token"])
-                    if (not saw_start
-                            or token.campaign_id != self.resolved.campaign_id
-                            or token.config_generation != self.config_generation
-                            or token.config_digest != self.config_digest
-                            or token.supervisor_incarnation != last_incarnation
-                            or token.supervisor_id
-                            != self._maintenance_supervisor_id()):
+                    if (not saw_start or not self._matches_owner(
+                            token, incarnation=last_incarnation,
+                            supervisor_id=self._maintenance_supervisor_id())):
                         raise maintenance_module.MaintenanceExecutionRefused(
                             "maintenance event breaks current owner binding")
                     maintenance_events.append(copy.deepcopy(row))
@@ -647,10 +711,8 @@ class CampaignController:
                         f"maintenance execution replay is inconsistent: {exc}") from exc
                 continue
             if entry.kind == journal_module.KIND_WORKER_ACQUISITION:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid worker acquisition history: " + "; ".join(violations))
+                self._require_native_payload(
+                    entry.kind, entry.payload, "invalid worker acquisition history")
                 if self.snapshot_version not in {2, 3}:
                     raise ControlRefused(
                         "store contains worker acquisition v2; reopen explicitly as v2")
@@ -659,10 +721,7 @@ class CampaignController:
                     self._worker_attempt_key(row)[5:])
                 if row["phase"] == "INTENT":
                     if (acquisition_events or not saw_start
-                            or row["campaign_id"] != self.resolved.campaign_id
-                            or row["config_generation"] != self.config_generation
-                            or row["config_digest"] != self.config_digest
-                            or row["supervisor_incarnation"] != last_incarnation
+                            or not self._matches_owner(row, incarnation=last_incarnation)
                             or (acquisition_last_generation
                                 and row["worker_generation"]
                                 != acquisition_last_generation + 1)):
@@ -675,25 +734,10 @@ class CampaignController:
                             "worker acquisition resolution lacks indexed intent")
                     candidate = [*acquisition_events, copy.deepcopy(row)]
                     if row["data"]["outcome"] == "lifecycle_handoff":
-                        matches = [item for item in worker_events
-                                   if item["event"] == "OWNED_LAUNCH_INTENT"
-                                   and item["worker_id"] == row["worker_id"]
-                                   and item["worker_generation"]
-                                   == row["worker_generation"]]
-                        if len(matches) != 1:
-                            raise journal_module.JournalCorruption(
-                                "acquisition handoff lacks prior exact journal lifecycle intent")
-                        try:
-                            handoff_grant = worker_lifecycle_module.validate_lifecycle_handoff(
-                                acquisition_events[0], matches[0])
-                        except worker_lifecycle_module.LifecycleRefused as exc:
-                            raise journal_module.JournalCorruption(
-                                "acquisition handoff differs from lifecycle intent") from exc
-                        if ((handoff_grant.grant_id, handoff_grant.generation)
-                                != (row["data"]["grant_id"],
-                                    row["data"]["grant_generation"])):
-                            raise journal_module.JournalCorruption(
-                                "acquisition handoff grant identity differs")
+                        self._validate_handoff_locked(
+                            acquisition_events[0], worker_events, row,
+                            journal_module.JournalCorruption,
+                            "acquisition handoff lacks prior exact journal lifecycle intent")
                     acquisition_events = candidate
                 try:
                     acquisition_projection = worker_lifecycle_module.project_acquisitions(
@@ -710,99 +754,55 @@ class CampaignController:
                 if acquisition_projection.pending is None:
                     acquisition_events = []
                 continue
-            if entry.kind == journal_module.KIND_CAMPAIGN_COMMAND_V2:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid v2 command history: " + "; ".join(violations))
+            if entry.kind in {journal_module.KIND_CAMPAIGN_COMMAND_V2,
+                              journal_module.KIND_CAMPAIGN_COMMAND_V3}:
+                is_v3 = entry.kind == journal_module.KIND_CAMPAIGN_COMMAND_V3
+                ver = "v3" if is_v3 else "v2"
+                self._require_native_payload(
+                    entry.kind, entry.payload, f"invalid {ver} command history")
                 if self.snapshot_version not in {2, 3}:
                     raise ControlRefused(
-                        "store contains campaign controls v2; reopen explicitly as v2")
-                row = worker_lifecycle_module.validate_command_transition_v2(entry.payload)
-                if (not saw_start
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
+                        f"store contains campaign controls {ver}; reopen explicitly as "
+                        + ("v2/v3" if is_v3 else "v2"))
+                row = (campaign_command_v2.validate_transition(entry.payload) if is_v3
+                       else worker_lifecycle_module.validate_command_transition_v2(entry.payload))
+                if not saw_start or not self._matches_owner(row, incarnation=last_incarnation):
                     raise journal_module.JournalCorruption(
-                        "v2 command breaks campaign/config/supervisor binding")
-                result = row["result"]
-                command = dict(row["command"])
-                request_id = result["request_id"]
-                if row["phase"] == "ACCEPTED":
-                    if row["control_revision"] != last_revision + 1 \
-                            or request_id in self._command_results:
-                        raise journal_module.JournalCorruption(
-                            "v2 command acceptance breaks revision/idempotency")
-                    last_revision = row["control_revision"]
-                else:
-                    prior = self._command_results.get(request_id)
-                    if (prior is None or prior.get("completed") is not False
-                            or row["control_revision"] > last_revision
-                            or prior["payload_digest"] != result["payload_digest"]):
-                        raise journal_module.JournalCorruption(
-                            "v2 command completion lacks exact pending acceptance")
-                if row["control_revision"] == last_revision:
-                    self.desired_state = result["desired_state"]
-                    self.observed_state = result["observed_state"]
-                    self.prerequisite_reason = result["prerequisite_reason"]
-                self._command_results[request_id] = copy.deepcopy(result)
-                self._command_requests[request_id] = command
-                continue
-            if entry.kind == journal_module.KIND_CAMPAIGN_COMMAND_V3:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid v3 command history: " + "; ".join(violations))
-                if self.snapshot_version not in {2, 3}:
-                    raise ControlRefused(
-                        "store contains campaign controls v3; reopen explicitly as v2/v3")
-                row = campaign_command_v2.validate_transition(entry.payload)
-                if (not saw_start or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
-                    raise journal_module.JournalCorruption(
-                        "v3 command transition breaks current writer binding")
-                result = row["result"]
-                command = row["command"]
+                        "v3 command transition breaks current writer binding" if is_v3
+                        else "v2 command breaks campaign/config/supervisor binding")
+                result, command = row["result"], (row["command"] if is_v3 else dict(row["command"]))
                 request_id = result["request_id"]
                 if row["phase"] == "ACCEPTED":
                     if (row["control_revision"] != last_revision + 1
                             or request_id in self._command_results):
                         raise journal_module.JournalCorruption(
-                            "v3 command acceptance breaks revision/idempotency")
+                            f"{ver} command acceptance breaks revision/idempotency")
                     last_revision = row["control_revision"]
                 else:
                     prior = self._command_results.get(request_id)
-                    accepted = self._command_requests.get(request_id)
                     if (prior is None or prior.get("completed") is not False
-                            or accepted != command or row["control_revision"] > last_revision
+                            or (is_v3 and self._command_requests.get(request_id) != command)
+                            or row["control_revision"] > last_revision
                             or prior["payload_digest"] != result["payload_digest"]):
                         raise journal_module.JournalCorruption(
-                            "v3 completion lacks exact accepted command")
+                            "v3 completion lacks exact accepted command" if is_v3
+                            else "v2 command completion lacks exact pending acceptance")
                 if row["control_revision"] == last_revision:
                     self.desired_state = result["desired_state"]
                     self.observed_state = result["observed_state"]
                     self.prerequisite_reason = result["prerequisite_reason"]
                 self._command_results[request_id] = copy.deepcopy(result)
-                self._command_requests[request_id] = copy.deepcopy(command)
+                self._command_requests[request_id] = copy.deepcopy(command) if is_v3 else command
                 continue
             if entry.kind == journal_module.KIND_PLANNED_SERVING_ARM_CAPTURED:
                 row = entry.payload
-                violations = journal_module._validate_native_payload(entry.kind, row)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid native capture history: " + "; ".join(violations))
+                self._require_native_payload(entry.kind, row, "invalid native capture history")
                 context = row["carrier"]["capture_context"]
                 plan = row["carrier"]["plan"]
                 measurement_id = row["measurement_id"]
                 if (not saw_start or entry.record_id != measurement_id
-                        or context["campaign_id"] != self.resolved.campaign_id
                         or plan["campaign_id"] != self.resolved.campaign_id
-                        or context["config_generation"] != self.config_generation
-                        or context["config_digest"] != self.config_digest
-                        or context["supervisor_incarnation"] != last_incarnation):
+                        or not self._matches_owner(context, incarnation=last_incarnation)):
                     raise journal_module.JournalCorruption(
                         "native capture event breaks campaign/config/incarnation binding")
                 digest = schemas.content_hash(row)
@@ -813,19 +813,14 @@ class CampaignController:
                 native_payload_digests[measurement_id] = digest
                 continue
             if entry.kind == journal_module.KIND_UNIFIED_DRIVER_ISSUED:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid unified driver history: " + "; ".join(violations))
+                self._require_native_payload(
+                    entry.kind, entry.payload, "invalid unified driver history")
                 if self.snapshot_version != 3 or self._scheduler_engine is None:
                     raise ControlRefused(
                         "store contains unified scheduler history; reopen with v3 scheduler")
                 from . import unified_driver as driver_module
                 row = copy.deepcopy(dict(entry.payload))
-                if (not saw_start or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
+                if not saw_start or not self._matches_owner(row, incarnation=last_incarnation):
                     raise journal_module.JournalCorruption(
                         "unified driver issue breaks controller binding")
                 catalog_row = dict(row["catalog"])
@@ -863,10 +858,7 @@ class CampaignController:
                 intents = self._driver_child_intents.setdefault(row.get("transition_id"), {})
                 if (violations or self.snapshot_version != 3 or not saw_start
                         or issued is None or row["transition_id"] != issued["transition_id"]
-                        or (row["campaign_id"], row["config_generation"], row["config_digest"])
-                        != (self.resolved.campaign_id, self.config_generation,
-                            self.config_digest)
-                        or row["supervisor_incarnation"] > last_incarnation
+                        or not self._matches_owner(row, max_incarnation=last_incarnation)
                         or row["request_id"] in intents
                         or row["transition_id"] in self._driver_settled):
                     raise journal_module.JournalCorruption(
@@ -889,10 +881,8 @@ class CampaignController:
                     row["transition_id"], {})[row["request_id"]] = row
                 continue
             if entry.kind == journal_module.KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid unified driver child accounting: " + "; ".join(violations))
+                self._require_native_payload(
+                    entry.kind, entry.payload, "invalid unified driver child accounting")
                 if self.snapshot_version != 3 or self._scheduler_engine is None:
                     raise ControlRefused(
                         "store contains unified child accounting; reopen with v3 scheduler")
@@ -903,10 +893,7 @@ class CampaignController:
                         or row["transition_id"] != issued["transition_id"]
                         or row["selection_digest"] != scheduling.Selection.from_dict(
                             issued["selection"]).digest
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] > last_incarnation
+                        or not self._matches_owner(row, max_incarnation=last_incarnation)
                         or row["transition_id"] in self._driver_settled
                         or row["request_id"] in self._driver_intent_resolutions.get(
                             row["transition_id"], {})):
@@ -922,10 +909,8 @@ class CampaignController:
                 chain.append(row)
                 continue
             if entry.kind == journal_module.KIND_UNIFIED_DRIVER_SETTLED:
-                violations = journal_module._validate_native_payload(entry.kind, entry.payload)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid unified driver settlement: " + "; ".join(violations))
+                self._require_native_payload(
+                    entry.kind, entry.payload, "invalid unified driver settlement")
                 if self.snapshot_version != 3 or self._scheduler_engine is None:
                     raise ControlRefused(
                         "store contains unified settlement history; reopen with v3 scheduler")
@@ -933,10 +918,7 @@ class CampaignController:
                 issued = self._driver_issued.get(row["catalog_id"])
                 if (issued is None or row["transition_id"] != issued["transition_id"]
                         or row["selection"] != issued["selection"]
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
+                        or not self._matches_owner(row, incarnation=last_incarnation)):
                     raise journal_module.JournalCorruption(
                         "unified settlement breaks issued/controller binding")
                 if row["schema"] == journal_module.UNIFIED_DRIVER_SETTLED_SCHEMA_V2:
@@ -970,16 +952,9 @@ class CampaignController:
             if entry.kind == journal_module.KIND_CANDIDATE_TRANSACTION:
                 candidate_entries.append(copy.deepcopy(entry))
                 row = entry.payload
-                violations = journal_module._validate_native_payload(entry.kind, row)
-                if violations:
-                    raise journal_module.JournalCorruption(
-                        "invalid candidate transaction history: "
-                        + "; ".join(violations))
-                if (not saw_start
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_generation"] != self.config_generation
-                        or row["config_digest"] != self.config_digest
-                        or row["supervisor_incarnation"] != last_incarnation):
+                self._require_native_payload(
+                    entry.kind, row, "invalid candidate transaction history")
+                if not saw_start or not self._matches_owner(row, incarnation=last_incarnation):
                     raise journal_module.JournalCorruption(
                         "candidate transaction event breaks supervisor binding")
                 transaction_key = (row["transaction_id"], row["operation"],
@@ -1014,10 +989,8 @@ class CampaignController:
             if entry.kind != journal_module.KIND_CAMPAIGN_SUPERVISOR_EVENT:
                 continue
             row = entry.payload
-            violations = journal_module._validate_native_payload(entry.kind, row)
-            if violations:
-                raise journal_module.JournalCorruption(
-                    "invalid campaign supervisor history: " + "; ".join(violations))
+            self._require_native_payload(
+                entry.kind, row, "invalid campaign supervisor history")
             if row["schema"] == journal_module.CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V3:
                 if self.snapshot_version != 3:
                     raise ControlRefused(
@@ -1035,9 +1008,7 @@ class CampaignController:
             elif saw_v2_start:
                 raise journal_module.JournalCorruption(
                     "v1 supervisor events cannot follow the durable v2 fence")
-            if (row["campaign_id"] != self.resolved.campaign_id
-                    or row["config_generation"] != self.config_generation
-                    or row["config_digest"] != self.config_digest):
+            if not self._matches_owner(row):
                 raise ControlRefused(
                     "store belongs to a different campaign/config generation; "
                     "create an explicit new generation")
@@ -1183,40 +1154,20 @@ class CampaignController:
         self._actor_preparation_events = actor_preparation_events
         self._actor_preparation_state = actor_preparation_state
         if actor_preparation_state.profiles:
-            from .actor_lifecycle import TargetProfileReceipt
             self._current_actor_profile_receipts = {}
             for profile_row in actor_preparation_state.profiles.values():
-                receipt = TargetProfileReceipt(
-                    campaign_digest=profile_row["config_digest"],
-                    profile_request=profile_row["profile_request"],
-                    profile_request_digest=profile_row["profile_request_digest"],
-                    target_revision_digest=profile_row["target_revision_digest"],
-                    target_profile_digest=profile_row["target_profile_digest"],
-                    verified_at=profile_row["verified_at"],
-                    valid_until=profile_row["valid_until"],
-                    clock_domain=profile_row["clock_domain"],
-                    verifier_ref=profile_row["verifier_ref"])
+                receipt = self._target_profile_receipt_from_row(profile_row)
                 self._current_actor_profile_receipts[receipt.digest] = receipt
 
     def _maintenance_supervisor_id(self) -> str:
-        if self._supervisor_id is not None:
-            return self._supervisor_id
-        return "supervisor-" + schemas.content_hash({
-            "campaign_id": self.resolved.campaign_id,
-            "config_digest": self.config_digest,
-            "store": str(self.store),
-        })
+        return self._supervisor_id if self._supervisor_id is not None else self._compute_supervisor_id()
 
     def _initialize_worker_lifecycle_locked(self) -> None:
         if not self._mutex._is_owned():
             raise ControlRefused("worker lifecycle initialization requires controller lock")
         if self._runtime_root is None:
             raise ControlRefused("worker lifecycle runtime root is unavailable")
-        supervisor_id = "supervisor-" + schemas.content_hash({
-            "campaign_id": self.resolved.campaign_id,
-            "config_digest": self.config_digest,
-            "store": str(self.store),
-        })
+        supervisor_id = self._compute_supervisor_id()
         self._supervisor_id = supervisor_id
         binding = worker_lifecycle_module.CampaignBinding(
             self.resolved.campaign_id, self.config_digest, self.config_generation,
@@ -1248,11 +1199,9 @@ class CampaignController:
             with self._mutex:
                 return bool(
                     self._entered and not self._poisoned
-                    and candidate.campaign_id == self.resolved.campaign_id
-                    and candidate.config_digest == self.config_digest
-                    and candidate.config_generation == self.config_generation
-                    and candidate.supervisor_id == supervisor_id
-                    and candidate.supervisor_incarnation == self.supervisor_incarnation)
+                    and self._matches_owner(
+                        candidate, incarnation=self.supervisor_incarnation,
+                        supervisor_id=supervisor_id))
 
         def runtime_fence(_request, _now):
             with self._mutex:
@@ -1289,9 +1238,7 @@ class CampaignController:
         with self._mutex:
             self._require_active_locked()
             binding = self._worker_lifecycle.binding if self._worker_lifecycle else None
-            if (binding is None or row["campaign_id"] != self.resolved.campaign_id
-                    or row["config_digest"] != self.config_digest
-                    or row["config_generation"] != self.config_generation):
+            if binding is None or not self._matches_owner(row):
                 raise ControlRefused("worker event binding is not current")
             assert self._journal is not None
             if row["event"] == "OWNED_LAUNCH_INTENT":
@@ -1313,7 +1260,7 @@ class CampaignController:
                     raise ControlRefused("worker event lacks its indexed active intent")
                 candidate_events = [*self._active_worker_events, copy.deepcopy(row)]
             projection = worker_lifecycle_module.project_events(candidate_events)
-            entry = self._append_durable(journal_module.KIND_WORKER_LIFECYCLE, row)
+            self._append_durable(journal_module.KIND_WORKER_LIFECYCLE, row)
             self._worker_lifecycle_revision += 1
             if row["event"] == "WORKER_RESULT_RETAINED":
                 self._retention_worker_results[
@@ -1341,11 +1288,9 @@ class CampaignController:
             if row["phase"] == "INTENT":
                 if (binding is None or self._active_acquisition_events
                         or self._active_worker_events
-                        or row["campaign_id"] != self.resolved.campaign_id
-                        or row["config_digest"] != self.config_digest
-                        or row["config_generation"] != self.config_generation
-                        or row["supervisor_id"] != binding.supervisor_id
-                        or row["supervisor_incarnation"] != self.supervisor_incarnation
+                        or not self._matches_owner(
+                            row, incarnation=self.supervisor_incarnation,
+                            supervisor_id=binding.supervisor_id)
                         or row["worker_generation"] != self._worker_last_generation + 1):
                     raise ControlRefused(
                         "prospective acquisition overlaps or breaks current binding/generation")
@@ -1356,28 +1301,15 @@ class CampaignController:
                     raise ControlRefused("acquisition resolution lacks indexed pending intent")
                 candidate_events = [*self._active_acquisition_events, copy.deepcopy(row)]
                 if row["data"]["outcome"] == "lifecycle_handoff":
-                    matches = [item for item in self._active_worker_events
-                               if item["event"] == "OWNED_LAUNCH_INTENT"
-                               and item["worker_id"] == row["worker_id"]
-                               and item["worker_generation"] == row["worker_generation"]]
-                    if len(matches) != 1:
-                        raise ControlRefused(
-                            "acquisition handoff lacks actual durable lifecycle intent")
-                    try:
-                        handoff_grant = worker_lifecycle_module.validate_lifecycle_handoff(
-                            self._active_acquisition_events[0], matches[0])
-                    except worker_lifecycle_module.LifecycleRefused as exc:
-                        raise ControlRefused(
-                            "acquisition handoff differs from lifecycle intent") from exc
-                    if ((handoff_grant.grant_id, handoff_grant.generation)
-                            != (row["data"]["grant_id"],
-                                row["data"]["grant_generation"])):
-                        raise ControlRefused("acquisition handoff grant identity differs")
+                    self._validate_handoff_locked(
+                        self._active_acquisition_events[0], self._active_worker_events, row,
+                        ControlRefused,
+                        "acquisition handoff lacks actual durable lifecycle intent")
                 elif self._active_worker_events:
                     raise ControlRefused(
                         "grant-free acquisition resolution conflicts with active lifecycle")
             projection = worker_lifecycle_module.project_acquisitions(candidate_events)
-            entry = self._append_durable(
+            self._append_durable(
                 journal_module.KIND_WORKER_ACQUISITION, row)
             self._worker_lifecycle_revision += 1
             self._worker_last_generation = max(
@@ -1827,16 +1759,13 @@ class CampaignController:
         row = validator({
             "schema": (campaign_command_v2.TRANSITION_SCHEMA if fenced
                        else worker_lifecycle_module.COMMAND_TRANSITION_SCHEMA),
-            "phase": phase, "campaign_id": self.resolved.campaign_id,
-            "config_digest": self.config_digest,
-            "config_generation": self.config_generation,
-            "supervisor_id": self._worker_lifecycle.binding.supervisor_id,
-            "supervisor_incarnation": self.supervisor_incarnation,
+            "phase": phase, **self._owner_fields(
+                supervisor_id=self._worker_lifecycle.binding.supervisor_id),
             "control_revision": result["control_revision"],
             "occurred_at": self.clock(), "command": dict(command),
             "result": dict(result),
         })
-        entry = self._append_durable(
+        self._append_durable(
             journal_module.KIND_CAMPAIGN_COMMAND_V3 if fenced
             else journal_module.KIND_CAMPAIGN_COMMAND_V2, row)
 
@@ -1858,13 +1787,7 @@ class CampaignController:
                 "completion_reason": "owned workers quiesced and claims released",
                 "observed_state": "paused" if operation == "pause" else "drained",
             })
-            command = copy.deepcopy(self._command_requests.get(request_id)) or {
-                "schema": COMMAND_SCHEMA, "campaign_id": self.resolved.campaign_id,
-                "config_generation": self.config_generation, "request_id": request_id,
-                "operation": operation, "payload": {},
-                "payload_digest": result["payload_digest"],
-                "expected_control_revision": result["control_revision"] - 1,
-            }
+            command = self._fallback_v2_command(request_id, operation, result)
             result = worker_lifecycle_module.validate_command_result_v2(result)
             self._append_v2_command_locked("COMPLETED", command, result)
             self._command_results[request_id] = result
@@ -1872,6 +1795,14 @@ class CampaignController:
                 self.observed_state = result["observed_state"]
                 self.prerequisite_reason = result["prerequisite_reason"]
         self._shutdown_condition.notify_all()
+
+    def _fallback_v2_command(self, request_id: str, operation: str,
+                             result: Mapping[str, Any]) -> dict[str, Any]:
+        return copy.deepcopy(self._command_requests.get(request_id)) or {
+            "schema": COMMAND_SCHEMA, "campaign_id": self.resolved.campaign_id,
+            "config_generation": self.config_generation, "request_id": request_id,
+            "operation": operation, "payload": {}, "payload_digest": result["payload_digest"],
+            "expected_control_revision": result["control_revision"] - 1}
 
     def _supersede_pending_pause_locked(self) -> None:
         for request_id, prior in tuple(self._command_results.items()):
@@ -1884,13 +1815,7 @@ class CampaignController:
                 "desired_state": "drained", "observed_state": "draining",
                 "prerequisite_reason": None,
             })
-            command = copy.deepcopy(self._command_requests.get(request_id)) or {
-                "schema": COMMAND_SCHEMA, "campaign_id": self.resolved.campaign_id,
-                "config_generation": self.config_generation, "request_id": request_id,
-                "operation": "pause", "payload": {},
-                "payload_digest": result["payload_digest"],
-                "expected_control_revision": result["control_revision"] - 1,
-            }
+            command = self._fallback_v2_command(request_id, "pause", result)
             result = worker_lifecycle_module.validate_command_result_v2(result)
             self._append_v2_command_locked("COMPLETED", command, result)
             self._command_results[request_id] = result
@@ -1993,9 +1918,9 @@ class CampaignController:
                     raise ControlRefused("durable drain is not the current control state")
                 self._shutdown_drain_request_id = prior["request_id"]
                 return copy.deepcopy(prior)
+            request_id = (f"service-sigterm-drain:{self.resolved.campaign_id}:"
+                          f"{self.config_generation}:{self.supervisor_incarnation}")
             if self.snapshot_version == 1:
-                request_id = (f"service-sigterm-drain:{self.resolved.campaign_id}:"
-                              f"{self.config_generation}:{self.supervisor_incarnation}")
                 command = {
                     "schema": COMMAND_SCHEMA,
                     "campaign_id": self.resolved.campaign_id,
@@ -2009,19 +1934,13 @@ class CampaignController:
                 result = self.apply_command(command)
                 self._shutdown_drain_request_id = request_id
                 return result
-            request_id = (f"service-sigterm-drain:{self.resolved.campaign_id}:"
-                          f"{self.config_generation}:{self.supervisor_incarnation}")
             prior_command = self._command_requests.get(request_id)
             if prior_command is not None:
                 result = self._apply_command_v2_locked(copy.deepcopy(prior_command))
                 self._shutdown_drain_request_id = request_id
                 return result
             command = {
-                "schema": campaign_command_v2.COMMAND_SCHEMA,
-                "campaign_id": self.resolved.campaign_id,
-                "config_generation": self.config_generation,
-                "config_digest": self.config_digest,
-                "supervisor_incarnation": self.supervisor_incarnation,
+                "schema": campaign_command_v2.COMMAND_SCHEMA, **self._owner_fields(),
                 "request_id": request_id, "operation": "drain", "payload": {},
                 "expected_control_revision": self.control_revision,
             }
@@ -2087,11 +2006,7 @@ class CampaignController:
             raise TypeError("validator must be NativeCaptureValidator")
         with self._mutex:
             self._require_active_locked()
-            binding = validator.binding
-            if (binding.campaign_id != self.resolved.campaign_id
-                    or binding.config_digest != self.config_digest
-                    or binding.config_generation != self.config_generation
-                    or binding.supervisor_incarnation != self.supervisor_incarnation):
+            if not self._matches_owner(validator.binding, incarnation=self.supervisor_incarnation):
                 raise ControlRefused("native capture validator binding is not current")
             if self._native_validator is not None:
                 raise ControlRefused("native capture validator is already installed")
@@ -2255,11 +2170,8 @@ class CampaignController:
         current = self._maintenance_state.token
         if not self._maintenance_state.owned or current is None or token != current:
             raise ControlRefused("maintenance exclusion token is not the indexed owner")
-        if (token.campaign_id != self.resolved.campaign_id
-                or token.config_digest != self.config_digest
-                or token.config_generation != self.config_generation
-                or token.supervisor_id != self._maintenance_supervisor_id()
-                or token.supervisor_incarnation != self.supervisor_incarnation):
+        if not self._matches_owner(token, incarnation=self.supervisor_incarnation,
+                                   supervisor_id=self._maintenance_supervisor_id()):
             raise ControlRefused("maintenance exclusion token has stale owner binding")
 
     def _maintenance_append_locked(self, row: Mapping[str, Any]):
@@ -2663,14 +2575,9 @@ class CampaignController:
                   if self.snapshot_version == 2 else
                   journal_module.CAMPAIGN_SUPERVISOR_EVENT_SCHEMA)
         entry = self._journal.append(journal_module.KIND_CAMPAIGN_SUPERVISOR_EVENT, {
-            "schema": schema,
-            "event": event, "campaign_id": self.resolved.campaign_id,
-            "config_generation": self.config_generation,
-            "config_digest": self.config_digest,
-            "supervisor_incarnation": self.supervisor_incarnation,
-            "stream_epoch": self.stream_epoch,
-            "control_revision": self.control_revision,
-            "data": dict(data),
+            "schema": schema, "event": event,
+            **self._owner_fields(with_control_revision=True),
+            "stream_epoch": self.stream_epoch, "data": dict(data),
         })
         self._journal_cursor = entry.seq
         self._verify_journal_layout(self.store / "journal")
@@ -2686,15 +2593,10 @@ class CampaignController:
                 or not self._mutex._is_owned()):
             raise ControlRefused("candidate transaction capability is not current owner")
         self._require_active_locked()
-        violations = journal_module._validate_native_payload(
-            journal_module.KIND_CANDIDATE_TRANSACTION, payload)
-        if violations:
-            raise ControlRefused("invalid candidate transaction event: "
-                                 + "; ".join(violations))
-        if (payload.get("campaign_id") != self.resolved.campaign_id
-                or payload.get("config_generation") != self.config_generation
-                or payload.get("config_digest") != self.config_digest
-                or payload.get("supervisor_incarnation") != self.supervisor_incarnation):
+        self._require_native_payload(
+            journal_module.KIND_CANDIDATE_TRANSACTION, payload,
+            "invalid candidate transaction event", ControlRefused)
+        if not self._matches_owner(payload, incarnation=self.supervisor_incarnation):
             raise ControlRefused("candidate transaction binding does not match controller")
         transaction_key = (str(payload["transaction_id"]), str(payload["operation"]),
                            str(payload["payload_digest"]))
@@ -2794,11 +2696,7 @@ class CampaignController:
                    or f"admissions_closed:{self.desired_state}"))
         return {
             "schema": "epyc.autokernel.unified_driver_readiness.v1",
-            "campaign_id": self.resolved.campaign_id,
-            "config_digest": self.config_digest,
-            "config_generation": self.config_generation,
-            "supervisor_incarnation": self.supervisor_incarnation,
-            "control_revision": self.control_revision,
+            **self._owner_fields(with_control_revision=True),
             "admission_open": admission_open,
             "provider_available": provider_ready,
             "reason": reason,
@@ -2847,9 +2745,7 @@ class CampaignController:
             self._driver_artifact_store = ArtifactStore(self.store / "unified-native-artifacts")
         return {
             "schema": "epyc.autokernel.unified_materialization_binding.v1",
-            "campaign_id": self.resolved.campaign_id, "config_digest": self.config_digest,
-            "config_generation": self.config_generation, "supervisor_id": self._supervisor_id,
-            "supervisor_incarnation": incarnation,
+            **self._owner_fields(incarnation=incarnation, supervisor_id=self._supervisor_id),
             "artifact_root": str(self._driver_artifact_store.root),
         }
 
@@ -2984,11 +2880,7 @@ class CampaignController:
                 }
             event = {
                 "schema": journal_module.UNIFIED_DRIVER_ISSUED_SCHEMA,
-                "catalog_id": catalog.catalog_id,
-                "campaign_id": self.resolved.campaign_id,
-                "config_generation": self.config_generation,
-                "config_digest": self.config_digest,
-                "supervisor_incarnation": self.supervisor_incarnation,
+                "catalog_id": catalog.catalog_id, **self._owner_fields(),
                 "catalog": catalog.to_dict(), "selection": preview.selection.to_dict(),
                 "prior_projection_digest": preview.prior.projection_digest,
                 "after_projection_digest": preview.after.projection_digest,
@@ -2996,7 +2888,7 @@ class CampaignController:
             }
             self._verify_store()
             assert self._journal is not None
-            entry = self._append_durable(
+            self._append_durable(
                 journal_module.KIND_UNIFIED_DRIVER_ISSUED, event,
                 record_id=transition_id,
                 after=lambda: self._scheduler_engine.apply_preview(preview))
@@ -3122,18 +3014,13 @@ class CampaignController:
             self, value: Mapping[str, Any], *, reservation, terminal,
             provider_cost_receipt):
         """Join selected work, exact terminal/cost and bounded owner-read output."""
-        from .target_profile_execution import PROFILE_OUTPUT_SCHEMA, TargetProfileExecutionReservation
-        from .actor_lifecycle import TargetProfileReceipt
+        from .target_profile_execution import PROFILE_OUTPUT_SCHEMA
         row = actor_state_module.validate_event(value)
         if row["event"] != "PROFILE_VERIFIED":
             raise ControlRefused("target-profile publication requires PROFILE_VERIFIED")
-        if not isinstance(reservation, TargetProfileExecutionReservation):
-            raise ControlRefused("target-profile reservation is untyped")
         with self._mutex:
             self._require_active_locked()
-            if self._actor_profile_execution_reservations.get(
-                    reservation.reservation_id) is not reservation:
-                raise ControlRefused("target-profile reservation is not current owner authority")
+            self._require_profile_reservation_locked(reservation)
             self._selected_profile_work_locked(
                 catalog_id=row["catalog_id"], transition_id=row["transition_id"],
                 request_digest=row["profile_request_digest"],
@@ -3154,15 +3041,12 @@ class CampaignController:
                     or terminal.result_digest is None
                     or row["verifier_ref"] !=
                        f"controller-worker:{terminal.worker_id}:{terminal.worker_generation}"
-                    or row["campaign_id"] != self.resolved.campaign_id
-                    or row["config_digest"] != self.config_digest
-                    or row["config_generation"] != self.config_generation
-                    or row["supervisor_id"] != self._supervisor_id
-                    or row["supervisor_incarnation"] != self.supervisor_incarnation
+                    or not self._matches_owner(
+                        row, incarnation=self.supervisor_incarnation,
+                        supervisor_id=self._supervisor_id)
                     or row["control_revision"] != self.control_revision):
                 raise ControlRefused("profile differs from selected owner work/registered producer")
-            owner_binding = (self.supervisor_incarnation, self.control_revision,
-                             self.config_digest, self.desired_state)
+            owner_binding = self._owner_snapshot_tuple()
         raw = self.read_worker_stdout(
             request_id=terminal.request_id, plan_digest=terminal.plan_digest,
             lineage_id=terminal.lineage_id, stage_id=terminal.stage_id,
@@ -3183,8 +3067,7 @@ class CampaignController:
             raise ControlRefused("profile event differs from controller-read worker stdout")
         with self._mutex:
             self._require_active_locked()
-            if (owner_binding != (self.supervisor_incarnation, self.control_revision,
-                                  self.config_digest, self.desired_state)
+            if (owner_binding != self._owner_snapshot_tuple()
                     or self._actor_profile_execution_reservations.get(
                         reservation.reservation_id) is not reservation
                     or self._actor_trusted_held_receipts.get(terminal.request_id)
@@ -3194,13 +3077,7 @@ class CampaignController:
                 catalog_id=row["catalog_id"], transition_id=row["transition_id"],
                 request_digest=row["profile_request_digest"],
                 stage_plan_digest=row["stage_plan_digest"])
-            receipt = TargetProfileReceipt(
-                campaign_digest=row["config_digest"], profile_request=row["profile_request"],
-                profile_request_digest=row["profile_request_digest"],
-                target_revision_digest=row["target_revision_digest"],
-                target_profile_digest=row["target_profile_digest"],
-                verified_at=row["verified_at"], valid_until=row["valid_until"],
-                clock_domain=row["clock_domain"], verifier_ref=row["verifier_ref"])
+            receipt = self._target_profile_receipt_from_row(row)
             prior = self._actor_preparation_state.profiles.get(
                 row["target_revision_digest"])
             successor = row["schema"] == actor_state_module.PROFILE_V2_SCHEMA
@@ -3235,12 +3112,8 @@ class CampaignController:
         """Current-owner binding fields a PROFILE_REQUEST v2 must carry."""
         with self._mutex:
             self._require_active_locked()
-            return {"campaign_id": self.resolved.campaign_id,
-                    "config_generation": self.config_generation,
-                    "config_digest": self.config_digest,
-                    "supervisor_id": self._supervisor_id,
-                    "supervisor_incarnation": self.supervisor_incarnation,
-                    "control_revision": self.control_revision}
+            return self._owner_fields(supervisor_id=self._supervisor_id,
+                                      with_control_revision=True)
 
     def record_profile_refresh_request(self, value: Mapping[str, Any]):
         """Durably record one derived PROFILE_REQUEST v2 (idempotent per request)."""
@@ -3269,14 +3142,9 @@ class CampaignController:
 
     def cancel_target_profile_execution(self, reservation) -> None:
         """Cancel only a proved pre-launch profile admission."""
-        from .target_profile_execution import TargetProfileExecutionReservation
-        if not isinstance(reservation, TargetProfileExecutionReservation):
-            raise ControlRefused("target-profile reservation is untyped")
         with self._mutex:
             self._require_active_locked()
-            if self._actor_profile_execution_reservations.get(
-                    reservation.reservation_id) is not reservation:
-                raise ControlRefused("target-profile reservation is not current owner authority")
+            self._require_profile_reservation_locked(reservation)
             status = self.worker_attempt_status(
                 request_id=reservation.request_id, plan_digest=reservation.stage_plan_digest,
                 lineage_id=reservation.transition_id, stage_id=reservation.stage_id)
@@ -3296,14 +3164,9 @@ class CampaignController:
     def finish_target_profile_execution(
             self, *, reservation, terminal, provider_cost_receipt):
         """Close a completed profile admission with its exact provider-held cost."""
-        from .target_profile_execution import TargetProfileExecutionReservation
-        if not isinstance(reservation, TargetProfileExecutionReservation):
-            raise ControlRefused("target-profile reservation is untyped")
         with self._mutex:
             self._require_active_locked()
-            if self._actor_profile_execution_reservations.get(
-                    reservation.reservation_id) is not reservation:
-                raise ControlRefused("target-profile reservation is not current owner authority")
+            self._require_profile_reservation_locked(reservation)
             if (self._actor_trusted_held_receipts.get(terminal.request_id)
                     != (provider_cost_receipt, terminal)
                     or not isinstance(provider_cost_receipt, scheduling.HeldClaimReceipt)):
@@ -3318,8 +3181,7 @@ class CampaignController:
         with self._mutex:
             self._require_active_locked()
             producer = self._actor_profile_producer
-            binding = (self.supervisor_incarnation, self.control_revision,
-                       self.config_digest, self.desired_state)
+            binding = self._owner_snapshot_tuple()
             if producer is None:
                 return None
         receipt = producer.verified_target_profile(**request)
@@ -3330,8 +3192,7 @@ class CampaignController:
             raise ControlRefused("profile producer returned an untyped receipt")
         with self._mutex:
             self._require_active_locked()
-            if binding != (self.supervisor_incarnation, self.control_revision,
-                           self.config_digest, self.desired_state):
+            if binding != self._owner_snapshot_tuple():
                 raise ControlRefused("controller changed during profile verification")
             if (receipt.campaign_digest != self.config_digest
                     or receipt.target_revision_digest
@@ -3460,12 +3321,8 @@ class CampaignController:
             row = {
                 "schema": actor_state_module.INTENT_SCHEMA, "event": "INTENT",
                 "reservation_id": reservation_id,
-                "campaign_id": self.resolved.campaign_id,
-                "config_generation": self.config_generation,
-                "config_digest": self.config_digest,
-                "supervisor_id": self._supervisor_id,
-                "supervisor_incarnation": self.supervisor_incarnation,
-                "control_revision": self.control_revision,
+                **self._owner_fields(supervisor_id=self._supervisor_id,
+                                     with_control_revision=True),
                 "catalog_id": issued["catalog_id"],
                 "transition_id": issued["transition_id"],
                 "request_digest": request_digest,
@@ -3668,6 +3525,22 @@ class CampaignController:
             self._publish_snapshot_locked()
             return copy.deepcopy(result)
 
+    def _snapshot_body_locked(
+            self, schema: str, *, generated_at: str, observed_state: str,
+            prerequisite_reason: str | None, active_worker: Any = None,
+            worker_activity_at: Any = None) -> dict[str, Any]:
+        return {
+            "schema": schema, "producer_build": copy.deepcopy(self._producer_build),
+            "producer_schema": schema, **self._owner_fields(with_control_revision=True),
+            "requested_manifest_digest": self.requested_manifest_digest,
+            "stream_epoch": self.stream_epoch, "sequence": self.sequence,
+            "journal_cursor": self._journal_cursor, "generated_at": generated_at,
+            "desired_state": self.desired_state, "observed_state": observed_state,
+            "command_results": copy.deepcopy(list(self._command_results.values())),
+            "active_worker": active_worker, "producer_heartbeat_at": generated_at,
+            "last_scientific_result_at": None, "worker_activity_at": worker_activity_at,
+            "execution_authorized": False, "prerequisite_reason": prerequisite_reason}
+
     def _snapshot_locked(self) -> dict[str, Any]:
         self._require_active_locked()
         if self.snapshot_version == 3:
@@ -3682,25 +3555,9 @@ class CampaignController:
         if self.snapshot_version == 2:
             return self._snapshot_v2_locked()
         self.sequence += 1
-        generated_at = self.clock()
-        return {"schema": SNAPSHOT_SCHEMA,
-                    "producer_build": copy.deepcopy(self._producer_build),
-                    "producer_schema": SNAPSHOT_SCHEMA,
-                    "campaign_id": self.resolved.campaign_id,
-                    "config_generation": self.config_generation,
-                    "config_digest": self.config_digest,
-                    "requested_manifest_digest": self.requested_manifest_digest,
-                    "supervisor_incarnation": self.supervisor_incarnation,
-                    "stream_epoch": self.stream_epoch, "sequence": self.sequence,
-                    "journal_cursor": self._journal_cursor,
-                    "control_revision": self.control_revision,
-                    "generated_at": generated_at, "desired_state": self.desired_state,
-                    "observed_state": self.observed_state,
-                    "command_results": copy.deepcopy(list(self._command_results.values())),
-                    "active_worker": None, "producer_heartbeat_at": generated_at,
-                    "last_scientific_result_at": None, "worker_activity_at": None,
-                    "execution_authorized": False,
-                    "prerequisite_reason": self.prerequisite_reason}
+        return self._snapshot_body_locked(
+            SNAPSHOT_SCHEMA, generated_at=self.clock(), observed_state=self.observed_state,
+            prerequisite_reason=self.prerequisite_reason)
 
     def _snapshot_v2_locked(self) -> dict[str, Any]:
         self.sequence += 1
@@ -3760,31 +3617,15 @@ class CampaignController:
                 "unresolved_reason": (unresolved_rows[-1]["data"]["reason"]
                                       if unresolved_rows else None),
             }
+        # A snapshot does not call the provider under the controller lock;
+        # therefore it makes no live grant claim from cached history.
         return validate_snapshot_v2({
-            "schema": SNAPSHOT_SCHEMA_V2,
-            "producer_build": copy.deepcopy(self._producer_build),
-            "producer_schema": SNAPSHOT_SCHEMA_V2,
-            "campaign_id": self.resolved.campaign_id,
-            "config_generation": self.config_generation,
-            "config_digest": self.config_digest,
-            "requested_manifest_digest": self.requested_manifest_digest,
-            "supervisor_incarnation": self.supervisor_incarnation,
-            "stream_epoch": self.stream_epoch, "sequence": self.sequence,
-            "journal_cursor": self._journal_cursor,
-            "control_revision": self.control_revision,
-            "generated_at": generated_at, "desired_state": self.desired_state,
-            "observed_state": observed_state,
-            "command_results": copy.deepcopy(list(self._command_results.values())),
-            "active_worker": active_worker,
-            "producer_heartbeat_at": generated_at,
-            "last_scientific_result_at": None,
-            "worker_activity_at": worker_activity_at,
-            # A snapshot does not call the provider under the controller lock;
-            # therefore it makes no live grant claim from cached history.
-            "execution_authorized": False,
+            **self._snapshot_body_locked(
+                SNAPSHOT_SCHEMA_V2, generated_at=generated_at,
+                observed_state=observed_state, prerequisite_reason=prerequisite_reason,
+                active_worker=active_worker, worker_activity_at=worker_activity_at),
             "execution_capability_available": self._lifecycle_provider is not None,
             "worker_lifecycle_revision": self._worker_lifecycle_revision,
-            "prerequisite_reason": prerequisite_reason,
         })
 
     def _unified_projection_locked(self) -> dict[str, Any]:
@@ -3877,9 +3718,8 @@ class CampaignController:
         """Opt the registered runtime's snapshots into projection v4 (report-only sections)."""
         with self._mutex:
             self._require_active_locked()
-            if (getattr(self, "_runtime_projection_owner", None) is not runtime
-                    or self._runtime_projection_token is not self._lifetime_token):
-                raise ControlRefused("aggregate projection requires the registered runtime owner")
+            self._check_runtime_owner_locked(
+                runtime, "aggregate projection requires the registered runtime owner")
             self._aggregate_projection_token = self._lifetime_token
 
     def _runtime_worker_timing_locked(self, snapshot):
@@ -3938,9 +3778,8 @@ class CampaignController:
         retained = aggregates.freeze(aggregates.validate_bundle(value))
         with self._mutex:
             self._require_active_locked()
-            if (getattr(self, "_runtime_projection_owner", None) is not runtime
-                    or self._runtime_projection_token is not self._lifetime_token):
-                raise ControlRefused("aggregate observation belongs to another runtime")
+            self._check_runtime_owner_locked(
+                runtime, "aggregate observation belongs to another runtime")
             now = datetime.fromisoformat(self.clock().replace("Z", "+00:00"))
             for row in retained.values():
                 for field in ("observed_at", "attempted_at"):
@@ -3952,9 +3791,8 @@ class CampaignController:
         """Bounded immutable retained values; never invoke source owners here."""
         with self._mutex:
             self._require_active_locked()
-            if (getattr(self, "_runtime_projection_owner", None) is not runtime
-                    or self._runtime_projection_token is not self._lifetime_token):
-                raise ControlRefused("aggregate observation belongs to another runtime")
+            self._check_runtime_owner_locked(
+                runtime, "aggregate observation belongs to another runtime")
             return self._runtime_aggregates
 
     def actor_preparation_observation(self):
@@ -3999,11 +3837,9 @@ class CampaignController:
         outcome = source["driver_outcome"]
         with self._mutex:
             self._require_active_locked()
-            if (getattr(self, "_runtime_projection_owner", None) is not runtime
-                    or self._runtime_projection_token is not self._lifetime_token
-                    or any(snapshot[name] != getattr(self, name) for name in (
-                        "config_digest", "config_generation", "supervisor_incarnation"))
-                    or snapshot["campaign_id"] != self.resolved.campaign_id):
+            self._check_runtime_owner_locked(
+                runtime, "runtime observation belongs to another owner/incarnation")
+            if not self._matches_owner(snapshot, incarnation=self.supervisor_incarnation):
                 raise ControlRefused("runtime observation belongs to another owner/incarnation")
             work_kind = target = transition = settled = None
             if outcome is not None and outcome["transition_id"] is not None:
@@ -4035,9 +3871,8 @@ class CampaignController:
         """Date no new work when observation publication itself fails."""
         with self._mutex:
             self._require_active_locked()
-            if (getattr(self, "_runtime_projection_owner", None) is not runtime
-                    or self._runtime_projection_token is not self._lifetime_token):
-                raise ControlRefused("runtime publication failure belongs to another owner")
+            self._check_runtime_owner_locked(
+                runtime, "runtime publication failure belongs to another owner")
             row = dict(self._runtime_observation)
             row["publication_error"] = str(reason)[:4096] or "observation publication failed"
             row["observation_sequence"] += 1
@@ -4079,58 +3914,8 @@ class CampaignController:
                     "owned worker is active/unresolved; controller ownership retained")
             fd, self._lease_fd = self._lease_fd, None
             runtime, self._runtime_root = self._runtime_root, None
-            self._lock_identity = None
-            self._journal_root_identity = None
-            self._entered = False
-            self._journal = None
-            self._candidate_pending = None
-            self._candidate_pending_payload = None
-            self._candidate_prepared = False
-            self._candidate_completed = set()
-            self._candidate_completed_records = {}
-            self._candidate_entries = []
-            self._candidate_projection_cache = None
-            self._candidate_projection_position = 0
-            self._candidate_context_token = None
-            self._native_records = {}
-            self._native_payload_digests = {}
-            self._native_validator = None
-            self._native_capabilities = set()
-            self._retention_catalog_seed = None
-            self._retention_catalog_event = None
-            self._retention_owner_records = {}
-            self._retention_worker_results = {}
-            self._prepared_retention_jobs = {}
-            self._command_requests = {}
-            self._driver_issued = {}
-            self._driver_settled = {}
-            self._driver_children = {}
-            self._driver_child_intents = {}
-            self._driver_intent_resolutions = {}
-            self._driver_settlement_validator = None
             artifact_store, self._driver_artifact_store = self._driver_artifact_store, None
-            self._a2_execution_entries = {}
-            self._a2_logical_executions = {}
-            self._a2_bank_sources = {}
-            self._actor_preparation_events = []
-            self._actor_preparation_state = actor_state_module.ActorPreparationProjection()
-            self._actor_profile_producer = None
-            self._current_actor_profile_receipts = {}
-            self._actor_trusted_held_receipts = {}
-            self._restored_held_accounting = {}
-            self._actor_profile_execution_reservations = {}
-            self._actor_profile_execution_settlements = {}
-            self._actor_profile_cancelled_attempts = set()
-            self._actor_profile_attempt_phases = {}
-            self._supervisor_id = None
-            self._worker_lifecycle = None
-            self._active_worker_events = []
-            self._active_acquisition_events = []
-            self._acquisition_projection = worker_lifecycle_module.project_acquisitions([])
-            self._worker_lifecycle_revision = 0
-            self._worker_last_generation = 0
-            self._worker_projection = worker_lifecycle_module.project_events([])
-            self._lifetime_token = None
+            self._reset_runtime_state()
             if artifact_store is not None:
                 artifact_store.close()
             if fd is not None:

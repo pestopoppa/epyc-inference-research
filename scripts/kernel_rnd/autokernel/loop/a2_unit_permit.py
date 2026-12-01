@@ -25,12 +25,11 @@ The existing transition validator (`a2_execution_state`) and its v1 events are u
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Mapping, Sequence
 
-from . import experiment_plan as ep
+from . import experiment_plan as ep, field_validation
 
 RECORD_SCHEMA = "epyc.autokernel.a2_unit_record.v2"
 KINDS = ("INTENT", "PERMIT_ISSUED", "LAUNCHED", "NOT_ACQUIRED", "TERMINAL")
@@ -43,31 +42,11 @@ class A2UnitRefused(RuntimeError):
     pass
 
 
-def _digest(value: Any) -> str:
-    try:
-        raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    except (TypeError, ValueError) as exc:
-        raise A2UnitRefused(f"value is not canonical JSON: {exc}") from exc
-    return hashlib.sha256(raw.encode()).hexdigest()
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(c not in "0123456789abcdef" for c in value)):
-        raise A2UnitRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _int(value: Any, label: str, minimum: int = 1) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
-        raise A2UnitRefused(f"{label} must be an integer >= {minimum}")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip() or len(value) > 512:
-        raise A2UnitRefused(f"{label} must be bounded nonempty text")
-    return value
+_V = field_validation.SchemaValidator(
+    A2UnitRefused, text_noun="bounded nonempty text", max_text_len=512,
+    canonical_detail=True, int_wording=" must be an ")
+_digest, _sha, _text = _V.digest, _V.sha, _V.text
+_int = partial(_V.integer, minimum=1)
 
 
 def select_unit_range(plan: ep.ExperimentPlan, first: int, last: int) -> dict[str, Any]:
@@ -169,8 +148,8 @@ def validate_record(value: Any) -> dict[str, Any]:
     if (not isinstance(unit_range, Mapping)
             or set(unit_range) != {"plan_digest", "first", "last", "members_digest"}
             or unit_range["plan_digest"] != row["plan_digest"]
-            or not row["unit"]["order_index"] in range(unit_range["first"],
-                                                        unit_range["last"] + 1)):
+            or row["unit"]["order_index"] not in range(unit_range["first"],
+                                                       unit_range["last"] + 1)):
         raise A2UnitRefused("A2 unit range is not bound to the full plan and unit")
     if row["kind"] == "INTENT":
         if row["intent_digest"] is not None or row["payload"] is not None:
@@ -221,9 +200,10 @@ def project_unit(records: Sequence[Mapping[str, Any]]) -> UnitState:
     if len(records) > MAX_RECORDS:
         raise A2UnitRefused("A2 unit history exceeds its bound")
     rows = [validate_record(r) for r in records]
-    ident = lambda r: _digest({k: r[k] for k in ("execution_id", "plan_digest",
-                                                  "frame_digest", "unit_range", "unit",
-                                                  "producer_identity")})
+    def ident(r):
+        return _digest({k: r[k] for k in ("execution_id", "plan_digest",
+                                          "frame_digest", "unit_range", "unit",
+                                          "producer_identity")})
     fixed = ident(rows[0])
     phase, attempt, intent, pid, owner, terminal = None, 0, None, None, None, None
     prev = None

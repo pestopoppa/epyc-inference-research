@@ -453,22 +453,59 @@ class Bundle:
         """Bind the bundle to the exact prompt sent (`manifest.json`): the call
         record's `prompt.sha256` joins to it, and `inline_equivalent_prompt_chars`
         is what inline mode would have sent for the same call."""
-        manifest = {
-            "schema": "epyc.autokernel.actor_context_bundle.v1",
-            "mode": "variable",
-            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "prompt": {"sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-                       "chars": len(prompt)},
-            "inline_equivalent_prompt_chars": len(prompt) - len(self.index) + self.inline_chars,
-            "context_chars": self.inline_chars,
-            "index_chars": len(self.index),
-            "sections": [{"key": s.key, "chars": len(s.text),
-                          "inline": s.inline and s.key not in self.folded_sections}
-                         for s in self.sections],
-            "files": self.files,
-        }
+        manifest = _build_seal_manifest(self, prompt, mode="variable", files=self.files)
         (self.directory / "manifest.json").write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _build_seal_manifest(bundle, prompt: str, *, mode: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "schema": "epyc.autokernel.actor_context_bundle.v1",
+        "mode": mode,
+        "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "prompt": {"sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                   "chars": len(prompt)},
+        "inline_equivalent_prompt_chars": len(prompt) - len(bundle.index) + bundle.inline_chars,
+        "context_chars": bundle.inline_chars,
+        "index_chars": len(bundle.index),
+        "sections": [{"key": s.key, "chars": len(s.text),
+                      "inline": s.inline and s.key not in bundle.folded_sections}
+                     for s in bundle.sections],
+        **extra,
+    }
+
+
+def _render_index_tail(out: list[str], items: Sequence[tuple[Section, str]], *,
+                       payloads: Mapping[str, Any], lane: Path | str | None,
+                       attempt_entries: Sequence[Mapping[str, Any]], folded: set[str],
+                       mode: str, json_header: str, target_header: str) -> str:
+    if payloads:
+        out.append(json_header)
+        for key, payload in payloads.items():
+            out.extend(_json_toc(payload, key))
+        out.append("")
+    card = target_card(payloads.get("target"), lane=lane)
+    if card:
+        out.append(target_header)
+        out.extend(card)
+        out.append("")
+    out.extend(_unsourced_block([sec for sec, _loc in items]))
+    out.extend(_attempt_catalog_block(attempt_entries, mode=mode))
+    out.append("=== INLINE sections (verbatim) ===")
+    out.append("")
+    parts = []
+    for section, location in items:
+        if section.inline and section.key not in folded:
+            parts.append(section.text)
+        elif section.summarized:
+            head = section_summary(section)
+            if head == section.text:
+                parts.append(section.text)
+            else:
+                parts.append(head.rstrip("\n") + "\n"
+                             f"(summary -- the rest of this section, "
+                             f"{len(section.text) - len(head):,} chars, is {location})\n\n")
+    return "\n".join(out) + "".join(parts).rstrip("\n")
 
 
 def materialize(context_text: str, parent: Path, *, role: str, scope,
@@ -574,35 +611,11 @@ def _index_text(directory: Path, rows: list[tuple[Section, str]],
                        + (f"; (+{len(heads) - len(shown)} more)" if len(heads) > len(shown)
                           else ""))
         out.append("")
-    if payloads:
-        out.append("JSON keys with sizes (chars, as pretty-printed):")
-        for key, payload in payloads.items():
-            out.extend(_json_toc(payload, key))
-        out.append("")
-    card = target_card(payloads.get("target"), lane=lane)
-    if card:
-        out.append("Target card (resolved from the target section; full JSON in `json/target/`):")
-        out.extend(card)
-        out.append("")
-    out.extend(_unsourced_block([sec for sec, _rel in rows]))
-    out.extend(_attempt_catalog_block(attempt_entries, mode="variable"))
-    out.append("=== INLINE sections (verbatim) ===")
-    out.append("")
-    index = "\n".join(out)
-    parts = []
-    for section, rel in rows:
-        if section.inline and section.key not in folded:
-            parts.append(section.text)
-        elif section.summarized:
-            head = section_summary(section)
-            if head == section.text:
-                parts.append(section.text)
-            else:
-                parts.append(head.rstrip("\n") + "\n"
-                             f"(summary -- the rest of this section, "
-                             f"{len(section.text) - len(head):,} chars, is "
-                             f"`{directory}/{rel}`)\n\n")
-    return index + "".join(parts).rstrip("\n")
+    return _render_index_tail(
+        out, [(sec, f"`{directory}/{rel}`") for sec, rel in rows],
+        payloads=payloads, lane=lane, attempt_entries=attempt_entries, folded=folded,
+        mode="variable", json_header="JSON keys with sizes (chars, as pretty-printed):",
+        target_header="Target card (resolved from the target section; full JSON in `json/target/`):")
 
 
 # ---------------------------------------------------------------------------
@@ -645,20 +658,7 @@ class OrchestratorBundle:
     def seal(self, prompt: str, *, role: str | None = None) -> None:
         """Bind the payload to the exact prompt sent (its `manifest`, echoed by digest
         in the orchestrator's `context_pulls`)."""
-        self.payload["manifest"] = {
-            "schema": "epyc.autokernel.actor_context_bundle.v1",
-            "mode": ORCH_MODE,
-            "role": role,
-            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "prompt": {"sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-                       "chars": len(prompt)},
-            "inline_equivalent_prompt_chars": len(prompt) - len(self.index) + self.inline_chars,
-            "context_chars": self.inline_chars,
-            "index_chars": len(self.index),
-            "sections": [{"key": s.key, "chars": len(s.text),
-                          "inline": s.inline and s.key not in self.folded_sections}
-                         for s in self.sections],
-        }
+        self.payload["manifest"] = _build_seal_manifest(self, prompt, mode=ORCH_MODE, role=role)
 
 
 def orchestrator_bundle(context_text: str, *, role: str,
@@ -739,37 +739,12 @@ def _orch_index_text(sections: list[Section], payloads: dict[str, Any], *,
                    "FULL bundle and rejects one that contradicts it:")
         out.extend(must)
         out.append("")
-    if payloads:
-        out.append("JSON keys with sizes (chars, as pretty-printed); reach one with "
-                   "context.json('<section>.<key>'):")
-        for key, payload in payloads.items():
-            out.extend(_json_toc(payload, key))
-        out.append("")
-    card = target_card(payloads.get("target"), lane=lane)
-    if card:
-        out.append("Target card (resolved from the target section; the full JSON is "
-                   "context['target']):")
-        out.extend(card)
-        out.append("")
-    out.extend(_unsourced_block(sections))
-    out.extend(_attempt_catalog_block(attempt_entries, mode="orchestrator"))
-    out.append("=== INLINE sections (verbatim) ===")
-    out.append("")
-    index = "\n".join(out)
-    parts = []
-    for section in sections:
-        if section.inline and section.key not in folded:
-            parts.append(section.text)
-        elif section.summarized:
-            head = section_summary(section)
-            if head == section.text:
-                parts.append(section.text)
-            else:
-                parts.append(head.rstrip("\n") + "\n"
-                             f"(summary -- the rest of this section, "
-                             f"{len(section.text) - len(head):,} chars, is "
-                             f"context.get(\"{section.key}\"))\n\n")
-    return index + "".join(parts).rstrip("\n")
+    return _render_index_tail(
+        out, [(sec, f'context.get("{sec.key}")') for sec in sections],
+        payloads=payloads, lane=lane, attempt_entries=attempt_entries, folded=folded,
+        mode="orchestrator",
+        json_header="JSON keys with sizes (chars, as pretty-printed); reach one with context.json('<section>.<key>'):",
+        target_header="Target card (resolved from the target section; the full JSON is context['target']):")
 
 
 __all__ = ["ARM_SUFFIX", "ATTEMPTS_DIR", "BUNDLE_DIR", "Bundle", "DIGEST_NOTE_MAX_CHARS",

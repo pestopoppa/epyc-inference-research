@@ -10,13 +10,12 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 import hashlib
 import json
-import math
-from types import MappingProxyType
 from typing import Any, Mapping
 
 from .. import schemas
 from ..evaluator import api, statistics as st
-from . import experiment_plan as ep, planned_serving as ps, scheduling
+from . import experiment_plan as ep, field_validation, planned_serving as ps, scheduling
+from .immutable_values import freeze as _freeze, plain as _plain, record_to_dict as _record_to_dict
 from .resolved_recipe import CanonicalResolvedRecipe, resolved_recipe_from_dict
 
 DECLARATION_SCHEMA = "epyc.autokernel.serving_preparation_declaration.v1"
@@ -31,32 +30,29 @@ class PreparationRefused(ValueError):
     pass
 
 
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [_plain(item) for item in value]
-    return value
+_V = field_validation.SchemaValidator(
+    PreparationRefused, text_noun="nonempty text", finite_noun="finite",
+    canonical_msg="preparation requires finite canonical JSON")
+
+
+def _text(value: Any, label: str) -> str:
+    return _V.text(value, label)
+
+
+def _sha(value: Any, label: str) -> str:
+    return _V.sha(value, label)
+
+
+def _positive(value: Any, label: str) -> float:
+    return _V.finite(value, label, positive=True)
 
 
 def _bytes(value: Any) -> bytes:
-    try:
-        return json.dumps(_plain(value), sort_keys=True, separators=(",", ":"),
-                          allow_nan=False).encode()
-    except (ValueError, TypeError) as exc:
-        raise PreparationRefused("preparation requires finite canonical JSON") from exc
+    return _V.canonical(_plain(value))
 
 
 def _digest(value: Any) -> str:
     return hashlib.sha256(_bytes(value)).hexdigest()
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, (tuple, list)):
-        return tuple(_freeze(item) for item in value)
-    return value
 
 
 def _exact(value: Any, fields: set[str], label: str) -> dict:
@@ -64,19 +60,6 @@ def _exact(value: Any, fields: set[str], label: str) -> dict:
         raise PreparationRefused(f"{label} fields differ")
     _bytes(value)
     return _plain(value)
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise PreparationRefused(f"{label} must be nonempty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if not isinstance(value, str) or len(value) != 64 or any(
-            char not in "0123456789abcdef" for char in value):
-        raise PreparationRefused(f"{label} must be lowercase SHA-256")
-    return value
 
 
 def _instant(value: Any, label: str) -> datetime:
@@ -87,13 +70,6 @@ def _instant(value: Any, label: str) -> datetime:
         return parsed
     except ValueError as exc:
         raise PreparationRefused(f"{label} must be an offset ISO-8601 instant") from exc
-
-
-def _positive(value: Any, label: str) -> float:
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(value) or value <= 0):
-        raise PreparationRefused(f"{label} must be finite and positive")
-    return float(value)
 
 
 @dataclass(frozen=True)
@@ -142,9 +118,7 @@ semantics, and the existing worker must still reopen/hash the actual binaries.
                    row["neutral_material_ref"], row["schema"])
 
     def to_dict(self) -> dict:
-        return {"schema": self.schema, "kind": self.kind,
-                "anchor": self.anchor.to_dict(), "candidate": self.candidate.to_dict(),
-                "neutral_material_ref": self.neutral_material_ref}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -320,17 +294,7 @@ class ServingPreparationDeclaration:
         return cls(**row)
 
     def to_dict(self) -> dict:
-        return {"schema": self.schema, "declaration_id": self.declaration_id,
-                "campaign_id": self.campaign_id, "target_revision": self.target_revision,
-                "issued_at": self.issued_at, "frame": _plain(self.frame),
-                "statistics": self.statistics.to_dict(), "aa_pair": self.aa_pair.to_dict(),
-                "neutral_pair": (None if self.neutral_pair is None else
-                                 self.neutral_pair.to_dict()),
-                "prompt_manifest_digest": self.prompt_manifest_digest,
-                "resources": self.resources.to_dict(), "max_stage_seconds": self.max_stage_seconds,
-                "teardown_seconds": self.teardown_seconds,
-                "source_identities": _plain(self.source_identities),
-                "retry_policy": self.retry_policy.to_dict()}
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:

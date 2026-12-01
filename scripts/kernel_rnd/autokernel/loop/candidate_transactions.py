@@ -11,7 +11,6 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 import hashlib
-import json
 import os
 from pathlib import Path
 import stat
@@ -19,12 +18,9 @@ import subprocess
 from typing import Any, Callable, Mapping, Sequence
 
 from .. import journal as journal_module
-from . import candidate_manifest as cm
-from . import build_enrollment
-from . import campaign_control as campaign_control_module
-from . import kernel_mutation_guard
-from . import measurement_capture as mc
-from . import status
+from . import build_enrollment, campaign_control as campaign_control_module
+from . import candidate_manifest as cm, field_validation, kernel_mutation_guard
+from . import measurement_capture as mc, status
 
 
 OBJECT_DIR = "candidate-objects"
@@ -47,22 +43,11 @@ class CandidateRecoveryRequired(CandidateTransactionError):
     """Durable intent cannot be completed without restoring named objects/refs."""
 
 
-def _canonical(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                          ensure_ascii=False, allow_nan=False).encode()
-    except (TypeError, ValueError) as exc:
-        raise CandidateTransactionError(f"value is not canonical finite JSON: {exc}") from exc
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise CandidateTransactionError(f"{label} must be a non-empty string")
-    return value
+_V = field_validation.SchemaValidator(
+    CandidateTransactionError, text_noun="a non-empty string",
+    canonical_msg="value is not canonical finite JSON",
+    canonical_detail=True, canonical_ascii=False)
+_canonical, _digest, _text = _V.canonical, _V.digest, _V.text
 
 
 def _intent_digest(operation: str, expected_state_digest: str | None,
@@ -314,8 +299,7 @@ class CandidateTransactions:
     def inspect(self) -> dict[str, Any]:
         return self.controller.candidate_transaction(self._inspect_locked)
 
-    def retention_view(self):
-        """Collect a complete native view without file I/O under the controller mutex."""
+    def _prepare_native_retention_view(self):
         def locked(context):
             replay = self._replay(context)
             if replay.pending is not None or replay.state is None:
@@ -329,67 +313,38 @@ class CandidateTransactions:
                 row = completed["intent"]
                 for kind, value in self._documents(
                         row["operation"], row["data"]["operation_payload"]):
-                    if kind != "manifest":
-                        continue
-                    manifest = cm.CandidateManifest.from_dict(value)
-                    manifests[manifest.manifest_digest] = manifest
-            required = {replay.state.integration_tip}
-            if replay.state.validated_candidate is not None:
-                required.add(replay.state.validated_candidate)
-            for batch in replay.state.active_batches:
-                required.add(batch.candidate_manifest_digest)
-                required.add(batch.comparator_manifest_digest)
-            missing = sorted(required - set(manifests))
-            if missing:
-                raise CandidateRecoveryRequired(
-                    f"restore native candidate manifests before retention: {missing}")
-            capture = self.controller._native_retention_catalog_capture_locked(replay.state)
-            return capture, tuple(manifests.values())
-
-        capture, manifests = self.controller.candidate_transaction(locked)
-        for manifest in manifests:
-            self._verify_immutable("manifest", manifest.to_dict())
-        from . import native_retention_catalog
-        prepared = native_retention_catalog.build_native_view(capture)
-        self.controller.validate_native_retention_frontier(prepared.frontier)
-        return prepared.view
-
-    def prepare_retention(self, policy, *, limit: int = 64, now=None):
-        """Collect, prepare, and owner-bind one fresh retention job if any is safe."""
-        def locked(context):
-            replay = self._replay(context)
-            if replay.pending is not None or replay.state is None:
-                raise CandidateRecoveryRequired(
-                    "candidate state is not settled for retention collection")
-            manifests = []
-            for request_id in context.completed_candidate_ids():
-                completed = context.completed_candidate(request_id)
-                if completed is None:
-                    continue
-                row = completed["intent"]
-                for kind, value in self._documents(
-                        row["operation"], row["data"]["operation_payload"]):
                     if kind == "manifest":
-                        manifests.append(cm.CandidateManifest.from_dict(value))
-            by_digest = {item.manifest_digest: item for item in manifests}
+                        manifest = cm.CandidateManifest.from_dict(value)
+                        manifests[manifest.manifest_digest] = manifest
             required = {replay.state.integration_tip}
             if replay.state.validated_candidate is not None:
                 required.add(replay.state.validated_candidate)
             for batch in replay.state.active_batches:
                 required.update((batch.candidate_manifest_digest,
                                  batch.comparator_manifest_digest))
-            missing = sorted(required - set(by_digest))
+            missing = sorted(required - set(manifests))
             if missing:
                 raise CandidateRecoveryRequired(
                     f"restore native candidate manifests before retention: {missing}")
             return (self.controller._native_retention_catalog_capture_locked(replay.state),
-                    tuple(by_digest.values()))
+                    tuple(manifests.values()))
 
         capture, manifests = self.controller.candidate_transaction(locked)
         for manifest in manifests:
             self._verify_immutable("manifest", manifest.to_dict())
-        from . import native_retention_catalog, retention_consumer
-        prepared = native_retention_catalog.build_native_view(capture)
+        from . import native_retention_catalog
+        return native_retention_catalog.build_native_view(capture)
+
+    def retention_view(self):
+        """Collect a complete native view without file I/O under the controller mutex."""
+        prepared = self._prepare_native_retention_view()
+        self.controller.validate_native_retention_frontier(prepared.frontier)
+        return prepared.view
+
+    def prepare_retention(self, policy, *, limit: int = 64, now=None):
+        """Collect, prepare, and owner-bind one fresh retention job if any is safe."""
+        prepared = self._prepare_native_retention_view()
+        from . import retention_consumer
         self.last_prepared = prepared  # AKU-10d2: the maintenance caller's backend view
         job, previews = retention_consumer.prepare(
             prepared.view, policy, limit=limit, now=now)

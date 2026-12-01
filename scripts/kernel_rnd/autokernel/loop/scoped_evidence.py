@@ -7,19 +7,14 @@ trusted callbacks supplied by an eventual registered adapter.
 """
 from __future__ import annotations
 
-from .field_validation import integer_field as _integer_field, text_field as _text_field
-
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
-import math
-import re
 from types import MappingProxyType
 from typing import Any, Callable, Iterable, Mapping, Sequence, cast
 
 from .. import schemas
-from .immutable_values import thaw as _thaw
-from .field_validation import exact as _shared_exact
-from .field_validation import text_array as _text_array
+from . import field_validation
+from .immutable_values import record_to_dict as _record_to_dict, thaw as _thaw
 
 
 CLAIM_KEY_SCHEMA = "epyc.autokernel.scoped_claim_key.v1"
@@ -37,7 +32,6 @@ AUDIT_SCHEMA = "epyc.autokernel.reject_audit_decision.v1"
 REVOCATION_SCHEMA = "epyc.autokernel.route_revocation.v1"
 COEXISTENCE_SCHEMA = "epyc.autokernel.coexistence_receipt.v1"
 
-_SHA = re.compile(r"^[0-9a-f]{64}$")
 _CONCLUSIONS = frozenset({"positive", "null", "refutation", "conflict", "retraction"})
 _RECORD_CLASSES = frozenset({
     "discovery_screen", "strict_search", "observation", "registered_claim",
@@ -61,40 +55,10 @@ class EvidenceValidationError(ValueError):
     """A supplied event or projection object violates its versioned schema."""
 
 
-def _exact(obj: Mapping[str, Any], fields: set[str], label: str) -> None:
-    return _shared_exact(obj, fields, label, EvidenceValidationError)
-
-
-def _text(value: Any, label: str, *, nullable: bool = False) -> str | None:
-    return _text_field(value, label, EvidenceValidationError, nullable=nullable, wording=': expected ')
-
-
-def _enum(value: Any, choices: frozenset[str], label: str) -> str:
-    result = cast(str, _text(value, label))
-    if result not in choices:
-        raise EvidenceValidationError(f"{label}: unsupported {result!r}")
-    return result
-
-
-def _int(value: Any, label: str, *, minimum: int = 0) -> int:
-    return _integer_field(value, label, EvidenceValidationError, minimum=minimum, wording=': expected ')
-
-
-def _number(value: Any, label: str, *, minimum: float | None = None) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise EvidenceValidationError(f"{label}: expected finite number")
-    result = float(value)
-    if not math.isfinite(result) or (minimum is not None and result < minimum):
-        raise EvidenceValidationError(f"{label}: expected finite number"
-                                      + (f" >= {minimum}" if minimum is not None else ""))
-    return result
-
-
-def _digest(value: Any, label: str) -> str:
-    result = cast(str, _text(value, label))
-    if not _SHA.fullmatch(result):
-        raise EvidenceValidationError(f"{label}: expected lowercase SHA-256")
-    return result
+_V = field_validation.SchemaValidator(
+    EvidenceValidationError, wording=": expected ", sha_via_text=True, finite_noun="finite number")
+_exact, _text, _enum = _V.exact, _V.text, _V.enum
+_int, _number, _digest, _strings = _V.integer, _V.finite, _V.sha, _V.text_array
 
 
 def _freeze(value: Any, label: str) -> Any:
@@ -120,11 +84,6 @@ def _mapping(value: Any, label: str, *, nonempty: bool = True) -> Mapping[str, A
         raise EvidenceValidationError(
             f"{label}: expected {'non-empty ' if nonempty else ''}object")
     return _freeze(_thaw(value), label)
-
-
-def _strings(value: Any, label: str, *, empty: bool = False,
-             unique: bool = True) -> tuple[str, ...]:
-    return _text_array(value, label, EvidenceValidationError, _text, empty=empty, unique=unique)
 
 
 def _dependency_identities(value: Any, label: str) -> Mapping[str, str]:
@@ -395,11 +354,7 @@ class Quarantine:
             obj["global_scope"], _int(obj["frontier"], "Quarantine.frontier"))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "event_id": self.event_id,
-                "event_digest": self.event_digest,
-                "reason": self.reason,
-                "affected_dependencies": list(self.affected_dependencies),
-                "global_scope": self.global_scope, "frontier": self.frontier}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -410,9 +365,7 @@ class RetrievedFinding:
     ranking_value: float | None
 
     def to_dict(self) -> dict[str, Any]:
-        return {"finding": self.finding.to_dict(), "applicability": self.applicability,
-                "magnitude_status": self.magnitude_status,
-                "ranking_value": self.ranking_value}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -430,17 +383,7 @@ class RetrievalResult:
     result_digest: str
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "findings": [row.to_dict() for row in self.findings],
-                "mandatory_conflicts": [row.to_dict() for row in self.mandatory_conflicts],
-                "dependency_generations": dict(self.dependency_generations),
-                "snapshot_frontier": self.snapshot_frontier,
-                "retrieval_complete": self.retrieval_complete,
-                "supported_for_intended_use": self.supported_for_intended_use,
-                "reasons": list(self.reasons),
-                "quarantines": [row.to_dict() for row in self.quarantines],
-                "support_basis_digest": self.support_basis_digest,
-                "result_digest": self.result_digest}
+        return _record_to_dict(self)
 
     @property
     def complete_for_intended_use(self) -> bool:
@@ -886,11 +829,6 @@ class EvidenceIndex:
             self._dependency_frontiers.get(event.dependency_id, 0), event.frontier)
         self._invalidations.append(event)
         self._frontier = max(self._frontier, event.frontier)
-
-    def _claim_quarantines(self, claim: ClaimKey) -> tuple[Quarantine, ...]:
-        dependencies = set(claim.dependency_identities)
-        return tuple(row for row in self._quarantines
-                     if row.global_scope or dependencies.intersection(row.affected_dependencies))
 
     def _finding_stale(self, finding: Finding) -> bool:
         return any(self._generations.get(dep, 0) != finding.dependency_generations.get(dep, -1)
@@ -1731,13 +1669,7 @@ class RejectAuditDecision:
                     "RejectAuditDecision.stable_sample_digest"))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "status": self.status,
-                "selected": self.selected,
-                "selection_probability": self.selection_probability,
-                "mechanism_stratum": self.mechanism_stratum,
-                "allocation_stratum": self.allocation_stratum,
-                "target_confirmation_budget_id": self.target_confirmation_budget_id,
-                "stable_sample_digest": self.stable_sample_digest}
+        return _record_to_dict(self)
 
 
 def select_reject_audit(

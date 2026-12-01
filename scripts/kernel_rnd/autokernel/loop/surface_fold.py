@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 import hashlib
 import json
 import os
@@ -12,7 +13,8 @@ import subprocess
 import tempfile
 from typing import Any, Mapping
 
-from . import archive, comparison_validation
+from . import archive, comparison_validation, field_validation
+from .field_validation import canonical_bytes_utf8 as canonical_bytes
 
 
 KEEP_RECEIPT_SCHEMA = "epyc.autokernel.experimental_source_keep.v1"
@@ -26,26 +28,9 @@ class FoldRefused(RuntimeError):
     pass
 
 
-def canonical_bytes(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False).encode("utf-8")
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(canonical_bytes(value)).hexdigest()
-
-
-def _sha(value: Any, label: str) -> str:
-    if not isinstance(value, str) or len(value) != 64 \
-            or any(char not in "0123456789abcdef" for char in value):
-        raise FoldRefused(f"{label} must be a lowercase SHA-256")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise FoldRefused(f"{label} must be nonempty text")
-    return value
+_V = field_validation.SchemaValidator(FoldRefused, text_noun="nonempty text", sha_article="a ")
+_digest = partial(field_validation.canonical_digest, allow_nan=True)
+_sha, _text = _V.sha, _V.text
 
 
 def _git(repo: Path, *args: str, env: Mapping[str, str] | None = None) -> str:

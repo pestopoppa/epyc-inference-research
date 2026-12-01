@@ -1,19 +1,14 @@
 """Plan-validation errors and field validators for experiment_plan.py, split verbatim from experiment_plan.py (code-budget split)."""
 from __future__ import annotations
 
-from .field_validation import integer_field as _integer_field, text_field as _text_field
-
-import math
-import re
 from types import MappingProxyType
-from typing import Any, Mapping, cast
+from typing import Any, Mapping
 
 from .. import schemas
-from .immutable_values import thaw as _thaw
-from .field_validation import exact as _shared_exact
-from .field_validation import text_array as _text_array
+from . import field_validation
+from .immutable_values import thaw as _thaw  # noqa: F401
 
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_SHA256 = schemas.SHA256_RE
 
 
 class PlanValidationError(ValueError):
@@ -24,41 +19,10 @@ class UnsupportedStoppingRule(PlanValidationError):
     """The stopping rule is well identified but has no implementation here."""
 
 
-def _exact(obj: Mapping[str, Any], fields: set[str], label: str) -> None:
-    return _shared_exact(obj, fields, label, PlanValidationError)
-
-
-def _text(value: Any, label: str, *, nullable: bool = False) -> str | None:
-    return _text_field(value, label, PlanValidationError, nullable=nullable, wording=': expected ')
-
-
-def _integer(value: Any, label: str, *, minimum: int = 0) -> int:
-    return _integer_field(value, label, PlanValidationError, minimum=minimum, wording=': expected ')
-
-
-def _finite(value: Any, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise PlanValidationError(f"{label}: expected finite number")
-    result = float(value)
-    if not math.isfinite(result):
-        raise PlanValidationError(f"{label}: expected finite number")
-    return result
-
-
-def _digest(value: Any, label: str) -> str:
-    value = _text(value, label)
-    value = cast(str, value)
-    if not _SHA256.fullmatch(value):
-        raise PlanValidationError(f"{label}: expected lowercase SHA-256")
-    return value
-
-
-def _enum(value: Any, choices: frozenset[str], label: str) -> str:
-    value = _text(value, label)
-    value = cast(str, value)
-    if value not in choices:
-        raise PlanValidationError(f"{label}: unsupported {value!r}")
-    return value
+_V = field_validation.SchemaValidator(
+    PlanValidationError, wording=": expected ", sha_via_text=True, finite_noun="finite number")
+_exact, _text, _integer, _finite, _digest, _enum = (
+    _V.exact, _V.text, _V.integer, _V.finite, _V.sha, _V.enum)
 
 
 def _freeze(value: Any, label: str) -> Any:
@@ -70,12 +34,11 @@ def _freeze(value: Any, label: str) -> Any:
     if isinstance(value, Mapping):
         return MappingProxyType({key: _freeze(item, f"{label}.{key}")
                                  for key, item in value.items()})
-    if isinstance(value, list) or isinstance(value, tuple):
+    if isinstance(value, (list, tuple)):
         return tuple(_freeze(item, f"{label}[]") for item in value)
     return value
 
 
-
 def _strings(value: Any, label: str, *, allow_empty: bool = False,
              unique: bool = True) -> tuple[str, ...]:
-    return _text_array(value, label, PlanValidationError, _text, empty=allow_empty, unique=unique)
+    return _V.text_array(value, label, empty=allow_empty, unique=unique)

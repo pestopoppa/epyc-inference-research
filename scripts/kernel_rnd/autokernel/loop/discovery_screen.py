@@ -5,23 +5,14 @@ creates keep, validation, release, or production authority.
 """
 from __future__ import annotations
 
-from .field_validation import require_sha256 as _require_sha256
-
-from .field_validation import canonical_json as _canonical_json
-
-from .immutable_values import thaw as _plain
-
-import hashlib
-import json
 import math
 from dataclasses import dataclass
 from statistics import median
 from types import MappingProxyType
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-from . import experiment_plan as ep
-from . import planned_serving
-from . import unified_planner
+from . import experiment_plan as ep, field_validation, planned_serving, unified_planner
+from .immutable_values import record_to_dict as _record_to_dict, thaw as _plain
 
 BANK_SCHEMA = "epyc.autokernel.a2_runtime_baseline_bank.v1"
 CONTEXT_SCHEMA = "epyc.autokernel.a2_runtime_frame_context.v1"
@@ -40,12 +31,10 @@ class DiscoveryScreenRefused(RuntimeError):
     pass
 
 
-def _canonical(value: Any) -> bytes:
-    return _canonical_json(value, DiscoveryScreenRefused, 'value is not finite canonical JSON', detail=True)
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
+_V = field_validation.SchemaValidator(
+    DiscoveryScreenRefused, text_noun="nonempty text", sha_via_text=True,
+    canonical_msg="value is not finite canonical JSON", canonical_detail=True)
+_canonical, _digest, _text, _sha = _V.canonical, _V.digest, _V.text, _V.sha
 
 
 def _freeze(value: Any) -> Any:
@@ -56,18 +45,6 @@ def _freeze(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return tuple(_freeze(item) for item in value)
     return value
-
-
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise DiscoveryScreenRefused(f"{label} must be nonempty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    return _require_sha256(_text(value, label), label, DiscoveryScreenRefused)
 
 
 def _finite(value: Any, label: str, *, positive: bool = False) -> float:
@@ -120,13 +97,7 @@ class RuntimeFrameContext:
         return cls(*rows, value["policy_digest"], value["host_epoch"])
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "evaluator_identity": _plain(self.evaluator_identity),
-                "runtime_source_identity": _plain(self.runtime_source_identity),
-                "linkage_identity": _plain(self.linkage_identity),
-                "frequency_power_envelope": _plain(self.frequency_power_envelope),
-                "resource_claim": _plain(self.resource_claim),
-                "policy_digest": self.policy_digest, "host_epoch": self.host_epoch}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -176,13 +147,7 @@ class InvocationProof:
                                              "observations_digest"))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "producer_identity": _plain(self.producer_identity),
-                "started_at": self.started_at, "ended_at": self.ended_at,
-                "witness_refs": _plain(self.witness_refs),
-                "overlapping_competing_inference": self.overlapping_competing_inference,
-                "ordinary_load": _plain(self.ordinary_load),
-                "invocation_identity": _plain(self.invocation_identity),
-                "observations_digest": self.observations_digest}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)

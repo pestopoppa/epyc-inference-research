@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-import re
 from types import MappingProxyType
-from typing import Any, Callable, Iterable, Mapping, cast
+from typing import Any, Callable, Iterable, Mapping
 
 from .. import schemas
 
@@ -69,6 +68,7 @@ __all__ = [
 ]
 
 
+from .immutable_values import record_to_dict as _record_to_dict
 from .experiment_plan_fields import (  # noqa: F401  (re-exported)
     PlanValidationError, UnsupportedStoppingRule, _SHA256, _digest, _enum, _exact, _finite, _freeze,
     _integer, _strings, _text, _thaw)
@@ -103,10 +103,7 @@ class UnitSpec:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return {"unit_id": self.unit_id, "arm": self.arm,
-                "process_id": self.process_id,
-                "expected_prompt_ids": list(self.expected_prompt_ids),
-                "order_index": self.order_index, "pair_id": self.pair_id}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -408,15 +405,7 @@ class RawUnit:
         )
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "plan_digest": self.plan_digest,
-                "unit_id": self.unit_id, "arm": self.arm,
-                "process_id": self.process_id, "prompt_ids": list(self.prompt_ids),
-                "terminal": self.terminal, "value": self.value,
-                "witnesses": {key: value.to_dict()
-                              for key, value in self.witnesses.items()},
-                "recorded_screen": self.recorded_screen, "reason": self.reason,
-                "artifact_digest": self.artifact_digest,
-                "observed_order_index": self.observed_order_index}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -431,35 +420,26 @@ class AdmissibleUnitView:
     view_digest: str
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "plan_digest": self.plan_digest,
-                "selected_rows": [row.to_dict() for row in self.selected_rows],
-                "rejection_reasons": {key: list(value)
-                                      for key, value in self.rejection_reasons.items()},
-                "missing_expected_units": list(self.missing_expected_units),
-                "independent_n": dict(self.independent_n),
-                "complete": self.complete, "view_digest": self.view_digest}
+        return _record_to_dict(self)
+
+
+def _normalized_record(value: Any, cls: type, msg: str | None = None):
+    if not isinstance(value, cls):
+        raise PlanValidationError(msg or f"expected {cls.__name__}")
+    try:
+        return cls.from_dict(value.to_dict())
+    except PlanValidationError:
+        raise
+    except Exception as exc:
+        raise PlanValidationError(f"invalid directly constructed {cls.__name__}: {exc}") from exc
 
 
 def _normalized_plan(plan: ExperimentPlan) -> ExperimentPlan:
-    if not isinstance(plan, ExperimentPlan):
-        raise PlanValidationError("expected ExperimentPlan")
-    try:
-        return ExperimentPlan.from_dict(plan.to_dict())
-    except PlanValidationError:
-        raise
-    except Exception as exc:
-        raise PlanValidationError(f"invalid directly constructed ExperimentPlan: {exc}") from exc
+    return _normalized_record(plan, ExperimentPlan)
 
 
 def _normalized_raw(row: RawUnit) -> RawUnit:
-    if not isinstance(row, RawUnit):
-        raise PlanValidationError("admissible_units: every row must be RawUnit")
-    try:
-        return RawUnit.from_dict(row.to_dict())
-    except PlanValidationError:
-        raise
-    except Exception as exc:
-        raise PlanValidationError(f"invalid directly constructed RawUnit: {exc}") from exc
+    return _normalized_record(row, RawUnit, "admissible_units: every row must be RawUnit")
 
 
 def admissible_units(plan: ExperimentPlan,
@@ -817,15 +797,7 @@ class CalibrationCache:
 
 
 def _normalized_receipt(receipt: CalibrationReceipt) -> CalibrationReceipt:
-    if not isinstance(receipt, CalibrationReceipt):
-        raise PlanValidationError("expected CalibrationReceipt")
-    try:
-        return CalibrationReceipt.from_dict(receipt.to_dict())
-    except PlanValidationError:
-        raise
-    except Exception as exc:
-        raise PlanValidationError(
-            f"invalid directly constructed CalibrationReceipt: {exc}") from exc
+    return _normalized_record(receipt, CalibrationReceipt)
 
 
 def calibration_applicability(

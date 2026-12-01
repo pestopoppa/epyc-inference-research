@@ -9,18 +9,14 @@ controller transactions; ``BoundedHoldProvider`` adds per-call deadlines.
 """
 from __future__ import annotations
 
-from .field_validation import require_sha256 as _require_sha256
-
 from dataclasses import dataclass, replace
-from datetime import datetime
-import hashlib
-import json
 import math
 import os
 import threading
 from typing import Any, Mapping
 
-from . import retention_consumer as consumer
+from . import field_validation, retention_consumer as consumer
+from .field_validation import canonical_digest as _digest
 
 
 LEGACY_EVENT_SCHEMA = "epyc.autokernel.maintenance_execution_event.v1"
@@ -51,34 +47,9 @@ class ProviderDeadlineExceeded(MaintenanceExecutionRefused):
     """A broker call outlived its deadline; its outcome is unknown."""
 
 
-def _iso(value: Any, label: str) -> str:
-    value = _text(value, label)
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise MaintenanceExecutionRefused(f"{label} must be ISO-8601") from exc
-    if parsed.tzinfo is None:
-        raise MaintenanceExecutionRefused(f"{label} must include timezone")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise MaintenanceExecutionRefused(f"{label} must be non-empty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    return _require_sha256(_text(value, label), label, MaintenanceExecutionRefused)
-
-
-def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False, allow_nan=False).encode()
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
+_V = field_validation.SchemaValidator(
+    MaintenanceExecutionRefused, strip=False, sha_via_text=True)
+_iso, _text, _sha = _V.iso_tz, _V.text, _V.sha
 
 
 def _seal_digest(record, field: str, label: str) -> None:

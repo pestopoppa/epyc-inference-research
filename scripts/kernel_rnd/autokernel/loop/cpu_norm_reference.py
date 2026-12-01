@@ -276,6 +276,55 @@ def probe_argv(binary: Path, case: NormCase, seed: int = SEED) -> list[str]:
             str(THREADS), str(case.reps), str(seed)]
 
 
+def run_cpp_probe_suite(build_dir: Path, source_root: Path, *, probe: Path,
+                        temp_prefix: str, binary_name: str, label: str,
+                        cases, argv_for, evaluate, result_cls,
+                        launch_env: Mapping[str, str] | None = None,
+                        topology_prefix: tuple[str, ...] = ()):
+    """Compile a C++ reference probe against `build_dir` once and evaluate every case."""
+    build_dir, source_root = Path(build_dir), Path(source_root)
+    lib_dir = build_dir / "bin"
+    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
+              lib_dir / "libggml-cpu.so", source_root / "ggml/include/ggml.h", probe)
+    missing = [str(path) for path in needed if not path.is_file()]
+    if missing:
+        return None, result_cls("unavailable", "candidate ggml library/header or probe missing",
+                                ", ".join(missing))
+    env = dict(os.environ if launch_env is None else launch_env)
+    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
+                                             if env.get("LD_LIBRARY_PATH") else "")
+    metrics = []
+    try:
+        with tempfile.TemporaryDirectory(prefix=temp_prefix) as temp:
+            binary = Path(temp) / binary_name
+            command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
+                       str(probe), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
+                       "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
+            # The loop's toolchain env compiles; only the RUN uses the candidate launch env.
+            built = subprocess.run(command, capture_output=True, text=True, timeout=120,
+                                   env=dict(os.environ))
+            if built.returncode:
+                return None, result_cls("unavailable", f"{label} probe compile failed",
+                                        built.stderr[-2000:])
+            for case in cases:
+                run = subprocess.run([*topology_prefix, *argv_for(binary, case)],
+                                     capture_output=True, text=True, timeout=120, env=env)
+                if run.returncode:
+                    return None, result_cls("unavailable", f"{case.name} probe did not complete",
+                                            f"exit={run.returncode}; {run.stderr[-1800:]}")
+                try:
+                    result = evaluate(case, run.stdout)
+                except (ValueError, KeyError, OverflowError, StopIteration) as exc:
+                    return None, result_cls("unavailable", f"{case.name} probe output invalid",
+                                            str(exc))
+                if result.status != "pass":
+                    return None, result
+                metrics.append(result.detail)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, result_cls("unavailable", f"{label} probe infrastructure fault", str(exc))
+    return metrics, None
+
+
 def check_rms_norm_suite(build_dir: Path, source_root: Path, *,
                          launch_env: Mapping[str, str] | None = None,
                          topology_prefix: tuple[str, ...] = (),
@@ -289,47 +338,13 @@ def check_rms_norm_suite(build_dir: Path, source_root: Path, *,
     """
     if not cases or any(case.mode not in MODES for case in cases):
         raise ValueError("unsupported or empty RMS_NORM case selection")
-    build_dir, source_root = Path(build_dir), Path(source_root)
-    lib_dir = build_dir / "bin"
-    needed = (lib_dir / "libggml.so", lib_dir / "libggml-base.so",
-              lib_dir / "libggml-cpu.so", source_root / "ggml/include/ggml.h", PROBE)
-    missing = [str(path) for path in needed if not path.is_file()]
-    if missing:
-        return NormResult("unavailable", "candidate ggml library/header or probe missing",
-                          ", ".join(missing))
-    env = dict(os.environ if launch_env is None else launch_env)
-    env["LD_LIBRARY_PATH"] = str(lib_dir) + (":" + env["LD_LIBRARY_PATH"]
-                                         if env.get("LD_LIBRARY_PATH") else "")
-    metrics = []
-    try:
-        with tempfile.TemporaryDirectory(prefix="ak-cpu-norm-ref-") as temp:
-            binary = Path(temp) / "norm-reference-probe"
-            command = ["c++", "-std=c++17", "-O2", "-I", str(source_root / "ggml/include"),
-                       str(PROBE), "-L", str(lib_dir), "-Wl,-rpath," + str(lib_dir),
-                       "-lggml-cpu", "-lggml-base", "-lggml", "-o", str(binary)]
-            # The loop's toolchain env compiles; only the RUN uses the candidate launch env
-            # (same split as cpu_quant_reference, DS41 run 10i).
-            built = subprocess.run(command, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ))
-            if built.returncode:
-                return NormResult("unavailable", "CPU RMS_NORM probe compile failed",
-                                  built.stderr[-2000:])
-            for case in cases:
-                run = subprocess.run([*topology_prefix, *probe_argv(binary, case)],
-                                     capture_output=True, text=True, timeout=120, env=env)
-                if run.returncode:
-                    return NormResult("unavailable", f"{case.name} probe did not complete",
-                                      f"exit={run.returncode}; {run.stderr[-1800:]}")
-                try:
-                    result = compare(case, run.stdout, bit_exact=bit_exact)
-                except (ValueError, KeyError, OverflowError, StopIteration) as exc:
-                    return NormResult("unavailable", f"{case.name} probe output invalid",
-                                      str(exc))
-                if result.status != "pass":
-                    return result
-                metrics.append(result.detail)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return NormResult("unavailable", "CPU RMS_NORM probe infrastructure fault", str(exc))
+    metrics, early = run_cpp_probe_suite(
+        build_dir, source_root, probe=PROBE, temp_prefix="ak-cpu-norm-ref-",
+        binary_name="norm-reference-probe", label="CPU RMS_NORM", cases=cases,
+        argv_for=probe_argv, evaluate=lambda case, out: compare(case, out, bit_exact=bit_exact),
+        result_cls=NormResult, launch_env=launch_env, topology_prefix=topology_prefix)
+    if early is not None:
+        return early
     if not bit_exact:
         return NormResult("pass", f"{len(cases)} RMS_NORM cases within "
                           f"{REL_BOUND_TOLERANCE:.3g} of float64 and deterministic on "

@@ -294,15 +294,6 @@ def metrics(out, ref, m: int) -> dict[str, Any]:
 Kernel = Callable[[Any, Any, Any], Any]   # (wd [E][m][k], x [n][slots][k], ids [n][slots]) -> [n][slots][m]
 
 
-def host_kernel_fp32(wd, x, ids):
-    import numpy as np
-    out = np.empty((x.shape[0], x.shape[1], wd.shape[1]), dtype=np.float32)
-    for t in range(x.shape[0]):
-        for s in range(x.shape[1]):
-            out[t, s] = (wd[ids[t, s]].astype(np.float32) @ x[t, s].astype(np.float32)).astype(np.float32)
-    return out
-
-
 def host_kernel_q8(wd, x, ids):
     """Emulates a q8_0-activation kernel: x quantized per 32-block (fp32 scale amax/127)."""
     import numpy as np
@@ -364,9 +355,9 @@ def receipt_text(records: Iterable[Mapping[str, Any]]) -> str:
 
 
 def _jsonable(rec: Mapping[str, Any]) -> dict[str, Any]:
-    enc = lambda v: ("inf" if v > 0 else "-inf") if isinstance(v, float) and math.isinf(v) else (
-        "nan" if isinstance(v, float) and math.isnan(v) else v)
-    return {k: enc(v) for k, v in rec.items()}
+    return {k: (("inf" if v > 0 else "-inf") if isinstance(v, float) and math.isinf(v)
+                else ("nan" if isinstance(v, float) and math.isnan(v) else v))
+            for k, v in rec.items()}
 
 
 def _num(v) -> float:
@@ -617,7 +608,6 @@ def controls_gate() -> gates.Verdict:
     """On the host: calibrate a q8-activation anchor over the 5 seeds, then (1) the same kernel
     passes, (2) every twin is red, (3) an f16-accumulating kernel goes red on near_f16_max and
     (4) a one-row output fault that the NMSE bound misses is caught by the max-abs bound."""
-    import numpy as np
     problems = []
     try:
         cases = control_cases()

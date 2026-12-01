@@ -423,12 +423,6 @@ def _iqk_q45_dot_scope_refusal(source_text: str | None,
     return None
 
 
-def _iqk_q45_dot_hunks_confined(source_text: str | None,
-                                pre_source_text: str | None,
-                                patch_text: str | None) -> bool:
-    return _iqk_q45_dot_scope_refusal(source_text, pre_source_text, patch_text) is None
-
-
 #: `test-backend-ops -o` compares its list against `ggml_op_desc()`, which names a UNARY
 #: or GLU node by its SUB-op (SILU, SWIGLU, ...) and never returns "UNARY" or "GLU". So
 #: `-o GLU` selected 0/0 CPU cases and every cpu_graph_sync candidate was refused

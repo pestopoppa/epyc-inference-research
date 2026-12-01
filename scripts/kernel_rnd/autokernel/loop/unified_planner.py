@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -16,7 +15,8 @@ from types import MappingProxyType
 from typing import Any, Callable, Mapping, Sequence
 
 from .. import schemas
-from . import campaign, experiment_plan, scheduling, scoped_evidence, serving
+from . import campaign, experiment_plan, field_validation, scheduling, scoped_evidence, serving
+from .immutable_values import freeze as _freeze, record_to_dict as _record_to_dict, thaw as _thaw
 from .resolved_recipe import (CanonicalResolvedRecipe, ResolvedRecipe, ResolutionError,
                               EnvironmentPolicy,
                               resolve_canonical_launch, resolve_recipe,
@@ -48,16 +48,11 @@ class PlanningRefused(ValueError):
     pass
 
 
-def _canonical(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                          allow_nan=False).encode()
-    except (TypeError, ValueError) as exc:
-        raise PlanningRefused(f"value is not finite canonical JSON: {exc}") from exc
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
+_V = field_validation.SchemaValidator(
+    PlanningRefused, text_noun="nonempty text",
+    canonical_msg="value is not finite canonical JSON", canonical_detail=True)
+_canonical, _digest, _mapping = _V.canonical, _V.digest, _V.string_mapping
+_text, _texts, _number = _V.text, _V.texts, _V.finite
 
 
 def serving_arm_identity(recipe: ResolvedRecipe) -> Mapping[str, Any]:
@@ -77,58 +72,11 @@ def serving_arm_identity(recipe: ResolvedRecipe) -> Mapping[str, Any]:
     })
 
 
-def _mapping(value: Any, label: str) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping) or any(not isinstance(key, str) for key in value):
-        raise PlanningRefused(f"{label} must be an object with string keys")
-    _canonical(value)
-    return value
-
-
 def _exact(value: Any, fields: set[str], label: str) -> Mapping[str, Any]:
     row = _mapping(value, label)
     if set(row) != fields:
         raise PlanningRefused(f"{label} fields differ")
     return row
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise PlanningRefused(f"{label} must be nonempty text")
-    return value
-
-
-def _texts(value: Any, label: str, *, nonempty: bool = False) -> tuple[str, ...]:
-    if isinstance(value, (str, bytes)) or not isinstance(value, Sequence):
-        raise PlanningRefused(f"{label} must be an array")
-    result = tuple(_text(item, f"{label}[]") for item in value)
-    if nonempty and not result:
-        raise PlanningRefused(f"{label} must not be empty")
-    if len(result) != len(set(result)):
-        raise PlanningRefused(f"{label} contains duplicates")
-    return result
-
-
-def _number(value: Any, label: str, *, positive: bool = False) -> float:
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(float(value)) or (positive and float(value) <= 0)):
-        raise PlanningRefused(f"{label} must be a finite{' positive' if positive else ''} number")
-    return float(value)
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, (list, tuple)):
-        return tuple(_freeze(item) for item in value)
-    return value
-
-
-def _thaw(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _thaw(item) for key, item in value.items()}
-    if isinstance(value, tuple):
-        return [_thaw(item) for item in value]
-    return value
 
 
 @dataclass(frozen=True)
@@ -209,9 +157,7 @@ class RuntimeDimension:
                                         "candidate", "authority_ref"}, "runtime dimension")))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "dimension_id": self.dimension_id, "kind": self.kind,
-                "anchor": _thaw(self.anchor), "candidate": _thaw(self.candidate),
-                "authority_ref": self.authority_ref}
+        return _record_to_dict(self)
 
 
 def _artifacts(recipe: ResolvedRecipe | CanonicalResolvedRecipe) -> dict[str, Any]:
@@ -420,11 +366,7 @@ class RuntimeAnchor:
         return cls(digest, target_id, _freeze(export), policy)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "target_revision_digest": self.target_revision_digest,
-                "target_id": self.target_id,
-                "production_export": _thaw(self.production_export),
-                "environment_policy": self.environment_policy.to_dict()}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -455,10 +397,7 @@ class LocalRuntimeAnchor:
         return cls(digest, str(path), sidecar_digest)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema,
-                "target_revision_digest": self.target_revision_digest,
-                "recipe_sidecar_path": self.recipe_sidecar_path,
-                "recipe_sidecar_sha256": self.recipe_sidecar_sha256}
+        return _record_to_dict(self)
 
 
 _MAX_LOCAL_RECIPE_BYTES = 2 * 1024 * 1024
@@ -781,17 +720,7 @@ class Opportunity:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "opportunity_id": self.opportunity_id,
-                "kind": self.kind, "mechanism_id": self.mechanism_id,
-                "estimand": self.estimand, "metric": self.metric,
-                "metric_direction": self.metric_direction,
-                "effect_question": _thaw(self.effect_question),
-                "changed_factors": list(self.changed_factors), "instrument": self.instrument,
-                "unit": self.unit, "required_witnesses": list(self.required_witnesses),
-                "stage_class": self.stage_class,
-                "estimated_duration_seconds": self.estimated_duration_seconds,
-                "runtime_dimension_ids": list(self.runtime_dimension_ids),
-                "claim_key": self.claim_key.to_dict()}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -833,11 +762,7 @@ class TargetProfile:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "target_revision_digest": self.target_revision_digest,
-                "freshness": self.freshness, "quant": self.quant,
-                "hotspots": list(self.hotspots), "observation_states": list(self.observation_states),
-                "kept_scope": list(self.kept_scope), "resource_cost": self.resource_cost.to_dict(),
-                "opportunities": [item.to_dict() for item in self.opportunities]}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
@@ -923,15 +848,7 @@ class UnifiedProposal:
         return cls(**row)
 
     def to_dict(self) -> dict[str, Any]:
-        result = {field: (_thaw(getattr(self, field))) for field in (
-            "schema", "proposal_id", "target_revision_digest", "backend", "parent_identity",
-            "control_identity", "intervention_identity", "kind", "mechanism_id", "estimand",
-            "metric", "metric_direction", "effect_question", "changed_factors", "instrument",
-            "unit", "required_witnesses", "stage_class", "estimated_duration_seconds",
-            "experiment_plan_digest", "native_artifact_sink_ref", "runtime_pair",
-            "evidence_snapshot")}
-        result["claim_key"] = self.claim_key.to_dict()
-        return result
+        return _record_to_dict(self)
 
     @property
     def digest(self) -> str:
@@ -972,11 +889,7 @@ class ActorPreparationRequest:
         object.__setattr__(self, "proposal", proposal)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "actor_kind": self.actor_kind,
-                "actor_identity": _thaw(self.actor_identity),
-                "prompt": self.prompt,
-                "mandatory_conflicts": [_thaw(item) for item in self.mandatory_conflicts],
-                "proposal": self.proposal.to_dict(), "cache_key": self.cache_key}
+        return _record_to_dict(self)
 
 
 def _actor_preparation(target: campaign.TargetRevision, opportunity: Opportunity,
@@ -1057,10 +970,7 @@ class DispatchRequest:
         object.__setattr__(self, "experiment_intent", _freeze(dict(intent)))
 
     def to_dict(self) -> dict[str, Any]:
-        return {"schema": self.schema, "selection": _thaw(self.selection),
-                "proposal": _thaw(self.proposal),
-                "experiment_intent": _thaw(self.experiment_intent),
-                "execution_authorized": self.execution_authorized}
+        return _record_to_dict(self)
 
 
 def _target_digest(target: campaign.TargetRevision) -> str:

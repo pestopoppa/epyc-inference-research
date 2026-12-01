@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from .. import schemas
+from . import field_validation
 
 
 RECEIPT_SCHEMA = "epyc.autokernel.canonical_claim_grade_receipt.v1"
@@ -22,22 +23,14 @@ class ClaimReceiptError(ValueError):
     """A canonical receipt is malformed, replaced, or incompletely bound."""
 
 
+_V = field_validation.SchemaValidator(ClaimReceiptError)
+_text, _exact = _V.text, _V.closed
+
+
 def _sha(value: Any, label: str) -> str:
     if (not isinstance(value, str) or not schemas.SHA256_RE.fullmatch(value)
             or schemas.is_placeholder_digest(value)):
         raise ClaimReceiptError(f"{label} must be a non-placeholder SHA-256")
-    return value
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ClaimReceiptError(f"{label} must be non-empty text")
-    return value
-
-
-def _exact(value: Any, fields: set[str], label: str) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping) or set(value) != fields:
-        raise ClaimReceiptError(f"{label} has missing or unknown fields")
     return value
 
 

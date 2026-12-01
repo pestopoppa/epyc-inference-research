@@ -9,16 +9,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 import json
 import math
 from statistics import median
 from typing import Any, Callable, Mapping
 
 from .. import schemas
-from . import experiment_plan as ep
-from . import measurement_capture as mc
-from . import observation_binding as ob
-from . import planned_serving as ps
+from . import experiment_plan as ep, field_validation, measurement_capture as mc
+from . import observation_binding as ob, planned_serving as ps
 
 
 class NativeCaptureRefused(mc.CaptureError):
@@ -47,37 +46,9 @@ class CurrentOwnerToken:
     fence: TrustedWorkerResultFence
 
 
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise NativeCaptureRefused(f"{label} must be non-empty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise NativeCaptureRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _positive(value: Any, label: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-        raise NativeCaptureRefused(f"{label} must be a positive integer")
-    return value
-
-
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) or not key for key in value):
-            raise NativeCaptureRefused("JSON objects require non-empty text keys")
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    if value is None or isinstance(value, (str, bool, int)):
-        return value
-    if isinstance(value, float) and math.isfinite(value):
-        return value
-    raise NativeCaptureRefused("capture values must be finite canonical JSON")
+_V = field_validation.SchemaValidator(NativeCaptureRefused)
+_text, _sha, _positive = _V.text, _V.sha, _V.positive
+_plain = partial(_V.plain_json, value_msg="capture values must be finite canonical JSON")
 
 
 @dataclass(frozen=True)

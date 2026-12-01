@@ -2,15 +2,13 @@
 from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 import hashlib
 import json
-import math
-from types import MappingProxyType
 from typing import Any
-from . import experiment_plan as ep
-from . import observation_binding as ob
-from . import planned_serving as ps
-from . import planned_unit_selection as selection
+from . import experiment_plan as ep, field_validation, observation_binding as ob
+from . import planned_serving as ps, planned_unit_selection as selection
+from .immutable_values import freeze as _freeze_all
 
 
 RESULT_SCHEMA = "epyc.autokernel.planned_worker_result.v1"
@@ -26,26 +24,12 @@ class WorkerBridgeRefused(RuntimeError):
     """The closed request, live authority, placement, or result boundary was refused."""
 
 
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) or not key for key in value):
-            raise WorkerBridgeRefused("objects require non-empty text keys")
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    if value is None or isinstance(value, (str, bool, int)):
-        return value
-    if isinstance(value, float) and math.isfinite(value):
-        return value
-    raise WorkerBridgeRefused("value is not finite canonical JSON")
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_freeze(item) for item in value)
-    return value
+_V = field_validation.SchemaValidator(
+    WorkerBridgeRefused, no_nul=True, closed_msg=" has missing/unknown fields", closed_copy=True)
+_plain = partial(_V.plain_json, key_msg="objects require non-empty text keys",
+                 value_msg="value is not finite canonical JSON")
+_freeze = partial(_freeze_all, tuples=False)
+_text, _sha, _positive, _exact = _V.text, _V.sha, _V.positive, _V.closed
 
 
 def _canonical(value: Any) -> bytes:
@@ -55,31 +39,6 @@ def _canonical(value: Any) -> bytes:
 
 def _digest(value: Any) -> str:
     return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip() or "\0" in value:
-        raise WorkerBridgeRefused(f"{label} must be non-empty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise WorkerBridgeRefused(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _positive(value: Any, label: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-        raise WorkerBridgeRefused(f"{label} must be a positive integer")
-    return value
-
-
-def _exact(value: Any, fields: set[str], label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping) or set(value) != fields:
-        raise WorkerBridgeRefused(f"{label} has missing/unknown fields")
-    return dict(value)
 
 
 @dataclass(frozen=True)

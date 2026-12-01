@@ -1,14 +1,15 @@
 """Unified driver config record and document loader, split verbatim from unified_driver.py (code-budget split)."""
 from __future__ import annotations
 
-from .field_validation import canonical_json as _canonical_json
 import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
 import stat
-from types import MappingProxyType
 from typing import Any, Mapping
+
+from . import field_validation
+from .immutable_values import freeze as _freeze
 
 
 CONFIG_SCHEMA = "epyc.autokernel.unified_driver_config.v1"
@@ -18,23 +19,9 @@ class DriverRefused(RuntimeError):
     pass
 
 
-def _canonical(value: Any) -> bytes:
-    return _canonical_json(value, DriverRefused, 'value is not finite canonical JSON', detail=True)
-
-
-def _mapping(value: Any, label: str) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping) or any(not isinstance(key, str) for key in value):
-        raise DriverRefused(f"{label} must be an object with string keys")
-    _canonical(value)
-    return value
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, (list, tuple)):
-        return tuple(_freeze(item) for item in value)
-    return value
+_V = field_validation.SchemaValidator(
+    DriverRefused, canonical_msg="value is not finite canonical JSON", canonical_detail=True)
+_canonical, _mapping = _V.canonical, _V.string_mapping
 
 
 @dataclass(frozen=True)

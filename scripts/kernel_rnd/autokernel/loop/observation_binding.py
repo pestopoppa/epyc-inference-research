@@ -8,20 +8,18 @@ rows are candidates for parent verification, never parent authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 import ctypes
 import hashlib
-import json
 import os
 from pathlib import Path
 import stat as stat_module
 import sys
-from types import MappingProxyType
 from typing import Any, Callable, Mapping, Protocol
 
 from .. import schemas
-from . import lifecycle_observation as lo
-from . import measurement_capture as mc
-from . import serving
+from . import field_validation, lifecycle_observation as lo, measurement_capture as mc, serving
+from .immutable_values import freeze as _freeze_all, plain_roundtrip as _plain
 
 
 INSTRUMENT_REFERENCE_SCHEMA = "epyc.autokernel.loaded_serving_instrument_reference.v1"
@@ -99,40 +97,10 @@ def validate_planned_sample_capacity(configuration: ParentObservationConfigurati
     return required
 
 
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    # Round-trip scalars to reject non-finite/non-JSON values at the boundary.
-    return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_freeze(item) for item in value)
-    return value
-
-
-def _closed(value: Any, fields: set[str], label: str) -> dict[str, Any]:
-    if not isinstance(value, Mapping) or set(value) != fields:
-        raise ObservationBindingError(f"{label} has missing or unknown fields")
-    return dict(value)
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip() or "\0" in value:
-        raise ObservationBindingError(f"{label} must be non-empty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    value = _text(value, label)
-    if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
-        raise ObservationBindingError(f"{label} must be lowercase SHA-256")
-    return value
+_V = field_validation.SchemaValidator(
+    ObservationBindingError, no_nul=True, sha_via_text=True, closed_copy=True)
+_freeze = partial(_freeze_all, tuples=False)
+_closed, _text, _sha = _V.closed, _V.text, _V.sha
 
 
 def _artifact(value: Any, label: str) -> mc.StoredArtifact:

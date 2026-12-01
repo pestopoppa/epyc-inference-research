@@ -22,6 +22,8 @@ import time
 import types
 from typing import Any
 
+from . import field_validation
+
 
 CONTEXT_SCHEMA = "epyc.autokernel.lifecycle_observation_context.v1"
 SAMPLE_SCHEMA = "epyc.autokernel.lifecycle_observation_sample.v1"
@@ -60,22 +62,11 @@ class ObserverShutdownUnresolved(RuntimeError):
     """The containing owner must not start another unit while a reader remains live."""
 
 
-def _canonical(value: Any) -> bytes:
-    try:
-        return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                          ensure_ascii=False, allow_nan=False).encode("utf-8")
-    except (TypeError, ValueError) as exc:
-        raise ObservationError("value is not finite JSON") from exc
-
-
-def _digest(value: Any) -> str:
-    return hashlib.sha256(_canonical(value)).hexdigest()
-
-
-def _closed(value: Any, fields: set[str] | frozenset[str], label: str) -> Mapping[str, Any]:
-    if not isinstance(value, Mapping) or set(value) != set(fields):
-        raise ObservationError(f"{label} has missing or unknown fields")
-    return value
+_V = field_validation.SchemaValidator(
+    ObservationError, canonical_msg="value is not finite JSON", canonical_ascii=False,
+    int_wording=" must be an ", finite_noun="finite")
+_canonical, _digest, _closed, _integer, _finite = (
+    _V.canonical, _V.digest, _V.closed, _V.integer, _V.finite)
 
 
 def _text(value: Any, label: str, *, maximum: int = 16 * 1024) -> str:
@@ -86,23 +77,7 @@ def _text(value: Any, label: str, *, maximum: int = 16 * 1024) -> str:
 
 
 def _sha(value: Any, label: str) -> str:
-    value = _text(value, label, maximum=64)
-    if not re.fullmatch(r"[0-9a-f]{64}", value):
-        raise ObservationError(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _integer(value: Any, label: str, minimum: int = 0) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise ObservationError(f"{label} must be an integer >= {minimum}")
-    return value
-
-
-def _finite(value: Any, label: str, *, positive: bool = False) -> float:
-    if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not math.isfinite(float(value)) or (positive and value <= 0)):
-        raise ObservationError(f"{label} must be finite" + (" and positive" if positive else ""))
-    return float(value)
+    return field_validation.require_sha256(_text(value, label, maximum=64), label, ObservationError)
 
 
 def required_sample_capacity(*, max_duration_s: float, cadence_s: float,

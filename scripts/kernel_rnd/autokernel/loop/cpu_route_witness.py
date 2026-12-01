@@ -22,10 +22,8 @@ from pathlib import Path
 import platform
 import re
 import shutil
-import signal
-import subprocess
 
-from .iqk_witness import Result
+from .iqk_witness import Result, run_gdb_witness
 from .tool_output import strip_ansi
 
 TIMEOUT_S = 180
@@ -301,37 +299,17 @@ def _engagement(build_dir: Path, witness: RouteWitness, *, resolved_recipe) -> R
             "-ex", "disable", "-ex", "continue",
             "--args", str(binary), "test", "-o", witness.op, "-b", "CPU",
             "-p", "^" + re.escape(witness.case) + "$", "-j", "1"]
-    try:
-        child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                 pass_fds=(write_fd,), start_new_session=True, text=True)
-        os.close(write_fd)
-        write_fd = -1
-        try:
-            stdout, stderr = child.communicate(timeout=TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGTERM)
-            try:
-                child.communicate(timeout=5)
-            except subprocess.TimeoutExpired:
-                os.killpg(child.pid, signal.SIGKILL)
-                child.communicate()
-            return Result("unavailable", "route witness debugger case timed out")
-        with os.fdopen(read_fd, "r", encoding="utf-8") as pipe:
-            read_fd = -1
-            text = pipe.read(8192)
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        return Result("unavailable", f"route witness debugger case could not run: {exc}")
-    finally:
-        if write_fd >= 0:
-            os.close(write_fd)
-        if read_fd >= 0:
-            os.close(read_fd)
+    text, stdout, stderr, returncode, err = run_gdb_witness(
+        argv, env, read_fd, write_fd, timeout_s=TIMEOUT_S, max_bytes=8192,
+        timeout_msg="route witness debugger case timed out",
+        error_prefix="route witness debugger case could not run")
+    if err is not None:
+        return Result("unavailable", err)
     try:
         records = [json.loads(line) for line in text.splitlines()]
     except (json.JSONDecodeError, UnicodeDecodeError):
         records = []
-    return assess_case(witness, records, stdout + stderr, child.returncode, dso)
+    return assess_case(witness, records, stdout + stderr, returncode, dso)
 
 
 def check(build_dir: Path, *, resolved_recipe, source_root: Path, route: str,

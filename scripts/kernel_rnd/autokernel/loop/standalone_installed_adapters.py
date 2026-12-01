@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from .field_validation import canonical_json as _canonical_json
-import json
 from typing import Any, Mapping
 
 

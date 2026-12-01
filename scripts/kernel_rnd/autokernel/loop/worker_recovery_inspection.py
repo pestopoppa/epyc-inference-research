@@ -1,33 +1,19 @@
 """Worker recovery inspection record and helpers, split verbatim from worker_lifecycle.py (code-budget split)."""
 from __future__ import annotations
 from dataclasses import dataclass
-import math
 from pathlib import Path
 from typing import Any, Mapping, Protocol
+
+from . import field_validation
 
 
 class LifecycleRefused(RuntimeError):
     """Launch, recovery, or result use failed closed."""
 
 
-def _text(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or not value.strip() or "\0" in value
-            or len(value) > 16 * 1024):
-        raise LifecycleRefused(f"{label} must be non-empty text")
-    return value
-
-
-def _positive(value: Any, label: str) -> int:
-    if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-        raise LifecycleRefused(f"{label} must be a positive integer")
-    return value
-
-
-def _finite(value: Any, label: str, *, positive: bool = False) -> float:
-    if (not isinstance(value, (int, float)) or isinstance(value, bool)
-            or not math.isfinite(float(value)) or (positive and value <= 0)):
-        raise LifecycleRefused(f"{label} must be finite" + (" and positive" if positive else ""))
-    return float(value)
+_V = field_validation.SchemaValidator(
+    LifecycleRefused, no_nul=True, max_text_len=16 * 1024, finite_noun="finite")
+_text, _positive, _finite = _V.text, _V.positive, _V.finite
 
 
 @dataclass(frozen=True)

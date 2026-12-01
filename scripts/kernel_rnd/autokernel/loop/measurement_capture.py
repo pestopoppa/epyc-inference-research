@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 import fcntl
 import hashlib
 import json
@@ -25,7 +26,9 @@ from typing import Any
 
 from .. import schemas
 from ..controller.discovery_supervisor_secure import RuntimeRoot, SecureRuntimeError
-from . import experiment_plan as ep
+from . import experiment_plan as ep, field_validation
+from .field_validation import canonical_bytes_utf8 as _canonical
+from .immutable_values import freeze as _freeze_all, record_to_dict as _record_to_dict
 
 
 CAPTURE_SCHEMA = "epyc.autokernel.unified_arm_capture.v1"
@@ -41,47 +44,13 @@ class CaptureError(RuntimeError):
     """A prospective capture is malformed, conflicting, or cannot be sealed."""
 
 
-def _canonical(value: Any) -> bytes:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"),
-                      ensure_ascii=False).encode("utf-8")
-
-
-def _text(value: Any, label: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise CaptureError(f"{label} must be non-empty text")
-    return value
-
-
-def _sha(value: Any, label: str) -> str:
-    if (not isinstance(value, str) or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)):
-        raise CaptureError(f"{label} must be lowercase SHA-256")
-    return value
-
-
-def _timestamp(value: Any, label: str) -> str:
-    value = _text(value, label)
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise CaptureError(f"{label} must be an ISO-8601 timestamp") from exc
-    if parsed.tzinfo is None:
-        raise CaptureError(f"{label} must include a timezone")
-    return value
-
-
-def _plain(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) or not key for key in value):
-            raise CaptureError("objects must have non-empty text keys")
-        return {key: _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_plain(item) for item in value]
-    if value is None or isinstance(value, (str, bool, int)):
-        return value
-    if isinstance(value, float) and math.isfinite(value):
-        return value
-    raise CaptureError("values must be finite canonical JSON data")
+_V = field_validation.SchemaValidator(CaptureError)
+_text, _sha = _V.text, _V.sha
+_timestamp = partial(_V.iso_tz, iso_msg="must be an ISO-8601 timestamp",
+                     tz_msg="must include a timezone")
+_plain = partial(_V.plain_json, key_msg="objects must have non-empty text keys",
+                 value_msg="values must be finite canonical JSON data")
+_freeze = partial(_freeze_all, tuples=False)
 
 
 def _frozen_mapping(value: Any, label: str) -> Mapping[str, Any]:
@@ -91,14 +60,6 @@ def _frozen_mapping(value: Any, label: str) -> Mapping[str, Any]:
     if not isinstance(copied, dict) or any(not isinstance(key, str) or not key for key in copied):
         raise CaptureError(f"{label} must have non-empty text keys")
     return _freeze(copied)
-
-
-def _freeze(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_freeze(item) for item in value)
-    return value
 
 
 @dataclass(frozen=True)
@@ -166,16 +127,7 @@ class CaptureContext:
                    protocol, protocol_status, sources)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"campaign_id": self.campaign_id, "config_digest": self.config_digest,
-                "supervisor_id": self.supervisor_id,
-                "supervisor_incarnation": self.supervisor_incarnation,
-                "config_generation": self.config_generation,
-                "worker_id": self.worker_id, "worker_incarnation": self.worker_incarnation,
-                "grant_id": self.grant_id, "container_id": self.container_id,
-                "lineage_id": self.lineage_id,
-                "instrument_id": self.instrument_id, "protocol_id": self.protocol_id,
-                "protocol_status": self.protocol_status,
-                "source_identities": _plain(self.source_identities)}
+        return _record_to_dict(self)
 
 
 @dataclass(frozen=True)
