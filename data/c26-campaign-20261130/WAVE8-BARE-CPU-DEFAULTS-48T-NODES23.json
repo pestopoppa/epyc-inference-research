@@ -1,0 +1,19 @@
+{
+  "schema": "epyc.wave8.bare_cpu_defaults.48t.nodes23.v1",
+  "timestamp_utc": "2026-12-01T22:18:32Z",
+  "commit": "0x66962c18f",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "models": {
+    "VL_30B_A3B_Q4KM": {
+      "tg_tps": 47.505233,
+      "pp_tps": 423.456481,
+      "sha12": "0xd8c14c462d2e"
+    },
+    "Q38FN_125B_IQ4XS": {
+      "tg_tps": 19.414254,
+      "pp_tps": 117.662926,
+      "sha12": "0x7fec29b288cb"
+    }
+  },
+  "verdict": "PASS_WAVE8_BARE_CPU_DEFAULTS_48T_NODES23"
+}
