@@ -1,0 +1,158 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "AP-CH2-BT5B-GUARDS-NONINF",
+  "date_utc": "2026-12-01T20:13:26Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_sources": [
+    "handoffs/active/autopilot-program.md:242",
+    "handoffs/active/autopilot-program.md:247",
+    "handoffs/active/autopilot-program.md:254"
+  ],
+  "box_ids": [
+    "AP-CH-2",
+    "P17.BT-5b"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ap-ch2-bt5b-20261201",
+  "branch": "feat/dec01-ap-ch2-bt5b",
+  "base_commit_sha": "3c905d2331071fd4248bb9e918849da4fe746a28",
+  "commit_sha": "aa1382254bfbbc3ab347e2342326bca168aa81ad",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ap_ch2_bt5b.patch",
+  "patch_sha256": "f3dc53b24236bf167e16ef58f1ceb433a2b2f3eef04a0c91ccfd9c2089914ea2",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/ap_ch2_bt5b_guards.py",
+      "sha256": "6cefe39f95d9322cd6baa32a0445e6aca21952c83e6be5c563bb86e813a00459",
+      "lines": 2442
+    },
+    {
+      "path": "tests/unit/test_ap_ch2_bt5b_guards.py",
+      "sha256": "46a1afe582feb9846fbe3785acc07dc84b2eb4932bd59bb7d4e9154458222340",
+      "lines": 777
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/bep2_dcp6_gates.py",
+    "scripts/autopilot/bsv2_bsv3_verifier.py",
+    "scripts/autopilot/ap55_arm_guard.py",
+    "scripts/autopilot/dgm_provenance.py",
+    "scripts/autopilot/seq_shinka_bandit.py",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_ap_ch2_bt5b_guards.py",
+    "pytest_passed": 14,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "guard_schema": "epyc.ap_ch2_bt5b_guards.v1"
+  },
+  "done_when_audit": {
+    "ap_ch2_proposal_only_authority_guard": true,
+    "ap_ch2_non_default_cadence_declared_guard": true,
+    "ap_ch2_bounded_window_and_duplicate_oscillation_capping": true,
+    "ap_ch2_equal_budget_and_matched_design_parity_verifier": true,
+    "ap_ch2_full_metric_comparison_analyzer": true,
+    "ap_ch2_no_live_resume_or_acceptance_change": true,
+    "bt5b_bt5a_signal_gate_fail_closed": true,
+    "bt5b_prospective_trace_hook_with_bt5c_pair_content": true,
+    "bt5b_mandatory_scrambled_control_and_81pct_400_binomial_test": true,
+    "disk_journal_bt5a_signal_ready": false,
+    "disk_journal_bt5a_verdict": "INCONCLUSIVE_INSUFFICIENT_COVERAGE",
+    "inference_gated_live_runs_still_open": [
+      "AP-CH-2 equal-budget reset-free vs episodic proposal generation run over completed trajectories",
+      "P17.BT-5a re-run on >= 20 hinted trials to establish SIGNAL before arming P17.BT-5b",
+      "P17.BT-5b full feedback-conditioned mutation pilot vs scrambled-feedback control (>= 400 comparisons)"
+    ]
+  },
+  "self_test": {
+    "schema_version": "epyc.ap_ch2_bt5b_guards.v1",
+    "mode": "self_test",
+    "passed": true,
+    "ap_ch2_checks": {
+      "undeclared_cadence_refused": true,
+      "authority_escalation_refused": true,
+      "upstream_cadence_is_default": false,
+      "live_autopilot_resumed": false,
+      "acceptance_policy_changed": false,
+      "parity_verified": true,
+      "adapter_duplicate_capped": 1,
+      "reset_free_valid_rate": 1.0,
+      "episodic_valid_rate": 0.5,
+      "reset_free_dup_or_osc_rate": 0.5,
+      "reset_free_held_out_lift_best": 0.0625,
+      "episodic_held_out_lift_best": 0.0325
+    },
+    "bt5b_checks": {
+      "bt5a_closed_refused": true,
+      "missing_scrambled_control_refused": true,
+      "pair_content_bt5c_verified": true,
+      "verdict": "PASS_ALIGNMENT",
+      "alignment": {
+        "total_comparisons": 400,
+        "decisive_comparisons": 400,
+        "true_wins": 324,
+        "scrambled_wins": 76,
+        "ties": 0,
+        "preference_rate": 0.81,
+        "decisive_preference_rate": 0.81,
+        "binomial_log10_p": -37.125616,
+        "binomial_p_value_rounded6": 0.0,
+        "meets_threshold_rate": true,
+        "meets_threshold_p": true,
+        "min_comparisons_required": 400,
+        "min_preference_rate_required": 0.81,
+        "threshold_log10_p": -10.0
+      },
+      "arm_acceptance_rates": {
+        "true_feedback": 0.166667,
+        "scrambled_feedback": 0.166667,
+        "no_feedback": 0.083333,
+        "scrambled_below_no_feedback": false
+      }
+    },
+    "hygiene_violations": []
+  },
+  "disk_audit": {
+    "schema_version": "epyc.ap_ch2_bt5b_guards.v1",
+    "mode": "audit_journal",
+    "read_only": true,
+    "journal_dir": "/workspace/repos/epyc-orchestrator/orchestration",
+    "shards_found": 2,
+    "bt5a_gate": {
+      "allowed": false,
+      "verdict": "INCONCLUSIVE_INSUFFICIENT_COVERAGE",
+      "hinted_trials": 8,
+      "follow_trials": 6,
+      "oppose_trials": 2,
+      "uplift_follow_vs_baseline": -0.208333,
+      "one_sided_p": 0.753543,
+      "reasons": [
+        "bt5a verdict is 'INCONCLUSIVE_INSUFFICIENT_COVERAGE', expected 'SIGNAL'",
+        "hinted_trials=8 < 20",
+        "follow_trials=6 < 8",
+        "oppose_trials=2 < 8",
+        "uplift=-0.2083 < 0.1",
+        "one_sided_p=0.753543 > 0.05"
+      ]
+    },
+    "bt5b_pilot_allowed": false,
+    "hygiene_violations": []
+  },
+  "hygiene_violations": []
+}

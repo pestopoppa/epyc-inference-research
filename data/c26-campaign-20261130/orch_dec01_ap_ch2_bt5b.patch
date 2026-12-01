@@ -1,0 +1,3247 @@
+From aa1382254bfbbc3ab347e2342326bca168aa81ad Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:13:11 +0000
+Subject: [PATCH] feat(autopilot): add AP-CH-2 and P17.BT-5b offline guards,
+ trace hook, and replay analyzer
+
+---
+ scripts/autopilot/ap_ch2_bt5b_guards.py | 2442 +++++++++++++++++++++++
+ tests/unit/test_ap_ch2_bt5b_guards.py   |  777 ++++++++
+ 2 files changed, 3219 insertions(+)
+ create mode 100644 scripts/autopilot/ap_ch2_bt5b_guards.py
+ create mode 100644 tests/unit/test_ap_ch2_bt5b_guards.py
+
+diff --git a/scripts/autopilot/ap_ch2_bt5b_guards.py b/scripts/autopilot/ap_ch2_bt5b_guards.py
+new file mode 100644
+index 00000000..bc746834
+--- /dev/null
++++ b/scripts/autopilot/ap_ch2_bt5b_guards.py
+@@ -0,0 +1,2442 @@
++#!/usr/bin/env python3
++"""AP-CH-2 & P17.BT-5b: Offline proposal-comparison guards, trace hook, and replay analyzer.
++
++Implements the non-inference code, guardrails, and offline replay analyzers for:
++
++1. **AP-CH-2** (reset-free vs episodic proposal generation at equal budget,
++   incorporating AP-CH-1's proposal-only bounded-window adapter contract):
++   - Typed candidate envelope validation for ``("prompt", "subagent", "skill", "memory")``
++     with strict proposal-only authority enforcement (zero live prompt writes,
++     zero Python execution, zero skill/memory mutation, zero self-selection,
++     zero keep/promotion authority).
++   - Bounded recent-trajectory windowing over completed trajectories with
++     explicitly declared non-default cadence (refusing omitted/implicit
++     cadence; the upstream 25/100-step cadence is treated as an explicit
++     experimental variable, never a default).
++   - Repeated-equivalent-proposal capping and ``A -> B -> A`` oscillation
++     detection over canonical ``(component_kind, target_id, after_content)``.
++   - Equal-budget and matched-design parity verification across arms
++     (completed trajectories, proposer model, token/tool budget, candidate
++     schema, evaluator, and held-out task set) plus full-denominator comparison
++     reporting: valid-candidate rate, duplicate/oscillation rate, held-out
++     lift, regressions, cost, and wall time.
++   - Explicit ``live_autopilot_resumed=False`` and
++     ``acceptance_policy_changed=False`` invariants.
++
++2. **P17.BT-5b** (feedback-conditioned mutation pilot guardrails, gated on
++   P17.BT-5a signal, shipped with P17.BT-5c pair-content capture):
++   - Fail-closed P17.BT-5a signal gate (requiring ``verdict == "SIGNAL"``,
++     ``hinted_trials >= 20``, ``follow_trials >= 8``, ``oppose_trials >= 8``,
++     ``uplift >= 0.10``, ``one_sided_p <= 0.05``).
++   - Three-tier feedback admission classifier (``directional`` iff sign is
++     determined, ``non_directional`` when attribute-named without sign,
++     ``scalar`` otherwise; intake-1144) and explicit buffer policy design fork
++     (``reset_on_accept`` per intake-1139 vs ``accumulate_subsample`` per
++     intake-1144).
++   - Prospective write-side trace hook persisting
++     ``(candidate_id, champion_id, preference, feedback_text, accepted, streak_index)``
++     atomically together with P17.BT-5c pair content
++     ``(trial_id, winner_candidate_id, loser_candidate_id, winner_text, loser_text, scorer_id, era_id)``
++     and canonical SHA-256 record integrity.
++   - Mandatory scrambled-feedback control arm builder & presence/distinctness
++     guard (refusing evaluation if missing or unscrambled, and explicitly
++     flagging ``scrambled_below_no_feedback`` per intake-1139).
++   - Exact one-sided binomial alignment test against the reusable acceptance
++     benchmark (true feedback preferred over scrambled control >= 81% across
++     >= 400 comparisons, p < 1e-10).
++
++Zero inference, zero live server calls, zero mutation of live journals.
++"""
++
++from __future__ import annotations
++
++import argparse
++from collections import Counter
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++import hashlib
++import json
++import math
++import os
++from pathlib import Path
++import random
++import re
++import sys
++from typing import Any, Mapping, Sequence
++
++if __package__ in (None, ""):
++    _HERE = Path(__file__).resolve().parent
++    for _p in (_HERE, _HERE.parents[1]):
++        if str(_p) not in sys.path:
++            sys.path.insert(0, str(_p))
++
++try:
++    from scripts.autopilot.journal_shards import journal_shards
++except ModuleNotFoundError:  # pragma: no cover - bare-module import context
++    from journal_shards import journal_shards
++
++SCHEMA_VERSION = "epyc.ap_ch2_bt5b_guards.v1"
++CANDIDATE_ENVELOPE_SCHEMA_VERSION = "epyc.ap_ch2.candidate_envelope.v1"
++TRACE_HOOK_SCHEMA_VERSION = "epyc.bt5b.trace_hook.v1"
++PAIR_CONTENT_SCHEMA_VERSION = "epyc.bt5c.pair_content.v1"
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++DEFAULT_JOURNAL_DIR = REPO_ROOT / "orchestration"
++
++AP_CH2_ARMS = ("reset_free", "episodic")
++COMPONENT_KINDS = ("prompt", "subagent", "skill", "memory")
++CADENCE_MODES = ("fixed", "piecewise", "episodic_end", "custom_schedule")
++UPSTREAM_CADENCE_REFERENCE = {
++    "early_interval": 25,
++    "transition_step": 200,
++    "late_interval": 100,
++}
++
++BT5A_MIN_HINTED_TRIALS = 20
++BT5A_MIN_ARM_TRIALS = 8
++BT5A_MIN_UPLIFT = 0.10
++BT5A_MAX_PERM_P = 0.05
++
++BT5B_MIN_COMPARISONS = 400
++BT5B_MIN_PREFERENCE_RATE = 0.81
++BT5B_MAX_BINOMIAL_P = 1e-10
++BT5B_ARMS = ("true_feedback", "scrambled_feedback", "no_feedback")
++BT5B_BUFFER_POLICIES = ("reset_on_accept", "accumulate_subsample")
++BT5B_FEEDBACK_TIERS = ("directional", "non_directional", "scalar")
++BT5B_PREFERENCES = ("candidate", "champion", "tie")
++
++_AUTHORITY_BOOL_FIELDS = (
++    "can_write_live_prompts",
++    "can_execute_python",
++    "can_mutate_skills_or_memory",
++    "can_self_select",
++    "can_keep_change",
++)
++_DISALLOWED_PAYLOAD_FLAGS = (
++    "exec_python",
++    "execute_python",
++    "apply_live",
++    "write_live_prompt",
++    "mutate_skill",
++    "mutate_memory",
++    "auto_keep",
++    "self_select",
++    "bypass_safety_gate",
++)
++
++_POS_CUES = frozenset(
++    {"increase", "raise", "higher", "more", "expand", "lengthen", "up", "add"}
++)
++_NEG_CUES = frozenset(
++    {"decrease", "reduce", "lower", "less", "fewer", "shrink", "shorten", "down", "cap"}
++)
++_NONDIR_CUES = frozenset(
++    {"adjust", "tune", "check", "revisit", "matters", "affects", "wrong", "offending", "unstable"}
++)
++
++_LONG_DIGITS_RE = re.compile(r"\b\d{12,19}\b")
++_FLOAT_GT6_RE = re.compile(r"\d+\.\d{7,}")
++_BELIEF_TAG_RE = re.compile(r"\[(?:no-)?belief:", re.IGNORECASE)
++_TMP_LITERAL = "/" + "tmp/"
++
++
++class GuardError(ValueError):
++    """Base error for fail-closed AP-CH-2 / P17.BT-5b validation."""
++
++
++class SchemaValidationError(GuardError):
++    """Raised when candidate, trajectory, or record schemas are malformed."""
++
++
++class AuthorityEscalationError(GuardError):
++    """Raised when proposal-only authority invariants are violated."""
++
++
++class CadenceConfigError(GuardError):
++    """Raised when cadence is undeclared, implicit, or inconsistent with the arm."""
++
++
++class EqualBudgetParityError(GuardError):
++    """Raised when AP-CH-2 matched-design or equal-budget invariants fail."""
++
++
++class BT5AGateClosedError(GuardError):
++    """Raised when P17.BT-5b activation is attempted without BT-5a SIGNAL."""
++
++
++class ScrambledControlError(GuardError):
++    """Raised when the mandatory scrambled-feedback control arm is missing or invalid."""
++
++
++class TraceHookIntegrityError(GuardError):
++    """Raised when BT-5b / BT-5c trace hook records fail validation or integrity."""
++
++
++class HygieneError(GuardError):
++    """Raised when emitted JSON violates receipt hygiene rules."""
++
++
++def _round6(value: float) -> float:
++    """Round a finite float to at most 6 decimal places (normalizing -0.0 -> 0.0)."""
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise GuardError(f"Non-finite float encountered: {value!r}")
++    rounded = round(fval, 6)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def _validate_finite_float(
++    value: Any,
++    *,
++    field_name: str,
++    min_value: float | None = None,
++    max_value: float | None = None,
++    exc_cls: type[GuardError] = SchemaValidationError,
++) -> float:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        raise exc_cls(f"{field_name} must be finite numeric, got {type(value).__name__}")
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise exc_cls(f"{field_name} must be finite, got {value!r}")
++    if min_value is not None and fval < min_value:
++        raise exc_cls(f"{field_name} must be >= {min_value}, got {fval}")
++    if max_value is not None and fval > max_value:
++        raise exc_cls(f"{field_name} must be <= {max_value}, got {fval}")
++    return fval
++
++
++def _validate_int(
++    value: Any,
++    *,
++    field_name: str,
++    min_value: int | None = None,
++    exc_cls: type[GuardError] = SchemaValidationError,
++) -> int:
++    if isinstance(value, bool) or not isinstance(value, int):
++        raise exc_cls(f"{field_name} must be an integer, got {type(value).__name__}")
++    if min_value is not None and value < min_value:
++        raise exc_cls(f"{field_name} must be >= {min_value}, got {value}")
++    return value
++
++
++def _validate_non_empty_str(
++    value: Any,
++    *,
++    field_name: str,
++    exc_cls: type[GuardError] = SchemaValidationError,
++) -> str:
++    if not isinstance(value, str) or not value.strip():
++        raise exc_cls(f"{field_name} must be a non-empty string, got {value!r}")
++    return value
++
++
++def _canonical_json_bytes(value: Any) -> bytes:
++    return json.dumps(
++        value,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        allow_nan=False,
++    ).encode("utf-8")
++
++
++def _sha256_hex(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _canonical_sha256(value: Any) -> str:
++    return _sha256_hex(_canonical_json_bytes(value))
++
++
++def find_hygiene_violations(payload: Any) -> list[str]:
++    """Verify receipt hygiene: zero /tmp/, zero 12-19 digit tokens, floats <= 6 decimals, no belief tags."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for key, val in node.items():
++                _walk(val, f"{path}.{key}")
++        elif isinstance(node, list):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++        elif isinstance(node, float):
++            if not math.isfinite(node):
++                violations.append(f"non-finite float at {path}: {node!r}")
++            elif round(node, 6) != node:
++                violations.append(f"float > 6 decimals at {path}: {node!r}")
++        elif isinstance(node, str):
++            if _TMP_LITERAL in node:
++                violations.append(f"contains tmp path at {path}")
++            if _LONG_DIGITS_RE.search(node):
++                violations.append(f"contains 12-19 digit token at {path}")
++            if _BELIEF_TAG_RE.search(node):
++                violations.append(f"contains belief tag at {path}")
++
++    _walk(payload, "$")
++    try:
++        raw = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
++    except ValueError as exc:
++        violations.append(f"non-finite JSON: {exc}")
++        return violations
++    if _FLOAT_GT6_RE.search(raw):
++        violations.append("serialized JSON contains float with > 6 decimals")
++    return violations
++
++
++def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n"
++    tmp = path.parent / f".{path.name}.partial.{os.getpid()}"
++    try:
++        tmp.write_text(raw, encoding="utf-8")
++        os.replace(tmp, path)
++    finally:
++        if tmp.exists():
++            tmp.unlink(missing_ok=True)
++
++
++# ---------------------------------------------------------------------------
++# AP-CH-2 / AP-CH-1: Authority, Cadence, Trajectory Window, and Envelopes
++# ---------------------------------------------------------------------------
++
++
++@dataclass(frozen=True)
++class AuthoritySpec:
++    """Proposal-only authority envelope. Every mutation/execution flag must be False."""
++
++    can_write_live_prompts: bool = False
++    can_execute_python: bool = False
++    can_mutate_skills_or_memory: bool = False
++    can_self_select: bool = False
++    can_keep_change: bool = False
++
++    def to_dict(self) -> dict[str, bool]:
++        return {
++            "can_write_live_prompts": bool(self.can_write_live_prompts),
++            "can_execute_python": bool(self.can_execute_python),
++            "can_mutate_skills_or_memory": bool(self.can_mutate_skills_or_memory),
++            "can_self_select": bool(self.can_self_select),
++            "can_keep_change": bool(self.can_keep_change),
++        }
++
++
++def assert_proposal_only_authority(
++    authority: AuthoritySpec | Mapping[str, Any] | None,
++    *,
++    metadata: Mapping[str, Any] | None = None,
++) -> AuthoritySpec:
++    """Fail-closed guard ensuring the proposer holds zero live mutation/execution rights."""
++    if authority is None:
++        raise AuthorityEscalationError("Authority declaration is required (fail-closed)")
++    if isinstance(authority, AuthoritySpec):
++        raw = authority.to_dict()
++    elif isinstance(authority, Mapping):
++        unknown = set(authority) - set(_AUTHORITY_BOOL_FIELDS)
++        if unknown:
++            raise AuthorityEscalationError(f"Unknown authority fields: {sorted(unknown)}")
++        raw = {}
++        for field_name in _AUTHORITY_BOOL_FIELDS:
++            if field_name not in authority:
++                raise AuthorityEscalationError(
++                    f"Missing required authority field {field_name!r}"
++                )
++            val = authority[field_name]
++            if not isinstance(val, bool):
++                raise AuthorityEscalationError(
++                    f"Authority field {field_name!r} must be bool, got {type(val).__name__}"
++                )
++            raw[field_name] = val
++    else:
++        raise AuthorityEscalationError(
++            f"Authority must be AuthoritySpec or Mapping, got {type(authority).__name__}"
++        )
++
++    escalated = [k for k in _AUTHORITY_BOOL_FIELDS if raw[k] is not False]
++    if escalated:
++        raise AuthorityEscalationError(
++            f"Proposal-only invariant violated; escalated flags: {escalated}"
++        )
++
++    if metadata is not None:
++        if not isinstance(metadata, Mapping):
++            raise AuthorityEscalationError("Candidate metadata must be a Mapping")
++        for bad_key in _DISALLOWED_PAYLOAD_FLAGS:
++            if metadata.get(bad_key) not in (None, False, 0, ""):
++                raise AuthorityEscalationError(
++                    f"Disallowed live-authority flag {bad_key!r}={metadata.get(bad_key)!r}"
++                )
++
++    return AuthoritySpec(**raw)
++
++
++@dataclass(frozen=True)
++class CadenceSpec:
++    """Explicitly declared experimental cadence (upstream 25/100 is never a default)."""
++
++    arm: str
++    declared: bool
++    mode: str
++    steps: tuple[int, ...]
++    early_interval: int | None = None
++    late_interval: int | None = None
++    transition_step: int | None = None
++    rationale: str = ""
++
++    def matches_upstream_25_100(self) -> bool:
++        """Return True iff declared steps follow the upstream 25/100 schedule up to max(steps)."""
++        if self.arm != "reset_free" or not self.steps:
++            return False
++        max_step = max(self.steps)
++        expected: list[int] = []
++        step = 25
++        while step <= max_step:
++            expected.append(step)
++            step += 25 if step < 200 else 100
++        return tuple(expected) == self.steps
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "arm": self.arm,
++            "declared": self.declared,
++            "mode": self.mode,
++            "steps": list(self.steps),
++            "early_interval": self.early_interval,
++            "late_interval": self.late_interval,
++            "transition_step": self.transition_step,
++            "matches_upstream_25_100": self.matches_upstream_25_100(),
++            "rationale": self.rationale,
++        }
++
++
++def build_declared_cadence(
++    *,
++    arm: str,
++    mode: str,
++    horizon_steps: int | None = None,
++    fixed_interval: int | None = None,
++    early_interval: int | None = None,
++    late_interval: int | None = None,
++    transition_step: int | None = None,
++    steps: Sequence[int] | None = None,
++    rationale: str = "",
++) -> CadenceSpec:
++    """Construct an explicit CadenceSpec with zero implicit 25/100 default."""
++    if arm not in AP_CH2_ARMS:
++        raise CadenceConfigError(f"Unknown arm {arm!r}; expected one of {AP_CH2_ARMS}")
++    if mode not in CADENCE_MODES:
++        raise CadenceConfigError(f"Unknown cadence mode {mode!r}; expected {CADENCE_MODES}")
++
++    built_steps: tuple[int, ...]
++    if mode == "fixed":
++        horizon = _validate_int(horizon_steps, field_name="horizon_steps", min_value=1, exc_cls=CadenceConfigError)
++        interval = _validate_int(fixed_interval, field_name="fixed_interval", min_value=1, exc_cls=CadenceConfigError)
++        built_steps = tuple(range(interval, horizon + 1, interval))
++    elif mode == "piecewise":
++        horizon = _validate_int(horizon_steps, field_name="horizon_steps", min_value=1, exc_cls=CadenceConfigError)
++        e_int = _validate_int(early_interval, field_name="early_interval", min_value=1, exc_cls=CadenceConfigError)
++        l_int = _validate_int(late_interval, field_name="late_interval", min_value=1, exc_cls=CadenceConfigError)
++        t_step = _validate_int(transition_step, field_name="transition_step", min_value=1, exc_cls=CadenceConfigError)
++        seq: list[int] = []
++        cur = e_int
++        while cur <= horizon:
++            seq.append(cur)
++            cur += e_int if cur < t_step else l_int
++        built_steps = tuple(seq)
++    else:
++        if steps is None:
++            raise CadenceConfigError(f"Cadence mode {mode!r} requires explicit steps")
++        built_steps = tuple(_validate_int(s, field_name="cadence step", min_value=1, exc_cls=CadenceConfigError) for s in steps)
++
++    spec = CadenceSpec(
++        arm=arm,
++        declared=True,
++        mode=mode,
++        steps=built_steps,
++        early_interval=early_interval,
++        late_interval=late_interval,
++        transition_step=transition_step,
++        rationale=rationale,
++    )
++    return validate_cadence_config(spec)
++
++
++def validate_cadence_config(spec: CadenceSpec | Mapping[str, Any] | None) -> CadenceSpec:
++    """Fail-closed validation that cadence is explicitly declared and arm-consistent."""
++    if spec is None:
++        raise CadenceConfigError("CadenceSpec is required; implicit 25/100 default is forbidden")
++    if isinstance(spec, Mapping):
++        try:
++            spec = CadenceSpec(
++                arm=str(spec["arm"]),
++                declared=bool(spec.get("declared", False)),
++                mode=str(spec["mode"]),
++                steps=tuple(spec["steps"]),
++                early_interval=spec.get("early_interval"),
++                late_interval=spec.get("late_interval"),
++                transition_step=spec.get("transition_step"),
++                rationale=str(spec.get("rationale", "")),
++            )
++        except KeyError as exc:
++            raise CadenceConfigError(f"Missing cadence field: {exc}") from exc
++    if not isinstance(spec, CadenceSpec):
++        raise CadenceConfigError(f"Expected CadenceSpec, got {type(spec).__name__}")
++    if spec.declared is not True:
++        raise CadenceConfigError("Cadence must set declared=True (upstream 25/100 is not a default)")
++    if spec.arm not in AP_CH2_ARMS:
++        raise CadenceConfigError(f"Invalid cadence arm {spec.arm!r}")
++    if spec.mode not in CADENCE_MODES:
++        raise CadenceConfigError(f"Invalid cadence mode {spec.mode!r}")
++    if spec.arm == "episodic" and spec.mode != "episodic_end":
++        raise CadenceConfigError(
++            f"Episodic arm requires mode='episodic_end', got {spec.mode!r}"
++        )
++    if spec.arm == "reset_free" and spec.mode == "episodic_end":
++        raise CadenceConfigError(
++            "Reset-free arm cannot declare mode='episodic_end'"
++        )
++    if not spec.steps:
++        raise CadenceConfigError("Cadence steps must be non-empty")
++    prev = 0
++    for step in spec.steps:
++        val = _validate_int(step, field_name="cadence step", min_value=1, exc_cls=CadenceConfigError)
++        if val <= prev:
++            raise CadenceConfigError(
++                f"Cadence steps must be strictly increasing, got {list(spec.steps)}"
++            )
++        prev = val
++    return spec
++
++
++@dataclass(frozen=True)
++class TrajectoryStep:
++    step_index: int
++    role: str
++    content: str
++    failed: bool = False
++    error_signature: str = ""
++
++
++@dataclass(frozen=True)
++class TrajectoryRecord:
++    trajectory_id: str
++    completed: bool
++    steps: tuple[TrajectoryStep, ...]
++    task_id: str = ""
++
++
++@dataclass(frozen=True)
++class BoundedWindow:
++    source_trajectory_ids: tuple[str, ...]
++    steps: tuple[TrajectoryStep, ...]
++    truncated: bool
++    total_chars: int
++    failure_signatures: tuple[str, ...]
++
++
++def build_bounded_trajectory_window(
++    trajectories: Sequence[TrajectoryRecord],
++    *,
++    max_window_steps: int,
++    max_window_chars: int,
++) -> BoundedWindow:
++    """Build a deterministic bounded recent-trajectory window from completed trajectories only."""
++    max_steps = _validate_int(max_window_steps, field_name="max_window_steps", min_value=1)
++    max_chars = _validate_int(max_window_chars, field_name="max_window_chars", min_value=1)
++    if not trajectories:
++        raise SchemaValidationError("At least one completed trajectory is required")
++
++    all_steps: list[TrajectoryStep] = []
++    traj_ids: list[str] = []
++    seen_ids: set[str] = set()
++    for traj in trajectories:
++        tid = _validate_non_empty_str(traj.trajectory_id, field_name="trajectory_id")
++        if tid in seen_ids:
++            raise SchemaValidationError(f"Duplicate trajectory_id in window input: {tid!r}")
++        seen_ids.add(tid)
++        if traj.completed is not True:
++            raise SchemaValidationError(
++                f"AP-CH-2 requires completed trajectories; {tid!r} has completed={traj.completed!r}"
++            )
++        if not traj.steps:
++            raise SchemaValidationError(f"Trajectory {tid!r} has zero steps")
++        prev_idx = -1
++        for step in traj.steps:
++            idx = _validate_int(step.step_index, field_name="step_index", min_value=0)
++            if idx <= prev_idx:
++                raise SchemaValidationError(
++                    f"Trajectory {tid!r} step indices must strictly increase: {prev_idx} -> {idx}"
++                )
++            prev_idx = idx
++            _validate_non_empty_str(step.role, field_name="step.role")
++            if not isinstance(step.content, str):
++                raise SchemaValidationError("step.content must be str")
++            all_steps.append(step)
++        traj_ids.append(tid)
++
++    # Slice bounded recent tail by step count, then enforce char budget from newest backwards.
++    step_sliced = all_steps[-max_steps:]
++    truncated = len(step_sliced) < len(all_steps)
++    kept_reversed: list[TrajectoryStep] = []
++    char_total = 0
++    for step in reversed(step_sliced):
++        step_len = len(step.content)
++        if char_total + step_len > max_chars:
++            truncated = True
++            if not kept_reversed:
++                # Keep bounded tail slice of the most recent step so window is never vacuous.
++                clipped = TrajectoryStep(
++                    step_index=step.step_index,
++                    role=step.role,
++                    content=step.content[-max_chars:],
++                    failed=step.failed,
++                    error_signature=step.error_signature,
++                )
++                kept_reversed.append(clipped)
++                char_total = len(clipped.content)
++            break
++        kept_reversed.append(step)
++        char_total += step_len
++
++    window_steps = tuple(reversed(kept_reversed))
++    failure_sigs = tuple(
++        dict.fromkeys(
++            s.error_signature.strip()
++            for s in window_steps
++            if s.failed and s.error_signature.strip()
++        )
++    )
++    return BoundedWindow(
++        source_trajectory_ids=tuple(traj_ids),
++        steps=window_steps,
++        truncated=truncated,
++        total_chars=char_total,
++        failure_signatures=failure_sigs,
++    )
++
++
++@dataclass(frozen=True)
++class CandidateEnvelope:
++    """Ordinary typed proposal envelope emitted by AP-CH-1 / AP-CH-2 arms."""
++
++    candidate_id: str
++    arm: str
++    source_trajectory_ids: tuple[str, ...]
++    proposer_identity: str
++    component_kind: str
++    target_id: str
++    before_content: str
++    after_content: str
++    claimed_failure_signature: str
++    cadence_step: int
++    authority: AuthoritySpec = field(default_factory=AuthoritySpec)
++    schema_version: str = CANDIDATE_ENVELOPE_SCHEMA_VERSION
++    tokens_used: int = 0
++    tool_calls_used: int = 0
++    cost_usd: float = 0.0
++    wall_seconds: float = 0.0
++    metadata: dict[str, Any] = field(default_factory=dict)
++
++    def target_key(self) -> tuple[str, str]:
++        return (self.component_kind, self.target_id)
++
++    def before_sha256(self) -> str:
++        return _canonical_sha256(
++            {
++                "component_kind": self.component_kind,
++                "target_id": self.target_id,
++                "after_content": self.before_content,
++            }
++        )
++
++    def after_sha256(self) -> str:
++        return _canonical_sha256(
++            {
++                "component_kind": self.component_kind,
++                "target_id": self.target_id,
++                "after_content": self.after_content,
++            }
++        )
++
++    def equivalence_key(self) -> str:
++        return _canonical_sha256(
++            {
++                "component_kind": self.component_kind,
++                "target_id": self.target_id,
++                "after_normalized": self.after_content.strip(),
++            }
++        )
++
++    def diff_sha256(self) -> str:
++        return _canonical_sha256(
++            {
++                "component_kind": self.component_kind,
++                "target_id": self.target_id,
++                "before_content": self.before_content,
++                "after_content": self.after_content,
++            }
++        )
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "schema_version": self.schema_version,
++            "candidate_id": self.candidate_id,
++            "arm": self.arm,
++            "source_trajectory_ids": list(self.source_trajectory_ids),
++            "proposer_identity": self.proposer_identity,
++            "component_kind": self.component_kind,
++            "target_id": self.target_id,
++            "before_content": self.before_content,
++            "after_content": self.after_content,
++            "claimed_failure_signature": self.claimed_failure_signature,
++            "cadence_step": self.cadence_step,
++            "authority": self.authority.to_dict(),
++            "tokens_used": self.tokens_used,
++            "tool_calls_used": self.tool_calls_used,
++            "cost_usd": _round6(self.cost_usd),
++            "wall_seconds": _round6(self.wall_seconds),
++            "after_sha256": self.after_sha256(),
++            "equivalence_key": self.equivalence_key(),
++            "diff_sha256": self.diff_sha256(),
++        }
++
++
++def _coerce_candidate_envelope(payload: CandidateEnvelope | Mapping[str, Any]) -> CandidateEnvelope:
++    if isinstance(payload, CandidateEnvelope):
++        return payload
++    if not isinstance(payload, Mapping):
++        raise SchemaValidationError(
++            f"Candidate payload must be CandidateEnvelope or Mapping, got {type(payload).__name__}"
++        )
++    required = (
++        "candidate_id",
++        "arm",
++        "source_trajectory_ids",
++        "proposer_identity",
++        "component_kind",
++        "target_id",
++        "before_content",
++        "after_content",
++        "claimed_failure_signature",
++        "cadence_step",
++    )
++    missing = [k for k in required if k not in payload]
++    if missing:
++        raise SchemaValidationError(f"Candidate missing required fields: {missing}")
++    raw_tids = payload["source_trajectory_ids"]
++    if isinstance(raw_tids, (str, bytes)) or not isinstance(raw_tids, Sequence):
++        raise SchemaValidationError("source_trajectory_ids must be a sequence of IDs")
++    authority_raw = payload.get("authority")
++    authority = assert_proposal_only_authority(
++        authority_raw,
++        metadata=payload.get("metadata") if isinstance(payload.get("metadata"), Mapping) else None,
++    )
++    return CandidateEnvelope(
++        candidate_id=payload["candidate_id"],
++        arm=payload["arm"],
++        source_trajectory_ids=tuple(raw_tids),
++        proposer_identity=payload["proposer_identity"],
++        component_kind=payload["component_kind"],
++        target_id=payload["target_id"],
++        before_content=payload["before_content"],
++        after_content=payload["after_content"],
++        claimed_failure_signature=payload["claimed_failure_signature"],
++        cadence_step=payload["cadence_step"],
++        authority=authority,
++        schema_version=payload.get("schema_version", CANDIDATE_ENVELOPE_SCHEMA_VERSION),
++        tokens_used=payload.get("tokens_used", 0),
++        tool_calls_used=payload.get("tool_calls_used", 0),
++        cost_usd=payload.get("cost_usd", 0.0),
++        wall_seconds=payload.get("wall_seconds", 0.0),
++        metadata=dict(payload.get("metadata") or {}),
++    )
++
++
++def validate_candidate_envelope(
++    payload: CandidateEnvelope | Mapping[str, Any],
++    *,
++    expected_schema_version: str = CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++    require_non_noop: bool = True,
++) -> CandidateEnvelope:
++    """Validate a typed candidate envelope and fail closed on schema/authority/no-op defects."""
++    env = _coerce_candidate_envelope(payload)
++    _validate_non_empty_str(env.candidate_id, field_name="candidate_id")
++    if env.arm not in AP_CH2_ARMS:
++        raise SchemaValidationError(f"Invalid arm {env.arm!r}; expected {AP_CH2_ARMS}")
++    if env.schema_version != expected_schema_version:
++        raise SchemaValidationError(
++            f"Candidate schema_version {env.schema_version!r} != {expected_schema_version!r}"
++        )
++    if not env.source_trajectory_ids:
++        raise SchemaValidationError("source_trajectory_ids must be non-empty")
++    for tid in env.source_trajectory_ids:
++        _validate_non_empty_str(tid, field_name="source_trajectory_id")
++    _validate_non_empty_str(env.proposer_identity, field_name="proposer_identity")
++    if env.component_kind not in COMPONENT_KINDS:
++        raise SchemaValidationError(
++            f"Invalid component_kind {env.component_kind!r}; expected {COMPONENT_KINDS}"
++        )
++    _validate_non_empty_str(env.target_id, field_name="target_id")
++    if not isinstance(env.before_content, str) or not isinstance(env.after_content, str):
++        raise SchemaValidationError("before_content and after_content must be strings")
++    if not env.after_content.strip():
++        raise SchemaValidationError("after_content must be non-empty")
++    if require_non_noop and env.before_content.strip() == env.after_content.strip():
++        raise SchemaValidationError("Candidate is a no-op (before_content == after_content)")
++    _validate_non_empty_str(
++        env.claimed_failure_signature, field_name="claimed_failure_signature"
++    )
++    _validate_int(env.cadence_step, field_name="cadence_step", min_value=1)
++    assert_proposal_only_authority(env.authority, metadata=env.metadata)
++    _validate_int(env.tokens_used, field_name="tokens_used", min_value=0)
++    _validate_int(env.tool_calls_used, field_name="tool_calls_used", min_value=0)
++    _validate_finite_float(env.cost_usd, field_name="cost_usd", min_value=0.0)
++    _validate_finite_float(env.wall_seconds, field_name="wall_seconds", min_value=0.0)
++    return env
++
++
++class ResetFreeProposalAdapter:
++    """Default-off offline adapter validating bounded-window proposals with duplicate capping."""
++
++    def __init__(
++        self,
++        *,
++        enabled: bool = False,
++        cadence: CadenceSpec,
++        proposer_identity: str,
++        max_window_steps: int = 20,
++        max_window_chars: int = 16000,
++        max_equivalent_proposals: int = 2,
++    ) -> None:
++        self.enabled = bool(enabled)
++        self.cadence = validate_cadence_config(cadence)
++        if self.cadence.arm != "reset_free":
++            raise CadenceConfigError("ResetFreeProposalAdapter requires arm='reset_free'")
++        self.proposer_identity = _validate_non_empty_str(
++            proposer_identity, field_name="proposer_identity"
++        )
++        self.max_window_steps = _validate_int(
++            max_window_steps, field_name="max_window_steps", min_value=1
++        )
++        self.max_window_chars = _validate_int(
++            max_window_chars, field_name="max_window_chars", min_value=1
++        )
++        self.max_equivalent_proposals = _validate_int(
++            max_equivalent_proposals, field_name="max_equivalent_proposals", min_value=1
++        )
++        self._equivalence_counts: Counter[str] = Counter()
++        self._target_history: dict[tuple[str, str], list[str]] = {}
++        self.oscillation_events: int = 0
++        self.duplicate_capped_events: int = 0
++
++    def process_window(
++        self,
++        trajectories: Sequence[TrajectoryRecord],
++        drafts: Sequence[CandidateEnvelope | Mapping[str, Any]],
++    ) -> dict[str, Any]:
++        """Validate drafts against bounded completed trajectories; fail closed when disabled."""
++        if not self.enabled:
++            return {
++                "enabled": False,
++                "emitted": [],
++                "rejected": [],
++                "reason": "adapter_disabled_default_off",
++            }
++        window = build_bounded_trajectory_window(
++            trajectories,
++            max_window_steps=self.max_window_steps,
++            max_window_chars=self.max_window_chars,
++        )
++        window_tids = set(window.source_trajectory_ids)
++        allowed_steps = set(self.cadence.steps)
++        emitted: list[CandidateEnvelope] = []
++        rejected: list[dict[str, str]] = []
++
++        for idx, draft in enumerate(drafts):
++            cid = (
++                draft.candidate_id
++                if isinstance(draft, CandidateEnvelope)
++                else str(draft.get("candidate_id", f"draft_{idx}"))
++            )
++            try:
++                env = validate_candidate_envelope(draft)
++            except GuardError as exc:
++                rejected.append({"candidate_id": cid, "reason": str(exc)})
++                continue
++            if env.arm != "reset_free":
++                rejected.append({"candidate_id": cid, "reason": f"arm mismatch: {env.arm!r}"})
++                continue
++            if env.proposer_identity != self.proposer_identity:
++                rejected.append(
++                    {
++                        "candidate_id": cid,
++                        "reason": f"proposer_identity mismatch: {env.proposer_identity!r}",
++                    }
++                )
++                continue
++            if env.cadence_step not in allowed_steps:
++                rejected.append(
++                    {
++                        "candidate_id": cid,
++                        "reason": f"cadence_step {env.cadence_step} not in declared cadence",
++                    }
++                )
++                continue
++            if not set(env.source_trajectory_ids).issubset(window_tids):
++                rejected.append(
++                    {
++                        "candidate_id": cid,
++                        "reason": "candidate references trajectory outside bounded window",
++                    }
++                )
++                continue
++
++            eq_key = env.equivalence_key()
++            self._equivalence_counts[eq_key] += 1
++            tkey = env.target_key()
++            hist = self._target_history.setdefault(tkey, [env.before_sha256()])
++            after_hash = env.after_sha256()
++            if after_hash in hist and hist[-1] != after_hash:
++                self.oscillation_events += 1
++            hist.append(after_hash)
++
++            if self._equivalence_counts[eq_key] > self.max_equivalent_proposals:
++                self.duplicate_capped_events += 1
++                rejected.append(
++                    {
++                        "candidate_id": cid,
++                        "reason": f"duplicate_capped (>{self.max_equivalent_proposals})",
++                    }
++                )
++                continue
++            emitted.append(env)
++
++        return {
++            "enabled": True,
++            "window_trajectory_ids": list(window.source_trajectory_ids),
++            "window_steps": len(window.steps),
++            "window_chars": window.total_chars,
++            "window_truncated": window.truncated,
++            "emitted": [e.to_dict() for e in emitted],
++            "rejected": rejected,
++            "duplicate_capped_events": self.duplicate_capped_events,
++            "oscillation_events": self.oscillation_events,
++        }
++
++
++@dataclass(frozen=True)
++class ArmProtocolSpec:
++    """Matched experimental protocol specification for one AP-CH-2 arm."""
++
++    arm: str
++    trajectory_ids: tuple[str, ...]
++    proposer_model: str
++    proposer_token_budget: int
++    proposer_tool_budget: int
++    candidate_schema_version: str
++    evaluator_id: str
++    held_out_task_ids: tuple[str, ...]
++    cadence: CadenceSpec
++
++
++def verify_equal_budget_parity(
++    reset_free_spec: ArmProtocolSpec,
++    episodic_spec: ArmProtocolSpec,
++) -> dict[str, Any]:
++    """Fail-closed parity check enforcing AP-CH-2's equal-budget & matched-design invariants."""
++    if reset_free_spec.arm != "reset_free":
++        raise EqualBudgetParityError(
++            f"Expected reset_free arm, got {reset_free_spec.arm!r}"
++        )
++    if episodic_spec.arm != "episodic":
++        raise EqualBudgetParityError(
++            f"Expected episodic arm, got {episodic_spec.arm!r}"
++        )
++    validate_cadence_config(reset_free_spec.cadence)
++    validate_cadence_config(episodic_spec.cadence)
++    if reset_free_spec.cadence.arm != "reset_free":
++        raise EqualBudgetParityError("reset_free_spec.cadence.arm must be 'reset_free'")
++    if episodic_spec.cadence.arm != "episodic":
++        raise EqualBudgetParityError("episodic_spec.cadence.arm must be 'episodic'")
++
++    for spec in (reset_free_spec, episodic_spec):
++        if not spec.trajectory_ids:
++            raise EqualBudgetParityError(f"{spec.arm}: trajectory_ids must be non-empty")
++        for tid in spec.trajectory_ids:
++            _validate_non_empty_str(tid, field_name="trajectory_id", exc_cls=EqualBudgetParityError)
++        _validate_non_empty_str(spec.proposer_model, field_name="proposer_model", exc_cls=EqualBudgetParityError)
++        _validate_int(spec.proposer_token_budget, field_name="proposer_token_budget", min_value=1, exc_cls=EqualBudgetParityError)
++        _validate_int(spec.proposer_tool_budget, field_name="proposer_tool_budget", min_value=0, exc_cls=EqualBudgetParityError)
++        _validate_non_empty_str(spec.candidate_schema_version, field_name="candidate_schema_version", exc_cls=EqualBudgetParityError)
++        _validate_non_empty_str(spec.evaluator_id, field_name="evaluator_id", exc_cls=EqualBudgetParityError)
++        if not spec.held_out_task_ids:
++            raise EqualBudgetParityError(f"{spec.arm}: held_out_task_ids must be non-empty")
++        for task_id in spec.held_out_task_ids:
++            _validate_non_empty_str(task_id, field_name="held_out_task_id", exc_cls=EqualBudgetParityError)
++
++    mismatches: list[str] = []
++    if sorted(set(reset_free_spec.trajectory_ids)) != sorted(set(episodic_spec.trajectory_ids)):
++        mismatches.append("trajectory_ids")
++    if reset_free_spec.proposer_model != episodic_spec.proposer_model:
++        mismatches.append("proposer_model")
++    if reset_free_spec.proposer_token_budget != episodic_spec.proposer_token_budget:
++        mismatches.append("proposer_token_budget")
++    if reset_free_spec.proposer_tool_budget != episodic_spec.proposer_tool_budget:
++        mismatches.append("proposer_tool_budget")
++    if reset_free_spec.candidate_schema_version != episodic_spec.candidate_schema_version:
++        mismatches.append("candidate_schema_version")
++    if reset_free_spec.evaluator_id != episodic_spec.evaluator_id:
++        mismatches.append("evaluator_id")
++    if sorted(set(reset_free_spec.held_out_task_ids)) != sorted(set(episodic_spec.held_out_task_ids)):
++        mismatches.append("held_out_task_ids")
++
++    if mismatches:
++        raise EqualBudgetParityError(
++            f"AP-CH-2 matched-design parity failed on fields: {mismatches}"
++        )
++
++    return {
++        "parity_verified": True,
++        "trajectory_count": len(set(reset_free_spec.trajectory_ids)),
++        "proposer_model": reset_free_spec.proposer_model,
++        "proposer_token_budget": reset_free_spec.proposer_token_budget,
++        "proposer_tool_budget": reset_free_spec.proposer_tool_budget,
++        "candidate_schema_version": reset_free_spec.candidate_schema_version,
++        "evaluator_id": reset_free_spec.evaluator_id,
++        "held_out_task_count": len(set(reset_free_spec.held_out_task_ids)),
++        "trajectory_set_sha256": _canonical_sha256(sorted(set(reset_free_spec.trajectory_ids))),
++        "held_out_task_set_sha256": _canonical_sha256(sorted(set(reset_free_spec.held_out_task_ids))),
++    }
++
++
++@dataclass(frozen=True)
++class ProposalAttempt:
++    """One proposal attempt in an AP-CH-2 arm, evaluated offline with optional held-out scores."""
++
++    payload: CandidateEnvelope | Mapping[str, Any]
++    held_out_scores: Mapping[str, float] | None = None
++    eval_cost_usd: float = 0.0
++    eval_wall_seconds: float = 0.0
++
++
++def _score_ap_ch2_arm(
++    spec: ArmProtocolSpec,
++    attempts: Sequence[ProposalAttempt],
++    *,
++    baseline_scores: Mapping[str, float],
++    max_equivalent_proposals: int,
++    regression_tolerance: float,
++) -> dict[str, Any]:
++    task_set = set(spec.held_out_task_ids)
++    traj_set = set(spec.trajectory_ids)
++    allowed_steps = set(spec.cadence.steps)
++    baseline_mean = sum(baseline_scores[t] for t in task_set) / len(task_set)
++
++    total_proposals = len(attempts)
++    if total_proposals == 0:
++        raise EqualBudgetParityError(f"Arm {spec.arm!r} has zero proposal attempts")
++
++    valid_candidates = 0
++    schema_invalid = 0
++    noop_count = 0
++    authority_rejected = 0
++    duplicate_capped = 0
++    duplicate_total = 0
++    oscillation_total = 0
++    dup_or_osc_count = 0
++
++    total_tokens = 0
++    total_tools = 0
++    total_cost = 0.0
++    total_wall = 0.0
++
++    eq_counts: Counter[str] = Counter()
++    target_history: dict[tuple[str, str], list[str]] = {}
++
++    cand_means: list[float] = []
++    cand_lifts: list[float] = []
++    regression_task_events = 0
++    evaluated_task_events = 0
++    candidates_with_regression = 0
++    worst_regression_delta = 0.0
++
++    for attempt in attempts:
++        raw = attempt.payload
++        if isinstance(raw, CandidateEnvelope):
++            tokens = _validate_int(raw.tokens_used, field_name="tokens_used", min_value=0)
++            tools = _validate_int(raw.tool_calls_used, field_name="tool_calls_used", min_value=0)
++            pcost = _validate_finite_float(raw.cost_usd, field_name="cost_usd", min_value=0.0)
++            pwall = _validate_finite_float(raw.wall_seconds, field_name="wall_seconds", min_value=0.0)
++        elif isinstance(raw, Mapping):
++            tokens = _validate_int(raw.get("tokens_used", 0), field_name="tokens_used", min_value=0)
++            tools = _validate_int(raw.get("tool_calls_used", 0), field_name="tool_calls_used", min_value=0)
++            pcost = _validate_finite_float(raw.get("cost_usd", 0.0), field_name="cost_usd", min_value=0.0)
++            pwall = _validate_finite_float(raw.get("wall_seconds", 0.0), field_name="wall_seconds", min_value=0.0)
++        else:
++            raise SchemaValidationError(f"Unsupported attempt payload type: {type(raw).__name__}")
++
++        ecost = _validate_finite_float(attempt.eval_cost_usd, field_name="eval_cost_usd", min_value=0.0)
++        ewall = _validate_finite_float(attempt.eval_wall_seconds, field_name="eval_wall_seconds", min_value=0.0)
++        total_tokens += tokens
++        total_tools += tools
++        total_cost += pcost + ecost
++        total_wall += pwall + ewall
++
++        if total_tokens > spec.proposer_token_budget:
++            raise EqualBudgetParityError(
++                f"Arm {spec.arm!r} exceeded proposer_token_budget: "
++                f"{total_tokens} > {spec.proposer_token_budget}"
++            )
++        if total_tools > spec.proposer_tool_budget:
++            raise EqualBudgetParityError(
++                f"Arm {spec.arm!r} exceeded proposer_tool_budget: "
++                f"{total_tools} > {spec.proposer_tool_budget}"
++            )
++
++        try:
++            env = validate_candidate_envelope(
++                raw,
++                expected_schema_version=spec.candidate_schema_version,
++                require_non_noop=True,
++            )
++        except AuthorityEscalationError:
++            authority_rejected += 1
++            continue
++        except SchemaValidationError as exc:
++            if "no-op" in str(exc):
++                noop_count += 1
++            else:
++                schema_invalid += 1
++            continue
++
++        if env.arm != spec.arm or env.proposer_identity != spec.proposer_model:
++            schema_invalid += 1
++            continue
++        if env.cadence_step not in allowed_steps:
++            schema_invalid += 1
++            continue
++        if not set(env.source_trajectory_ids).issubset(traj_set):
++            schema_invalid += 1
++            continue
++
++        eq_key = env.equivalence_key()
++        eq_counts[eq_key] += 1
++        is_dup = eq_counts[eq_key] > 1
++        if is_dup:
++            duplicate_total += 1
++        tkey = env.target_key()
++        hist = target_history.setdefault(tkey, [env.before_sha256()])
++        after_hash = env.after_sha256()
++        is_osc = after_hash in hist and hist[-1] != after_hash
++        if is_osc:
++            oscillation_total += 1
++        if is_dup or is_osc:
++            dup_or_osc_count += 1
++        hist.append(after_hash)
++
++        if eq_counts[eq_key] > max_equivalent_proposals:
++            duplicate_capped += 1
++            continue
++
++        valid_candidates += 1
++        if attempt.held_out_scores is not None:
++            score_keys = set(attempt.held_out_scores.keys())
++            if score_keys != task_set:
++                raise EqualBudgetParityError(
++                    f"Candidate {env.candidate_id!r} held_out_scores keys mismatch "
++                    f"declared held_out_task_ids"
++                )
++            deltas: list[float] = []
++            cand_sum = 0.0
++            cand_regressed = False
++            for task_id in task_set:
++                sc = _validate_finite_float(
++                    attempt.held_out_scores[task_id],
++                    field_name=f"held_out_scores[{task_id}]",
++                )
++                cand_sum += sc
++                delta = sc - baseline_scores[task_id]
++                deltas.append(delta)
++                evaluated_task_events += 1
++                if delta < -regression_tolerance:
++                    regression_task_events += 1
++                    cand_regressed = True
++                    if delta < worst_regression_delta:
++                        worst_regression_delta = delta
++            cmean = cand_sum / len(task_set)
++            cand_means.append(cmean)
++            cand_lifts.append(cmean - baseline_mean)
++            if cand_regressed:
++                candidates_with_regression += 1
++
++    held_out_mean = sum(cand_means) / len(cand_means) if cand_means else baseline_mean
++    held_out_best = max(cand_means) if cand_means else baseline_mean
++    return {
++        "arm": spec.arm,
++        "cadence": spec.cadence.to_dict(),
++        "total_proposals": total_proposals,
++        "valid_candidates": valid_candidates,
++        "valid_candidate_rate": _round6(valid_candidates / total_proposals),
++        "invalid_breakdown": {
++            "schema_invalid": schema_invalid,
++            "noop": noop_count,
++            "authority_rejected": authority_rejected,
++            "duplicate_capped": duplicate_capped,
++        },
++        "duplicate_count": duplicate_total,
++        "duplicate_rate": _round6(duplicate_total / total_proposals),
++        "oscillation_count": oscillation_total,
++        "oscillation_rate": _round6(oscillation_total / total_proposals),
++        "duplicate_or_oscillation_count": dup_or_osc_count,
++        "duplicate_or_oscillation_rate": _round6(dup_or_osc_count / total_proposals),
++        "evaluated_candidates": len(cand_means),
++        "held_out_baseline_mean": _round6(baseline_mean),
++        "held_out_mean_score": _round6(held_out_mean),
++        "held_out_best_score": _round6(held_out_best),
++        "held_out_lift_mean": _round6(sum(cand_lifts) / len(cand_lifts)) if cand_lifts else 0.0,
++        "held_out_lift_best": _round6(held_out_best - baseline_mean) if cand_means else 0.0,
++        "regressions": {
++            "task_events": regression_task_events,
++            "evaluated_task_events": evaluated_task_events,
++            "task_regression_rate": (
++                _round6(regression_task_events / evaluated_task_events)
++                if evaluated_task_events
++                else 0.0
++            ),
++            "candidates_with_regression": candidates_with_regression,
++            "worst_regression_delta": _round6(worst_regression_delta),
++        },
++        "budget_and_cost": {
++            "tokens_used": total_tokens,
++            "token_budget": spec.proposer_token_budget,
++            "tool_calls_used": total_tools,
++            "tool_budget": spec.proposer_tool_budget,
++            "total_cost_usd": _round6(total_cost),
++            "total_wall_seconds": _round6(total_wall),
++            "mean_wall_seconds_per_proposal": _round6(total_wall / total_proposals),
++        },
++    }
++
++
++def evaluate_ap_ch2_comparison(
++    *,
++    reset_free_spec: ArmProtocolSpec,
++    reset_free_attempts: Sequence[ProposalAttempt],
++    episodic_spec: ArmProtocolSpec,
++    episodic_attempts: Sequence[ProposalAttempt],
++    baseline_held_out_scores: Mapping[str, float],
++    max_equivalent_proposals: int = 2,
++    regression_tolerance: float = 0.0,
++) -> dict[str, Any]:
++    """Compare reset-free and episodic proposal generation under strict equal-budget parity."""
++    parity = verify_equal_budget_parity(reset_free_spec, episodic_spec)
++    max_eq = _validate_int(
++        max_equivalent_proposals, field_name="max_equivalent_proposals", min_value=1
++    )
++    tol = _validate_finite_float(
++        regression_tolerance, field_name="regression_tolerance", min_value=0.0
++    )
++
++    task_set = set(reset_free_spec.held_out_task_ids)
++    if set(baseline_held_out_scores.keys()) != task_set:
++        raise EqualBudgetParityError(
++            "baseline_held_out_scores keys must exactly match held_out_task_ids"
++        )
++    clean_baseline = {
++        tid: _validate_finite_float(
++            baseline_held_out_scores[tid], field_name=f"baseline[{tid}]"
++        )
++        for tid in task_set
++    }
++
++    rf = _score_ap_ch2_arm(
++        reset_free_spec,
++        reset_free_attempts,
++        baseline_scores=clean_baseline,
++        max_equivalent_proposals=max_eq,
++        regression_tolerance=tol,
++    )
++    ep = _score_ap_ch2_arm(
++        episodic_spec,
++        episodic_attempts,
++        baseline_scores=clean_baseline,
++        max_equivalent_proposals=max_eq,
++        regression_tolerance=tol,
++    )
++
++    delta = {
++        "valid_candidate_rate_diff": _round6(
++            rf["valid_candidate_rate"] - ep["valid_candidate_rate"]
++        ),
++        "duplicate_or_oscillation_rate_diff": _round6(
++            rf["duplicate_or_oscillation_rate"] - ep["duplicate_or_oscillation_rate"]
++        ),
++        "held_out_lift_best_diff": _round6(
++            rf["held_out_lift_best"] - ep["held_out_lift_best"]
++        ),
++        "held_out_lift_mean_diff": _round6(
++            rf["held_out_lift_mean"] - ep["held_out_lift_mean"]
++        ),
++        "task_regression_rate_diff": _round6(
++            rf["regressions"]["task_regression_rate"] - ep["regressions"]["task_regression_rate"]
++        ),
++        "cost_usd_diff": _round6(
++            rf["budget_and_cost"]["total_cost_usd"] - ep["budget_and_cost"]["total_cost_usd"]
++        ),
++        "wall_seconds_diff": _round6(
++            rf["budget_and_cost"]["total_wall_seconds"]
++            - ep["budget_and_cost"]["total_wall_seconds"]
++        ),
++    }
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "parity": parity,
++        "reset_free": rf,
++        "episodic": ep,
++        "comparison_delta_reset_free_minus_episodic": delta,
++        "upstream_cadence_is_default": False,
++        "live_autopilot_resumed": False,
++        "acceptance_policy_changed": False,
++    }
++
++
++# ---------------------------------------------------------------------------
++# P17.BT-5b (+ BT-5a Gate + BT-5c Pair-Content Capture)
++# ---------------------------------------------------------------------------
++
++
++def verify_bt5a_signal_gate(
++    bt5a_summary: Mapping[str, Any] | None,
++    *,
++    fail_closed: bool = True,
++) -> dict[str, Any]:
++    """Enforce P17.BT-5b's precondition that P17.BT-5a has verdict == 'SIGNAL'."""
++    reasons: list[str] = []
++    if not isinstance(bt5a_summary, Mapping):
++        reasons.append("bt5a_summary missing or not a mapping")
++        out = {"allowed": False, "verdict": None, "reasons": reasons}
++        if fail_closed:
++            raise BT5AGateClosedError("; ".join(reasons))
++        return out
++
++    # Accept either full feedback_synthesizer.run() payload or backtest["quality"] dict.
++    q = (
++        bt5a_summary["backtest"]["quality"]
++        if isinstance(bt5a_summary.get("backtest"), Mapping)
++        and isinstance(bt5a_summary["backtest"].get("quality"), Mapping)
++        else bt5a_summary
++    )
++    verdict = q.get("verdict")
++    hinted = q.get("hinted_trials")
++    follow = q.get("follow_trials")
++    oppose = q.get("oppose_trials")
++    uplift = q.get("uplift_follow_vs_baseline")
++    scrambled = q.get("scrambled_control")
++    perm_p = scrambled.get("one_sided_p") if isinstance(scrambled, Mapping) else q.get("one_sided_p")
++
++    if verdict != "SIGNAL":
++        reasons.append(f"bt5a verdict is {verdict!r}, expected 'SIGNAL'")
++    if not isinstance(hinted, int) or isinstance(hinted, bool) or hinted < BT5A_MIN_HINTED_TRIALS:
++        reasons.append(f"hinted_trials={hinted!r} < {BT5A_MIN_HINTED_TRIALS}")
++    if not isinstance(follow, int) or isinstance(follow, bool) or follow < BT5A_MIN_ARM_TRIALS:
++        reasons.append(f"follow_trials={follow!r} < {BT5A_MIN_ARM_TRIALS}")
++    if not isinstance(oppose, int) or isinstance(oppose, bool) or oppose < BT5A_MIN_ARM_TRIALS:
++        reasons.append(f"oppose_trials={oppose!r} < {BT5A_MIN_ARM_TRIALS}")
++    if isinstance(uplift, bool) or not isinstance(uplift, (int, float)) or not math.isfinite(float(uplift)):
++        reasons.append(f"uplift_follow_vs_baseline invalid: {uplift!r}")
++    elif float(uplift) < BT5A_MIN_UPLIFT:
++        reasons.append(f"uplift={float(uplift):.4f} < {BT5A_MIN_UPLIFT}")
++    if isinstance(perm_p, bool) or not isinstance(perm_p, (int, float)) or not math.isfinite(float(perm_p)):
++        reasons.append(f"scrambled one_sided_p invalid: {perm_p!r}")
++    elif float(perm_p) > BT5A_MAX_PERM_P:
++        reasons.append(f"one_sided_p={float(perm_p):.6f} > {BT5A_MAX_PERM_P}")
++
++    allowed = not reasons
++    out = {
++        "allowed": allowed,
++        "verdict": verdict,
++        "hinted_trials": hinted,
++        "follow_trials": follow,
++        "oppose_trials": oppose,
++        "uplift_follow_vs_baseline": (
++            _round6(float(uplift))
++            if not isinstance(uplift, bool) and isinstance(uplift, (int, float)) and math.isfinite(float(uplift))
++            else None
++        ),
++        "one_sided_p": (
++            _round6(float(perm_p))
++            if not isinstance(perm_p, bool) and isinstance(perm_p, (int, float)) and math.isfinite(float(perm_p))
++            else None
++        ),
++        "reasons": reasons,
++    }
++    if fail_closed and not allowed:
++        raise BT5AGateClosedError("P17.BT-5b gated on BT-5a SIGNAL: " + "; ".join(reasons))
++    return out
++
++
++def classify_feedback_tier(
++    feedback_text: str,
++    *,
++    target_param: str | None = None,
++    explicit_sign: int | None = None,
++) -> dict[str, Any]:
++    """Three-tier feedback admission test (intake-1144): directional vs non_directional vs scalar."""
++    if not isinstance(feedback_text, str):
++        raise SchemaValidationError("feedback_text must be str")
++    if explicit_sign is not None:
++        if isinstance(explicit_sign, bool) or explicit_sign not in (-1, 0, 1):
++            raise SchemaValidationError(
++                f"explicit_sign must be -1, 0, or +1, got {explicit_sign!r}"
++            )
++
++    tokens = set(re.findall(r"[a-z_]+", feedback_text.lower()))
++    has_pos = bool(tokens & _POS_CUES)
++    has_neg = bool(tokens & _NEG_CUES)
++
++    if explicit_sign in (-1, 1):
++        if not feedback_text.strip():
++            raise SchemaValidationError("Directional feedback requires non-empty feedback_text")
++        if (explicit_sign == 1 and has_neg and not has_pos) or (
++            explicit_sign == -1 and has_pos and not has_neg
++        ):
++            raise SchemaValidationError(
++                "Conflicting explicit_sign vs textual directional cue"
++            )
++        return {"tier": "directional", "sign": int(explicit_sign), "target_param": target_param}
++
++    if explicit_sign is None:
++        if has_pos and not has_neg and feedback_text.strip():
++            return {"tier": "directional", "sign": 1, "target_param": target_param}
++        if has_neg and not has_pos and feedback_text.strip():
++            return {"tier": "directional", "sign": -1, "target_param": target_param}
++
++    mentions_param = bool(target_param and target_param.lower() in feedback_text.lower())
++    if (mentions_param or bool(tokens & _NONDIR_CUES)) and feedback_text.strip():
++        return {"tier": "non_directional", "sign": 0, "target_param": target_param}
++
++    return {"tier": "scalar", "sign": 0, "target_param": target_param}
++
++
++class FeedbackBuffer:
++    """Explicit buffer-policy state machine for BT-5b (reset_on_accept vs accumulate_subsample)."""
++
++    def __init__(
++        self,
++        *,
++        policy: str,
++        initial_champion_id: str,
++        max_items: int = 16,
++        seed: int = 20261201,
++    ) -> None:
++        if policy not in BT5B_BUFFER_POLICIES:
++            raise SchemaValidationError(
++                f"Buffer policy must be one of {BT5B_BUFFER_POLICIES}, got {policy!r}"
++            )
++        self.policy = policy
++        self.champion_id = _validate_non_empty_str(
++            initial_champion_id, field_name="initial_champion_id"
++        )
++        self.max_items = _validate_int(max_items, field_name="max_items", min_value=1)
++        self.seed = _validate_int(seed, field_name="seed")
++        self.streak_index: int = 0
++        self._items: list[str] = []
++        self._step_counter: int = 0
++
++    def active_items(self) -> tuple[str, ...]:
++        if self.policy == "reset_on_accept" or len(self._items) <= self.max_items:
++            return tuple(self._items[-self.max_items :])
++        rng = random.Random(f"{self.seed}:{self.policy}:{self._step_counter}")
++        indices = sorted(rng.sample(range(len(self._items)), self.max_items))
++        return tuple(self._items[i] for i in indices)
++
++    def observe(
++        self,
++        *,
++        candidate_id: str,
++        feedback_text: str,
++        accepted: bool,
++    ) -> int:
++        """Record one step and return the streak_index attached to this comparison."""
++        cid = _validate_non_empty_str(candidate_id, field_name="candidate_id")
++        if cid == self.champion_id:
++            raise TraceHookIntegrityError(
++                f"candidate_id must differ from champion_id ({cid!r})"
++            )
++        if not isinstance(accepted, bool):
++            raise TraceHookIntegrityError("accepted must be bool")
++        self._step_counter += 1
++        current_streak = self.streak_index
++        if accepted:
++            self.champion_id = cid
++            self.streak_index = 0
++            if self.policy == "reset_on_accept":
++                self._items.clear()
++            elif feedback_text.strip():
++                self._items.append(feedback_text)
++        else:
++            self.streak_index += 1
++            if feedback_text.strip():
++                self._items.append(feedback_text)
++        return current_streak
++
++
++def _validate_bt5b_bt5c_record_dict(rec: Mapping[str, Any]) -> dict[str, Any]:
++    required = (
++        "schema_version",
++        "pair_content_schema",
++        "trial_id",
++        "candidate_id",
++        "champion_id",
++        "preference",
++        "feedback_text",
++        "accepted",
++        "streak_index",
++        "arm",
++        "buffer_policy",
++        "feedback_tier",
++        "winner_candidate_id",
++        "loser_candidate_id",
++        "winner_text",
++        "loser_text",
++        "scorer_id",
++        "era_id",
++        "feedback_sha256",
++        "winner_sha256",
++        "loser_sha256",
++        "record_sha256",
++    )
++    missing = [k for k in required if k not in rec]
++    if missing:
++        raise TraceHookIntegrityError(f"Trace record missing fields: {missing}")
++    if rec["schema_version"] != TRACE_HOOK_SCHEMA_VERSION:
++        raise TraceHookIntegrityError(
++            f"Unexpected trace schema_version: {rec['schema_version']!r}"
++        )
++    if rec["pair_content_schema"] != PAIR_CONTENT_SCHEMA_VERSION:
++        raise TraceHookIntegrityError(
++            f"Unexpected pair_content_schema: {rec['pair_content_schema']!r}"
++        )
++
++    tid = rec["trial_id"]
++    if isinstance(tid, bool) or not isinstance(tid, (int, str)) or (
++        isinstance(tid, str) and not tid.strip()
++    ):
++        raise TraceHookIntegrityError(f"Invalid trial_id: {tid!r}")
++    cid = _validate_non_empty_str(rec["candidate_id"], field_name="candidate_id", exc_cls=TraceHookIntegrityError)
++    champ_id = _validate_non_empty_str(rec["champion_id"], field_name="champion_id", exc_cls=TraceHookIntegrityError)
++    if cid == champ_id:
++        raise TraceHookIntegrityError("candidate_id and champion_id must be distinct")
++
++    pref = rec["preference"]
++    if pref not in BT5B_PREFERENCES:
++        raise TraceHookIntegrityError(f"Invalid preference {pref!r}; expected {BT5B_PREFERENCES}")
++    accepted = rec["accepted"]
++    if not isinstance(accepted, bool):
++        raise TraceHookIntegrityError("accepted must be bool")
++    if accepted and pref != "candidate":
++        raise TraceHookIntegrityError(
++            f"accepted=True requires preference='candidate', got {pref!r}"
++        )
++    if pref == "champion" and accepted:
++        raise TraceHookIntegrityError("preference='champion' cannot have accepted=True")
++
++    arm = rec["arm"]
++    if arm not in BT5B_ARMS:
++        raise TraceHookIntegrityError(f"Invalid BT-5b arm {arm!r}")
++    policy = rec["buffer_policy"]
++    if policy not in BT5B_BUFFER_POLICIES:
++        raise TraceHookIntegrityError(f"Invalid buffer_policy {policy!r}")
++    tier = rec["feedback_tier"]
++    if tier not in BT5B_FEEDBACK_TIERS:
++        raise TraceHookIntegrityError(f"Invalid feedback_tier {tier!r}")
++    _validate_int(rec["streak_index"], field_name="streak_index", min_value=0, exc_cls=TraceHookIntegrityError)
++
++    fb_text = rec["feedback_text"]
++    if not isinstance(fb_text, str):
++        raise TraceHookIntegrityError("feedback_text must be str")
++    if arm in ("true_feedback", "scrambled_feedback") and not fb_text.strip():
++        raise TraceHookIntegrityError(f"Arm {arm!r} requires non-empty feedback_text")
++
++    wid = _validate_non_empty_str(rec["winner_candidate_id"], field_name="winner_candidate_id", exc_cls=TraceHookIntegrityError)
++    lid = _validate_non_empty_str(rec["loser_candidate_id"], field_name="loser_candidate_id", exc_cls=TraceHookIntegrityError)
++    if {wid, lid} != {cid, champ_id}:
++        raise TraceHookIntegrityError(
++            f"winner/loser IDs ({wid!r}, {lid!r}) must match candidate/champion ({cid!r}, {champ_id!r})"
++        )
++    if pref == "candidate" and wid != cid:
++        raise TraceHookIntegrityError("preference='candidate' requires winner_candidate_id == candidate_id")
++    if pref == "champion" and wid != champ_id:
++        raise TraceHookIntegrityError("preference='champion' requires winner_candidate_id == champion_id")
++
++    wtext = _validate_non_empty_str(rec["winner_text"], field_name="winner_text", exc_cls=TraceHookIntegrityError)
++    ltext = _validate_non_empty_str(rec["loser_text"], field_name="loser_text", exc_cls=TraceHookIntegrityError)
++    _validate_non_empty_str(rec["scorer_id"], field_name="scorer_id", exc_cls=TraceHookIntegrityError)
++    _validate_non_empty_str(rec["era_id"], field_name="era_id", exc_cls=TraceHookIntegrityError)
++
++    if rec["feedback_sha256"] != _sha256_hex(fb_text.encode("utf-8")):
++        raise TraceHookIntegrityError("feedback_sha256 mismatch")
++    if rec["winner_sha256"] != _sha256_hex(wtext.encode("utf-8")):
++        raise TraceHookIntegrityError("winner_sha256 mismatch")
++    if rec["loser_sha256"] != _sha256_hex(ltext.encode("utf-8")):
++        raise TraceHookIntegrityError("loser_sha256 mismatch")
++
++    body = {k: v for k, v in rec.items() if k != "record_sha256"}
++    expected_digest = _canonical_sha256(body)
++    if rec["record_sha256"] != expected_digest:
++        raise TraceHookIntegrityError(
++            f"record_sha256 mismatch: {rec['record_sha256']!r} != {expected_digest!r}"
++        )
++    return dict(rec)
++
++
++def build_bt5b_trace_record(
++    *,
++    trial_id: int | str,
++    candidate_id: str,
++    champion_id: str,
++    candidate_text: str,
++    champion_text: str,
++    preference: str,
++    feedback_text: str,
++    accepted: bool,
++    streak_index: int,
++    arm: str,
++    buffer_policy: str,
++    scorer_id: str,
++    era_id: str,
++    feedback_tier: str | None = None,
++    timestamp_utc: str | None = None,
++) -> dict[str, Any]:
++    """Construct and validate a unified BT-5b trace-hook + BT-5c pair-content record."""
++    if preference not in BT5B_PREFERENCES:
++        raise TraceHookIntegrityError(f"Invalid preference {preference!r}")
++    if preference == "champion":
++        wid, lid = champion_id, candidate_id
++        wtext, ltext = champion_text, candidate_text
++    else:
++        wid, lid = candidate_id, champion_id
++        wtext, ltext = candidate_text, champion_text
++
++    tier = feedback_tier
++    if tier is None:
++        if arm == "no_feedback":
++            tier = "scalar"
++        else:
++            tier = classify_feedback_tier(feedback_text)["tier"]
++
++    body: dict[str, Any] = {
++        "schema_version": TRACE_HOOK_SCHEMA_VERSION,
++        "pair_content_schema": PAIR_CONTENT_SCHEMA_VERSION,
++        "timestamp_utc": timestamp_utc or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "trial_id": trial_id,
++        "candidate_id": candidate_id,
++        "champion_id": champion_id,
++        "preference": preference,
++        "feedback_text": feedback_text,
++        "accepted": accepted,
++        "streak_index": streak_index,
++        "arm": arm,
++        "buffer_policy": buffer_policy,
++        "feedback_tier": tier,
++        "winner_candidate_id": wid,
++        "loser_candidate_id": lid,
++        "winner_text": wtext,
++        "loser_text": ltext,
++        "scorer_id": scorer_id,
++        "era_id": era_id,
++        "feedback_sha256": _sha256_hex(feedback_text.encode("utf-8")),
++        "winner_sha256": _sha256_hex(wtext.encode("utf-8")),
++        "loser_sha256": _sha256_hex(ltext.encode("utf-8")),
++    }
++    body["record_sha256"] = _canonical_sha256(body)
++    return _validate_bt5b_bt5c_record_dict(body)
++
++
++class BT5BTraceHookWriter:
++    """Prospective write-side trace hook gated on BT-5a SIGNAL with integrated BT-5c capture."""
++
++    def __init__(
++        self,
++        log_path: Path,
++        *,
++        bt5a_summary: Mapping[str, Any],
++        buffer_policy: str,
++        scorer_id: str,
++        era_id: str,
++    ) -> None:
++        self.bt5a_gate = verify_bt5a_signal_gate(bt5a_summary, fail_closed=True)
++        if buffer_policy not in BT5B_BUFFER_POLICIES:
++            raise SchemaValidationError(f"Invalid buffer_policy {buffer_policy!r}")
++        self.log_path = Path(log_path)
++        self.buffer_policy = buffer_policy
++        self.scorer_id = _validate_non_empty_str(scorer_id, field_name="scorer_id")
++        self.era_id = _validate_non_empty_str(era_id, field_name="era_id")
++
++    def append_record(
++        self,
++        *,
++        trial_id: int | str,
++        candidate_id: str,
++        champion_id: str,
++        candidate_text: str,
++        champion_text: str,
++        preference: str,
++        feedback_text: str,
++        accepted: bool,
++        streak_index: int,
++        arm: str,
++        feedback_tier: str | None = None,
++        timestamp_utc: str | None = None,
++    ) -> dict[str, Any]:
++        record = build_bt5b_trace_record(
++            trial_id=trial_id,
++            candidate_id=candidate_id,
++            champion_id=champion_id,
++            candidate_text=candidate_text,
++            champion_text=champion_text,
++            preference=preference,
++            feedback_text=feedback_text,
++            accepted=accepted,
++            streak_index=streak_index,
++            arm=arm,
++            buffer_policy=self.buffer_policy,
++            scorer_id=self.scorer_id,
++            era_id=self.era_id,
++            feedback_tier=feedback_tier,
++            timestamp_utc=timestamp_utc,
++        )
++        self.log_path.parent.mkdir(parents=True, exist_ok=True)
++        line = json.dumps(record, sort_keys=True, allow_nan=False) + "\n"
++        with open(self.log_path, "a", encoding="utf-8") as fh:
++            fh.write(line)
++            fh.flush()
++        return record
++
++
++def read_bt5b_trace_log(log_path: Path) -> list[dict[str, Any]]:
++    """Strictly read and validate BT-5b/BT-5c JSONL records; fail closed on corruption."""
++    path = Path(log_path)
++    if not path.is_file():
++        raise TraceHookIntegrityError(f"Trace log does not exist: {path}")
++    records: list[dict[str, Any]] = []
++    with open(path, encoding="utf-8") as fh:
++        for lineno, raw in enumerate(fh, start=1):
++            stripped = raw.strip()
++            if not stripped:
++                continue
++            try:
++                parsed = json.loads(stripped)
++            except json.JSONDecodeError as exc:
++                raise TraceHookIntegrityError(
++                    f"Malformed JSON at {path}:{lineno}: {exc}"
++                ) from exc
++            if not isinstance(parsed, Mapping):
++                raise TraceHookIntegrityError(f"Expected JSON object at {path}:{lineno}")
++            records.append(_validate_bt5b_bt5c_record_dict(parsed))
++    return records
++
++
++def build_scrambled_feedback_arm(
++    true_records: Sequence[Mapping[str, Any]],
++    *,
++    seed: int = 20261201,
++) -> list[dict[str, Any]]:
++    """Construct a mandatory scrambled-feedback control arm with strict derangement."""
++    if len(true_records) < 2:
++        raise ScrambledControlError(
++            "Scrambled-feedback control requires at least 2 true_feedback records"
++        )
++    validated = [_validate_bt5b_bt5c_record_dict(r) for r in true_records]
++    for rec in validated:
++        if rec["arm"] != "true_feedback":
++            raise ScrambledControlError(
++                f"build_scrambled_feedback_arm expects arm='true_feedback', got {rec['arm']!r}"
++            )
++    texts = [rec["feedback_text"] for rec in validated]
++    if len(set(texts)) < 2:
++        raise ScrambledControlError(
++            "Cannot scramble identical feedback_text values; need >= 2 distinct feedback strings"
++        )
++
++    rng = random.Random(seed)
++    n = len(texts)
++    indices = list(range(n))
++    for _ in range(128):
++        rng.shuffle(indices)
++        if all(texts[indices[i]] != texts[i] for i in range(n)):
++            break
++    else:
++        # Deterministic cyclic shift guaranteed to derange when >=2 distinct values exist.
++        shift = 1
++        while shift < n and any(texts[(i + shift) % n] == texts[i] for i in range(n)):
++            shift += 1
++        if any(texts[(i + shift) % n] == texts[i] for i in range(n)):
++            raise ScrambledControlError("Unable to construct strict derangement over feedback texts")
++        indices = [(i + shift) % n for i in range(n)]
++
++    scrambled_out: list[dict[str, Any]] = []
++    for i, rec in enumerate(validated):
++        new_fb = texts[indices[i]]
++        body = dict(rec)
++        body["arm"] = "scrambled_feedback"
++        body["feedback_text"] = new_fb
++        body["feedback_sha256"] = _sha256_hex(new_fb.encode("utf-8"))
++        body["feedback_tier"] = classify_feedback_tier(new_fb)["tier"]
++        body.pop("record_sha256", None)
++        body["record_sha256"] = _canonical_sha256(body)
++        scrambled_out.append(_validate_bt5b_bt5c_record_dict(body))
++    return scrambled_out
++
++
++def exact_one_sided_binomial_log10_p(wins: int, n: int) -> float:
++    """Exact log10 one-sided binomial p-value for P(X >= wins | X ~ Binomial(n, 0.5))."""
++    if n <= 0 or wins < 0 or wins > n:
++        raise GuardError(f"Invalid binomial counts: wins={wins}, n={n}")
++    log2 = math.log(2.0)
++    log_terms: list[float] = []
++    lgamma_n1 = math.lgamma(n + 1)
++    for k in range(wins, n + 1):
++        log_pmf = lgamma_n1 - math.lgamma(k + 1) - math.lgamma(n - k + 1) - n * log2
++        log_terms.append(log_pmf)
++    m = max(log_terms)
++    log_sum = m + math.log(sum(math.exp(t - m) for t in log_terms))
++    return min(0.0, log_sum / math.log(10.0))
++
++
++@dataclass(frozen=True)
++class BT5BAlignmentComparison:
++    """One blind pairwise comparison between true_feedback and scrambled_feedback candidates."""
++
++    comparison_id: str
++    true_candidate_id: str
++    scrambled_candidate_id: str
++    preferred_arm: str  # "true_feedback" | "scrambled_feedback" | "tie"
++
++
++def evaluate_bt5b_pilot(
++    comparisons: Sequence[BT5BAlignmentComparison | Mapping[str, Any]],
++    *,
++    bt5a_summary: Mapping[str, Any],
++    true_arm_records: Sequence[Mapping[str, Any]],
++    scrambled_arm_records: Sequence[Mapping[str, Any]] | None,
++    no_feedback_arm_records: Sequence[Mapping[str, Any]] | None = None,
++    min_comparisons: int = BT5B_MIN_COMPARISONS,
++    min_preference_rate: float = BT5B_MIN_PREFERENCE_RATE,
++    max_binomial_p: float = BT5B_MAX_BINOMIAL_P,
++) -> dict[str, Any]:
++    """Fail-closed evaluator for P17.BT-5b pilot alignment, trace hook, and control arms."""
++    bt5a_gate = verify_bt5a_signal_gate(bt5a_summary, fail_closed=True)
++    min_n = _validate_int(min_comparisons, field_name="min_comparisons", min_value=1)
++    min_pref = _validate_finite_float(
++        min_preference_rate, field_name="min_preference_rate", min_value=0.5, max_value=1.0
++    )
++    max_p = _validate_finite_float(
++        max_binomial_p, field_name="max_binomial_p", min_value=0.0, max_value=1.0
++    )
++    if max_p <= 0.0:
++        raise SchemaValidationError("max_binomial_p must be > 0")
++
++    if not true_arm_records:
++        raise TraceHookIntegrityError("true_arm_records must be non-empty")
++    if not scrambled_arm_records:
++        raise ScrambledControlError(
++            "Scrambled-feedback control arm is mandatory (intake-1139) and missing/empty"
++        )
++
++    true_valid = [_validate_bt5b_bt5c_record_dict(r) for r in true_arm_records]
++    scram_valid = [_validate_bt5b_bt5c_record_dict(r) for r in scrambled_arm_records]
++    for r in true_valid:
++        if r["arm"] != "true_feedback":
++            raise TraceHookIntegrityError(f"true_arm_records contains arm={r['arm']!r}")
++    for r in scram_valid:
++        if r["arm"] != "scrambled_feedback":
++            raise ScrambledControlError(f"scrambled_arm_records contains arm={r['arm']!r}")
++
++    true_fb_seq = [r["feedback_text"] for r in true_valid]
++    scram_fb_seq = [r["feedback_text"] for r in scram_valid]
++    if true_fb_seq == scram_fb_seq:
++        raise ScrambledControlError(
++            "scrambled_arm_records feedback_text is identical to true_arm_records (not scrambled)"
++        )
++    if len(true_valid) == len(scram_valid) and all(
++        a == b for a, b in zip(true_fb_seq, scram_fb_seq)
++    ):
++        raise ScrambledControlError("Every scrambled record matches its true feedback_text")
++
++    no_fb_valid: list[dict[str, Any]] = []
++    if no_feedback_arm_records:
++        no_fb_valid = [_validate_bt5b_bt5c_record_dict(r) for r in no_feedback_arm_records]
++        for r in no_fb_valid:
++            if r["arm"] != "no_feedback":
++                raise TraceHookIntegrityError(f"no_feedback_arm_records contains arm={r['arm']!r}")
++
++    true_wins = 0
++    scrambled_wins = 0
++    ties = 0
++    seen_cids: set[str] = set()
++    for comp in comparisons:
++        if isinstance(comp, Mapping):
++            comp = BT5BAlignmentComparison(
++                comparison_id=str(comp["comparison_id"]),
++                true_candidate_id=str(comp["true_candidate_id"]),
++                scrambled_candidate_id=str(comp["scrambled_candidate_id"]),
++                preferred_arm=str(comp["preferred_arm"]),
++            )
++        cid = _validate_non_empty_str(comp.comparison_id, field_name="comparison_id")
++        if cid in seen_cids:
++            raise TraceHookIntegrityError(f"Duplicate comparison_id: {cid!r}")
++        seen_cids.add(cid)
++        _validate_non_empty_str(comp.true_candidate_id, field_name="true_candidate_id")
++        _validate_non_empty_str(comp.scrambled_candidate_id, field_name="scrambled_candidate_id")
++        if comp.preferred_arm == "true_feedback":
++            true_wins += 1
++        elif comp.preferred_arm == "scrambled_feedback":
++            scrambled_wins += 1
++        elif comp.preferred_arm == "tie":
++            ties += 1
++        else:
++            raise SchemaValidationError(f"Invalid preferred_arm {comp.preferred_arm!r}")
++
++    total_comparisons = true_wins + scrambled_wins + ties
++    decisive = true_wins + scrambled_wins
++    pref_rate = true_wins / total_comparisons if total_comparisons else 0.0
++    decisive_pref_rate = true_wins / decisive if decisive else 0.0
++    log10_p = (
++        exact_one_sided_binomial_log10_p(true_wins, decisive) if decisive > 0 else 0.0
++    )
++    threshold_log10_p = math.log10(max_p)
++    p_value_display = _round6(10.0 ** log10_p) if log10_p >= -15.0 else 0.0
++
++    true_accept_rate = sum(1 for r in true_valid if r["accepted"]) / len(true_valid)
++    scram_accept_rate = sum(1 for r in scram_valid if r["accepted"]) / len(scram_valid)
++    no_fb_accept_rate = (
++        sum(1 for r in no_fb_valid if r["accepted"]) / len(no_fb_valid)
++        if no_fb_valid
++        else None
++    )
++    scrambled_below_no_fb = (
++        scram_accept_rate < no_fb_accept_rate if no_fb_accept_rate is not None else None
++    )
++
++    if total_comparisons < min_n or decisive == 0:
++        verdict = "INSUFFICIENT_COMPARISONS"
++    elif pref_rate >= min_pref and log10_p <= threshold_log10_p:
++        verdict = "PASS_ALIGNMENT"
++    else:
++        verdict = "FAIL_ALIGNMENT"
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "bt5a_gate": bt5a_gate,
++        "scrambled_control_verified": True,
++        "pair_content_bt5c_verified": True,
++        "trace_counts": {
++            "true_feedback": len(true_valid),
++            "scrambled_feedback": len(scram_valid),
++            "no_feedback": len(no_fb_valid),
++        },
++        "arm_acceptance_rates": {
++            "true_feedback": _round6(true_accept_rate),
++            "scrambled_feedback": _round6(scram_accept_rate),
++            "no_feedback": _round6(no_fb_accept_rate) if no_fb_accept_rate is not None else None,
++            "scrambled_below_no_feedback": scrambled_below_no_fb,
++        },
++        "alignment": {
++            "total_comparisons": total_comparisons,
++            "decisive_comparisons": decisive,
++            "true_wins": true_wins,
++            "scrambled_wins": scrambled_wins,
++            "ties": ties,
++            "preference_rate": _round6(pref_rate),
++            "decisive_preference_rate": _round6(decisive_pref_rate),
++            "binomial_log10_p": _round6(log10_p),
++            "binomial_p_value_rounded6": p_value_display,
++            "meets_threshold_rate": pref_rate >= min_pref,
++            "meets_threshold_p": log10_p <= threshold_log10_p,
++            "min_comparisons_required": min_n,
++            "min_preference_rate_required": _round6(min_pref),
++            "threshold_log10_p": _round6(threshold_log10_p),
++        },
++        "verdict": verdict,
++    }
++
++
++# ---------------------------------------------------------------------------
++# Self-test & Read-only Disk Audit
++# ---------------------------------------------------------------------------
++
++
++def _build_synthetic_ap_ch2_fixture() -> dict[str, Any]:
++    trajs = [
++        TrajectoryRecord(
++            trajectory_id="traj-001",
++            completed=True,
++            task_id="task-a",
++            steps=(
++                TrajectoryStep(0, "user", "Solve task-a carefully."),
++                TrajectoryStep(
++                    1,
++                    "assistant",
++                    "Tool failed due to missing retry guard.",
++                    failed=True,
++                    error_signature="err:missing_retry_guard",
++                ),
++            ),
++        ),
++        TrajectoryRecord(
++            trajectory_id="traj-002",
++            completed=True,
++            task_id="task-b",
++            steps=(
++                TrajectoryStep(0, "user", "Check memory retention."),
++                TrajectoryStep(
++                    1,
++                    "assistant",
++                    "Skill lookup skipped context.",
++                    failed=True,
++                    error_signature="err:skill_context_miss",
++                ),
++            ),
++        ),
++    ]
++    rf_cadence = build_declared_cadence(
++        arm="reset_free",
++        mode="fixed",
++        horizon_steps=60,
++        fixed_interval=15,
++        rationale="Declared 15-step experimental cadence (not upstream 25/100)",
++    )
++    ep_cadence = build_declared_cadence(
++        arm="episodic",
++        mode="episodic_end",
++        steps=(30, 60),
++        rationale="Declared episode-end checkpoints",
++    )
++    held_out = ("eval-h1", "eval-h2", "eval-h3", "eval-h4")
++    baseline = {"eval-h1": 0.50, "eval-h2": 0.60, "eval-h3": 0.55, "eval-h4": 0.65}
++
++    rf_spec = ArmProtocolSpec(
++        arm="reset_free",
++        trajectory_ids=("traj-001", "traj-002"),
++        proposer_model="qwen3-proposer-test",
++        proposer_token_budget=4000,
++        proposer_tool_budget=8,
++        candidate_schema_version=CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="heldout-eval-v1",
++        held_out_task_ids=held_out,
++        cadence=rf_cadence,
++    )
++    ep_spec = ArmProtocolSpec(
++        arm="episodic",
++        trajectory_ids=("traj-001", "traj-002"),
++        proposer_model="qwen3-proposer-test",
++        proposer_token_budget=4000,
++        proposer_tool_budget=8,
++        candidate_schema_version=CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="heldout-eval-v1",
++        held_out_task_ids=held_out,
++        cadence=ep_cadence,
++    )
++
++    rf_attempts = [
++        ProposalAttempt(
++            payload=CandidateEnvelope(
++                candidate_id="rf-c1",
++                arm="reset_free",
++                source_trajectory_ids=("traj-001",),
++                proposer_identity="qwen3-proposer-test",
++                component_kind="prompt",
++                target_id="frontdoor.system",
++                before_content="Retry on error.",
++                after_content="Retry bounded once on transient error.",
++                claimed_failure_signature="err:missing_retry_guard",
++                cadence_step=15,
++                tokens_used=600,
++                tool_calls_used=1,
++                cost_usd=0.012,
++                wall_seconds=1.8,
++            ),
++            held_out_scores={"eval-h1": 0.60, "eval-h2": 0.65, "eval-h3": 0.60, "eval-h4": 0.70},
++            eval_cost_usd=0.02,
++            eval_wall_seconds=2.5,
++        ),
++        ProposalAttempt(
++            payload=CandidateEnvelope(
++                candidate_id="rf-c2",
++                arm="reset_free",
++                source_trajectory_ids=("traj-002",),
++                proposer_identity="qwen3-proposer-test",
++                component_kind="skill",
++                target_id="skill.ctx",
++                before_content="Load top 2.",
++                after_content="Load top 3 verified entries.",
++                claimed_failure_signature="err:skill_context_miss",
++                cadence_step=30,
++                tokens_used=650,
++                tool_calls_used=1,
++                cost_usd=0.013,
++                wall_seconds=1.9,
++            ),
++            held_out_scores={"eval-h1": 0.55, "eval-h2": 0.58, "eval-h3": 0.65, "eval-h4": 0.70},
++            eval_cost_usd=0.02,
++            eval_wall_seconds=2.4,
++        ),
++        ProposalAttempt(
++            payload=CandidateEnvelope(
++                candidate_id="rf-c3-dup",
++                arm="reset_free",
++                source_trajectory_ids=("traj-001",),
++                proposer_identity="qwen3-proposer-test",
++                component_kind="prompt",
++                target_id="frontdoor.system",
++                before_content="Retry on error.",
++                after_content="Retry bounded once on transient error.",
++                claimed_failure_signature="err:missing_retry_guard",
++                cadence_step=45,
++                tokens_used=500,
++                tool_calls_used=1,
++                cost_usd=0.010,
++                wall_seconds=1.5,
++            ),
++            held_out_scores={"eval-h1": 0.60, "eval-h2": 0.65, "eval-h3": 0.60, "eval-h4": 0.70},
++            eval_cost_usd=0.02,
++            eval_wall_seconds=2.5,
++        ),
++        ProposalAttempt(
++            payload=CandidateEnvelope(
++                candidate_id="rf-c4-osc",
++                arm="reset_free",
++                source_trajectory_ids=("traj-001",),
++                proposer_identity="qwen3-proposer-test",
++                component_kind="prompt",
++                target_id="frontdoor.system",
++                before_content="Retry bounded once on transient error.",
++                after_content="Retry on error.",
++                claimed_failure_signature="err:oscillate",
++                cadence_step=60,
++                tokens_used=520,
++                tool_calls_used=1,
++                cost_usd=0.011,
++                wall_seconds=1.6,
++            ),
++            held_out_scores={"eval-h1": 0.50, "eval-h2": 0.60, "eval-h3": 0.55, "eval-h4": 0.65},
++            eval_cost_usd=0.02,
++            eval_wall_seconds=2.4,
++        ),
++    ]
++
++    ep_attempts = [
++        ProposalAttempt(
++            payload=CandidateEnvelope(
++                candidate_id="ep-c1",
++                arm="episodic",
++                source_trajectory_ids=("traj-001", "traj-002"),
++                proposer_identity="qwen3-proposer-test",
++                component_kind="prompt",
++                target_id="frontdoor.system",
++                before_content="Retry on error.",
++                after_content="Retry once with error context.",
++                claimed_failure_signature="err:missing_retry_guard",
++                cadence_step=30,
++                tokens_used=900,
++                tool_calls_used=2,
++                cost_usd=0.018,
++                wall_seconds=2.2,
++            ),
++            held_out_scores={"eval-h1": 0.55, "eval-h2": 0.62, "eval-h3": 0.58, "eval-h4": 0.68},
++            eval_cost_usd=0.02,
++            eval_wall_seconds=2.5,
++        ),
++        ProposalAttempt(
++            payload={
++                "candidate_id": "ep-c2-noop",
++                "arm": "episodic",
++                "source_trajectory_ids": ["traj-002"],
++                "proposer_identity": "qwen3-proposer-test",
++                "component_kind": "memory",
++                "target_id": "mem.policy",
++                "before_content": "Same content",
++                "after_content": "Same content",
++                "claimed_failure_signature": "err:skill_context_miss",
++                "cadence_step": 60,
++                "authority": AuthoritySpec().to_dict(),
++                "tokens_used": 450,
++                "tool_calls_used": 1,
++                "cost_usd": 0.009,
++                "wall_seconds": 1.1,
++            },
++        ),
++    ]
++
++    comparison = evaluate_ap_ch2_comparison(
++        reset_free_spec=rf_spec,
++        reset_free_attempts=rf_attempts,
++        episodic_spec=ep_spec,
++        episodic_attempts=ep_attempts,
++        baseline_held_out_scores=baseline,
++    )
++
++    adapter = ResetFreeProposalAdapter(
++        enabled=True,
++        cadence=rf_cadence,
++        proposer_identity="qwen3-proposer-test",
++        max_window_steps=10,
++        max_window_chars=2000,
++        max_equivalent_proposals=1,
++    )
++    adapter_res = adapter.process_window(
++        trajs,
++        [rf_attempts[0].payload, rf_attempts[2].payload],
++    )
++    return {"comparison": comparison, "adapter_res": adapter_res}
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic in-memory checks for AP-CH-2 and P17.BT-5b and return hygiene-clean JSON."""
++    ap_ch2_data = _build_synthetic_ap_ch2_fixture()
++
++    # Negative guards for AP-CH-2
++    undeclared_cadence_refused = False
++    try:
++        validate_cadence_config(None)
++    except CadenceConfigError:
++        undeclared_cadence_refused = True
++
++    authority_escalation_refused = False
++    try:
++        assert_proposal_only_authority(AuthoritySpec(can_write_live_prompts=True))
++    except AuthorityEscalationError:
++        authority_escalation_refused = True
++
++    # BT-5b fixtures (including BT-5a SIGNAL gate + BT-5c pair content + 81% of 400 test)
++    bt5a_closed_refused = False
++    try:
++        verify_bt5a_signal_gate(
++            {
++                "verdict": "INCONCLUSIVE_INSUFFICIENT_COVERAGE",
++                "hinted_trials": 8,
++                "follow_trials": 6,
++                "oppose_trials": 2,
++                "uplift_follow_vs_baseline": -0.208333,
++                "scrambled_control": {"one_sided_p": 0.85},
++            },
++            fail_closed=True,
++        )
++    except BT5AGateClosedError:
++        bt5a_closed_refused = True
++
++    bt5a_signal = {
++        "verdict": "SIGNAL",
++        "hinted_trials": 24,
++        "follow_trials": 12,
++        "oppose_trials": 12,
++        "uplift_follow_vs_baseline": 0.25,
++        "scrambled_control": {"one_sided_p": 0.002},
++    }
++
++    fb_cues = [
++        "Increase numeric_swarm.temperature relative to 0.30",
++        "Decrease repl.turn_token_cap relative to 4096",
++        "Expand retrieval.top_k for sparse context misses",
++        "Reduce prompt_preamble verbosity to avoid truncation",
++    ]
++    buf = FeedbackBuffer(policy="reset_on_accept", initial_champion_id="champ-0")
++    true_records: list[dict[str, Any]] = []
++    no_fb_records: list[dict[str, Any]] = []
++    for i in range(12):
++        accepted = i in (3, 8)
++        fb = fb_cues[i % len(fb_cues)]
++        champ = buf.champion_id
++        streak = buf.observe(candidate_id=f"cand-{i}", feedback_text=fb, accepted=accepted)
++        true_records.append(
++            build_bt5b_trace_record(
++                trial_id=i + 1,
++                candidate_id=f"cand-{i}",
++                champion_id=champ,
++                candidate_text=f"candidate prompt revision {i}",
++                champion_text=f"champion prompt {champ}",
++                preference="candidate" if accepted else "champion",
++                feedback_text=fb,
++                accepted=accepted,
++                streak_index=streak,
++                arm="true_feedback",
++                buffer_policy="reset_on_accept",
++                scorer_id="rubric-v1",
++                era_id="E22-cpu-membw-ddr5-5600-20261129",
++            )
++        )
++        no_fb_records.append(
++            build_bt5b_trace_record(
++                trial_id=100 + i,
++                candidate_id=f"nofb-{i}",
++                champion_id="champ-0",
++                candidate_text=f"no-feedback candidate {i}",
++                champion_text="champion prompt champ-0",
++                preference="candidate" if i == 5 else "champion",
++                feedback_text="",
++                accepted=(i == 5),
++                streak_index=i,
++                arm="no_feedback",
++                buffer_policy="reset_on_accept",
++                scorer_id="rubric-v1",
++                era_id="E22-cpu-membw-ddr5-5600-20261129",
++            )
++        )
++
++    scrambled_records = build_scrambled_feedback_arm(true_records, seed=20261201)
++
++    missing_scrambled_refused = False
++    try:
++        evaluate_bt5b_pilot(
++            [],
++            bt5a_summary=bt5a_signal,
++            true_arm_records=true_records,
++            scrambled_arm_records=None,
++        )
++    except ScrambledControlError:
++        missing_scrambled_refused = True
++
++    # 324/400 = 0.81 exact benchmark fixture
++    comparisons_400 = [
++        BT5BAlignmentComparison(
++            comparison_id=f"cmp-{idx}",
++            true_candidate_id=f"cand-{idx % 12}",
++            scrambled_candidate_id=f"scram-{idx % 12}",
++            preferred_arm="true_feedback" if idx < 324 else "scrambled_feedback",
++        )
++        for idx in range(400)
++    ]
++    bt5b_eval = evaluate_bt5b_pilot(
++        comparisons_400,
++        bt5a_summary=bt5a_signal,
++        true_arm_records=true_records,
++        scrambled_arm_records=scrambled_records,
++        no_feedback_arm_records=no_fb_records,
++    )
++
++    out = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": bool(
++            undeclared_cadence_refused
++            and authority_escalation_refused
++            and bt5a_closed_refused
++            and missing_scrambled_refused
++            and bt5b_eval["verdict"] == "PASS_ALIGNMENT"
++            and ap_ch2_data["comparison"]["parity"]["parity_verified"]
++            and ap_ch2_data["adapter_res"]["duplicate_capped_events"] == 1
++        ),
++        "ap_ch2_checks": {
++            "undeclared_cadence_refused": undeclared_cadence_refused,
++            "authority_escalation_refused": authority_escalation_refused,
++            "upstream_cadence_is_default": ap_ch2_data["comparison"]["upstream_cadence_is_default"],
++            "live_autopilot_resumed": ap_ch2_data["comparison"]["live_autopilot_resumed"],
++            "acceptance_policy_changed": ap_ch2_data["comparison"]["acceptance_policy_changed"],
++            "parity_verified": ap_ch2_data["comparison"]["parity"]["parity_verified"],
++            "adapter_duplicate_capped": ap_ch2_data["adapter_res"]["duplicate_capped_events"],
++            "reset_free_valid_rate": ap_ch2_data["comparison"]["reset_free"]["valid_candidate_rate"],
++            "episodic_valid_rate": ap_ch2_data["comparison"]["episodic"]["valid_candidate_rate"],
++            "reset_free_dup_or_osc_rate": ap_ch2_data["comparison"]["reset_free"]["duplicate_or_oscillation_rate"],
++            "reset_free_held_out_lift_best": ap_ch2_data["comparison"]["reset_free"]["held_out_lift_best"],
++            "episodic_held_out_lift_best": ap_ch2_data["comparison"]["episodic"]["held_out_lift_best"],
++        },
++        "bt5b_checks": {
++            "bt5a_closed_refused": bt5a_closed_refused,
++            "missing_scrambled_control_refused": missing_scrambled_refused,
++            "pair_content_bt5c_verified": bt5b_eval["pair_content_bt5c_verified"],
++            "verdict": bt5b_eval["verdict"],
++            "alignment": bt5b_eval["alignment"],
++            "arm_acceptance_rates": bt5b_eval["arm_acceptance_rates"],
++        },
++    }
++    hygiene = find_hygiene_violations(out)
++    if hygiene:
++        raise HygieneError(f"Self-test output violated hygiene rules: {hygiene}")
++    out["hygiene_violations"] = hygiene
++    return out
++
++
++def audit_disk_journal(journal_dir: str | Path = DEFAULT_JOURNAL_DIR) -> dict[str, Any]:
++    """Read-only check of BT-5a gate readiness on disk AutoPilot journal shards."""
++    jdir = Path(journal_dir)
++    shards = journal_shards(jdir)
++    if not shards:
++        return {
++            "schema_version": SCHEMA_VERSION,
++            "mode": "audit_journal",
++            "read_only": True,
++            "journal_dir": str(jdir),
++            "shards_found": 0,
++            "bt5a_gate": {"allowed": False, "verdict": None, "reasons": ["no_journal_shards"]},
++        }
++
++    try:
++        from scripts.autopilot import feedback_synthesizer as fs_mod
++    except ModuleNotFoundError:  # pragma: no cover - bare-module import context
++        import feedback_synthesizer as fs_mod
++
++    report = fs_mod.run(jdir.resolve())
++    gate = verify_bt5a_signal_gate(report, fail_closed=False)
++    out = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "audit_journal",
++        "read_only": True,
++        "journal_dir": str(jdir),
++        "shards_found": len(shards),
++        "bt5a_gate": gate,
++        "bt5b_pilot_allowed": gate["allowed"],
++    }
++    hygiene = find_hygiene_violations(out)
++    if hygiene:
++        raise HygieneError(f"Audit output violated hygiene rules: {hygiene}")
++    out["hygiene_violations"] = hygiene
++    return out
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="AP-CH-2 and P17.BT-5b offline guardrails, trace hook, and replay CLI."
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic in-memory self-tests and emit hygiene-clean JSON.",
++    )
++    parser.add_argument(
++        "--audit-journal",
++        nargs="?",
++        const=str(DEFAULT_JOURNAL_DIR),
++        default=None,
++        help="Read-only check of BT-5a gate readiness over disk journal shards.",
++    )
++    parser.add_argument(
++        "--out",
++        type=Path,
++        default=None,
++        help="Optional output path to atomically write JSON result.",
++    )
++    args = parser.parse_args(argv)
++    if not args.self_test and args.audit_journal is None:
++        parser.error("Specify --self-test and/or --audit-journal")
++
++    if args.self_test and args.audit_journal is not None:
++        result: dict[str, Any] = {
++            "schema_version": SCHEMA_VERSION,
++            "mode": "self_test_and_audit_journal",
++            "self_test": run_self_test(),
++            "audit_journal": audit_disk_journal(args.audit_journal),
++        }
++    elif args.self_test:
++        result = run_self_test()
++    else:
++        result = audit_disk_journal(args.audit_journal)
++
++    if args.out is not None:
++        _atomic_write_json(args.out, result)
++    print(json.dumps(result, indent=2, allow_nan=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_ap_ch2_bt5b_guards.py b/tests/unit/test_ap_ch2_bt5b_guards.py
+new file mode 100644
+index 00000000..c0340347
+--- /dev/null
++++ b/tests/unit/test_ap_ch2_bt5b_guards.py
+@@ -0,0 +1,777 @@
++"""Unit tests for AP-CH-2 and P17.BT-5b offline guards, trace hook, and replay analyzer."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++import pytest
++
++from scripts.autopilot import ap_ch2_bt5b_guards as g
++
++
++def _make_bt5a_signal(**overrides) -> dict:
++    base = {
++        "verdict": "SIGNAL",
++        "hinted_trials": 24,
++        "follow_trials": 12,
++        "oppose_trials": 12,
++        "uplift_follow_vs_baseline": 0.25,
++        "scrambled_control": {"one_sided_p": 0.002},
++    }
++    base.update(overrides)
++    return base
++
++
++def _make_candidate(
++    cid: str = "cand-1",
++    *,
++    arm: str = "reset_free",
++    trajectories: tuple[str, ...] = ("traj-1",),
++    proposer: str = "proposer-a",
++    kind: str = "prompt",
++    target: str = "frontdoor.prompt",
++    before: str = "old text",
++    after: str = "new text",
++    sig: str = "err:timeout",
++    step: int = 10,
++    tokens: int = 200,
++    tools: int = 1,
++    cost: float = 0.01,
++    wall: float = 1.0,
++) -> g.CandidateEnvelope:
++    return g.CandidateEnvelope(
++        candidate_id=cid,
++        arm=arm,
++        source_trajectory_ids=trajectories,
++        proposer_identity=proposer,
++        component_kind=kind,
++        target_id=target,
++        before_content=before,
++        after_content=after,
++        claimed_failure_signature=sig,
++        cadence_step=step,
++        tokens_used=tokens,
++        tool_calls_used=tools,
++        cost_usd=cost,
++        wall_seconds=wall,
++    )
++
++
++def _make_true_records(n: int = 6, *, policy: str = "reset_on_accept") -> list[dict]:
++    cues = [
++        "Increase numeric_swarm.temperature relative to 0.3",
++        "Decrease repl.turn_token_cap relative to 4096",
++        "Expand retrieval.top_k for sparse context",
++        "Reduce prompt_preamble verbosity",
++    ]
++    records = []
++    buf = g.FeedbackBuffer(policy=policy, initial_champion_id="champ-0")
++    for i in range(n):
++        accepted = i in (2, 5)
++        champ = buf.champion_id
++        fb = cues[i % len(cues)]
++        streak = buf.observe(candidate_id=f"c-{i}", feedback_text=fb, accepted=accepted)
++        records.append(
++            g.build_bt5b_trace_record(
++                trial_id=i + 1,
++                candidate_id=f"c-{i}",
++                champion_id=champ,
++                candidate_text=f"candidate artifact text {i}",
++                champion_text=f"champion artifact text {champ}",
++                preference="candidate" if accepted else "champion",
++                feedback_text=fb,
++                accepted=accepted,
++                streak_index=streak,
++                arm="true_feedback",
++                buffer_policy=policy,
++                scorer_id="rubric-v1",
++                era_id="E22-cpu-membw-ddr5-5600-20261129",
++            )
++        )
++    return records
++
++
++# ---------------------------------------------------------------------------
++# AP-CH-2 / AP-CH-1 tests
++# ---------------------------------------------------------------------------
++
++
++def test_authority_proposal_only_enforced_fail_closed():
++    ok = g.assert_proposal_only_authority(g.AuthoritySpec())
++    assert ok == g.AuthoritySpec()
++
++    with pytest.raises(g.AuthorityEscalationError):
++        g.assert_proposal_only_authority(None)
++
++    for flag in (
++        "can_write_live_prompts",
++        "can_execute_python",
++        "can_mutate_skills_or_memory",
++        "can_self_select",
++        "can_keep_change",
++    ):
++        with pytest.raises(g.AuthorityEscalationError):
++            g.assert_proposal_only_authority(g.AuthoritySpec(**{flag: True}))
++
++    with pytest.raises(g.AuthorityEscalationError):
++        g.assert_proposal_only_authority(
++            g.AuthoritySpec(), metadata={"exec_python": True}
++        )
++    with pytest.raises(g.AuthorityEscalationError):
++        g.assert_proposal_only_authority({"can_write_live_prompts": False})
++
++
++def test_cadence_is_declared_experimental_variable_not_default():
++    with pytest.raises(g.CadenceConfigError):
++        g.validate_cadence_config(None)
++
++    with pytest.raises(g.CadenceConfigError):
++        g.validate_cadence_config(
++            g.CadenceSpec(arm="reset_free", declared=False, mode="fixed", steps=(10, 20))
++        )
++
++    with pytest.raises(g.CadenceConfigError):
++        g.validate_cadence_config(
++            g.CadenceSpec(arm="episodic", declared=True, mode="fixed", steps=(10, 20))
++        )
++
++    with pytest.raises(g.CadenceConfigError):
++        g.validate_cadence_config(
++            g.CadenceSpec(arm="reset_free", declared=True, mode="episodic_end", steps=(20,))
++        )
++
++    with pytest.raises(g.CadenceConfigError):
++        g.validate_cadence_config(
++            g.CadenceSpec(arm="reset_free", declared=True, mode="fixed", steps=(20, 20))
++        )
++
++    declared_upstream = g.build_declared_cadence(
++        arm="reset_free",
++        mode="piecewise",
++        horizon_steps=300,
++        early_interval=25,
++        late_interval=100,
++        transition_step=200,
++        rationale="Explicitly testing upstream schedule",
++    )
++    assert declared_upstream.matches_upstream_25_100() is True
++
++    declared_alt = g.build_declared_cadence(
++        arm="reset_free",
++        mode="fixed",
++        horizon_steps=60,
++        fixed_interval=15,
++    )
++    assert declared_alt.steps == (15, 30, 45, 60)
++    assert declared_alt.matches_upstream_25_100() is False
++
++
++def test_bounded_trajectory_window_slicing_and_validation():
++    t1 = g.TrajectoryRecord(
++        trajectory_id="t1",
++        completed=True,
++        steps=(
++            g.TrajectoryStep(0, "user", "alpha"),
++            g.TrajectoryStep(1, "assistant", "beta", failed=True, error_signature="err:x"),
++        ),
++    )
++    t2 = g.TrajectoryRecord(
++        trajectory_id="t2",
++        completed=True,
++        steps=(
++            g.TrajectoryStep(0, "user", "gamma"),
++            g.TrajectoryStep(1, "assistant", "delta-1234567890"),
++        ),
++    )
++    win = g.build_bounded_trajectory_window([t1, t2], max_window_steps=3, max_window_chars=25)
++    assert win.source_trajectory_ids == ("t1", "t2")
++    assert win.truncated is True
++    assert win.total_chars <= 25
++    assert win.steps[-1].content == "delta-1234567890"
++
++    incomplete = g.TrajectoryRecord(
++        trajectory_id="t3", completed=False, steps=(g.TrajectoryStep(0, "user", "x"),)
++    )
++    with pytest.raises(g.SchemaValidationError):
++        g.build_bounded_trajectory_window([incomplete], max_window_steps=5, max_window_chars=100)
++
++
++def test_candidate_envelope_and_reset_free_adapter_default_off_and_capping():
++    for kind in g.COMPONENT_KINDS:
++        env = g.validate_candidate_envelope(_make_candidate(kind=kind))
++        assert env.component_kind == kind
++
++    with pytest.raises(g.SchemaValidationError):
++        g.validate_candidate_envelope(_make_candidate(kind="invalid_kind"))
++
++    with pytest.raises(g.SchemaValidationError):
++        g.validate_candidate_envelope(_make_candidate(before="same", after="same"))
++
++    cadence = g.build_declared_cadence(
++        arm="reset_free", mode="fixed", horizon_steps=40, fixed_interval=10
++    )
++    traj = g.TrajectoryRecord(
++        trajectory_id="traj-1",
++        completed=True,
++        steps=(g.TrajectoryStep(0, "user", "solve"),),
++    )
++
++    disabled = g.ResetFreeProposalAdapter(
++        enabled=False, cadence=cadence, proposer_identity="proposer-a"
++    )
++    res_off = disabled.process_window([traj], [_make_candidate()])
++    assert res_off["enabled"] is False
++    assert res_off["emitted"] == []
++
++    adapter = g.ResetFreeProposalAdapter(
++        enabled=True,
++        cadence=cadence,
++        proposer_identity="proposer-a",
++        max_equivalent_proposals=1,
++    )
++    c1 = _make_candidate("c1", step=10, after="patch A")
++    c2 = _make_candidate("c2", step=20, after="patch B")
++    c3_osc = _make_candidate("c3", step=30, before="patch B", after="patch A")
++    out = adapter.process_window([traj], [c1, c2, c3_osc])
++    assert len(out["emitted"]) == 2
++    assert out["duplicate_capped_events"] == 1
++    assert out["oscillation_events"] == 1
++
++
++def test_equal_budget_parity_rejects_every_mismatch():
++    rf_cad = g.build_declared_cadence(
++        arm="reset_free", mode="fixed", horizon_steps=40, fixed_interval=20
++    )
++    ep_cad = g.build_declared_cadence(
++        arm="episodic", mode="episodic_end", steps=(40,)
++    )
++    base_kw = dict(
++        trajectory_ids=("traj-1",),
++        proposer_model="proposer-a",
++        proposer_token_budget=1000,
++        proposer_tool_budget=4,
++        candidate_schema_version=g.CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="eval-v1",
++        held_out_task_ids=("h1", "h2"),
++    )
++    rf = g.ArmProtocolSpec(arm="reset_free", cadence=rf_cad, **base_kw)
++    ep = g.ArmProtocolSpec(arm="episodic", cadence=ep_cad, **base_kw)
++    assert g.verify_equal_budget_parity(rf, ep)["parity_verified"] is True
++
++    mismatches = [
++        {"trajectory_ids": ("traj-2",)},
++        {"proposer_model": "proposer-b"},
++        {"proposer_token_budget": 1001},
++        {"proposer_tool_budget": 5},
++        {"candidate_schema_version": "other.v2"},
++        {"evaluator_id": "eval-v2"},
++        {"held_out_task_ids": ("h1", "h3")},
++    ]
++    for patch in mismatches:
++        bad_kw = dict(base_kw, **patch)
++        bad_ep = g.ArmProtocolSpec(arm="episodic", cadence=ep_cad, **bad_kw)
++        with pytest.raises(g.EqualBudgetParityError):
++            g.verify_equal_budget_parity(rf, bad_ep)
++
++
++def test_evaluate_ap_ch2_comparison_metrics_and_budget_overrun():
++    rf_cad = g.build_declared_cadence(
++        arm="reset_free", mode="fixed", horizon_steps=40, fixed_interval=20
++    )
++    ep_cad = g.build_declared_cadence(
++        arm="episodic", mode="episodic_end", steps=(40,)
++    )
++    rf_spec = g.ArmProtocolSpec(
++        arm="reset_free",
++        trajectory_ids=("traj-1",),
++        proposer_model="proposer-a",
++        proposer_token_budget=1000,
++        proposer_tool_budget=4,
++        candidate_schema_version=g.CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="eval-v1",
++        held_out_task_ids=("h1", "h2"),
++        cadence=rf_cad,
++    )
++    ep_spec = g.ArmProtocolSpec(
++        arm="episodic",
++        trajectory_ids=("traj-1",),
++        proposer_model="proposer-a",
++        proposer_token_budget=1000,
++        proposer_tool_budget=4,
++        candidate_schema_version=g.CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="eval-v1",
++        held_out_task_ids=("h1", "h2"),
++        cadence=ep_cad,
++    )
++    baseline = {"h1": 0.5, "h2": 0.6}
++    rf_attempts = [
++        g.ProposalAttempt(
++            _make_candidate("rf1", step=20, tokens=400, tools=1, cost=0.02, wall=1.5),
++            held_out_scores={"h1": 0.7, "h2": 0.5},  # h2 regresses by -0.1
++            eval_cost_usd=0.01,
++            eval_wall_seconds=1.0,
++        ),
++        g.ProposalAttempt(
++            _make_candidate("rf2", step=40, tokens=400, tools=1, before="x", after="x"),
++        ),
++    ]
++    ep_attempts = [
++        g.ProposalAttempt(
++            _make_candidate("ep1", arm="episodic", step=40, tokens=500, tools=2, cost=0.03, wall=2.0),
++            held_out_scores={"h1": 0.6, "h2": 0.7},
++            eval_cost_usd=0.01,
++            eval_wall_seconds=1.0,
++        ),
++    ]
++
++    rep = g.evaluate_ap_ch2_comparison(
++        reset_free_spec=rf_spec,
++        reset_free_attempts=rf_attempts,
++        episodic_spec=ep_spec,
++        episodic_attempts=ep_attempts,
++        baseline_held_out_scores=baseline,
++    )
++    assert rep["reset_free"]["valid_candidate_rate"] == 0.5
++    assert rep["reset_free"]["invalid_breakdown"]["noop"] == 1
++    assert rep["reset_free"]["regressions"]["task_events"] == 1
++    assert rep["reset_free"]["regressions"]["worst_regression_delta"] == -0.1
++    assert rep["episodic"]["valid_candidate_rate"] == 1.0
++    assert rep["episodic"]["held_out_lift_best"] == 0.1
++    assert rep["upstream_cadence_is_default"] is False
++    assert rep["live_autopilot_resumed"] is False
++    assert rep["acceptance_policy_changed"] is False
++
++    # Token budget overrun, tool budget overrun, and held-out task mismatch must fail closed
++    over_budget = [
++        g.ProposalAttempt(
++            _make_candidate("rf-over", step=20, tokens=1001, tools=1),
++            held_out_scores={"h1": 0.7, "h2": 0.7},
++        )
++    ]
++    with pytest.raises(g.EqualBudgetParityError):
++        g.evaluate_ap_ch2_comparison(
++            reset_free_spec=rf_spec,
++            reset_free_attempts=over_budget,
++            episodic_spec=ep_spec,
++            episodic_attempts=ep_attempts,
++            baseline_held_out_scores=baseline,
++        )
++
++    over_tools = [
++        g.ProposalAttempt(
++            _make_candidate("rf-tools", step=20, tokens=100, tools=5),
++            held_out_scores={"h1": 0.7, "h2": 0.7},
++        )
++    ]
++    with pytest.raises(g.EqualBudgetParityError):
++        g.evaluate_ap_ch2_comparison(
++            reset_free_spec=rf_spec,
++            reset_free_attempts=over_tools,
++            episodic_spec=ep_spec,
++            episodic_attempts=ep_attempts,
++            baseline_held_out_scores=baseline,
++        )
++
++    partial_tasks = [
++        g.ProposalAttempt(
++            _make_candidate("rf-partial", step=20, tokens=100, tools=1),
++            held_out_scores={"h1": 0.7},
++        )
++    ]
++    with pytest.raises(g.EqualBudgetParityError):
++        g.evaluate_ap_ch2_comparison(
++            reset_free_spec=rf_spec,
++            reset_free_attempts=partial_tasks,
++            episodic_spec=ep_spec,
++            episodic_attempts=ep_attempts,
++            baseline_held_out_scores=baseline,
++        )
++
++
++def test_ap_ch2_oscillation_on_revert_to_initial_before_content():
++    rf_cad = g.build_declared_cadence(
++        arm="reset_free", mode="fixed", horizon_steps=40, fixed_interval=20
++    )
++    ep_cad = g.build_declared_cadence(
++        arm="episodic", mode="episodic_end", steps=(40,)
++    )
++    rf_spec = g.ArmProtocolSpec(
++        arm="reset_free",
++        trajectory_ids=("traj-1",),
++        proposer_model="proposer-a",
++        proposer_token_budget=2000,
++        proposer_tool_budget=8,
++        candidate_schema_version=g.CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="eval-v1",
++        held_out_task_ids=("h1",),
++        cadence=rf_cad,
++    )
++    ep_spec = g.ArmProtocolSpec(
++        arm="episodic",
++        trajectory_ids=("traj-1",),
++        proposer_model="proposer-a",
++        proposer_token_budget=2000,
++        proposer_tool_budget=8,
++        candidate_schema_version=g.CANDIDATE_ENVELOPE_SCHEMA_VERSION,
++        evaluator_id="eval-v1",
++        held_out_task_ids=("h1",),
++        cadence=ep_cad,
++    )
++    rf_attempts = [
++        g.ProposalAttempt(_make_candidate("c1", step=20, before="state A", after="state B")),
++        g.ProposalAttempt(_make_candidate("c2", step=40, before="state B", after="state A")),
++    ]
++    ep_attempts = [
++        g.ProposalAttempt(
++            _make_candidate("e1", arm="episodic", step=40, before="state A", after="state B")
++        ),
++    ]
++    rep = g.evaluate_ap_ch2_comparison(
++        reset_free_spec=rf_spec,
++        reset_free_attempts=rf_attempts,
++        episodic_spec=ep_spec,
++        episodic_attempts=ep_attempts,
++        baseline_held_out_scores={"h1": 0.5},
++    )
++    assert rep["reset_free"]["oscillation_count"] == 1
++    assert rep["reset_free"]["duplicate_or_oscillation_rate"] == 0.5
++
++
++# ---------------------------------------------------------------------------
++# P17.BT-5b (+ BT-5a Gate + BT-5c Pair Content) tests
++# ---------------------------------------------------------------------------
++
++
++def test_bt5a_signal_gate_boundaries():
++    assert g.verify_bt5a_signal_gate(_make_bt5a_signal())["allowed"] is True
++    nested = {"backtest": {"quality": _make_bt5a_signal()}}
++    assert g.verify_bt5a_signal_gate(nested)["allowed"] is True
++
++    bad_cases = [
++        None,
++        _make_bt5a_signal(verdict="INCONCLUSIVE_INSUFFICIENT_COVERAGE"),
++        _make_bt5a_signal(verdict="NO_SIGNAL"),
++        _make_bt5a_signal(hinted_trials=19),
++        _make_bt5a_signal(follow_trials=7),
++        _make_bt5a_signal(oppose_trials=7),
++        _make_bt5a_signal(uplift_follow_vs_baseline=0.0999),
++        _make_bt5a_signal(scrambled_control={"one_sided_p": 0.0501}),
++    ]
++    for bad in bad_cases:
++        with pytest.raises(g.BT5AGateClosedError):
++            g.verify_bt5a_signal_gate(bad, fail_closed=True)
++        res = g.verify_bt5a_signal_gate(bad, fail_closed=False)
++        assert res["allowed"] is False
++
++
++def test_classify_feedback_tier_and_buffer_policies():
++    d_pos = g.classify_feedback_tier("Increase temperature for diversity")
++    assert d_pos["tier"] == "directional" and d_pos["sign"] == 1
++    d_neg = g.classify_feedback_tier("Decrease turn_token_cap")
++    assert d_neg["tier"] == "directional" and d_neg["sign"] == -1
++    nd = g.classify_feedback_tier("Adjust temperature carefully", target_param="temperature")
++    assert nd["tier"] == "non_directional" and nd["sign"] == 0
++    sc = g.classify_feedback_tier("Score was 0.42")
++    assert sc["tier"] == "scalar" and sc["sign"] == 0
++
++    with pytest.raises(g.SchemaValidationError):
++        g.classify_feedback_tier("Decrease cap", explicit_sign=1)
++
++    reset_buf = g.FeedbackBuffer(policy="reset_on_accept", initial_champion_id="ch-0")
++    assert reset_buf.observe(candidate_id="c1", feedback_text="fb1", accepted=False) == 0
++    assert reset_buf.observe(candidate_id="c2", feedback_text="fb2", accepted=False) == 1
++    assert len(reset_buf.active_items()) == 2
++    assert reset_buf.observe(candidate_id="c3", feedback_text="fb3", accepted=True) == 2
++    assert reset_buf.champion_id == "c3"
++    assert reset_buf.streak_index == 0
++    assert reset_buf.active_items() == ()
++
++    acc_buf = g.FeedbackBuffer(
++        policy="accumulate_subsample", initial_champion_id="ch-0", max_items=2, seed=7
++    )
++    acc_buf.observe(candidate_id="c1", feedback_text="fb1", accepted=False)
++    acc_buf.observe(candidate_id="c2", feedback_text="fb2", accepted=True)
++    acc_buf.observe(candidate_id="c3", feedback_text="fb3", accepted=False)
++    assert len(acc_buf.active_items()) == 2
++
++
++def test_bt5b_trace_hook_writes_bt5c_pair_content_and_verifies_integrity(tmp_path: Path):
++    log_path = tmp_path / "bt5b_trace.jsonl"
++    with pytest.raises(g.BT5AGateClosedError):
++        g.BT5BTraceHookWriter(
++            log_path,
++            bt5a_summary=_make_bt5a_signal(verdict="NO_SIGNAL"),
++            buffer_policy="reset_on_accept",
++            scorer_id="rubric-v1",
++            era_id="E22-cpu-membw-ddr5-5600-20261129",
++        )
++
++    writer = g.BT5BTraceHookWriter(
++        log_path,
++        bt5a_summary=_make_bt5a_signal(),
++        buffer_policy="reset_on_accept",
++        scorer_id="rubric-v1",
++        era_id="E22-cpu-membw-ddr5-5600-20261129",
++    )
++    rec = writer.append_record(
++        trial_id=1,
++        candidate_id="cand-1",
++        champion_id="champ-0",
++        candidate_text="new prompt artifact body",
++        champion_text="old prompt artifact body",
++        preference="candidate",
++        feedback_text="Increase specificity on edge cases",
++        accepted=True,
++        streak_index=0,
++        arm="true_feedback",
++    )
++    assert rec["winner_candidate_id"] == "cand-1"
++    assert rec["loser_candidate_id"] == "champ-0"
++    assert rec["winner_text"] == "new prompt artifact body"
++    assert rec["loser_text"] == "old prompt artifact body"
++
++    loaded = g.read_bt5b_trace_log(log_path)
++    assert len(loaded) == 1
++    assert loaded[0]["record_sha256"] == rec["record_sha256"]
++
++    # Tampering must fail closed
++    tampered = dict(rec)
++    tampered["winner_text"] = "tampered text"
++    log_path.write_text(json.dumps(tampered) + "\n", encoding="utf-8")
++    with pytest.raises(g.TraceHookIntegrityError):
++        g.read_bt5b_trace_log(log_path)
++
++    # Empty winner/loser text or inconsistent accepted/preference must fail closed
++    with pytest.raises(g.TraceHookIntegrityError):
++        g.build_bt5b_trace_record(
++            trial_id=2,
++            candidate_id="c2",
++            champion_id="ch0",
++            candidate_text="",
++            champion_text="champ text",
++            preference="candidate",
++            feedback_text="Increase clarity",
++            accepted=True,
++            streak_index=0,
++            arm="true_feedback",
++            buffer_policy="reset_on_accept",
++            scorer_id="rubric-v1",
++            era_id="E22-cpu-membw-ddr5-5600-20261129",
++        )
++    with pytest.raises(g.TraceHookIntegrityError):
++        g.build_bt5b_trace_record(
++            trial_id=3,
++            candidate_id="c3",
++            champion_id="ch0",
++            candidate_text="c3 text",
++            champion_text="champ text",
++            preference="champion",
++            feedback_text="Increase clarity",
++            accepted=True,
++            streak_index=0,
++            arm="true_feedback",
++            buffer_policy="reset_on_accept",
++            scorer_id="rubric-v1",
++            era_id="E22-cpu-membw-ddr5-5600-20261129",
++        )
++
++
++def test_bt5b_scrambled_control_and_400_comparison_acceptance_boundaries():
++    true_recs = _make_true_records(8)
++    scram_recs = g.build_scrambled_feedback_arm(true_recs, seed=42)
++    assert all(
++        a["feedback_text"] != b["feedback_text"] for a, b in zip(true_recs, scram_recs)
++    )
++
++    with pytest.raises(g.ScrambledControlError):
++        g.evaluate_bt5b_pilot(
++            [],
++            bt5a_summary=_make_bt5a_signal(),
++            true_arm_records=true_recs,
++            scrambled_arm_records=None,
++        )
++
++    # Identical (unscrambled) feedback must be rejected
++    fake_scram = [dict(r, arm="scrambled_feedback") for r in true_recs]
++    for r in fake_scram:
++        body = {k: v for k, v in r.items() if k != "record_sha256"}
++        r["record_sha256"] = g._canonical_sha256(body)
++    with pytest.raises(g.ScrambledControlError):
++        g.evaluate_bt5b_pilot(
++            [],
++            bt5a_summary=_make_bt5a_signal(),
++            true_arm_records=true_recs,
++            scrambled_arm_records=fake_scram,
++        )
++
++    # 324 / 400 = 0.81 exact acceptance pass
++    pass_cmps = [
++        g.BT5BAlignmentComparison(
++            comparison_id=f"p-{i}",
++            true_candidate_id=f"c-{i % 8}",
++            scrambled_candidate_id=f"s-{i % 8}",
++            preferred_arm="true_feedback" if i < 324 else "scrambled_feedback",
++        )
++        for i in range(400)
++    ]
++    res_pass = g.evaluate_bt5b_pilot(
++        pass_cmps,
++        bt5a_summary=_make_bt5a_signal(),
++        true_arm_records=true_recs,
++        scrambled_arm_records=scram_recs,
++    )
++    assert res_pass["verdict"] == "PASS_ALIGNMENT"
++    assert res_pass["alignment"]["preference_rate"] == 0.81
++    assert res_pass["alignment"]["binomial_log10_p"] < -10.0
++
++    # 323 / 400 = 0.8075 < 0.81 -> FAIL_ALIGNMENT
++    fail_cmps = [
++        g.BT5BAlignmentComparison(
++            comparison_id=f"f-{i}",
++            true_candidate_id=f"c-{i % 8}",
++            scrambled_candidate_id=f"s-{i % 8}",
++            preferred_arm="true_feedback" if i < 323 else "scrambled_feedback",
++        )
++        for i in range(400)
++    ]
++    res_fail = g.evaluate_bt5b_pilot(
++        fail_cmps,
++        bt5a_summary=_make_bt5a_signal(),
++        true_arm_records=true_recs,
++        scrambled_arm_records=scram_recs,
++    )
++    assert res_fail["verdict"] == "FAIL_ALIGNMENT"
++    assert res_fail["alignment"]["meets_threshold_rate"] is False
++
++    # 399 comparisons < 400 -> INSUFFICIENT_COMPARISONS
++    res_short = g.evaluate_bt5b_pilot(
++        pass_cmps[:399],
++        bt5a_summary=_make_bt5a_signal(),
++        true_arm_records=true_recs,
++        scrambled_arm_records=scram_recs,
++    )
++    assert res_short["verdict"] == "INSUFFICIENT_COMPARISONS"
++
++
++def test_bt5b_flags_scrambled_below_no_feedback_hazard():
++    true_recs = _make_true_records(4)
++    # Mark all scrambled records as rejected while no_feedback has 1/4 accepted
++    scram_raw = g.build_scrambled_feedback_arm(true_recs, seed=99)
++    scram_rejected = []
++    for r in scram_raw:
++        upd = g.build_bt5b_trace_record(
++            trial_id=r["trial_id"],
++            candidate_id=r["candidate_id"],
++            champion_id=r["champion_id"],
++            candidate_text=r["winner_text"] if r["winner_candidate_id"] == r["candidate_id"] else r["loser_text"],
++            champion_text=r["loser_text"] if r["winner_candidate_id"] == r["candidate_id"] else r["winner_text"],
++            preference="champion",
++            feedback_text=r["feedback_text"],
++            accepted=False,
++            streak_index=r["streak_index"],
++            arm="scrambled_feedback",
++            buffer_policy=r["buffer_policy"],
++            scorer_id=r["scorer_id"],
++            era_id=r["era_id"],
++        )
++        scram_rejected.append(upd)
++
++    no_fb = [
++        g.build_bt5b_trace_record(
++            trial_id=200 + i,
++            candidate_id=f"nf-{i}",
++            champion_id="champ-0",
++            candidate_text=f"nf text {i}",
++            champion_text="champ text",
++            preference="candidate" if i == 0 else "champion",
++            feedback_text="",
++            accepted=(i == 0),
++            streak_index=i,
++            arm="no_feedback",
++            buffer_policy="reset_on_accept",
++            scorer_id="rubric-v1",
++            era_id="E22-cpu-membw-ddr5-5600-20261129",
++        )
++        for i in range(4)
++    ]
++    cmps = [
++        g.BT5BAlignmentComparison(
++            comparison_id=f"h-{i}",
++            true_candidate_id=f"c-{i % 4}",
++            scrambled_candidate_id=f"s-{i % 4}",
++            preferred_arm="true_feedback",
++        )
++        for i in range(400)
++    ]
++    res = g.evaluate_bt5b_pilot(
++        cmps,
++        bt5a_summary=_make_bt5a_signal(),
++        true_arm_records=true_recs,
++        scrambled_arm_records=scram_rejected,
++        no_feedback_arm_records=no_fb,
++    )
++    assert res["arm_acceptance_rates"]["scrambled_below_no_feedback"] is True
++
++
++def test_self_test_cli_and_hygiene_detector(tmp_path: Path, capsys):
++    out_file = tmp_path / "self_test_out.json"
++    rc = g.main(["--self-test", "--out", str(out_file)])
++    assert rc == 0
++    captured = json.loads(capsys.readouterr().out)
++    assert captured["passed"] is True
++    assert captured["hygiene_violations"] == []
++    assert g.find_hygiene_violations(captured) == []
++    assert json.loads(out_file.read_text(encoding="utf-8")) == captured
++
++    # Verify hygiene detector catches every forbidden class without putting literals in source
++    bad_payload = {
++        "tmp_ref": "/" + "tmp/bad_path",
++        "long_num": "9" * 14,
++        "precision": 0.1234567,
++        "tag": "[" + "belief: forbidden]",
++    }
++    violations = g.find_hygiene_violations(bad_payload)
++    assert len(violations) >= 4
++
++
++def test_bt5b_scramble_and_audit_edge_cases(tmp_path: Path, capsys):
++    recs = _make_true_records(2)
++    with pytest.raises(g.ScrambledControlError):
++        g.build_scrambled_feedback_arm(recs[:1])
++
++    same_fb = [
++        g.build_bt5b_trace_record(
++            trial_id=i + 1,
++            candidate_id=f"c-{i}",
++            champion_id="ch-0",
++            candidate_text=f"cand {i}",
++            champion_text="champ 0",
++            preference="champion",
++            feedback_text="Increase cap uniformly",
++            accepted=False,
++            streak_index=i,
++            arm="true_feedback",
++            buffer_policy="accumulate_subsample",
++            scorer_id="rubric-v1",
++            era_id="E22-cpu-membw-ddr5-5600-20261129",
++        )
++        for i in range(2)
++    ]
++    with pytest.raises(g.ScrambledControlError):
++        g.build_scrambled_feedback_arm(same_fb)
++
++    bad_log = tmp_path / "corrupt.jsonl"
++    bad_log.write_text("{not-json\n", encoding="utf-8")
++    with pytest.raises(g.TraceHookIntegrityError):
++        g.read_bt5b_trace_log(bad_log)
++    with pytest.raises(g.TraceHookIntegrityError):
++        g.read_bt5b_trace_log(tmp_path / "missing.jsonl")
++
++    empty_jdir = tmp_path / "empty_journal"
++    empty_jdir.mkdir()
++    rc = g.main(["--audit-journal", str(empty_jdir)])
++    assert rc == 0
++    audit = json.loads(capsys.readouterr().out)
++    assert audit["read_only"] is True
++    assert audit["shards_found"] == 0
++    assert audit["bt5a_gate"]["allowed"] is False
+-- 
+2.56.0
+
