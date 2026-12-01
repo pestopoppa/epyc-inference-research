@@ -1,0 +1,261 @@
+{
+  "schema": "epyc.rtg_retrain_1_audit.v1",
+  "task_id": "RTG-RETRAIN-1",
+  "retrain_ready_now": false,
+  "manifest_and_pipeline_design_ready_now": true,
+  "live_impact": {
+    "routing_classifier_flag_default_off": true,
+    "frontdoor_verifier_gate_default_off": true,
+    "live_inference_unaffected": true
+  },
+  "weights_on_disk": {
+    "routing_classifier_weights.npz": {
+      "exists": true,
+      "size_bytes": 522921,
+      "sha256_prefix": "3e1e972c0eb2a953",
+      "config": [
+        1031,
+        128,
+        64,
+        8
+      ],
+      "input_dim": 1031,
+      "label_keying": "role_keyed",
+      "labels": {
+        "0": "frontdoor",
+        "1": "architect_general",
+        "2": "architect_coding",
+        "3": "coder_escalation",
+        "4": "worker_explore",
+        "5": "worker_math",
+        "6": "worker_vision",
+        "7": "ingest_long_context"
+      },
+      "contains_retired_roles": true,
+      "class_thresholds": {
+        "0": 0.719935,
+        "1": 0.491169,
+        "2": 0.95,
+        "3": 0.444842,
+        "4": 0.648056,
+        "5": 0.95,
+        "6": 0.95,
+        "7": 0.534398
+      }
+    },
+    "routing_classifier_weights_kl.npz": {
+      "exists": true,
+      "size_bytes": 521205,
+      "sha256_prefix": "fc77674b5ed96054",
+      "config": [
+        1031,
+        128,
+        64,
+        6
+      ],
+      "input_dim": 1031,
+      "label_keying": "role_keyed",
+      "labels": {
+        "0": "frontdoor",
+        "1": "coder_escalation",
+        "2": "worker_general",
+        "3": "architect_general",
+        "4": "ingest_long_context",
+        "5": "worker_vision"
+      },
+      "contains_retired_roles": false,
+      "class_thresholds": {}
+    },
+    "verifier_head_weights.npz": {
+      "exists": true,
+      "size_bytes": 252721,
+      "sha256_prefix": "e95657964ac1b5a5",
+      "config": [
+        1031,
+        0,
+        64,
+        32
+      ],
+      "input_dim": 1031,
+      "label_keying": "binary_frontdoor_verifier",
+      "labels": {},
+      "contains_retired_roles": false,
+      "class_thresholds": {}
+    }
+  },
+  "training_datasets_on_disk": {
+    "training_data_npz": {
+      "exists": true,
+      "size_bytes": 1965418694,
+      "shape": [
+        526661,
+        1031
+      ],
+      "feature_space": "bge_1024_plus_7_engineered",
+      "label_keying": "role_keyed",
+      "class_counts": {
+        "frontdoor": 261031,
+        "architect_general": 52021,
+        "coder_escalation": 72101,
+        "worker_general": 69888,
+        "worker_math": 0,
+        "worker_vision": 18084,
+        "ingest_long_context": 53536,
+        "worker_summarize": 0,
+        "toolrunner": 0,
+        "vision_escalation": 0
+      },
+      "extraction_stats": {
+        "total_memories": 526729,
+        "loaded_memories": 526729,
+        "valid_samples": 526661,
+        "n_actions_with_data": 6,
+        "n_actions_total": 10,
+        "feature_dim": 1031,
+        "min_updates": 0,
+        "excluded": 68,
+        "unknown": 0,
+        "no_embedding": 0,
+        "bad_dim": 0
+      }
+    },
+    "soft_labels_embedded_npz": {
+      "exists": true,
+      "size_bytes": 2046020,
+      "sha256_prefix": "eb456857e6e667bb",
+      "shape": [
+        540,
+        1031
+      ],
+      "feature_space": "bge_1024_plus_7_engineered",
+      "label_keying": "role_keyed",
+      "label_map": {
+        "0": "frontdoor",
+        "1": "coder_escalation",
+        "2": "worker_general",
+        "3": "architect_general",
+        "4": "ingest_long_context",
+        "5": "worker_vision"
+      }
+    }
+  },
+  "embedding_store_state": {
+    "faiss_dim": 1024,
+    "faiss_ntotal": 64515,
+    "eg2_256_marker_present": false,
+    "extract_script_hardcodes_1024d": true,
+    "extract_script_writes_manifest": false,
+    "npz_gitignored": true
+  },
+  "live_physical_models_serving_roles": {
+    "n_live_models": 4,
+    "n_live_roles": 13,
+    "model_to_roles": {
+      "qwen3-vl-30b-a3b-q4_k_m": [
+        "vision_escalation",
+        "worker_vision"
+      ],
+      "qwen3.6-35b-a3b-mtp-q8_0": [
+        "frontdoor",
+        "toolrunner",
+        "worker",
+        "worker_explore",
+        "worker_general",
+        "worker_math",
+        "worker_summarize"
+      ],
+      "qwen3.8-27b-q8_0": [
+        "architect_critic",
+        "coder_escalation",
+        "ingest_long_context"
+      ],
+      "qwen3.8-flash-next-ud-iq4_xs": [
+        "architect_general"
+      ]
+    }
+  },
+  "episodic_db_model_id_audit": {
+    "exists": true,
+    "memories_total": 64515,
+    "memories_appendonly_legacy_total": 680918,
+    "memories_date_range": [
+      "2026-05-25T15:35:35.949728+00:00",
+      "2026-11-19T15:26:23.031396+00:00"
+    ],
+    "routing_escalation_total": 62675,
+    "routing_escalation_null_model_id": 58484,
+    "routing_escalation_with_model_id": 4191,
+    "routing_escalation_model_id_counts": {
+      "NULL": 58484,
+      "qwen3.6-35b-a3b-mtp-q8_0": 2616,
+      "qwen3-next-80b-a3b-q4_k_m": 1269,
+      "qwen3.6-27b-mtp-q8_0": 124,
+      "gemma4-26b-a4b-it-orig-q4_k_m": 105,
+      "qwen3.5-122b-a10b-q4_k_m": 56,
+      "qwen3-vl-30b-a3b-q4_k_m": 18,
+      "qwen3.8-27b-q8_0": 3
+    },
+    "post_e18_routing_escalation_counts": {
+      "qwen3.6-35b-a3b-mtp-q8_0::frontdoor": 26,
+      "NULL::frontdoor:repl": 11,
+      "NULL::frontdoor:direct": 6,
+      "NULL::escalate:frontdoor->coder_escalation": 1,
+      "qwen3.8-27b-q8_0::architect_critic": 1
+    },
+    "post_e22_routing_escalation_count": 0,
+    "legacy_routing_with_model_id": 0
+  },
+  "gaps": [
+    {
+      "id": "GAP-1-RETIRED-ROLE-LABELS",
+      "severity": "blocking",
+      "detail": "Current weights on disk are role-keyed and embed retired roles: routing_classifier_weights.npz includes 'architect_coding' (stopped 2026-06-13) and 'worker_explore'; routing_classifier_weights_kl.npz is 6-class role-keyed."
+    },
+    {
+      "id": "GAP-2-BGE-1024-VS-EG2-256",
+      "severity": "blocking",
+      "detail": "All weights, training_data.npz, soft_labels_embedded.npz, and sessions/embeddings.faiss (d=1024, ntotal=64515, embedding_model.json=False) are still BGE-large 1024-d (+7 = 1031-d). extract_training_data.py hardcodes emb.shape[0] != 1024 and drops 256-d EG2 vectors as bad_dim."
+    },
+    {
+      "id": "GAP-3-MODEL-KEYED-DATA-SCARCITY",
+      "severity": "blocking_for_retrain_waiting_traffic",
+      "detail": "93.31% (58,484 / 62,675) of routing/escalation rows in episodic.db memories and 100% (680,841) in memories_appendonly_legacy have model_id=NULL. Current live architect_general model (qwen3.8-flash-next-ud-iq4_xs) has 0 model_id-stamped rows; qwen3.8-27b-q8_0 has 3 rows; post-E18 routing rows = 45; post-E22 routing rows = 0."
+    },
+    {
+      "id": "GAP-4-NON-REPRODUCIBLE-BUILD-AND-GITIGNORE",
+      "severity": "design_fixable_now",
+      "detail": "*.npz is gitignored (.gitignore:95), extract_training_data.py extracts role labels (normalize_action) rather than descriptor model_id, and train_routing_classifier.py emits no tracked build manifest (data window, source sha256, embedding model/dim, label map, git commit)."
+    }
+  ],
+  "recommended_retrain_contract": {
+    "label_key": "descriptor_v3_model_id",
+    "canonical_model_ids": [
+      "qwen3-vl-30b-a3b-q4_k_m",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-27b-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs"
+    ],
+    "feature_dim": 263,
+    "feature_breakdown": "256-d EG2 Matryoshka + 5 task_type one-hot + log1p(ctx_len)/12 + has_images",
+    "required_tracked_manifest_fields": [
+      "schema",
+      "git_commit",
+      "embedding_model_id",
+      "embedding_dim",
+      "data_window_utc",
+      "era_fence_id",
+      "episodic_db_sha256",
+      "stack_priors_sha256",
+      "model_descriptors_sha256",
+      "label_map",
+      "per_model_sample_counts",
+      "rng_seed",
+      "weights_sha256"
+    ],
+    "unblock_prerequisites": [
+      "1. Execute RTG-EG2-1 store re-embed to EG2@256 + update extract_training_data.py to accept 256-d and key by model_id.",
+      "2. Ratify post-E22 / post-relaunch traffic window (requires >=50-200 model_id-stamped routing rows per physical model, notably qwen3.8-flash-next-ud-iq4_xs and qwen3.8-27b-q8_0).",
+      "3. Commit tracked retrain manifest JSON alongside reproducible train_routing_classifier.py --manifest-out before enabling routing_classifier flag."
+    ]
+  }
+}
