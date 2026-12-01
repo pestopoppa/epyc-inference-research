@@ -1,0 +1,172 @@
+{
+  "schema": "epyc.cs25_interlocutor_context.receipt.v1",
+  "task_id": "CS-25",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "104-108",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T09:07:35Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "42b351845c98b0969c501be770d56591f9c96ac0",
+  "implementation_summary": {
+    "context_manager_module": "src/voice/context_manager.py",
+    "default_budget": {
+      "max_context_tokens": 16384,
+      "reserve_tokens": 2048,
+      "available_input_tokens": 14336,
+      "summary_max_chars": 2400,
+      "keep_recent_turns": 4,
+      "keep_recent_audio_turns": 2,
+      "audio_tokens_per_second": 25.0,
+      "audio_bytes_per_second": 32000
+    },
+    "strategies": {
+      "full_audio_history": "Retains full multimodal/audio turn payloads up to available_input_tokens, evicting oldest whole turns cleanly while preserving system prompt and active turn.",
+      "text_only_replacement": "Replaces older audio/multimodal segments with compact text transcripts (preserving keep_recent_audio_turns when budget permits) to reclaim token budget before evicting turns.",
+      "summary_refresh": "Integrates directly with CS-15 SQLiteSessionStore.refresh_conversation_summary to compact older turns into a deterministic semantic summary block while keeping recent verbatim turns within budget (with deterministic in-memory fallback when store=None)."
+    },
+    "voice_controller_integration": {
+      "module": "src/voice/controller.py",
+      "exports_module": "src/voice/__init__.py",
+      "behaviors": [
+        "VoiceController accepts optional opt-in context_manager: InterlocutorContextManager | None = None.",
+        "When configured, respond() applies context_manager.apply_to_turn(turn) after admission and language eligibility checks, recording ContextTrimResult telemetry without mutating caller dicts.",
+        "Exposes VoiceController.last_context_trim, VoiceController.context_manager, VoiceController.prepare_turn_context(), and additive telemetry() keys (context_manager_configured, context_trim_count, context_tokens_reclaimed, last_context_trim)."
+      ]
+    }
+  },
+  "strategy_comparison_metrics": {
+    "harness": "tests/unit/test_cs25_interlocutor_context.py::run_referent_retention_harness",
+    "scripts_evaluated": 2,
+    "script_ids": [
+      "cs4-infra-rollout-12m",
+      "cs4-order-dispatch-14m"
+    ],
+    "total_turns_across_scripts": 60,
+    "total_probes_across_scripts": 11,
+    "full_audio_history": {
+      "all_within_budget": true,
+      "total_tokens_before": 41375,
+      "total_tokens_after": 28439,
+      "reclaimed_tokens": 12936,
+      "token_utilization_ratio": 0.9919,
+      "turns_retained": 41,
+      "turns_evicted": 19,
+      "turns_downgraded_to_text": 0,
+      "probes_matched": 5,
+      "probes_total": 11,
+      "referent_accuracy": 0.4545,
+      "early_referent_accuracy": 0.0,
+      "mid_referent_accuracy": 0.75,
+      "recent_referent_accuracy": 1.0
+    },
+    "text_only_replacement": {
+      "all_within_budget": true,
+      "total_tokens_before": 41375,
+      "total_tokens_after": 27750,
+      "reclaimed_tokens": 13625,
+      "token_utilization_ratio": 0.9678,
+      "turns_retained": 60,
+      "turns_evicted": 0,
+      "turns_downgraded_to_text": 21,
+      "probes_matched": 11,
+      "probes_total": 11,
+      "referent_accuracy": 1.0,
+      "early_referent_accuracy": 1.0,
+      "mid_referent_accuracy": 1.0,
+      "recent_referent_accuracy": 1.0
+    },
+    "summary_refresh": {
+      "all_within_budget": true,
+      "summary_source": "sqlite_store",
+      "total_tokens_before": 41375,
+      "total_tokens_after": 7262,
+      "reclaimed_tokens": 34113,
+      "token_utilization_ratio": 0.2533,
+      "turns_retained": 8,
+      "turns_evicted": 52,
+      "turns_downgraded_to_text": 0,
+      "probes_matched": 11,
+      "probes_total": 11,
+      "referent_accuracy": 1.0,
+      "early_referent_accuracy": 1.0,
+      "mid_referent_accuracy": 1.0,
+      "recent_referent_accuracy": 1.0
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/context_manager.py",
+      "bytes": 49032,
+      "lines": 1170,
+      "sha256_grouped": "34e547ff:eb7672e8:a2193cbb:292f4d4e:5febd069:f4894634:ff5c15b6:d25d62fc"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs25_interlocutor_context.py",
+      "bytes": 36210,
+      "lines": 939,
+      "sha256_grouped": "c9e6a90e:af1f4f2f:2b1bf3ec:9600854c:9867ca9a:cfdf2de4:9fff1a90:fdd0c963"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 1873,
+      "lines": 67,
+      "sha256_grouped": "ec808b56:f95501da:79bdebdf:04e41f39:bdc0eddf:6ddca9e8:87343504:5e2488f4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/controller.py",
+      "bytes": 40455,
+      "lines": 974,
+      "sha256_grouped": "3979dce8:edea0c4b:d958418c:95b44d63:71f0738e:4662a065:f6447fcd:2b4c28c8"
+    }
+  ],
+  "verification": {
+    "required_5_module_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs25_interlocutor_context.py tests/unit/test_cs15_conversation_store.py tests/unit/test_cs17_voice_routing_config.py tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "modules": 5,
+      "exit_code": 0,
+      "passed": 103,
+      "failed": 0,
+      "skipped": 0,
+      "cs25_dedicated_passed": 12
+    },
+    "additional_voice_regression_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs14_token_streaming.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_route_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_voice_http_clients.py",
+      "modules": 5,
+      "exit_code": 0,
+      "passed": 80,
+      "failed": 0,
+      "skipped": 0
+    },
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/voice/context_manager.py src/voice/controller.py src/voice/__init__.py tests/unit/test_cs25_interlocutor_context.py",
+      "exit_code": 0,
+      "files_checked": 4,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched_by_cs25": [
+      "src/features.py",
+      "src/trace/",
+      "src/proactive_delegation/",
+      "scripts/autopilot/",
+      "src/typed_decisions/gguf_graft.py",
+      "SHA256SUMS",
+      "handoffs/",
+      "progress/"
+    ],
+    "src_features_py_sha256_grouped": "52944ce1:7bb677d4:e13d71f6:f50095b1:52347e5f:f0cc4d98:3ab6bb08:3eb79398",
+    "gguf_graft_py_sha256_grouped": "0db62b3b:7b97264c:548270e5:452fa892:05508901:510d0568:7afe41a5:2002522e",
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true
+  }
+}
