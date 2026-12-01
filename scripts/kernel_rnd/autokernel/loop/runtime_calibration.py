@@ -855,10 +855,10 @@ class DirectPairWindow:
                     prompts=self._prompts_for(arm))
                 values[arm], dates = body["value"], [*dates, body["ended_at"]]
                 rows.append(("pair", index, arm, body, raw))
-            extended = index >= self.outputs.b_min_blocks
-            extension = ((index - self.outputs.b_min_blocks)
-                         // self.statistical.stopping_rule.extension.blocks_per_round + 1) if extended else None
+            segment, extension = st.segment_for(
+                index, b_min=self.outputs.b_min_blocks,
+                blocks_per_round=self.statistical.stopping_rule.extension.blocks_per_round)
             blocks.append(st.PairedBlock(index, self.frame["units"][index], self.stratum,
                 self.schedule.order_for(index), (values["anchor"],), (values["candidate"],),
-                st.SEGMENT_EXTENSION if extended else st.SEGMENT_BASE, extension, max(dates)))
+                segment, extension, max(dates)))
         return tuple(anchors), tuple(blocks), tuple(rows)

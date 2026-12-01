@@ -861,10 +861,8 @@ class ControlFixture:
         whose blocks were all labelled `base` would be reduced under a structure
         no candidate is allowed to use.
         """
-        if index < base_blocks:
-            return ak_statistics.SEGMENT_BASE, None
-        beyond = index - base_blocks
-        return ak_statistics.SEGMENT_EXTENSION, (beyond // blocks_per_round) + 1
+        return ak_statistics.segment_for(index, b_min=base_blocks,
+                                         blocks_per_round=blocks_per_round)
 
     def blocks_for(self, *, seed: str, schedule: Any, split_rule: Any,
                    base_blocks: int, blocks_per_round: int) -> tuple:
