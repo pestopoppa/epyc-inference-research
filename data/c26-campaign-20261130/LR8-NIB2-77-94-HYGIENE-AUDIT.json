@@ -1,0 +1,401 @@
+{
+  "schema": "epyc.lr8_nib2_77_94_hygiene_audit.v1",
+  "generated_date": "2026-12-01",
+  "repos_head": {
+    "epyc_root": "9d3c0bfcde2e0a28a0dd90dfabfb55e1c59bea76",
+    "epyc_inference_research": "a5d00b27841a7ed8c3a66ea0676a44d738cbad5c",
+    "epyc_orchestrator": "75c2c8bf6f922c61db42cfc7a510f6d53ea1bba1"
+  },
+  "constraints_observed": {
+    "gpu_touches": 0,
+    "live_inference": false,
+    "daemon_restarts_or_kills": 0,
+    "epyc_root_edits": 0,
+    "epyc_orchestrator_edits": 0,
+    "git_commits": 0,
+    "git_pushes": 0
+  },
+  "lr8": {
+    "status": "PREPARED_INACTIVE_BY_DEFAULT",
+    "inactive_by_default": true,
+    "opt_in_env_flags": [
+      "LR8_CLEANUP_ENABLE",
+      "HYGIENE_OPENCODE_EVENTS"
+    ],
+    "opencode_cadence_s": 1800,
+    "codex_daily_cadence_s": 86400,
+    "heavy_starved_alarm_s": 259200,
+    "opencode_scope": "event table in idle sessions only (--idle-hours); never session/message/part or harness transcripts",
+    "vacuum_guard": "fail-closed three-state fold (present/absent/unobservable): --vacuum permitted ONLY when state == absent",
+    "codex_duty": "report-only daily scan (codex_retention_reaper.py report --json) gated by CPU-region interlock; apply logic not duplicated",
+    "alarm_model": "unified AlarmCollector emitting AlarmRecord (opencode-event-duty, codex-report-duty) for failure/blind/handover_refused/daemon_conflict/starved",
+    "files_created": {
+      "scripts/utils/lr8_periodic_cleanup_tick.py": {
+        "bytes": 33851,
+        "sha256": "6960d886fcd05bf6e6ae486a78dad2b56d4b37f08d762cd8adce242568a8a396"
+      },
+      "tests/test_lr8_and_hygiene_audits.py": {
+        "bytes": 17413,
+        "sha256": "0f3815db1336eca617a5108e71ca7fa22801fa1b7ea3c7c511da5180340aaf5d"
+      }
+    }
+  },
+  "nib2_94": {
+    "status": "AUDIT_COMPLETE_OPEN_OPERATOR_ROTATION_AND_CHMOD_STORED_TOKENS",
+    "secret_values_or_hashes_recorded": false,
+    "token_file_permissions": [
+      {
+        "path": "/mnt/raid0/llm/cache/huggingface/token",
+        "exists": false,
+        "mode": null,
+        "owner": null,
+        "note": "file absent on disk"
+      },
+      {
+        "path": "/home/node/.cache/huggingface/token",
+        "exists": false,
+        "mode": null,
+        "owner": null,
+        "note": "file absent on disk; ~/.cache/huggingface contains only hub"
+      },
+      {
+        "path": "/home/node/.cache/huggingface/stored_tokens",
+        "exists": false,
+        "mode": null,
+        "owner": null,
+        "note": "file absent on disk"
+      },
+      {
+        "parent_dir": "/mnt/raid0/llm/tmp",
+        "relpath": "dive-stage2g-kernels-20260925/hf-headers.tmp",
+        "exists": false,
+        "mode": null,
+        "owner": null,
+        "note": "previously flagged temp header file is absent"
+      },
+      {
+        "path": "/mnt/raid0/llm/hf-cache/token",
+        "exists": true,
+        "mode": "600",
+        "owner": "node:node",
+        "size_bytes": 37,
+        "writable_by_node": true,
+        "compliant_600": true,
+        "note": "already mode 600; operator token rotation decision remains open"
+      },
+      {
+        "path": "/mnt/raid0/llm/hf-cache/stored_tokens",
+        "exists": true,
+        "mode": "664",
+        "owner": "node:node",
+        "size_bytes": 56,
+        "writable_by_node": true,
+        "compliant_600": false,
+        "recommendation": "mode 664 is looser than 600 and writable by node; chmod 600 /mnt/raid0/llm/hf-cache/stored_tokens can and should be applied"
+      }
+    ],
+    "cli_argv_hf_token_exposures": [],
+    "in_process_env_readers_verified": [
+      "epyc-root:scripts/utils/safe_download.py",
+      "epyc-root:scripts/utils/relay_sidecar_check.py",
+      "epyc-root:scripts/utils/gguf_security_gate.py",
+      "epyc-orchestrator:scripts/validate/backfill_registry_artifact_pins.py"
+    ],
+    "non_hf_or_test_fixture_matches_excluded": [
+      "epyc-root:scripts/hooks/tests/test_precommit_wrapper.sh (synthetic pre-commit fixture)",
+      "epyc-root:tests/test_secret_history_scan.py (synthetic secret scanner test)",
+      "epyc-root:scripts/experiments/dcp10-discovery/test_colgrep_native.py (asserts HF_TOKEN stripped)",
+      "epyc-root:scripts/hermes/reference_openai_client.py (local Hermes OpenAI server api_key)",
+      "epyc-inference-research:artifacts/autokernel_oab1011_20260925/driver.py (AUTOKERNEL_CONTROL_TOKEN, not HF_TOKEN)",
+      "epyc-orchestrator:src/mcp_client.py (strips HF_TOKEN/HUGGING_FACE_HUB_TOKEN from MCP child env)"
+    ]
+  },
+  "nib2_77": {
+    "status": "READ_ONLY_INVENTORY_COMPLETE",
+    "deletions_performed": 0,
+    "filesystem_llm": {
+      "mount": "/mnt/raid0/llm",
+      "total_gib": 3754.23288,
+      "used_gib": 3304.86018,
+      "available_gib": 258.596821,
+      "used_pct": 93
+    },
+    "top_level_directories": {
+      "llm_tmp": {
+        "path": "/mnt/raid0/llm/tmp",
+        "size_gib": 541.335091,
+        "classification": "mixed_reclaimable_and_custody_tmp",
+        "autokernel_subgroups": {
+          "ak_dash": {
+            "pattern": "ak-*",
+            "count": 1321,
+            "recent_24h": 1,
+            "size_gib": 33.4784
+          },
+          "autokernel_dash": {
+            "pattern": "autokernel-*",
+            "count": 10,
+            "recent_24h": 0,
+            "size_gib": 9.654852
+          },
+          "akx": {
+            "pattern": "akx*",
+            "count": 60,
+            "recent_24h": 0,
+            "size_gib": 1.800588
+          },
+          "aku": {
+            "pattern": "aku*",
+            "count": 28,
+            "recent_24h": 0,
+            "size_gib": 0.099948
+          },
+          "glm53_validation": {
+            "pattern": "glm53-validation-*",
+            "count": 1,
+            "recent_24h": 0,
+            "size_gib": 0.04826
+          },
+          "codex_ni": {
+            "pattern": "codex-ni*",
+            "count": 274,
+            "recent_24h": 0,
+            "size_gib": 34.927652
+          }
+        }
+      },
+      "worktrees": {
+        "path": "/mnt/raid0/llm/worktrees",
+        "size_gib": 130.531003,
+        "top_level_entries": 280,
+        "subgroups": {
+          "mains": {
+            "count": 38,
+            "size_gib": 26.75953,
+            "classification": "protected_roster_lanes"
+          },
+          "acceptance": {
+            "count": 3,
+            "size_gib": 3.943707,
+            "classification": "acceptance_review_lanes"
+          },
+          "inf70": {
+            "count": 5,
+            "size_gib": 0.760441,
+            "classification": "historical_inf70_lanes"
+          }
+        },
+        "llama_worktrees_dir": {
+          "path": "/mnt/raid0/llm/llama-worktrees",
+          "size_gib": 2.669719,
+          "classification": "active_and_recent_llama_lanes"
+        }
+      },
+      "kernels_archive": {
+        "path": "/mnt/raid0/llm/kernels/archive",
+        "symlink_dir_bytes": 104,
+        "dereferenced_size_gib": 0.22289,
+        "classification": "active_rollback_anchor_v9",
+        "entries": [
+          {
+            "name": "cpu-20260810-0db32c06e",
+            "target": "/mnt/raid0/llm/kernels/builds/cpu-20260810-0db32c06e",
+            "size_gib": 0.080314
+          },
+          {
+            "name": "gpu-20260810-0db32c06e",
+            "target": "/mnt/raid0/llm/kernels/builds/gpu-20260810-0db32c06e",
+            "size_gib": 0.142576
+          }
+        ]
+      },
+      "kernels_quarantine": {
+        "path": "/mnt/raid0/llm/kernels/quarantine",
+        "size_gib": 0.198833,
+        "classification": "reclaimable_after_quarantine_review",
+        "entries": [
+          {
+            "name": "gpu-20260921-ffc1bac82-stray-20261103",
+            "size_gib": 0.063425
+          },
+          {
+            "name": "unlisted-strays-20261109",
+            "size_gib": 0.135408
+          }
+        ]
+      },
+      "epyc_inference_research_data": {
+        "path": "/mnt/raid0/llm/epyc-inference-research/data",
+        "size_gib": 20.741914,
+        "top_level_entries": 258,
+        "classification": "active_benchmark_and_campaign_records",
+        "top_subdirs": [
+          {
+            "name": "cpu_optimization",
+            "size_gib": 12.569875
+          },
+          {
+            "name": "streaming_llm_v7",
+            "size_gib": 4.711604
+          },
+          {
+            "name": "hy3_current_v7",
+            "size_gib": 1.007563
+          },
+          {
+            "name": "kernel-v8-candidate",
+            "size_gib": 0.542773
+          },
+          {
+            "name": "frontdoor-amnesia-g1-2026-08-25",
+            "size_gib": 0.483882
+          }
+        ]
+      },
+      "autokernel_root": {
+        "path": "/mnt/raid0/llm/autokernel",
+        "size_gib": 87.393979,
+        "classification": "mixed_active_state_and_historical_campaigns_deployments",
+        "top_subdirs": [
+          {
+            "name": "campaigns",
+            "size_gib": 52.68775,
+            "classification": "campaign_store_active_and_historical"
+          },
+          {
+            "name": "deployments",
+            "size_gib": 15.576278,
+            "classification": "candidate_reclaimable_stale_deployments"
+          },
+          {
+            "name": "proof-q38fn-r4-20261109",
+            "size_gib": 2.920802,
+            "classification": "archive_or_reclaimable_proof_bundle"
+          },
+          {
+            "name": "proof-q38fn-20261109",
+            "size_gib": 2.892689,
+            "classification": "archive_or_reclaimable_proof_bundle"
+          },
+          {
+            "name": "proof-q38fn-r5-20261110",
+            "size_gib": 2.878661,
+            "classification": "archive_or_reclaimable_proof_bundle"
+          },
+          {
+            "name": "proof-q38fn-r6-20261112",
+            "size_gib": 2.878448,
+            "classification": "archive_or_reclaimable_proof_bundle"
+          },
+          {
+            "name": "loop-memory",
+            "size_gib": 2.39486,
+            "classification": "active_loop_state"
+          },
+          {
+            "name": "probes",
+            "size_gib": 2.32221,
+            "classification": "candidate_reclaimable_probes"
+          },
+          {
+            "name": "controls",
+            "size_gib": 1.224977,
+            "classification": "historical_controls"
+          }
+        ]
+      },
+      "archive_root": {
+        "path": "/mnt/raid0/llm/archive",
+        "size_gib": 125.678201,
+        "classification": "archive_backed",
+        "subdirs": [
+          {
+            "name": "scratch-vault",
+            "size_gib": 88.371921
+          },
+          {
+            "name": "scratch-evidence-20261125",
+            "size_gib": 22.203915
+          },
+          {
+            "name": "compute-evidence",
+            "size_gib": 15.071795
+          },
+          {
+            "name": "session-checkpoints",
+            "size_gib": 0.028348
+          },
+          {
+            "name": "worktree-salvage",
+            "entries": 137,
+            "size_gib": 0.002201
+          },
+          {
+            "name": "stale-tmp-20261028",
+            "entries": 126,
+            "size_gib": 1.8e-05
+          }
+        ]
+      }
+    },
+    "worktree_gate_read_only_summary": {
+      "proc_probe": "partial",
+      "total_linked_worktrees": 266,
+      "by_verdict": {
+        "DIRTY": 85,
+        "UNLANDED": 82,
+        "PROTECTED": 60,
+        "REFERENCED": 34,
+        "MISSING": 5,
+        "REMOVABLE": 0
+      },
+      "llama_cpp_worktrees": {
+        "registered_total_including_main": 89,
+        "linked_total": 88,
+        "missing_on_disk": 4,
+        "unlanded": 35,
+        "referenced": 31,
+        "dirty": 12,
+        "protected": 6,
+        "historical_2026_09_15_baseline": 187,
+        "net_reduction_since_2026_09_15": 98
+      },
+      "epyc_root_worktrees": {
+        "dirty": 50,
+        "unlanded": 33,
+        "protected": 31,
+        "referenced": 2,
+        "missing": 1
+      },
+      "epyc_inference_research_worktrees": {
+        "protected": 17,
+        "dirty": 15,
+        "unlanded": 9
+      },
+      "epyc_orchestrator_worktrees": {
+        "dirty": 8,
+        "protected": 6,
+        "unlanded": 5,
+        "referenced": 1
+      }
+    },
+    "categorization_summary": {
+      "reclaimable_candidates": [
+        "1420 old AutoKernel-prefixed tmp dirs (~45.082 GiB across ak-*, autokernel-*, akx*, aku*, glm53-validation-*) pending autokernel_disk_sweep.py / scratch_cleanup.py custody screening",
+        "274 codex-ni* tmp dirs (~34.928 GiB) pending NI custody sign-off",
+        "5 missing-on-disk git worktree registrations (4 llama.cpp, 1 epyc-root) plus 85 dirty / 82 unlanded worktrees after individual salvage/owner review",
+        "autokernel/deployments (~15.576 GiB), autokernel/probes (~2.322 GiB), and kernels/quarantine (~0.199 GiB) after owner confirmation"
+      ],
+      "active_retained": [
+        "epyc-inference-research/data (~20.742 GiB benchmark & campaign receipts)",
+        "autokernel/loop-memory (~2.395 GiB) & active campaigns",
+        "worktrees/mains (38 roster lanes, ~26.760 GiB) & 60 protected worktrees",
+        "llama-worktrees (~2.670 GiB) active c19/c20/c22/c27 lanes"
+      ],
+      "archive_backed": [
+        "kernels/archive v9 rollback anchors (0.223 GiB dereferenced)",
+        "archive/scratch-vault (88.372 GiB), archive/scratch-evidence-20261125 (22.204 GiB), archive/compute-evidence (15.072 GiB), archive/worktree-salvage (137 salvage patches, 0.002 GiB)"
+      ]
+    }
+  }
+}
