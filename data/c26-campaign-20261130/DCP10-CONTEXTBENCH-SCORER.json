@@ -1,0 +1,435 @@
+{
+  "base_head_short_sha": "f804c432",
+  "box_id": "DCP10-CONTEXTBENCH-SCORER",
+  "branch": "feat/dec01-dcp10-scorer",
+  "commit_sha": "2efdb2b049bd7e73b7b2d7e5a670eb364c2e32ee",
+  "files_changed": [
+    {
+      "path": "scripts/benchmark/dcp10_contextbench_scorer.py",
+      "sha256": "6df7a8d9518cc7f1ecc97eb5487909b94bd3cb632288ce6802bcea25d4b0765f"
+    },
+    {
+      "path": "tests/unit/test_dcp10_contextbench_scorer.py",
+      "sha256": "30d8fcfd517908a997d1ee3d1ac3e7cb3ff8b5e34e607017fe7e1a8fb203056a"
+    }
+  ],
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "methodological_fixes_implemented": [
+    "1_macro_per_task_averaging_file_and_line",
+    "2_errors_and_empty_predictions_zero_in_denominator",
+    "3_exclude_empty_gold_tasks_with_metadata",
+    "4_exclude_workspace_scratch_file_tasks",
+    "5_flag_unresolvable_paths_dual_full_and_resolvable_only",
+    "6_prefix_strip_normalization_preserving_dot_paths",
+    "7_drop_editloc_gold_patch_fallback_fail_closed",
+    "8_cpp_header_classification_symbol_omitted_and_raw_plus_1x_2x_4x_packed"
+  ],
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dcp10_scorer.patch",
+  "patch_sha256": "6ff8083c4a66d1507783c3198eca7e702afdbb00f6c1ede51de96f35e9559eba",
+  "schema": "epyc.campaign_receipt.v1",
+  "smoke_eval": {
+    "full_cohort": {
+      "arms": [
+        {
+          "arm": "task-root-lexical",
+          "denominator_count": 5,
+          "empty_prediction_task_ids": [],
+          "error_task_ids": [
+            "smoke__python__no_context_extracted"
+          ],
+          "scopes": [
+            {
+              "budget_label": "raw_discovery",
+              "budget_tokens": null,
+              "metrics_macro": {
+                "file_f1": 0.613333,
+                "file_precision": 0.666667,
+                "file_recall": 0.633333,
+                "line_f1": 0.1823,
+                "line_precision": 0.292208,
+                "line_recall": 0.455556
+              },
+              "scope": "discovery"
+            },
+            {
+              "budget_label": "1x",
+              "budget_tokens": 2000,
+              "metrics_macro": {
+                "file_f1": 0.693333,
+                "file_precision": 0.8,
+                "file_recall": 0.633333,
+                "line_f1": 0.269525,
+                "line_precision": 0.374342,
+                "line_recall": 0.538889
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "2x",
+              "budget_tokens": 4000,
+              "metrics_macro": {
+                "file_f1": 0.653333,
+                "file_precision": 0.733333,
+                "file_recall": 0.633333,
+                "line_f1": 0.233244,
+                "line_precision": 0.353509,
+                "line_recall": 0.538889
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "4x",
+              "budget_tokens": 8000,
+              "metrics_macro": {
+                "file_f1": 0.613333,
+                "file_precision": 0.666667,
+                "file_recall": 0.633333,
+                "line_f1": 0.089054,
+                "line_precision": 0.226261,
+                "line_recall": 0.538889
+              },
+              "scope": "packed"
+            }
+          ],
+          "zero_scored_denominator_task_ids": [
+            "smoke__python__no_context_extracted"
+          ]
+        },
+        {
+          "arm": "files-only-no-spans",
+          "denominator_count": 5,
+          "empty_prediction_task_ids": [],
+          "error_task_ids": [
+            "smoke__python__no_context_extracted"
+          ],
+          "scopes": [
+            {
+              "budget_label": "raw_discovery",
+              "budget_tokens": null,
+              "metrics_macro": {
+                "file_f1": 0.613333,
+                "file_precision": 0.666667,
+                "file_recall": 0.633333,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "discovery"
+            },
+            {
+              "budget_label": "1x",
+              "budget_tokens": 2000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "2x",
+              "budget_tokens": 4000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "4x",
+              "budget_tokens": 8000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            }
+          ],
+          "zero_scored_denominator_task_ids": [
+            "smoke__python__no_context_extracted"
+          ]
+        }
+      ],
+      "eligible_task_count": 5,
+      "eligible_task_ids": [
+        "smoke__cpp__header_classification",
+        "smoke__python__dotpath_and_ast",
+        "smoke__python__macro_vs_micro",
+        "smoke__python__no_context_extracted",
+        "smoke__python__unresolvable_flag"
+      ],
+      "symbol_metric_omitted_task_ids": [
+        "smoke__cpp__header_classification"
+      ]
+    },
+    "hygiene_metadata": {
+      "editloc_gold_fallback_disabled": true,
+      "excluded_empty_gold_count": 1,
+      "excluded_empty_gold_tasks": [
+        "smoke__python__empty_gold"
+      ],
+      "excluded_scratch_count": 1,
+      "excluded_scratch_paths": {
+        "smoke__cpp__workspace_scratch": [
+          "/workspace/reproduce.cpp"
+        ]
+      },
+      "excluded_scratch_tasks": [
+        "smoke__cpp__workspace_scratch"
+      ],
+      "header_language_classifications": {
+        "smoke__cpp__header_classification": {
+          "include/fmt/core.h": "cpp"
+        }
+      },
+      "symbol_metric_omitted_languages": [
+        "c",
+        "c++",
+        "c/cpp",
+        "cpp"
+      ],
+      "total_input_tasks": 7,
+      "unresolvable_gold_paths_by_task": {
+        "smoke__python__unresolvable_flag": [
+          "src/missing_at_base.py"
+        ]
+      },
+      "unresolvable_path_flagged_count": 1,
+      "unresolvable_path_flagged_tasks": [
+        "smoke__python__unresolvable_flag"
+      ]
+    },
+    "resolvable_only": {
+      "arms": [
+        {
+          "arm": "task-root-lexical",
+          "denominator_count": 4,
+          "empty_prediction_task_ids": [],
+          "error_task_ids": [
+            "smoke__python__no_context_extracted"
+          ],
+          "scopes": [
+            {
+              "budget_label": "raw_discovery",
+              "budget_tokens": null,
+              "metrics_macro": {
+                "file_f1": 0.6,
+                "file_precision": 0.583333,
+                "file_recall": 0.666667,
+                "line_f1": 0.177874,
+                "line_precision": 0.11526,
+                "line_recall": 0.541667
+              },
+              "scope": "discovery"
+            },
+            {
+              "budget_label": "1x",
+              "budget_tokens": 2000,
+              "metrics_macro": {
+                "file_f1": 0.7,
+                "file_precision": 0.75,
+                "file_recall": 0.666667,
+                "line_f1": 0.286906,
+                "line_precision": 0.217928,
+                "line_recall": 0.645833
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "2x",
+              "budget_tokens": 4000,
+              "metrics_macro": {
+                "file_f1": 0.65,
+                "file_precision": 0.666667,
+                "file_recall": 0.666667,
+                "line_f1": 0.241555,
+                "line_precision": 0.191886,
+                "line_recall": 0.645833
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "4x",
+              "budget_tokens": 8000,
+              "metrics_macro": {
+                "file_f1": 0.6,
+                "file_precision": 0.583333,
+                "file_recall": 0.666667,
+                "line_f1": 0.061317,
+                "line_precision": 0.032826,
+                "line_recall": 0.645833
+              },
+              "scope": "packed"
+            }
+          ],
+          "zero_scored_denominator_task_ids": [
+            "smoke__python__no_context_extracted"
+          ]
+        },
+        {
+          "arm": "files-only-no-spans",
+          "denominator_count": 4,
+          "empty_prediction_task_ids": [],
+          "error_task_ids": [
+            "smoke__python__no_context_extracted"
+          ],
+          "scopes": [
+            {
+              "budget_label": "raw_discovery",
+              "budget_tokens": null,
+              "metrics_macro": {
+                "file_f1": 0.6,
+                "file_precision": 0.583333,
+                "file_recall": 0.666667,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "discovery"
+            },
+            {
+              "budget_label": "1x",
+              "budget_tokens": 2000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "2x",
+              "budget_tokens": 4000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            },
+            {
+              "budget_label": "4x",
+              "budget_tokens": 8000,
+              "metrics_macro": {
+                "file_f1": 0.0,
+                "file_precision": 0.0,
+                "file_recall": 0.0,
+                "line_f1": 0.0,
+                "line_precision": 0.0,
+                "line_recall": 0.0
+              },
+              "scope": "packed"
+            }
+          ],
+          "zero_scored_denominator_task_ids": [
+            "smoke__python__no_context_extracted"
+          ]
+        }
+      ],
+      "eligible_task_count": 4,
+      "eligible_task_ids": [
+        "smoke__cpp__header_classification",
+        "smoke__python__dotpath_and_ast",
+        "smoke__python__macro_vs_micro",
+        "smoke__python__no_context_extracted"
+      ],
+      "symbol_metric_omitted_task_ids": [
+        "smoke__cpp__header_classification"
+      ]
+    },
+    "shipped_scorer_bug_audit": {
+      "files-only-no-spans": {
+        "cpp_headers_forced_c": [
+          "/workspace/fmt/include/fmt/core.h"
+        ],
+        "dot_path_manglings": [
+          {
+            "fixed": ".github/workflows/ci.yml",
+            "raw": "./.github/workflows/ci.yml",
+            "shipped": "github/workflows/ci.yml"
+          }
+        ],
+        "dropped_error_tasks": [
+          "smoke__python__no_context_extracted"
+        ],
+        "editloc_gold_fallback_triggered": [
+          "smoke__python__macro_vs_micro"
+        ],
+        "empty_gold_vacuous_1_tasks": [
+          "smoke__python__empty_gold"
+        ],
+        "micro_file_precision": 0.777778,
+        "micro_file_recall": 0.777778,
+        "micro_line_precision": 1.0,
+        "micro_line_recall": 0.065217,
+        "scratch_tasks_not_excluded": [
+          "smoke__cpp__workspace_scratch"
+        ]
+      },
+      "task-root-lexical": {
+        "cpp_headers_forced_c": [
+          "/workspace/fmt/include/fmt/core.h"
+        ],
+        "dot_path_manglings": [
+          {
+            "fixed": ".github/workflows/ci.yml",
+            "raw": "./.github/workflows/ci.yml",
+            "shipped": "github/workflows/ci.yml"
+          }
+        ],
+        "dropped_error_tasks": [
+          "smoke__python__no_context_extracted"
+        ],
+        "editloc_gold_fallback_triggered": [],
+        "empty_gold_vacuous_1_tasks": [
+          "smoke__python__empty_gold"
+        ],
+        "micro_file_precision": 0.777778,
+        "micro_file_recall": 0.777778,
+        "micro_line_precision": 0.178571,
+        "micro_line_recall": 0.434783,
+        "scratch_tasks_not_excluded": [
+          "smoke__cpp__workspace_scratch"
+        ]
+      }
+    },
+    "smoke_schema": "epyc.dcp10.smoke_eval.v1"
+  },
+  "task_id": "DCP-10",
+  "verification": {
+    "existing_context_tests_passed": 146,
+    "new_unit_tests_file": "tests/unit/test_dcp10_contextbench_scorer.py",
+    "new_unit_tests_passed": 9,
+    "pytest_serial_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider",
+    "ruff_check_exit_code": 0,
+    "suite_breakdown": {
+      "test_context_assembly.py": 33,
+      "test_context_discovery.py": 33,
+      "test_context_search_prefix_seam.py": 43,
+      "test_contextbench_score.py": 12,
+      "test_dcp10_contextbench_scorer.py": 9,
+      "test_ufh12_context_search.py": 25
+    },
+    "total_pytest_failed": 0,
+    "total_pytest_passed": 155
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-dcp10-scorer-20261201",
+  "zero_inference": true
+}

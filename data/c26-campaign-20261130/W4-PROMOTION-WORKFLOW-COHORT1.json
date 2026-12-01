@@ -1,0 +1,535 @@
+{
+  "schema": "epyc.w4_promotion_workflow_cohort1.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md:162",
+  "box_id": "W4",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-w4-promotion-workflow-20261201",
+  "branch": "feat/dec01-w4-promotion-workflow",
+  "commit_sha": "29923f4232f2fc9abf0df35414f1dbd1b6787f0c",
+  "commit_short_sha": "29923f42",
+  "parent_commit_sha": "f804c432fbeafc8bdfbf28516510b234f1c7e33e",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_w4_promotion_workflow.patch",
+  "patch_sha256": "edbaf053942b4412181b7d6ac40987cfaa567d7e7d063a2d685dc5445180425d",
+  "changed_files": [
+    "scripts/autopilot/promotion_workflow.py",
+    "tests/unit/test_w4_promotion_workflow.py"
+  ],
+  "inference_executed": false,
+  "live_stack_restart_executed": false,
+  "production_registry_modified": false,
+  "live_dry_run_audit": {
+    "schema": "epyc.w4_promotion_pass.v1",
+    "mode": "dry_run",
+    "registry_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-w4-promotion-workflow-20261201/orchestration/capability_registry.yaml",
+    "cohort": "first_cohort",
+    "cohort_ids": [
+      "moe_spec_budget",
+      "per_role_enable_thinking",
+      "ea_compaction_profiles",
+      "draft_max_p_split",
+      "edit_transaction_auto_routing"
+    ],
+    "summary": {
+      "total_evaluated": 5,
+      "qualified_count": 0,
+      "already_promoted_count": 0,
+      "blocked_count": 5,
+      "promoted_count": 0,
+      "gate_pass_counts": {
+        "descriptor_and_applicator_wired": 0,
+        "range_validated": 0,
+        "kill_condition_written": 1,
+        "shadowed_trial_attested": 0
+      }
+    },
+    "rows": [
+      {
+        "id": "moe_spec_budget",
+        "present_in_registry": true,
+        "kind": "env",
+        "surface": "LLAMA_ARG_MOE_SPEC_BUDGET",
+        "applicator": "role_restart",
+        "roles": [
+          "architect_general",
+          "coder_escalation",
+          "frontdoor"
+        ],
+        "risk": "medium",
+        "actionable_by": "gated:evidence-plane-ledger.md Phase 1",
+        "promotion_state": "placeholder",
+        "external_gate_cleared": false,
+        "external_gate": "evidence-plane-ledger.md Phase 1",
+        "gates": {
+          "descriptor_and_applicator_wired": {
+            "passed": false,
+            "reasons": [
+              "restart env surface 'LLAMA_ARG_MOE_SPEC_BUDGET' is not wired in config_applicator.ENV_PARAMS or RoleRestartKnob specs",
+              "role 'architect_general' descriptor lacks moe_spec_budget capability metadata",
+              "role 'coder_escalation' descriptor lacks moe_spec_budget capability metadata",
+              "role 'frontdoor' descriptor lacks moe_spec_budget capability metadata"
+            ],
+            "evidence": {
+              "applicator": "role_restart",
+              "surface": "LLAMA_ARG_MOE_SPEC_BUDGET",
+              "roles": [
+                "architect_general",
+                "coder_escalation",
+                "frontdoor"
+              ],
+              "applicator_wired": false,
+              "descriptor_wired": false
+            }
+          },
+          "range_validated": {
+            "passed": false,
+            "reasons": [
+              "evidence.protocol is ungated/placeholder ('none')"
+            ],
+            "evidence": {
+              "protocol": "none",
+              "numeric_bounds": {
+                "range": [
+                  0.0,
+                  128.0
+                ]
+              },
+              "applicator_bounds_checked": []
+            }
+          },
+          "kill_condition_written": {
+            "passed": false,
+            "reasons": [
+              "kill_condition is missing or placeholder"
+            ],
+            "evidence": {
+              "present": false
+            }
+          },
+          "shadowed_trial_attested": {
+            "passed": false,
+            "reasons": [
+              "no shadowed trial attestation receipt provided"
+            ],
+            "evidence": {
+              "receipt_present": false
+            }
+          }
+        },
+        "all_gates_passed": false,
+        "qualifies_for_promotion": false,
+        "already_promoted": false,
+        "status": "blocked",
+        "blocking_reasons": [
+          "descriptor_and_applicator_wired: restart env surface 'LLAMA_ARG_MOE_SPEC_BUDGET' is not wired in config_applicator.ENV_PARAMS or RoleRestartKnob specs",
+          "descriptor_and_applicator_wired: role 'architect_general' descriptor lacks moe_spec_budget capability metadata",
+          "descriptor_and_applicator_wired: role 'coder_escalation' descriptor lacks moe_spec_budget capability metadata",
+          "descriptor_and_applicator_wired: role 'frontdoor' descriptor lacks moe_spec_budget capability metadata",
+          "range_validated: evidence.protocol is ungated/placeholder ('none')",
+          "kill_condition_written: kill_condition is missing or placeholder",
+          "shadowed_trial_attested: no shadowed trial attestation receipt provided",
+          "external_gate: evidence-plane-ledger.md Phase 1"
+        ]
+      },
+      {
+        "id": "per_role_enable_thinking",
+        "present_in_registry": true,
+        "kind": "prompt",
+        "surface": "chat_template_kwargs.enable_thinking",
+        "applicator": "config_post",
+        "roles": [
+          "architect_general",
+          "coder_escalation",
+          "frontdoor"
+        ],
+        "risk": "low",
+        "actionable_by": "gated:evidence-plane-ledger.md Phase 1",
+        "promotion_state": "placeholder",
+        "external_gate_cleared": false,
+        "external_gate": "evidence-plane-ledger.md Phase 1",
+        "gates": {
+          "descriptor_and_applicator_wired": {
+            "passed": false,
+            "reasons": [
+              "config_post surface 'chat_template_kwargs.enable_thinking' (id='per_role_enable_thinking') is not wired in config_applicator.HOT_SWAP_FEATURES"
+            ],
+            "evidence": {
+              "applicator": "config_post",
+              "surface": "chat_template_kwargs.enable_thinking",
+              "roles": [
+                "architect_general",
+                "coder_escalation",
+                "frontdoor"
+              ],
+              "applicator_wired": false,
+              "descriptor_wired": true,
+              "ingest_long_context_protected": true
+            }
+          },
+          "range_validated": {
+            "passed": false,
+            "reasons": [
+              "evidence.protocol is ungated/placeholder ('none')"
+            ],
+            "evidence": {
+              "protocol": "none",
+              "numeric_bounds": {},
+              "applicator_bounds_checked": []
+            }
+          },
+          "kill_condition_written": {
+            "passed": false,
+            "reasons": [
+              "kill_condition is missing or placeholder"
+            ],
+            "evidence": {
+              "present": false
+            }
+          },
+          "shadowed_trial_attested": {
+            "passed": false,
+            "reasons": [
+              "no shadowed trial attestation receipt provided"
+            ],
+            "evidence": {
+              "receipt_present": false
+            }
+          }
+        },
+        "all_gates_passed": false,
+        "qualifies_for_promotion": false,
+        "already_promoted": false,
+        "status": "blocked",
+        "blocking_reasons": [
+          "descriptor_and_applicator_wired: config_post surface 'chat_template_kwargs.enable_thinking' (id='per_role_enable_thinking') is not wired in config_applicator.HOT_SWAP_FEATURES",
+          "range_validated: evidence.protocol is ungated/placeholder ('none')",
+          "kill_condition_written: kill_condition is missing or placeholder",
+          "shadowed_trial_attested: no shadowed trial attestation receipt provided",
+          "external_gate: evidence-plane-ledger.md Phase 1"
+        ]
+      },
+      {
+        "id": "ea_compaction_profiles",
+        "present_in_registry": true,
+        "kind": "registry-field",
+        "surface": "orchestration/model_registry.yaml:server_mode.<role>.compaction_profile",
+        "applicator": "role_restart",
+        "roles": [
+          "architect_general",
+          "frontdoor"
+        ],
+        "risk": "medium",
+        "actionable_by": "gated:evidence-plane-ledger.md Phase 1",
+        "promotion_state": "placeholder",
+        "external_gate_cleared": false,
+        "external_gate": "evidence-plane-ledger.md Phase 1",
+        "gates": {
+          "descriptor_and_applicator_wired": {
+            "passed": false,
+            "reasons": [
+              "role_restart knob specs missing for architect_general.compaction_profile, frontdoor.compaction_profile",
+              "role 'architect_general' descriptor/server_mode lacks compaction_profile (S8/S9)",
+              "role 'frontdoor' descriptor/server_mode lacks compaction_profile (S8/S9)"
+            ],
+            "evidence": {
+              "applicator": "role_restart",
+              "surface": "orchestration/model_registry.yaml:server_mode.<role>.compaction_profile",
+              "roles": [
+                "architect_general",
+                "frontdoor"
+              ],
+              "applicator_wired": false,
+              "descriptor_wired": false
+            }
+          },
+          "range_validated": {
+            "passed": false,
+            "reasons": [
+              "evidence.protocol is ungated/placeholder ('none')"
+            ],
+            "evidence": {
+              "protocol": "none",
+              "numeric_bounds": {},
+              "applicator_bounds_checked": []
+            }
+          },
+          "kill_condition_written": {
+            "passed": false,
+            "reasons": [
+              "kill_condition is missing or placeholder"
+            ],
+            "evidence": {
+              "present": false
+            }
+          },
+          "shadowed_trial_attested": {
+            "passed": false,
+            "reasons": [
+              "no shadowed trial attestation receipt provided"
+            ],
+            "evidence": {
+              "receipt_present": false
+            }
+          }
+        },
+        "all_gates_passed": false,
+        "qualifies_for_promotion": false,
+        "already_promoted": false,
+        "status": "blocked",
+        "blocking_reasons": [
+          "descriptor_and_applicator_wired: role_restart knob specs missing for architect_general.compaction_profile, frontdoor.compaction_profile",
+          "descriptor_and_applicator_wired: role 'architect_general' descriptor/server_mode lacks compaction_profile (S8/S9)",
+          "descriptor_and_applicator_wired: role 'frontdoor' descriptor/server_mode lacks compaction_profile (S8/S9)",
+          "range_validated: evidence.protocol is ungated/placeholder ('none')",
+          "kill_condition_written: kill_condition is missing or placeholder",
+          "shadowed_trial_attested: no shadowed trial attestation receipt provided",
+          "external_gate: evidence-plane-ledger.md Phase 1"
+        ]
+      },
+      {
+        "id": "draft_max_p_split",
+        "present_in_registry": true,
+        "kind": "numeric",
+        "surface": "orchestration/model_registry.yaml:server_mode.<role>.draft_max,p_split",
+        "applicator": "role_restart",
+        "roles": [
+          "architect_general"
+        ],
+        "risk": "medium",
+        "actionable_by": "gated:evidence-plane-ledger.md Phase 1",
+        "promotion_state": "placeholder",
+        "external_gate_cleared": false,
+        "external_gate": "evidence-plane-ledger.md Phase 1",
+        "gates": {
+          "descriptor_and_applicator_wired": {
+            "passed": false,
+            "reasons": [
+              "role_restart knob specs missing for architect_general.draft_max, architect_general.p_split"
+            ],
+            "evidence": {
+              "applicator": "role_restart",
+              "surface": "orchestration/model_registry.yaml:server_mode.<role>.draft_max,p_split",
+              "roles": [
+                "architect_general"
+              ],
+              "applicator_wired": false,
+              "descriptor_wired": true
+            }
+          },
+          "range_validated": {
+            "passed": false,
+            "reasons": [
+              "evidence.protocol is ungated/placeholder ('none')",
+              "range draft_max.max=64.0 exceeds applicator bound frontdoor_draft_max.hi=8",
+              "range draft_max.max=64.0 exceeds applicator bound worker_draft_max.hi=8",
+              "range draft_max.max=64.0 exceeds applicator bound architect_draft_max.hi=8"
+            ],
+            "evidence": {
+              "protocol": "none",
+              "numeric_bounds": {
+                "draft_max": [
+                  1.0,
+                  64.0
+                ],
+                "p_split": [
+                  0.0,
+                  1.0
+                ]
+              },
+              "applicator_bounds_checked": [
+                {
+                  "knob": "frontdoor_draft_max",
+                  "field": "draft_max",
+                  "registry_range": [
+                    1.0,
+                    64.0
+                  ],
+                  "applicator_range": [
+                    1,
+                    8
+                  ]
+                },
+                {
+                  "knob": "frontdoor_draft_p_split",
+                  "field": "p_split",
+                  "registry_range": [
+                    0.0,
+                    1.0
+                  ],
+                  "applicator_range": [
+                    0.0,
+                    1.0
+                  ]
+                },
+                {
+                  "knob": "worker_draft_max",
+                  "field": "draft_max",
+                  "registry_range": [
+                    1.0,
+                    64.0
+                  ],
+                  "applicator_range": [
+                    1,
+                    8
+                  ]
+                },
+                {
+                  "knob": "worker_draft_p_split",
+                  "field": "p_split",
+                  "registry_range": [
+                    0.0,
+                    1.0
+                  ],
+                  "applicator_range": [
+                    0.0,
+                    1.0
+                  ]
+                },
+                {
+                  "knob": "architect_draft_max",
+                  "field": "draft_max",
+                  "registry_range": [
+                    1.0,
+                    64.0
+                  ],
+                  "applicator_range": [
+                    1,
+                    8
+                  ]
+                },
+                {
+                  "knob": "architect_draft_p_split",
+                  "field": "p_split",
+                  "registry_range": [
+                    0.0,
+                    1.0
+                  ],
+                  "applicator_range": [
+                    0.0,
+                    1.0
+                  ]
+                }
+              ]
+            }
+          },
+          "kill_condition_written": {
+            "passed": false,
+            "reasons": [
+              "kill_condition is missing or placeholder"
+            ],
+            "evidence": {
+              "present": false
+            }
+          },
+          "shadowed_trial_attested": {
+            "passed": false,
+            "reasons": [
+              "no shadowed trial attestation receipt provided"
+            ],
+            "evidence": {
+              "receipt_present": false
+            }
+          }
+        },
+        "all_gates_passed": false,
+        "qualifies_for_promotion": false,
+        "already_promoted": false,
+        "status": "blocked",
+        "blocking_reasons": [
+          "descriptor_and_applicator_wired: role_restart knob specs missing for architect_general.draft_max, architect_general.p_split",
+          "range_validated: evidence.protocol is ungated/placeholder ('none')",
+          "range_validated: range draft_max.max=64.0 exceeds applicator bound frontdoor_draft_max.hi=8",
+          "range_validated: range draft_max.max=64.0 exceeds applicator bound worker_draft_max.hi=8",
+          "range_validated: range draft_max.max=64.0 exceeds applicator bound architect_draft_max.hi=8",
+          "kill_condition_written: kill_condition is missing or placeholder",
+          "shadowed_trial_attested: no shadowed trial attestation receipt provided",
+          "external_gate: evidence-plane-ledger.md Phase 1"
+        ]
+      },
+      {
+        "id": "edit_transaction_auto_routing",
+        "present_in_registry": true,
+        "kind": "env",
+        "surface": "ORCHESTRATOR_EDIT_TRANSACTION",
+        "applicator": "env_hotswap",
+        "roles": [
+          "frontdoor",
+          "coder_escalation"
+        ],
+        "risk": "high",
+        "actionable_by": "operator",
+        "promotion_state": "placeholder",
+        "external_gate_cleared": true,
+        "external_gate": null,
+        "gates": {
+          "descriptor_and_applicator_wired": {
+            "passed": false,
+            "reasons": [
+              "env_hotswap surface 'ORCHESTRATOR_EDIT_TRANSACTION' is not wired in config_applicator.ENV_PARAMS or HOT_SWAP_FEATURES"
+            ],
+            "evidence": {
+              "applicator": "env_hotswap",
+              "surface": "ORCHESTRATOR_EDIT_TRANSACTION",
+              "roles": [
+                "frontdoor",
+                "coder_escalation"
+              ],
+              "applicator_wired": false,
+              "descriptor_wired": true
+            }
+          },
+          "range_validated": {
+            "passed": false,
+            "reasons": [
+              "evidence.protocol is ungated/placeholder ('none')"
+            ],
+            "evidence": {
+              "protocol": "none",
+              "numeric_bounds": {},
+              "applicator_bounds_checked": []
+            }
+          },
+          "kill_condition_written": {
+            "passed": true,
+            "reasons": [],
+            "evidence": {
+              "present": true,
+              "length": 254
+            }
+          },
+          "shadowed_trial_attested": {
+            "passed": false,
+            "reasons": [
+              "no shadowed trial attestation receipt provided"
+            ],
+            "evidence": {
+              "receipt_present": false
+            }
+          }
+        },
+        "all_gates_passed": false,
+        "qualifies_for_promotion": false,
+        "already_promoted": false,
+        "status": "blocked",
+        "blocking_reasons": [
+          "descriptor_and_applicator_wired: env_hotswap surface 'ORCHESTRATOR_EDIT_TRANSACTION' is not wired in config_applicator.ENV_PARAMS or HOT_SWAP_FEATURES",
+          "range_validated: evidence.protocol is ungated/placeholder ('none')",
+          "shadowed_trial_attested: no shadowed trial attestation receipt provided"
+        ]
+      }
+    ],
+    "apply_result": null
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check scripts/autopilot/promotion_workflow.py tests/unit/test_w4_promotion_workflow.py",
+    "ruff_errors": 0,
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_w4_promotion_workflow.py tests/unit/test_capability_registry.py tests/unit/test_config_applicator.py tests/unit/test_w3_safe_role_restart_applicator.py",
+    "pytest_total_passed": 126,
+    "pytest_total_failed": 0,
+    "pytest_breakdown": {
+      "test_w4_promotion_workflow.py": 10,
+      "test_capability_registry.py": 58,
+      "test_config_applicator.py": 50,
+      "test_w3_safe_role_restart_applicator.py": 8
+    }
+  }
+}

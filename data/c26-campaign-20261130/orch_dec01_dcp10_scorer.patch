@@ -1,0 +1,1986 @@
+diff --git a/scripts/benchmark/dcp10_contextbench_scorer.py b/scripts/benchmark/dcp10_contextbench_scorer.py
+new file mode 100644
+index 00000000..93cb08e8
+--- /dev/null
++++ b/scripts/benchmark/dcp10_contextbench_scorer.py
+@@ -0,0 +1,1427 @@
++"""DCP-10 Macro-Per-Task ContextBench Discovery Scorer Wrapper & Hygiene Controls.
++
++Wraps zero-decode discovery scoring on ContextBench (``src.contextbench_score``,
++``src.context_discovery``, ``src.context_assembly``) with all eight methodological
++controls required by ``handoffs/active/context-and-token-economy.md``:
++
++1. Macro per-task averaging for File & Line precision/recall/F1 (never micro-averaged).
++2. Errors & empty predictions kept in the denominator with 0.0 precision/recall/F1.
++3. Empty-gold tasks excluded from the denominator and recorded explicitly in metadata.
++4. ``/workspace``-scratch-file tasks excluded and tracked in ``excluded_scratch_tasks``.
++5. Unresolvable-path tasks flagged (``unresolvable_path_flagged``), reporting both
++   ``full_cohort`` and ``resolvable_only`` metrics side-by-side without hiding them.
++6. Clean prefix-strip path normalization preserving leading dot-paths
++   (e.g. ``.github/workflows/ci.yml``, ``.env.example``) instead of ``lstrip("./")``.
++7. Fail-closed ``EditLoc`` handling: gold-patch fallback is forbidden and never used.
++8. C/C++ language handling: ``.h`` headers are classified accurately without forced
++   C-only parse failures, ``Symbol`` metrics are omitted for C/C++ instances, and both
++   raw ``DiscoveredHit.line_ranges`` and post-``pack_to_budget`` spans are reported at
++   ``1x`` (2000), ``2x`` (4000), and ``4x`` (8000) token budgets.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import math
++import os
++import re
++import tempfile
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any, Callable, Iterable, Mapping, Sequence
++
++from src.context_assembly import InclusionMode, pack_to_budget
++from src.context_discovery import DiscoveredHit, cost_candidates, discover_candidates
++from src.contextbench_score import (
++    DEFAULT_BUDGETS,
++    DISPOSITION_SCHEMA,
++    METRIC_DIRECTION,
++    METRIC_NAMES,
++    ScoringInputError,
++    SpanSet,
++    _aggregate,
++    _counts,
++    _merge,
++    _metric_set,
++    _pack,
++    _union_count,
++    normalize_relative_path,
++    score_contextbench_records,
++)
++from src.repl_environment.code_search import _CodeSearchMixin
++
++SCHEMA = "epyc.dcp10.contextbench_scorer_report.v1"
++BUDGET_LABELS: Mapping[int, str] = {2000: "1x", 4000: "2x", 8000: "4x"}
++C_CPP_LANGUAGES = frozenset({"c", "cpp", "c++", "c/cpp"})
++CPP_EXTENSIONS = frozenset({
++    ".cc", ".cpp", ".cxx", ".c++", ".hh", ".hpp", ".hxx", ".h++", ".ipp", ".tpp",
++})
++C_EXTENSIONS = frozenset({".c"})
++HEADER_EXTENSIONS = frozenset({".h"})
++SCRATCH_FILENAMES = frozenset({
++    "reproduce.cpp",
++    "reproduce.js",
++    "repro.mjs",
++    "tsconfig.reproduce.json",
++    "reproduce.sh",
++    "reproduce.py",
++})
++_ERROR_STATUSES = frozenset({"error", "checkout_failed", "no_context_extracted"})
++_UNRESOLVABLE_SENTINEL_PREFIX = "__dcp10_unresolvable__/"
++
++_CPP_HEADER_MARKERS = re.compile(
++    r"(?:"
++    r"\bnamespace\b"
++    r"|\btemplate\s*<"
++    r"|\bclass\s+[A-Za-z_]\w*"
++    r"|\bstd::"
++    r"|\bconstexpr\b"
++    r"|\bnullptr\b"
++    r"|\btypename\b"
++    r"|\b(?:public|private|protected)\s*:"
++    r"|^\s*#\s*include\s*<(?:string|string_view|vector|memory|optional|variant|span|array|map|unordered_map|iostream)>"
++    r")",
++    re.MULTILINE,
++)
++
++
++class EditLocFallbackForbiddenError(ValueError):
++    """Raised if a caller requests the disallowed EditLoc gold-patch fallback."""
++
++
++@dataclass(frozen=True)
++class TaskHygieneRecord:
++    """Per-task hygiene classification before and after checkout path resolution."""
++
++    task_id: str
++    disposition: str
++    language: str | None
++    include_full_cohort: bool
++    include_resolvable_only: bool
++    unresolvable_path_flagged: bool
++    normalized_gold_spans: tuple[dict[str, Any], ...]
++    unresolvable_gold_paths: tuple[str, ...]
++    scratch_paths: tuple[str, ...]
++    header_classifications: Mapping[str, str]
++
++
++def build_repo_prefixes(
++    repo: str | None = None,
++    extra_prefixes: Sequence[str] = (),
++) -> tuple[str, ...]:
++    """Return ordered repository checkout prefixes to strip via ``removeprefix``."""
++    prefixes: list[str] = list(extra_prefixes)
++    if repo:
++        clean = repo.strip().strip("/")
++        if "/" in clean:
++            owner, name = clean.split("/", 1)
++            prefixes.extend([
++                f"/workspace/{owner}__{name}__0.1/",
++                f"/workspace/{owner}__{name}/",
++                f"/workspace/{name}/",
++            ])
++        elif clean:
++            prefixes.append(f"/workspace/{clean}/")
++    prefixes.append("/testbed/")
++    # Longest prefix first so more specific matches win cleanly.
++    deduped = sorted(dict.fromkeys(p if p.endswith("/") else f"{p}/" for p in prefixes if p),
++                     key=len, reverse=True)
++    return tuple(deduped)
++
++
++def normalize_contextbench_path(
++    raw_path: Any,
++    *,
++    repo: str | None = None,
++    extra_prefixes: Sequence[str] = (),
++) -> str:
++    """Strip repo checkout prefixes and leading ``./`` without dot-path mangling.
++
++    Fixes ContextBench's ``p.lstrip("./")`` defect, which strips leading dots from
++    ``.github/workflows/ci.yml`` or ``.env.example``.
++    """
++    if not isinstance(raw_path, str) or not raw_path:
++        raise ScoringInputError("path must be nonempty text")
++    if "\x00" in raw_path or "\\" in raw_path:
++        raise ScoringInputError("path contains unsafe characters")
++    path = raw_path
++    for prefix in build_repo_prefixes(repo=repo, extra_prefixes=extra_prefixes):
++        if path.startswith(prefix):
++            path = path[len(prefix):]
++            break
++    while path.startswith("./"):
++        path = path[2:]
++    return normalize_relative_path(path, where="contextbench_path")
++
++
++def shipped_lstrip_bug_normalize(raw_path: str) -> str:
++    """Reproduce the shipped ContextBench ``gold.py:23`` ``lstrip('./')`` bug for comparison."""
++    return raw_path.lstrip("./")
++
++
++def is_workspace_scratch_path(
++    raw_path: str,
++    *,
++    repo: str | None = None,
++    extra_prefixes: Sequence[str] = (),
++) -> bool:
++    """Return True if ``raw_path`` names a container-root ``/workspace`` scratch file."""
++    if not isinstance(raw_path, str) or not raw_path:
++        return False
++    repo_prefixes = build_repo_prefixes(repo=repo, extra_prefixes=extra_prefixes)
++    if any(raw_path.startswith(prefix) for prefix in repo_prefixes):
++        return False
++    if raw_path.startswith("/workspace/scratch/"):
++        return True
++    if raw_path.startswith("/workspace/") and raw_path.count("/") == 2:
++        return True
++    trimmed = raw_path
++    while trimmed.startswith("./"):
++        trimmed = trimmed[2:]
++    return "/" not in trimmed and trimmed in SCRATCH_FILENAMES
++
++
++def classify_header_language(
++    path: str,
++    *,
++    task_language: str | None = None,
++    content: str | None = None,
++) -> str:
++    """Classify source/header language without forcing ``.h`` files into C-only parsing."""
++    ext = Path(path).suffix.lower()
++    lang_norm = (task_language or "").strip().lower()
++    if ext in CPP_EXTENSIONS:
++        return "cpp"
++    if ext in C_EXTENSIONS:
++        return "c"
++    if ext in HEADER_EXTENSIONS:
++        if lang_norm in {"cpp", "c++"}:
++            return "cpp"
++        if content and _CPP_HEADER_MARKERS.search(content):
++            return "cpp"
++        if lang_norm == "c":
++            return "c"
++        return "c_or_cpp"
++    if ext in {".py", ".pyi"}:
++        return "python"
++    return lang_norm or "other"
++
++
++def should_omit_symbol_metric(
++    language: str | None,
++    file_paths: Iterable[str] = (),
++) -> bool:
++    """Omit Symbol metrics for C/C++ tasks (tree-sitter/header fragility)."""
++    lang_norm = (language or "").strip().lower()
++    if lang_norm in C_CPP_LANGUAGES:
++        return True
++    for path in file_paths:
++        ext = Path(path).suffix.lower()
++        if ext in CPP_EXTENSIONS or ext in C_EXTENSIONS or ext in HEADER_EXTENSIONS:
++            return True
++    return False
++
++
++def _parse_gold_context(raw: Any, task_id: str) -> list[Mapping[str, Any]]:
++    if isinstance(raw, str):
++        try:
++            raw = json.loads(raw)
++        except json.JSONDecodeError as exc:
++            raise ScoringInputError(f"task {task_id}: gold_context is not valid JSON") from exc
++    if not isinstance(raw, list):
++        raise ScoringInputError(f"task {task_id}: gold_context must be a list")
++    return raw
++
++
++def _extract_file_and_lines(item: Mapping[str, Any], where: str) -> tuple[Any, int, int]:
++    if not isinstance(item, dict):
++        raise ScoringInputError(f"{where} must be a JSON object")
++    raw_file = item["file"] if "file" in item else item.get("path")
++    raw_start = item["start_line"] if "start_line" in item else item.get("start")
++    raw_end = item["end_line"] if "end_line" in item else item.get("end")
++    if type(raw_start) is not int or type(raw_end) is not int or raw_start < 1 or raw_end < raw_start:
++        raise ScoringInputError(f"{where} must have valid 1-based inclusive line bounds")
++    return raw_file, raw_start, raw_end
++
++
++def _checkout_contains(checkout_root: Path, rel_path: str) -> bool:
++    candidate = (checkout_root / rel_path)
++    try:
++        resolved = candidate.resolve(strict=True)
++    except OSError:
++        return False
++    return resolved.is_relative_to(checkout_root.resolve()) and resolved.is_file()
++
++
++def classify_task_hygiene(
++    task_row: Mapping[str, Any],
++    *,
++    repo_files: set[str] | frozenset[str] | None = None,
++    checkout_root: Path | None = None,
++    extra_prefixes: Sequence[str] = (),
++    file_contents: Mapping[str, str] | None = None,
++) -> TaskHygieneRecord:
++    """Apply DCP-10 hygiene classification (Fixes 3, 4, 5, 6, 8) to one task row."""
++    task_id = task_row.get("instance_id") or task_row.get("task_id")
++    if not isinstance(task_id, str) or not task_id:
++        raise ScoringInputError("task row missing non-empty instance_id/task_id")
++    repo = task_row.get("repo") if isinstance(task_row.get("repo"), str) else None
++    language = (
++        str(task_row["language"]).strip().lower()
++        if isinstance(task_row.get("language"), str) and task_row["language"].strip()
++        else None
++    )
++    raw_gold = _parse_gold_context(task_row.get("gold_context"), task_id)
++
++    if not raw_gold:
++        return TaskHygieneRecord(
++            task_id=task_id,
++            disposition="exclude_empty_gold",
++            language=language,
++            include_full_cohort=False,
++            include_resolvable_only=False,
++            unresolvable_path_flagged=False,
++            normalized_gold_spans=(),
++            unresolvable_gold_paths=(),
++            scratch_paths=(),
++            header_classifications={},
++        )
++
++    scratch_paths: list[str] = []
++    unresolvable_paths: list[str] = []
++    normalized_spans: list[dict[str, Any]] = []
++    header_classifications: dict[str, str] = {}
++
++    for index, raw_item in enumerate(raw_gold, 1):
++        raw_file, start, end = _extract_file_and_lines(
++            raw_item, f"task {task_id}.gold_context[{index}]"
++        )
++        if isinstance(raw_file, str) and is_workspace_scratch_path(
++            raw_file, repo=repo, extra_prefixes=extra_prefixes
++        ):
++            scratch_paths.append(raw_file)
++            continue
++
++        try:
++            norm_path = normalize_contextbench_path(
++                raw_file, repo=repo, extra_prefixes=extra_prefixes
++            )
++        except ScoringInputError:
++            raw_diag = raw_file if isinstance(raw_file, str) else repr(raw_file)
++            unresolvable_paths.append(raw_diag)
++            # Keep an unmatchable safe synthetic span so full-cohort line/file FN counts remain exact.
++            sentinel = f"{_UNRESOLVABLE_SENTINEL_PREFIX}{len(unresolvable_paths)}"
++            normalized_spans.append({
++                "file": sentinel,
++                "start_line": start,
++                "end_line": end,
++                "raw_file": raw_diag,
++                "resolvable": False,
++            })
++            continue
++
++        exists = True
++        if repo_files is not None:
++            exists = norm_path in repo_files
++        elif checkout_root is not None:
++            exists = _checkout_contains(checkout_root, norm_path)
++        if not exists:
++            unresolvable_paths.append(norm_path)
++
++        content = (
++            raw_item.get("content")
++            if isinstance(raw_item.get("content"), str)
++            else (file_contents or {}).get(norm_path)
++        )
++        if Path(norm_path).suffix.lower() in HEADER_EXTENSIONS:
++            header_classifications[norm_path] = classify_header_language(
++                norm_path, task_language=language, content=content
++            )
++
++        normalized_spans.append({
++            "file": norm_path,
++            "start_line": start,
++            "end_line": end,
++            "resolvable": exists,
++        })
++
++    if scratch_paths:
++        return TaskHygieneRecord(
++            task_id=task_id,
++            disposition="exclude_scratch_gold",
++            language=language,
++            include_full_cohort=False,
++            include_resolvable_only=False,
++            unresolvable_path_flagged=False,
++            normalized_gold_spans=(),
++            unresolvable_gold_paths=(),
++            scratch_paths=tuple(sorted(set(scratch_paths))),
++            header_classifications=header_classifications,
++        )
++
++    flagged = bool(unresolvable_paths) or bool(task_row.get("unresolvable_path_flagged"))
++    return TaskHygieneRecord(
++        task_id=task_id,
++        disposition="flag_unresolvable_gold" if flagged else "include",
++        language=language,
++        include_full_cohort=True,
++        include_resolvable_only=not flagged,
++        unresolvable_path_flagged=flagged,
++        normalized_gold_spans=tuple(normalized_spans),
++        unresolvable_gold_paths=tuple(sorted(set(unresolvable_paths))),
++        scratch_paths=(),
++        header_classifications=header_classifications,
++    )
++
++
++def _normalize_prediction_row(
++    pred_row: Mapping[str, Any],
++    *,
++    repo: str | None = None,
++    extra_prefixes: Sequence[str] = (),
++    allow_editloc_gold_fallback: bool = False,
++) -> dict[str, Any]:
++    """Normalize one prediction row and enforce Fix 2 & Fix 7 (no EditLoc fallback)."""
++    if allow_editloc_gold_fallback:
++        raise EditLocFallbackForbiddenError(
++            "EditLoc gold-patch fallback is disabled under DCP-10 methodology"
++        )
++    task_id = pred_row.get("task_id") or pred_row.get("instance_id")
++    arm = pred_row.get("arm")
++    if not isinstance(task_id, str) or not task_id:
++        raise ScoringInputError("prediction row missing non-empty task_id")
++    if not isinstance(arm, str) or not arm:
++        raise ScoringInputError(f"prediction {task_id}: missing non-empty arm")
++    status = pred_row.get("status", "ok")
++    if status not in {"ok", *_ERROR_STATUSES}:
++        raise ScoringInputError(f"prediction {task_id}/{arm}: invalid status {status!r}")
++
++    raw_files = pred_row.get("pred_files", [])
++    raw_spans = pred_row.get("pred_spans", [])
++    raw_candidates = pred_row.get("pack_candidates", [])
++    if not isinstance(raw_files, list) or not isinstance(raw_candidates, list):
++        raise ScoringInputError(f"prediction {task_id}/{arm}: pred_files and pack_candidates must be lists")
++
++    # Normalize dict-shaped pred_spans ({file: [{start, end}]}) or list-shaped pred_spans.
++    span_items: list[dict[str, Any]] = []
++    if isinstance(raw_spans, dict):
++        for raw_file, ranges in raw_spans.items():
++            norm = normalize_contextbench_path(raw_file, repo=repo, extra_prefixes=extra_prefixes)
++            if not isinstance(ranges, list):
++                raise ScoringInputError(f"prediction {task_id}/{arm}: span entry must be a list")
++            for rng in ranges:
++                _, start, end = _extract_file_and_lines(
++                    {"file": norm, **rng}, f"prediction {task_id}/{arm}.pred_spans[{norm}]"
++                )
++                span_items.append({"path": norm, "start_line": start, "end_line": end})
++    elif isinstance(raw_spans, list):
++        for idx, item in enumerate(raw_spans, 1):
++            raw_file, start, end = _extract_file_and_lines(
++                item, f"prediction {task_id}/{arm}.pred_spans[{idx}]"
++            )
++            norm = normalize_contextbench_path(raw_file, repo=repo, extra_prefixes=extra_prefixes)
++            span_items.append({"path": norm, "start_line": start, "end_line": end})
++    else:
++        raise ScoringInputError(f"prediction {task_id}/{arm}: pred_spans must be a list or mapping")
++
++    norm_files = [
++        normalize_contextbench_path(p, repo=repo, extra_prefixes=extra_prefixes)
++        for p in raw_files
++    ]
++    norm_candidates = []
++    for cand in raw_candidates:
++        if not isinstance(cand, dict):
++            raise ScoringInputError(f"prediction {task_id}/{arm}: candidate must be a dict")
++        c_copy = dict(cand)
++        c_copy["path"] = normalize_contextbench_path(
++            cand.get("path"), repo=repo, extra_prefixes=extra_prefixes
++        )
++        norm_candidates.append(c_copy)
++
++    # Fix 7: Never fall back to `patch` / `gold_patch` when pred_spans is empty.
++    is_empty = status == "ok" and not norm_files and not span_items
++    effective_status = status
++    if status != "ok":
++        norm_files = []
++        span_items = []
++        norm_candidates = []
++
++    return {
++        "task_id": task_id,
++        "arm": arm,
++        "status": effective_status,
++        "is_empty_prediction": is_empty,
++        "pred_files": list(dict.fromkeys(norm_files)),
++        "pred_spans": span_items,
++        "pack_candidates": norm_candidates,
++    }
++
++
++def _score_cohort_subset(
++    hygiene_records: Sequence[TaskHygieneRecord],
++    task_map: Mapping[str, Mapping[str, Any]],
++    predictions_by_key: Mapping[tuple[str, str], Mapping[str, Any]],
++    *,
++    declared_arms: Sequence[str],
++    budgets: Sequence[int],
++    use_resolvable_only: bool,
++) -> Mapping[str, Any] | None:
++    """Score either ``full_cohort`` or ``resolvable_only`` using macro per-task averaging."""
++    subset = [
++        rec for rec in hygiene_records
++        if (rec.include_resolvable_only if use_resolvable_only else rec.include_full_cohort)
++    ]
++    if not subset:
++        return None
++
++    # Use src.contextbench_score.score_contextbench_records directly when all included
++    # tasks have standard safe gold entries (always true for resolvable_only and for
++    # full_cohort whenever unresolvable paths are normalized relative paths or sentinels).
++    subset_ids = {rec.task_id for rec in subset}
++    clean_tasks = [
++        {
++            "instance_id": rec.task_id,
++            "gold_context": [
++                {
++                    "file": (
++                        s.get("raw_file", s["file"])
++                        if rec.task_id not in subset_ids
++                        else s["file"]
++                    ),
++                    "start_line": s["start_line"],
++                    "end_line": s["end_line"],
++                }
++                for s in rec.normalized_gold_spans
++            ],
++        }
++        for rec in hygiene_records
++    ]
++    clean_dispositions = {
++        "schema": DISPOSITION_SCHEMA,
++        "tasks": [
++            {
++                "task_id": rec.task_id,
++                "disposition": (
++                    "include" if rec.task_id in subset_ids else
++                    "exclude_empty_gold" if rec.disposition == "exclude_empty_gold" else
++                    "exclude_scratch_gold" if rec.disposition == "exclude_scratch_gold" else
++                    "exclude_unresolvable_gold"
++                ),
++                "evidence_paths": (
++                    list(rec.scratch_paths) if rec.disposition == "exclude_scratch_gold" else
++                    sorted({
++                        s["file"] for s in rec.normalized_gold_spans
++                        if not s["file"].startswith(_UNRESOLVABLE_SENTINEL_PREFIX)
++                    }) if (rec.task_id not in subset_ids and rec.unresolvable_path_flagged and not any(
++                        s["file"].startswith(_UNRESOLVABLE_SENTINEL_PREFIX)
++                        for s in rec.normalized_gold_spans
++                    )) else []
++                ),
++            }
++            for rec in hygiene_records
++        ],
++    }
++
++    # Note: score_contextbench_records requires disposition="exclude_scratch_gold" evidence_paths
++    # to be relative normalized paths matching gold.files, and requires DEFAULT_BUDGETS (2000, 4000, 8000).
++    # For excluded scratch/empty tasks we pass minimal sanitized placeholders to the leaf scorer
++    # when needed, or compute directly with the exact leaf primitives if custom budgets are used.
++    can_delegate_to_leaf = (
++        tuple(budgets) == DEFAULT_BUDGETS
++        and all(
++            rec.disposition not in {"exclude_scratch_gold"}
++            for rec in hygiene_records
++        )
++    )
++    if can_delegate_to_leaf:
++        clean_preds = [
++            {
++                "task_id": predictions_by_key[(rec.task_id, arm)]["task_id"],
++                "arm": arm,
++                "status": predictions_by_key[(rec.task_id, arm)]["status"],
++                "pred_files": predictions_by_key[(rec.task_id, arm)]["pred_files"],
++                "pred_spans": predictions_by_key[(rec.task_id, arm)]["pred_spans"],
++                "pack_candidates": predictions_by_key[(rec.task_id, arm)]["pack_candidates"],
++            }
++            for rec in subset
++            for arm in declared_arms
++        ]
++        leaf = score_contextbench_records(
++            clean_tasks,
++            clean_preds,
++            clean_dispositions,
++            declared_arms=declared_arms,
++        )
++        return _enrich_cohort_report(leaf, subset, predictions_by_key, declared_arms)
++
++    # Direct exact calculation using the leaf's SpanSet / _counts / _metric_set / _pack primitives
++    # (supports custom budgets and raw /workspace scratch exclusions without mutating gold rows).
++    gold_by_id: dict[str, SpanSet] = {}
++    for rec in subset:
++        files = frozenset(s["file"] for s in rec.normalized_gold_spans)
++        by_file: dict[str, list[tuple[int, int]]] = {}
++        for s in rec.normalized_gold_spans:
++            by_file.setdefault(s["file"], []).append((s["start_line"], s["end_line"]))
++        gold_by_id[rec.task_id] = SpanSet(files, {k: _merge(v) for k, v in by_file.items()})
++
++    included_ids = sorted(subset_ids)
++    arms_out = []
++    for arm in declared_arms:
++        scopes = []
++        for scope_name, budget in [("discovery", None), *(("packed", b) for b in budgets)]:
++            per_task = []
++            for task_id in included_ids:
++                pred = predictions_by_key[(task_id, arm)]
++                if pred["status"] != "ok":
++                    selected = SpanSet(frozenset(), {})
++                elif scope_name == "discovery":
++                    by_file: dict[str, list[tuple[int, int]]] = {}
++                    for sp in pred["pred_spans"]:
++                        by_file.setdefault(sp["path"], []).append((sp["start_line"], sp["end_line"]))
++                    selected = SpanSet(
++                        frozenset(pred["pred_files"]),
++                        {k: _merge(v) for k, v in by_file.items()},
++                    )
++                else:
++                    # Validate and normalize candidate structures via leaf helper rules.
++                    cands = [
++                        {
++                            "path": c["path"],
++                            "priority": float(c["priority"]),
++                            "costs": [c["cost_full"], c["cost_slices"], c["cost_codemap"]],
++                            "desired_mode": c["desired_mode"],
++                            "line_ranges": tuple((r[0], r[1]) for r in c["line_ranges"]),
++                            "total_lines": c["total_lines"],
++                        }
++                        for c in pred["pack_candidates"]
++                    ]
++                    selected = _pack(cands, budget)
++                counts = _counts(gold_by_id[task_id], selected)
++                values = _metric_set(counts)
++                if pred["status"] != "ok":
++                    counts = {
++                        kind: {
++                            "tp": 0,
++                            "fp": 0,
++                            "fn": (
++                                _union_count(gold_by_id[task_id].spans)
++                                if kind == "line"
++                                else len(gold_by_id[task_id].files)
++                            ),
++                        }
++                        for kind in ("file", "line")
++                    }
++                    values = {name: 0.0 for name in METRIC_NAMES}
++                per_task.append({
++                    "task_id": task_id,
++                    "status": pred["status"],
++                    "counts": counts,
++                    "metrics": values,
++                })
++            scopes.append({
++                "scope": scope_name,
++                "budget_tokens": budget,
++                "budget_multiplier": BUDGET_LABELS.get(budget) if budget is not None else None,
++                "budget_basis": "caller_supplied_candidate_costs" if budget is not None else None,
++                "metrics": _aggregate(per_task),
++                "per_task": per_task,
++            })
++        arms_out.append({"arm": arm, "metric_direction": METRIC_DIRECTION, "scopes": scopes})
++
++    base_report = {
++        "eligible_task_ids": included_ids,
++        "eligible_task_count": len(included_ids),
++        "arms": arms_out,
++    }
++    return _enrich_cohort_report(base_report, subset, predictions_by_key, declared_arms)
++
++
++def _enrich_cohort_report(
++    report: Mapping[str, Any],
++    subset: Sequence[TaskHygieneRecord],
++    predictions_by_key: Mapping[tuple[str, str], Mapping[str, Any]],
++    declared_arms: Sequence[str],
++) -> dict[str, Any]:
++    """Attach DCP-10 per-task language/hygiene metadata and error/empty denominator stats."""
++    rec_by_id = {r.task_id: r for r in subset}
++    enriched_arms = []
++    for arm_block in report["arms"]:
++        arm = arm_block["arm"]
++        error_ids = sorted(
++            rec.task_id for rec in subset
++            if predictions_by_key[(rec.task_id, arm)]["status"] != "ok"
++        )
++        empty_ids = sorted(
++            rec.task_id for rec in subset
++            if predictions_by_key[(rec.task_id, arm)]["is_empty_prediction"]
++        )
++        scopes_out = []
++        for scope in arm_block["scopes"]:
++            budget = scope["budget_tokens"]
++            per_task_out = []
++            for row in scope["per_task"]:
++                rec = rec_by_id[row["task_id"]]
++                omit_symbol = should_omit_symbol_metric(
++                    rec.language,
++                    [s["file"] for s in rec.normalized_gold_spans],
++                )
++                per_task_out.append({
++                    **row,
++                    "language": rec.language,
++                    "unresolvable_path_flagged": rec.unresolvable_path_flagged,
++                    "symbol_metric_omitted": omit_symbol,
++                    "symbol_metrics": None,
++                    "symbol_metric_reason": (
++                        "omitted_for_c_cpp" if omit_symbol else "not_computed_file_and_line_primary"
++                    ),
++                })
++            scopes_out.append({
++                **scope,
++                "budget_label": BUDGET_LABELS.get(budget, f"{budget}tok") if budget is not None else "raw_discovery",
++                "metrics_macro": scope["metrics"],
++                "per_task": per_task_out,
++            })
++        enriched_arms.append({
++            **arm_block,
++            "denominator_count": len(subset),
++            "error_task_ids": error_ids,
++            "empty_prediction_task_ids": empty_ids,
++            "zero_scored_denominator_task_ids": sorted(set(error_ids) | set(empty_ids)),
++            "scopes": scopes_out,
++        })
++
++    return {
++        "eligible_task_ids": list(report["eligible_task_ids"]),
++        "eligible_task_count": report["eligible_task_count"],
++        "symbol_metric_omitted_task_ids": sorted(
++            rec.task_id for rec in subset
++            if should_omit_symbol_metric(
++                rec.language, [s["file"] for s in rec.normalized_gold_spans]
++            )
++        ),
++        "arms": enriched_arms,
++    }
++
++
++def score_contextbench_cohort(
++    task_rows: Sequence[Mapping[str, Any]],
++    prediction_rows: Sequence[Mapping[str, Any]],
++    *,
++    declared_arms: Sequence[str],
++    budgets: Sequence[int] = DEFAULT_BUDGETS,
++    repo_files_by_task: Mapping[str, set[str] | frozenset[str]] | None = None,
++    checkout_roots_by_task: Mapping[str, Path] | None = None,
++    extra_prefixes: Sequence[str] = (),
++    allow_editloc_gold_fallback: bool = False,
++    treat_missing_prediction_as_error: bool = False,
++) -> dict[str, Any]:
++    """Score a ContextBench cohort with all eight DCP-10 methodological fixes applied."""
++    if allow_editloc_gold_fallback:
++        raise EditLocFallbackForbiddenError(
++            "EditLoc gold-patch fallback is forbidden under DCP-10 methodology"
++        )
++    if not declared_arms or any(not isinstance(a, str) or not a for a in declared_arms):
++        raise ScoringInputError("declared_arms must be a non-empty list of strings")
++    if len(set(declared_arms)) != len(declared_arms):
++        raise ScoringInputError("declared_arms contains duplicates")
++    if not budgets or len(set(budgets)) != len(budgets) or any(b <= 0 for b in budgets):
++        raise ScoringInputError("budgets must be positive unique integers")
++
++    task_map: dict[str, Mapping[str, Any]] = {}
++    hygiene_records: list[TaskHygieneRecord] = []
++    for row in task_rows:
++        tid = row.get("instance_id") or row.get("task_id")
++        if not isinstance(tid, str) or not tid:
++            raise ScoringInputError("task row missing instance_id/task_id")
++        if tid in task_map:
++            raise ScoringInputError(f"duplicate task_id {tid}")
++        task_map[tid] = row
++        hygiene_records.append(
++            classify_task_hygiene(
++                row,
++                repo_files=(repo_files_by_task or {}).get(tid),
++                checkout_root=(checkout_roots_by_task or {}).get(tid),
++                extra_prefixes=extra_prefixes,
++            )
++        )
++
++    predictions_by_key: dict[tuple[str, str], dict[str, Any]] = {}
++    arm_set = set(declared_arms)
++    for raw_pred in prediction_rows:
++        tid = raw_pred.get("task_id") or raw_pred.get("instance_id")
++        task_row = task_map.get(tid) if isinstance(tid, str) else None
++        repo = task_row.get("repo") if task_row and isinstance(task_row.get("repo"), str) else None
++        norm_pred = _normalize_prediction_row(
++            raw_pred,
++            repo=repo,
++            extra_prefixes=extra_prefixes,
++            allow_editloc_gold_fallback=allow_editloc_gold_fallback,
++        )
++        key = (norm_pred["task_id"], norm_pred["arm"])
++        if norm_pred["arm"] not in arm_set:
++            raise ScoringInputError(f"prediction names undeclared arm {norm_pred['arm']!r}")
++        if norm_pred["task_id"] not in task_map:
++            raise ScoringInputError(f"prediction names unknown task_id {norm_pred['task_id']!r}")
++        if key in predictions_by_key:
++            raise ScoringInputError(f"duplicate prediction for {key}")
++        predictions_by_key[key] = norm_pred
++
++    # Ensure complete coverage over all full-cohort eligible (non-empty-gold, non-scratch) tasks.
++    for rec in hygiene_records:
++        if not rec.include_full_cohort:
++            continue
++        for arm in declared_arms:
++            key = (rec.task_id, arm)
++            if key not in predictions_by_key:
++                if treat_missing_prediction_as_error:
++                    predictions_by_key[key] = {
++                        "task_id": rec.task_id,
++                        "arm": arm,
++                        "status": "error",
++                        "is_empty_prediction": False,
++                        "pred_files": [],
++                        "pred_spans": [],
++                        "pack_candidates": [],
++                    }
++                else:
++                    raise ScoringInputError(f"missing prediction for task {rec.task_id}, arm {arm}")
++
++    full_cohort = _score_cohort_subset(
++        hygiene_records,
++        task_map,
++        predictions_by_key,
++        declared_arms=declared_arms,
++        budgets=budgets,
++        use_resolvable_only=False,
++    )
++    if full_cohort is None:
++        raise ScoringInputError("no eligible tasks remain after excluding empty-gold and scratch tasks")
++
++    resolvable_only = _score_cohort_subset(
++        hygiene_records,
++        task_map,
++        predictions_by_key,
++        declared_arms=declared_arms,
++        budgets=budgets,
++        use_resolvable_only=True,
++    )
++
++    excluded_empty = sorted(
++        rec.task_id for rec in hygiene_records if rec.disposition == "exclude_empty_gold"
++    )
++    excluded_scratch = sorted(
++        rec.task_id for rec in hygiene_records if rec.disposition == "exclude_scratch_gold"
++    )
++    flagged_unresolvable = sorted(
++        rec.task_id for rec in hygiene_records if rec.unresolvable_path_flagged
++    )
++    header_classifications = {
++        rec.task_id: dict(rec.header_classifications)
++        for rec in hygiene_records
++        if rec.header_classifications
++    }
++
++    return {
++        "schema": SCHEMA,
++        "metric_direction": METRIC_DIRECTION,
++        "aggregation": "macro_per_task",
++        "editloc_gold_fallback_disabled": True,
++        "budgets": list(budgets),
++        "budget_labels": {str(b): BUDGET_LABELS.get(b, f"{b}tok") for b in budgets},
++        "total_input_tasks": len(hygiene_records),
++        "excluded_empty_gold_count": len(excluded_empty),
++        "excluded_empty_gold_tasks": excluded_empty,
++        "excluded_scratch_count": len(excluded_scratch),
++        "excluded_scratch_tasks": excluded_scratch,
++        "excluded_scratch_paths": {
++            rec.task_id: list(rec.scratch_paths)
++            for rec in hygiene_records
++            if rec.scratch_paths
++        },
++        "unresolvable_path_flagged_count": len(flagged_unresolvable),
++        "unresolvable_path_flagged_tasks": flagged_unresolvable,
++        "unresolvable_gold_paths_by_task": {
++            rec.task_id: list(rec.unresolvable_gold_paths)
++            for rec in hygiene_records
++            if rec.unresolvable_gold_paths
++        },
++        "header_language_classifications": header_classifications,
++        "symbol_metric_omitted_languages": sorted(C_CPP_LANGUAGES),
++        "full_cohort": full_cohort,
++        "resolvable_only": resolvable_only,
++    }
++
++
++def _file_reader_for_checkout(root: Path) -> Callable[[str], str | None]:
++    resolved_root = root.resolve()
++
++    def _read(rel_path: str) -> str | None:
++        candidate = (resolved_root / rel_path)
++        try:
++            resolved = candidate.resolve(strict=True)
++        except OSError:
++            return None
++        if not resolved.is_relative_to(resolved_root) or not resolved.is_file():
++            return None
++        return resolved.read_text(encoding="utf-8")
++
++    return _read
++
++
++def run_task_discovery_and_pack(
++    task_row: Mapping[str, Any],
++    *,
++    repo_root: Path,
++    arm: str = "task-root-lexical",
++    code_search_fn: Callable[[str, int], Any] | None = None,
++    limit: int = 20,
++    max_files: int = 8,
++    budgets: Sequence[int] = DEFAULT_BUDGETS,
++) -> dict[str, Any]:
++    """Run real ``discover_candidates`` + ``cost_candidates`` + ``pack_to_budget`` on one checkout.
++
++    Emits both raw ``DiscoveredHit.line_ranges`` (in ``pred_files``/``pred_spans``) and
++    packer-ready ``pack_candidates`` plus ``pack_plans`` at each requested budget.
++    """
++    task_id = str(task_row.get("instance_id") or task_row.get("task_id"))
++    query = str(task_row.get("problem_statement") or task_row.get("query") or "")
++    reader = _file_reader_for_checkout(repo_root)
++
++    if code_search_fn is None:
++        prior_root = os.environ.get("ORCHESTRATOR_EDIT_ROOT")
++        os.environ["ORCHESTRATOR_EDIT_ROOT"] = str(repo_root.resolve())
++        try:
++            search_fn = _CodeSearchMixin()._code_search
++            hits: list[DiscoveredHit] = discover_candidates(
++                query, code_search_fn=search_fn, limit=limit, max_files=max_files
++            )
++        finally:
++            if prior_root is None:
++                os.environ.pop("ORCHESTRATOR_EDIT_ROOT", None)
++            else:
++                os.environ["ORCHESTRATOR_EDIT_ROOT"] = prior_root
++    else:
++        hits = discover_candidates(
++            query, code_search_fn=code_search_fn, limit=limit, max_files=max_files
++        )
++
++    candidates = cost_candidates(hits, file_reader_fn=reader)
++    line_counts: dict[str, int] = {}
++    for cand in candidates:
++        body = reader(cand.path)
++        line_counts[cand.path] = len(body.splitlines()) if body is not None else 0
++
++    pack_plans = []
++    for budget in budgets:
++        bundle = pack_to_budget(candidates, budget)
++        entries = []
++        for entry in bundle.entries:
++            spans = []
++            if entry.mode == InclusionMode.FULL and line_counts.get(entry.path, 0) > 0:
++                spans = [[1, line_counts[entry.path]]]
++            elif entry.mode == InclusionMode.SLICES:
++                spans = [[r.start, r.end] for r in entry.line_ranges]
++            entries.append({
++                "path": entry.path,
++                "mode": entry.mode,
++                "pred_spans": spans,
++                "estimated_tokens": entry.estimated_tokens,
++            })
++        pack_plans.append({
++            "budget_tokens": budget,
++            "budget_label": BUDGET_LABELS.get(budget, f"{budget}tok"),
++            "estimated_packed_tokens": bundle.total_tokens(),
++            "pred_files": [e["path"] for e in entries if e["mode"] != InclusionMode.EXCLUDED],
++            "entries": entries,
++        })
++
++    return {
++        "task_id": task_id,
++        "arm": arm,
++        "status": "ok" if hits else "no_context_extracted",
++        "pred_files": [h.path for h in hits],
++        "pred_spans": [
++            {"file": h.path, "start_line": lr.start, "end_line": lr.end}
++            for h in hits
++            for lr in h.line_ranges
++        ],
++        "pack_candidates": [
++            {
++                "path": c.path,
++                "priority": c.priority,
++                "cost_full": c.cost_full,
++                "cost_slices": c.cost_slices,
++                "cost_codemap": c.cost_codemap,
++                "desired_mode": c.desired_mode,
++                "line_ranges": [[r.start, r.end] for r in c.line_ranges],
++                "total_lines": line_counts[c.path],
++            }
++            for c in candidates
++        ],
++        "pack_plans": pack_plans,
++    }
++
++
++def compute_shipped_buggy_comparison(
++    task_rows: Sequence[Mapping[str, Any]],
++    prediction_rows: Sequence[Mapping[str, Any]],
++    *,
++    arm: str,
++) -> dict[str, Any]:
++    """Simulate the 8 shipped ContextBench scorer defects to quantify why wrapping is required.
++
++    This helper is strictly for diagnostic comparison / regression proof — never for
++    reporting DCP-10 metrics.
++    """
++    preds_by_id = {
++        (p.get("task_id") or p.get("instance_id")): p
++        for p in prediction_rows
++        if p.get("arm") == arm
++    }
++    shipped_dot_mangled: list[dict[str, str]] = []
++    shipped_c_header_forced: list[str] = []
++    shipped_empty_gold_vacuous_1: list[str] = []
++    shipped_scratch_included: list[str] = []
++    shipped_dropped_error_ids: list[str] = []
++    shipped_editloc_fallback_ids: list[str] = []
++
++    pooled_tp = 0
++    pooled_fp = 0
++    pooled_fn = 0
++    pooled_line_tp = 0
++    pooled_line_fp = 0
++    pooled_line_fn = 0
++    vacuous_count = 0
++
++    for row in task_rows:
++        tid = str(row.get("instance_id") or row.get("task_id"))
++        repo = row.get("repo") if isinstance(row.get("repo"), str) else None
++        lang = str(row.get("language") or "").strip().lower()
++        raw_gold = _parse_gold_context(row.get("gold_context"), tid)
++        pred = preds_by_id.get(tid, {"status": "error", "pred_files": [], "pred_spans": []})
++
++        if not raw_gold:
++            shipped_empty_gold_vacuous_1.append(tid)
++            vacuous_count += 1
++            continue
++
++        gold_files_buggy: set[str] = set()
++        gold_lines_buggy: set[tuple[str, int]] = set()
++        for item in raw_gold:
++            raw_file, start, end = _extract_file_and_lines(item, tid)
++            if isinstance(raw_file, str) and is_workspace_scratch_path(raw_file, repo=repo):
++                shipped_scratch_included.append(tid)
++                continue
++            if isinstance(raw_file, str):
++                # Shipped bug #6: gold.py:23 lstrip("./") mangles dotfiles.
++                rel_candidate = raw_file
++                for pfx in build_repo_prefixes(repo=repo):
++                    if raw_file.startswith(pfx):
++                        rel_candidate = raw_file[len(pfx):]
++                        break
++                stripped = shipped_lstrip_bug_normalize(rel_candidate)
++                clean_norm = normalize_contextbench_path_safe_preview(raw_file, repo=repo)
++                if stripped != clean_norm:
++                    shipped_dot_mangled.append({"raw": raw_file, "shipped": stripped, "fixed": clean_norm})
++                if lang == "cpp" and Path(raw_file).suffix.lower() == ".h":
++                    shipped_c_header_forced.append(raw_file)
++                gold_files_buggy.add(stripped)
++                for ln in range(start, end + 1):
++                    gold_lines_buggy.add((stripped, ln))
++
++        # Shipped bug #2: errored/no_context_extracted tasks dropped from aggregate.
++        if tid in preds_by_id and pred.get("status", "ok") != "ok":
++            shipped_dropped_error_ids.append(tid)
++            continue
++        if tid not in preds_by_id:
++            continue
++
++        pred_files = {shipped_lstrip_bug_normalize(f) for f in pred.get("pred_files", [])}
++        pred_lines: set[tuple[str, int]] = set()
++        raw_spans = pred.get("pred_spans", [])
++        if not raw_spans and row.get("patch_spans"):
++            # Shipped bug #7: EditLoc gold-patch fallback.
++            shipped_editloc_fallback_ids.append(tid)
++            for sp in row["patch_spans"]:
++                f = shipped_lstrip_bug_normalize(sp["file"])
++                for ln in range(sp["start_line"], sp["end_line"] + 1):
++                    pred_lines.add((f, ln))
++        elif isinstance(raw_spans, list):
++            for sp in raw_spans:
++                f, s, e = _extract_file_and_lines(sp, tid)
++                sf = shipped_lstrip_bug_normalize(f)
++                for ln in range(s, e + 1):
++                    pred_lines.add((sf, ln))
++
++        pooled_tp += len(gold_files_buggy & pred_files)
++        pooled_fp += len(pred_files - gold_files_buggy)
++        pooled_fn += len(gold_files_buggy - pred_files)
++        pooled_line_tp += len(gold_lines_buggy & pred_lines)
++        pooled_line_fp += len(pred_lines - gold_lines_buggy)
++        pooled_line_fn += len(gold_lines_buggy - pred_lines)
++
++    micro_file_rec = pooled_tp / (pooled_tp + pooled_fn) if (pooled_tp + pooled_fn) else 0.0
++    micro_file_prec = pooled_tp / (pooled_tp + pooled_fp) if (pooled_tp + pooled_fp) else 0.0
++    micro_line_rec = pooled_line_tp / (pooled_line_tp + pooled_line_fn) if (pooled_line_tp + pooled_line_fn) else 0.0
++    micro_line_prec = pooled_line_tp / (pooled_line_tp + pooled_line_fp) if (pooled_line_tp + pooled_line_fp) else 0.0
++
++    return {
++        "micro_file_recall": micro_file_rec,
++        "micro_file_precision": micro_file_prec,
++        "micro_line_recall": micro_line_rec,
++        "micro_line_precision": micro_line_prec,
++        "empty_gold_vacuous_1_tasks": sorted(set(shipped_empty_gold_vacuous_1)),
++        "scratch_tasks_not_excluded": sorted(set(shipped_scratch_included)),
++        "dropped_error_tasks": sorted(set(shipped_dropped_error_ids)),
++        "dot_path_manglings": shipped_dot_mangled,
++        "editloc_gold_fallback_triggered": sorted(set(shipped_editloc_fallback_ids)),
++        "cpp_headers_forced_c": sorted(set(shipped_c_header_forced)),
++    }
++
++
++def normalize_contextbench_path_safe_preview(raw_path: str, *, repo: str | None = None) -> str:
++    try:
++        return normalize_contextbench_path(raw_path, repo=repo)
++    except ScoringInputError:
++        return raw_path
++
++
++def _build_smoke_fixtures(root: Path) -> tuple[list[dict[str, Any]], dict[str, Path], dict[str, set[str]]]:
++    """Create deterministic Python + C/C++ repository fixtures exercising all 8 fixes."""
++    # Task 1: Python multi-file repo with dot-path .github/workflows/ci.yml and AST functions
++    py_repo = root / "repo_py_dotpath"
++    (py_repo / ".github" / "workflows").mkdir(parents=True)
++    (py_repo / "pkg").mkdir(parents=True)
++    (py_repo / ".github" / "workflows" / "ci.yml").write_text(
++        "name: ci_pipeline_gate\n"
++        "on: [push]\n"
++        "jobs:\n"
++        "  verify_router_smoke:\n"
++        "    runs-on: ubuntu-latest\n",
++        encoding="utf-8",
++    )
++    # Build pkg/router.py > 80 lines so _task_root_code_search slices and DCP-11 AST slices run.
++    router_lines = [
++        "import os",
++        "from pkg.helpers import format_route_key",
++        "",
++    ]
++    for idx in range(1, 35):
++        router_lines.extend([
++            f"def filler_helper_{idx}(x: int) -> int:",
++            f"    return x + {idx}",
++            "",
++        ])
++    router_lines.extend([
++        "class RouteDispatcher:",
++        "    def dispatch_alpha_route(self, token_key: str) -> str:",
++        "        normalized = format_route_key(token_key)",
++        "        return f'route:{normalized}'",
++        "",
++    ])
++    (py_repo / "pkg" / "router.py").write_text("\n".join(router_lines) + "\n", encoding="utf-8")
++    (py_repo / "pkg" / "helpers.py").write_text(
++        "def format_route_key(raw: str) -> str:\n"
++        "    return raw.strip().lower()\n",
++        encoding="utf-8",
++    )
++
++    # Task 2: C++ repo with .h header containing C++ templates/namespaces + .cpp file + large filler
++    cpp_repo = root / "repo_cpp_headers"
++    (cpp_repo / "include" / "fmt").mkdir(parents=True)
++    (cpp_repo / "src").mkdir(parents=True)
++    (cpp_repo / "include" / "fmt" / "core.h").write_text(
++        "#pragma once\n"
++        "#include <string_view>\n"
++        "namespace fmt {\n"
++        "template <typename T>\n"
++        "class basic_format_arg {\n"
++        "public:\n"
++        "    constexpr explicit basic_format_arg(T val) noexcept : value_(val) {}\n"
++        "    constexpr T get_formatted_value() const noexcept { return value_; }\n"
++        "private:\n"
++        "    T value_;\n"
++        "};\n"
++        "}\n",
++        encoding="utf-8",
++    )
++    (cpp_repo / "src" / "format.cpp").write_text(
++        '#include "fmt/core.h"\n'
++        "namespace fmt {\n"
++        "int render_format_buffer(int code) {\n"
++        "    basic_format_arg<int> arg(code);\n"
++        "    return arg.get_formatted_value() * 2;\n"
++        "}\n"
++        "}\n",
++        encoding="utf-8",
++    )
++    # Extra large file to ensure budget differentiation across 2k/4k/8k on py/cpp
++    large_cpp = ["// bulk_reference_table", "namespace fmt {"]
++    for i in range(1, 250):
++        large_cpp.append(f"int table_entry_{i}() {{ return {i}; }}  // render_format_buffer filler")
++    large_cpp.append("}")
++    (cpp_repo / "src" / "bulk_table.cpp").write_text("\n".join(large_cpp) + "\n", encoding="utf-8")
++
++    # Task 3: Second Python repo (small gold vs large gold for macro != micro, plus 2x budget tier)
++    py2_repo = root / "repo_py_second"
++    (py2_repo / "app").mkdir(parents=True)
++    big_mod = ["import sys", ""]
++    for i in range(1, 210):
++        big_mod.append(f"def compute_metric_step_{i}(v: int) -> int:")
++        big_mod.append(f"    return v + {i}")
++    big_mod.extend([
++        "def compute_primary_alpha_score(val: int) -> int:",
++        "    return val * 3",
++    ])
++    (py2_repo / "app" / "engine.py").write_text("\n".join(big_mod) + "\n", encoding="utf-8")
++    # ~2,500-token non-python doc file so it is excluded at 1x (2000) and packed at 2x (4000)
++    notes_lines = ["compute_primary_alpha_score design specification"]
++    for i in range(1, 120):
++        notes_lines.append(
++            f"Note {i:03d}: compute_primary_alpha_score DEFAULT_ALPHA_SCALE calibration details for stage {i}."
++        )
++    (py2_repo / "app" / "alpha_notes.md").write_text("\n".join(notes_lines) + "\n", encoding="utf-8")
++    (py2_repo / "app" / "config.py").write_text(
++        "DEFAULT_ALPHA_SCALE = 3\n",
++        encoding="utf-8",
++    )
++
++    # Task 4: Repo where query matches nothing -> status='no_context_extracted' (Fix 2)
++    empty_pred_repo = root / "repo_empty_pred"
++    (empty_pred_repo / "src").mkdir(parents=True)
++    (empty_pred_repo / "src" / "module.py").write_text("def unrelated():\n    return 1\n", encoding="utf-8")
++
++    # Task 5: Repo missing a gold file at base_commit -> unresolvable_path_flagged (Fix 5)
++    unres_repo = root / "repo_unresolvable"
++    (unres_repo / "src").mkdir(parents=True)
++    (unres_repo / "src" / "present.py").write_text(
++        "def resolve_present_symbol() -> int:\n"
++        "    return 42\n",
++        encoding="utf-8",
++    )
++
++    tasks = [
++        {
++            "instance_id": "smoke__python__dotpath_and_ast",
++            "repo": "acme/py_dotpath",
++            "language": "python",
++            "problem_statement": "ci_pipeline_gate dispatch_alpha_route format_route_key",
++            "gold_context": [
++                {"file": "./.github/workflows/ci.yml", "start_line": 1, "end_line": 5},
++                {"file": "/workspace/py_dotpath/pkg/router.py", "start_line": 106, "end_line": 110},
++                {"file": "pkg/helpers.py", "start_line": 1, "end_line": 2},
++            ],
++        },
++        {
++            "instance_id": "smoke__cpp__header_classification",
++            "repo": "fmtlib/fmt",
++            "language": "cpp",
++            "problem_statement": "basic_format_arg get_formatted_value render_format_buffer",
++            "gold_context": [
++                {"file": "/workspace/fmt/include/fmt/core.h", "start_line": 3, "end_line": 11},
++                {"file": "src/format.cpp", "start_line": 3, "end_line": 6},
++            ],
++        },
++        {
++            "instance_id": "smoke__python__macro_vs_micro",
++            "repo": "acme/py_second",
++            "language": "python",
++            "problem_statement": "compute_primary_alpha_score DEFAULT_ALPHA_SCALE",
++            "gold_context": [
++                {"file": "app/engine.py", "start_line": 421, "end_line": 422},
++                {"file": "app/config.py", "start_line": 1, "end_line": 1},
++            ],
++            "patch_spans": [
++                {"file": "app/engine.py", "start_line": 421, "end_line": 422},
++                {"file": "app/config.py", "start_line": 1, "end_line": 1},
++            ],
++        },
++        {
++            "instance_id": "smoke__python__no_context_extracted",
++            "repo": "acme/empty_pred",
++            "language": "python",
++            "problem_statement": "nonexistent_zeta_symbol_xyzzy_token",
++            "gold_context": [
++                {"file": "src/module.py", "start_line": 1, "end_line": 2},
++            ],
++        },
++        {
++            "instance_id": "smoke__python__unresolvable_flag",
++            "repo": "acme/unresolvable",
++            "language": "python",
++            "problem_statement": "resolve_present_symbol",
++            "gold_context": [
++                {"file": "src/present.py", "start_line": 1, "end_line": 2},
++                {"file": "src/missing_at_base.py", "start_line": 10, "end_line": 25},
++            ],
++        },
++        {
++            "instance_id": "smoke__python__empty_gold",
++            "repo": "acme/empty_gold",
++            "language": "python",
++            "problem_statement": "empty gold control",
++            "gold_context": [],
++        },
++        {
++            "instance_id": "smoke__cpp__workspace_scratch",
++            "repo": "fmtlib/fmt",
++            "language": "cpp",
++            "problem_statement": "scratch gold control",
++            "gold_context": [
++                {"file": "/workspace/reproduce.cpp", "start_line": 1, "end_line": 10},
++            ],
++        },
++    ]
++
++    checkout_roots = {
++        "smoke__python__dotpath_and_ast": py_repo,
++        "smoke__cpp__header_classification": cpp_repo,
++        "smoke__python__macro_vs_micro": py2_repo,
++        "smoke__python__no_context_extracted": empty_pred_repo,
++        "smoke__python__unresolvable_flag": unres_repo,
++    }
++    repo_files = {
++        tid: {
++            p.relative_to(repo_dir).as_posix()
++            for p in repo_dir.rglob("*")
++            if p.is_file()
++        }
++        for tid, repo_dir in checkout_roots.items()
++    }
++    return tasks, checkout_roots, repo_files
++
++
++def run_deterministic_smoke_eval(
++    workspace_root: Path | None = None,
++    *,
++    budgets: Sequence[int] = DEFAULT_BUDGETS,
++) -> dict[str, Any]:
++    """Run deterministic end-to-end smoke evaluation over real ``discover_candidates`` + ``pack_to_budget``.
++
++    Demonstrates and verifies all eight methodological fixes against synthetic multi-file
++    Python + C/C++ repository fixtures.
++    """
++    temp_ctx = None
++    if workspace_root is None:
++        base_parent = os.environ.get("CONTEXTBENCH_TMP_ROOT")
++        if base_parent:
++            Path(base_parent).mkdir(parents=True, exist_ok=True)
++        temp_ctx = tempfile.TemporaryDirectory(prefix="dcp10_smoke_", dir=base_parent or None)
++        root = Path(temp_ctx.name)
++    else:
++        root = workspace_root
++        root.mkdir(parents=True, exist_ok=True)
++
++    try:
++        tasks, checkout_roots, repo_files = _build_smoke_fixtures(root)
++        predictions: list[dict[str, Any]] = []
++        raw_discovery_details: dict[str, Any] = {}
++        for row in tasks:
++            tid = row["instance_id"]
++            if tid not in checkout_roots:
++                continue
++            pred = run_task_discovery_and_pack(
++                row,
++                repo_root=checkout_roots[tid],
++                arm="task-root-lexical",
++                budgets=budgets,
++            )
++            raw_discovery_details[tid] = {
++                "status": pred["status"],
++                "pred_files": pred["pred_files"],
++                "pred_spans": pred["pred_spans"],
++                "pack_plans": pred["pack_plans"],
++            }
++            predictions.append({
++                "task_id": pred["task_id"],
++                "arm": pred["arm"],
++                "status": pred["status"],
++                "pred_files": pred["pred_files"],
++                "pred_spans": pred["pred_spans"],
++                "pack_candidates": pred["pack_candidates"],
++            })
++
++        # Add a second arm proving Fix 7 (pred_files present, pred_spans empty, patch_spans present)
++        for row in tasks:
++            tid = row["instance_id"]
++            if tid not in checkout_roots:
++                continue
++            base_pred = next(p for p in predictions if p["task_id"] == tid)
++            predictions.append({
++                "task_id": tid,
++                "arm": "files-only-no-spans",
++                "status": base_pred["status"],
++                "pred_files": list(base_pred["pred_files"]),
++                "pred_spans": [],
++                "pack_candidates": [],
++            })
++
++        report = score_contextbench_cohort(
++            tasks,
++            predictions,
++            declared_arms=["task-root-lexical", "files-only-no-spans"],
++            budgets=budgets,
++            repo_files_by_task=repo_files,
++            checkout_roots_by_task=checkout_roots,
++        )
++        shipped_audit_lexical = compute_shipped_buggy_comparison(
++            tasks, predictions, arm="task-root-lexical"
++        )
++        shipped_audit_no_spans = compute_shipped_buggy_comparison(
++            tasks, predictions, arm="files-only-no-spans"
++        )
++        return {
++            "smoke_schema": "epyc.dcp10.smoke_eval.v1",
++            "report": report,
++            "raw_discovery_details": raw_discovery_details,
++            "shipped_scorer_bug_audit": {
++                "task-root-lexical": shipped_audit_lexical,
++                "files-only-no-spans": shipped_audit_no_spans,
++            },
++        }
++    finally:
++        if temp_ctx is not None:
++            temp_ctx.cleanup()
++
++
++def _round_floats(value: Any, decimals: int = 6) -> Any:
++    if isinstance(value, float):
++        return round(value, decimals) if math.isfinite(value) else value
++    if isinstance(value, dict):
++        return {k: _round_floats(v, decimals) for k, v in value.items()}
++    if isinstance(value, list):
++        return [_round_floats(v, decimals) for v in value]
++    return value
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--smoke", action="store_true", help="Run deterministic local smoke evaluation")
++    parser.add_argument("--tasks", type=Path, help="Path to ContextBench tasks JSONL")
++    parser.add_argument("--predictions", type=Path, help="Path to predictions JSONL")
++    parser.add_argument("--arms", nargs="+", default=["task-root-lexical"], help="Declared arm names")
++    parser.add_argument("--output", type=Path, help="Optional output JSON path")
++    args = parser.parse_args(argv)
++
++    if args.smoke:
++        payload = _round_floats(run_deterministic_smoke_eval())
++    else:
++        if not args.tasks or not args.predictions:
++            parser.error("Either --smoke or both --tasks and --predictions are required")
++        tasks = [json.loads(line) for line in args.tasks.read_text(encoding="utf-8").splitlines() if line.strip()]
++        preds = [json.loads(line) for line in args.predictions.read_text(encoding="utf-8").splitlines() if line.strip()]
++        payload = _round_floats(
++            score_contextbench_cohort(tasks, preds, declared_arms=args.arms)
++        )
++
++    encoded = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
++    if args.output:
++        args.output.parent.mkdir(parents=True, exist_ok=True)
++        args.output.write_text(encoded + "\n", encoding="utf-8")
++    else:
++        print(encoded)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_dcp10_contextbench_scorer.py b/tests/unit/test_dcp10_contextbench_scorer.py
+new file mode 100644
+index 00000000..7e53b89c
+--- /dev/null
++++ b/tests/unit/test_dcp10_contextbench_scorer.py
+@@ -0,0 +1,547 @@
++"""Unit tests for DCP-10 Macro-Per-Task ContextBench Discovery Scorer Wrapper."""
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import pytest
++
++from scripts.benchmark.dcp10_contextbench_scorer import (
++    EditLocFallbackForbiddenError,
++    classify_header_language,
++    classify_task_hygiene,
++    compute_shipped_buggy_comparison,
++    is_workspace_scratch_path,
++    main,
++    normalize_contextbench_path,
++    run_deterministic_smoke_eval,
++    run_task_discovery_and_pack,
++    score_contextbench_cohort,
++    shipped_lstrip_bug_normalize,
++    should_omit_symbol_metric,
++)
++from src.contextbench_score import ScoringInputError
++
++
++def _scope(cohort: dict, arm: str, scope: str, budget: int | None = None) -> dict:
++    arm_block = next(item for item in cohort["arms"] if item["arm"] == arm)
++    return next(
++        s for s in arm_block["scopes"]
++        if s["scope"] == scope and s["budget_tokens"] == budget
++    )
++
++
++def _cand(path: str, *, full: int = 500, slices: int = 200, codemap: int = 100,
++          ranges: tuple[tuple[int, int], ...] = ((1, 2),), total_lines: int = 10,
++          desired_mode: str = "slices") -> dict:
++    return {
++        "path": path,
++        "priority": 1.0,
++        "cost_full": full,
++        "cost_slices": slices,
++        "cost_codemap": codemap,
++        "desired_mode": desired_mode,
++        "line_ranges": [list(r) for r in ranges],
++        "total_lines": total_lines,
++    }
++
++
++def test_fix1_macro_per_task_averaging_never_micro():
++    # Task 1 has 1 file / 2 lines and scores 1.0; Task 2 has 9 files / 18 lines and scores 0.0.
++    # Macro average must be 0.5 (never micro-pooled 0.1).
++    tasks = [
++        {
++            "instance_id": "t_small",
++            "language": "python",
++            "gold_context": [{"file": "a.py", "start_line": 1, "end_line": 2}],
++        },
++        {
++            "instance_id": "t_large",
++            "language": "python",
++            "gold_context": [
++                {"file": f"m{i}.py", "start_line": 1, "end_line": 2}
++                for i in range(9)
++            ],
++        },
++    ]
++    preds = [
++        {
++            "task_id": "t_small",
++            "arm": "arm1",
++            "status": "ok",
++            "pred_files": ["a.py"],
++            "pred_spans": [{"file": "a.py", "start_line": 1, "end_line": 2}],
++            "pack_candidates": [_cand("a.py", total_lines=2)],
++        },
++        {
++            "task_id": "t_large",
++            "arm": "arm1",
++            "status": "ok",
++            "pred_files": ["unrelated.py"],
++            "pred_spans": [{"file": "unrelated.py", "start_line": 1, "end_line": 2}],
++            "pack_candidates": [_cand("unrelated.py", total_lines=2)],
++        },
++    ]
++    report = score_contextbench_cohort(tasks, preds, declared_arms=["arm1"])
++    disc = _scope(report["full_cohort"], "arm1", "discovery")
++    assert report["aggregation"] == "macro_per_task"
++    assert disc["metrics_macro"]["file_recall"]["value"] == pytest.approx(0.5)
++    assert disc["metrics_macro"]["line_recall"]["value"] == pytest.approx(0.5)
++    shipped = compute_shipped_buggy_comparison(tasks, preds, arm="arm1")
++    assert shipped["micro_file_recall"] == pytest.approx(0.1)
++    assert shipped["micro_line_recall"] == pytest.approx(0.1)
++
++
++def test_fix2_errors_and_empty_predictions_stay_in_denominator_at_zero():
++    tasks = [
++        {
++            "instance_id": "t_ok",
++            "language": "python",
++            "gold_context": [{"file": "a.py", "start_line": 1, "end_line": 2}],
++        },
++        {
++            "instance_id": "t_err",
++            "language": "python",
++            "gold_context": [{"file": "b.py", "start_line": 1, "end_line": 2}],
++        },
++        {
++            "instance_id": "t_noctx",
++            "language": "python",
++            "gold_context": [{"file": "c.py", "start_line": 1, "end_line": 2}],
++        },
++        {
++            "instance_id": "t_empty_ok",
++            "language": "python",
++            "gold_context": [{"file": "d.py", "start_line": 1, "end_line": 2}],
++        },
++    ]
++    preds = [
++        {
++            "task_id": "t_ok",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": ["a.py"],
++            "pred_spans": [{"file": "a.py", "start_line": 1, "end_line": 2}],
++            "pack_candidates": [_cand("a.py", total_lines=2)],
++        },
++        # Even if error carries partial spans, it must score 0.0 in denominator.
++        {
++            "task_id": "t_err",
++            "arm": "a",
++            "status": "error",
++            "pred_files": ["b.py"],
++            "pred_spans": [{"file": "b.py", "start_line": 1, "end_line": 2}],
++            "pack_candidates": [_cand("b.py", total_lines=2)],
++        },
++        {
++            "task_id": "t_noctx",
++            "arm": "a",
++            "status": "no_context_extracted",
++            "pred_files": [],
++            "pred_spans": [],
++            "pack_candidates": [],
++        },
++        {
++            "task_id": "t_empty_ok",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": [],
++            "pred_spans": [],
++            "pack_candidates": [],
++        },
++    ]
++    report = score_contextbench_cohort(tasks, preds, declared_arms=["a"])
++    fc = report["full_cohort"]
++    assert fc["eligible_task_count"] == 4
++    arm_block = fc["arms"][0]
++    assert arm_block["denominator_count"] == 4
++    assert arm_block["error_task_ids"] == ["t_err", "t_noctx"]
++    assert arm_block["empty_prediction_task_ids"] == ["t_empty_ok"]
++    assert arm_block["zero_scored_denominator_task_ids"] == ["t_empty_ok", "t_err", "t_noctx"]
++    for scope_name, budget in [("discovery", None), ("packed", 2000), ("packed", 4000), ("packed", 8000)]:
++        sc = _scope(fc, "a", scope_name, budget)
++        # 1 perfect task out of 4 in denominator => 0.25 macro precision, recall, F1.
++        for metric_name, metric_obj in sc["metrics_macro"].items():
++            assert metric_obj["value"] == pytest.approx(0.25), f"{scope_name}/{budget}/{metric_name}"
++
++    with pytest.raises(ScoringInputError, match="missing prediction"):
++        score_contextbench_cohort(tasks, preds[:-1], declared_arms=["a"])
++    # Optional explicit mode treats missing prediction as error=0 in denominator.
++    report_missing_err = score_contextbench_cohort(
++        tasks, preds[:-1], declared_arms=["a"], treat_missing_prediction_as_error=True
++    )
++    assert _scope(report_missing_err["full_cohort"], "a", "discovery")["metrics_macro"]["file_recall"]["value"] == pytest.approx(0.25)
++
++
++def test_fix3_and_fix4_exclude_empty_gold_and_workspace_scratch_tasks():
++    tasks = [
++        {
++            "instance_id": "valid_1",
++            "repo": "fmtlib/fmt",
++            "language": "cpp",
++            "gold_context": [{"file": "/workspace/fmt/src/format.cc", "start_line": 1, "end_line": 3}],
++        },
++        {
++            "instance_id": "empty_gold_1",
++            "repo": "org/r",
++            "language": "python",
++            "gold_context": [],
++        },
++        {
++            "instance_id": "empty_gold_json_str",
++            "repo": "org/r",
++            "language": "python",
++            "gold_context": "[]",
++        },
++        {
++            "instance_id": "scratch_bare",
++            "repo": "fmtlib/fmt",
++            "language": "cpp",
++            "gold_context": [{"file": "/workspace/reproduce.cpp", "start_line": 1, "end_line": 5}],
++        },
++        {
++            "instance_id": "scratch_dir",
++            "repo": "org/r",
++            "language": "python",
++            "gold_context": [{"file": "/workspace/scratch/repro.py", "start_line": 1, "end_line": 2}],
++        },
++    ]
++    preds = [
++        {
++            "task_id": "valid_1",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": ["src/format.cc"],
++            "pred_spans": [{"file": "src/format.cc", "start_line": 1, "end_line": 3}],
++            "pack_candidates": [_cand("src/format.cc", total_lines=3, desired_mode="full", full=50)],
++        }
++    ]
++    report = score_contextbench_cohort(tasks, preds, declared_arms=["a"])
++    assert report["excluded_empty_gold_count"] == 2
++    assert report["excluded_empty_gold_tasks"] == ["empty_gold_1", "empty_gold_json_str"]
++    assert report["excluded_scratch_count"] == 2
++    assert report["excluded_scratch_tasks"] == ["scratch_bare", "scratch_dir"]
++    assert report["excluded_scratch_paths"] == {
++        "scratch_bare": ["/workspace/reproduce.cpp"],
++        "scratch_dir": ["/workspace/scratch/repro.py"],
++    }
++    assert report["full_cohort"]["eligible_task_ids"] == ["valid_1"]
++    assert report["resolvable_only"]["eligible_task_ids"] == ["valid_1"]
++    assert is_workspace_scratch_path("/workspace/fmt/src/format.cc", repo="fmtlib/fmt") is False
++    assert is_workspace_scratch_path("/workspace/reproduce.cpp", repo="fmtlib/fmt") is True
++
++    with pytest.raises(ScoringInputError, match="no eligible tasks"):
++        score_contextbench_cohort([tasks[1], tasks[3]], [], declared_arms=["a"])
++
++
++def test_fix5_unresolvable_path_flagged_reports_both_full_and_resolvable_only():
++    tasks = [
++        {
++            "instance_id": "resolvable_task",
++            "language": "python",
++            "gold_context": [{"file": "src/a.py", "start_line": 1, "end_line": 4}],
++        },
++        {
++            "instance_id": "missing_checkout_file",
++            "language": "python",
++            "gold_context": [{"file": "src/missing_at_commit.py", "start_line": 1, "end_line": 4}],
++        },
++        {
++            "instance_id": "unsafe_traversal",
++            "language": "python",
++            "gold_context": [{"file": "../outside_repo.py", "start_line": 1, "end_line": 4}],
++        },
++    ]
++    preds = [
++        {
++            "task_id": "resolvable_task",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": ["src/a.py"],
++            "pred_spans": [{"file": "src/a.py", "start_line": 1, "end_line": 4}],
++            "pack_candidates": [_cand("src/a.py", total_lines=4)],
++        },
++        {
++            "task_id": "missing_checkout_file",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": ["src/other.py"],
++            "pred_spans": [{"file": "src/other.py", "start_line": 1, "end_line": 4}],
++            "pack_candidates": [_cand("src/other.py", total_lines=4)],
++        },
++        {
++            "task_id": "unsafe_traversal",
++            "arm": "a",
++            "status": "ok",
++            "pred_files": ["src/other.py"],
++            "pred_spans": [{"file": "src/other.py", "start_line": 1, "end_line": 4}],
++            "pack_candidates": [_cand("src/other.py", total_lines=4)],
++        },
++    ]
++    repo_files = {
++        "resolvable_task": {"src/a.py"},
++        "missing_checkout_file": {"src/other.py"},
++        "unsafe_traversal": {"src/other.py"},
++    }
++    report = score_contextbench_cohort(
++        tasks, preds, declared_arms=["a"], repo_files_by_task=repo_files
++    )
++    assert report["unresolvable_path_flagged_count"] == 2
++    assert report["unresolvable_path_flagged_tasks"] == ["missing_checkout_file", "unsafe_traversal"]
++    assert report["unresolvable_gold_paths_by_task"] == {
++        "missing_checkout_file": ["src/missing_at_commit.py"],
++        "unsafe_traversal": ["../outside_repo.py"],
++    }
++    # Full cohort includes all 3 tasks (recall = 1/3); resolvable_only includes only 1 (recall = 1.0).
++    assert report["full_cohort"]["eligible_task_count"] == 3
++    assert report["resolvable_only"]["eligible_task_count"] == 1
++    assert _scope(report["full_cohort"], "a", "discovery")["metrics_macro"]["file_recall"]["value"] == pytest.approx(1 / 3)
++    assert _scope(report["resolvable_only"], "a", "discovery")["metrics_macro"]["file_recall"]["value"] == pytest.approx(1.0)
++    per_task = {
++        row["task_id"]: row
++        for row in _scope(report["full_cohort"], "a", "discovery")["per_task"]
++    }
++    assert per_task["missing_checkout_file"]["unresolvable_path_flagged"] is True
++    assert per_task["unsafe_traversal"]["unresolvable_path_flagged"] is True
++    assert per_task["resolvable_task"]["unresolvable_path_flagged"] is False
++
++
++def test_fix6_prefix_strip_preserves_dotfiles_and_fixes_lstrip_bug():
++    cases = [
++        ("./.github/workflows/ci.yml", None, ".github/workflows/ci.yml"),
++        ("./.env.example", None, ".env.example"),
++        ("/workspace/org__app__0.1/.github/workflows/ci.yml", "org/app", ".github/workflows/ci.yml"),
++        ("/workspace/app/./.config//settings.py", "org/app", ".config/settings.py"),
++        ("/testbed/.pre-commit-config.yaml", None, ".pre-commit-config.yaml"),
++    ]
++    for raw, repo, expected in cases:
++        assert normalize_contextbench_path(raw, repo=repo) == expected
++
++    # Prove shipped lstrip("./") bug mangles dot-paths:
++    assert shipped_lstrip_bug_normalize("./.github/workflows/ci.yml") == "github/workflows/ci.yml"
++    assert shipped_lstrip_bug_normalize("./.env.example") == "env.example"
++
++    for unsafe in ("../secret.py", "src/../secret.py", "/etc/passwd", "a\\b.py", "C:/a.py", "a\x00b"):
++        with pytest.raises(ScoringInputError):
++            normalize_contextbench_path(unsafe)
++
++
++def test_fix7_drop_editloc_gold_patch_fallback_fail_closed():
++    tasks = [
++        {
++            "instance_id": "t1",
++            "language": "python",
++            "gold_context": [{"file": "pkg/mod.py", "start_line": 10, "end_line": 20}],
++            "patch_spans": [{"file": "pkg/mod.py", "start_line": 10, "end_line": 20}],
++        }
++    ]
++    preds = [
++        {
++            "task_id": "t1",
++            "arm": "files-only",
++            "status": "ok",
++            "pred_files": ["pkg/mod.py"],
++            "pred_spans": [],
++            "pack_candidates": [],
++        }
++    ]
++    with pytest.raises(EditLocFallbackForbiddenError):
++        score_contextbench_cohort(
++            tasks, preds, declared_arms=["files-only"], allow_editloc_gold_fallback=True
++        )
++    report = score_contextbench_cohort(tasks, preds, declared_arms=["files-only"])
++    assert report["editloc_gold_fallback_disabled"] is True
++    disc = _scope(report["full_cohort"], "files-only", "discovery")
++    assert disc["metrics_macro"]["file_recall"]["value"] == 1.0
++    assert disc["metrics_macro"]["line_recall"]["value"] == 0.0
++    assert disc["metrics_macro"]["line_precision"]["value"] == 0.0
++    assert disc["metrics_macro"]["line_f1"]["value"] == 0.0
++
++
++def test_fix8_cpp_header_classification_symbol_omission_and_1x_2x_4x_budgets():
++    cpp_header = "namespace fmt { template<typename T> class box { public: T v; }; }"
++    c_header = "int plain_c_api(int x);"
++    assert classify_header_language("include/fmt/core.h", task_language="cpp") == "cpp"
++    assert classify_header_language("include/fmt/core.h", content=cpp_header) == "cpp"
++    assert classify_header_language("include/fmt/core.h", task_language="c", content=cpp_header) == "cpp"
++    assert classify_header_language("include/c_api.h", task_language="c", content=c_header) == "c"
++    assert classify_header_language("include/unknown.h") == "c_or_cpp"
++    assert classify_header_language("src/main.cpp") == "cpp"
++    assert classify_header_language("src/main.c") == "c"
++    assert classify_header_language("src/main.py") == "python"
++
++    assert should_omit_symbol_metric("cpp") is True
++    assert should_omit_symbol_metric("c") is True
++    assert should_omit_symbol_metric(None, ["include/core.h"]) is True
++    assert should_omit_symbol_metric("python", ["src/app.py"]) is False
++
++    tasks = [
++        {
++            "instance_id": "cpp_task",
++            "repo": "fmtlib/fmt",
++            "language": "cpp",
++            "gold_context": [
++                {"file": "include/fmt/core.h", "start_line": 1, "end_line": 5, "content": cpp_header},
++                {"file": "src/format.cpp", "start_line": 1, "end_line": 10},
++            ],
++        },
++        {
++            "instance_id": "py_task",
++            "language": "python",
++            "gold_context": [{"file": "pkg/a.py", "start_line": 1, "end_line": 4}],
++        },
++    ]
++    preds = [
++        {
++            "task_id": "cpp_task",
++            "arm": "lex",
++            "status": "ok",
++            "pred_files": ["include/fmt/core.h", "src/format.cpp"],
++            "pred_spans": [
++                {"file": "include/fmt/core.h", "start_line": 1, "end_line": 5},
++                {"file": "src/format.cpp", "start_line": 1, "end_line": 10},
++            ],
++            "pack_candidates": [
++                _cand("include/fmt/core.h", full=1200, slices=1200, codemap=1200,
++                      ranges=((1, 5),), total_lines=5, desired_mode="full"),
++                _cand("src/format.cpp", full=3500, slices=3500, codemap=3500,
++                      ranges=((1, 10),), total_lines=10, desired_mode="full"),
++            ],
++        },
++        {
++            "task_id": "py_task",
++            "arm": "lex",
++            "status": "ok",
++            "pred_files": ["pkg/a.py"],
++            "pred_spans": [{"file": "pkg/a.py", "start_line": 1, "end_line": 4}],
++            "pack_candidates": [
++                _cand("pkg/a.py", full=5000, slices=500, codemap=100,
++                      ranges=((1, 4),), total_lines=100, desired_mode="slices"),
++            ],
++        },
++    ]
++    report = score_contextbench_cohort(tasks, preds, declared_arms=["lex"])
++    assert report["header_language_classifications"] == {
++        "cpp_task": {"include/fmt/core.h": "cpp"}
++    }
++    fc = report["full_cohort"]
++    assert fc["symbol_metric_omitted_task_ids"] == ["cpp_task"]
++
++    # Check 1x (2000), 2x (4000), 4x (8000) budget progression on cpp_task + py_task.
++    s_raw = _scope(fc, "lex", "discovery", None)
++    s_1x = _scope(fc, "lex", "packed", 2000)
++    s_2x = _scope(fc, "lex", "packed", 4000)
++    s_4x = _scope(fc, "lex", "packed", 8000)
++    assert s_1x["budget_label"] == "1x"
++    assert s_2x["budget_label"] == "2x"
++    assert s_4x["budget_label"] == "4x"
++    assert s_raw["metrics_macro"]["file_recall"]["value"] == pytest.approx(1.0)
++    # At 1x (2000), include/fmt/core.h (1200) fits, src/format.cpp (3500) does not -> cpp file_recall=0.5, macro=(0.5+1.0)/2=0.75
++    assert s_1x["metrics_macro"]["file_recall"]["value"] == pytest.approx(0.75)
++    # At 2x (4000), 1200 + 3500 = 4700 > 4000, so src/format.cpp still excluded -> 0.75
++    assert s_2x["metrics_macro"]["file_recall"]["value"] == pytest.approx(0.75)
++    # At 4x (8000), 4700 <= 8000 -> both fit -> 1.0
++    assert s_4x["metrics_macro"]["file_recall"]["value"] == pytest.approx(1.0)
++
++    cpp_row = next(r for r in s_1x["per_task"] if r["task_id"] == "cpp_task")
++    assert cpp_row["symbol_metric_omitted"] is True
++    assert cpp_row["symbol_metrics"] is None
++    assert cpp_row["symbol_metric_reason"] == "omitted_for_c_cpp"
++
++
++def test_deterministic_smoke_eval_real_discover_and_pack_proves_all_eight_fixes(tmp_path: Path):
++    smoke = run_deterministic_smoke_eval(workspace_root=tmp_path / "smoke_ws")
++    report = smoke["report"]
++    audit = smoke["shipped_scorer_bug_audit"]
++
++    assert report["schema"] == "epyc.dcp10.contextbench_scorer_report.v1"
++    assert report["aggregation"] == "macro_per_task"
++    assert report["editloc_gold_fallback_disabled"] is True
++    assert report["budgets"] == [2000, 4000, 8000]
++    assert report["excluded_empty_gold_tasks"] == ["smoke__python__empty_gold"]
++    assert report["excluded_scratch_tasks"] == ["smoke__cpp__workspace_scratch"]
++    assert report["unresolvable_path_flagged_tasks"] == ["smoke__python__unresolvable_flag"]
++    assert report["header_language_classifications"] == {
++        "smoke__cpp__header_classification": {"include/fmt/core.h": "cpp"}
++    }
++
++    fc = report["full_cohort"]
++    ro = report["resolvable_only"]
++    assert fc["eligible_task_count"] == 5
++    assert ro["eligible_task_count"] == 4
++    assert fc["symbol_metric_omitted_task_ids"] == ["smoke__cpp__header_classification"]
++
++    # Real discover_candidates + pack_to_budget spans produce distinct 1x / 2x / 4x scores
++    s_1x = _scope(fc, "task-root-lexical", "packed", 2000)["metrics_macro"]
++    s_2x = _scope(fc, "task-root-lexical", "packed", 4000)["metrics_macro"]
++    s_4x = _scope(fc, "task-root-lexical", "packed", 8000)["metrics_macro"]
++    assert s_1x["file_precision"]["value"] > s_2x["file_precision"]["value"] > s_4x["file_precision"]["value"]
++
++    # files-only-no-spans arm fails closed on lines (0.0), whereas shipped audit triggers EditLoc fallback
++    no_spans_disc = _scope(fc, "files-only-no-spans", "discovery")["metrics_macro"]
++    assert no_spans_disc["file_recall"]["value"] > 0.0
++    assert no_spans_disc["line_recall"]["value"] == 0.0
++    assert no_spans_disc["line_precision"]["value"] == 0.0
++    assert no_spans_disc["line_f1"]["value"] == 0.0
++
++    # Verify all 8 shipped-scorer bugs were caught in audit
++    lex_audit = audit["task-root-lexical"]
++    assert lex_audit["empty_gold_vacuous_1_tasks"] == ["smoke__python__empty_gold"]
++    assert lex_audit["scratch_tasks_not_excluded"] == ["smoke__cpp__workspace_scratch"]
++    assert lex_audit["dropped_error_tasks"] == ["smoke__python__no_context_extracted"]
++    assert lex_audit["dot_path_manglings"][0]["shipped"] == "github/workflows/ci.yml"
++    assert lex_audit["cpp_headers_forced_c"] == ["/workspace/fmt/include/fmt/core.h"]
++    assert audit["files-only-no-spans"]["editloc_gold_fallback_triggered"] == [
++        "smoke__python__macro_vs_micro"
++    ]
++
++
++def test_run_task_discovery_and_pack_with_checkout_and_cli(tmp_path: Path):
++    repo = tmp_path / "mini_repo"
++    (repo / "src").mkdir(parents=True)
++    (repo / "src" / "alpha.py").write_text(
++        "def alpha_target_fn(x: int) -> int:\n    return x + 1\n",
++        encoding="utf-8",
++    )
++    task = {
++        "instance_id": "mini_1",
++        "language": "python",
++        "problem_statement": "alpha_target_fn",
++        "gold_context": [{"file": "src/alpha.py", "start_line": 1, "end_line": 2}],
++    }
++    pred = run_task_discovery_and_pack(task, repo_root=repo, arm="lex")
++    assert pred["status"] == "ok"
++    assert pred["pred_files"] == ["src/alpha.py"]
++    assert [p["budget_tokens"] for p in pred["pack_plans"]] == [2000, 4000, 8000]
++
++    out_path = tmp_path / "smoke_out.json"
++    rc = main(["--smoke", "--output", str(out_path)])
++    assert rc == 0
++    written = json.loads(out_path.read_text(encoding="utf-8"))
++    assert written["smoke_schema"] == "epyc.dcp10.smoke_eval.v1"
++
++    tasks_jsonl = tmp_path / "tasks.jsonl"
++    preds_jsonl = tmp_path / "preds.jsonl"
++    cli_out = tmp_path / "cli_score.json"
++    tasks_jsonl.write_text(json.dumps(task) + "\n", encoding="utf-8")
++    preds_jsonl.write_text(
++        json.dumps({
++            "task_id": pred["task_id"],
++            "arm": "lex",
++            "status": pred["status"],
++            "pred_files": pred["pred_files"],
++            "pred_spans": pred["pred_spans"],
++            "pack_candidates": pred["pack_candidates"],
++        }) + "\n",
++        encoding="utf-8",
++    )
++    rc2 = main([
++        "--tasks", str(tasks_jsonl),
++        "--predictions", str(preds_jsonl),
++        "--arms", "lex",
++        "--output", str(cli_out),
++    ])
++    assert rc2 == 0
++    scored = json.loads(cli_out.read_text(encoding="utf-8"))
++    assert scored["full_cohort"]["eligible_task_count"] == 1
++    assert classify_task_hygiene(task, checkout_root=repo).unresolvable_path_flagged is False
