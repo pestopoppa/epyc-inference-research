@@ -1,0 +1,129 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "CJ16-LOCAL-CASCADE-SHADOW-PREP",
+  "date_utc": "2026-12-01T18:59:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/benchmark-suites.md:542",
+  "box_id": "CJ-16",
+  "unblocks_boxes": [
+    "URE-2a"
+  ],
+  "task_class": "non-inference-prep",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-cj16-local-cascade-shadow-20261201",
+  "branch": "feat/dec01-cj16-local-cascade-shadow",
+  "base_commit_sha": "7170066ac22730220c2f5bec414356a9350685f4",
+  "commit_sha": "605742655f2c96f400cbcb2268a3a45a14a7bde8",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_cj16_local_cascade_shadow.patch",
+  "patch_sha256": "07162e3f240f1866d47f3fffbf16f426b78be5cb524c782423a687af509634c1",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/cj16_local_cascade_shadow.py",
+      "sha256": "73c3e7d05e03cd4fa9a10aa798466124b5a96f7ded8a8c3d6638776dbeccadc1"
+    },
+    {
+      "path": "tests/test_cj16_local_cascade_shadow.py",
+      "sha256": "63e21a5296df16af2c715c8a47ee0980940fd0edb0dbda7ad499d8e491f295f7"
+    }
+  ],
+  "disjointness_untouched": [
+    "/workspace",
+    "epyc-orchestrator",
+    "scripts/analysis/**",
+    "scripts/kernel_rnd/**"
+  ],
+  "cj15_fixture_discovery": {
+    "fixture_dir": "data/typed_decisions/cj15_judge_cascade_v1",
+    "validator_script": "scripts/typed_decisions/cj15_fixture.py",
+    "validator_tests": "scripts/typed_decisions/test_cj15_fixture.py",
+    "validator_pytest_result": "3 passed in 0.01s",
+    "schema_version": "cj15.judge-cascade-fixture.v1",
+    "fixture_id": "cj15-minimal-frozen-local-judge-cascade-v1",
+    "manifest_sha256": "7ae2a036146515ca2759aca6b4798111f5aa3cfc71d267aff3994d3d79b03448",
+    "source_records_sha256": "01f2c0cedc015413bb8f64dbd88f03593c547d04cf1c86b3f231401fbd88060c",
+    "stress_rows_sha256": "0ef75bc978bdc483426ae423f00751c5758cdc741c0bb48406cab69c54ace95a",
+    "calibration_reference_rows": 6,
+    "evaluation_stress_rows": 14,
+    "evaluation_scenarios": 7,
+    "orders_per_scenario": 2,
+    "cj15_baseline_stress_totals": {
+      "denominator": 14,
+      "correct": 12,
+      "abstentions": 2,
+      "invalid_primary": 4,
+      "invalid_fallback": 0,
+      "fallbacks": 6,
+      "accuracy_over_all_rows": 0.857143
+    },
+    "response_contract": [
+      "decision: status='decision', choice_id in offered candidate_ids, finite confidence in [0,1]",
+      "abstain: status='abstain'",
+      "otherwise: invalid"
+    ],
+    "orchestrator_contracts_inspected_readonly": [
+      "src/typed_decisions/judge_redundancy.py",
+      "src/typed_decisions/decision_backend_pin.py",
+      "src/typed_decisions/serving_identity.py",
+      "src/typed_decisions/runner.py",
+      "src/typed_decisions/schema.py",
+      "src/typed_decisions/types.py",
+      "src/typed_decisions/shadow.py"
+    ]
+  },
+  "cj16_implementation": {
+    "contract_version": "cj16.local-cascade-shadow.v1",
+    "row_schema_version": "cj16.cascade-shadow-row.v1",
+    "authority_granted": false,
+    "local_endpoints_only": true,
+    "modes": [
+      "--dry-run",
+      "--replay-jsonl",
+      "--live"
+    ],
+    "pre_call_margin_pinning": {
+      "dataclass": "CascadeMargins",
+      "fail_closed_error": "UnpinnedMarginsError",
+      "required_pinned_fields": [
+        "confidence_threshold",
+        "max_quality_drop_pp",
+        "max_critical_slice_drop_pp",
+        "max_ece",
+        "min_cost_reduction_frac",
+        "max_invalid_rate"
+      ]
+    },
+    "stop_rules_in_precedence_order": [
+      "STOP_MISSING_SEQUENTIAL_LATENCY",
+      "STOP_MALFORMED_OUTPUT_PATH",
+      "STOP_CRITICAL_SLICE_REGRESSION",
+      "FAIL_MARGINS",
+      "PASS_SHADOW_MARGINS"
+    ],
+    "metrics_and_diagnostics": [
+      "paired_quality_exact_mcnemar",
+      "wilson_ci95",
+      "paired_bootstrap_delta_ci95_pp",
+      "closed_top_bin_ece_and_brier",
+      "selective_coverage_vs_risk_curve_and_aurc",
+      "realized_token_and_sequential_wall_latency_savings",
+      "full_denominator_retention_invalids_abstentions_retries",
+      "per_slice_failure_breakdown"
+    ],
+    "checkpointing": "Incremental fsynced JSONL per-row checkpointing with resume support"
+  },
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/cj16_local_cascade_shadow.py tests/test_cj16_local_cascade_shadow.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_cj16_local_cascade_shadow.py",
+    "pytest_passed": 9,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0,
+    "dry_run_cj15_verified": true
+  }
+}
