@@ -1,0 +1,762 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "DAR-LAT-OFFLINE-REPLAY",
+  "date_utc": "2026-12-01T19:57:05Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/routing-program.md:110-209",
+  "box_ids": [
+    "TD-36 (DAR-LAT-1)",
+    "TD-37 (DAR-LAT-2)",
+    "TD-38 (DAR-LAT-3)"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-dar-lat-replay-20261201",
+  "branch": "feat/dec01-dar-lat-replay",
+  "base_commit_sha": "b96865ce0a6e7b98ab311fe196fc5cb0145d0a8d",
+  "commit_sha": "c5d68d9de2dacbcbe0f61e44ccf8018248238a22",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_dar_lat_replay.patch",
+  "patch_sha256": "eaee80981a55f4174c6f51e0463f055a9b773993ca46fd227bcf20bedb5eb252",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/dar_lat_offline_replay.py",
+      "sha256": "9a1ad489bb5094a7bba840c74e6a890b2d16de8164218bba0dd5138c349621d0",
+      "lines": 1798
+    },
+    {
+      "path": "tests/test_dar_lat_offline_replay.py",
+      "sha256": "c86b94fcaad72880d6eb3aee2299c7d7bf43c6ab73aa5e091f164a19c5d5161f",
+      "lines": 599
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/benchmark/ap_dgm_sel_*",
+    "scripts/benchmark/ev14_*",
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ev16_*",
+    "scripts/benchmark/ev31_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/dar_lat_offline_replay.py tests/test_dar_lat_offline_replay.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_dar_lat_offline_replay.py",
+    "pytest_passed": 9,
+    "pytest_failed": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0
+  },
+  "self_test_output": {
+    "schema_version": "epyc.dar_lat_offline_replay.v1",
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "mode": "self_test",
+    "verdict": "PASS",
+    "dar_lat_1_checks": {
+      "ledger_slots_agreed": true,
+      "n_decoded_sum": 200,
+      "kv_occupancy": 0.375,
+      "free_slot_wait_s": 0.0,
+      "interactive_wait_s": 6.0,
+      "background_wait_s": 8.0,
+      "absent_ledger_basis": "absent",
+      "absent_ledger_wait_s": null
+    },
+    "dar_lat_2_checks": {
+      "a0_byte_identical": true,
+      "a1_static_penalty": 0.08,
+      "a2_live_penalty": 0.14,
+      "stale_topology_fail_open": true,
+      "missing_prior_fail_open": true,
+      "sample_receipt_a2": {
+        "request_id": "sel_001",
+        "arm_id": "A2",
+        "selection_role": "frontdoor",
+        "final_role": "frontdoor",
+        "rerouted": false,
+        "base_score": 0.85,
+        "lambda_lat": 0.1,
+        "t_ref_s": 10.0,
+        "t_hat_s": 8.0,
+        "expected_wait_s": 6.0,
+        "latency_penalty": 0.14,
+        "adjusted_score": 0.71,
+        "prior_missing": false,
+        "prior_stale": false,
+        "wait_missing": false,
+        "wait_stale": false,
+        "saturated": true,
+        "topology_hash": "topo_e22_v10_96t",
+        "device": "cpu_96t",
+        "admission_snapshot": {
+          "role": "frontdoor",
+          "backend_url": "http://localhost:8070",
+          "queued": 3,
+          "waiting_interactive": 2,
+          "waiting_background": 1,
+          "running": 2,
+          "limit": 2,
+          "kv_occupancy": 0.375,
+          "n_decoded": 200,
+          "expected_latency_s": 4.0,
+          "observed_at_s": 100.0,
+          "source": "admission_ledger",
+          "basis": "admission_ledger"
+        }
+      }
+    },
+    "replay_summary": {
+      "schema_version": "epyc.dar_lat_offline_replay.v1",
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "total_records": 160,
+      "arms": {
+        "A0": {
+          "arm_id": "A0",
+          "total_arrivals": 40,
+          "completed_count": 38,
+          "failed_count": 2,
+          "failure_rate": 0.05,
+          "accuracy": 0.85,
+          "ttft_slo_attainment": 0.95,
+          "e2e_slo_attainment": 0.95,
+          "latency_ms": {
+            "ttft": {
+              "count": 40,
+              "mean": 616.572966,
+              "min": 317.379102,
+              "p50": 621.893024,
+              "p90": 805.741558,
+              "p95": 815.870689,
+              "p99": 898.762599,
+              "max": 935.655751
+            },
+            "queue_wait": {
+              "count": 40,
+              "mean": 439.411366,
+              "min": 184.353076,
+              "p50": 447.340868,
+              "p90": 589.493535,
+              "p95": 640.337701,
+              "p99": 687.246616,
+              "max": 706.194786
+            },
+            "prefill": {
+              "count": 40,
+              "mean": 177.1616,
+              "min": 126.785073,
+              "p50": 179.397357,
+              "p90": 219.732381,
+              "p95": 229.53156,
+              "p99": 232.894941,
+              "max": 234.187743
+            },
+            "tpot": {
+              "count": 40,
+              "mean": 23.39692,
+              "min": 20.503431,
+              "p50": 22.963846,
+              "p90": 26.130225,
+              "p95": 26.315214,
+              "p99": 26.419338,
+              "max": 26.470896
+            },
+            "decode": {
+              "count": 40,
+              "mean": 2635.400662,
+              "min": 1312.219608,
+              "p50": 2606.997654,
+              "p90": 3983.12257,
+              "p95": 4106.39302,
+              "p99": 4170.067272,
+              "max": 4210.236407
+            },
+            "e2e": {
+              "count": 40,
+              "mean": 3274.596213,
+              "min": 1715.092026,
+              "p50": 3324.798527,
+              "p90": 4674.374471,
+              "p95": 4914.06464,
+              "p99": 5188.134902,
+              "max": 5341.474177
+            }
+          },
+          "escalation": {
+            "escalated_count": 5,
+            "escalation_rate": 0.125,
+            "total_hops": 5,
+            "total_overhead_ms": 904.903429,
+            "mean_overhead_ms": 22.622586,
+            "conditional_mean_overhead_ms": 180.980686,
+            "overhead_share_of_e2e": 0.006909,
+            "total_cost_units": 4.296,
+            "mean_cost_units": 0.1074,
+            "role_transitions": {
+              "frontdoor->architect_critic": 5
+            }
+          },
+          "prior_flags": {
+            "stale_count": 0,
+            "missing_count": 0
+          }
+        },
+        "A1": {
+          "arm_id": "A1",
+          "total_arrivals": 40,
+          "completed_count": 40,
+          "failed_count": 0,
+          "failure_rate": 0.0,
+          "accuracy": 0.825,
+          "ttft_slo_attainment": 1.0,
+          "e2e_slo_attainment": 1.0,
+          "latency_ms": {
+            "ttft": {
+              "count": 40,
+              "mean": 423.392341,
+              "min": 253.813752,
+              "p50": 423.168242,
+              "p90": 513.751229,
+              "p95": 575.512021,
+              "p99": 593.456838,
+              "max": 593.921714
+            },
+            "queue_wait": {
+              "count": 40,
+              "mean": 242.678458,
+              "min": 109.574634,
+              "p50": 251.605683,
+              "p90": 327.878262,
+              "p95": 362.213446,
+              "p99": 367.46707,
+              "max": 369.256091
+            },
+            "prefill": {
+              "count": 40,
+              "mean": 180.713883,
+              "min": 126.203901,
+              "p50": 176.248041,
+              "p90": 215.715112,
+              "p95": 228.249699,
+              "p99": 232.591338,
+              "max": 233.0733
+            },
+            "tpot": {
+              "count": 40,
+              "mean": 22.327743,
+              "min": 19.510148,
+              "p50": 22.38946,
+              "p90": 24.596522,
+              "p95": 24.844332,
+              "p99": 25.010403,
+              "max": 25.084895
+            },
+            "decode": {
+              "count": 40,
+              "mean": 2493.893553,
+              "min": 1248.649451,
+              "p50": 2437.944451,
+              "p90": 3646.991318,
+              "p95": 3691.226171,
+              "p99": 3938.453586,
+              "max": 3964.099433
+            },
+            "e2e": {
+              "count": 40,
+              "mean": 2936.36737,
+              "min": 1573.082254,
+              "p50": 2865.026601,
+              "p90": 4170.349396,
+              "p95": 4430.023222,
+              "p99": 4493.588524,
+              "max": 4506.78577
+            }
+          },
+          "escalation": {
+            "escalated_count": 4,
+            "escalation_rate": 0.1,
+            "total_hops": 4,
+            "total_overhead_ms": 763.259059,
+            "mean_overhead_ms": 19.081476,
+            "conditional_mean_overhead_ms": 190.814765,
+            "overhead_share_of_e2e": 0.006498,
+            "total_cost_units": 3.904,
+            "mean_cost_units": 0.0976,
+            "role_transitions": {
+              "frontdoor->architect_critic": 4
+            }
+          },
+          "prior_flags": {
+            "stale_count": 0,
+            "missing_count": 0
+          }
+        },
+        "A2": {
+          "arm_id": "A2",
+          "total_arrivals": 40,
+          "completed_count": 40,
+          "failed_count": 0,
+          "failure_rate": 0.0,
+          "accuracy": 0.85,
+          "ttft_slo_attainment": 1.0,
+          "e2e_slo_attainment": 1.0,
+          "latency_ms": {
+            "ttft": {
+              "count": 40,
+              "mean": 306.743028,
+              "min": 216.289663,
+              "p50": 311.903966,
+              "p90": 379.937672,
+              "p95": 389.631092,
+              "p99": 391.7541,
+              "max": 391.759695
+            },
+            "queue_wait": {
+              "count": 40,
+              "mean": 128.92106,
+              "min": 56.327338,
+              "p50": 117.214073,
+              "p90": 188.814179,
+              "p95": 196.871326,
+              "p99": 201.983474,
+              "max": 202.265605
+            },
+            "prefill": {
+              "count": 40,
+              "mean": 177.821968,
+              "min": 125.157643,
+              "p50": 179.085695,
+              "p90": 220.196856,
+              "p95": 227.257815,
+              "p99": 232.544555,
+              "max": 234.634552
+            },
+            "tpot": {
+              "count": 40,
+              "mean": 21.157225,
+              "min": 18.535377,
+              "p50": 20.956273,
+              "p90": 23.20493,
+              "p95": 23.454656,
+              "p99": 24.374895,
+              "max": 24.427355
+            },
+            "decode": {
+              "count": 40,
+              "mean": 2358.826312,
+              "min": 1224.929522,
+              "p50": 2299.663076,
+              "p90": 3366.357439,
+              "p95": 3573.974323,
+              "p99": 3648.908337,
+              "max": 3650.503003
+            },
+            "e2e": {
+              "count": 40,
+              "mean": 2681.565968,
+              "min": 1520.451606,
+              "p50": 2623.142529,
+              "p90": 3728.862891,
+              "p95": 3931.687073,
+              "p99": 4028.027933,
+              "max": 4030.371325
+            }
+          },
+          "escalation": {
+            "escalated_count": 4,
+            "escalation_rate": 0.1,
+            "total_hops": 4,
+            "total_overhead_ms": 639.865094,
+            "mean_overhead_ms": 15.996627,
+            "conditional_mean_overhead_ms": 159.966273,
+            "overhead_share_of_e2e": 0.005965,
+            "total_cost_units": 3.936,
+            "mean_cost_units": 0.0984,
+            "role_transitions": {
+              "frontdoor->architect_critic": 4
+            }
+          },
+          "prior_flags": {
+            "stale_count": 0,
+            "missing_count": 0
+          }
+        },
+        "HEAVY_ESC": {
+          "arm_id": "HEAVY_ESC",
+          "total_arrivals": 40,
+          "completed_count": 40,
+          "failed_count": 0,
+          "failure_rate": 0.0,
+          "accuracy": 0.7,
+          "ttft_slo_attainment": 1.0,
+          "e2e_slo_attainment": 0.975,
+          "latency_ms": {
+            "ttft": {
+              "count": 40,
+              "mean": 565.693657,
+              "min": 342.478148,
+              "p50": 578.922252,
+              "p90": 737.626647,
+              "p95": 780.790247,
+              "p99": 804.430935,
+              "max": 809.088334
+            },
+            "queue_wait": {
+              "count": 40,
+              "mean": 385.972412,
+              "min": 173.813468,
+              "p50": 393.238241,
+              "p90": 550.66476,
+              "p95": 578.044044,
+              "p99": 606.48235,
+              "max": 609.726043
+            },
+            "prefill": {
+              "count": 40,
+              "mean": 179.721245,
+              "min": 124.808109,
+              "p50": 186.230333,
+              "p90": 216.62064,
+              "p95": 220.386426,
+              "p99": 221.821224,
+              "max": 222.07703
+            },
+            "tpot": {
+              "count": 40,
+              "mean": 29.735732,
+              "min": 26.516054,
+              "p50": 29.841036,
+              "p90": 32.174517,
+              "p95": 32.324298,
+              "p99": 32.418629,
+              "max": 32.440188
+            },
+            "decode": {
+              "count": 40,
+              "mean": 3341.810728,
+              "min": 1697.027477,
+              "p50": 3321.573164,
+              "p90": 5037.515416,
+              "p95": 5126.113043,
+              "p99": 5150.660906,
+              "max": 5152.754827
+            },
+            "e2e": {
+              "count": 40,
+              "mean": 4023.866225,
+              "min": 2232.75734,
+              "p50": 4064.256897,
+              "p90": 5950.547767,
+              "p95": 5962.284089,
+              "p99": 6032.741403,
+              "max": 6070.807023
+            }
+          },
+          "escalation": {
+            "escalated_count": 28,
+            "escalation_rate": 0.7,
+            "total_hops": 28,
+            "total_overhead_ms": 4654.473584,
+            "mean_overhead_ms": 116.36184,
+            "conditional_mean_overhead_ms": 166.231199,
+            "overhead_share_of_e2e": 0.028918,
+            "total_cost_units": 23.264,
+            "mean_cost_units": 0.5816,
+            "role_transitions": {
+              "frontdoor->architect_critic": 28
+            }
+          },
+          "prior_flags": {
+            "stale_count": 0,
+            "missing_count": 0
+          }
+        }
+      },
+      "pareto": {
+        "latency_metric": "e2e_p95_ms",
+        "frontier_arms": [
+          "A2"
+        ],
+        "points": [
+          {
+            "arm_id": "A2",
+            "accuracy": 0.85,
+            "latency_ms": 3931.687073,
+            "ttft_p95_ms": 389.631092,
+            "e2e_p95_ms": 3931.687073,
+            "ttft_slo_attainment": 1.0,
+            "escalation_rate": 0.1,
+            "is_pareto_optimal": true,
+            "dominated_by": [],
+            "dominates": [
+              "A0",
+              "A1",
+              "HEAVY_ESC"
+            ]
+          },
+          {
+            "arm_id": "A1",
+            "accuracy": 0.825,
+            "latency_ms": 4430.023222,
+            "ttft_p95_ms": 575.512021,
+            "e2e_p95_ms": 4430.023222,
+            "ttft_slo_attainment": 1.0,
+            "escalation_rate": 0.1,
+            "is_pareto_optimal": false,
+            "dominated_by": [
+              "A2"
+            ],
+            "dominates": [
+              "HEAVY_ESC"
+            ]
+          },
+          {
+            "arm_id": "A0",
+            "accuracy": 0.85,
+            "latency_ms": 4914.06464,
+            "ttft_p95_ms": 815.870689,
+            "e2e_p95_ms": 4914.06464,
+            "ttft_slo_attainment": 0.95,
+            "escalation_rate": 0.125,
+            "is_pareto_optimal": false,
+            "dominated_by": [
+              "A2"
+            ],
+            "dominates": [
+              "HEAVY_ESC"
+            ]
+          },
+          {
+            "arm_id": "HEAVY_ESC",
+            "accuracy": 0.7,
+            "latency_ms": 5962.284089,
+            "ttft_p95_ms": 780.790247,
+            "e2e_p95_ms": 5962.284089,
+            "ttft_slo_attainment": 1.0,
+            "escalation_rate": 0.7,
+            "is_pareto_optimal": false,
+            "dominated_by": [
+              "A0",
+              "A1",
+              "A2"
+            ],
+            "dominates": []
+          }
+        ],
+        "hypervolume_2d": 2232.801611,
+        "reference_point": {
+          "accuracy": 0.0,
+          "latency_ms": 6558.512498
+        }
+      },
+      "baseline_arm": "A0",
+      "candidate_arm": "A2",
+      "gate": {
+        "verdict": "PASS",
+        "fail_closed_reason": null,
+        "checks": [
+          {
+            "check": "candidate_min_requests",
+            "passed": true,
+            "actual": 40,
+            "limit": 10,
+            "reason": "ok"
+          },
+          {
+            "check": "failure_rate",
+            "passed": true,
+            "actual": 0.0,
+            "limit": 0.05,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_slo_attainment",
+            "passed": true,
+            "actual": 1.0,
+            "limit": 0.85,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_p95_ms",
+            "passed": true,
+            "actual": 389.631092,
+            "limit": 1500.0,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_p99_ms",
+            "passed": true,
+            "actual": 391.7541,
+            "limit": 2500.0,
+            "reason": "ok"
+          },
+          {
+            "check": "tpot_p95_ms",
+            "passed": true,
+            "actual": 23.454656,
+            "limit": 60.0,
+            "reason": "ok"
+          },
+          {
+            "check": "tpot_p99_ms",
+            "passed": true,
+            "actual": 24.374895,
+            "limit": 90.0,
+            "reason": "ok"
+          },
+          {
+            "check": "e2e_p95_ms",
+            "passed": true,
+            "actual": 3931.687073,
+            "limit": 9000.0,
+            "reason": "ok"
+          },
+          {
+            "check": "e2e_p99_ms",
+            "passed": true,
+            "actual": 4028.027933,
+            "limit": 14000.0,
+            "reason": "ok"
+          },
+          {
+            "check": "escalation_rate",
+            "passed": true,
+            "actual": 0.1,
+            "limit": 0.25,
+            "reason": "ok"
+          },
+          {
+            "check": "escalation_cost_per_request",
+            "passed": true,
+            "actual": 0.0984,
+            "limit": 0.45,
+            "reason": "ok"
+          },
+          {
+            "check": "escalation_overhead_share",
+            "passed": true,
+            "actual": 0.005965,
+            "limit": 0.2,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_p95_regression_pct",
+            "passed": true,
+            "actual": -0.522435,
+            "limit": 0.15,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_p99_regression_pct",
+            "passed": true,
+            "actual": -0.564118,
+            "limit": 0.2,
+            "reason": "ok"
+          },
+          {
+            "check": "tpot_p95_regression_pct",
+            "passed": true,
+            "actual": -0.108704,
+            "limit": 0.15,
+            "reason": "ok"
+          },
+          {
+            "check": "tpot_p99_regression_pct",
+            "passed": true,
+            "actual": -0.077384,
+            "limit": 0.2,
+            "reason": "ok"
+          },
+          {
+            "check": "e2e_p95_regression_pct",
+            "passed": true,
+            "actual": -0.199911,
+            "limit": 0.15,
+            "reason": "ok"
+          },
+          {
+            "check": "e2e_p99_regression_pct",
+            "passed": true,
+            "actual": -0.223608,
+            "limit": 0.2,
+            "reason": "ok"
+          },
+          {
+            "check": "accuracy_delta_vs_baseline",
+            "passed": true,
+            "actual": 0.0,
+            "limit": -0.02,
+            "reason": "ok"
+          },
+          {
+            "check": "ttft_slo_attainment_delta_vs_baseline",
+            "passed": true,
+            "actual": 0.05,
+            "limit": -0.02,
+            "reason": "ok"
+          }
+        ],
+        "failed_checks": []
+      }
+    },
+    "negative_guards": {
+      "heavy_escalator_rejected": {
+        "verdict": "FAIL",
+        "failed_checks": [
+          "escalation_rate",
+          "escalation_cost_per_request",
+          "tpot_p95_regression_pct",
+          "tpot_p99_regression_pct",
+          "e2e_p95_regression_pct",
+          "accuracy_delta_vs_baseline"
+        ]
+      },
+      "planted_latency_regression_rejected": {
+        "verdict": "FAIL",
+        "failed_checks": [
+          "ttft_slo_attainment",
+          "ttft_p95_regression_pct",
+          "ttft_p99_regression_pct",
+          "e2e_p95_regression_pct",
+          "e2e_p99_regression_pct",
+          "ttft_slo_attainment_delta_vs_baseline"
+        ]
+      },
+      "empty_trace_fail_closed": {
+        "verdict": "FAIL",
+        "fail_closed_reason": "DEGENERATE_EMPTY_CANDIDATE_TRACE"
+      }
+    },
+    "dar_lat_3_decision_checks": {
+      "adopt_case": {
+        "decision": "ADOPT",
+        "saturating_win_rhos": [
+          1.0,
+          1.25,
+          1.6
+        ],
+        "w2_holdout_reproduced": true,
+        "undersaturated_regressions": [],
+        "quality_failures": [],
+        "floor_f": 0.05
+      },
+      "bounded_null_case": {
+        "decision": "BOUNDED-NULL-1",
+        "saturating_win_rhos": [],
+        "w2_holdout_reproduced": false,
+        "undersaturated_regressions": [],
+        "quality_failures": [],
+        "floor_f": 0.05
+      }
+    },
+    "hygiene_violations": 0
+  },
+  "hygiene_violations": 0
+}
