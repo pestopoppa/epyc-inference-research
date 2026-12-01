@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import dataclasses
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 import hashlib
 import json
@@ -27,7 +26,7 @@ import struct
 from typing import Callable
 import subprocess
 
-from .. import schemas
+from .. import roofline_tripwire, schemas
 from ..evaluator import correctness
 from . import bench, census, residency, sampling_axis, scratch, spec_temperature_gate
 from .cpu_routes_table import (  # noqa: F401
@@ -2093,7 +2092,7 @@ def _numerics_chain(passed: "Verdict", output: str) -> "Verdict":
     missing or malformed receipt is the instrument's fault (`oracle_unavailable`), never
     evidence about the patch; a class or exactness mismatch or a touched band is
     `correctness`. Imported here, not at module level: both modules import this one."""
-    from . import guard_bands, numerics_gates
+    from . import numerics_gates
     if not numerics_gates.enabled():
         return passed
     try:
@@ -4033,3 +4032,20 @@ def graph_kld_keep_check(changed_paths, *, backend: str, anchor_build: Path,
                            f"graph_kld_run failed for {key}: {exc}; NOT evidence about the patch")
         per_model[key] = {**parse_graph_kld(text), "kv_type": GRAPH_KLD_KV_TYPE}
     return graph_kld_policy_verdict(per_model, policy)
+
+
+# --- pre-keep roofline-plausibility tripwire (AK-ROOFLINE-TRIPWIRE-1) ---------------------
+ROOFLINE_PLAUSIBILITY_GATE = roofline_tripwire.ROOFLINE_GATE_NAME
+
+
+def roofline_plausibility(**kwargs) -> roofline_tripwire.RooflineCheck:
+    """Evaluate implied achieved GB/s against census ceilings (SUSPECT = hold, never reject)."""
+    return roofline_tripwire.check_roofline_plausibility(**kwargs)
+
+
+def roofline_plausibility_verdict(**kwargs) -> Verdict:
+    """Verdict wrapper: passes unless SUSPECT, which returns a hold verdict (never rejects)."""
+    check = roofline_tripwire.check_roofline_plausibility(**kwargs)
+    if check.status == roofline_tripwire.STATUS_SUSPECT:
+        return Verdict(ROOFLINE_PLAUSIBILITY_GATE, False, roofline_tripwire.STATUS_SUSPECT, check.reason)
+    return Verdict(ROOFLINE_PLAUSIBILITY_GATE, True, "", check.reason)

@@ -1,0 +1,4611 @@
+{
+  "schema": "epyc.verify_f32_gemv_census.v1",
+  "task_id": "VERIFY-F32-GEMV-CENSUS",
+  "handoff_row": "INF-06",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:490-492",
+  "sources": [
+    "intake-3010#record",
+    "research/deep-dives/intake-nov27-kernel-systems/stage3-plan.md#P5",
+    "research/deep-dives/intake-nov27-kernel-systems/intake-3010.md"
+  ],
+  "audited_at_utc": "2026-12-01T02:55:16.969045Z",
+  "zero_inference": true,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verdict": "STOP_ALREADY_COVERED_AND_IMMATERIAL",
+  "policy_compliance": {
+    "adreno_subgroups_imported": false,
+    "opencl_m_le_512_or_256wg_threshold_imported": false,
+    "width_1_preserved": true,
+    "wide_m_preserved": true,
+    "train_test_split_by_request": true
+  },
+  "stop_rule_evaluation": {
+    "stop_rule": "Stop at zero eligible share or an immaterial upper bound.",
+    "owner_thresholds_pct": {
+      "gpu_floor_pct": 0.84,
+      "served_gate_pct": 1.0
+    },
+    "triggered_stop": true,
+    "dispositions_by_lane": {
+      "dense_27b_gpu_and_cpu": "STOP_ZERO_ELIGIBLE (0.000% share; 0 2D F32 matmul weights in target + DFlash2 GGUFs; 0 F32 calls across 156 verify forwards).",
+      "moe_a3b_gpu_mi210": "STOP_ALREADY_COVERED_AND_IMMATERIAL (shadow non-served lane; C19/C20/C26 ce91b69d2 already routes F32 N=1..8 to weight-sharing HIP MMVF and N=9..16 to chunked HIP MMVF; surviving UB <=0.79% at N=4 and <=0.20% reload delta at N=12, both <0.84% GPU floor).",
+      "moe_a3b_and_q38fn_cpu_epyc9655": "STOP_ALREADY_COVERED_ON_C26 (C26 ce91b69d2 already ships ggml_cpu_try_mul_mat_float_avx512 AVX-512 8-col weight-sharing blocked GEMV for all 2D F32 N=2..32 K%16==0, verified in libggml-cpu.so). Residual micro-finding: Q38FN hc_inject M=4 K=10240 (0.84-1.73% pre-E22) is row-underoccupied (4 threads active) and needs K-split, not weight-sharing GEMV; requires fresh post-E22 C26 NUMA-local profile before any follow-up."
+    }
+  },
+  "frozen_inputs": {
+    "composite_sha256": "8ea6e0e2287033c77d076d16b43f98ac17c67361abdbaf5130ff6ee4b4f95ad8",
+    "input_count": 17,
+    "files": [
+      {
+        "path": "/workspace/research/deep-dives/mi210-matmul-census-20261127/dispatch-census.json",
+        "bytes": 217584,
+        "sha256": "bbc002e40eab33bd6f72c7c8bef7c71e59b1cad9392ffeb664e998252c1280b7"
+      },
+      {
+        "path": "/workspace/research/deep-dives/mi210-matmul-census-20261127/requests.json",
+        "bytes": 22858,
+        "sha256": "252733966e4a9303b2f566db7e8dd9d90b0b6e85bb0438ba82d6be66e979567d"
+      },
+      {
+        "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/F32-ROUTER-SPLITK-CENSUS.json",
+        "bytes": 124185,
+        "sha256": "2fa85c9dd8946b5fa517389362c02e37264141d6d576b5049ad0e099fe3b5fca"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-a3b-mmvf-chunk-gpu-20261123/out/RESULT.json",
+        "bytes": 10894,
+        "sha256": "5206d32ade8e4e4a3493595b968570d41fbffbe616ae1b5856eafab80b56379a"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-a3b-mmvf-chunk-np4-gpu-20261123/out/RESULT.json",
+        "bytes": 2677,
+        "sha256": "1b36780cad8e29aa00c111f34c2d9bfb5ec0f8802554d3e13ff35fa264a1bfc9"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-27b-served-decode-profile-gpu-20261125/out/RESULT.json",
+        "bytes": 23555,
+        "sha256": "d0a5a9e7e2d02797b031fb90b5ee87e71c7157215410c6303fc3a29bb20f600c"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261121/out/servers/mtp-greedy-L1.prof.json",
+        "bytes": 729200,
+        "sha256": "cc010d45bbb1d4cfcf8abe410d886fa1ba32b50cc7b702dccf697ace3a83c3dc"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261121/out/servers/mtp-sampled-L1.prof.json",
+        "bytes": 729068,
+        "sha256": "231141202baf6ce378aab16eb488524717896f9982896f168bde4c02cc69cbeb"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261121/out/servers/plain-greedy-L1.prof.json",
+        "bytes": 677883,
+        "sha256": "36c01631370d5767b695b4b03a5cb19dd81a24da0d085793f2f33a502fe937b2"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261122-r2/out/servers/mtp-greedy-L1.prof.json",
+        "bytes": 729450,
+        "sha256": "a1006bf4d41867353c85e8549ff73d8c72620e1f0668f1049f66c2e5216a17a0"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261122-r2/out/servers/plain-greedy-L1.prof.json",
+        "bytes": 677851,
+        "sha256": "c80de0771b48e753ba0ec8193c6ad13388c0c2a016930fe013db922b4612bfda"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/mtp-greedy-d1k-L1.prof.json",
+        "bytes": 1527301,
+        "sha256": "820487563a1a218fab8e7c01c12999b0700f348a9cf8605cb30414ce4617b718"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/mtp-greedy-d32k-L1.prof.json",
+        "bytes": 1543268,
+        "sha256": "641941eb0992d245a22427e30a2ea5aa1a80a95ce37a2a060ff2b853dfa1990b"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/plain-greedy-d1k-L1.prof.json",
+        "bytes": 1395897,
+        "sha256": "7fecb5b694913cc0e9e2b2bec57dab6d5f431f30e96454bfb68ad155a22fc1b7"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-cpu-gap-census-20261122/out/servers/plain-greedy-d32k-L1.prof.json",
+        "bytes": 1410560,
+        "sha256": "2f163955104162fdec9b191dd2a64d7c8158dd46a91989938d23aac80e55955f"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-served-census-q0q2-cpu-20261125/out/servers/q0q2-72t-mtp-greedy-d1k-L1.prof.json",
+        "bytes": 1524793,
+        "sha256": "385a713a3176052704713d5be9061953e8907f52ea5d377cc97d7522501b5730"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/ak-q38fn-served-census-q0q2-cpu-20261125/out/servers/q0q2-72t-mtp-greedy-d32k-L1.prof.json",
+        "bytes": 1541862,
+        "sha256": "b69997f3eb2b58e204302e45aec45f6884a417ca9195e1e0627d272cf149ff25"
+      }
+    ]
+  },
+  "gguf_weight_inventory": {
+    "Qwen3.8-27B-Q8_0": {
+      "shard_count": 1,
+      "tensor_table_sha256": "326feec7bd90f8745528be34d0d9a254b8f5d3e550e4dfc0140a8ddf85ed7259",
+      "tensor_counts_by_dim_and_type": {
+        "1D:F32": 312,
+        "2D:F32": 48,
+        "2D:Q8_0": 506
+      },
+      "f32_matmul_weight_shapes": [],
+      "f32_non_matmul_conv_weights": [
+        {
+          "dims": [
+            4,
+            10240
+          ],
+          "type": "F32",
+          "tensor_count": 48,
+          "sample_names": [
+            "blk.0.ssm_conv1d.weight",
+            "blk.1.ssm_conv1d.weight",
+            "blk.10.ssm_conv1d.weight"
+          ],
+          "note": "SSM/PLE/DFlash conv kernel weight (not MUL_MAT)"
+        }
+      ],
+      "total_f32_matmul_weight_tensors": 0,
+      "wide_m_gt_512_f32_matmul_weights": 0,
+      "wide_m_gt_512_non_f32_matmul_weights": 410
+    },
+    "Qwen3.8-27B-DFlash2-Q8_0": {
+      "shard_count": 1,
+      "tensor_table_sha256": "18acd4c86ddf6ad58b920d6677560cb4b6798e2b92bec59fdf21e980fc16a10b",
+      "tensor_counts_by_dim_and_type": {
+        "1D:F32": 22,
+        "2D:Q8_0": 49,
+        "3D:F32": 10
+      },
+      "f32_matmul_weight_shapes": [],
+      "f32_non_matmul_conv_weights": [
+        {
+          "dims": [
+            5120,
+            2,
+            2
+          ],
+          "type": "F32",
+          "tensor_count": 10,
+          "sample_names": [
+            "blk.0.attn_conv_base",
+            "blk.0.ffn_conv_base",
+            "blk.1.attn_conv_base"
+          ],
+          "note": "SSM/PLE/DFlash conv kernel weight (not MUL_MAT)"
+        }
+      ],
+      "total_f32_matmul_weight_tensors": 0,
+      "wide_m_gt_512_f32_matmul_weights": 0,
+      "wide_m_gt_512_non_f32_matmul_weights": 48
+    },
+    "Qwen3.6-35B-A3B-MTP-Q8_0": {
+      "shard_count": 1,
+      "tensor_table_sha256": "4585c99b02940f6f2eaad8f0ba9353c80d6f7ce45d2076a71ea4c62fac293b77",
+      "tensor_counts_by_dim_and_type": {
+        "1D:BF16": 1,
+        "1D:F32": 238,
+        "2D:BF16": 1,
+        "2D:F32": 70,
+        "2D:Q8_0": 320,
+        "3D:Q8_0": 123
+      },
+      "f32_matmul_weight_shapes": [
+        {
+          "K": 2048,
+          "M": 1,
+          "role": "shared_expert_gate",
+          "tensor_count": 40,
+          "bytes_per_tensor": 8192,
+          "sample_names": [
+            "blk.0.ffn_gate_inp_shexp.weight",
+            "blk.1.ffn_gate_inp_shexp.weight",
+            "blk.10.ffn_gate_inp_shexp.weight"
+          ]
+        },
+        {
+          "K": 2048,
+          "M": 256,
+          "role": "moe_router",
+          "tensor_count": 40,
+          "bytes_per_tensor": 2097152,
+          "sample_names": [
+            "blk.0.ffn_gate_inp.weight",
+            "blk.1.ffn_gate_inp.weight",
+            "blk.10.ffn_gate_inp.weight"
+          ]
+        }
+      ],
+      "f32_non_matmul_conv_weights": [
+        {
+          "dims": [
+            4,
+            8192
+          ],
+          "type": "F32",
+          "tensor_count": 30,
+          "sample_names": [
+            "blk.0.ssm_conv1d.weight",
+            "blk.1.ssm_conv1d.weight",
+            "blk.10.ssm_conv1d.weight"
+          ],
+          "note": "SSM/PLE/DFlash conv kernel weight (not MUL_MAT)"
+        }
+      ],
+      "total_f32_matmul_weight_tensors": 80,
+      "wide_m_gt_512_f32_matmul_weights": 0,
+      "wide_m_gt_512_non_f32_matmul_weights": 197
+    },
+    "Qwen3.8-Flash-Next-UD-IQ4_XS": {
+      "shard_count": 3,
+      "tensor_table_sha256": "5afd35b7d5fb27f3f71f213dec7021aac5187628c9e081642f52fce69e4d8702",
+      "tensor_counts_by_dim_and_type": {
+        "1D:F32": 304,
+        "2D:BF16": 24,
+        "2D:F32": 253,
+        "2D:IQ4_NL": 1,
+        "2D:Q6_K": 1,
+        "2D:Q8_0": 497,
+        "3D:IQ3_S": 94,
+        "3D:IQ4_NL": 43,
+        "3D:IQ4_XS": 2,
+        "3D:Q8_0": 5
+      },
+      "f32_matmul_weight_shapes": [
+        {
+          "K": 2560,
+          "M": 1,
+          "role": "shared_expert_gate",
+          "tensor_count": 48,
+          "bytes_per_tensor": 10240,
+          "sample_names": [
+            "blk.0.ffn_gate_inp_shexp.weight",
+            "blk.1.ffn_gate_inp_shexp.weight",
+            "blk.10.ffn_gate_inp_shexp.weight"
+          ]
+        },
+        {
+          "K": 2560,
+          "M": 48,
+          "role": "ssm_alpha_beta",
+          "tensor_count": 72,
+          "bytes_per_tensor": 491520,
+          "sample_names": [
+            "blk.0.ssm_alpha.weight",
+            "blk.0.ssm_beta.weight",
+            "blk.1.ssm_alpha.weight"
+          ]
+        },
+        {
+          "K": 2560,
+          "M": 512,
+          "role": "moe_router",
+          "tensor_count": 48,
+          "bytes_per_tensor": 5242880,
+          "sample_names": [
+            "blk.0.ffn_gate_inp.weight",
+            "blk.1.ffn_gate_inp.weight",
+            "blk.10.ffn_gate_inp.weight"
+          ]
+        },
+        {
+          "K": 10240,
+          "M": 4,
+          "role": "hc_inject",
+          "tensor_count": 96,
+          "bytes_per_tensor": 163840,
+          "sample_names": [
+            "blk.0.hc_attn_inject.weight",
+            "blk.0.hc_ffn_inject.weight",
+            "blk.1.hc_attn_inject.weight"
+          ]
+        }
+      ],
+      "f32_non_matmul_conv_weights": [
+        {
+          "dims": [
+            4,
+            10240
+          ],
+          "type": "F32",
+          "tensor_count": 37,
+          "sample_names": [
+            "blk.0.ssm_conv1d.weight",
+            "blk.1.ple_conv1d.weight",
+            "blk.1.ssm_conv1d.weight"
+          ],
+          "note": "SSM/PLE/DFlash conv kernel weight (not MUL_MAT)"
+        }
+      ],
+      "total_f32_matmul_weight_tensors": 264,
+      "wide_m_gt_512_f32_matmul_weights": 0,
+      "wide_m_gt_512_non_f32_matmul_weights": 522
+    }
+  },
+  "gpu_dense_27b": {
+    "model": "Qwen3.8-27B-Q8_0 + Qwen3.8-27B-DFlash2-Q8_0",
+    "backend": "MI210 (gfx90a, 104 CUs)",
+    "split_method": "by_request (request_1 = train, request_2 = holdout test)",
+    "splits": {
+      "train_request_1": {
+        "request_id": 1,
+        "request_rounds": 74,
+        "verify_forwards": 74,
+        "width_histogram": {
+          "4": 1,
+          "5": 1,
+          "8": 72
+        },
+        "server_decode_ms": 3847.777,
+        "all_matmul_dispatches": 36778,
+        "all_matmul_kernel_ms": 1967.8936,
+        "f32_eligible_dispatches": 0,
+        "f32_eligible_kernel_ms": 0.0,
+        "f32_eligible_pct_of_decode": 0.0,
+        "all_rows": [
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 26568,
+            "kernel_ms": 1819.7974,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8sk",
+            "workgroups": 728,
+            "dispatches": 2304,
+            "kernel_ms": 47.5848,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8sk",
+            "workgroups": 60,
+            "dispatches": 6912,
+            "kernel_ms": 47.3536,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 5,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 369,
+            "kernel_ms": 24.9938,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 369,
+            "kernel_ms": 24.7774,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_mmvq",
+            "workgroups": 12,
+            "dispatches": 96,
+            "kernel_ms": 1.3786,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi4ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 5,
+            "family": "gemv_q8sk",
+            "workgroups": 60,
+            "dispatches": 96,
+            "kernel_ms": 0.7226,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 5,
+            "family": "gemv_q8sk",
+            "workgroups": 728,
+            "dispatches": 32,
+            "kernel_ms": 0.6814,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_mmvq",
+            "workgroups": 256,
+            "dispatches": 32,
+            "kernel_ms": 0.604,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi4ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          }
+        ],
+        "f32_eligible_rows": []
+      },
+      "test_holdout_request_2": {
+        "request_id": 2,
+        "request_rounds": 82,
+        "verify_forwards": 82,
+        "width_histogram": {
+          "2": 1,
+          "4": 1,
+          "6": 1,
+          "8": 79
+        },
+        "server_decode_ms": 4244.755,
+        "all_matmul_dispatches": 40753,
+        "all_matmul_kernel_ms": 2181.4942,
+        "f32_eligible_dispatches": 0,
+        "f32_eligible_kernel_ms": 0.0,
+        "f32_eligible_pct_of_decode": 0.0,
+        "all_rows": [
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 29151,
+            "kernel_ms": 1998.6213,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8sk",
+            "workgroups": 728,
+            "dispatches": 2528,
+            "kernel_ms": 52.2125,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 8,
+            "family": "gemv_q8sk",
+            "workgroups": 60,
+            "dispatches": 7584,
+            "kernel_ms": 51.9636,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 6,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 368,
+            "kernel_ms": 25.0929,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 369,
+            "kernel_ms": 24.7766,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 2,
+            "family": "gemv_q8mf",
+            "workgroups": 416,
+            "dispatches": 369,
+            "kernel_ms": 24.2606,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13q8mf6_mul_matILi2ELi2EEvPKcjS1_jiiiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_mmvq",
+            "workgroups": 12,
+            "dispatches": 96,
+            "kernel_ms": 1.3746,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi4ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 2,
+            "family": "gemv_mmvq",
+            "workgroups": 24,
+            "dispatches": 96,
+            "kernel_ms": 0.7357,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi2ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 6,
+            "family": "gemv_q8sk",
+            "workgroups": 60,
+            "dispatches": 96,
+            "kernel_ms": 0.7264,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 6,
+            "family": "gemv_q8sk",
+            "workgroups": 728,
+            "dispatches": 32,
+            "kernel_ms": 0.681,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL12q8sk_mul_matPKcliiiPKaPKfiiPfl.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 4,
+            "family": "gemv_mmvq",
+            "workgroups": 256,
+            "dispatches": 32,
+            "kernel_ms": 0.6042,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi4ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          },
+          {
+            "input_type": "Q8_0",
+            "verify_width_N": 2,
+            "family": "gemv_mmvq",
+            "workgroups": 512,
+            "dispatches": 32,
+            "kernel_ms": 0.445,
+            "f32_eligible": false,
+            "selected_kernel": "_ZL13mul_mat_vec_qIL9ggml_type8ELi2ELb0ELb0ELi0ELb0ELb0ELb0EEvPKvS2_PKi31ggml_cuda_mm_fusion_args_devicePfj15HIP_vector_typeIjLj3EEjjjS8_jjjS8_jjjj.kd"
+          }
+        ],
+        "f32_eligible_rows": []
+      }
+    },
+    "width_1_controlled_c21": {
+      "scope": "C21 target-only controlled width one at context 1024",
+      "verify_shaped_forwards": 2,
+      "f32_eligible_dispatches": 0,
+      "all_rows_summary": [
+        {
+          "input_type": "Q8_0",
+          "M": 17408,
+          "K": 5120,
+          "N": 1,
+          "dispatches": 128,
+          "kernel_ms": 26.2531,
+          "selected_kernel": "mul_mat_vec_q (Q8_0 CDNA2 small_k/4-row)"
+        },
+        {
+          "input_type": "Q8_0",
+          "M": 5120,
+          "K": 17408,
+          "N": 1,
+          "dispatches": 128,
+          "kernel_ms": 16.187,
+          "selected_kernel": "mul_mat_vec_q (Q8_0 CDNA2 small_k/4-row)"
+        },
+        {
+          "input_type": "Q8_0",
+          "M": 5120,
+          "K": 6144,
+          "N": 1,
+          "dispatches": 32,
+          "kernel_ms": 7.1088,
+          "selected_kernel": "mul_mat_vec_q (Q8_0 CDNA2 small_k/4-row)"
+        }
+      ]
+    },
+    "disposition": "STOP_ZERO_ELIGIBLE",
+    "reason": "Structurally 0 2D F32 matmul weight tensors in both 27B target and DFlash2 GGUFs; 0 F32 dispatches across 74 train + 82 test = 156 target verify forwards plus controlled width-1 and C14 plain decode."
+  },
+  "gpu_moe_a3b": {
+    "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+    "backend": "MI210 (gfx90a, 104 CUs)",
+    "serving_status": "shadow_candidate_lane_not_served_on_mi210 (operator 2026-11-25)",
+    "split_method": "v10 native: decode_np1/decode_np4 (train) vs later_np1/later_np4 (holdout test); C21 incumbent: tra-OFF-r0 (train_rep0) vs tra-OFF-r1 (test_rep1)",
+    "frozen_v10_native_panels": {
+      "prefill256": {
+        "panel": "prefill256",
+        "split": "prefill_control",
+        "window_kind": "prefill_only",
+        "request_count": 1,
+        "request_rounds": 1,
+        "panel_wall_ms": 197.299,
+        "panel_gpu_dispatch_ms": 171.447,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 160,
+            "kernel_ms": 7.2507,
+            "pct_of_panel_wall": 3.675
+          },
+          "Q8_0": {
+            "dispatches": 319,
+            "kernel_ms": 5.3302,
+            "pct_of_panel_wall": 2.7016
+          },
+          "unjoined": {
+            "dispatches": 564,
+            "kernel_ms": 100.0578,
+            "pct_of_panel_wall": 50.7137
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 7.2507,
+          "all_f32_pct_of_v10_wall": 3.675,
+          "verify_n1_to_16_f32_ms": 5.2278,
+          "v10_m256_n4_to_16_mmf_ms": 4.5588,
+          "c26_m256_n4_to_16_est_mmvf_ms": 0.3328,
+          "already_recovered_by_c26_mmvf_chunk_ms": 4.226,
+          "adjusted_c26_panel_wall_ms": 193.073,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.1724,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 0.0,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.0
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 4.5588,
+            "us_per_call": 113.97,
+            "pct_of_panel_wall": 2.3106,
+            "pct_of_panel_gpu": 2.659,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3328,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 252,
+            "dispatches": 40,
+            "kernel_ms": 1.292,
+            "us_per_call": 32.3,
+            "pct_of_panel_wall": 0.6549,
+            "pct_of_panel_gpu": 0.7536,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "8x8x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.292,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 252,
+            "dispatches": 40,
+            "kernel_ms": 0.7309,
+            "us_per_call": 18.272,
+            "pct_of_panel_wall": 0.3704,
+            "pct_of_panel_gpu": 0.4263,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x20x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.7309,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 0.669,
+            "us_per_call": 16.724,
+            "pct_of_panel_wall": 0.3391,
+            "pct_of_panel_gpu": 0.3902,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.669,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 15
+      },
+      "prefill1024": {
+        "panel": "prefill1024",
+        "split": "prefill_control",
+        "window_kind": "prefill_only",
+        "request_count": 1,
+        "request_rounds": 1,
+        "panel_wall_ms": 398.214,
+        "panel_gpu_dispatch_ms": 381.405,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 160,
+            "kernel_ms": 8.5097,
+            "pct_of_panel_wall": 2.137
+          },
+          "Q8_0": {
+            "dispatches": 319,
+            "kernel_ms": 5.3465,
+            "pct_of_panel_wall": 1.3426
+          },
+          "unjoined": {
+            "dispatches": 564,
+            "kernel_ms": 191.1748,
+            "pct_of_panel_wall": 48.0081
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 8.5097,
+          "all_f32_pct_of_v10_wall": 2.137,
+          "verify_n1_to_16_f32_ms": 5.2567,
+          "v10_m256_n4_to_16_mmf_ms": 4.5545,
+          "c26_m256_n4_to_16_est_mmvf_ms": 0.3328,
+          "already_recovered_by_c26_mmvf_chunk_ms": 4.2217,
+          "adjusted_c26_panel_wall_ms": 393.992,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.0845,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 0.0,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.0
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 4.5545,
+            "us_per_call": 113.862,
+            "pct_of_panel_wall": 1.1437,
+            "pct_of_panel_gpu": 1.1941,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3328,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1020,
+            "dispatches": 40,
+            "kernel_ms": 2.2637,
+            "us_per_call": 56.593,
+            "pct_of_panel_wall": 0.5685,
+            "pct_of_panel_gpu": 0.5935,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "8x32x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 2.2637,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1020,
+            "dispatches": 40,
+            "kernel_ms": 0.9893,
+            "us_per_call": 24.732,
+            "pct_of_panel_wall": 0.2484,
+            "pct_of_panel_gpu": 0.2594,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x320x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.9893,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 0.7023,
+            "us_per_call": 17.556,
+            "pct_of_panel_wall": 0.1764,
+            "pct_of_panel_gpu": 0.1841,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.7023,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 15
+      },
+      "decode_np1": {
+        "panel": "decode_np1",
+        "split": "train",
+        "window_kind": "combined_request",
+        "request_count": 1,
+        "request_rounds": 29,
+        "panel_wall_ms": 878.731,
+        "panel_gpu_dispatch_ms": 741.895,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 2400,
+            "kernel_ms": 25.2991,
+            "pct_of_panel_wall": 2.8791
+          },
+          "Q8_0": {
+            "dispatches": 9832,
+            "kernel_ms": 150.0807,
+            "pct_of_panel_wall": 17.0793
+          },
+          "unjoined": {
+            "dispatches": 3885,
+            "kernel_ms": 223.1329,
+            "pct_of_panel_wall": 25.3926
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 25.2991,
+          "all_f32_pct_of_v10_wall": 2.8791,
+          "verify_n1_to_16_f32_ms": 22.7859,
+          "v10_m256_n4_to_16_mmf_ms": 4.5517,
+          "c26_m256_n4_to_16_est_mmvf_ms": 0.3328,
+          "already_recovered_by_c26_mmvf_chunk_ms": 4.2189,
+          "adjusted_c26_panel_wall_ms": 874.512,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.0381,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 0.0,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.0
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 1080,
+            "kernel_ms": 9.5505,
+            "us_per_call": 8.843,
+            "pct_of_panel_wall": 1.0869,
+            "pct_of_panel_gpu": 1.2873,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 9.5505,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 1080,
+            "kernel_ms": 7.4828,
+            "us_per_call": 6.929,
+            "pct_of_panel_wall": 0.8516,
+            "pct_of_panel_gpu": 1.0086,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 7.4828,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 4.5517,
+            "us_per_call": 113.794,
+            "pct_of_panel_wall": 0.518,
+            "pct_of_panel_gpu": 0.6135,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3328,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 496,
+            "dispatches": 40,
+            "kernel_ms": 1.6283,
+            "us_per_call": 40.709,
+            "pct_of_panel_wall": 0.1853,
+            "pct_of_panel_gpu": 0.2195,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "4x16x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.6283,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 496,
+            "dispatches": 40,
+            "kernel_ms": 0.8848,
+            "us_per_call": 22.12,
+            "pct_of_panel_wall": 0.1007,
+            "pct_of_panel_gpu": 0.1193,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x40x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.8848,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 0.6718,
+            "us_per_call": 16.796,
+            "pct_of_panel_wall": 0.0765,
+            "pct_of_panel_gpu": 0.0906,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.6718,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.2928,
+            "us_per_call": 7.32,
+            "pct_of_panel_wall": 0.0333,
+            "pct_of_panel_gpu": 0.0395,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.2928,
+            "is_width_1": true,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.2362,
+            "us_per_call": 5.904,
+            "pct_of_panel_wall": 0.0269,
+            "pct_of_panel_gpu": 0.0318,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.2362,
+            "is_width_1": true,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 32
+      },
+      "decode_np4": {
+        "panel": "decode_np4",
+        "split": "train",
+        "window_kind": "combined_request",
+        "request_count": 4,
+        "request_rounds": 96,
+        "panel_wall_ms": 2365.772,
+        "panel_gpu_dispatch_ms": 2057.496,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 2320,
+            "kernel_ms": 140.7208,
+            "pct_of_panel_wall": 5.9482
+          },
+          "Q8_0": {
+            "dispatches": 2452,
+            "kernel_ms": 88.5038,
+            "pct_of_panel_wall": 3.741
+          },
+          "unjoined": {
+            "dispatches": 10955,
+            "kernel_ms": 1057.2053,
+            "pct_of_panel_wall": 44.6875
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 140.7208,
+          "all_f32_pct_of_v10_wall": 5.9482,
+          "verify_n1_to_16_f32_ms": 135.6092,
+          "v10_m256_n4_to_16_mmf_ms": 114.7985,
+          "c26_m256_n4_to_16_est_mmvf_ms": 21.1604,
+          "already_recovered_by_c26_mmvf_chunk_ms": 93.6381,
+          "adjusted_c26_panel_wall_ms": 2272.134,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.9313,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 4.7872,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.2107
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 12,
+            "dispatches": 840,
+            "kernel_ms": 100.6847,
+            "us_per_call": 119.863,
+            "pct_of_panel_wall": 4.2559,
+            "pct_of_panel_gpu": 4.8936,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (chunk=8)",
+            "c26_estimated_kernel_ms": 19.1604,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 12,
+            "dispatches": 840,
+            "kernel_ms": 16.0492,
+            "us_per_call": 19.106,
+            "pct_of_panel_wall": 0.6784,
+            "pct_of_panel_gpu": 0.78,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 16.0492,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 6,
+            "dispatches": 80,
+            "kernel_ms": 9.172,
+            "us_per_call": 114.65,
+            "pct_of_panel_wall": 0.3877,
+            "pct_of_panel_gpu": 0.4458,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.9032,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 16,
+            "dispatches": 40,
+            "kernel_ms": 4.9418,
+            "us_per_call": 123.546,
+            "pct_of_panel_wall": 0.2089,
+            "pct_of_panel_gpu": 0.2402,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (chunk=8)",
+            "c26_estimated_kernel_ms": 1.0968,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 2032,
+            "dispatches": 40,
+            "kernel_ms": 3.4301,
+            "us_per_call": 85.753,
+            "pct_of_panel_wall": 0.145,
+            "pct_of_panel_gpu": 0.1667,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "4x64x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 3.4301,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 2032,
+            "dispatches": 40,
+            "kernel_ms": 1.6815,
+            "us_per_call": 42.037,
+            "pct_of_panel_wall": 0.0711,
+            "pct_of_panel_gpu": 0.0817,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x64x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.6815,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 6,
+            "dispatches": 80,
+            "kernel_ms": 1.5234,
+            "us_per_call": 19.042,
+            "pct_of_panel_wall": 0.0644,
+            "pct_of_panel_gpu": 0.074,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 1.5234,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 2,
+            "dispatches": 120,
+            "kernel_ms": 0.9914,
+            "us_per_call": 8.261,
+            "pct_of_panel_wall": 0.0419,
+            "pct_of_panel_gpu": 0.0482,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.9914,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 2,
+            "dispatches": 120,
+            "kernel_ms": 0.7971,
+            "us_per_call": 6.643,
+            "pct_of_panel_wall": 0.0337,
+            "pct_of_panel_gpu": 0.0387,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.7971,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 16,
+            "dispatches": 40,
+            "kernel_ms": 0.7648,
+            "us_per_call": 19.12,
+            "pct_of_panel_wall": 0.0323,
+            "pct_of_panel_gpu": 0.0372,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.7648,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 40,
+            "kernel_ms": 0.3848,
+            "us_per_call": 9.62,
+            "pct_of_panel_wall": 0.0163,
+            "pct_of_panel_gpu": 0.0187,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3848,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 40,
+            "kernel_ms": 0.3,
+            "us_per_call": 7.5,
+            "pct_of_panel_wall": 0.0127,
+            "pct_of_panel_gpu": 0.0146,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 47
+      },
+      "later_np1": {
+        "panel": "later_np1",
+        "split": "test_holdout",
+        "window_kind": "combined_request",
+        "request_count": 1,
+        "request_rounds": 22,
+        "panel_wall_ms": 817.974,
+        "panel_gpu_dispatch_ms": 588.286,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 1840,
+            "kernel_ms": 20.595,
+            "pct_of_panel_wall": 2.5178
+          },
+          "Q8_0": {
+            "dispatches": 7438,
+            "kernel_ms": 114.1714,
+            "pct_of_panel_wall": 13.9578
+          },
+          "unjoined": {
+            "dispatches": 3147,
+            "kernel_ms": 188.452,
+            "pct_of_panel_wall": 23.0389
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 20.595,
+          "all_f32_pct_of_v10_wall": 2.5178,
+          "verify_n1_to_16_f32_ms": 18.4217,
+          "v10_m256_n4_to_16_mmf_ms": 4.5431,
+          "c26_m256_n4_to_16_est_mmvf_ms": 0.3328,
+          "already_recovered_by_c26_mmvf_chunk_ms": 4.2103,
+          "adjusted_c26_panel_wall_ms": 813.764,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.0409,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 0.0,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.0
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 840,
+            "kernel_ms": 7.4006,
+            "us_per_call": 8.81,
+            "pct_of_panel_wall": 0.9047,
+            "pct_of_panel_gpu": 1.258,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 7.4006,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 840,
+            "kernel_ms": 5.8004,
+            "us_per_call": 6.905,
+            "pct_of_panel_wall": 0.7091,
+            "pct_of_panel_gpu": 0.986,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 5.8004,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 4.5431,
+            "us_per_call": 113.578,
+            "pct_of_panel_wall": 0.5554,
+            "pct_of_panel_gpu": 0.7723,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3328,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 380,
+            "dispatches": 40,
+            "kernel_ms": 1.3235,
+            "us_per_call": 33.089,
+            "pct_of_panel_wall": 0.1618,
+            "pct_of_panel_gpu": 0.225,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "8x12x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.3235,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 380,
+            "dispatches": 40,
+            "kernel_ms": 0.8498,
+            "us_per_call": 21.244,
+            "pct_of_panel_wall": 0.1039,
+            "pct_of_panel_gpu": 0.1444,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x30x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.8498,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 40,
+            "kernel_ms": 0.6776,
+            "us_per_call": 16.94,
+            "pct_of_panel_wall": 0.0828,
+            "pct_of_panel_gpu": 0.1152,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.6776,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 30
+      },
+      "later_np4": {
+        "panel": "later_np4",
+        "split": "test_holdout",
+        "window_kind": "combined_request",
+        "request_count": 4,
+        "request_rounds": 92,
+        "panel_wall_ms": 2773.834,
+        "panel_gpu_dispatch_ms": 2533.71,
+        "all_matmul_by_input_type": {
+          "F32": {
+            "dispatches": 2400,
+            "kernel_ms": 145.8074,
+            "pct_of_panel_wall": 5.2565
+          },
+          "Q8_0": {
+            "dispatches": 1825,
+            "kernel_ms": 78.9712,
+            "pct_of_panel_wall": 2.847
+          },
+          "unjoined": {
+            "dispatches": 11897,
+            "kernel_ms": 1368.1512,
+            "pct_of_panel_wall": 49.3235
+          }
+        },
+        "f32_summary": {
+          "all_f32_ms": 145.8074,
+          "all_f32_pct_of_v10_wall": 5.2565,
+          "verify_n1_to_16_f32_ms": 134.3399,
+          "v10_m256_n4_to_16_mmf_ms": 114.7421,
+          "c26_m256_n4_to_16_est_mmvf_ms": 21.2984,
+          "already_recovered_by_c26_mmvf_chunk_ms": 93.4437,
+          "adjusted_c26_panel_wall_ms": 2680.39,
+          "c26_residual_m256_n4_to_16_pct_of_adjusted_wall": 0.7946,
+          "single_pass_n9_to_16_reload_elimination_ub_ms": 4.7872,
+          "single_pass_n9_to_16_reload_elimination_ub_pct_adjusted_wall": 0.1786
+        },
+        "f32_eligible_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 12,
+            "dispatches": 840,
+            "kernel_ms": 100.6058,
+            "us_per_call": 119.769,
+            "pct_of_panel_wall": 3.627,
+            "pct_of_panel_gpu": 3.9707,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (chunk=8)",
+            "c26_estimated_kernel_ms": 19.1604,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 12,
+            "dispatches": 840,
+            "kernel_ms": 16.0796,
+            "us_per_call": 19.142,
+            "pct_of_panel_wall": 0.5797,
+            "pct_of_panel_gpu": 0.6346,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 16.0796,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 16,
+            "dispatches": 40,
+            "kernel_ms": 4.9396,
+            "us_per_call": 123.49,
+            "pct_of_panel_wall": 0.1781,
+            "pct_of_panel_gpu": 0.195,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (chunk=8)",
+            "c26_estimated_kernel_ms": 1.0968,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 8,
+            "dispatches": 40,
+            "kernel_ms": 4.6217,
+            "us_per_call": 115.542,
+            "pct_of_panel_wall": 0.1666,
+            "pct_of_panel_gpu": 0.1824,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.5896,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 6,
+            "dispatches": 40,
+            "kernel_ms": 4.5751,
+            "us_per_call": 114.378,
+            "pct_of_panel_wall": 0.1649,
+            "pct_of_panel_gpu": 0.1806,
+            "v10_selected_kernel": "HIP MMF",
+            "v10_workgroups": "4x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.4516,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1560,
+            "dispatches": 40,
+            "kernel_ms": 2.914,
+            "us_per_call": 72.849,
+            "pct_of_panel_wall": 0.1051,
+            "pct_of_panel_gpu": 0.115,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "8x49x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 2.914,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 488,
+            "dispatches": 40,
+            "kernel_ms": 1.6175,
+            "us_per_call": 40.437,
+            "pct_of_panel_wall": 0.0583,
+            "pct_of_panel_gpu": 0.0638,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "4x16x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.6175,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 520,
+            "dispatches": 40,
+            "kernel_ms": 1.6119,
+            "us_per_call": 40.297,
+            "pct_of_panel_wall": 0.0581,
+            "pct_of_panel_gpu": 0.0636,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "4x17x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.6119,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 480,
+            "dispatches": 40,
+            "kernel_ms": 1.5405,
+            "us_per_call": 38.513,
+            "pct_of_panel_wall": 0.0555,
+            "pct_of_panel_gpu": 0.0608,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "4x15x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.5405,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1560,
+            "dispatches": 40,
+            "kernel_ms": 1.1104,
+            "us_per_call": 27.76,
+            "pct_of_panel_wall": 0.04,
+            "pct_of_panel_gpu": 0.0438,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x490x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 1.1104,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 480,
+            "dispatches": 40,
+            "kernel_ms": 0.9006,
+            "us_per_call": 22.516,
+            "pct_of_panel_wall": 0.0325,
+            "pct_of_panel_gpu": 0.0355,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x40x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.9006,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 488,
+            "dispatches": 40,
+            "kernel_ms": 0.8967,
+            "us_per_call": 22.416,
+            "pct_of_panel_wall": 0.0323,
+            "pct_of_panel_gpu": 0.0354,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x40x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.8967,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 520,
+            "dispatches": 40,
+            "kernel_ms": 0.876,
+            "us_per_call": 21.9,
+            "pct_of_panel_wall": 0.0316,
+            "pct_of_panel_gpu": 0.0346,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x45x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "rocBLAS Tensile",
+            "c26_estimated_kernel_ms": 0.876,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": true
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 8,
+            "dispatches": 40,
+            "kernel_ms": 0.7712,
+            "us_per_call": 19.28,
+            "pct_of_panel_wall": 0.0278,
+            "pct_of_panel_gpu": 0.0304,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.7712,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 16,
+            "dispatches": 40,
+            "kernel_ms": 0.7685,
+            "us_per_call": 19.212,
+            "pct_of_panel_wall": 0.0277,
+            "pct_of_panel_gpu": 0.0303,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF_CHUNK (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.7685,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 6,
+            "dispatches": 40,
+            "kernel_ms": 0.7653,
+            "us_per_call": 19.132,
+            "pct_of_panel_wall": 0.0276,
+            "pct_of_panel_gpu": 0.0302,
+            "v10_selected_kernel": "rocBLAS Tensile",
+            "v10_workgroups": "1x5x1",
+            "v10_slices": 5,
+            "c26_incumbent_kernel": "HIP MMVF (1 WG, launch-bound)",
+            "c26_estimated_kernel_ms": 0.7653,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 40,
+            "kernel_ms": 0.3856,
+            "us_per_call": 9.64,
+            "pct_of_panel_wall": 0.0139,
+            "pct_of_panel_gpu": 0.0152,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3856,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 3,
+            "dispatches": 40,
+            "kernel_ms": 0.3005,
+            "us_per_call": 7.512,
+            "pct_of_panel_wall": 0.0108,
+            "pct_of_panel_gpu": 0.0119,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.3005,
+            "is_width_1": false,
+            "is_verify_width_2_to_16": true,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.291,
+            "us_per_call": 7.276,
+            "pct_of_panel_wall": 0.0105,
+            "pct_of_panel_gpu": 0.0115,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "256x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.291,
+            "is_width_1": true,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": false
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.236,
+            "us_per_call": 5.9,
+            "pct_of_panel_wall": 0.0085,
+            "pct_of_panel_gpu": 0.0093,
+            "v10_selected_kernel": "HIP MMVF",
+            "v10_workgroups": "1x1x1",
+            "v10_slices": 1,
+            "c26_incumbent_kernel": "HIP MMVF",
+            "c26_estimated_kernel_ms": 0.236,
+            "is_width_1": true,
+            "is_verify_width_2_to_16": false,
+            "is_prefill_wide_n": false
+          }
+        ],
+        "non_f32_matmul_bin_count": 61
+      }
+    },
+    "c21_c26_incumbent_windows": {
+      "r0_train_rep0": {
+        "unit_id": "tra-OFF-r0",
+        "split": "train_rep0",
+        "verify_forwards": 38,
+        "server_predicted_ms": 941.428,
+        "server_wall_ms": 980.0,
+        "m256_router_total_ms": 15.7931,
+        "m256_router_raw_pct_of_predicted": 1.6776,
+        "m256_hbm_plus_p1_launch_floor_us": 5.44,
+        "m256_recoverable_ub_ms": 7.5238,
+        "m256_recoverable_ub_pct_of_predicted": 0.7992,
+        "m1_shared_gate_total_ms": 13.0036,
+        "m1_shared_gate_calls": 1520,
+        "m1_weight_sharing_recoverable_pct": 0.0,
+        "m1_note": "8 KiB weight already shared across N columns by HIP MMVF; 1 WG launch-bound.",
+        "f32_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 1480,
+            "kernel_ms": 15.4612,
+            "us_per_call": 10.447,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 1480,
+            "kernel_ms": 12.7638,
+            "us_per_call": 8.624,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.3318,
+            "us_per_call": 8.296,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.2398,
+            "us_per_call": 5.996,
+            "selected_kernel": "HIP MMVF"
+          }
+        ]
+      },
+      "r1_test_rep1": {
+        "unit_id": "tra-OFF-r1",
+        "split": "test_rep1",
+        "verify_forwards": 39,
+        "server_predicted_ms": 961.651,
+        "server_wall_ms": 1000.0,
+        "m256_router_total_ms": 16.0665,
+        "m256_router_raw_pct_of_predicted": 1.6707,
+        "m256_hbm_plus_p1_launch_floor_us": 5.44,
+        "m256_recoverable_ub_ms": 7.5851,
+        "m256_recoverable_ub_pct_of_predicted": 0.7888,
+        "m1_shared_gate_total_ms": 13.2015,
+        "m1_shared_gate_calls": 1560,
+        "m1_weight_sharing_recoverable_pct": 0.0,
+        "m1_note": "8 KiB weight already shared across N columns by HIP MMVF; 1 WG launch-bound.",
+        "f32_rows": [
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 1480,
+            "kernel_ms": 15.4166,
+            "us_per_call": 10.417,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 4,
+            "dispatches": 1480,
+            "kernel_ms": 12.6922,
+            "us_per_call": 8.576,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.3266,
+            "us_per_call": 8.164,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "router",
+            "M": 256,
+            "K": 2048,
+            "verify_width_N": 2,
+            "dispatches": 39,
+            "kernel_ms": 0.3234,
+            "us_per_call": 8.291,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 2,
+            "dispatches": 40,
+            "kernel_ms": 0.2712,
+            "us_per_call": 6.78,
+            "selected_kernel": "HIP MMVF"
+          },
+          {
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "M": 1,
+            "K": 2048,
+            "verify_width_N": 1,
+            "dispatches": 40,
+            "kernel_ms": 0.2381,
+            "us_per_call": 5.952,
+            "selected_kernel": "HIP MMVF"
+          }
+        ]
+      }
+    },
+    "incumbent_gemv_vs_tiled_gemm_m256_k2048": {
+      "source_op_row": "ak-a3b-mmvf-chunk-gpu-20261123",
+      "source_served_keep_row": "ak-a3b-mmvf-chunk-np4-gpu-20261123",
+      "served_np4_keep_ratio_B_over_A": {
+        "ci": [
+          1.0407,
+          1.1244
+        ],
+        "n": 3,
+        "ratio": 1.0817
+      },
+      "served_np1_guard_ratio_B_over_A": {
+        "ci": [
+          0.9231,
+          1.1492
+        ],
+        "n": 6,
+        "ratio": 1.03
+      },
+      "widths_n1_to_16": [
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 1,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 4.41,
+          "c8_median_us": 4.39,
+          "speedup_c8_over_off": 1.005,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 477.71
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 2,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 5.68,
+          "c8_median_us": 5.61,
+          "speedup_c8_over_off": 1.012,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 373.82
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 3,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 6.83,
+          "c8_median_us": 6.86,
+          "speedup_c8_over_off": 0.996,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 305.71
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 4,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 8.32,
+          "c8_median_us": 8.32,
+          "speedup_c8_over_off": 1.0,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 252.06
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 5,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 9.75,
+          "c8_median_us": 9.73,
+          "speedup_c8_over_off": 1.002,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 215.53
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 6,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 11.29,
+          "c8_median_us": 11.29,
+          "speedup_c8_over_off": 1.0,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 185.75
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 7,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 12.31,
+          "c8_median_us": 12.31,
+          "speedup_c8_over_off": 1.0,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 170.36
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 8,
+          "off_route_c19": "MMVF",
+          "c8_route_c20_c26": "MMVF",
+          "off_median_us": 14.76,
+          "c8_median_us": 14.74,
+          "speedup_c8_over_off": 1.001,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 142.28
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 9,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 62.52,
+          "c8_median_us": 18.58,
+          "speedup_c8_over_off": 3.365,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 112.87
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 10,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 63.41,
+          "c8_median_us": 19.9,
+          "speedup_c8_over_off": 3.186,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 105.38
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 11,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 63.82,
+          "c8_median_us": 21.09,
+          "speedup_c8_over_off": 3.026,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 99.44
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 12,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 64.93,
+          "c8_median_us": 22.81,
+          "speedup_c8_over_off": 2.847,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 91.94
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 13,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 64.04,
+          "c8_median_us": 23.99,
+          "speedup_c8_over_off": 2.669,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 87.42
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 14,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 65.8,
+          "c8_median_us": 25.42,
+          "speedup_c8_over_off": 2.589,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 82.5
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 15,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 66.49,
+          "c8_median_us": 30.18,
+          "speedup_c8_over_off": 2.203,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 69.49
+        },
+        {
+          "input_type": "F32",
+          "M": 256,
+          "K": 2048,
+          "verify_width_N": 16,
+          "off_route_c19": "MMF",
+          "c8_route_c20_c26": "MMVF_CHUNK",
+          "off_median_us": 69.84,
+          "c8_median_us": 27.42,
+          "speedup_c8_over_off": 2.547,
+          "weight_bytes": 2097152,
+          "c8_effective_weight_gbps": 76.48
+        }
+      ],
+      "summary": "C19/C20/C26 (ce91b69d2) ALREADY routes F32 N=1..8 to weight-sharing HIP MMVF (mul_mat_vec_f) and N=9..16 to chunked HIP MMVF (chunk=8), beating tiled HIP MMF by 2.25x-3.38x at N=9..16 (and ~8x-14x vs v10 MMF at N=4..8) with served np4+MTP KEEP 1.0817x [1.0407, 1.1244]. Surviving single-pass reload UB at N=12 is <=0.20% adjusted wall; N=4 M=256 HBM+launch floor UB is <=0.79% (<0.84% GPU floor, <1.0% gate)."
+    },
+    "disposition": "STOP_ALREADY_COVERED_AND_IMMATERIAL"
+  },
+  "cpu_moe_a3b_and_q38fn": {
+    "era_caveat": "All retained CPU .prof.json captures (2026-11-21..25) predate the 2026-11-29 DDR5-5600 / DF-interleave ON reset (E22-cpu-membw-ddr5-5600-20261129). Structural call/shape/type classifications are invariant; raw wall-time percentages are pre-E22 diagnostic bounds only and must not be used for cross-era speedup claims.",
+    "c26_blocked_gemv_vs_tinyblas_gemm": {
+      "c26_binary_proof": {
+        "c26_commit": "ce91b69d2",
+        "source_file": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cpu/ops.cpp",
+        "source_has_avx512_f32_multicol_gemv": true,
+        "compiled_libs_checked": [
+          {
+            "path": "/mnt/raid0/llm/kernels/builds/cpu-20261130-ce91b69d2-c26/bin/libggml-cpu.so.0.16.0",
+            "sha256": "b04a90c00255e9abcc8667cbb0788b0bea209762819569b5cee37e3b36903516",
+            "contains_ggml_cpu_try_mul_mat_float_avx512": true
+          }
+        ],
+        "symbol_present_in_c26_binary": true,
+        "dispatch_contract": "ggml_cpu_try_mul_mat_float_avx512 (ops.cpp:15293, Case 1) runs before iqk and llamafile_sgemm for contiguous 2D F32xF32 with 2<=ne11<=32 and K%16==0: splits rows across nth threads, loops column blocks of 8, hoists __m512 weight load once per 16-float K step across up to 8 ZMM accumulators. No Adreno subgroups or M<=512 cutoff imported."
+      },
+      "v10_c21_a3b_perf_c18_witness": {
+        "source": "/mnt/raid0/llm/tmp/a3b-cpu-gap-census-20261122-r2/out/RESULT.json",
+        "tinyblas_f32_gemm_pct": 0.88,
+        "vec_dot_f32_4_avx512_pct": 0.29,
+        "note": "On pre-C26 v10/C18, N>=2 F32 router ran tinyBLAS tiled GEMM (0.88% samples) while N=1 / M=1 ran ggml_vec_dot_f32_4_avx512 (0.29%)."
+      },
+      "blocked_gemv_vs_gemm_comparison": "On frozen v10/C18/C21, llamafile tinyBLAS<16,__m512> tiled GEMM (4x6 tiles) handled N>=2 F32 when M%4==0, which underoccupied threads on Q38FN M=48 (6 M-blocks on 24T/72T) and M=4 (1 M-block = 1 thread), and rejected M=1. On C26 (ce91b69d2), ggml_cpu_try_mul_mat_float_avx512 intercepts all contiguous 2D F32 N=2..32 K%16==0 BEFORE llamafile_sgemm with an AVX-512 8-column weight-sharing blocked GEMV, restoring full row parallelism on M=48 (24/48 active threads) and sharing weights on M=512, M=256, M=48, M=4, M=1. Only M=4 K=10240 (hc_inject) remains thread-underoccupied because Case 1 partitions rows only (K-split exists only for Case 2 F16)."
+    },
+    "windows": {
+      "a3b_24t_train_mtp_greedy": {
+        "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "split": "train",
+        "mode": "mtp_verify",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 4.896,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 460,
+        "in_graph_share_pct": 98.298,
+        "all_matmul_by_op_type": {
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 48.0412
+          },
+          "MUL_MAT:q8_0": {
+            "nodes": 311,
+            "pct_of_in_graph_wall": 21.0046
+          },
+          "MUL_MAT:f32": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 1.5003
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 29.4996,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 1.5003,
+        "f32_weight_pct_of_in_graph_wall": 1.3208,
+        "f32_weight_pct_of_decode_step_pre_e22": 1.2983,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 256,
+            "mean_verify_width_N": 4.896,
+            "node_count": 40,
+            "wall_us_per_eval": 290.126,
+            "pct_of_in_graph_wall": 1.211,
+            "pct_of_decode_step_pre_e22": 1.1904,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,256)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 1,
+            "mean_verify_width_N": 4.896,
+            "node_count": 40,
+            "wall_us_per_eval": 26.313,
+            "pct_of_in_graph_wall": 0.1098,
+            "pct_of_decode_step_pre_e22": 0.108,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 64,
+            "M": 64,
+            "mean_verify_width_N": 4.896,
+            "node_count": 20,
+            "wall_us_per_eval": 22.767,
+            "pct_of_in_graph_wall": 0.095,
+            "pct_of_decode_step_pre_e22": 0.0934,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1112",
+              "node_1135"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 256,
+            "M": 256,
+            "mean_verify_width_N": 4.896,
+            "node_count": 20,
+            "wall_us_per_eval": 20.23,
+            "pct_of_in_graph_wall": 0.0844,
+            "pct_of_decode_step_pre_e22": 0.083,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1107",
+              "node_1120"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 80,
+            "pct_of_in_graph_wall": 36.7881,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 11.2531,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 8192,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 6.8676,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 4096,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 4.2077,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 248320,
+            "node_count": 1,
+            "pct_of_in_graph_wall": 3.6853,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 4096,
+            "node_count": 30,
+            "pct_of_in_graph_wall": 2.8837,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 100,
+            "pct_of_in_graph_wall": 1.9789,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 256,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 1.211,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 32,
+            "node_count": 60,
+            "pct_of_in_graph_wall": 0.7791,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.6022,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 1,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.1098,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 64,
+            "M": 64,
+            "node_count": 20,
+            "pct_of_in_graph_wall": 0.095,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "a3b_24t_test_mtp_sampled": {
+        "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "split": "test_holdout_request",
+        "mode": "mtp_verify",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 4.929,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 512,
+        "in_graph_share_pct": 97.615,
+        "all_matmul_by_op_type": {
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 47.2616
+          },
+          "MUL_MAT:q8_0": {
+            "nodes": 311,
+            "pct_of_in_graph_wall": 21.9248
+          },
+          "MUL_MAT:f32": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 1.4416
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 30.4488,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 1.4416,
+        "f32_weight_pct_of_in_graph_wall": 1.2702,
+        "f32_weight_pct_of_decode_step_pre_e22": 1.2399,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 256,
+            "mean_verify_width_N": 4.929,
+            "node_count": 40,
+            "wall_us_per_eval": 272.273,
+            "pct_of_in_graph_wall": 1.1688,
+            "pct_of_decode_step_pre_e22": 1.141,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,256)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 1,
+            "mean_verify_width_N": 4.929,
+            "node_count": 40,
+            "wall_us_per_eval": 23.614,
+            "pct_of_in_graph_wall": 0.1014,
+            "pct_of_decode_step_pre_e22": 0.099,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 64,
+            "M": 64,
+            "mean_verify_width_N": 4.929,
+            "node_count": 20,
+            "wall_us_per_eval": 21.046,
+            "pct_of_in_graph_wall": 0.0903,
+            "pct_of_decode_step_pre_e22": 0.0882,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1112",
+              "node_1135"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 256,
+            "M": 256,
+            "mean_verify_width_N": 4.929,
+            "node_count": 20,
+            "wall_us_per_eval": 18.875,
+            "pct_of_in_graph_wall": 0.081,
+            "pct_of_decode_step_pre_e22": 0.0791,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1107",
+              "node_1120"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 80,
+            "pct_of_in_graph_wall": 36.0528,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 11.2088,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 8192,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 7.8572,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 4096,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 4.036,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 248320,
+            "node_count": 1,
+            "pct_of_in_graph_wall": 3.8256,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 4096,
+            "node_count": 30,
+            "pct_of_in_graph_wall": 2.8483,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 100,
+            "pct_of_in_graph_wall": 1.9085,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 256,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 1.1688,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 32,
+            "node_count": 60,
+            "pct_of_in_graph_wall": 0.7763,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.6727,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 1,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.1014,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 64,
+            "M": 64,
+            "node_count": 20,
+            "pct_of_in_graph_wall": 0.0903,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "a3b_24t_test_mtp_greedy_r2": {
+        "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "split": "test_independent_rerun",
+        "mode": "mtp_verify",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 4.896,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 460,
+        "in_graph_share_pct": 98.135,
+        "all_matmul_by_op_type": {
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 48.0261
+          },
+          "MUL_MAT:q8_0": {
+            "nodes": 311,
+            "pct_of_in_graph_wall": 21.4395
+          },
+          "MUL_MAT:f32": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 1.5161
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 30.0711,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 1.5161,
+        "f32_weight_pct_of_in_graph_wall": 1.3255,
+        "f32_weight_pct_of_decode_step_pre_e22": 1.3008,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 256,
+            "mean_verify_width_N": 4.896,
+            "node_count": 40,
+            "wall_us_per_eval": 287.052,
+            "pct_of_in_graph_wall": 1.218,
+            "pct_of_decode_step_pre_e22": 1.1953,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,256)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 1,
+            "mean_verify_width_N": 4.896,
+            "node_count": 40,
+            "wall_us_per_eval": 25.343,
+            "pct_of_in_graph_wall": 0.1075,
+            "pct_of_decode_step_pre_e22": 0.1055,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 64,
+            "M": 64,
+            "mean_verify_width_N": 4.896,
+            "node_count": 20,
+            "wall_us_per_eval": 24.052,
+            "pct_of_in_graph_wall": 0.1021,
+            "pct_of_decode_step_pre_e22": 0.1002,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1112",
+              "node_1135"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 256,
+            "M": 256,
+            "mean_verify_width_N": 4.896,
+            "node_count": 20,
+            "wall_us_per_eval": 20.857,
+            "pct_of_in_graph_wall": 0.0885,
+            "pct_of_decode_step_pre_e22": 0.0868,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1107",
+              "node_1120"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 80,
+            "pct_of_in_graph_wall": 36.6028,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 11.4233,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 8192,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 7.1201,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 4096,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 4.168,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 248320,
+            "node_count": 1,
+            "pct_of_in_graph_wall": 3.8087,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 4096,
+            "node_count": 30,
+            "pct_of_in_graph_wall": 2.9264,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 100,
+            "pct_of_in_graph_wall": 2.0054,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 256,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 1.218,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 32,
+            "node_count": 60,
+            "pct_of_in_graph_wall": 0.7862,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.6245,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 1,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.1075,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 64,
+            "M": 64,
+            "node_count": 20,
+            "pct_of_in_graph_wall": 0.1021,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "a3b_24t_width1_control": {
+        "model": "Qwen3.6-35B-A3B-MTP-Q8_0",
+        "split": "width_1_control",
+        "mode": "plain_width_1",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 1.0,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 323,
+        "in_graph_share_pct": 97.346,
+        "all_matmul_by_op_type": {
+          "MUL_MAT:q8_0": {
+            "nodes": 311,
+            "pct_of_in_graph_wall": 47.2774
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 28.57
+          },
+          "MUL_MAT:f32": {
+            "nodes": 120,
+            "pct_of_in_graph_wall": 2.5198
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 53.1718,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 2.5198,
+        "f32_weight_pct_of_in_graph_wall": 2.2967,
+        "f32_weight_pct_of_decode_step_pre_e22": 2.2358,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 256,
+            "mean_verify_width_N": 1.0,
+            "node_count": 40,
+            "wall_us_per_eval": 1001.91,
+            "pct_of_in_graph_wall": 2.1613,
+            "pct_of_decode_step_pre_e22": 2.1039,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2048,
+            "M": 1,
+            "mean_verify_width_N": 1.0,
+            "node_count": 40,
+            "wall_us_per_eval": 62.779,
+            "pct_of_in_graph_wall": 0.1354,
+            "pct_of_decode_step_pre_e22": 0.1318,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 64,
+            "M": 64,
+            "mean_verify_width_N": 1.0,
+            "node_count": 20,
+            "wall_us_per_eval": 54.439,
+            "pct_of_in_graph_wall": 0.1174,
+            "pct_of_decode_step_pre_e22": 0.1143,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1004",
+              "node_1027"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 256,
+            "M": 256,
+            "mean_verify_width_N": 1.0,
+            "node_count": 20,
+            "wall_us_per_eval": 48.973,
+            "pct_of_in_graph_wall": 0.1056,
+            "pct_of_decode_step_pre_e22": 0.1028,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1012",
+              "node_1355"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 80,
+            "pct_of_in_graph_wall": 18.8177,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 8192,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 16.3812,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 248320,
+            "node_count": 1,
+            "pct_of_in_graph_wall": 11.1171,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 9.7523,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 4096,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 8.5647,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 4096,
+            "node_count": 30,
+            "pct_of_in_graph_wall": 6.2002,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 512,
+            "node_count": 100,
+            "pct_of_in_graph_wall": 3.392,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 256,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 2.1613,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 512,
+            "M": 2048,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 1.1563,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2048,
+            "M": 32,
+            "node_count": 60,
+            "pct_of_in_graph_wall": 0.4658,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2048,
+            "M": 1,
+            "node_count": 40,
+            "pct_of_in_graph_wall": 0.1354,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 64,
+            "M": 64,
+            "node_count": 20,
+            "pct_of_in_graph_wall": 0.1174,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "q38fn_24t_train_d1k_mtp": {
+        "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "split": "train_d1k",
+        "mode": "mtp_verify",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 4.165,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 508,
+        "in_graph_share_pct": 98.69,
+        "all_matmul_by_op_type": {
+          "MUL_MAT:q8_0": {
+            "nodes": 496,
+            "pct_of_in_graph_wall": 29.23
+          },
+          "MUL_MAT_ID:iq3_s": {
+            "nodes": 94,
+            "pct_of_in_graph_wall": 17.2821
+          },
+          "MUL_MAT_ID:iq4_nl": {
+            "nodes": 43,
+            "pct_of_in_graph_wall": 9.995
+          },
+          "MUL_MAT:f32": {
+            "nodes": 276,
+            "pct_of_in_graph_wall": 3.9864
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 5,
+            "pct_of_in_graph_wall": 1.596
+          },
+          "MUL_MAT_ID:iq4_xs": {
+            "nodes": 2,
+            "pct_of_in_graph_wall": 0.4715
+          },
+          "MUL_MAT:bf16": {
+            "nodes": 24,
+            "pct_of_in_graph_wall": 0.4144
+          },
+          "MUL_MAT:q6_K": {
+            "nodes": 1,
+            "pct_of_in_graph_wall": 0.0706
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 54.9945,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 3.9864,
+        "f32_weight_pct_of_in_graph_wall": 3.9472,
+        "f32_weight_pct_of_decode_step_pre_e22": 3.8955,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 512,
+            "mean_verify_width_N": 4.165,
+            "node_count": 48,
+            "wall_us_per_eval": 1507.958,
+            "pct_of_in_graph_wall": 1.9683,
+            "pct_of_decode_step_pre_e22": 1.9425,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,512)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "hc_inject",
+            "is_model_weight": true,
+            "K": 10240,
+            "M": 4,
+            "mean_verify_width_N": 4.165,
+            "node_count": 96,
+            "wall_us_per_eval": 895.508,
+            "pct_of_in_graph_wall": 1.1689,
+            "pct_of_decode_step_pre_e22": 1.1536,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~1 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,4)=4)",
+            "c26_max_active_threads_on_rows": 4,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "hc_inject-0",
+              "hc_inject-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "ssm_alpha_beta",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 48,
+            "mean_verify_width_N": 4.165,
+            "node_count": 72,
+            "wall_us_per_eval": 569.147,
+            "pct_of_in_graph_wall": 0.7429,
+            "pct_of_decode_step_pre_e22": 0.7332,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~6 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,48)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1071",
+              "node_1077"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 1,
+            "mean_verify_width_N": 4.165,
+            "node_count": 48,
+            "wall_us_per_eval": 51.4,
+            "pct_of_in_graph_wall": 0.0671,
+            "pct_of_decode_step_pre_e22": 0.0662,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 128,
+            "M": 64,
+            "mean_verify_width_N": 4.165,
+            "node_count": 12,
+            "wall_us_per_eval": 29.984,
+            "pct_of_in_graph_wall": 0.0391,
+            "pct_of_decode_step_pre_e22": 0.0386,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1232",
+              "node_1848"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ3_S",
+            "K": 2560,
+            "M": 640,
+            "node_count": 94,
+            "pct_of_in_graph_wall": 17.2821,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ4_NL",
+            "K": 640,
+            "M": 2560,
+            "node_count": 43,
+            "pct_of_in_graph_wall": 9.995,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 10240,
+            "node_count": 37,
+            "pct_of_in_graph_wall": 7.1836,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 6144,
+            "M": 2560,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 6.0476,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 6144,
+            "node_count": 36,
+            "pct_of_in_graph_wall": 4.7674,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 10240,
+            "M": 320,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 3.338,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 12288,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 2.8397,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 320,
+            "M": 10240,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 2.5308,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 512,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 1.9683,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 640,
+            "M": 2560,
+            "node_count": 5,
+            "pct_of_in_graph_wall": 1.596,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 640,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.5276,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 10240,
+            "M": 4,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.1689,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "q38fn_24t_test_d32k_mtp": {
+        "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "split": "test_holdout_d32k",
+        "mode": "mtp_verify",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 2.897,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 794,
+        "in_graph_share_pct": 96.501,
+        "all_matmul_by_op_type": {
+          "MUL_MAT_ID:iq3_s": {
+            "nodes": 94,
+            "pct_of_in_graph_wall": 18.8319
+          },
+          "MUL_MAT:q8_0": {
+            "nodes": 496,
+            "pct_of_in_graph_wall": 16.2107
+          },
+          "MUL_MAT_ID:iq4_nl": {
+            "nodes": 43,
+            "pct_of_in_graph_wall": 10.0057
+          },
+          "MUL_MAT:f32": {
+            "nodes": 276,
+            "pct_of_in_graph_wall": 3.2717
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 5,
+            "pct_of_in_graph_wall": 1.2588
+          },
+          "MUL_MAT_ID:iq4_xs": {
+            "nodes": 2,
+            "pct_of_in_graph_wall": 0.3485
+          },
+          "MUL_MAT:bf16": {
+            "nodes": 24,
+            "pct_of_in_graph_wall": 0.2341
+          },
+          "MUL_MAT:q6_K": {
+            "nodes": 1,
+            "pct_of_in_graph_wall": 0.0068
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 42.5969,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 3.2717,
+        "f32_weight_pct_of_in_graph_wall": 2.7932,
+        "f32_weight_pct_of_decode_step_pre_e22": 2.6955,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 512,
+            "mean_verify_width_N": 2.897,
+            "node_count": 48,
+            "wall_us_per_eval": 6259.686,
+            "pct_of_in_graph_wall": 1.2259,
+            "pct_of_decode_step_pre_e22": 1.183,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~32 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,512)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "hc_inject",
+            "is_model_weight": true,
+            "K": 10240,
+            "M": 4,
+            "mean_verify_width_N": 2.897,
+            "node_count": 96,
+            "wall_us_per_eval": 6077.533,
+            "pct_of_in_graph_wall": 1.1902,
+            "pct_of_decode_step_pre_e22": 1.1486,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~1 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,4)=4)",
+            "c26_max_active_threads_on_rows": 4,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "hc_inject-0",
+              "hc_inject-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 128,
+            "M": 64,
+            "mean_verify_width_N": 2.897,
+            "node_count": 12,
+            "wall_us_per_eval": 2443.516,
+            "pct_of_in_graph_wall": 0.4785,
+            "pct_of_decode_step_pre_e22": 0.4618,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1232",
+              "node_1848"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "ssm_alpha_beta",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 48,
+            "mean_verify_width_N": 2.897,
+            "node_count": 72,
+            "wall_us_per_eval": 1538.72,
+            "pct_of_in_graph_wall": 0.3013,
+            "pct_of_decode_step_pre_e22": 0.2908,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~6 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,48)=24)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1071",
+              "node_1077"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 1,
+            "mean_verify_width_N": 2.897,
+            "node_count": 48,
+            "wall_us_per_eval": 386.924,
+            "pct_of_in_graph_wall": 0.0758,
+            "pct_of_decode_step_pre_e22": 0.0731,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(24,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ3_S",
+            "K": 2560,
+            "M": 640,
+            "node_count": 94,
+            "pct_of_in_graph_wall": 18.8319,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ4_NL",
+            "K": 640,
+            "M": 2560,
+            "node_count": 43,
+            "pct_of_in_graph_wall": 10.0057,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 10240,
+            "M": 320,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 3.7791,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 10240,
+            "node_count": 37,
+            "pct_of_in_graph_wall": 3.0361,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 6144,
+            "M": 2560,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 2.736,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 6144,
+            "node_count": 36,
+            "pct_of_in_graph_wall": 1.8867,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 320,
+            "M": 10240,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 1.5185,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 640,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.4246,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 640,
+            "M": 2560,
+            "node_count": 5,
+            "pct_of_in_graph_wall": 1.2588,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 512,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 1.2259,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 10240,
+            "M": 4,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.1902,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 12288,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 1.1748,
+            "f32_eligible": false
+          }
+        ]
+      },
+      "q38fn_24t_width1_control_d1k": {
+        "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "split": "width_1_control",
+        "mode": "plain_width_1",
+        "threads": 24,
+        "numa_placement": "NPS4 quarter-24t NUMA-local membind",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 1.0,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 324,
+        "in_graph_share_pct": 97.569,
+        "all_matmul_by_op_type": {
+          "MUL_MAT:q8_0": {
+            "nodes": 496,
+            "pct_of_in_graph_wall": 46.0298
+          },
+          "MUL_MAT_ID:iq3_s": {
+            "nodes": 94,
+            "pct_of_in_graph_wall": 14.134
+          },
+          "MUL_MAT_ID:iq4_nl": {
+            "nodes": 43,
+            "pct_of_in_graph_wall": 7.2253
+          },
+          "MUL_MAT:q6_K": {
+            "nodes": 1,
+            "pct_of_in_graph_wall": 5.0654
+          },
+          "MUL_MAT:f32": {
+            "nodes": 276,
+            "pct_of_in_graph_wall": 4.2606
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 5,
+            "pct_of_in_graph_wall": 1.1167
+          },
+          "MUL_MAT:bf16": {
+            "nodes": 24,
+            "pct_of_in_graph_wall": 0.525
+          },
+          "MUL_MAT_ID:iq4_xs": {
+            "nodes": 2,
+            "pct_of_in_graph_wall": 0.2556
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 68.116,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 4.2606,
+        "f32_weight_pct_of_in_graph_wall": 4.1736,
+        "f32_weight_pct_of_decode_step_pre_e22": 4.0721,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 512,
+            "mean_verify_width_N": 1.0,
+            "node_count": 48,
+            "wall_us_per_eval": 3114.823,
+            "pct_of_in_graph_wall": 2.8405,
+            "pct_of_decode_step_pre_e22": 2.7714,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "hc_inject",
+            "is_model_weight": true,
+            "K": 10240,
+            "M": 4,
+            "mean_verify_width_N": 1.0,
+            "node_count": 96,
+            "wall_us_per_eval": 811.037,
+            "pct_of_in_graph_wall": 0.7396,
+            "pct_of_decode_step_pre_e22": 0.7216,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 4,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "hc_inject-0",
+              "hc_inject-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "ssm_alpha_beta",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 48,
+            "mean_verify_width_N": 1.0,
+            "node_count": 72,
+            "wall_us_per_eval": 565.417,
+            "pct_of_in_graph_wall": 0.5156,
+            "pct_of_decode_step_pre_e22": 0.5031,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1261",
+              "node_1267"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 128,
+            "M": 64,
+            "mean_verify_width_N": 1.0,
+            "node_count": 12,
+            "wall_us_per_eval": 95.448,
+            "pct_of_in_graph_wall": 0.087,
+            "pct_of_decode_step_pre_e22": 0.0849,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 24,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1120",
+              "node_1688"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 1,
+            "mean_verify_width_N": 1.0,
+            "node_count": 48,
+            "wall_us_per_eval": 85.462,
+            "pct_of_in_graph_wall": 0.0779,
+            "pct_of_decode_step_pre_e22": 0.076,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1, llamafile refuses n<2)",
+            "c26_selected_kernel": "ggml_vec_dot_f32_4_avx512 (N=1; optional GGML_ROUTER_BF16)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ3_S",
+            "K": 2560,
+            "M": 640,
+            "node_count": 94,
+            "pct_of_in_graph_wall": 14.134,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 10240,
+            "node_count": 37,
+            "pct_of_in_graph_wall": 11.3765,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 6144,
+            "M": 2560,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 9.6002,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 6144,
+            "node_count": 36,
+            "pct_of_in_graph_wall": 7.358,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ4_NL",
+            "K": 640,
+            "M": 2560,
+            "node_count": 43,
+            "pct_of_in_graph_wall": 7.2253,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 10240,
+            "M": 320,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 5.2328,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q6_K",
+            "K": 2560,
+            "M": 248320,
+            "node_count": 1,
+            "pct_of_in_graph_wall": 5.0654,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 12288,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 4.409,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 320,
+            "M": 10240,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 4.1364,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 512,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 2.8405,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 640,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 2.3304,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "Q8_0",
+            "K": 640,
+            "M": 2560,
+            "node_count": 5,
+            "pct_of_in_graph_wall": 1.1167,
+            "f32_eligible": false
+          }
+        ]
+      },
+      "q38fn_72t_train_d1k_mtp": {
+        "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "split": "train_d1k",
+        "mode": "mtp_verify",
+        "threads": 72,
+        "numa_placement": "NPS4 q0q2-72t (0-71, interleave=0,1,2)",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 4.318,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 493,
+        "in_graph_share_pct": 95.459,
+        "all_matmul_by_op_type": {
+          "MUL_MAT:q8_0": {
+            "nodes": 496,
+            "pct_of_in_graph_wall": 20.8456
+          },
+          "MUL_MAT_ID:iq3_s": {
+            "nodes": 94,
+            "pct_of_in_graph_wall": 14.342
+          },
+          "MUL_MAT_ID:iq4_nl": {
+            "nodes": 43,
+            "pct_of_in_graph_wall": 7.3604
+          },
+          "MUL_MAT:f32": {
+            "nodes": 276,
+            "pct_of_in_graph_wall": 6.6479
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 5,
+            "pct_of_in_graph_wall": 0.7958
+          },
+          "MUL_MAT:bf16": {
+            "nodes": 24,
+            "pct_of_in_graph_wall": 0.7687
+          },
+          "MUL_MAT_ID:iq4_xs": {
+            "nodes": 2,
+            "pct_of_in_graph_wall": 0.2505
+          },
+          "MUL_MAT:q6_K": {
+            "nodes": 1,
+            "pct_of_in_graph_wall": 0.0279
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 39.5994,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 6.6479,
+        "f32_weight_pct_of_in_graph_wall": 6.4979,
+        "f32_weight_pct_of_decode_step_pre_e22": 6.2029,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 512,
+            "mean_verify_width_N": 4.318,
+            "node_count": 48,
+            "wall_us_per_eval": 830.282,
+            "pct_of_in_graph_wall": 3.5037,
+            "pct_of_decode_step_pre_e22": 3.3446,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~64 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,512)=72)",
+            "c26_max_active_threads_on_rows": 72,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "hc_inject",
+            "is_model_weight": true,
+            "K": 10240,
+            "M": 4,
+            "mean_verify_width_N": 4.318,
+            "node_count": 96,
+            "wall_us_per_eval": 409.142,
+            "pct_of_in_graph_wall": 1.7266,
+            "pct_of_decode_step_pre_e22": 1.6481,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~1 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,4)=4)",
+            "c26_max_active_threads_on_rows": 4,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "hc_inject-0",
+              "hc_inject-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "ssm_alpha_beta",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 48,
+            "mean_verify_width_N": 4.318,
+            "node_count": 72,
+            "wall_us_per_eval": 244.311,
+            "pct_of_in_graph_wall": 1.031,
+            "pct_of_decode_step_pre_e22": 0.9842,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~6 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,48)=48)",
+            "c26_max_active_threads_on_rows": 48,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "node_1068",
+              "node_1074"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 1,
+            "mean_verify_width_N": 4.318,
+            "node_count": 48,
+            "wall_us_per_eval": 56.089,
+            "pct_of_in_graph_wall": 0.2367,
+            "pct_of_decode_step_pre_e22": 0.2259,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 128,
+            "M": 64,
+            "mean_verify_width_N": 4.318,
+            "node_count": 12,
+            "wall_us_per_eval": 35.537,
+            "pct_of_in_graph_wall": 0.15,
+            "pct_of_decode_step_pre_e22": 0.1432,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 64,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1226",
+              "node_1839"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ3_S",
+            "K": 2560,
+            "M": 640,
+            "node_count": 94,
+            "pct_of_in_graph_wall": 14.342,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ4_NL",
+            "K": 640,
+            "M": 2560,
+            "node_count": 43,
+            "pct_of_in_graph_wall": 7.3604,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 10240,
+            "node_count": 37,
+            "pct_of_in_graph_wall": 4.4895,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 6144,
+            "M": 2560,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 3.7615,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 10240,
+            "M": 320,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 3.7073,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 512,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 3.5037,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 6144,
+            "node_count": 36,
+            "pct_of_in_graph_wall": 2.6768,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 320,
+            "M": 10240,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 2.268,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 10240,
+            "M": 4,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.7266,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 640,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.4845,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 12288,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 1.4836,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 48,
+            "node_count": 72,
+            "pct_of_in_graph_wall": 1.031,
+            "f32_eligible": true
+          }
+        ]
+      },
+      "q38fn_72t_test_d32k_mtp": {
+        "model": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "split": "test_holdout_d32k",
+        "mode": "mtp_verify",
+        "threads": 72,
+        "numa_placement": "NPS4 q0q2-72t (0-71, interleave=0,1,2)",
+        "era_status": "pre_E22_diagnostic_only_for_wall_time_structural_census_valid",
+        "mean_verify_width_N": 2.752,
+        "prof_dst_ne_caveat": "ggml-cpu-prof/1 stores dst_ne from the first observed graph eval (often warmup/tail N=2); steady-state verify width N comes from RESULT.json mean_verify_rows (plain=1.0, MTP=1..5).",
+        "graph_evals_accumulated": 721,
+        "in_graph_share_pct": 91.933,
+        "all_matmul_by_op_type": {
+          "MUL_MAT_ID:iq3_s": {
+            "nodes": 94,
+            "pct_of_in_graph_wall": 15.2351
+          },
+          "MUL_MAT:q8_0": {
+            "nodes": 496,
+            "pct_of_in_graph_wall": 14.6123
+          },
+          "MUL_MAT_ID:iq4_nl": {
+            "nodes": 43,
+            "pct_of_in_graph_wall": 7.3475
+          },
+          "MUL_MAT:f32": {
+            "nodes": 276,
+            "pct_of_in_graph_wall": 2.8385
+          },
+          "MUL_MAT_ID:q8_0": {
+            "nodes": 5,
+            "pct_of_in_graph_wall": 0.3829
+          },
+          "MUL_MAT:bf16": {
+            "nodes": 24,
+            "pct_of_in_graph_wall": 0.2975
+          },
+          "MUL_MAT_ID:iq4_xs": {
+            "nodes": 2,
+            "pct_of_in_graph_wall": 0.1783
+          },
+          "MUL_MAT:q6_K": {
+            "nodes": 1,
+            "pct_of_in_graph_wall": 0.0019
+          }
+        },
+        "wide_m_gt_512_pct_of_in_graph_wall": 34.1438,
+        "wide_m_gt_512_f32_pct_of_in_graph_wall": 0.0,
+        "f32_all_pct_of_in_graph_wall": 2.8385,
+        "f32_weight_pct_of_in_graph_wall": 2.418,
+        "f32_weight_pct_of_decode_step_pre_e22": 2.2229,
+        "f32_eligible_rows": [
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "moe_router",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 512,
+            "mean_verify_width_N": 2.752,
+            "node_count": 48,
+            "wall_us_per_eval": 2851.456,
+            "pct_of_in_graph_wall": 1.1764,
+            "pct_of_decode_step_pre_e22": 1.0815,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~64 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,512)=72)",
+            "c26_max_active_threads_on_rows": 72,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "ffn_moe_logits-0",
+              "ffn_moe_logits-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "hc_inject",
+            "is_model_weight": true,
+            "K": 10240,
+            "M": 4,
+            "mean_verify_width_N": 2.752,
+            "node_count": 96,
+            "wall_us_per_eval": 2154.242,
+            "pct_of_in_graph_wall": 0.8888,
+            "pct_of_decode_step_pre_e22": 0.8171,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~1 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,4)=4)",
+            "c26_max_active_threads_on_rows": 4,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "hc_inject-0",
+              "hc_inject-1"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "non_weight_f32_aux",
+            "is_model_weight": false,
+            "K": 128,
+            "M": 64,
+            "mean_verify_width_N": 2.752,
+            "node_count": 12,
+            "wall_us_per_eval": 1019.162,
+            "pct_of_in_graph_wall": 0.4205,
+            "pct_of_decode_step_pre_e22": 0.3866,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~8 M-blocks)",
+            "c26_selected_kernel": "llamafile tinyBLAS<16,__m512> / generic (non-weight or 3D/4D)",
+            "c26_max_active_threads_on_rows": 64,
+            "row_underoccupied_on_threads": false,
+            "sample_nodes": [
+              "node_1226",
+              "node_1839"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "ssm_alpha_beta",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 48,
+            "mean_verify_width_N": 2.752,
+            "node_count": 72,
+            "wall_us_per_eval": 659.541,
+            "pct_of_in_graph_wall": 0.2721,
+            "pct_of_decode_step_pre_e22": 0.2502,
+            "v10_c21_selected_kernel": "llamafile tinyBLAS<16,__m512> tiled GEMM (~6 M-blocks)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,48)=48)",
+            "c26_max_active_threads_on_rows": 48,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "node_1068",
+              "node_1074"
+            ]
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "tensor_role": "shared_expert_gate",
+            "is_model_weight": true,
+            "K": 2560,
+            "M": 1,
+            "mean_verify_width_N": 2.752,
+            "node_count": 48,
+            "wall_us_per_eval": 195.538,
+            "pct_of_in_graph_wall": 0.0807,
+            "pct_of_decode_step_pre_e22": 0.0742,
+            "v10_c21_selected_kernel": "ggml_vec_dot_f32 generic fallback (m%4!=0)",
+            "c26_selected_kernel": "ggml_cpu_try_mul_mat_float_avx512 (AVX-512 8-col weight-sharing GEMV, active_threads<=min(72,1)=1)",
+            "c26_max_active_threads_on_rows": 1,
+            "row_underoccupied_on_threads": true,
+            "sample_nodes": [
+              "shared_expert_gate-0",
+              "shared_expert_gate-1"
+            ]
+          }
+        ],
+        "top_all_matmul_rows": [
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ3_S",
+            "K": 2560,
+            "M": 640,
+            "node_count": 94,
+            "pct_of_in_graph_wall": 15.2351,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT_ID",
+            "input_type": "IQ4_NL",
+            "K": 640,
+            "M": 2560,
+            "node_count": 43,
+            "pct_of_in_graph_wall": 7.3475,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 10240,
+            "M": 320,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 3.3558,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 6144,
+            "M": 2560,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 2.5611,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 10240,
+            "node_count": 37,
+            "pct_of_in_graph_wall": 2.442,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 320,
+            "M": 10240,
+            "node_count": 97,
+            "pct_of_in_graph_wall": 1.9098,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 6144,
+            "node_count": 36,
+            "pct_of_in_graph_wall": 1.5776,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 640,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 1.2224,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 2560,
+            "M": 512,
+            "node_count": 48,
+            "pct_of_in_graph_wall": 1.1764,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "Q8_0",
+            "K": 2560,
+            "M": 12288,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 0.9059,
+            "f32_eligible": false
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 10240,
+            "M": 4,
+            "node_count": 96,
+            "pct_of_in_graph_wall": 0.8888,
+            "f32_eligible": true
+          },
+          {
+            "op": "MUL_MAT",
+            "input_type": "F32",
+            "K": 128,
+            "M": 64,
+            "node_count": 12,
+            "pct_of_in_graph_wall": 0.4205,
+            "f32_eligible": true
+          }
+        ]
+      }
+    }
+  }
+}

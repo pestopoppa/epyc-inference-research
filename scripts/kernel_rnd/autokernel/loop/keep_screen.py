@@ -17,6 +17,8 @@ import stat
 import tempfile
 from typing import Any, Mapping, Sequence
 
+from .. import roofline_tripwire
+
 STATUS_SCHEMA = "epyc.autokernel.keep_screen_status.v1"
 RECORD_SCHEMA = "epyc.autokernel.keep_screen_record.v1"
 ROW_SCHEMA = "epyc.autokernel.blast_radius_row.v1"
@@ -61,8 +63,9 @@ def _read_record(path: Path) -> dict:
             raise ValueError("screen record is not a bounded regular file")
         raw = stream.read(MAX_RECORD_BYTES + 1)
         after = os.fstat(stream.fileno())
-    identity = lambda info: (info.st_dev, info.st_ino, info.st_mtime_ns, info.st_size)
-    if len(raw) != before.st_size or identity(before) != identity(after):
+    if (len(raw) != before.st_size
+            or (before.st_dev, before.st_ino, before.st_mtime_ns, before.st_size)
+            != (after.st_dev, after.st_ino, after.st_mtime_ns, after.st_size)):
         raise ValueError("screen record changed while being read")
     body = json.loads(raw)
     if not isinstance(body, dict):
@@ -399,15 +402,29 @@ OP_NO_WIN = "no_op_win"
 OP_PENDING_E2E = "op_keep_pending_e2e"
 OP_CONFIRMED_E2E = "confirmed_e2e"
 OP_REFUTED_E2E = "refuted_e2e"
-OP_STATUSES = (OP_NO_WIN, OP_PENDING_E2E, OP_CONFIRMED_E2E, OP_REFUTED_E2E)
+OP_SUSPECT_ROOFLINE = "suspect_roofline_hold"
+OP_STATUSES = (OP_NO_WIN, OP_PENDING_E2E, OP_CONFIRMED_E2E, OP_REFUTED_E2E, OP_SUSPECT_ROOFLINE)
+
+
+def pre_keep_roofline_screen(candidate: Mapping[str, Any] | None, *,
+                             census_path: Path | str | None = None,
+                             ceilings=None) -> dict[str, Any]:
+    """Pre-keep roofline tripwire (AK-ROOFLINE-TRIPWIRE-1): SUSPECT holds, never rejects."""
+    return roofline_tripwire.screen_keep_candidate(
+        candidate, census_path=census_path, ceilings=ceilings).to_dict()
 
 
 def op_keep_status(op: Mapping[str, Any] | None,
-                   e2e: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                   e2e: Mapping[str, Any] | None = None, *,
+                   roofline: Any = None,
+                   recheck_passed: bool = False) -> dict[str, Any]:
     """Classify an op-level win. `op`: {"ratio": float (>1 faster), "decisive": bool}.
     `e2e` (optional): {"design": "ABBA", "same_run": bool, "effect_pct": float,
     "floor_pct": float, "decisive": bool}. Returns {"status", "reason"}.
 
+    Pre-keep roofline tripwire (AK-ROOFLINE-TRIPWIRE-1): if `roofline` (or inline bandwidth
+    fields on `op`) is `SUSPECT`, holds as `OP_SUSPECT_ROOFLINE` (never rejects, never
+    confirms) until correctness and residency re-checks pass (`recheck_passed=True`).
     Only a SAME-RUN ABBA e2e that is decisive and positive confirms; a decisive negative
     refutes; anything else (absent, cross-run, non-ABBA, noise, malformed) stays pending.
     Fail-closed: malformed input is never `confirmed_e2e`."""
@@ -417,6 +434,16 @@ def op_keep_status(op: Mapping[str, Any] | None,
     if (isinstance(ratio, bool) or not isinstance(ratio, (int, float))
             or ratio != ratio or ratio <= 1.0 or decisive is not True):
         return {"status": OP_NO_WIN, "reason": "op result is not a decisive win"}
+    if not recheck_passed and not bool(op.get("roofline_recheck_passed")):
+        check = (roofline if roofline is not None
+                 else roofline_tripwire.screen_keep_candidate(op)
+                 if roofline_tripwire.has_roofline_inputs(op) else None)
+        is_sus, sus_reason, sus_detail = roofline_tripwire.is_suspect_verdict(check)
+        if is_sus:
+            return {"status": OP_SUSPECT_ROOFLINE, "verdict": roofline_tripwire.STATUS_SUSPECT,
+                    "hold": True, "rejected": False,
+                    "requires_recheck": list(roofline_tripwire.SUSPECT_REQUIRED_RECHECKS),
+                    "reason": sus_reason, "roofline": sus_detail}
     if not isinstance(e2e, Mapping):
         return {"status": OP_PENDING_E2E, "reason": "awaiting same-run ABBA e2e"}
     if e2e.get("design") != "ABBA" or e2e.get("same_run") is not True:
@@ -438,4 +465,12 @@ def awaiting_e2e(records: Sequence[Mapping[str, Any]]) -> list[str]:
     """Planner-context list: ids of op wins still awaiting e2e confirmation.
     Each record: {"id", "op", "e2e"?}."""
     return [str(r.get("id")) for r in records
-            if op_keep_status(r.get("op"), r.get("e2e"))["status"] == OP_PENDING_E2E]
+            if op_keep_status(r.get("op"), r.get("e2e"),
+                              roofline=r.get("roofline"))["status"] == OP_PENDING_E2E]
+
+
+def awaiting_roofline_recheck(records: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Planner-context list: ids of keeps held as SUSPECT awaiting correctness + residency re-check."""
+    return [str(r.get("id")) for r in records
+            if op_keep_status(r.get("op"), r.get("e2e"),
+                              roofline=r.get("roofline"))["status"] == OP_SUSPECT_ROOFLINE]
