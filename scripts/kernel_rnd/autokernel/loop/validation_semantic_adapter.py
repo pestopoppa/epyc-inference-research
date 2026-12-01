@@ -21,6 +21,7 @@ from typing import Any, Mapping
 from .. import schemas
 from . import experiment_plan as ep
 from . import measurement_capture as mc
+from . import observation_binding as ob
 from . import validation_claim_receipt as cr
 from . import validation_consumer as vc
 from .validation_projection_source import ProjectionSourceClosure
@@ -37,9 +38,9 @@ FINAL_V2_ARM_PROJECTOR_SHA256: str | None = \
     "ad87bdec7afc4d07f04fe48375adf4fe476a20423481b2be662e776a2b590192"
 FINAL_V2_ADAPTER_ID: str | None = ARM_ADAPTER_ID
 FINAL_V2_MEASUREMENT_CAPTURE_SHA256: str | None = \
-    "04cacacc8576048ff18a96e2c332ca2e2ea59bfdbfcc0acc451c1939f0ad3123"
+    "358783d2f6d7c846c76089659739de8ff380449217c867b85fd6a7552257f916"
 FINAL_V2_OBSERVATION_BINDING_SHA256: str | None = \
-    "fa893b554d6ab73222f3e003ffdefa7e062651adbce0de6014951731e6d0eed3"
+    "a3f104d918c2ed1adeefa435d5eae2da9363378b6839d572daa793f9c5e1e03e"
 
 MEASUREMENT_CAPTURE_PRODUCER_V2 = "epyc.autokernel.measurement_capture/v2"
 CAPTURE_SCHEMA_V2 = "epyc.autokernel.unified_arm_capture.v2"
@@ -75,6 +76,12 @@ class ClaimGradeEvidenceUnqualified(SemanticAdapterError):
 
 def _digest(path: Path) -> str:
     return hashlib.sha256(_source_bytes(path)).hexdigest()
+
+
+def _verify_local_producer_source(module: ModuleType, expected_sha256: str, label: str) -> None:
+    source_file = getattr(module, "__file__", None)
+    if not source_file or _digest(Path(source_file)) != expected_sha256:
+        raise SemanticAdapterError(f"local {label} source is not the pinned version")
 
 
 def _source_bytes(path: Path, expected_sha256: str | None = None) -> bytes:
@@ -203,10 +210,16 @@ class PinnedRootProjection:
             return
         claim_path = root / "scripts/vidya/claim_tuple.py"
         adapter_path = root / "scripts/vidya/adapters/autokernel_unified_arm.py"
-        pin = source_pin or _final_v2_source_pin() or ProjectionSourcePin(
+        final_pin = _final_v2_source_pin()
+        pin = source_pin or final_pin or ProjectionSourcePin(
             "8fa14b0f8b53259db4c8a5991094bd06347b9a1e",
             CLAIM_TUPLE_SHA256, ARM_PROJECTOR_SHA256, ARM_ADAPTER_ID,
             "0" * 64, "0" * 64)
+        if final_pin is not None and pin == final_pin:
+            _verify_local_producer_source(
+                mc, pin.measurement_capture_source_sha256, "measurement_capture.py")
+            _verify_local_producer_source(
+                ob, pin.observation_binding_source_sha256, "observation_binding.py")
         with _LOAD_LOCK:
             claim_source = _source_bytes(claim_path, pin.claim_tuple_sha256)
             adapter_source = _source_bytes(adapter_path, pin.adapter_sha256)

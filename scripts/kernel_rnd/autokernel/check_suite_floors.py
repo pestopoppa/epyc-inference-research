@@ -24,9 +24,12 @@ never turn CI red, so the comparison is `>=`, never `==`.
 
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -170,7 +173,16 @@ SUITE_FLOORS: dict[str, tuple[int, tuple[str, ...]]] = {
     # confirm surface fail-closed, unconfigured == single-rung bit-identical
     # (defaults OFF pinned in run.py source), and the rung (model) on every
     # comparison/status/headline record.
-    "the loop package": (385, ("scripts/kernel_rnd/autokernel/loop/",)),
+    # 385 -> 7978 on 2026-12-01 (LOOP-80 / C5-14, C6-13, C2-02): the floor sat 20x
+    # under the suite (7,978 collected at acb28729d), so it could not see the partial
+    # collapse it exists for. Reset level with the observed count. The K3 prune
+    # (LOOP-60) deletes dead-cluster tests and must lower this number in the same
+    # diff, naming the deleted modules -- exactly the reviewed edit this file wants.
+    "the loop package": (7978, ("scripts/kernel_rnd/autokernel/loop/",)),
+    # New 2026-12-01 (LOOP-80 / C3-11): the resource plane (device_claim, preflight,
+    # ...) is hardware-free and imported by ~17 scripts/benchmark runners, but was in
+    # neither CI nor this file. 196 collected at acb28729d (195 passed, 1 xfailed).
+    "the resource plane": (196, ("scripts/kernel_rnd/autokernel/resource/",)),
 }
 
 _COLLECTED = re.compile(r"(\d+) tests? collected")
@@ -198,12 +210,68 @@ def collected(paths: tuple[str, ...], *, root: Path = REPO_ROOT) -> int:
     if proc.returncode != 0 or match is None:
         raise RuntimeError(
             f"pytest could not collect cleanly (exit {proc.returncode}).\n"
-            f"{proc.stdout[-2000:]}\n{proc.stderr[-2000:]}"
+            f"{first_error_block(proc.stdout + proc.stderr)}"
         )
     return int(match.group(1))
 
 
+_ERROR_HEADER = re.compile(r"^_+ ERROR .* _+$", re.M)
+_SECTION_END = re.compile(r"^(?:_+ .* _+|=+ .* =+)$", re.M)
+
+
+def first_error_block(output: str) -> str:
+    """The FIRST collection error, in full (C5-14).
+
+    The tail of the output is the summary of the last error; the root cause (the
+    ModuleNotFoundError that broke 95 modules at once) is in the first block.
+    Falls back to the last 2,000 characters when pytest printed no error block.
+    """
+    start = _ERROR_HEADER.search(output)
+    if start is None:
+        return output[-2000:]
+    end = _SECTION_END.search(output, start.end())
+    return output[start.start():end.start() if end else len(output)].rstrip()
+
+
+def run_suite(name: str, *, root: Path = REPO_ROOT,
+              floors: dict[str, tuple[int, tuple[str, ...]]] | None = None) -> int:
+    """Run suite `name` ONCE and check its floor from the same run (C5-14/C6-13).
+
+    The workflow calls `check_suite_floors.py --run <suite>` instead of repeating the
+    paths, so the floored list and the executed list cannot drift apart. Exit status
+    is pytest's own when pytest fails; otherwise 1 if the run counted fewer tests
+    than the floor, else 0.
+    """
+    floor, paths = (floors or SUITE_FLOORS)[name]
+    with tempfile.TemporaryDirectory() as tmp:
+        junit = Path(tmp) / "junit.xml"
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+             f"--junitxml={junit}", *paths], cwd=root)
+        try:
+            suites = ET.parse(junit).getroot().iter("testsuite")
+            count = sum(int(suite.get("tests", 0)) for suite in suites)
+            first_error = next((el.text or el.get("message", "")
+                                for el in ET.parse(junit).getroot().iter("error")), None)
+        except (OSError, ET.ParseError):
+            count, first_error = 0, None
+    if proc.returncode != 0:
+        if first_error:
+            print(f"\n  ERROR  {name}: first error in full:\n{first_error}")
+        print(f"\n  FAILED  {name}: pytest exit {proc.returncode} ({count} counted, floor {floor})")
+        return proc.returncode
+    verdict = "ok" if count >= floor else "SHRANK"
+    print(f"\n  {verdict:>6}  {name}: {count} ran, floor {floor}")
+    return 0 if count >= floor else 1
+
+
 def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--run", metavar="SUITE", choices=sorted(SUITE_FLOORS),
+                        help="run this suite once and check its floor from that run")
+    args = parser.parse_args(argv or [])
+    if args.run:
+        return run_suite(args.run)
     violations = 0
     for name, (floor, paths) in SUITE_FLOORS.items():
         try:
@@ -221,4 +289,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

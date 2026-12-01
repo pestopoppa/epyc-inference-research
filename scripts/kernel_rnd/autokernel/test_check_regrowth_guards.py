@@ -25,18 +25,33 @@ class DocCouplingDetector(unittest.TestCase):
 
         The original anchors (`test_readme.py`, `test_campaign_footprint.py`,
         `test_program_md.py`) were deleted with the retired `campaign.py` driver
-        (C5-05/C5-06, 2026-11-02); these are surviving files that still read a
-        guarded document.
+        (C5-05/C5-06, 2026-11-02); these are surviving files that still READ a
+        guarded document through a package-anchored path.
         """
         found = {name for name, _, _ in guards.doc_coupled_tests(PACKAGE)}
-        self.assertIn("execution/test_worktree.py", found)
-        self.assertIn("loop/test_patch_retention.py", found)
-        self.assertIn("loop/test_loop.py", found)
+        self.assertIn("execution/test_execution_chain.py", found)  # (_HERE.parent / "README.md")
+        self.assertIn("loop/test_structural_routes.py", found)  # Path(__file__).with_name(...)
+        self.assertIn("loop/test_program_journal_wired.py", found)  # loop.PROGRAM.read_text()
+
+    def test_fixture_mentions_are_not_reported(self):
+        """C6-16: test_worktree writes README.md into a scratch tree; that is not a read."""
+        found = {name for name, _, _ in guards.doc_coupled_tests(PACKAGE)}
+        self.assertNotIn("execution/test_worktree.py", found)
+        self.assertNotIn("loop/test_patch_retention.py", found)
+        self.assertNotIn("evaluator/test_surface.py", found)
 
     def test_it_reports_which_document_couples_each_file(self):
         rows = {name: doc for name, _, doc in guards.doc_coupled_tests(PACKAGE)}
-        self.assertEqual(rows["execution/test_worktree.py"], "README.md")
-        self.assertEqual(rows["loop/test_loop.py"], "program.md")
+        self.assertEqual(rows["execution/test_execution_chain.py"], "README.md")
+        self.assertEqual(rows["loop/test_program_journal_wired.py"], "program.md")
+
+    def test_the_detector_is_derived_from_guarded_docs(self):
+        """C5-02: a doc added to GUARDED_DOCS must be guarded without retyping it."""
+        for doc in guards.GUARDED_DOCS:
+            self.assertTrue(guards._DOC_READ.search(doc), doc)
+        with patch.object(guards, "GUARDED_DOCS", guards.GUARDED_DOCS + ("NEW.md",)):
+            src = 'TEXT = (Path(__file__).parent / "NEW.md").read_text()\n'
+            self.assertEqual(guards.doc_reads(src), ["NEW.md"])
 
     def test_an_uncoupled_test_file_is_not_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -49,10 +64,37 @@ class DocCouplingDetector(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "test_doc.py").write_text(
+                'ROOT = Path(__file__).parent\n'
                 'TEXT = (ROOT / "FOOTPRINT.md").read_text()\n', encoding="utf-8")
             rows = guards.doc_coupled_tests(root)
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0][2], "FOOTPRINT.md")
+
+    def test_a_tmp_fixture_named_like_a_doc_is_not_reported(self):
+        """C6-16 verification: writing/reading 'README.md' under tmp is fixture data."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "test_fixture.py").write_text(
+                "import os, tempfile\n"
+                "def test_x(tmp_path):\n"
+                "    (tmp_path / 'README.md').write_text('scratch')\n"
+                "    assert (tmp_path / 'README.md').read_text() == 'scratch'\n"
+                "    root = tempfile.mkdtemp()\n"
+                "    with open(os.path.join(root, 'README.md')) as handle:\n"
+                "        handle.read()\n", encoding="utf-8")
+            self.assertEqual(guards.doc_coupled_tests(root), [])
+
+    def test_reads_through_assigned_names_and_package_constants_are_reported(self):
+        src = ('_HERE = Path(__file__).resolve()\n'
+               'README = _HERE.parent / "README.md"\n'
+               'def test_a():\n    README.read_text()\n'
+               'def test_b():\n    loop.PROGRAM.read_text(encoding="utf-8")\n'
+               'def test_c():\n    mod.DEFAULT.with_name("HYPOTHESES.md").read_bytes()\n')
+        self.assertEqual(guards.doc_reads(src), ["README.md", "program.md", "HYPOTHESES.md"])
+
+    def test_an_enum_argument_does_not_anchor_a_fixture_read(self):
+        src = 'def test_a(p):\n    open(p / "README.md", S.PASS)\n'
+        self.assertEqual(guards.doc_reads(src), [])
 
     def test_non_test_files_are_not_scanned(self):
         """The guard is about TESTS pinning docs, not about docs being mentioned."""
@@ -302,6 +344,109 @@ class PerFileCodeBaseline(unittest.TestCase):
             self.assertEqual(self._main(package, baseline), 0)
 
 
+class LoopRatchetNotice(unittest.TestCase):
+    """C2-04: well under the ceiling asks for the number to come down."""
+
+    def _run(self, files: dict[str, int], total: int, code: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            loop = root / "package" / "loop"
+            loop.mkdir(parents=True)
+            (loop / "a.py").write_text(code, encoding="utf-8")
+            manifest = guards.manifest_for(files)
+            manifest.update(total_ceiling=total, total_ceiling_approval="RATIFY-TEST")
+            baseline = root / "b.json"
+            baseline.write_text(json.dumps(manifest), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                self.assertEqual(guards.main(["--package", str(root / "package"),
+                                              "--baseline", str(baseline),
+                                              "--no-raise-check"]), 0)
+            return out.getvalue()
+
+    def test_more_than_the_slack_under_prints_the_notice(self):
+        out = self._run({"a.py": 1}, guards.RATCHET_NOTICE_SLACK + 2, "a = 1\n")
+        self.assertIn("--tighten-total", out)
+
+    def test_within_the_slack_prints_no_notice(self):
+        out = self._run({"a.py": 1}, guards.RATCHET_NOTICE_SLACK, "a = 1\n")
+        self.assertNotIn("--tighten-total", out)
+
+
+class DirectoryCeilings(unittest.TestCase):
+    """C3-05: controller/ (and adapters/, resource/, loop/ tests) are no longer exempt."""
+
+    def _budget(self, root: Path, ceilings: dict[str, int], slack: int = 500) -> Path:
+        path = root / "directory_code_budget.json"
+        path.write_text(json.dumps({"schema_version": 1, "metric": guards.LOOP_CODE_METRIC,
+                                    "notice_slack": slack, "ceilings": ceilings}),
+                        encoding="utf-8")
+        return path
+
+    def _package(self, root: Path) -> Path:
+        package = root / "package"
+        (package / "loop").mkdir(parents=True)
+        (package / "loop" / "a.py").write_text("a = 1\n", encoding="utf-8")
+        (package / "loop" / "test_a.py").write_text("def test_a():\n    pass\n",
+                                                    encoding="utf-8")
+        (package / "controller").mkdir()
+        (package / "controller" / "lib.py").write_text("x = 1\ny = 2\n", encoding="utf-8")
+        (package / "controller" / "test_lib.py").write_text("z = 1\n", encoding="utf-8")
+        return package
+
+    def _main(self, package: Path, budget: Path, root: Path) -> tuple[int, str, str]:
+        baseline = root / "b.json"
+        baseline.write_text(json.dumps(guards.manifest_for({"a.py": 1})), encoding="utf-8")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = guards.main(["--package", str(package), "--baseline", str(baseline),
+                                "--directory-budget", str(budget), "--no-raise-check"])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_scopes_count_source_and_tests_separately(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            package = self._package(Path(tmp))
+            self.assertEqual(guards.scope_code_lines(package, "controller/"), 2)
+            self.assertEqual(guards.scope_code_lines(package, "loop/ tests"), 2)
+            self.assertIsNone(guards.scope_code_lines(package, "adapters/"))
+
+    def test_at_the_ceiling_passes_and_one_line_more_fails_with_its_own_exit_bit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = self._package(root)
+            budget = self._budget(root, {"controller/": 2, "loop/ tests": 2})
+            self.assertEqual(self._main(package, budget, root)[0], 0)
+            (package / "controller" / "dummy.py").write_text("d = 1\n", encoding="utf-8")
+            code, _, err = self._main(package, budget, root)
+            self.assertEqual(code, 2)
+            self.assertIn("DIRECTORY CEILING VIOLATION", err)
+            self.assertIn("controller/ 3 code lines exceeds its ceiling 2", err)
+
+    def test_a_scope_well_under_its_ceiling_prints_a_ratchet_notice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = self._package(root)
+            budget = self._budget(root, {"controller/": 10}, slack=5)
+            code, out, _ = self._main(package, budget, root)
+            self.assertEqual(code, 0)
+            self.assertIn("lower the ceiling", out)
+
+    def test_an_invalid_budget_fails_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = self._package(root)
+            self.assertEqual(self._main(package, self._budget(root, {"nope/": 1}), root)[0], 2)
+            bad = root / "bad.json"
+            bad.write_text("{}", encoding="utf-8")
+            self.assertEqual(self._main(package, bad, root)[0], 2)
+
+    def test_the_committed_budget_passes_on_this_tree(self):
+        measured = {scope: guards.scope_code_lines(PACKAGE, scope)
+                    for scope in guards.DIRECTORY_SCOPES}
+        errors, _ = guards.check_directory_budget(guards.DEFAULT_DIRECTORY_BUDGET, measured)
+        self.assertEqual(errors, [])
+
+
 class TotalBudget(unittest.TestCase):
     """The 2026-11-23 total-budget redesign (epyc-root code-budget audit §5)."""
 
@@ -411,7 +556,8 @@ class TotalBudget(unittest.TestCase):
                                 "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
             git("init", "-q")
             path = self._signed(repo / "b.json", {"a.py": 5}, 10)
-            git("add", "b.json"); git("commit", "-q", "--no-verify", "-m", "base")
+            git("add", "b.json")
+            git("commit", "-q", "--no-verify", "-m", "base")
             self.assertEqual(guards.raise_check_from_git(path)[0], [])
             self._signed(path, {"a.py": 5}, 12)
             self.assertTrue(guards.raise_check_from_git(path)[0])  # uncommitted raise

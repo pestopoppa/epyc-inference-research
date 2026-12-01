@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "metric": "python_nonblank_noncomment_nondocstring_physical_lines.v1",
+  "rationale": "LOOP-80 / C3-05, C2-04 (2026-12-01): controller/, adapters/ and resource/ were unbudgeted ('the uncounted library -- on purpose') and loop/ tests had no budget. Ceilings set at the measured count on HEAD acb28729d (controller 45551, adapters 2297, resource 2655, loop tests 116254) rounded up to the next 250 to absorb in-flight sibling work; lower them as deletions land (the guard prints a notice beyond notice_slack). Raising one is a reviewed edit of this file with its reason in the commit.",
+  "notice_slack": 500,
+  "ceilings": {
+    "controller/": 45750,
+    "adapters/": 2500,
+    "resource/": 2750,
+    "loop/ tests": 116500
+  }
+}

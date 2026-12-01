@@ -15,97 +15,117 @@ on:
       - main
     paths:
       - 'scripts/kernel_rnd/autokernel/**'
+      - 'scripts/kernel_rnd/conftest.py'
       - 'scripts/benchmark/run_autokernel_gpu_discovery.py'
       - 'scripts/benchmark/autokernel_*.py'
+      - 'pyproject.toml'
       - '.github/workflows/autokernel-guards.yml'
   pull_request:
     paths:
       - 'scripts/kernel_rnd/autokernel/**'
+      - 'scripts/kernel_rnd/conftest.py'
       - 'scripts/benchmark/run_autokernel_gpu_discovery.py'
       - 'scripts/benchmark/autokernel_*.py'
+      - 'pyproject.toml'
       - '.github/workflows/autokernel-guards.yml'
 
 concurrency:
   group: autokernel-guards-${{ github.ref }}
   cancel-in-progress: true
 
+# LOOP-80 (C5-01, C6-01, C1-02, C2-02): every check is its OWN job with no `needs:`.
+# The single sequential job this replaced meant a red step skipped every step after
+# it -- run #250 failed the floors step and never reached the regrowth guard or a
+# single test assertion, and before that a red size budget hid the tests for weeks.
+# A size, lint or floor failure now reports beside the tests, never instead of them.
+# (Re-enabling the workflow in GitHub is the operator's step, LOOP-93.)
 jobs:
-  guards:
+  # The loop code budget fails only on the loop/ TOTAL over total_ceiling (or an
+  # unsigned raise of it, read from git history -- hence fetch-depth: 0). Directory
+  # ceilings (controller/, adapters/, resource/, loop/ tests) fail as their own check,
+  # exit bit 2. Per-file overruns are printed as trim-or-split candidates, never fail.
+  # Stdlib only: no install step, so a dependency change cannot mask this guard.
+  size-guard:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-
-      # actions/setup-python ships a bare interpreter -- pytest is NOT preinstalled.
-      # Without this step the test step died on "No module named pytest" before it
-      # collected anything, which is how this workflow went 41 consecutive runs, from
-      # its first commit onward, without ever executing a single assertion. A step that
-      # cannot start is not a passing guard and is not a failing test; it is no guard
-      # at all, and it hid two real test regressions for two days.
-      - name: Install the test runner
-        run: python3 -m pip install --disable-pip-version-check pytest numpy pyyaml
-
-      # Fail loudly and specifically if the runner is still not importable, rather than
-      # letting a future dependency change reproduce the same silent two-day hole.
-      - name: Prove the test runner is importable
-        run: python3 -m pytest --version
-
-      # Installing pytest closes the hole this workflow fell into. It does not close the
-      # SHAPE of it: a suite that runs FEWER assertions than it used to reports exactly
-      # the same green as one that runs all of them. pytest refuses the TOTAL collapse
-      # on its own -- collecting nothing exits 5 -- but a rename, a moved package or a
-      # narrowed path that drops 178 of 196 tests passes silently. The counts are
-      # declared as floors so that losing coverage requires editing a number and saying
-      # why in the commit.
-      - name: Prove the suites did not silently shrink
-        run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py
-
-      # The loop code budget fails only on the loop/ TOTAL over total_ceiling (or an
-      # unsigned raise of it, read from git history -- hence fetch-depth: 0 above).
-      # Per-file overruns are printed as trim-or-split candidates and never fail.
       - name: Regrowth guards
         run: python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py
 
-      - name: The decision arithmetic
-        # Deliberately a NAMED list, not the whole tree. These are the modules where
-        # a defect changes what the loop concludes: the estimator that decides
-        # faster-or-not, the workload contract that decides whether a measurement is
-        # about production at all, the gate-parameter diff that makes a moving
-        # threshold visible, the build recipe that refuses an unexplained divergence,
-        # the experiment memory, and the guards themselves.
-        #
-        # -rs prints the REASON for every skip. Two tests in test_workload_contract.py
-        # assert against the real GGUF files under /mnt/raid0 and skip on a runner,
-        # where those files do not exist; the real-artifact tests in
-        # test_anchor_integrity.py likewise skip when the staged R21-10 deterministic
-        # build pair (/mnt/raid0/llm/tmp/r2110-build-{a,b}) is absent. That is
-        # legitimate -- but it must be legible in the log, not an invisible
-        # subtraction from the pass count. A guard that silently no-ops is worse
-        # than one that is red.
-        run: |
-          python3 -m pytest -q -rs \
-            scripts/kernel_rnd/autokernel/controller/test_rung_confirm.py \
-            scripts/benchmark/test_screen_effect_estimator.py \
-            scripts/benchmark/test_autokernel_funsafe_math_admission.py \
-            scripts/kernel_rnd/autokernel/controller/test_anchor_integrity.py \
-            scripts/kernel_rnd/autokernel/controller/test_inbox.py \
-            scripts/kernel_rnd/autokernel/controller/test_workload_contract.py \
-            scripts/kernel_rnd/autokernel/controller/test_build_recipe.py \
-            scripts/kernel_rnd/autokernel/controller/test_gate_parameters.py \
-            scripts/kernel_rnd/autokernel/controller/test_experiments.py \
-            scripts/kernel_rnd/autokernel/controller/test_gpu_utilization.py \
-            scripts/kernel_rnd/autokernel/controller/test_kernel_hotspots.py \
-            scripts/kernel_rnd/autokernel/test_check_regrowth_guards.py \
-            scripts/kernel_rnd/autokernel/test_check_suite_floors.py
+  # An undefined name reached the lanes (de02a21d) that F821 catches in about a
+  # second. F821 is clean today and blocking; F401/F811 (128 hits at acb28729d) are
+  # printed for the record and do not fail until they are cleaned up.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install ruff
+        run: python3 -m pip install --disable-pip-version-check ruff
+      - name: Undefined names (blocking)
+        run: ruff check --select F821 scripts/kernel_rnd/autokernel
+      - name: Unused / redefined imports (informational)
+        run: ruff check --select F401,F811 --exit-zero --statistics scripts/kernel_rnd/autokernel
 
-  # Separate job: held behind manual workflow_dispatch while OP-AK-HOLD is active
-  # (7,800+ loop tests depend on sibling epyc-orchestrator cpu_region_lock.py and took
-  # 32+ min on hosted runners). The fast `guards` job above runs on every main push/PR.
+  # actions/setup-python ships a bare interpreter -- pytest is NOT preinstalled.
+  # Without an install step the test step died on "No module named pytest" before it
+  # collected anything, which is how this workflow went 41 consecutive runs, from
+  # its first commit onward, without ever executing a single assertion. A step that
+  # cannot start is not a passing guard and is not a failing test; it is no guard
+  # at all, and it hid two real test regressions for two days. pyyaml and numpy are
+  # pyproject runtime dependencies the suites import at collection (loop/campaign.py
+  # `import yaml` broke 95 loop modules when only pytest was installed: C1-M3).
+  #
+  # Each suite runs through `check_suite_floors.py --run <suite>` (C5-14/C6-13): ONE
+  # pytest run of the paths declared in SUITE_FLOORS, whose count is checked against
+  # the floor, so the floored list and the executed list cannot drift apart. A suite
+  # that runs FEWER tests than it used to otherwise reports the same green as one
+  # that runs all of them. -rs prints the REASON for every skip: tests that assert
+  # against real GGUF files or the staged R21-10 build pair under /mnt/raid0 skip on
+  # a runner, and that must be legible in the log, not an invisible subtraction.
+  #
+  # The decision arithmetic is deliberately a NAMED list (see SUITE_FLOORS): the
+  # estimator that decides faster-or-not, the workload contract, the gate-parameter
+  # diff, the build recipe, the experiment memory, and the guards themselves.
+  decision-arithmetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the test runner
+        run: python3 -m pip install --disable-pip-version-check pytest numpy pyyaml
+      - name: Prove the test runner is importable
+        run: python3 -m pytest --version
+      - name: The decision arithmetic
+        run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py --run "the decision arithmetic"
+
+  # C3-11: hardware-free, imported by ~17 scripts/benchmark runners, and previously
+  # in neither CI nor the floors.
+  resource-plane:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the test runner
+        run: python3 -m pip install --disable-pip-version-check pytest numpy pyyaml
+      - name: The resource plane
+        run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py --run "the resource plane"
+
+  # Held behind manual workflow_dispatch while OP-AK-HOLD is active (7,978 loop tests
+  # at acb28729d; they depend on sibling epyc-orchestrator cpu_region_lock.py and took
+  # 32+ min on hosted runners). Many loop tests reference /mnt/raid0 and skip with a
+  # reason off-host (-rs); test_existing_gpu_serving_run.py has a ROCm probe (C1-26).
   loop-tests:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -127,10 +147,15 @@ jobs:
       - name: Install the test runner
         run: python3 -m pip install --disable-pip-version-check pytest numpy pyyaml
 
-      - name: Prove the test runner is importable
-        run: python3 -m pytest --version
+      # C1-M3: a missing dependency fails HERE, as a named import, not as a pytest
+      # collection abort that runs zero loop tests.
+      - name: Prove the loop entry points import
+        env:
+          PYTHONPATH: scripts/kernel_rnd
+          EPYC_ORCHESTRATOR_REPO: ${{ github.workspace }}/.ci-epyc-orchestrator
+        run: python3 -c 'import autokernel.loop.serial_run, autokernel.loop.run'
 
       - name: The loop package
         env:
           EPYC_ORCHESTRATOR_REPO: ${{ github.workspace }}/.ci-epyc-orchestrator
-        run: python3 -m pytest -q -rs scripts/kernel_rnd/autokernel/loop/
+        run: python3 scripts/kernel_rnd/autokernel/check_suite_floors.py --run "the loop package"

@@ -21,6 +21,7 @@ import pytest
 
 from .. import schemas
 from . import measurement_capture as mc
+from . import observation_binding as ob
 from . import validation_consumer as vc
 from . import validation_claim_receipt as cr
 from . import validation_semantic_adapter as sa
@@ -377,3 +378,28 @@ def test_final_verifier_pins_do_not_retroactively_attest_producer_source(
         projection.produce_receipt(
             source_store=source_store, source_locator=wrong_schema_artifact.locator,
             source_sha256=wrong_schema_artifact.sha256, receipt_store=receipt_store)
+
+
+def test_final_v2_pins_match_installed_local_producer_sources():
+    assert sa.FINAL_V2_OBSERVATION_BINDING_SHA256 == sa._digest(Path(ob.__file__))
+    assert sa.FINAL_V2_MEASUREMENT_CAPTURE_SHA256 == sa._digest(Path(mc.__file__))
+
+
+def test_pinned_root_refuses_modified_observation_binding_source(
+        tmp_path, monkeypatch, historical_root):
+    copy = tmp_path / "observation_binding.py"
+    shutil.copy2(Path(ob.__file__), copy)
+    copy.write_bytes(copy.read_bytes() + b"\n# changed\n")
+    monkeypatch.setattr(ob, "__file__", str(copy))
+    with pytest.raises(sa.SemanticAdapterError, match="not the pinned version"):
+        sa.PinnedRootProjection(historical_root)
+
+
+def test_pinned_root_refuses_modified_measurement_capture_source(
+        tmp_path, monkeypatch, historical_root):
+    copy = tmp_path / "measurement_capture.py"
+    shutil.copy2(Path(mc.__file__), copy)
+    copy.write_bytes(copy.read_bytes() + b"\n# changed\n")
+    monkeypatch.setattr(mc, "__file__", str(copy))
+    with pytest.raises(sa.SemanticAdapterError, match="not the pinned version"):
+        sa.PinnedRootProjection(historical_root)

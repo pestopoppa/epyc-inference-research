@@ -9,6 +9,7 @@ smaller -- is invisible to any check that trusts a number it was handed.
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,21 +89,29 @@ class Floors(unittest.TestCase):
                 with self.subTest(suite=name, path=path):
                     self.assertTrue((floors.REPO_ROOT / path).exists(), path)
 
-    def test_the_workflow_runs_exactly_what_the_floors_declare(self):
-        """A floor over paths CI does not run guards a suite nobody executes.
+    def test_the_workflow_runs_every_suite_through_the_floor_runner(self):
+        """C5-14/C6-13: CI executes `--run <suite>`, so the floored paths ARE the run.
 
-        The two lists are written in different files and different languages, so they
-        drift the moment someone adds a test module to one and not the other -- and
-        the drift is invisible, because both halves stay green: the floor still counts
-        the module, and CI still passes without running it.
+        The paths used to be written twice -- here and in the workflow -- and drifted.
+        Now the workflow names the suite, and the paths live only in SUITE_FLOORS.
         """
         workflow = (floors.REPO_ROOT
                     / ".github/workflows/autokernel-guards.yml").read_text("utf-8")
-        for name, (_floor, paths) in floors.SUITE_FLOORS.items():
-            for path in paths:
-                with self.subTest(suite=name, path=path):
-                    self.assertIn(path, workflow,
-                                  f"{path} carries a floor but CI never runs it")
+        for name in floors.SUITE_FLOORS:
+            with self.subTest(suite=name):
+                self.assertIn(f'check_suite_floors.py --run "{name}"', workflow)
+        for path in floors.SUITE_FLOORS["the decision arithmetic"][1]:
+            with self.subTest(path=path):
+                self.assertNotIn(path, workflow, "paths belong only to SUITE_FLOORS")
+
+    def test_no_workflow_job_is_gated_behind_another(self):
+        """C5-01/C6-01: a red guard must never skip the tests (no `needs:`)."""
+        workflow = (floors.REPO_ROOT
+                    / ".github/workflows/autokernel-guards.yml").read_text("utf-8")
+        self.assertIsNone(re.search(r"(?m)^\s+needs:", workflow))
+        for job in ("size-guard:", "lint:", "decision-arithmetic:", "resource-plane:",
+                    "loop-tests:"):
+            self.assertIn(f"\n  {job}\n", workflow)
 
     def test_main_refuses_a_floor_the_suite_cannot_meet(self):
         """Mutation-test of the exit code, not just of the count."""
@@ -111,13 +120,66 @@ class Floors(unittest.TestCase):
             floors.SUITE_FLOORS.clear()
             floors.SUITE_FLOORS["impossible"] = (
                 10_000, ("scripts/kernel_rnd/autokernel/loop/",))
-            self.assertEqual(floors.main(), 1)
+            self.assertEqual(floors.main([]), 1)
             floors.SUITE_FLOORS.clear()
             floors.SUITE_FLOORS["met"] = (1, ("scripts/kernel_rnd/autokernel/loop/",))
-            self.assertEqual(floors.main(), 0)
+            self.assertEqual(floors.main([]), 0)
         finally:
             floors.SUITE_FLOORS.clear()
             floors.SUITE_FLOORS.update(original)
+
+
+class RunSuite(unittest.TestCase):
+    """`--run`: one pytest invocation, floor checked from that run (C5-14)."""
+
+    def _run(self, files: dict[str, str], floor: int) -> tuple[int, str]:
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, body in files.items():
+                (Path(tmp) / name).write_text(body, encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = floors.run_suite("s", root=Path(tmp),
+                                        floors={"s": (floor, tuple(sorted(files)))})
+            return code, out.getvalue()
+
+    def test_a_met_floor_exits_zero(self):
+        code, out = self._run({"test_sample.py": _THREE_TESTS}, 3)
+        self.assertEqual(code, 0)
+        self.assertIn("3 ran, floor 3", out)
+
+    def test_a_floor_above_the_count_exits_one(self):
+        code, out = self._run({"test_sample.py": _THREE_TESTS}, 4)
+        self.assertEqual(code, 1)
+        self.assertIn("SHRANK", out)
+
+    def test_exit_status_is_pytests_own_on_failure(self):
+        code, _ = self._run({"test_sample.py": "def test_a():\n    assert False\n"}, 1)
+        self.assertEqual(code, 1)  # pytest: tests failed
+
+    def test_an_import_error_prints_the_root_cause_in_full(self):
+        code, out = self._run({"test_sample.py": _DOES_NOT_IMPORT,
+                               "test_other.py": _ONE_TEST}, 1)
+        self.assertEqual(code, 2)  # pytest: interrupted by collection errors
+        self.assertIn("ModuleNotFoundError", out)
+        self.assertIn("a_module_that_is_not_installed_anywhere", out)
+
+
+class FirstErrorBlock(unittest.TestCase):
+    def test_it_returns_the_first_block_not_the_tail(self):
+        output = ("==== ERRORS ====\n"
+                  "____ ERROR collecting test_a.py ____\n"
+                  "E   ModuleNotFoundError: No module named 'yaml'\n"
+                  "____ ERROR collecting test_b.py ____\n"
+                  "E   something else\n"
+                  "==== short test summary info ====\n")
+        block = floors.first_error_block(output)
+        self.assertIn("No module named 'yaml'", block)
+        self.assertNotIn("something else", block)
+
+    def test_it_falls_back_to_the_tail_without_an_error_block(self):
+        self.assertEqual(floors.first_error_block("x" * 3000), "x" * 2000)
 
 
 if __name__ == "__main__":

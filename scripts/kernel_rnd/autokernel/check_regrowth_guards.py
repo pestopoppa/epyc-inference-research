@@ -24,12 +24,16 @@ total-budget redesign (operator-approved 2026-11-23): epyc-root audit
 /mnt/raid0/llm/tmp/code-budget-audit-20261123/REPORT.md §5.
 
 Run: python3 -m scripts.kernel_rnd.autokernel.check_regrowth_guards (requires a reviewed baseline)
-Exit 0 clean, 1 on a violation (or a refused --tighten/--tighten-total).
+Exit 0 clean; bit 1 on a loop-budget/doc violation (or a refused --tighten/--tighten-total);
+bit 2 on a directory-ceiling violation (directory_code_budget.json).
 """
 from __future__ import annotations
 
 import argparse
+import ast
+import io
 import math
+import tokenize
 import subprocess
 import json
 from pathlib import Path, PurePosixPath
@@ -47,10 +51,21 @@ GUARDED_DOCS = ("FOOTPRINT.md", "README.md", "program.md", "HYPOTHESES.md",
 #: silently finds nothing. (It did -- the first version of this guard reported zero
 #: hits against test_readme.py, which is exactly the vacuous check this file exists
 #: to prevent elsewhere.) Detect the COUPLING, and let the report name it.
-_DOC_READ = re.compile(
-    r"(?:" + "|".join(re.escape(name) for name in
-                      ("FOOTPRINT.md", "README.md", "program.md", "HYPOTHESES.md",
-                       "HYPOTHESIS_PORTFOLIO_V2.md")) + r")")
+#: Derived from GUARDED_DOCS (C5-02): a doc added there is guarded, never retyped.
+_DOC_READ = re.compile(r"(?:" + "|".join(re.escape(name) for name in GUARDED_DOCS) + r")")
+
+#: C6-16: a mention is not a read. The regex above counted fixture data (a scratch
+#: git tree writing `README.md` into tmp, a diff target named `README.md`) as doc
+#: coupling and reported ~24 files against ~9 real readers. Real reads are detected
+#: from the AST instead: a `.read_text()` / `.read_bytes()` / `.open()` / `open()`
+#: call whose path names a guarded doc AND is anchored at the package (`__file__`,
+#: a name derived from it, or a module-level UPPER_CASE path constant such as
+#: `hypothesis_portfolio.DEFAULT_PORTFOLIO`). Paths rooted in tmp/fixture dirs are
+#: not anchored and so are not reported.
+_READ_METHODS = frozenset({"read_text", "read_bytes", "open"})
+#: Package constants that ARE a guarded doc without spelling its name at the call
+#: site (`loop.PROGRAM.read_text()` reads loop/program.md).
+_PACKAGE_DOC_ATTRIBUTES = {"PROGRAM": "program.md"}
 
 
 
@@ -70,7 +85,6 @@ def _source_files(root: Path) -> list[Path]:
 
 def file_composition(path: Path) -> tuple[int, int, int]:
     """Return `(code, prose, blank)` using the existing composition semantics."""
-    import ast, io, tokenize
     src = path.read_text(encoding="utf-8")
     marked: set[int] = set()
     tree = ast.parse(src)
@@ -150,6 +164,9 @@ _REQUIRED_KEYS = {"schema_version", "status", "source_revision", "scope", "metri
 _OPTIONAL_KEYS = {"exceptions", "total_ceiling", "total_ceiling_approval"}
 #: The only commit trailer that lets total_ceiling go UP (the ratify scripts write it).
 RATIFY_TRAILER = "Operator-Ratified: yes"
+#: C2-04 ratchet: more than this many code lines under the loop total ceiling prints a
+#: notice asking for --tighten-total, so a deletion is locked in instead of refilled.
+RATCHET_NOTICE_SLACK = 500
 
 
 def warn_band(ceiling: int) -> int:
@@ -357,12 +374,112 @@ def generated_manifest_json(files: dict[str, int]) -> str:
     """Serialize proposed counts to stdout; callers must review before adoption."""
     return json.dumps(manifest_for(files), indent=2, sort_keys=False) + "\n"
 
+def _doc_named(value: object) -> str | None:
+    """The guarded doc a string constant names (`"loop/README.md"` -> README.md)."""
+    if isinstance(value, str):
+        base = value.replace("\\", "/").rsplit("/", 1)[-1]
+        if base in GUARDED_DOCS:
+            return base
+    return None
+
+
+def _refs(node: ast.AST, *, receiver: bool = False) -> tuple[set[str], set[str], bool]:
+    """`(names, docs, uses___file__)` mentioned anywhere under `node`."""
+    names: set[str] = set()
+    docs: set[str] = set()
+    anchored = False
+    # A module-level UPPER_CASE constant anchors a path only where it is USED as one:
+    # the receiver of a path method/property (`mod.DEFAULT.with_name(...)`,
+    # `loop.PROGRAM.read_text()`) or the left side of `/`. `S.PASS` in an argument
+    # list is an enum, not a path.
+    path_bases = {id(sub.value) for sub in ast.walk(node) if isinstance(sub, ast.Attribute)}
+    path_bases |= {id(sub.left) for sub in ast.walk(node)
+                   if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Div)}
+    if receiver:
+        path_bases.add(id(node))  # the receiver of the read call itself
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Name):
+            names.add(sub.id)
+            anchored |= sub.id == "__file__"
+        elif isinstance(sub, ast.Attribute):
+            names.add(sub.attr)
+            if (id(sub) in path_bases and isinstance(sub.value, (ast.Name, ast.Attribute))
+                    and sub.attr.isupper() and len(sub.attr) > 1):
+                anchored = True  # module-level path constant, e.g. loop.PROGRAM
+            if sub.attr in _PACKAGE_DOC_ATTRIBUTES:
+                docs.add(_PACKAGE_DOC_ATTRIBUTES[sub.attr])
+        elif isinstance(sub, ast.Constant) and _doc_named(sub.value):
+            docs.add(_doc_named(sub.value))
+    return names, docs, anchored
+
+
+def doc_reads(source: str) -> list[str]:
+    """Guarded docs READ (not merely named) by package-anchored paths in `source`."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []
+    # name -> (docs it names, anchored at the package). File-wide, to a fixpoint, so
+    # `_HERE = Path(__file__)` / `README = _HERE.parent / "README.md"` propagate.
+    assigned: dict[str, tuple[set[str], bool]] = {}
+    assigns = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            ids = [t.id if isinstance(t, ast.Name) else t.attr for t in targets
+                   if isinstance(t, (ast.Name, ast.Attribute))]
+            if ids:
+                assigns.append((ids, _refs(node.value)))
+    changed = True
+    while changed:
+        changed = False
+        for ids, (names, docs, anchored) in assigns:
+            docs = set(docs)
+            for name in names:
+                if name in assigned:
+                    docs |= assigned[name][0]
+                    anchored |= assigned[name][1]
+            for target in ids:
+                old = assigned.get(target, (set(), False))
+                new = (old[0] | docs, old[1] or anchored)
+                if new != old:
+                    assigned[target] = new
+                    changed = True
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Attribute) and func.attr in _READ_METHODS:
+            subject: list[ast.AST] = [func.value, *node.args]
+        elif isinstance(func, ast.Name) and func.id == "open" and node.args:
+            subject = [node.args[0]]
+        else:
+            continue
+        docs: set[str] = set()
+        anchored = False
+        for index, part in enumerate(subject):
+            names, part_docs, part_anchored = _refs(
+                part, receiver=index == 0 and isinstance(func, ast.Attribute))
+            docs |= part_docs
+            anchored |= part_anchored
+            for name in names:
+                if name in assigned:
+                    docs |= assigned[name][0]
+                    anchored |= assigned[name][1]
+        if docs and anchored:
+            found.extend(sorted(docs))
+    return found
+
+
 def doc_coupled_tests(package: Path) -> list[tuple[str, int, str]]:
     """Test files coupled to a guarded documentation file.
 
-    Returns (path, occurrences, first_doc_named). A test that reads FOOTPRINT.md or
+    Returns (path, reads, first_doc_read). A test that reads FOOTPRINT.md or
     README.md makes deleting a module cost a documentation regeneration in the same
     commit -- which is how a codebase records 271,216 insertions against 92 deletions.
+    Only real, package-anchored reads count (C6-16); fixture files merely NAMED like
+    a guarded doc are not coupling.
     """
     hits = []
     for path in sorted(package.rglob("test_*.py")):
@@ -370,12 +487,72 @@ def doc_coupled_tests(package: Path) -> list[tuple[str, int, str]]:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        found = _DOC_READ.findall(text)
+        if not _DOC_READ.search(text) and not any(
+                attr in text for attr in _PACKAGE_DOC_ATTRIBUTES):
+            continue  # cheap prefilter before parsing
+        found = doc_reads(text)
         if found:
             hits.append((str(path.relative_to(package)), len(found), found[0]))
     return hits
 
 
+# --- C3-05 / C2-04: directory ceilings outside loop/ --------------------------------
+#: controller/ was "the uncounted library -- on purpose", and code was routed into it
+#: to stay under the loop budget (6.9k -> 49.8k code lines in 9 weeks). Each scope
+#: below has a ceiling in `directory_code_budget.json`; going over fails as its OWN
+#: check ("DIRECTORY CEILING VIOLATION", exit bit 2) so it is never drowned by the
+#: loop total. Raising a ceiling is an edit to that file, visible in review. When a
+#: scope is more than `notice_slack` under its ceiling a notice asks for the number
+#: to be lowered (the ratchet).
+DEFAULT_DIRECTORY_BUDGET = Path(__file__).resolve().with_name("directory_code_budget.json")
+DIRECTORY_SCOPES = {
+    "controller/": ("controller", "source"),
+    "adapters/": ("adapters", "source"),
+    "resource/": ("resource", "source"),
+    "loop/ tests": ("loop", "tests"),
+}
+
+
+def scope_code_lines(package: Path, scope: str) -> int | None:
+    """Code lines (same metric as the loop budget) for one DIRECTORY_SCOPES entry."""
+    sub, kind = DIRECTORY_SCOPES[scope]
+    root = package / sub
+    if not root.is_dir():
+        return None
+    paths = sorted(root.rglob("*.py"))
+    paths = [p for p in paths if p.name.startswith("test_") == (kind == "tests")]
+    return sum(file_composition(p)[0] for p in paths)
+
+
+def check_directory_budget(budget_path: Path, measured: dict[str, int | None]
+                           ) -> tuple[list[str], list[str]]:
+    """`(errors, notices)` for the directory ceilings."""
+    try:
+        raw = json.loads(budget_path.read_text(encoding="utf-8"),
+                         object_pairs_hook=_unique_object)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        return [f"cannot read valid directory budget {budget_path}: {exc}"], []
+    if (not isinstance(raw, dict) or raw.get("schema_version") != 1
+            or raw.get("metric") != LOOP_CODE_METRIC
+            or type(raw.get("notice_slack")) is not int or raw["notice_slack"] < 0
+            or not isinstance(raw.get("ceilings"), dict)):
+        return [f"directory budget {budget_path} does not match the required schema"], []
+    errors: list[str] = []
+    notices: list[str] = []
+    for scope, ceiling in raw["ceilings"].items():
+        if scope not in DIRECTORY_SCOPES or type(ceiling) is not int or ceiling < 0:
+            errors.append(f"invalid directory ceiling {scope!r}: {ceiling!r}")
+            continue
+        current = measured.get(scope)
+        if current is None:
+            continue
+        if current > ceiling:
+            errors.append(f"{scope} {current} code lines exceeds its ceiling {ceiling} by "
+                          f"{current - ceiling} (raise only by a reviewed edit of {budget_path.name})")
+        elif current < ceiling - raw["notice_slack"]:
+            notices.append(f"{scope} {current} code lines is {ceiling - current} under its "
+                           f"ceiling {ceiling}: lower the ceiling to lock the deletion in")
+    return errors, notices
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -387,6 +564,9 @@ def main(argv: list[str] | None = None) -> int:
                         help="the rebuilt loop package (default <package>/loop)")
     parser.add_argument("--baseline", type=Path, default=None,
                         help="versioned loop code-budget baseline")
+    parser.add_argument("--directory-budget", type=Path, default=None,
+                        help="directory ceilings outside the loop total (default "
+                             "directory_code_budget.json beside this file)")
     parser.add_argument("--emit-baseline-json", action="store_true",
                         help="print current per-file counts for owner review; never writes a file")
     parser.add_argument("--tighten", action="store_true",
@@ -430,14 +610,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"loop package: {total} LOC across {len(rows)} files (informational)")
         for name, count in sorted(rows, key=lambda item: -item[1])[:10]:
             print(f"    {count:>6}  {name}")
-    for label, extra in (("controller/", args.package / "controller"),
-                         ("scripts/benchmark/autokernel_*", args.package.resolve().parents[1] / "benchmark")):
-        if extra.is_dir():
-            paths = [p for p in _source_files(extra)
-                     if label.startswith("controller") or p.name.startswith("autokernel_")]
-            if paths:
-                print(f"informational, not budgeted: {label} {sum(file_composition(p)[0] for p in paths)} "
-                      f"code lines across {len(paths)} files")
+    bench = args.package.resolve().parents[1] / "benchmark"
+    if bench.is_dir():
+        paths = [p for p in _source_files(bench) if p.name.startswith("autokernel_")]
+        if paths:
+            print(f"informational, not budgeted: scripts/benchmark/autokernel_* "
+                  f"{sum(file_composition(p)[0] for p in paths)} code lines across {len(paths)} files")
 
     report = evaluate(baseline, current)
     errors = list(report["errors"])
@@ -453,6 +631,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(f"loop code budget: {report['total']} / {report['ceiling']} code lines "
               f"[{report['source']}], {report['ceiling'] - report['total']} headroom")
+        if report["ceiling"] - report["total"] > RATCHET_NOTICE_SLACK:
+            print(f"NOTICE: loop/ is more than {RATCHET_NOTICE_SLACK} code lines under its "
+                  f"ceiling; lock the deletion in with --tighten-total")
     for warning in report["warnings"]:
         print(f"WARN: {warning}")
     if report["candidates"]:
@@ -471,8 +652,23 @@ def main(argv: list[str] | None = None) -> int:
         if args.check_doc_assertions:
             problems += 1
 
-    print(f"\n{problems} guard violation(s)")
-    return 1 if problems else 0
+    directory_budget = args.directory_budget or DEFAULT_DIRECTORY_BUDGET
+    measured = {scope: scope_code_lines(args.package, scope) for scope in DIRECTORY_SCOPES}
+    for scope, lines in measured.items():
+        if lines is not None:
+            print(f"directory scope {scope}: {lines} code lines")
+    dir_errors, dir_notices = check_directory_budget(directory_budget, measured)
+    for notice in dir_notices:
+        print(f"NOTICE: {notice}")
+    if dir_errors:
+        print("\nDIRECTORY CEILING VIOLATION:", file=sys.stderr)
+        for error in dir_errors:
+            print(f"  - {error}", file=sys.stderr)
+
+    print(f"\n{problems + bool(dir_errors)} guard violation(s)")
+    # Exit bit 1: loop code budget / doc coupling. Exit bit 2: directory ceilings,
+    # kept separate so a red loop total cannot hide a directory regrowth (C3-05).
+    return (1 if problems else 0) | (2 if dir_errors else 0)
 
 
 if __name__ == "__main__":
