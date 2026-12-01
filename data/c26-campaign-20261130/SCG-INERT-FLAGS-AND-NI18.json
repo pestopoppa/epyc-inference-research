@@ -1,0 +1,407 @@
+{
+  "schema": "epyc.scg_inert_flags_and_ni18.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md",
+  "row_id": "RTG-36",
+  "repo_heads": {
+    "epyc_root": "df2822647",
+    "epyc_orchestrator": "67c6d325",
+    "epyc_inference_research": "c1921cf87"
+  },
+  "inference_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "boxes": {
+    "SCG-INERT-FLAGS": {
+      "source_line": "handoffs/active/stack-lifecycle-program.md:79-83",
+      "status": "READY_FOR_REVIEW",
+      "prior_reference_commit": "99e3e5fe",
+      "summary": "Audited all 32 parsed options across all 4 subcommands (start=19, stop=4, reload=9, status=0) of scripts/server/orchestrator_stack.py. Added live ArgumentParser structural runtime sweep + booby-trapped refusal suite + 4-subcommand mutation non-vacuity proof in tests/unit/test_scg_inert_flags.py. TDD red phase caught 7 standalone/default-path inert flags red-handed (--allow-incomplete-descriptors, --repair-embeddings when healthy, stop --reason on non-marker components, reload --profile on non-orchestrator, reload --override-owner without --diag-env-override, reload --override-ttl-s without override flags, and reload --allow-rollback short-circuited when deploy_ancestry_guard is off) plus conflicting paired combinations that silently dropped parsed flags. Fixed all in scripts/server/orchestrator_stack.py and scripts/server/stack_commands.py while preserving default behavior and existing unit test contracts.",
+      "subcommand_option_counts": {
+        "start": 19,
+        "stop": 4,
+        "reload": 9,
+        "status": 0
+      },
+      "total_options_audited": 32,
+      "classification_counts": {
+        "read_on_path": 16,
+        "inert_found_and_fixed": 14,
+        "rejected_nonzero": 2
+      },
+      "standalone_inert_flags_caught_red_handed": [
+        "start --allow-incomplete-descriptors (without --compile-descriptors)",
+        "start --repair-embeddings (when episodic FAISS is healthy / with --dev)",
+        "stop --reason (without --all, server_8083, or coder_escalation)",
+        "reload --profile (without orchestrator in components)",
+        "reload --override-owner (without --diag-env-override)",
+        "reload --override-ttl-s (without --embedder-env-override or --diag-env-override)",
+        "reload --allow-rollback (short-circuited when default deploy_ancestry_guard=False)"
+      ],
+      "subcommand_option_audit_matrix": {
+        "start": [
+          {
+            "option": "--hot-only",
+            "dest": "hot_only",
+            "classification": "read_on_path",
+            "details": "Read in main() on every start; refuses conflicts with --only or --include-warm (rc=2)."
+          },
+          {
+            "option": "--include-warm",
+            "dest": "include_warm",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in cmd_start() when used standalone; previously silently unread when combined with --only or --dev. Now refused (rc=2) in main() when combined with --only or --dev."
+          },
+          {
+            "option": "--only",
+            "dest": "only",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in cmd_start() when used standalone; previously ignored for model selection when combined with --dev. Now refused (rc=2) in main() when combined with --dev."
+          },
+          {
+            "option": "--dev",
+            "dest": "dev",
+            "classification": "read_on_path",
+            "details": "Read in _should_skip_stack_change_launch_gate() and cmd_start()."
+          },
+          {
+            "option": "--numa-mode",
+            "dest": "numa_mode",
+            "classification": "read_on_path",
+            "details": "Read in _run_stack_change_launch_gate() and cmd_start()."
+          },
+          {
+            "option": "--skip-host-prereqs",
+            "dest": "skip_host_prereqs",
+            "classification": "read_on_path",
+            "details": "Read in cmd_start() before apply_host_prerequisites()."
+          },
+          {
+            "option": "--skip-stack-change-gate",
+            "dest": "skip_stack_change_gate",
+            "classification": "read_on_path",
+            "details": "Read in _should_skip_stack_change_launch_gate()."
+          },
+          {
+            "option": "--skip-page-cache-prewarm",
+            "dest": "skip_page_cache_prewarm",
+            "classification": "read_on_path",
+            "details": "Read in stack_prewarm._skip_from_args_or_env() via _prewarm_all()."
+          },
+          {
+            "option": "--repair-embeddings",
+            "dest": "repair_embeddings",
+            "classification": "inert_found_and_fixed",
+            "details": "Previously gated inside `if not _report.healthy:` in cmd_start() (unread when FAISS is already healthy, and silently skipped under --dev). Now unconditionally read in [0.7] with an explicit already-healthy status message, and refused (rc=2) in main() when combined with --dev."
+          },
+          {
+            "option": "--profile",
+            "dest": "profile",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in cmd_start() -> start_orchestrator(); previously silently unread under --only (which skips starting the orchestrator API). Now refused (rc=2) in main() when combined with --only."
+          },
+          {
+            "option": "--stack-profile",
+            "dest": "stack_profile",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in _cmd_validate_only() and _validate_active_template_for_launch(); previously silently unread when combined with --migrate-to. Now refused (rc=2) in main() when combined with --migrate-to."
+          },
+          {
+            "option": "--validate-only",
+            "dest": "validate_only",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in main() above guard_against_running_bench and dispatched to _cmd_validate_only(); previously silently dropped --migrate-to or --dry-run if combined. Now refused (rc=2) in main() when combined with --migrate-to or --dry-run."
+          },
+          {
+            "option": "--migrate-to",
+            "dest": "migrate_to",
+            "classification": "read_on_path",
+            "details": "Read in main() (dry-run guard) and cmd_start() (dispatches to migrate_to_template)."
+          },
+          {
+            "option": "--dry-run",
+            "dest": "dry_run",
+            "classification": "rejected_nonzero",
+            "details": "Refused (rc=2) in main() without --migrate-to (commit 99e3e5fe); read in _should_skip_stack_change_launch_gate() and cmd_start() when paired with --migrate-to."
+          },
+          {
+            "option": "--compile-registry / --no-compile-registry",
+            "dest": "compile_registry",
+            "classification": "read_on_path",
+            "details": "Both positive and negative BooleanOptionalAction spellings read in _start_master_registry_needed() and _start_registry_prelude_body()."
+          },
+          {
+            "option": "--research-registry",
+            "dest": "research_registry",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in _start_registry_prelude() when compiling lean or descriptors; previously silently unread when paired with --no-compile-registry without --compile-descriptors. Now refused (rc=2) in main() in that unused combination."
+          },
+          {
+            "option": "--compile-descriptors",
+            "dest": "compile_descriptors",
+            "classification": "read_on_path",
+            "details": "Read in _start_master_registry_needed() and _start_registry_prelude_body()."
+          },
+          {
+            "option": "--allow-incomplete-descriptors",
+            "dest": "allow_incomplete_descriptors",
+            "classification": "inert_found_and_fixed",
+            "details": "STANDALONE INERT FLAG (same defect class as --dry-run in 99e3e5fe): previously accepted by argparse, never read in main() or cmd_start() without --compile-descriptors, and launched the stack. Now refused (rc=2) in main() before bench guard / cmd_start when --compile-descriptors is absent; read in _start_registry_prelude_body() when paired with --compile-descriptors."
+          },
+          {
+            "option": "--allow-during-bench",
+            "dest": "allow_during_bench",
+            "classification": "read_on_path",
+            "details": "Read in main() -> guard_against_running_bench() and cmd_start() (bench_force)."
+          }
+        ],
+        "stop": [
+          {
+            "option": "--all",
+            "dest": "all",
+            "classification": "inert_found_and_fixed",
+            "details": "Read in cmd_stop() and _operator_stop_roles(); previously silently dropped explicit positional `components` when both --all and component names were passed. Now refused (rc=2) in main() when combined with positional components."
+          },
+          {
+            "option": "components",
+            "dest": "components",
+            "classification": "read_on_path",
+            "details": "Read in cmd_stop() and _operator_stop_roles()."
+          },
+          {
+            "option": "--reason",
+            "dest": "reason",
+            "classification": "inert_found_and_fixed",
+            "details": "STANDALONE INERT FLAG on non-marker stops: previously cmd_stop never read args.reason and main() only read it for --all / server_8083 / coder_escalation, so `stop frontdoor --reason ...` and `stop --reason ...` exited 0 without reading args.reason. Now refused (rc=2) in main() unless _operator_stop_roles('stop', args) is non-empty (--all, server_8083, or coder_escalation)."
+          },
+          {
+            "option": "--allow-during-bench",
+            "dest": "allow_during_bench",
+            "classification": "read_on_path",
+            "details": "Read in main() -> guard_against_running_bench()."
+          }
+        ],
+        "reload": [
+          {
+            "option": "components",
+            "dest": "components",
+            "classification": "read_on_path",
+            "details": "Read in cmd_reload() and _operator_stop_roles()."
+          },
+          {
+            "option": "--profile",
+            "dest": "profile",
+            "classification": "inert_found_and_fixed",
+            "details": "STANDALONE INERT FLAG on non-orchestrator reloads: previously cmd_reload() only read args.profile inside `elif component == 'orchestrator':`, so `reload frontdoor --profile ...` silently ignored --profile and reloaded frontdoor. Now refused (rc=2) in main() when `orchestrator` is not in components."
+          },
+          {
+            "option": "--embedder-env-override",
+            "dest": "embedder_env_override",
+            "classification": "read_on_path",
+            "details": "Read in cmd_reload() (and rejected rc=2 when component != ['embedders'] or --experiment-id missing)."
+          },
+          {
+            "option": "--diag-env-override",
+            "dest": "diag_env_override",
+            "classification": "read_on_path",
+            "details": "Read in cmd_reload() (and rejected rc=2 when not a single non-embedder llama-server or missing --experiment-id/--override-owner)."
+          },
+          {
+            "option": "--experiment-id",
+            "dest": "experiment_id",
+            "classification": "rejected_nonzero",
+            "details": "Refused (rc=2) in main() and cmd_reload() when passed without --embedder-env-override or --diag-env-override; read in cmd_reload() when paired with either override."
+          },
+          {
+            "option": "--override-owner",
+            "dest": "override_owner",
+            "classification": "inert_found_and_fixed",
+            "details": "STANDALONE INERT FLAG without --diag-env-override: previously only read inside `if diag_items:` in cmd_reload(), so `reload orchestrator --override-owner ...` and `reload embedders --embedder-env-override ... --override-owner ...` silently dropped it and restarted servers. Now refused (rc=2) in main() without --diag-env-override."
+          },
+          {
+            "option": "--override-ttl-s",
+            "dest": "override_ttl_s",
+            "classification": "inert_found_and_fixed",
+            "details": "STANDALONE INERT FLAG without an override flag: previously defaulted to 5400.0 and was only read inside `if diag_items:` / `elif env_override:`, so `reload orchestrator --override-ttl-s 600` (or `-1`) silently ignored it and restarted servers. Parser default changed to None (preserving 5400.0 runtime default in cmd_reload when omitted with an override) and refused (rc=2) in main() without --embedder-env-override or --diag-env-override."
+          },
+          {
+            "option": "--allow-rollback",
+            "dest": "allow_rollback",
+            "classification": "inert_found_and_fixed",
+            "details": "SHORT-CIRCUITED UNREAD FLAG under default deploy_ancestry_guard=False: previously `if _features().deploy_ancestry_guard and not getattr(args, 'allow_rollback', False):` never read args.allow_rollback when the feature flag was off. Now unconditionally read in cmd_reload() with explicit diagnostic note when passed while guard is off; byte-identical when omitted."
+          },
+          {
+            "option": "--allow-during-bench",
+            "dest": "allow_during_bench",
+            "classification": "read_on_path",
+            "details": "Read in main() -> guard_against_running_bench() and cmd_reload() (bench_force)."
+          }
+        ],
+        "status": []
+      }
+    },
+    "SCG-NI18-FIXTURES": {
+      "source_line": "handoffs/active/stack-lifecycle-program.md:26",
+      "status": "READY_FOR_REVIEW",
+      "summary": "Audited all 6 stack-change/:8083 test modules against generated registry/prior artifacts, disposable synthetic fixture boundaries, and operator receipt reads. Confirmed 0 of 6 modules read any operator receipt (artifacts/operator/ or signed receipts). 4 modules assert directly against generated repository artifacts (generated_artifact) and 2 modules use purely disposable synthetic fixtures (synthetic_docstring); updated module docstrings on 4 modules so all 6 explicitly name disposable fixtures synthetic and preserve strict separation from operator/runtime evidence without peer source edits, API traffic, or reloads.",
+      "modules_audited": 6,
+      "reads_operator_receipt_count": 0,
+      "classification_counts": {
+        "generated_artifact": 4,
+        "synthetic_docstring": 2
+      },
+      "modules": [
+        {
+          "module": "test_stack_change_guard.py",
+          "path": "tests/unit/test_stack_change_guard.py",
+          "classification": "generated_artifact",
+          "asserts_generated_artifact": true,
+          "generated_artifacts_checked": [
+            "orchestration/derived/stack_priors.yaml",
+            "orchestration/model_descriptors.yaml",
+            "orchestration/launch_manifest.yaml"
+          ],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "b71ebba94a5be65b7dff315d3c42fbfc2372369b862010c1158531be95b540b5",
+          "notes": "Asserts directly against generated stack_priors.yaml and model_descriptors.yaml (_real_priors, test_shipped_priors_and_descriptors_carry_no_checkout_absolute_pins); module docstring updated to explicitly mark all disposable tmp_path/meminfo unit fixtures synthetic."
+        },
+        {
+          "module": "test_stack_change_pipeline.py",
+          "path": "tests/unit/test_stack_change_pipeline.py",
+          "classification": "generated_artifact",
+          "asserts_generated_artifact": true,
+          "generated_artifacts_checked": [
+            "orchestration/derived/stack_priors.yaml",
+            "orchestration/stack_topology.yaml",
+            "orchestration/model_registry_full.yaml"
+          ],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "8f8efea9d01f9fe5b33102d9ecda2087b71e368bf5e8fa66e1bd1a6640141f71",
+          "notes": "Asserts directly against generated stack_priors.yaml and stack_topology.yaml (test_production_topology_declares_both_and_launch_alignment_is_clean_in_it) and model_registry_full.yaml; module docstring updated to explicitly mark all disposable tmp_path pipeline fixtures synthetic."
+        },
+        {
+          "module": "test_stack_change_pipeline_simulated_fixtures.py",
+          "path": "tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
+          "classification": "synthetic_docstring",
+          "asserts_generated_artifact": false,
+          "generated_artifacts_checked": [],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "96a6c834944995ac8f0c81d69f1c171f224146e9360135a931d40e93c51fa7e5",
+          "notes": "Uses only disposable tmp_path registries/descriptors/priors/summaries with subprocess/socket/model-path guards (only reads real current_stack_summary.md to prove it was not mutated); module docstring updated to explicitly name all fixtures synthetic."
+        },
+        {
+          "module": "test_stackchg_8083_batch.py",
+          "path": "tests/unit/test_stackchg_8083_batch.py",
+          "classification": "generated_artifact",
+          "asserts_generated_artifact": true,
+          "generated_artifacts_checked": [
+            "orchestration/model_registry.yaml",
+            "orchestration/derived/stack_priors.yaml"
+          ],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "4a48603c3e6702c06633876ab078b53ab78f8664db5f2d05408bb37b8890e743",
+          "notes": "Asserts parity between orchestration/model_registry.yaml and orchestration/derived/stack_priors.yaml (test_this_trees_8083_priors_carry_the_master_batch_shape) AND module docstring already explicitly names disposable fixtures synthetic (`Offline: synthetic priors, no server, no inference.`)."
+        },
+        {
+          "module": "test_stackchg_8083_idle_slots.py",
+          "path": "tests/unit/test_stackchg_8083_idle_slots.py",
+          "classification": "generated_artifact",
+          "asserts_generated_artifact": true,
+          "generated_artifacts_checked": [
+            "orchestration/model_registry.yaml",
+            "orchestration/derived/stack_priors.yaml"
+          ],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "aef9e713b9cfdd60b2dcc805423e2ac9f4b5d5a37bc0c4cb65269018b980d15f",
+          "notes": "Asserts parity between orchestration/model_registry.yaml and orchestration/derived/stack_priors.yaml (test_this_trees_8083_priors_carry_the_master_declaration) AND module docstring already explicitly names disposable fixtures synthetic (`Offline: synthetic priors, no server, no inference.`)."
+        },
+        {
+          "module": "test_sync_procedure_role_enums.py",
+          "path": "tests/unit/test_sync_procedure_role_enums.py",
+          "classification": "synthetic_docstring",
+          "asserts_generated_artifact": false,
+          "generated_artifacts_checked": [],
+          "docstring_names_fixtures_synthetic": true,
+          "reads_operator_receipt": false,
+          "sha256": "b628c7e50db41c7ebaf409a859988d8dfbccdc98acd2193e4d8b1c10e4140808",
+          "notes": "Uses only disposable tmp_path stack_priors.yaml, add_model_to_registry.yaml, and procedure.schema.json; module docstring updated to explicitly name all fixtures synthetic."
+        }
+      ]
+    }
+  },
+  "files_changed": {
+    "scripts/server/orchestrator_stack.py": {
+      "change": "modified",
+      "bytes": 179167,
+      "sha256": "d78add7995c714ae858ffb85a31dbc1564895409c93c081fa739ee2a19685fec"
+    },
+    "scripts/server/stack_commands.py": {
+      "change": "modified",
+      "bytes": 130177,
+      "sha256": "48fa4f6986f09d7f8550036b88399cc22d1b188ce195057e669e03cb6926190a"
+    },
+    "tests/unit/test_scg_inert_flags.py": {
+      "change": "created",
+      "bytes": 30912,
+      "sha256": "b6e82760cb44f9a556ec34bc57af13ff0220d19ceb481cd521d20cdbfebbea8d"
+    },
+    "tests/unit/test_stack_change_guard.py": {
+      "change": "modified",
+      "bytes": 134280,
+      "sha256": "b71ebba94a5be65b7dff315d3c42fbfc2372369b862010c1158531be95b540b5"
+    },
+    "tests/unit/test_stack_change_pipeline.py": {
+      "change": "modified",
+      "bytes": 50461,
+      "sha256": "8f8efea9d01f9fe5b33102d9ecda2087b71e368bf5e8fa66e1bd1a6640141f71"
+    },
+    "tests/unit/test_stack_change_pipeline_simulated_fixtures.py": {
+      "change": "modified",
+      "bytes": 82562,
+      "sha256": "96a6c834944995ac8f0c81d69f1c171f224146e9360135a931d40e93c51fa7e5"
+    },
+    "tests/unit/test_sync_procedure_role_enums.py": {
+      "change": "modified",
+      "bytes": 2428,
+      "sha256": "b628c7e50db41c7ebaf409a859988d8dfbccdc98acd2193e4d8b1c10e4140808"
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check <9 modified/created/NI18 files>",
+      "files_checked": 9,
+      "errors": 0,
+      "status": "PASS"
+    },
+    "pytest": {
+      "new_structural_suite": {
+        "file": "tests/unit/test_scg_inert_flags.py",
+        "passed": 31,
+        "failed": 0
+      },
+      "ni18_six_modules": {
+        "passed": 230,
+        "failed": 0,
+        "per_module": {
+          "test_stack_change_guard.py": 154,
+          "test_stack_change_pipeline.py": 36,
+          "test_stack_change_pipeline_simulated_fixtures.py": 13,
+          "test_stackchg_8083_batch.py": 11,
+          "test_stackchg_8083_idle_slots.py": 15,
+          "test_sync_procedure_role_enums.py": 1
+        }
+      },
+      "targeted_full_suite": {
+        "modules": 18,
+        "passed": 487,
+        "failed": 0,
+        "status": "PASS"
+      }
+    }
+  }
+}
