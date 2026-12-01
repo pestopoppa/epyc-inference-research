@@ -1,0 +1,85 @@
+{
+  "schema": "epyc.cm5_result_handle_store_prep.v1",
+  "task_id": "CM-5",
+  "handoff_path": "handoffs/active/harness-program.md",
+  "handoff_line": 288,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T18:43:17Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "gpu_touches": 0,
+  "orchestrator_base_commit": "4fdc141d80947f037550e16d1ce3d00886ca2ee5",
+  "orchestrator_branch": "feat/dec01-cm5-result-handles",
+  "orchestrator_commit": "f94f9d1c1a96c21759d8ea95a46e2ff4c889110f",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-cm5-result-handles-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_cm5_result_handles.patch",
+  "patch_sha256": "9744994364bace277587a94db848482ae96d12aaac7b95738c1e9d6cf0689401",
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/result_handle_store.py",
+      "sha256": "9f5fefe03d48474511390b5f30936b9c684775959c639f83f9229a02e1b499d6"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cm5_result_handle_store.py",
+      "sha256": "ce096443d56cc028c31870c0d7507a19b6cbd8a610fd185a7142dc3e76406ad2"
+    }
+  ],
+  "implementation_contract": {
+    "record_model": "HandleRecord",
+    "record_fields": [
+      "handle_name",
+      "branch_id",
+      "parent_branch_id",
+      "cell_id",
+      "seq",
+      "sha256",
+      "byte_size",
+      "payload_json",
+      "committed"
+    ],
+    "store_class": "ResultHandleStore",
+    "naming_regex": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+    "caps": {
+      "default_max_handle_bytes": 262144,
+      "default_max_session_bytes": 4194304,
+      "default_max_handles": 256,
+      "fail_closed_exceptions": [
+        "HandleSizeLimitError",
+        "HandleQuotaError",
+        "HandleNameError",
+        "HandlePayloadError",
+        "HandleBranchError",
+        "HandleTransactionError",
+        "HandleIntegrityError",
+        "HandleNotFoundError"
+      ]
+    },
+    "transaction_semantics": [
+      "begin_cell",
+      "stage_store",
+      "commit_cell",
+      "abort_cell",
+      "cell"
+    ],
+    "branch_replay_and_persistence": [
+      "fork_branch",
+      "replay_records",
+      "replay_branch",
+      "replay_values",
+      "save_jsonl",
+      "load_jsonl",
+      "format_handle_index"
+    ]
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/repl_environment/result_handle_store.py tests/unit/test_cm5_result_handle_store.py",
+    "ruff_exit_code": 0,
+    "pytest_command": "PYTHONPATH=. .venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_cm5_result_handle_store.py",
+    "pytest_passed": 9,
+    "pytest_failed": 0,
+    "pytest_duration_s": 0.35,
+    "disjoint_from_features_and_autopilot": true
+  }
+}
