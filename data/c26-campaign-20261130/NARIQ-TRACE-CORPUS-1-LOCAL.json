@@ -1,0 +1,131 @@
+{
+  "schema": "epyc.nariq_trace_corpus_local_gen.v1",
+  "timestamp": "2026-12-01T05:18:59Z",
+  "commit": "16ba80e29",
+  "generating_model": "Qwen3-4B-Instruct-2507-Q8_0.gguf",
+  "elapsed_s": 1322.0,
+  "manifest": {
+    "schema": "epyc.nariq_trace_corpus.manifest.v1",
+    "corpus_role": "local_model_generated_agent_traces",
+    "generated_at_utc": "2026-12-01T05:18:59Z",
+    "generating_model": "Qwen3-4B-Instruct-2507-Q8_0",
+    "generating_build": "c27r2-16ba80e29-cpu-10824",
+    "server_url": "http://127.0.0.1:36741",
+    "temperature": 0.0,
+    "max_tokens": 768,
+    "max_turns": 6,
+    "seed": 42,
+    "session_disjoint_verified": true,
+    "splits": {
+      "calib": {
+        "split": "calib",
+        "text_path": "<raid0-calib-scratch>/nariq-calib/local_qwen3_4b_calib.txt",
+        "text_bytes": 56743,
+        "text_sha256": "f05bae6ef80ff416f9679f50e03e52216366eba6c4d418ffaa06a6f1d6b939fe",
+        "mask_path": "<raid0-calib-scratch>/nariq-calib/local_qwen3_4b_calib.mask.txt",
+        "mask_bytes": 15078,
+        "mask_sha256": "9212d9be4040612aae64e4e9f3b24c058ff6d4dfd2d568d6ccd47bb9bc013f91",
+        "mask_format": "text (compact 0/1 wrapped at 512 chars/line)",
+        "session_count": 12,
+        "session_ids": [
+          "local-lh-01-kld-mask-offbyone",
+          "local-lh-02-bpe-boundary-merge",
+          "local-lh-03-gguf-budget-preflight",
+          "local-lh-04-numa-membw-placement",
+          "local-lh-05-imatrix-chunk-variance",
+          "local-lh-06-kv-cache-evict-order",
+          "local-lh-07-loop-detector-ngram",
+          "local-lh-08-json-tool-arg-escape",
+          "local-lh-09-ggml-linkage-guard",
+          "local-lh-10-ear-pinsker-floor",
+          "local-lh-11-specdec-accept-rate",
+          "local-lh-12-deterministic-split"
+        ],
+        "generating_models": {
+          "Qwen3-4B-Instruct-2507-Q8_0": 12
+        },
+        "source_families": {
+          "local": 12
+        },
+        "total_turns": 119,
+        "assistant_turns": 53,
+        "tool_turns": 30,
+        "redaction_counts": {
+          "control_marker_escaped": 5
+        },
+        "pii_verify_clean": true,
+        "alignment": {
+          "tokenizer_backend": "llama-tokenize",
+          "parse_special": false,
+          "escape_processing": false,
+          "trailing_newline_stripped": true,
+          "byte_roundtrip_exact": true,
+          "straddling_boundary_tokens": 19,
+          "n_tokens": 15048,
+          "n_mask_ones": 10944,
+          "n_mask_zeros": 4104,
+          "mask_ratio": 0.727273,
+          "n_ctx": 512,
+          "n_chunks_512": 29,
+          "n_scored_positions_512": 7395,
+          "n_masked_scored_positions_512": 5493,
+          "scored_mask_ratio_512": 0.742799,
+          "min_chunk_masked_positions_512": 49,
+          "max_chunk_masked_positions_512": 255,
+          "zero_mask_chunks_512": 0
+        }
+      },
+      "heldout": {
+        "split": "heldout",
+        "text_path": "<raid0-calib-scratch>/nariq-calib/local_qwen3_4b_heldout.txt",
+        "text_bytes": 20222,
+        "text_sha256": "bca958f382d7e63acdb3feedd4c865d075da0a79a327dc8502548878df046bd5",
+        "mask_path": "<raid0-calib-scratch>/nariq-calib/local_qwen3_4b_heldout.mask.txt",
+        "mask_bytes": 5513,
+        "mask_sha256": "f6b8a0177b21f47ed2cda2623ae78e30db75e9d09479d62487b69c94e43b9e08",
+        "mask_format": "text (compact 0/1 wrapped at 512 chars/line)",
+        "session_count": 4,
+        "session_ids": [
+          "local-lh-13-pii-redaction-audit",
+          "local-lh-14-perplexity-escape-flag",
+          "local-lh-15-siliqwen-imatrix-rescale",
+          "local-lh-16-sqlite-readonly-audit"
+        ],
+        "generating_models": {
+          "Qwen3-4B-Instruct-2507-Q8_0": 4
+        },
+        "source_families": {
+          "local": 4
+        },
+        "total_turns": 47,
+        "assistant_turns": 20,
+        "tool_turns": 15,
+        "redaction_counts": {
+          "long_digits_12plus": 4,
+          "provider_api_key": 3
+        },
+        "pii_verify_clean": true,
+        "alignment": {
+          "tokenizer_backend": "llama-tokenize",
+          "parse_special": false,
+          "escape_processing": false,
+          "trailing_newline_stripped": true,
+          "byte_roundtrip_exact": true,
+          "straddling_boundary_tokens": 5,
+          "n_tokens": 5502,
+          "n_mask_ones": 3859,
+          "n_mask_zeros": 1643,
+          "mask_ratio": 0.701381,
+          "n_ctx": 512,
+          "n_chunks_512": 10,
+          "n_scored_positions_512": 2550,
+          "n_masked_scored_positions_512": 1594,
+          "scored_mask_ratio_512": 0.625098,
+          "min_chunk_masked_positions_512": 31,
+          "max_chunk_masked_positions_512": 255,
+          "zero_mask_chunks_512": 0
+        }
+      }
+    }
+  }
+}
