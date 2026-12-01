@@ -1,0 +1,2345 @@
+From 3b2fbf34a4f0efa85e4b2db64094d8fbf32e0810 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 19:59:51 +0000
+Subject: [PATCH] feat(autopilot): add SEQ-SHINKA-1 non-stationary bandit and
+ archive scheduler
+
+---
+ scripts/autopilot/seq_shinka_bandit.py | 1765 ++++++++++++++++++++++++
+ tests/unit/test_seq_shinka_bandit.py   |  552 ++++++++
+ 2 files changed, 2317 insertions(+)
+ create mode 100644 scripts/autopilot/seq_shinka_bandit.py
+ create mode 100644 tests/unit/test_seq_shinka_bandit.py
+
+diff --git a/scripts/autopilot/seq_shinka_bandit.py b/scripts/autopilot/seq_shinka_bandit.py
+new file mode 100644
+index 00000000..762f29b7
+--- /dev/null
++++ b/scripts/autopilot/seq_shinka_bandit.py
+@@ -0,0 +1,1765 @@
++#!/usr/bin/env python3
++"""SEQ-SHINKA-1: Non-stationary mutation-operator bandit & archive-aware scheduler.
++
++Offline, deterministic, fail-closed implementation of the SEQ-SHINKA-1
++evolutionary/bandit mutation-operator selector, Shinka-style archive parent
++scheduler, island/niche diversity preservation, budget-aware stopping, and
++read-only journal replay / policy-screen evaluator.
++
++Key components:
++* ``MutationOperatorBandit``: ``discounted_ucb``, ``discounted_thompson``, and
++  ``softmax_ucb`` over mutation operators with exponential non-stationarity decay,
++  guaranteed cold-start exploration, deterministic seeded sampling, and
++  fail-closed rejection of NaN/Inf/invalid rewards.
++* ``select_parent`` & ``IslandArchiveScheduler``: Shinka rank power-law
++  (``rank^-alpha``) and weighted score-times-inverse-offspring
++  (``sigmoid(lambda * z) / (1 + offspring)``) parent selection alongside
++  ``incumbent`` and ``score_only`` controls, with multi-island/niche diversity
++  preservation and deterministic migration.
++* ``BudgetTracker``: deterministic stopping on evaluator calls, proposer tokens,
++  proposer cost, wall seconds, and improvement plateau patience.
++* ``evaluate_seq_shinka_screen``: full-denominator SEQ-SHINKA-1 policy screen
++  with separate choice-agreement vs held-out continuation reporting, time-split
++  block stability, seeded cluster bootstrap, and stop-rule evaluation.
++* Read-only ``--replay-journal`` against ``orchestration/autopilot_journal*.jsonl``
++  and ``--self-test`` CLI emitting hygiene-clean JSON.
++
++No inference, no live server calls, and no mutation of live journal files.
++"""
++
++from __future__ import annotations
++
++import argparse
++from collections import Counter
++from dataclasses import dataclass
++import hashlib
++import json
++import math
++import os
++from pathlib import Path
++import random
++import re
++import sys
++from typing import Any, Sequence
++
++if __package__ in (None, ""):
++    _HERE = Path(__file__).resolve().parent
++    for _p in (_HERE, _HERE.parents[1]):
++        if str(_p) not in sys.path:
++            sys.path.insert(0, str(_p))
++
++try:
++    from scripts.autopilot.dgm_provenance import TrialNode, resolve_journal_row_parent
++    from scripts.autopilot.journal_shards import journal_shards, resolve_journal_paths
++except ModuleNotFoundError:  # pragma: no cover - bare-module import context
++    from dgm_provenance import TrialNode, resolve_journal_row_parent
++    from journal_shards import journal_shards, resolve_journal_paths
++
++SCHEMA_VERSION = "epyc.seq_shinka_bandit.v1"
++DEFAULT_JOURNAL_PATH = (
++    Path(__file__).resolve().parents[2] / "orchestration" / "autopilot_journal.jsonl"
++)
++
++BANDIT_ALGORITHMS = ("discounted_ucb", "discounted_thompson", "softmax_ucb")
++PARENT_POLICIES = ("incumbent", "score_only", "shinka_rank", "shinka_weighted")
++OUTCOME_STATUSES = ("scored", "failure", "invalid", "abstention")
++
++_LEDGER_EVENT_TYPES = frozenset(
++    {
++        "supersession",
++        "baseline_promotion",
++        "speed_axis_reseed",
++        "journal_snapshot",
++        "role_restart_boundary",
++        "exogenous_role_restart",
++    }
++)
++
++_TOKEN_12_19_RE = re.compile(r"\b\d{12,19}\b")
++_FLOAT_GT6_RE = re.compile(r"\d+\.\d{7,}")
++
++
++class ShinkaBanditError(ValueError):
++    """Base error for fail-closed SEQ-SHINKA-1 validation and scheduling."""
++
++
++class InvalidConfigError(ShinkaBanditError):
++    """Raised when bandit, scheduler, or budget configuration is invalid."""
++
++
++class InvalidRewardError(ShinkaBanditError):
++    """Raised when a reward, score, or spend value is non-finite or malformed."""
++
++
++class ReplayRefusalError(ShinkaBanditError):
++    """Raised when a replay screen or candidate menu cannot support evaluation."""
++
++
++def _round6(value: float) -> float:
++    """Round a finite float to at most 6 decimals (normalizing -0.0 -> 0.0)."""
++    rounded = round(float(value), 6)
++    return 0.0 if rounded == 0.0 else rounded
++
++
++def _validate_finite(
++    value: Any,
++    *,
++    field_name: str,
++    exc_cls: type[ShinkaBanditError] = InvalidRewardError,
++) -> float:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        raise exc_cls(f"{field_name} must be finite numeric, got {type(value).__name__}")
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise exc_cls(f"{field_name} must be finite, got {value!r}")
++    return fval
++
++
++def _validate_non_empty_str(
++    value: Any,
++    *,
++    field_name: str,
++    exc_cls: type[ShinkaBanditError] = InvalidConfigError,
++) -> str:
++    if not isinstance(value, str) or not value.strip() or value.strip() != value:
++        raise exc_cls(f"{field_name} must be a non-empty trimmed string, got {value!r}")
++    return value
++
++
++def _canonical_json_bytes(value: Any) -> bytes:
++    return json.dumps(
++        value,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        allow_nan=False,
++    ).encode("utf-8")
++
++
++def _sha256_hex(data: bytes) -> str:
++    return hashlib.sha256(data).hexdigest()
++
++
++def _derive_seed(*parts: Any) -> int:
++    """Derive a deterministic 31-bit non-negative seed (avoids 12-19 digit JSON ints)."""
++    digest = _sha256_hex(_canonical_json_bytes(list(parts)))
++    return int(digest[:8], 16) & 0x7FFFFFFF
++
++
++def _categorical_draw(weights: Sequence[tuple[str, float]], seed: int) -> str:
++    """Deterministically sample an item proportional to positive finite weights."""
++    ordered = sorted(weights, key=lambda pair: pair[0])
++    if not ordered:
++        raise ReplayRefusalError("Cannot sample from empty candidate weight list")
++    total = 0.0
++    for item_id, w in ordered:
++        fw = _validate_finite(w, field_name=f"weight[{item_id}]", exc_cls=ReplayRefusalError)
++        if fw < 0.0:
++            raise ReplayRefusalError(f"Negative sampling weight for {item_id!r}: {fw}")
++        total += fw
++    if total <= 0.0 or not math.isfinite(total):
++        raise ReplayRefusalError("Selector has no finite positive sampling mass")
++    target = random.Random(seed).random() * total
++    for item_id, w in ordered:
++        target -= float(w)
++        if target < 0.0:
++            return item_id
++    return ordered[-1][0]
++
++
++def check_json_hygiene(payload: Any) -> list[str]:
++    """Return a list of hygiene violations (empty list means clean)."""
++    violations: list[str] = []
++    try:
++        raw = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
++    except ValueError as exc:
++        return [f"non_finite_json: {exc}"]
++    if "/tmp/" in raw:
++        violations.append("contains_/tmp/_path")
++    if "[belief:" in raw or "[no-belief:" in raw:
++        violations.append("contains_vidya_belief_tag")
++    if _TOKEN_12_19_RE.search(raw):
++        violations.append("contains_12_to_19_digit_token")
++    if _FLOAT_GT6_RE.search(raw):
++        violations.append("contains_float_gt6_decimals")
++    return violations
++
++
++def compute_distribution_diversity(
++    weights_by_id: dict[str, float],
++    *,
++    island_by_id: dict[str, str] | None = None,
++) -> dict[str, Any]:
++    """Compute ESS, Shannon entropy, Herfindahl, and island coverage metrics."""
++    n_items = len(weights_by_id)
++    if n_items == 0:
++        return {
++            "archive_size": 0,
++            "positive_support": 0,
++            "effective_sample_size": 0.0,
++            "normalized_ess": 0.0,
++            "shannon_entropy": 0.0,
++            "normalized_entropy": 0.0,
++            "herfindahl_index": 0.0,
++            "top1_probability": 0.0,
++            "distinct_island_coverage": 0.0 if island_by_id is not None else None,
++        }
++    total = 0.0
++    clean: dict[str, float] = {}
++    for key, raw_w in weights_by_id.items():
++        fw = _validate_finite(raw_w, field_name=f"weight[{key}]")
++        if fw < 0.0:
++            raise InvalidRewardError(f"Weight for {key!r} must be >= 0, got {fw}")
++        clean[key] = fw
++        total += fw
++    if total <= 0.0:
++        return {
++            "archive_size": n_items,
++            "positive_support": 0,
++            "effective_sample_size": 0.0,
++            "normalized_ess": 0.0,
++            "shannon_entropy": 0.0,
++            "normalized_entropy": 0.0,
++            "herfindahl_index": 0.0,
++            "top1_probability": 0.0,
++            "distinct_island_coverage": 0.0 if island_by_id is not None else None,
++        }
++    probs = [w / total for w in clean.values() if w > 0.0]
++    hhi = sum(p * p for p in probs)
++    ess = 1.0 / hhi if hhi > 0.0 else 0.0
++    entropy = -sum(p * math.log(p) for p in probs)
++    norm_ent = entropy / math.log(n_items) if n_items > 1 else 0.0
++    island_cov: float | None = None
++    if island_by_id is not None:
++        all_islands = {island_by_id[k] for k in clean if k in island_by_id}
++        pos_islands = {
++            island_by_id[k] for k, w in clean.items() if w > 0.0 and k in island_by_id
++        }
++        island_cov = _round6(len(pos_islands) / len(all_islands)) if all_islands else 0.0
++    return {
++        "archive_size": n_items,
++        "positive_support": len(probs),
++        "effective_sample_size": _round6(ess),
++        "normalized_ess": _round6(ess / n_items),
++        "shannon_entropy": _round6(entropy),
++        "normalized_entropy": _round6(norm_ent),
++        "herfindahl_index": _round6(hhi),
++        "top1_probability": _round6(max(probs)),
++        "distinct_island_coverage": island_cov,
++    }
++
++
++@dataclass(frozen=True)
++class BanditConfig:
++    """Configuration for ``MutationOperatorBandit``."""
++
++    algorithm: str = "discounted_ucb"
++    discount_gamma: float = 0.9
++    exploration_c: float = 1.0
++    ucb_xi: float = 1.0
++    temperature: float = 0.25
++    prior_alpha: float = 1.0
++    prior_beta: float = 1.0
++    min_cold_start_pulls: int = 1
++    reward_min: float = 0.0
++    reward_max: float = 1.0
++    seed: int = 42
++
++    def __post_init__(self) -> None:
++        if self.algorithm not in BANDIT_ALGORITHMS:
++            raise InvalidConfigError(
++                f"Unsupported algorithm {self.algorithm!r}; expected one of {BANDIT_ALGORITHMS}"
++            )
++        gamma = _validate_finite(
++            self.discount_gamma, field_name="discount_gamma", exc_cls=InvalidConfigError
++        )
++        if not (0.0 < gamma <= 1.0):
++            raise InvalidConfigError(f"discount_gamma must be in (0, 1], got {gamma}")
++        c_val = _validate_finite(
++            self.exploration_c, field_name="exploration_c", exc_cls=InvalidConfigError
++        )
++        if c_val < 0.0:
++            raise InvalidConfigError(f"exploration_c must be >= 0, got {c_val}")
++        xi_val = _validate_finite(self.ucb_xi, field_name="ucb_xi", exc_cls=InvalidConfigError)
++        if xi_val <= 0.0:
++            raise InvalidConfigError(f"ucb_xi must be > 0, got {xi_val}")
++        temp = _validate_finite(
++            self.temperature, field_name="temperature", exc_cls=InvalidConfigError
++        )
++        if temp <= 0.0:
++            raise InvalidConfigError(f"temperature must be > 0, got {temp}")
++        pa = _validate_finite(
++            self.prior_alpha, field_name="prior_alpha", exc_cls=InvalidConfigError
++        )
++        pb = _validate_finite(
++            self.prior_beta, field_name="prior_beta", exc_cls=InvalidConfigError
++        )
++        if pa <= 0.0 or pb <= 0.0:
++            raise InvalidConfigError("prior_alpha and prior_beta must be > 0")
++        if isinstance(self.min_cold_start_pulls, bool) or not isinstance(
++            self.min_cold_start_pulls, int
++        ):
++            raise InvalidConfigError("min_cold_start_pulls must be an int")
++        if self.min_cold_start_pulls < 0:
++            raise InvalidConfigError("min_cold_start_pulls must be >= 0")
++        rmin = _validate_finite(
++            self.reward_min, field_name="reward_min", exc_cls=InvalidConfigError
++        )
++        rmax = _validate_finite(
++            self.reward_max, field_name="reward_max", exc_cls=InvalidConfigError
++        )
++        if rmin >= rmax:
++            raise InvalidConfigError("reward_min must be strictly less than reward_max")
++        if self.algorithm == "discounted_thompson" and (rmin < 0.0 or rmax > 1.0):
++            raise InvalidConfigError(
++                "discounted_thompson requires reward bounds within [0.0, 1.0]"
++            )
++        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
++            raise InvalidConfigError("seed must be an int")
++
++
++@dataclass
++class _OperatorStats:
++    operator_id: str
++    raw_pulls: int = 0
++    discounted_pulls: float = 0.0
++    discounted_reward_sum: float = 0.0
++    discounted_failure_sum: float = 0.0
++    last_reward: float | None = None
++    last_updated_step: int = -1
++
++
++class MutationOperatorBandit:
++    """Non-stationary multi-armed bandit over evolutionary mutation operators."""
++
++    def __init__(self, operators: Sequence[str], config: BanditConfig | None = None) -> None:
++        if not operators:
++            raise InvalidConfigError("operators sequence must be non-empty")
++        seen: set[str] = set()
++        ordered: list[str] = []
++        for op in operators:
++            clean = _validate_non_empty_str(op, field_name="operator_id")
++            if clean in seen:
++                raise InvalidConfigError(f"Duplicate operator_id: {clean!r}")
++            seen.add(clean)
++            ordered.append(clean)
++        self.config = config or BanditConfig()
++        self._operators: tuple[str, ...] = tuple(sorted(ordered))
++        self._stats: dict[str, _OperatorStats] = {
++            op: _OperatorStats(operator_id=op) for op in self._operators
++        }
++        self._step: int = 0
++        self._selection_history: list[dict[str, Any]] = []
++
++    @property
++    def operators(self) -> tuple[str, ...]:
++        return self._operators
++
++    @property
++    def step_count(self) -> int:
++        return self._step
++
++    def _cold_start_candidate(self) -> str | None:
++        min_pulls = self.config.min_cold_start_pulls
++        if min_pulls <= 0:
++            return None
++        pending = [
++            st for st in (self._stats[op] for op in self._operators) if st.raw_pulls < min_pulls
++        ]
++        if not pending:
++            return None
++        chosen = min(pending, key=lambda st: (st.raw_pulls, st.operator_id))
++        return chosen.operator_id
++
++    def _ucb_for_arm(self, st: _OperatorStats, log_total: float) -> tuple[float, float]:
++        """Return (empirical_mean, bounded_ucb_score) for one operator."""
++        cfg = self.config
++        if st.discounted_pulls > 0.0:
++            mean = st.discounted_reward_sum / st.discounted_pulls
++            denom = max(st.discounted_pulls, 1e-6)
++            bonus = cfg.exploration_c * math.sqrt(max(0.0, cfg.ucb_xi * log_total) / denom)
++            ucb = min(mean + bonus, 999999.0)
++        else:
++            mean = 0.5 * (cfg.reward_min + cfg.reward_max)
++            ucb = 999999.0
++        return mean, ucb
++
++    def arm_scores(self) -> dict[str, dict[str, float]]:
++        """Compute current diagnostic scores/weights for every operator."""
++        cfg = self.config
++        total_disc = sum(st.discounted_pulls for st in self._stats.values())
++        log_total = max(0.0, math.log(max(total_disc, 1.0)))
++        out: dict[str, dict[str, float]] = {}
++        for op in self._operators:
++            st = self._stats[op]
++            mean, ucb = self._ucb_for_arm(st, log_total)
++            alpha = cfg.prior_alpha + st.discounted_reward_sum
++            beta = cfg.prior_beta + st.discounted_failure_sum
++            out[op] = {
++                "raw_pulls": float(st.raw_pulls),
++                "discounted_pulls": _round6(st.discounted_pulls),
++                "empirical_mean": _round6(mean),
++                "ucb_score": _round6(ucb),
++                "thompson_alpha": _round6(alpha),
++                "thompson_beta": _round6(beta),
++                "thompson_mean": _round6(alpha / (alpha + beta)),
++            }
++        return out
++
++    def select(self, *, context_id: str | None = None) -> str:
++        """Select the next mutation operator deterministically."""
++        cold = self._cold_start_candidate()
++        if cold is not None:
++            return cold
++
++        cfg = self.config
++        step_seed = _derive_seed(cfg.seed, self._step, cfg.algorithm, context_id or "")
++
++        if cfg.algorithm == "discounted_ucb":
++            total_disc = sum(st.discounted_pulls for st in self._stats.values())
++            log_total = max(0.0, math.log(max(total_disc, 1.0)))
++            scored: list[tuple[float, str]] = []
++            for op in self._operators:
++                st = self._stats[op]
++                if st.discounted_pulls <= 0.0:
++                    return op
++                _, ucb = self._ucb_for_arm(st, log_total)
++                scored.append((ucb, op))
++            return min(scored, key=lambda pair: (-pair[0], pair[1]))[1]
++
++        if cfg.algorithm == "discounted_thompson":
++            rng = random.Random(step_seed)
++            draws: list[tuple[float, str]] = []
++            for op in self._operators:
++                st = self._stats[op]
++                alpha = max(1e-6, cfg.prior_alpha + st.discounted_reward_sum)
++                beta = max(1e-6, cfg.prior_beta + st.discounted_failure_sum)
++                draws.append((rng.betavariate(alpha, beta), op))
++            return min(draws, key=lambda pair: (-pair[0], pair[1]))[1]
++
++        # softmax_ucb
++        total_disc = sum(st.discounted_pulls for st in self._stats.values())
++        log_total = max(0.0, math.log(max(total_disc, 1.0)))
++        ucb_vals: list[tuple[str, float]] = []
++        for op in self._operators:
++            st = self._stats[op]
++            if st.discounted_pulls <= 0.0:
++                return op
++            _, ucb = self._ucb_for_arm(st, log_total)
++            ucb_vals.append((op, ucb))
++        max_u = max(val for _, val in ucb_vals)
++        weights = [
++            (op, math.exp(max(-700.0, min(0.0, (val - max_u) / cfg.temperature))))
++            for op, val in ucb_vals
++        ]
++        return _categorical_draw(weights, step_seed)
++
++    def update(self, operator_id: str, reward: float, *, record_history: bool = True) -> None:
++        """Apply exponential non-stationarity decay across arms and record reward."""
++        if operator_id not in self._stats:
++            raise InvalidConfigError(f"Unknown operator_id: {operator_id!r}")
++        rval = _validate_finite(reward, field_name="reward", exc_cls=InvalidRewardError)
++        cfg = self.config
++        if rval < cfg.reward_min or rval > cfg.reward_max:
++            raise InvalidRewardError(
++                f"reward {rval} outside configured bounds [{cfg.reward_min}, {cfg.reward_max}]"
++            )
++
++        gamma = cfg.discount_gamma
++        for st in self._stats.values():
++            st.discounted_pulls *= gamma
++            st.discounted_reward_sum *= gamma
++            st.discounted_failure_sum *= gamma
++
++        target = self._stats[operator_id]
++        target.raw_pulls += 1
++        target.discounted_pulls += 1.0
++        target.discounted_reward_sum += rval
++        if cfg.algorithm == "discounted_thompson":
++            target.discounted_failure_sum += 1.0 - rval
++        else:
++            unit = (rval - cfg.reward_min) / (cfg.reward_max - cfg.reward_min)
++            target.discounted_failure_sum += 1.0 - unit
++        target.last_reward = rval
++        target.last_updated_step = self._step
++
++        if record_history:
++            self._selection_history.append(
++                {
++                    "step": self._step,
++                    "operator_id": operator_id,
++                    "reward": _round6(rval),
++                }
++            )
++        self._step += 1
++
++    def snapshot(self) -> dict[str, Any]:
++        """Return deterministic state snapshot + canonical SHA-256 digest."""
++        scores = self.arm_scores()
++        total_pulls = sum(st.raw_pulls for st in self._stats.values())
++        arm_rows = {}
++        pull_weights: dict[str, float] = {}
++        for op in self._operators:
++            st = self._stats[op]
++            pull_weights[op] = float(st.raw_pulls)
++            arm_rows[op] = {
++                "raw_pulls": st.raw_pulls,
++                "pull_share": _round6(st.raw_pulls / total_pulls) if total_pulls > 0 else 0.0,
++                "discounted_pulls": scores[op]["discounted_pulls"],
++                "empirical_mean": scores[op]["empirical_mean"],
++                "ucb_score": scores[op]["ucb_score"],
++                "thompson_mean": scores[op]["thompson_mean"],
++                "last_reward": _round6(st.last_reward) if st.last_reward is not None else None,
++            }
++        best_op = max(
++            self._operators,
++            key=lambda op: (scores[op]["empirical_mean"], self._stats[op].raw_pulls, op),
++        )
++        payload = {
++            "schema_version": SCHEMA_VERSION,
++            "algorithm": self.config.algorithm,
++            "discount_gamma": _round6(self.config.discount_gamma),
++            "step_count": self._step,
++            "total_pulls": total_pulls,
++            "best_empirical_operator": best_op,
++            "operator_diversity": compute_distribution_diversity(pull_weights),
++            "arms": arm_rows,
++        }
++        payload["state_digest"] = _sha256_hex(_canonical_json_bytes(payload))
++        return payload
++
++
++@dataclass(frozen=True)
++class CandidateRecord:
++    """Validated archive candidate eligible for parent selection."""
++
++    candidate_id: str
++    score: float
++    offspring_count: int = 0
++    island_id: str = "default"
++    status: str = "scored"
++    parent_id: str | None = None
++    lineage_id: str = ""
++
++    def __post_init__(self) -> None:
++        cid = _validate_non_empty_str(
++            self.candidate_id, field_name="candidate_id", exc_cls=ReplayRefusalError
++        )
++        fscore = _validate_finite(self.score, field_name="score", exc_cls=ReplayRefusalError)
++        if isinstance(self.offspring_count, bool) or not isinstance(self.offspring_count, int):
++            raise ReplayRefusalError("offspring_count must be an int")
++        if self.offspring_count < 0:
++            raise ReplayRefusalError(f"offspring_count must be >= 0, got {self.offspring_count}")
++        island = _validate_non_empty_str(
++            self.island_id, field_name="island_id", exc_cls=ReplayRefusalError
++        )
++        if self.status not in OUTCOME_STATUSES:
++            raise ReplayRefusalError(
++                f"Invalid candidate status {self.status!r}; expected {OUTCOME_STATUSES}"
++            )
++        object.__setattr__(self, "candidate_id", cid)
++        object.__setattr__(self, "score", fscore)
++        object.__setattr__(self, "island_id", island)
++
++
++@dataclass(frozen=True)
++class SelectorParams:
++    """Parameters for SEQ-SHINKA-1 parent selection."""
++
++    rank_alpha: float = 1.0
++    weighted_lambda: float = 2.0
++    niche_balance_alpha: float = 0.0
++    seed: int = 42
++
++    def __post_init__(self) -> None:
++        ra = _validate_finite(
++            self.rank_alpha, field_name="rank_alpha", exc_cls=InvalidConfigError
++        )
++        wl = _validate_finite(
++            self.weighted_lambda, field_name="weighted_lambda", exc_cls=InvalidConfigError
++        )
++        nb = _validate_finite(
++            self.niche_balance_alpha,
++            field_name="niche_balance_alpha",
++            exc_cls=InvalidConfigError,
++        )
++        if ra <= 0.0:
++            raise InvalidConfigError(f"rank_alpha must be > 0, got {ra}")
++        if wl <= 0.0:
++            raise InvalidConfigError(f"weighted_lambda must be > 0, got {wl}")
++        if nb < 0.0:
++            raise InvalidConfigError(f"niche_balance_alpha must be >= 0, got {nb}")
++        if isinstance(self.seed, bool) or not isinstance(self.seed, int):
++            raise InvalidConfigError("seed must be an int")
++
++
++def _median_and_mad(values: Sequence[float]) -> tuple[float, float]:
++    ordered = sorted(values)
++    n = len(ordered)
++    mid = n // 2
++    median = ordered[mid] if n % 2 else 0.5 * (ordered[mid - 1] + ordered[mid])
++    devs = sorted(abs(v - median) for v in ordered)
++    mad = devs[mid] if n % 2 else 0.5 * (devs[mid - 1] + devs[mid])
++    return median, max(mad, 1e-6)
++
++
++def compute_parent_weights(
++    candidates: Sequence[CandidateRecord],
++    policy: str,
++    *,
++    params: SelectorParams | None = None,
++    current_parent_id: str | None = None,
++) -> dict[str, float]:
++    """Compute non-negative sampling weights over eligible candidates for a policy."""
++    if policy not in PARENT_POLICIES:
++        raise ReplayRefusalError(
++            f"Unsupported parent policy {policy!r}; expected {PARENT_POLICIES}"
++        )
++    if not candidates:
++        raise ReplayRefusalError("Eligible candidate menu cannot be empty")
++    seen_ids = {c.candidate_id for c in candidates}
++    if len(seen_ids) != len(candidates):
++        raise ReplayRefusalError("Duplicate candidate_id in eligible candidate menu")
++
++    cfg = params or SelectorParams()
++    if policy == "incumbent":
++        if current_parent_id is None or current_parent_id not in seen_ids:
++            raise ReplayRefusalError(
++                f"Incumbent parent {current_parent_id!r} absent from eligible candidates"
++            )
++        return {
++            c.candidate_id: (1.0 if c.candidate_id == current_parent_id else 0.0)
++            for c in candidates
++        }
++
++    ranked = sorted(candidates, key=lambda c: (-c.score, c.candidate_id))
++    if policy == "score_only":
++        best_id = ranked[0].candidate_id
++        return {c.candidate_id: (1.0 if c.candidate_id == best_id else 0.0) for c in candidates}
++
++    if policy == "shinka_rank":
++        ranks = {c.candidate_id: idx + 1 for idx, c in enumerate(ranked)}
++        return {
++            c.candidate_id: float(ranks[c.candidate_id]) ** (-cfg.rank_alpha)
++            for c in candidates
++        }
++
++    # shinka_weighted: sigmoid(lambda * (score - median) / max(MAD, 1e-6)) / (1 + offspring)
++    # Optional island/niche density inverse factor when niche_balance_alpha > 0.
++    median, scale = _median_and_mad([c.score for c in candidates])
++    island_counts = Counter(c.island_id for c in candidates)
++    weights: dict[str, float] = {}
++    for c in candidates:
++        z = cfg.weighted_lambda * (c.score - median) / scale
++        clamped_z = max(-700.0, min(700.0, z))
++        sig = 1.0 / (1.0 + math.exp(-clamped_z))
++        # Cold-start: offspring_count == 0 uses denominator 1.0
++        denom = float(1 + c.offspring_count)
++        if cfg.niche_balance_alpha > 0.0:
++            denom *= 1.0 + cfg.niche_balance_alpha * max(0, island_counts[c.island_id] - 1)
++        weights[c.candidate_id] = sig / denom
++    return weights
++
++
++def select_parent(
++    candidates: Sequence[CandidateRecord],
++    policy: str,
++    *,
++    decision_id: str = "decision-0",
++    params: SelectorParams | None = None,
++    current_parent_id: str | None = None,
++) -> str:
++    """Deterministically select one parent candidate under the specified policy."""
++    cfg = params or SelectorParams()
++    weights = compute_parent_weights(
++        candidates, policy, params=cfg, current_parent_id=current_parent_id
++    )
++    if policy in ("incumbent", "score_only"):
++        return max(sorted(weights), key=lambda cid: (weights[cid], cid))
++    draw_seed = _derive_seed(cfg.seed, decision_id, policy)
++    return _categorical_draw(list(weights.items()), draw_seed)
++
++
++@dataclass(frozen=True)
++class BudgetSpec:
++    """Hard resource caps and plateau patience for budget-aware scheduling."""
++
++    max_evaluator_calls: int = 100
++    max_proposer_tokens: int = 100_000
++    max_proposer_cost: float = 10.0
++    max_wall_seconds: float = 3600.0
++    plateau_patience: int = 0
++    min_improvement_delta: float = 1e-6
++
++    def __post_init__(self) -> None:
++        for name in ("max_evaluator_calls", "max_proposer_tokens", "plateau_patience"):
++            val = getattr(self, name)
++            if isinstance(val, bool) or not isinstance(val, int):
++                raise InvalidConfigError(f"{name} must be an int")
++        if self.max_evaluator_calls <= 0:
++            raise InvalidConfigError("max_evaluator_calls must be > 0")
++        if self.max_proposer_tokens <= 0:
++            raise InvalidConfigError("max_proposer_tokens must be > 0")
++        if self.plateau_patience < 0:
++            raise InvalidConfigError("plateau_patience must be >= 0")
++        cost = _validate_finite(
++            self.max_proposer_cost, field_name="max_proposer_cost", exc_cls=InvalidConfigError
++        )
++        wall = _validate_finite(
++            self.max_wall_seconds, field_name="max_wall_seconds", exc_cls=InvalidConfigError
++        )
++        delta = _validate_finite(
++            self.min_improvement_delta,
++            field_name="min_improvement_delta",
++            exc_cls=InvalidConfigError,
++        )
++        if cost <= 0.0 or wall <= 0.0 or delta < 0.0:
++            raise InvalidConfigError("cost/wall caps must be > 0 and min_improvement_delta >= 0")
++
++
++class BudgetTracker:
++    """Deterministic budget and plateau monitor with fail-closed accounting."""
++
++    def __init__(self, spec: BudgetSpec) -> None:
++        self.spec = spec
++        self.evaluator_calls: int = 0
++        self.proposer_tokens: int = 0
++        self.proposer_cost: float = 0.0
++        self.wall_seconds: float = 0.0
++        self.best_score: float | None = None
++        self.steps_without_improvement: int = 0
++        self.stop_reason: str | None = None
++
++    def can_continue(self) -> bool:
++        return self.stop_reason is None
++
++    def record_step(
++        self,
++        *,
++        evaluator_calls: int = 1,
++        proposer_tokens: int = 0,
++        proposer_cost: float = 0.0,
++        wall_seconds: float = 0.0,
++        observed_score: float | None = None,
++    ) -> str | None:
++        if isinstance(evaluator_calls, bool) or not isinstance(evaluator_calls, int):
++            raise InvalidRewardError("evaluator_calls must be an int")
++        if isinstance(proposer_tokens, bool) or not isinstance(proposer_tokens, int):
++            raise InvalidRewardError("proposer_tokens must be an int")
++        if evaluator_calls < 0 or proposer_tokens < 0:
++            raise InvalidRewardError("evaluator_calls and proposer_tokens must be >= 0")
++        cost = _validate_finite(proposer_cost, field_name="proposer_cost")
++        wall = _validate_finite(wall_seconds, field_name="wall_seconds")
++        if cost < 0.0 or wall < 0.0:
++            raise InvalidRewardError("proposer_cost and wall_seconds must be >= 0")
++
++        self.evaluator_calls += evaluator_calls
++        self.proposer_tokens += proposer_tokens
++        self.proposer_cost += cost
++        self.wall_seconds += wall
++
++        if observed_score is not None:
++            fscore = _validate_finite(observed_score, field_name="observed_score")
++            if self.best_score is None or fscore > self.best_score + self.spec.min_improvement_delta:
++                self.best_score = fscore
++                self.steps_without_improvement = 0
++            else:
++                self.steps_without_improvement += 1
++
++        if self.stop_reason is None:
++            if self.evaluator_calls >= self.spec.max_evaluator_calls:
++                self.stop_reason = "budget_exhausted:evaluator_calls"
++            elif self.proposer_tokens >= self.spec.max_proposer_tokens:
++                self.stop_reason = "budget_exhausted:proposer_tokens"
++            elif self.proposer_cost >= self.spec.max_proposer_cost:
++                self.stop_reason = "budget_exhausted:proposer_cost"
++            elif self.wall_seconds >= self.spec.max_wall_seconds:
++                self.stop_reason = "budget_exhausted:wall_seconds"
++            elif (
++                self.spec.plateau_patience > 0
++                and self.steps_without_improvement >= self.spec.plateau_patience
++            ):
++                self.stop_reason = "plateau_reached"
++        return self.stop_reason
++
++    def summary(self) -> dict[str, Any]:
++        return {
++            "evaluator_calls": self.evaluator_calls,
++            "proposer_tokens": self.proposer_tokens,
++            "proposer_cost": _round6(self.proposer_cost),
++            "wall_seconds": _round6(self.wall_seconds),
++            "best_score": _round6(self.best_score) if self.best_score is not None else None,
++            "steps_without_improvement": self.steps_without_improvement,
++            "stopped": self.stop_reason is not None,
++            "stop_reason": self.stop_reason,
++        }
++
++
++class IslandArchiveScheduler:
++    """Multi-island archive scheduler combining niche preservation & operator bandit."""
++
++    def __init__(
++        self,
++        *,
++        islands: Sequence[str],
++        operators: Sequence[str],
++        bandit_config: BanditConfig | None = None,
++        selector_params: SelectorParams | None = None,
++        parent_policy: str = "shinka_weighted",
++        budget_spec: BudgetSpec | None = None,
++        migration_interval: int = 5,
++        max_island_share: float = 0.6,
++    ) -> None:
++        if not islands:
++            raise InvalidConfigError("islands must be non-empty")
++        if parent_policy not in PARENT_POLICIES:
++            raise InvalidConfigError(f"Unsupported parent_policy {parent_policy!r}")
++        if isinstance(migration_interval, bool) or not isinstance(migration_interval, int):
++            raise InvalidConfigError("migration_interval must be an int")
++        if migration_interval < 0:
++            raise InvalidConfigError("migration_interval must be >= 0")
++        share = _validate_finite(
++            max_island_share, field_name="max_island_share", exc_cls=InvalidConfigError
++        )
++        if not (0.0 < share <= 1.0):
++            raise InvalidConfigError("max_island_share must be in (0, 1]")
++
++        cleaned_islands: list[str] = []
++        seen: set[str] = set()
++        for isl in islands:
++            clean = _validate_non_empty_str(isl, field_name="island_id")
++            if clean in seen:
++                raise InvalidConfigError(f"Duplicate island_id: {clean!r}")
++            seen.add(clean)
++            cleaned_islands.append(clean)
++
++        self.islands: tuple[str, ...] = tuple(sorted(cleaned_islands))
++        self.parent_policy = parent_policy
++        self.selector_params = selector_params or SelectorParams(niche_balance_alpha=0.5)
++        self.bandit = MutationOperatorBandit(operators, config=bandit_config)
++        self.budget = BudgetTracker(budget_spec or BudgetSpec())
++        self.migration_interval = migration_interval
++        self.max_island_share = share
++
++        self._pools: dict[str, dict[str, CandidateRecord]] = {isl: {} for isl in self.islands}
++        self._island_selections: Counter[str] = Counter()
++        self._offspring_counts: Counter[str] = Counter()
++        self._step_idx: int = 0
++        self._migrations: int = 0
++
++    def add_candidate(self, candidate: CandidateRecord) -> None:
++        if candidate.island_id not in self._pools:
++            raise InvalidConfigError(f"Unknown island_id {candidate.island_id!r}")
++        if candidate.candidate_id in self._pools[candidate.island_id]:
++            raise InvalidConfigError(
++                f"Duplicate candidate {candidate.candidate_id!r} in island {candidate.island_id!r}"
++            )
++        self._pools[candidate.island_id][candidate.candidate_id] = candidate
++        self._offspring_counts.setdefault(candidate.candidate_id, candidate.offspring_count)
++
++    def _select_island(self) -> str:
++        populated = [isl for isl in self.islands if self._pools[isl]]
++        if not populated:
++            raise ReplayRefusalError("No candidates registered in any island")
++        # Guarantee cold-start coverage across every populated island first
++        unexplored = [isl for isl in populated if self._island_selections[isl] == 0]
++        if unexplored:
++            return unexplored[0]
++
++        total = sum(self._island_selections[isl] for isl in populated)
++        # Enforce max_island_share cap when more than one populated island exists
++        if len(populated) > 1:
++            under_cap = [
++                isl
++                for isl in populated
++                if (self._island_selections[isl] / total) < self.max_island_share
++            ]
++            if under_cap:
++                populated = under_cap
++
++        # Inverse-visit + top-score niche score so neglected islands stay alive
++        def _niche_priority(isl: str) -> tuple[float, float, str]:
++            best_s = max(c.score for c in self._pools[isl].values())
++            visits = self._island_selections[isl]
++            inv_density = 1.0 / (1.0 + visits)
++            return (best_s * 0.4 + inv_density * 0.6, -float(visits), isl)
++
++        return max(populated, key=lambda isl: (_niche_priority(isl)[0], -self._island_selections[isl], isl))
++
++    def schedule_next(self) -> dict[str, Any]:
++        """Select (island, parent, mutation_operator) respecting diversity & budget."""
++        if not self.budget.can_continue():
++            raise ReplayRefusalError(f"Scheduler stopped: {self.budget.stop_reason}")
++        island_id = self._select_island()
++        raw_pool = list(self._pools[island_id].values())
++        pool = [
++            CandidateRecord(
++                candidate_id=c.candidate_id,
++                score=c.score,
++                offspring_count=self._offspring_counts.get(c.candidate_id, c.offspring_count),
++                island_id=c.island_id,
++                status=c.status,
++                parent_id=c.parent_id,
++                lineage_id=c.lineage_id,
++            )
++            for c in raw_pool
++        ]
++        parent_id = select_parent(
++            pool,
++            self.parent_policy if self.parent_policy != "incumbent" else "score_only",
++            decision_id=f"sched-{self._step_idx}-{island_id}",
++            params=self.selector_params,
++        )
++        operator_id = self.bandit.select(context_id=f"{island_id}:{parent_id}")
++        self._island_selections[island_id] += 1
++        return {
++            "step": self._step_idx,
++            "island_id": island_id,
++            "parent_id": parent_id,
++            "operator_id": operator_id,
++        }
++
++    def record_outcome(
++        self,
++        *,
++        island_id: str,
++        parent_id: str,
++        operator_id: str,
++        child_candidate: CandidateRecord | None,
++        reward: float,
++        proposer_tokens: int = 100,
++        proposer_cost: float = 0.01,
++        wall_seconds: float = 1.0,
++    ) -> dict[str, Any]:
++        """Record trial result, update bandit & offspring counts, and migrate if due."""
++        self.bandit.update(operator_id, reward)
++        self._offspring_counts[parent_id] += 1
++        observed_score = child_candidate.score if child_candidate is not None else None
++        if child_candidate is not None and child_candidate.candidate_id not in self._pools[island_id]:
++            self.add_candidate(child_candidate)
++
++        stop_reason = self.budget.record_step(
++            evaluator_calls=1,
++            proposer_tokens=proposer_tokens,
++            proposer_cost=proposer_cost,
++            wall_seconds=wall_seconds,
++            observed_score=observed_score,
++        )
++        self._step_idx += 1
++        migrated = False
++        if self.migration_interval > 0 and self._step_idx % self.migration_interval == 0:
++            migrated = self._migrate_elites()
++        return {
++            "step": self._step_idx - 1,
++            "migrated": migrated,
++            "stopped": stop_reason is not None,
++            "stop_reason": stop_reason,
++        }
++
++    def _migrate_elites(self) -> bool:
++        if len(self.islands) < 2:
++            return False
++        any_migrated = False
++        for idx, src_isl in enumerate(self.islands):
++            src_pool = self._pools[src_isl]
++            if not src_pool:
++                continue
++            dst_isl = self.islands[(idx + 1) % len(self.islands)]
++            elite = max(src_pool.values(), key=lambda c: (c.score, c.candidate_id))
++            mig_id = f"{elite.candidate_id}@mig_{src_isl}_{self._step_idx}"
++            if mig_id not in self._pools[dst_isl]:
++                self._pools[dst_isl][mig_id] = CandidateRecord(
++                    candidate_id=mig_id,
++                    score=elite.score,
++                    offspring_count=0,
++                    island_id=dst_isl,
++                    status=elite.status,
++                    parent_id=elite.candidate_id,
++                    lineage_id=elite.lineage_id,
++                )
++                any_migrated = True
++        if any_migrated:
++            self._migrations += 1
++        return any_migrated
++
++    def diversity_summary(self) -> dict[str, Any]:
++        island_weights = {isl: float(self._island_selections[isl]) for isl in self.islands}
++        div = compute_distribution_diversity(island_weights)
++        populated = sum(1 for isl in self.islands if self._pools[isl])
++        visited = sum(1 for isl in self.islands if self._island_selections[isl] > 0)
++        return {
++            "total_islands": len(self.islands),
++            "populated_islands": populated,
++            "visited_islands": visited,
++            "island_visit_coverage": _round6(visited / len(self.islands)),
++            "migration_events": self._migrations,
++            "visit_diversity": div,
++            "island_visits": {isl: int(self._island_selections[isl]) for isl in self.islands},
++        }
++
++
++@dataclass(frozen=True)
++class ReplayOutcome:
++    """Recorded outcome for one (decision, candidate) pair retaining full denominator."""
++
++    status: str
++    value: float | None = None
++    lineage_id: str = ""
++    lineage_value: float | None = None
++    reason: str = ""
++
++    def __post_init__(self) -> None:
++        if self.status not in OUTCOME_STATUSES:
++            raise ReplayRefusalError(
++                f"Invalid outcome status {self.status!r}; expected {OUTCOME_STATUSES}"
++            )
++        if self.status == "scored":
++            if self.value is None:
++                raise ReplayRefusalError("Scored outcome requires non-null value")
++            fval = _validate_finite(
++                self.value, field_name="outcome.value", exc_cls=ReplayRefusalError
++            )
++            object.__setattr__(self, "value", fval)
++        elif self.value is not None:
++            fval = _validate_finite(
++                self.value, field_name="outcome.value", exc_cls=ReplayRefusalError
++            )
++            object.__setattr__(self, "value", fval)
++        if self.lineage_value is not None:
++            lval = _validate_finite(
++                self.lineage_value,
++                field_name="outcome.lineage_value",
++                exc_cls=ReplayRefusalError,
++            )
++            object.__setattr__(self, "lineage_value", lval)
++
++
++@dataclass(frozen=True)
++class ReplayDecision:
++    """One decision point in a SEQ-SHINKA-1 replay screen."""
++
++    decision_id: str
++    split: str
++    holdout_block: str
++    parent_cluster_id: str
++    current_parent_id: str
++    eligible_candidates: tuple[CandidateRecord, ...]
++    outcomes: dict[str, ReplayOutcome]
++
++    def __post_init__(self) -> None:
++        _validate_non_empty_str(
++            self.decision_id, field_name="decision_id", exc_cls=ReplayRefusalError
++        )
++        if self.split not in ("development", "holdout"):
++            raise ReplayRefusalError(
++                f"split must be 'development' or 'holdout', got {self.split!r}"
++            )
++        if not self.eligible_candidates:
++            raise ReplayRefusalError(f"Decision {self.decision_id!r} has empty candidate menu")
++        cand_ids = {c.candidate_id for c in self.eligible_candidates}
++        if self.current_parent_id not in cand_ids:
++            raise ReplayRefusalError(
++                f"Decision {self.decision_id!r} current_parent_id {self.current_parent_id!r} not in menu"
++            )
++        missing = [cid for cid in cand_ids if cid not in self.outcomes]
++        if missing:
++            raise ReplayRefusalError(
++                f"Decision {self.decision_id!r} missing outcomes for {missing!r}"
++            )
++
++
++def evaluate_seq_shinka_screen(
++    decisions: Sequence[ReplayDecision],
++    *,
++    params: SelectorParams | None = None,
++    bootstrap_replicates: int = 200,
++) -> dict[str, Any]:
++    """Evaluate SEQ-SHINKA-1 arms retaining invalid/failed/abstained in denominator."""
++    if not decisions:
++        raise ReplayRefusalError("decisions cannot be empty")
++    holdout = [d for d in decisions if d.split == "holdout"]
++    if not holdout:
++        raise ReplayRefusalError("SEQ-SHINKA-1 screen requires at least one holdout decision")
++
++    cfg = params or SelectorParams()
++    arms = PARENT_POLICIES
++    choices: dict[str, dict[str, str]] = {arm: {} for arm in arms}
++    denom_counts: Counter[str] = Counter()
++
++    for d in decisions:
++        for arm in arms:
++            chosen = select_parent(
++                d.eligible_candidates,
++                arm,
++                decision_id=d.decision_id,
++                params=cfg,
++                current_parent_id=d.current_parent_id,
++            )
++            choices[arm][d.decision_id] = chosen
++            outcome = d.outcomes[chosen]
++            denom_counts[outcome.status] += 1
++
++    def _heldout_vals(arm: str) -> list[float] | None:
++        selected = [d.outcomes[choices[arm][d.decision_id]] for d in holdout]
++        if not all(o.status == "scored" and o.value is not None for o in selected):
++            return None
++        return [float(o.value) for o in selected if o.value is not None]
++
++    base_vals = _heldout_vals("incumbent")
++    score_vals = _heldout_vals("score_only")
++    base_mean = sum(base_vals) / len(holdout) if base_vals is not None else None
++    score_mean = sum(score_vals) / len(holdout) if score_vals is not None else None
++
++    arm_reports: dict[str, Any] = {}
++    for arm in arms:
++        agree_n = sum(
++            1
++            for d in decisions
++            if choices[arm][d.decision_id] == choices["incumbent"][d.decision_id]
++        )
++        agree_frac = agree_n / len(decisions)
++        vals = _heldout_vals(arm)
++        arm_mean = sum(vals) / len(holdout) if vals is not None else None
++        gain_vs_inc = (
++            arm_mean - base_mean if arm_mean is not None and base_mean is not None else None
++        )
++        gain_vs_score = (
++            arm_mean - score_mean if arm_mean is not None and score_mean is not None else None
++        )
++
++        paired_deltas = (
++            [a - b for a, b in zip(vals, base_vals)]
++            if vals is not None and base_vals is not None
++            else []
++        )
++        by_block: dict[str, list[float]] = {}
++        by_cluster: dict[str, list[float]] = {}
++        for d, delta in zip(holdout, paired_deltas):
++            by_block.setdefault(d.holdout_block, []).append(delta)
++            by_cluster.setdefault(d.parent_cluster_id, []).append(delta)
++
++        time_split_deltas = [
++            _round6(sum(vs) / len(vs)) for _, vs in sorted(by_block.items())
++        ]
++        clusters = sorted(by_cluster)
++        boot_pos: float | None = None
++        if len(clusters) >= 2 and bootstrap_replicates > 0:
++            rng = random.Random(_derive_seed(cfg.seed, arm, "cluster-bootstrap"))
++            pos_cnt = 0
++            for _ in range(bootstrap_replicates):
++                sample = [
++                    v for _ in clusters for v in by_cluster[rng.choice(clusters)]
++                ]
++                if sum(sample) / len(sample) > 0.0:
++                    pos_cnt += 1
++            boot_pos = _round6(pos_cnt / bootstrap_replicates)
++
++        if arm == "incumbent":
++            stop_rule = "baseline"
++        elif agree_frac >= 0.95:
++            stop_rule = "choice_agreement_at_least_95pct"
++        elif gain_vs_inc is None:
++            stop_rule = "missing_scored_paired_continuation"
++        elif arm != "score_only" and score_mean is None:
++            stop_rule = "missing_score_only_control"
++        elif gain_vs_inc <= 0.0 or (
++            arm != "score_only" and score_mean is not None and arm_mean <= score_mean
++        ):
++            stop_rule = "no_heldout_improvement"
++        elif len(time_split_deltas) < 2 or min(time_split_deltas) < 0.0:
++            stop_rule = "holdout_reversal"
++        elif boot_pos is None or boot_pos < 0.95:
++            stop_rule = "unstable_bootstrap"
++        else:
++            stop_rule = "bounded_followup_eligible"
++
++        arm_reports[arm] = {
++            "agreement_n": agree_n,
++            "agreement_denominator": len(decisions),
++            "agreement_fraction": _round6(agree_frac),
++            "holdout_mean": _round6(arm_mean) if arm_mean is not None else None,
++            "heldout_gain_vs_incumbent": (
++                _round6(gain_vs_inc) if gain_vs_inc is not None else None
++            ),
++            "heldout_gain_vs_score_only": (
++                _round6(gain_vs_score) if gain_vs_score is not None else None
++            ),
++            "time_split_blocks": sorted(by_block),
++            "time_split_paired_deltas": time_split_deltas,
++            "bootstrap_cluster_count": len(clusters),
++            "bootstrap_replicates": bootstrap_replicates if len(clusters) >= 2 else 0,
++            "bootstrap_positive_fraction": boot_pos,
++            "stop_rule": stop_rule,
++        }
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "total_decisions": len(decisions),
++        "holdout_decisions": len(holdout),
++        "denominator_counts": {
++            "total_arm_decisions": len(decisions) * len(arms),
++            **{st: int(denom_counts[st]) for st in OUTCOME_STATUSES},
++        },
++        "arms": arm_reports,
++    }
++
++
++def discover_journal_paths(path_or_dir: Path | str) -> list[Path]:
++    """Resolve AutoPilot journal shards read-only in numeric batch order."""
++    target = Path(path_or_dir)
++    if target.is_dir():
++        return journal_shards(target)
++    if target.is_file():
++        return resolve_journal_paths(target)
++    return []
++
++
++def _is_ledger_event(row: dict[str, Any]) -> bool:
++    rtype = row.get("type")
++    return isinstance(rtype, str) and (rtype in _LEDGER_EVENT_TYPES or "trial_id" not in row)
++
++
++def _trial_unit_reward(row: dict[str, Any]) -> float:
++    """Compute a deterministic bounded [0, 1] bandit reward retaining invalid/reverted as 0.0."""
++    status = str(row.get("outcome_status") or "ok")
++    bug = str(row.get("bug_corrupted_by") or "")
++    species = str(row.get("species") or "")
++    decision = str(row.get("keep_revert_decision") or "")
++    if status != "ok" or bug or species == "(killed)":
++        return 0.0
++    q_raw = row.get("quality")
++    q_val = 0.0
++    if isinstance(q_raw, (int, float)) and not isinstance(q_raw, bool) and math.isfinite(q_raw):
++        q_val = max(0.0, min(1.0, float(q_raw) / 3.0))
++    rel_raw = row.get("reliability")
++    rel_val = 1.0
++    if (
++        isinstance(rel_raw, (int, float))
++        and not isinstance(rel_raw, bool)
++        and math.isfinite(rel_raw)
++    ):
++        rel_val = max(0.0, min(1.0, float(rel_raw)))
++    if decision == "keep":
++        return max(0.6, min(1.0, 0.7 + 0.2 * q_val + 0.1 * rel_val))
++    if decision == "unchanged":
++        return 0.25 * q_val
++    # revert / excluded / missing -> small signal if ok but did not keep
++    return 0.1 * q_val if decision == "excluded" else 0.05 * q_val
++
++
++def replay_journal_paths(paths: Sequence[Path | str]) -> dict[str, Any]:
++    """Read-only replay of real AutoPilot JSONL shards for SEQ-SHINKA-1 diagnostics.
++
++    Strictly read-only; retains invalid/failed/skipped/killed rows in denominators
++    and honestly reports ``causal_replay_disposition: "not_evaluable"`` when
++    prospective selection menus and paired continuations are absent.
++    """
++    resolved = [Path(p) for p in paths]
++    existing = [p for p in resolved if p.is_file()]
++    missing = [p.name for p in resolved if not p.is_file()]
++
++    shard_digests: list[dict[str, Any]] = []
++    ledger_events: Counter[str] = Counter()
++    status_counts: Counter[str] = Counter()
++    decision_counts: Counter[str] = Counter()
++    op_counts: Counter[str] = Counter()
++    op_keep_counts: Counter[str] = Counter()
++    op_reward_sums: Counter[str] = Counter()
++
++    selection_menu_rows = 0
++    proposal_menu_rows = 0
++    paired_cont_rows = 0
++    decoding_rows = 0
++    holdout_rows = 0
++    malformed_lines = 0
++    total_trial_rows = 0
++
++    observed_sequence: list[tuple[str, float]] = []
++    archive_nodes: dict[str, CandidateRecord] = {}
++    child_counts: Counter[str] = Counter()
++    raw_trial_rows: list[tuple[TrialNode, dict[str, Any]]] = []
++
++    for shard in existing:
++        raw_bytes = shard.read_bytes()
++        shard_digests.append(
++            {
++                "file": shard.name,
++                "bytes": len(raw_bytes),
++                "sha256": _sha256_hex(raw_bytes),
++            }
++        )
++        for line in raw_bytes.decode("utf-8", errors="replace").splitlines():
++            stripped = line.strip()
++            if not stripped:
++                continue
++            try:
++                row = json.loads(stripped)
++            except json.JSONDecodeError:
++                malformed_lines += 1
++                continue
++            if not isinstance(row, dict):
++                malformed_lines += 1
++                continue
++            if _is_ledger_event(row):
++                ledger_events[str(row.get("type") or "unknown")] += 1
++                continue
++
++            total_trial_rows += 1
++            status = str(row.get("outcome_status") or "missing")
++            decision = str(row.get("keep_revert_decision") or "missing")
++            status_counts[status] += 1
++            decision_counts[decision] += 1
++
++            lineage = row.get("lineage") if isinstance(row.get("lineage"), dict) else {}
++            sel_menu = (
++                lineage.get("selection_menu")
++                if isinstance(lineage.get("selection_menu"), dict)
++                else {}
++            )
++            if sel_menu or isinstance(row.get("eligible_candidates"), list):
++                selection_menu_rows += 1
++            if isinstance(lineage.get("planner_proposal_menu"), dict):
++                proposal_menu_rows += 1
++            if isinstance(row.get("paired_continuations"), dict):
++                paired_cont_rows += 1
++            if sel_menu.get("decoding_id") or row.get("decoding_id"):
++                decoding_rows += 1
++            holdout_info = sel_menu.get("holdout") if isinstance(sel_menu.get("holdout"), dict) else {}
++            if holdout_info.get("declared") or row.get("holdout_id"):
++                holdout_rows += 1
++
++            species = str(row.get("species") or "(unspecified)")
++            action_type = str(row.get("action_type") or "(unspecified)")
++            op_key = f"{species}:{action_type}"
++            reward = _trial_unit_reward(row)
++            op_counts[op_key] += 1
++            if decision == "keep" and status == "ok":
++                op_keep_counts[op_key] += 1
++            op_reward_sums[op_key] += reward
++            observed_sequence.append((op_key, reward))
++
++            try:
++                node = TrialNode.from_journal_row(row)
++                raw_trial_rows.append((node, row))
++                if node.parent_id is not None:
++                    child_counts[str(node.parent_id)] += 1
++            except Exception:
++                # Try resolving parent conservatively without dropping row
++                try:
++                    resolve_journal_row_parent(row)
++                except Exception:
++                    pass
++
++    for node, _ in raw_trial_rows:
++        cid = str(node.trial_id)
++        score = float(node.quality) if node.quality is not None else 0.0
++        mapped_status = (
++            "scored" if (node.is_valid_child and node.species != "(killed)") else "invalid"
++        )
++        archive_nodes[cid] = CandidateRecord(
++            candidate_id=cid,
++            score=score,
++            offspring_count=int(child_counts.get(cid, 0)),
++            island_id=node.species or "(unspecified)",
++            status=mapped_status,
++            parent_id=str(node.parent_id) if node.parent_id is not None else None,
++        )
++
++    operators = sorted(op_counts)
++    bandit_summaries: dict[str, Any] = {}
++    if operators:
++        for algo in BANDIT_ALGORITHMS:
++            bandit = MutationOperatorBandit(
++                operators,
++                BanditConfig(algorithm=algo, discount_gamma=0.92, seed=42),
++            )
++            for op_key, rew in observed_sequence:
++                bandit.update(op_key, rew, record_history=False)
++            bandit_summaries[algo] = bandit.snapshot()
++
++    observe_only_snapshot: dict[str, Any] = {}
++    if archive_nodes:
++        all_cands = list(archive_nodes.values())
++        valid_cands = [c for c in all_cands if c.status == "scored"]
++        islands = {c.candidate_id: c.island_id for c in all_cands}
++        if valid_cands:
++            sel_params = SelectorParams(rank_alpha=1.0, weighted_lambda=2.0, seed=42)
++            for pol in ("score_only", "shinka_rank", "shinka_weighted"):
++                valid_weights = compute_parent_weights(valid_cands, pol, params=sel_params)
++                # Retain invalid/killed nodes in archive_size denominator with 0.0 weight
++                full_weights = {
++                    c.candidate_id: valid_weights.get(c.candidate_id, 0.0) for c in all_cands
++                }
++                chosen_id = select_parent(
++                    valid_cands,
++                    pol,
++                    decision_id="journal-snapshot",
++                    params=sel_params,
++                )
++                observe_only_snapshot[pol] = {
++                    "selected_candidate_id": chosen_id,
++                    "diversity": compute_distribution_diversity(
++                        full_weights, island_by_id=islands
++                    ),
++                }
++
++    missing_prospective: list[str] = []
++    if selection_menu_rows == 0:
++        missing_prospective.append("eligible_candidates_or_lineage_selection_menu")
++    if paired_cont_rows == 0:
++        missing_prospective.append("paired_continuations")
++    if decoding_rows == 0:
++        missing_prospective.append("decoding_id")
++    if holdout_rows == 0:
++        missing_prospective.append("predeclared_holdout")
++
++    causal_disposition = "evaluable" if not missing_prospective else "not_evaluable"
++    top_operators = {
++        op: {
++            "trials": int(op_counts[op]),
++            "kept_trials": int(op_keep_counts[op]),
++            "keep_rate": _round6(op_keep_counts[op] / op_counts[op]),
++            "mean_unit_reward": _round6(op_reward_sums[op] / op_counts[op]),
++        }
++        for op in sorted(op_counts, key=lambda k: (-op_counts[k], k))[:12]
++    }
++
++    return {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "replay_journal",
++        "read_only": True,
++        "shards": shard_digests,
++        "missing_shards": missing,
++        "malformed_lines": malformed_lines,
++        "ledger_event_counts": {k: int(ledger_events[k]) for k in sorted(ledger_events)},
++        "total_trial_rows": total_trial_rows,
++        "outcome_status_breakdown": {
++            k: int(status_counts[k]) for k in sorted(status_counts)
++        },
++        "keep_revert_breakdown": {
++            k: int(decision_counts[k]) for k in sorted(decision_counts)
++        },
++        "distinct_operators": len(operators),
++        "top_operators": top_operators,
++        "causal_replay_disposition": causal_disposition,
++        "missing_prospective_fields": missing_prospective,
++        "prospective_capture_counts": {
++            "selection_menu_rows": selection_menu_rows,
++            "planner_proposal_menu_rows": proposal_menu_rows,
++            "paired_continuation_rows": paired_cont_rows,
++            "decoding_id_rows": decoding_rows,
++            "holdout_declared_rows": holdout_rows,
++        },
++        "honest_scope_note": (
++            "Historical AutoPilot shards lack eligible_candidates/selection_menu, "
++            "paired_continuations, decoding_id, and predeclared holdout; causal "
++            "continuation replay is not_evaluable. Bandit trajectory and Shinka "
++            "archive weighting are observe-only structural summaries."
++        ),
++        "bandit_replay_summaries": bandit_summaries,
++        "observe_only_archive_snapshot": observe_only_snapshot,
++    }
++
++
++def _simulate_regime_shift(algorithm: str, *, seed: int = 101) -> dict[str, Any]:
++    """Verify non-stationary adaptation when optimal mutation operator flips mid-run."""
++    ops = ("op_alpha", "op_beta", "op_gamma")
++    bandit = MutationOperatorBandit(
++        ops,
++        BanditConfig(
++            algorithm=algorithm,
++            discount_gamma=0.85,
++            exploration_c=0.5,
++            temperature=0.15,
++            min_cold_start_pulls=2,
++            seed=seed,
++        ),
++    )
++    rng = random.Random(seed)
++    pre_tail: list[str] = []
++    post_tail: list[str] = []
++
++    # Regime 1 (steps 0..79): op_alpha is optimal (~0.90 vs 0.25/0.15)
++    for t in range(80):
++        op = bandit.select(context_id=f"r1-{t}")
++        mean_r = {"op_alpha": 0.90, "op_beta": 0.25, "op_gamma": 0.15}[op]
++        noise = (rng.random() - 0.5) * 0.10
++        reward = max(0.0, min(1.0, mean_r + noise))
++        bandit.update(op, reward)
++        if t >= 60:
++            pre_tail.append(op)
++
++    # Regime 2 (steps 80..179): op_gamma becomes optimal (~0.92 vs 0.15/0.20)
++    for t in range(80, 180):
++        op = bandit.select(context_id=f"r2-{t}")
++        mean_r = {"op_alpha": 0.15, "op_beta": 0.20, "op_gamma": 0.92}[op]
++        noise = (rng.random() - 0.5) * 0.10
++        reward = max(0.0, min(1.0, mean_r + noise))
++        bandit.update(op, reward)
++        if t >= 150:
++            post_tail.append(op)
++
++    pre_alpha_rate = sum(1 for x in pre_tail if x == "op_alpha") / len(pre_tail)
++    post_gamma_rate = sum(1 for x in post_tail if x == "op_gamma") / len(post_tail)
++    return {
++        "algorithm": algorithm,
++        "pre_shift_optimal_rate": _round6(pre_alpha_rate),
++        "post_shift_optimal_rate": _round6(post_gamma_rate),
++        "adapted": pre_alpha_rate >= 0.70 and post_gamma_rate >= 0.70,
++        "final_digest": bandit.snapshot()["state_digest"],
++    }
++
++
++def _build_self_test_screen_fixture() -> list[ReplayDecision]:
++    """Deterministic paired replay fixture testing Shinka arms + full denominator."""
++    decisions: list[ReplayDecision] = []
++    specs = [
++        ("dec-0", "development", "b0", "cl-a", 0.50, 0.55, 0.65, "scored", "scored"),
++        ("dec-1", "development", "b0", "cl-b", 0.52, 0.54, 0.68, "scored", "scored"),
++        ("dec-2", "holdout", "b1", "cl-a", 0.50, 0.58, 0.74, "scored", "scored"),
++        ("dec-3", "holdout", "b1", "cl-b", 0.51, 0.56, 0.76, "scored", "scored"),
++        ("dec-4", "holdout", "b2", "cl-a", 0.49, 0.57, 0.75, "scored", "scored"),
++        ("dec-5", "holdout", "b2", "cl-b", 0.50, 0.55, 0.77, "scored", "scored"),
++    ]
++    for did, split, blk, clus, v_inc, v_scr, v_shk, st_scr, st_shk in specs:
++        cands = (
++            CandidateRecord("cand_inc", score=0.72, offspring_count=4, island_id="seeder"),
++            CandidateRecord("cand_scr", score=0.80, offspring_count=6, island_id="seeder"),
++            CandidateRecord(
++                "cand_shk", score=0.79, offspring_count=0, island_id="numeric_swarm"
++            ),
++        )
++        outcomes = {
++            "cand_inc": ReplayOutcome(status="scored", value=v_inc, lineage_value=v_inc + 0.05),
++            "cand_scr": ReplayOutcome(status=st_scr, value=v_scr, lineage_value=v_scr + 0.02),
++            "cand_shk": ReplayOutcome(status=st_shk, value=v_shk, lineage_value=v_shk + 0.08),
++        }
++        decisions.append(
++            ReplayDecision(
++                decision_id=did,
++                split=split,
++                holdout_block=blk,
++                parent_cluster_id=clus,
++                current_parent_id="cand_inc",
++                eligible_candidates=cands,
++                outcomes=outcomes,
++            )
++        )
++    return decisions
++
++
++def run_self_test() -> dict[str, Any]:
++    """Run deterministic offline verification suite and return hygiene-clean summary."""
++    # 1. Non-stationary regime-shift tracking across all 3 bandit algorithms
++    regime_results = {
++        algo: _simulate_regime_shift(algo, seed=77) for algo in BANDIT_ALGORITHMS
++    }
++    assert all(r["adapted"] for r in regime_results.values()), regime_results
++
++    # 2. Cold-start exploration guarantee
++    cs_bandit = MutationOperatorBandit(
++        ("op_a", "op_b", "op_c"),
++        BanditConfig(algorithm="discounted_ucb", min_cold_start_pulls=2, seed=11),
++    )
++    first_six = []
++    for i in range(6):
++        chosen = cs_bandit.select(context_id=f"cs-{i}")
++        first_six.append(chosen)
++        cs_bandit.update(chosen, 0.99 if chosen == "op_a" else 0.05)
++    cold_start_counts = dict(Counter(first_six))
++    assert cold_start_counts == {"op_a": 2, "op_b": 2, "op_c": 2}
++
++    # 3. Deterministic seeded sampling
++    snap_a = _simulate_regime_shift("discounted_thompson", seed=123)["final_digest"]
++    snap_b = _simulate_regime_shift("discounted_thompson", seed=123)["final_digest"]
++    assert snap_a == snap_b
++
++    # 4. Fail-closed rejections on invalid/NaN/bool/unknown inputs
++    fail_closed: dict[str, bool] = {
++        "nan_reward": False,
++        "inf_reward": False,
++        "bool_reward": False,
++        "out_of_range_reward": False,
++        "unknown_operator": False,
++        "invalid_discount": False,
++        "negative_budget": False,
++        "empty_menu": False,
++    }
++    probe_b = MutationOperatorBandit(("op_x", "op_y"), BanditConfig())
++    for key, bad_val in (
++        ("nan_reward", float("nan")),
++        ("inf_reward", float("inf")),
++        ("bool_reward", True),
++        ("out_of_range_reward", 1.5),
++    ):
++        try:
++            probe_b.update("op_x", bad_val)  # type: ignore[arg-type]
++        except InvalidRewardError:
++            fail_closed[key] = True
++    try:
++        probe_b.update("missing_op", 0.5)
++    except InvalidConfigError:
++        fail_closed["unknown_operator"] = True
++    try:
++        BanditConfig(discount_gamma=1.2)
++    except InvalidConfigError:
++        fail_closed["invalid_discount"] = True
++    try:
++        BudgetSpec(max_evaluator_calls=0)
++    except InvalidConfigError:
++        fail_closed["negative_budget"] = True
++    try:
++        select_parent([], "shinka_rank")
++    except ReplayRefusalError:
++        fail_closed["empty_menu"] = True
++    assert all(fail_closed.values()), fail_closed
++
++    # 5. Island / niche diversity preservation + budget-aware stopping
++    scheduler = IslandArchiveScheduler(
++        islands=("seeder", "numeric_swarm", "prompt_forge"),
++        operators=("mut_1", "mut_2", "mut_3"),
++        bandit_config=BanditConfig(algorithm="softmax_ucb", seed=99),
++        budget_spec=BudgetSpec(max_evaluator_calls=9, max_proposer_cost=5.0),
++        migration_interval=3,
++        max_island_share=0.5,
++    )
++    for isl, base in (("seeder", 0.85), ("numeric_swarm", 0.65), ("prompt_forge", 0.70)):
++        scheduler.add_candidate(
++            CandidateRecord(candidate_id=f"root_{isl}", score=base, island_id=isl)
++        )
++    sched_steps = 0
++    while scheduler.budget.can_continue():
++        pick = scheduler.schedule_next()
++        child = CandidateRecord(
++            candidate_id=f"c_{sched_steps}",
++            score=0.75 + 0.01 * sched_steps,
++            island_id=pick["island_id"],
++            parent_id=pick["parent_id"],
++        )
++        scheduler.record_outcome(
++            island_id=pick["island_id"],
++            parent_id=pick["parent_id"],
++            operator_id=pick["operator_id"],
++            child_candidate=child,
++            reward=0.8,
++            proposer_tokens=150,
++            proposer_cost=0.05,
++            wall_seconds=1.5,
++        )
++        sched_steps += 1
++    island_div = scheduler.diversity_summary()
++    budget_sum = scheduler.budget.summary()
++    assert island_div["visited_islands"] == 3
++    assert budget_sum["stop_reason"] == "budget_exhausted:evaluator_calls"
++
++    # 6. SEQ-SHINKA-1 policy screen conformance
++    screen = evaluate_seq_shinka_screen(
++        _build_self_test_screen_fixture(),
++        params=SelectorParams(rank_alpha=1.5, weighted_lambda=4.0, seed=42),
++        bootstrap_replicates=200,
++    )
++
++    result: dict[str, Any] = {
++        "schema_version": SCHEMA_VERSION,
++        "mode": "self_test",
++        "passed": True,
++        "regime_shift_tracking": regime_results,
++        "cold_start_counts": cold_start_counts,
++        "deterministic_seed_match": snap_a == snap_b,
++        "fail_closed_rejections": fail_closed,
++        "island_diversity_summary": island_div,
++        "budget_summary": budget_sum,
++        "seq_shinka_screen": screen,
++    }
++    violations = check_json_hygiene(result)
++    assert not violations, f"Hygiene violations in self_test output: {violations}"
++    result["hygiene_violations"] = violations
++    return result
++
++
++def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    raw = json.dumps(payload, indent=2, sort_keys=False, allow_nan=False) + "\n"
++    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
++    try:
++        tmp.write_text(raw, encoding="utf-8")
++        os.replace(tmp, path)
++    finally:
++        if tmp.exists():
++            tmp.unlink(missing_ok=True)
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="SEQ-SHINKA-1 non-stationary bandit & archive selector CLI"
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run deterministic offline self-tests and emit hygiene-clean JSON.",
++    )
++    parser.add_argument(
++        "--replay-journal",
++        nargs="?",
++        const=str(DEFAULT_JOURNAL_PATH),
++        default=None,
++        help="Read-only replay of AutoPilot JSONL journal shards.",
++    )
++    parser.add_argument(
++        "--out",
++        type=Path,
++        default=None,
++        help="Optional output path to atomically write JSON result.",
++    )
++    args = parser.parse_args(argv)
++
++    if not args.self_test and args.replay_journal is None:
++        parser.error("Specify --self-test and/or --replay-journal")
++
++    result: dict[str, Any]
++    if args.self_test and args.replay_journal is not None:
++        shards = discover_journal_paths(args.replay_journal)
++        result = {
++            "schema_version": SCHEMA_VERSION,
++            "self_test": run_self_test(),
++            "replay_journal": replay_journal_paths(shards),
++        }
++    elif args.self_test:
++        result = run_self_test()
++    else:
++        shards = discover_journal_paths(args.replay_journal)
++        if not shards:
++            print(
++                json.dumps(
++                    {
++                        "schema_version": SCHEMA_VERSION,
++                        "mode": "replay_journal",
++                        "error": f"No journal files found at {args.replay_journal}",
++                    }
++                )
++            )
++            return 2
++        result = replay_journal_paths(shards)
++
++    violations = check_json_hygiene(result)
++    if violations:
++        print(
++            json.dumps(
++                {
++                    "schema_version": SCHEMA_VERSION,
++                    "error": "JSON hygiene check failed",
++                    "violations": violations,
++                }
++            ),
++            file=sys.stderr,
++        )
++        return 3
++
++    if args.out is not None:
++        _atomic_write_json(args.out, result)
++    print(json.dumps(result, indent=2, allow_nan=False))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_seq_shinka_bandit.py b/tests/unit/test_seq_shinka_bandit.py
+new file mode 100644
+index 00000000..f3eed18a
+--- /dev/null
++++ b/tests/unit/test_seq_shinka_bandit.py
+@@ -0,0 +1,552 @@
++"""Unit tests for SEQ-SHINKA-1 non-stationary bandit & archive scheduler."""
++
++from __future__ import annotations
++
++from collections import Counter
++import hashlib
++import json
++import math
++from pathlib import Path
++import random
++import subprocess
++import sys
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(REPO_ROOT))
++sys.path.insert(0, str(REPO_ROOT / "scripts" / "autopilot"))
++
++from seq_shinka_bandit import (  # noqa: E402
++    BANDIT_ALGORITHMS,
++    SCHEMA_VERSION,
++    BanditConfig,
++    BudgetSpec,
++    BudgetTracker,
++    CandidateRecord,
++    InvalidConfigError,
++    InvalidRewardError,
++    IslandArchiveScheduler,
++    MutationOperatorBandit,
++    ReplayDecision,
++    ReplayOutcome,
++    ReplayRefusalError,
++    SelectorParams,
++    check_json_hygiene,
++    compute_distribution_diversity,
++    compute_parent_weights,
++    evaluate_seq_shinka_screen,
++    main as cli_main,
++    replay_journal_paths,
++    run_self_test,
++    select_parent,
++)
++
++
++def _assert_hygiene_clean(payload: object) -> None:
++    violations = check_json_hygiene(payload)
++    assert violations == [], f"Unexpected JSON hygiene violations: {violations}"
++
++
++@pytest.mark.parametrize("algorithm", BANDIT_ALGORITHMS)
++def test_non_stationary_regime_shift_adaptation(algorithm: str) -> None:
++    """All bandit policies must adapt when the optimal mutation operator flips mid-run."""
++    ops = ("op_alpha", "op_beta", "op_gamma")
++    bandit = MutationOperatorBandit(
++        ops,
++        BanditConfig(
++            algorithm=algorithm,
++            discount_gamma=0.84,
++            exploration_c=0.45,
++            temperature=0.12,
++            min_cold_start_pulls=2,
++            seed=2026,
++        ),
++    )
++    rng = random.Random(2026)
++
++    phase1_choices: list[str] = []
++    for step in range(90):
++        chosen = bandit.select(context_id=f"p1-{step}")
++        mean = {"op_alpha": 0.92, "op_beta": 0.25, "op_gamma": 0.12}[chosen]
++        reward = max(0.0, min(1.0, mean + (rng.random() - 0.5) * 0.08))
++        bandit.update(chosen, reward)
++        if step >= 60:
++            phase1_choices.append(chosen)
++
++    phase2_choices: list[str] = []
++    for step in range(90, 210):
++        chosen = bandit.select(context_id=f"p2-{step}")
++        mean = {"op_alpha": 0.12, "op_beta": 0.20, "op_gamma": 0.93}[chosen]
++        reward = max(0.0, min(1.0, mean + (rng.random() - 0.5) * 0.08))
++        bandit.update(chosen, reward)
++        if step >= 170:
++            phase2_choices.append(chosen)
++
++    pre_rate = sum(1 for c in phase1_choices if c == "op_alpha") / len(phase1_choices)
++    post_rate = sum(1 for c in phase2_choices if c == "op_gamma") / len(phase2_choices)
++    assert pre_rate >= 0.70, f"{algorithm} failed phase-1 lock-on: {pre_rate}"
++    assert post_rate >= 0.70, f"{algorithm} failed phase-2 shift adaptation: {post_rate}"
++
++
++def test_discounted_bandit_forgets_faster_than_undiscounted() -> None:
++    """Non-stationary decay (gamma < 1) forgets stale phase-1 rewards faster than gamma=1."""
++    ops = ("op_old", "op_new")
++    disc = MutationOperatorBandit(
++        ops, BanditConfig(algorithm="discounted_ucb", discount_gamma=0.80, seed=7)
++    )
++    stat = MutationOperatorBandit(
++        ops, BanditConfig(algorithm="discounted_ucb", discount_gamma=1.0, seed=7)
++    )
++    # 60 pulls where op_old wins
++    for _ in range(50):
++        disc.update("op_old", 0.95)
++        stat.update("op_old", 0.95)
++    for _ in range(10):
++        disc.update("op_old", 0.10)
++        disc.update("op_new", 0.90)
++        stat.update("op_old", 0.10)
++        stat.update("op_new", 0.90)
++
++    disc_scores = disc.arm_scores()
++    stat_scores = stat.arm_scores()
++    # Discounted empirical mean reflects the regime flip on op_old; stationary lags high
++    assert disc_scores["op_old"]["empirical_mean"] < stat_scores["op_old"]["empirical_mean"]
++    assert disc_scores["op_new"]["empirical_mean"] > disc_scores["op_old"]["empirical_mean"]
++
++
++@pytest.mark.parametrize("min_pulls", [1, 2, 3])
++@pytest.mark.parametrize("algorithm", BANDIT_ALGORITHMS)
++def test_cold_start_exploration_guarantee(algorithm: str, min_pulls: int) -> None:
++    """Every operator must be explored at least min_cold_start_pulls times first."""
++    ops = ("op_c", "op_a", "op_b")
++    bandit = MutationOperatorBandit(
++        ops,
++        BanditConfig(
++            algorithm=algorithm,
++            min_cold_start_pulls=min_pulls,
++            seed=19,
++        ),
++    )
++    seen: list[str] = []
++    total_cold = len(ops) * min_pulls
++    for step in range(total_cold):
++        op = bandit.select(context_id=f"cs-{step}")
++        seen.append(op)
++        # Even if op_a gives max reward immediately, other ops still get cold-start pulls
++        bandit.update(op, 1.0 if op == "op_a" else 0.0)
++
++    counts = Counter(seen)
++    assert counts == {op: min_pulls for op in ops}
++
++
++def test_deterministic_seeded_sampling_and_reproducibility() -> None:
++    """Identical seeds yield bit-identical trajectories and archive parent choices."""
++
++    def _run_once(seed: int) -> tuple[list[str], str, list[str]]:
++        bandit = MutationOperatorBandit(
++            ("m1", "m2", "m3"),
++            BanditConfig(
++                algorithm="discounted_thompson",
++                discount_gamma=0.9,
++                min_cold_start_pulls=1,
++                seed=seed,
++            ),
++        )
++        rng = random.Random(seed)
++        picks: list[str] = []
++        for t in range(30):
++            op = bandit.select(context_id=f"det-{t}")
++            picks.append(op)
++            bandit.update(op, 0.2 + 0.6 * rng.random())
++
++        cands = [
++            CandidateRecord("cand_a", score=0.75, offspring_count=2, island_id="i1"),
++            CandidateRecord("cand_b", score=0.82, offspring_count=0, island_id="i2"),
++            CandidateRecord("cand_c", score=0.78, offspring_count=1, island_id="i3"),
++        ]
++        parent_picks = [
++            select_parent(
++                cands,
++                "shinka_weighted",
++                decision_id=f"d-{i}",
++                params=SelectorParams(seed=seed),
++            )
++            for i in range(12)
++        ]
++        return picks, bandit.snapshot()["state_digest"], parent_picks
++
++    p1, d1, par1 = _run_once(555)
++    p2, d2, par2 = _run_once(555)
++    assert p1 == p2
++    assert d1 == d2
++    assert par1 == par2
++
++    # Distinct seed should yield distinct stochastic draw sequence on weighted pools
++    _, _, par_other = _run_once(999)
++    assert par_other != par1
++
++
++def test_fail_closed_invalid_nan_and_malformed_inputs() -> None:
++    """NaN, Inf, bool, out-of-range rewards, bad configs, and empty menus fail closed."""
++    bandit = MutationOperatorBandit(("op_1", "op_2"), BanditConfig())
++
++    for bad_reward in (float("nan"), float("inf"), float("-inf"), True, False, None, "0.5", -0.1, 1.1):
++        with pytest.raises(InvalidRewardError):
++            bandit.update("op_1", bad_reward)  # type: ignore[arg-type]
++
++    with pytest.raises(InvalidConfigError):
++        bandit.update("nonexistent_op", 0.5)
++
++    for bad_cfg in (
++        {"algorithm": "unknown_algo"},
++        {"discount_gamma": 0.0},
++        {"discount_gamma": 1.05},
++        {"discount_gamma": float("nan")},
++        {"exploration_c": -0.5},
++        {"ucb_xi": 0.0},
++        {"temperature": 0.0},
++        {"prior_alpha": 0.0},
++        {"min_cold_start_pulls": -1},
++        {"reward_min": 1.0, "reward_max": 1.0},
++        {"algorithm": "discounted_thompson", "reward_max": 2.0},
++        {"seed": True},
++    ):
++        with pytest.raises(InvalidConfigError):
++            BanditConfig(**bad_cfg)  # type: ignore[arg-type]
++
++    with pytest.raises(InvalidConfigError):
++        MutationOperatorBandit([])
++    with pytest.raises(InvalidConfigError):
++        MutationOperatorBandit(["op_dup", "op_dup"])
++
++    with pytest.raises(ReplayRefusalError):
++        CandidateRecord("c1", score=float("nan"))
++    with pytest.raises(ReplayRefusalError):
++        CandidateRecord("c1", score=0.5, offspring_count=-1)
++    with pytest.raises(ReplayRefusalError):
++        select_parent([], "shinka_rank")
++    with pytest.raises(ReplayRefusalError):
++        select_parent(
++            [CandidateRecord("c1", score=0.5)],
++            "incumbent",
++            current_parent_id="missing_parent",
++        )
++
++    tracker = BudgetTracker(BudgetSpec())
++    with pytest.raises(InvalidRewardError):
++        tracker.record_step(proposer_cost=float("nan"))
++    with pytest.raises(InvalidRewardError):
++        tracker.record_step(evaluator_calls=-1)
++    with pytest.raises(InvalidRewardError):
++        tracker.record_step(observed_score=float("inf"))
++
++
++def test_shinka_parent_weights_and_inverse_offspring_anti_collapse() -> None:
++    """Verify Shinka rank power-law & weighted sigmoid/inverse-offspring formulas."""
++    cands = [
++        CandidateRecord("peak_saturated", score=0.90, offspring_count=12, island_id="a"),
++        CandidateRecord("peak_fresh", score=0.86, offspring_count=0, island_id="b"),
++        CandidateRecord("mid_node", score=0.70, offspring_count=1, island_id="c"),
++    ]
++    params = SelectorParams(rank_alpha=1.0, weighted_lambda=2.0, seed=42)
++
++    rank_w = compute_parent_weights(cands, "shinka_rank", params=params)
++    assert math.isclose(rank_w["peak_saturated"], 1.0, rel_tol=1e-9)
++    assert math.isclose(rank_w["peak_fresh"], 0.5, rel_tol=1e-9)
++    assert math.isclose(rank_w["mid_node"], 1.0 / 3.0, rel_tol=1e-9)
++
++    weighted_w = compute_parent_weights(cands, "shinka_weighted", params=params)
++    # peak_fresh has 0 offspring (denom=1.0) so outweighs peak_saturated (denom=13.0)
++    assert weighted_w["peak_fresh"] > weighted_w["peak_saturated"]
++
++    greedy_w = compute_parent_weights(cands, "score_only", params=params)
++    greedy_div = compute_distribution_diversity(greedy_w)
++    shinka_div = compute_distribution_diversity(weighted_w)
++    assert greedy_div["effective_sample_size"] == 1.0
++    assert shinka_div["effective_sample_size"] > greedy_div["effective_sample_size"]
++    assert shinka_div["shannon_entropy"] > greedy_div["shannon_entropy"]
++
++
++def test_island_archive_diversity_preservation_and_migration() -> None:
++    """IslandArchiveScheduler preserves multi-island coverage and runs elite migration."""
++    scheduler = IslandArchiveScheduler(
++        islands=("seeder", "numeric_swarm", "prompt_forge"),
++        operators=("op_1", "op_2"),
++        bandit_config=BanditConfig(algorithm="discounted_ucb", seed=17),
++        budget_spec=BudgetSpec(max_evaluator_calls=12),
++        migration_interval=4,
++        max_island_share=0.5,
++    )
++    scheduler.add_candidate(CandidateRecord("r_seed", score=0.95, island_id="seeder"))
++    scheduler.add_candidate(CandidateRecord("r_num", score=0.50, island_id="numeric_swarm"))
++    scheduler.add_candidate(CandidateRecord("r_pf", score=0.55, island_id="prompt_forge"))
++
++    step = 0
++    while scheduler.budget.can_continue():
++        pick = scheduler.schedule_next()
++        child = CandidateRecord(
++            candidate_id=f"node_{step}",
++            score=0.60 + 0.02 * step,
++            island_id=pick["island_id"],
++            parent_id=pick["parent_id"],
++        )
++        scheduler.record_outcome(
++            island_id=pick["island_id"],
++            parent_id=pick["parent_id"],
++            operator_id=pick["operator_id"],
++            child_candidate=child,
++            reward=0.75,
++        )
++        step += 1
++
++    div = scheduler.diversity_summary()
++    assert div["visited_islands"] == 3
++    assert div["island_visit_coverage"] == 1.0
++    assert div["migration_events"] == 3
++    assert div["visit_diversity"]["top1_probability"] <= 0.55
++
++    with pytest.raises(ReplayRefusalError):
++        scheduler.schedule_next()
++
++
++@pytest.mark.parametrize(
++    ("spec_kwargs", "step_kwargs", "expected_reason"),
++    [
++        ({"max_evaluator_calls": 2}, {"evaluator_calls": 1, "observed_score": 0.5}, "budget_exhausted:evaluator_calls"),
++        ({"max_proposer_tokens": 250}, {"proposer_tokens": 150, "observed_score": 0.5}, "budget_exhausted:proposer_tokens"),
++        ({"max_proposer_cost": 0.15}, {"proposer_cost": 0.10, "observed_score": 0.5}, "budget_exhausted:proposer_cost"),
++        ({"max_wall_seconds": 3.0}, {"wall_seconds": 2.0, "observed_score": 0.5}, "budget_exhausted:wall_seconds"),
++        ({"max_evaluator_calls": 20, "plateau_patience": 2}, {"evaluator_calls": 1, "observed_score": 0.5}, "plateau_reached"),
++    ],
++)
++def test_budget_aware_stopping_modes(
++    spec_kwargs: dict[str, object],
++    step_kwargs: dict[str, object],
++    expected_reason: str,
++) -> None:
++    """BudgetTracker stops cleanly on every budget cap and plateau patience."""
++    tracker = BudgetTracker(BudgetSpec(**spec_kwargs))  # type: ignore[arg-type]
++    steps = 0
++    while tracker.can_continue() and steps < 10:
++        tracker.record_step(**step_kwargs)  # type: ignore[arg-type]
++        steps += 1
++    assert tracker.can_continue() is False
++    assert tracker.stop_reason == expected_reason
++
++
++def test_seq_shinka_screen_stop_rules_and_denominator_retention() -> None:
++    """SEQ-SHINKA-1 screen retains invalid/abstention counts and triggers stop rules."""
++    # Case 1: Holdout reversal across time-split blocks
++    cands = (
++        CandidateRecord("c_inc", score=0.70, offspring_count=3),
++        CandidateRecord("c_scr", score=0.80, offspring_count=4),
++        CandidateRecord("c_shk", score=0.79, offspring_count=0),
++    )
++    decisions_rev = [
++        ReplayDecision(
++            decision_id="d0",
++            split="development",
++            holdout_block="b0",
++            parent_cluster_id="cl1",
++            current_parent_id="c_inc",
++            eligible_candidates=cands,
++            outcomes={
++                "c_inc": ReplayOutcome("scored", 0.5),
++                "c_scr": ReplayOutcome("scored", 0.55),
++                "c_shk": ReplayOutcome("scored", 0.6),
++            },
++        ),
++        ReplayDecision(
++            decision_id="d1",
++            split="holdout",
++            holdout_block="b1",
++            parent_cluster_id="cl1",
++            current_parent_id="c_inc",
++            eligible_candidates=cands,
++            outcomes={
++                "c_inc": ReplayOutcome("scored", 0.5),
++                "c_scr": ReplayOutcome("scored", 0.55),
++                "c_shk": ReplayOutcome("scored", 0.7),
++            },
++        ),
++        ReplayDecision(
++            decision_id="d2",
++            split="holdout",
++            holdout_block="b2",
++            parent_cluster_id="cl2",
++            current_parent_id="c_inc",
++            eligible_candidates=cands,
++            outcomes={
++                "c_inc": ReplayOutcome("scored", 0.6),
++                "c_scr": ReplayOutcome("scored", 0.55),
++                "c_shk": ReplayOutcome("scored", 0.5),  # reversal on block b2
++            },
++        ),
++    ]
++    res_rev = evaluate_seq_shinka_screen(
++        decisions_rev,
++        params=SelectorParams(rank_alpha=2.0, weighted_lambda=4.0, seed=42),
++        bootstrap_replicates=50,
++    )
++    assert res_rev["arms"]["shinka_weighted"]["stop_rule"] == "holdout_reversal"
++
++    # Case 2: Invalid/abstention retained in denominator & blocks continuation gain
++    decisions_inv = [
++        ReplayDecision(
++            decision_id="d0",
++            split="holdout",
++            holdout_block="b1",
++            parent_cluster_id="cl1",
++            current_parent_id="c_inc",
++            eligible_candidates=cands,
++            outcomes={
++                "c_inc": ReplayOutcome("scored", 0.5),
++                "c_scr": ReplayOutcome("abstention", None, reason="abstained"),
++                "c_shk": ReplayOutcome("invalid", None, reason="oom"),
++            },
++        )
++    ]
++    res_inv = evaluate_seq_shinka_screen(decisions_inv)
++    assert res_inv["denominator_counts"]["total_arm_decisions"] == 4
++    assert res_inv["denominator_counts"]["invalid"] >= 1
++    assert res_inv["denominator_counts"]["abstention"] >= 1
++    assert (
++        res_inv["arms"]["shinka_weighted"]["stop_rule"]
++        == "missing_scored_paired_continuation"
++    )
++
++    # Case 3: >= 95% choice agreement stops evaluation
++    single_menu = (CandidateRecord("only_c", score=0.8, offspring_count=0),)
++    decisions_agree = [
++        ReplayDecision(
++            decision_id=f"ag-{i}",
++            split="holdout",
++            holdout_block=f"b{i % 2}",
++            parent_cluster_id=f"cl{i % 2}",
++            current_parent_id="only_c",
++            eligible_candidates=single_menu,
++            outcomes={"only_c": ReplayOutcome("scored", 0.8)},
++        )
++        for i in range(4)
++    ]
++    res_agree = evaluate_seq_shinka_screen(decisions_agree)
++    assert res_agree["arms"]["shinka_weighted"]["stop_rule"] == "choice_agreement_at_least_95pct"
++
++    # Case 4: No held-out improvement over incumbent / score_only
++    decisions_no_gain = [
++        ReplayDecision(
++            decision_id=f"ng-{i}",
++            split="holdout",
++            holdout_block=f"b{i % 2}",
++            parent_cluster_id=f"cl{i % 2}",
++            current_parent_id="c_inc",
++            eligible_candidates=cands,
++            outcomes={
++                "c_inc": ReplayOutcome("scored", 0.75),
++                "c_scr": ReplayOutcome("scored", 0.72),
++                "c_shk": ReplayOutcome("scored", 0.70),
++            },
++        )
++        for i in range(4)
++    ]
++    res_ng = evaluate_seq_shinka_screen(
++        decisions_no_gain,
++        params=SelectorParams(rank_alpha=2.0, weighted_lambda=4.0, seed=42),
++    )
++    assert res_ng["arms"]["shinka_weighted"]["stop_rule"] == "no_heldout_improvement"
++
++
++def test_json_hygiene_rejects_pii_and_long_floats() -> None:
++    """check_json_hygiene must catch /tmp/, 12-19 digit tokens, >6dp floats, and belief tags."""
++    # Concatenate digits dynamically so literal 12-19 digit tokens never exist in source
++    long_digits = "123456" + "7890123"
++    assert len(long_digits) == 13
++    assert "contains_12_to_19_digit_token" in check_json_hygiene({"acct": long_digits})
++    assert "contains_/tmp/_path" in check_json_hygiene({"path": "/tmp/leak.json"})
++    assert "contains_vidya_belief_tag" in check_json_hygiene({"note": "[belief: clm_1]"})
++    assert "contains_float_gt6_decimals" in check_json_hygiene({"val": 0.1234567})
++
++
++def test_readonly_journal_replay_fixture(tmp_path: Path) -> None:
++    """replay_journal_paths reads JSONL shards read-only and never mutates input bytes."""
++    journal = tmp_path / "autopilot_journal.jsonl"
++    rows = [
++        {"type": "journal_snapshot", "timestamp": "2026-06-01T00:00:00Z"},
++        {
++            "trial_id": 0,
++            "species": "seeder",
++            "action_type": "seed_batch",
++            "quality": 1.8,
++            "reliability": 0.9,
++            "keep_revert_decision": "keep",
++            "outcome_status": "ok",
++            "parent_trial": None,
++        },
++        {
++            "trial_id": 1,
++            "species": "numeric_swarm",
++            "action_type": "numeric_trial",
++            "quality": 2.4,
++            "reliability": 1.0,
++            "keep_revert_decision": "keep",
++            "outcome_status": "ok",
++            "parent_trial": 0,
++        },
++        {
++            "trial_id": 2,
++            "species": "(killed)",
++            "action_type": "seed_batch",
++            "quality": 0.0,
++            "reliability": 0.0,
++            "keep_revert_decision": "",
++            "outcome_status": "invalid",
++            "parent_trial": None,
++        },
++        "{not valid json",
++    ]
++    raw_content = "\n".join(
++        r if isinstance(r, str) else json.dumps(r) for r in rows
++    ) + "\n"
++    journal.write_text(raw_content, encoding="utf-8")
++    before_sha = hashlib.sha256(journal.read_bytes()).hexdigest()
++
++    report = replay_journal_paths([journal])
++    after_sha = hashlib.sha256(journal.read_bytes()).hexdigest()
++
++    assert before_sha == after_sha
++    assert report["read_only"] is True
++    assert report["total_trial_rows"] == 3
++    assert report["malformed_lines"] == 1
++    assert report["ledger_event_counts"] == {"journal_snapshot": 1}
++    assert report["causal_replay_disposition"] == "not_evaluable"
++    assert "eligible_candidates_or_lineage_selection_menu" in report["missing_prospective_fields"]
++    assert report["observe_only_archive_snapshot"]["shinka_weighted"]["diversity"]["archive_size"] == 3
++    assert report["observe_only_archive_snapshot"]["shinka_weighted"]["diversity"]["positive_support"] == 2
++    _assert_hygiene_clean(report)
++
++
++def test_self_test_and_cli_hygiene(tmp_path: Path) -> None:
++    """run_self_test and CLI --self-test emit hygiene-clean JSON with exit code 0."""
++    st = run_self_test()
++    assert st["schema_version"] == SCHEMA_VERSION
++    assert st["passed"] is True
++    assert st["hygiene_violations"] == []
++    _assert_hygiene_clean(st)
++
++    out_path = tmp_path / "out.json"
++    rc = cli_main(["--self-test", "--out", str(out_path)])
++    assert rc == 0
++    written = json.loads(out_path.read_text(encoding="utf-8"))
++    assert written["passed"] is True
++    _assert_hygiene_clean(written)
++
++    proc = subprocess.run(
++        [sys.executable, str(REPO_ROOT / "scripts" / "autopilot" / "seq_shinka_bandit.py"), "--self-test"],
++        capture_output=True,
++        text=True,
++        check=True,
++    )
++    parsed = json.loads(proc.stdout)
++    assert parsed["passed"] is True
++    _assert_hygiene_clean(parsed)
+-- 
+2.56.0
+

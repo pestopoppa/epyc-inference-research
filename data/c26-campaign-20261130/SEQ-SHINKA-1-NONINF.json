@@ -1,0 +1,1254 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "SEQ-SHINKA-1-NONINF",
+  "date_utc": "2026-12-01T20:00:02Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/autopilot-program.md:779",
+  "box_id": "SEQ-SHINKA-1",
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-seq-shinka1-20261201",
+  "branch": "feat/dec01-seq-shinka1",
+  "base_commit_sha": "b906e234987efb4fe28a9b201021818c13c994d7",
+  "commit_sha": "3b2fbf34a4f0efa85e4b2db64094d8fbf32e0810",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_seq_shinka1.patch",
+  "patch_sha256": "c9f11f42f8a51a77ba21d209c614894fd84ab70fa3960bc2d968a119c8826d0c",
+  "touched_files": [
+    {
+      "path": "scripts/autopilot/seq_shinka_bandit.py",
+      "sha256": "555f870d00b7f2f6f6a958011f92c8fd795d94fc51ca7cb42bef53fc441fcf63",
+      "lines": 1765
+    },
+    {
+      "path": "tests/unit/test_seq_shinka_bandit.py",
+      "sha256": "8b6bb6b8ad50c444b6d0eea5def41ce76950d01ab9280fcc5d3da40e9c33ca2b",
+      "lines": 552
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/autopilot/dgm_provenance.py",
+    "src/routing/",
+    "scripts/audit/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/tools/",
+    "src/security/",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pytest_command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_seq_shinka_bandit.py",
+    "pytest_passed": 26,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_serial": true,
+    "pii_precommit_sh": "exit 0 (clean)",
+    "module_schema": "epyc.seq_shinka_bandit.v1"
+  },
+  "done_when_audit": {
+    "bandit_algorithms_implemented": [
+      "discounted_ucb",
+      "discounted_thompson",
+      "softmax_ucb"
+    ],
+    "parent_policies_implemented": [
+      "incumbent",
+      "score_only",
+      "shinka_rank",
+      "shinka_weighted"
+    ],
+    "island_niche_diversity_preservation": true,
+    "budget_aware_stopping_caps": [
+      "evaluator_calls",
+      "proposer_tokens",
+      "proposer_cost",
+      "wall_seconds",
+      "plateau_patience"
+    ],
+    "full_denominator_retention": true,
+    "stop_rules_verified": [
+      "choice_agreement_at_least_95pct",
+      "missing_scored_paired_continuation",
+      "no_heldout_improvement",
+      "holdout_reversal",
+      "unstable_bootstrap",
+      "bounded_followup_eligible"
+    ],
+    "historical_disk_journal_honest_not_evaluable": true,
+    "zero_disjoint_boundary_violations": true
+  },
+  "self_test": {
+    "schema_version": "epyc.seq_shinka_bandit.v1",
+    "mode": "self_test",
+    "passed": true,
+    "regime_shift_tracking": {
+      "discounted_ucb": {
+        "algorithm": "discounted_ucb",
+        "pre_shift_optimal_rate": 0.75,
+        "post_shift_optimal_rate": 0.8,
+        "adapted": true,
+        "final_digest": "738f965376088fce3bb6b1a9dee27ef7b7f741a33deb11543384ef6161d247fa"
+      },
+      "discounted_thompson": {
+        "algorithm": "discounted_thompson",
+        "pre_shift_optimal_rate": 0.75,
+        "post_shift_optimal_rate": 0.833333,
+        "adapted": true,
+        "final_digest": "c0e2bda5b7b54b468d2069dcf5e45365e8ca48b8b9c0b93ced505b650d7c33f3"
+      },
+      "softmax_ucb": {
+        "algorithm": "softmax_ucb",
+        "pre_shift_optimal_rate": 0.7,
+        "post_shift_optimal_rate": 0.766667,
+        "adapted": true,
+        "final_digest": "3270eb6185ad0941292b7464a2f195d87150a36b1f8b41cfcdbf6e284dadd414"
+      }
+    },
+    "cold_start_counts": {
+      "op_a": 2,
+      "op_b": 2,
+      "op_c": 2
+    },
+    "deterministic_seed_match": true,
+    "fail_closed_rejections": {
+      "nan_reward": true,
+      "inf_reward": true,
+      "bool_reward": true,
+      "out_of_range_reward": true,
+      "unknown_operator": true,
+      "invalid_discount": true,
+      "negative_budget": true,
+      "empty_menu": true
+    },
+    "island_diversity_summary": {
+      "total_islands": 3,
+      "populated_islands": 3,
+      "visited_islands": 3,
+      "island_visit_coverage": 1.0,
+      "migration_events": 3,
+      "visit_diversity": {
+        "archive_size": 3,
+        "positive_support": 3,
+        "effective_sample_size": 3.0,
+        "normalized_ess": 1.0,
+        "shannon_entropy": 1.098612,
+        "normalized_entropy": 1.0,
+        "herfindahl_index": 0.333333,
+        "top1_probability": 0.333333,
+        "distinct_island_coverage": null
+      },
+      "island_visits": {
+        "numeric_swarm": 3,
+        "prompt_forge": 3,
+        "seeder": 3
+      }
+    },
+    "budget_summary": {
+      "evaluator_calls": 9,
+      "proposer_tokens": 1350,
+      "proposer_cost": 0.45,
+      "wall_seconds": 13.5,
+      "best_score": 0.83,
+      "steps_without_improvement": 0,
+      "stopped": true,
+      "stop_reason": "budget_exhausted:evaluator_calls"
+    },
+    "seq_shinka_screen": {
+      "schema_version": "epyc.seq_shinka_bandit.v1",
+      "total_decisions": 6,
+      "holdout_decisions": 4,
+      "denominator_counts": {
+        "total_arm_decisions": 24,
+        "scored": 24,
+        "failure": 0,
+        "invalid": 0,
+        "abstention": 0
+      },
+      "arms": {
+        "incumbent": {
+          "agreement_n": 6,
+          "agreement_denominator": 6,
+          "agreement_fraction": 1.0,
+          "holdout_mean": 0.5,
+          "heldout_gain_vs_incumbent": 0.0,
+          "heldout_gain_vs_score_only": -0.065,
+          "time_split_blocks": [
+            "b1",
+            "b2"
+          ],
+          "time_split_paired_deltas": [
+            0.0,
+            0.0
+          ],
+          "bootstrap_cluster_count": 2,
+          "bootstrap_replicates": 200,
+          "bootstrap_positive_fraction": 0.0,
+          "stop_rule": "baseline"
+        },
+        "score_only": {
+          "agreement_n": 0,
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.0,
+          "holdout_mean": 0.565,
+          "heldout_gain_vs_incumbent": 0.065,
+          "heldout_gain_vs_score_only": 0.0,
+          "time_split_blocks": [
+            "b1",
+            "b2"
+          ],
+          "time_split_paired_deltas": [
+            0.065,
+            0.065
+          ],
+          "bootstrap_cluster_count": 2,
+          "bootstrap_replicates": 200,
+          "bootstrap_positive_fraction": 1.0,
+          "stop_rule": "bounded_followup_eligible"
+        },
+        "shinka_rank": {
+          "agreement_n": 0,
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.0,
+          "holdout_mean": 0.65,
+          "heldout_gain_vs_incumbent": 0.15,
+          "heldout_gain_vs_score_only": 0.085,
+          "time_split_blocks": [
+            "b1",
+            "b2"
+          ],
+          "time_split_paired_deltas": [
+            0.145,
+            0.155
+          ],
+          "bootstrap_cluster_count": 2,
+          "bootstrap_replicates": 200,
+          "bootstrap_positive_fraction": 1.0,
+          "stop_rule": "bounded_followup_eligible"
+        },
+        "shinka_weighted": {
+          "agreement_n": 0,
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.0,
+          "holdout_mean": 0.755,
+          "heldout_gain_vs_incumbent": 0.255,
+          "heldout_gain_vs_score_only": 0.19,
+          "time_split_blocks": [
+            "b1",
+            "b2"
+          ],
+          "time_split_paired_deltas": [
+            0.245,
+            0.265
+          ],
+          "bootstrap_cluster_count": 2,
+          "bootstrap_replicates": 200,
+          "bootstrap_positive_fraction": 1.0,
+          "stop_rule": "bounded_followup_eligible"
+        }
+      }
+    },
+    "hygiene_violations": []
+  },
+  "replay_journal": {
+    "schema_version": "epyc.seq_shinka_bandit.v1",
+    "mode": "replay_journal",
+    "read_only": true,
+    "shards": [
+      {
+        "file": "autopilot_journal.jsonl",
+        "bytes": 18257825,
+        "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc"
+      },
+      {
+        "file": "autopilot_journal_1.jsonl",
+        "bytes": 19801823,
+        "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a"
+      }
+    ],
+    "missing_shards": [],
+    "malformed_lines": 0,
+    "ledger_event_counts": {
+      "baseline_promotion": 1,
+      "journal_snapshot": 7,
+      "supersession": 10
+    },
+    "total_trial_rows": 1372,
+    "outcome_status_breakdown": {
+      "invalid": 49,
+      "ok": 1259,
+      "skipped": 64
+    },
+    "keep_revert_breakdown": {
+      "excluded": 415,
+      "keep": 229,
+      "missing": 226,
+      "revert": 497,
+      "unchanged": 5
+    },
+    "distinct_operators": 28,
+    "top_operators": {
+      "seeder:seed_batch": {
+        "trials": 562,
+        "kept_trials": 90,
+        "keep_rate": 0.160142,
+        "mean_unit_reward": 0.173595
+      },
+      "numeric_swarm:numeric_trial": {
+        "trials": 361,
+        "kept_trials": 90,
+        "keep_rate": 0.249307,
+        "mean_unit_reward": 0.259884
+      },
+      "structural_lab:structural_experiment": {
+        "trials": 182,
+        "kept_trials": 34,
+        "keep_rate": 0.186813,
+        "mean_unit_reward": 0.208918
+      },
+      "(killed):seed_batch": {
+        "trials": 59,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "seeder:deep_eval": {
+        "trials": 35,
+        "kept_trials": 4,
+        "keep_rate": 0.114286,
+        "mean_unit_reward": 0.13338
+      },
+      "(killed):numeric_trial": {
+        "trials": 27,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "numeric_trial:numeric_trial": {
+        "trials": 20,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "seed_batch:seed_batch": {
+        "trials": 20,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "prompt_forge:code_mutation": {
+        "trials": 15,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.013184
+      },
+      "(killed):deep_eval": {
+        "trials": 14,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "structural_experiment:structural_experiment": {
+        "trials": 11,
+        "kept_trials": 0,
+        "keep_rate": 0.0,
+        "mean_unit_reward": 0.0
+      },
+      "structural_lab:train_routing_models": {
+        "trials": 11,
+        "kept_trials": 4,
+        "keep_rate": 0.363636,
+        "mean_unit_reward": 0.356112
+      }
+    },
+    "causal_replay_disposition": "not_evaluable",
+    "missing_prospective_fields": [
+      "eligible_candidates_or_lineage_selection_menu",
+      "paired_continuations",
+      "decoding_id",
+      "predeclared_holdout"
+    ],
+    "prospective_capture_counts": {
+      "selection_menu_rows": 0,
+      "planner_proposal_menu_rows": 0,
+      "paired_continuation_rows": 0,
+      "decoding_id_rows": 0,
+      "holdout_declared_rows": 0
+    },
+    "honest_scope_note": "Historical AutoPilot shards lack eligible_candidates/selection_menu, paired_continuations, decoding_id, and predeclared holdout; causal continuation replay is not_evaluable. Bandit trajectory and Shinka archive weighting are observe-only structural summaries.",
+    "bandit_replay_summaries": {
+      "discounted_ucb": {
+        "schema_version": "epyc.seq_shinka_bandit.v1",
+        "algorithm": "discounted_ucb",
+        "discount_gamma": 0.92,
+        "step_count": 1372,
+        "total_pulls": 1372,
+        "best_empirical_operator": "prompt_forge:prompt_mutation",
+        "operator_diversity": {
+          "archive_size": 28,
+          "positive_support": 28,
+          "effective_sample_size": 3.869047,
+          "normalized_ess": 0.13818,
+          "shannon_entropy": 1.813811,
+          "normalized_entropy": 0.544327,
+          "herfindahl_index": 0.258462,
+          "top1_probability": 0.409621,
+          "distinct_island_coverage": null
+        },
+        "arms": {
+          "(killed):deep_eval": {
+            "raw_pulls": 14,
+            "pull_share": 0.010204,
+            "discounted_pulls": 1.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1.589254,
+            "thompson_mean": 0.333333,
+            "last_reward": 0.0
+          },
+          "(killed):gepa_optimize": {
+            "raw_pulls": 3,
+            "pull_share": 0.002187,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):numeric_trial": {
+            "raw_pulls": 27,
+            "pull_share": 0.019679,
+            "discounted_pulls": 0.133593,
+            "empirical_mean": 0.0,
+            "ucb_score": 4.348123,
+            "thompson_mean": 0.468693,
+            "last_reward": 0.0
+          },
+          "(killed):seed_batch": {
+            "raw_pulls": 59,
+            "pull_share": 0.043003,
+            "discounted_pulls": 0.000737,
+            "empirical_mean": 0.0,
+            "ucb_score": 58.555896,
+            "thompson_mean": 0.499816,
+            "last_reward": 0.0
+          },
+          "(killed):structural_experiment": {
+            "raw_pulls": 9,
+            "pull_share": 0.00656,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "code_mutation:code_mutation": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "consult_gate:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.04,
+            "ucb_score": 1589.294116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.04
+          },
+          "consult_gate_probe:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "evolution_manager:distill_knowledge": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "gepa_optimize:gepa_optimize": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "numeric_swarm:numeric_trial": {
+            "raw_pulls": 361,
+            "pull_share": 0.26312,
+            "discounted_pulls": 6.793231,
+            "empirical_mean": 0.019635,
+            "ucb_score": 0.629389,
+            "thompson_mean": 0.128893,
+            "last_reward": 0.0
+          },
+          "numeric_trial:numeric_trial": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 0.472774,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.311355,
+            "thompson_mean": 0.404404,
+            "last_reward": 0.0
+          },
+          "planner_coordinator:seed_batch": {
+            "raw_pulls": 8,
+            "pull_share": 0.005831,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:code_mutation": {
+            "raw_pulls": 15,
+            "pull_share": 0.010933,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:gepa_optimize": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.071053,
+            "ucb_score": 1589.325168,
+            "thompson_mean": 0.5,
+            "last_reward": 0.071053
+          },
+          "prompt_forge:prompt_mutation": {
+            "raw_pulls": 10,
+            "pull_share": 0.007289,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.730413,
+            "ucb_score": 1589.984529,
+            "thompson_mean": 0.5,
+            "last_reward": 0.939474
+          },
+          "prompt_mutation:prompt_mutation": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "seed_batch:seed_batch": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 2.6e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 314.37217,
+            "thompson_mean": 0.499994,
+            "last_reward": 0.0
+          },
+          "seeder:deep_eval": {
+            "raw_pulls": 35,
+            "pull_share": 0.02551,
+            "discounted_pulls": 0.513219,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.218411,
+            "thompson_mean": 0.397896,
+            "last_reward": 0.0
+          },
+          "seeder:seed_batch": {
+            "raw_pulls": 562,
+            "pull_share": 0.409621,
+            "discounted_pulls": 3.518988,
+            "empirical_mean": 0.017903,
+            "ucb_score": 0.865101,
+            "thompson_mean": 0.192608,
+            "last_reward": 0.029787
+          },
+          "structural_experiment:structural_experiment": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 9.8e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 160.292278,
+            "thompson_mean": 0.499975,
+            "last_reward": 0.0
+          },
+          "structural_lab:distill_skillbank": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.000247,
+            "ucb_score": 1589.254362,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "structural_lab:rollback": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.025581,
+            "ucb_score": 1589.279697,
+            "thompson_mean": 0.5,
+            "last_reward": 0.025581
+          },
+          "structural_lab:structural_experiment": {
+            "raw_pulls": 182,
+            "pull_share": 0.132653,
+            "discounted_pulls": 0.067336,
+            "empirical_mean": 0.065385,
+            "ucb_score": 6.189889,
+            "thompson_mean": 0.485844,
+            "last_reward": 0.0675
+          },
+          "structural_lab:structural_prune": {
+            "raw_pulls": 6,
+            "pull_share": 0.004373,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031342,
+            "ucb_score": 1589.285458,
+            "thompson_mean": 0.5,
+            "last_reward": 0.030909
+          },
+          "structural_lab:train_routing_models": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031818,
+            "ucb_score": 1589.285934,
+            "thompson_mean": 0.5,
+            "last_reward": 0.031818
+          },
+          "structural_prune:structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          }
+        },
+        "state_digest": "0fc1ccf484abf762f2ae21485e319d912b45d4f04dd33d4bdd12be323138ef67"
+      },
+      "discounted_thompson": {
+        "schema_version": "epyc.seq_shinka_bandit.v1",
+        "algorithm": "discounted_thompson",
+        "discount_gamma": 0.92,
+        "step_count": 1372,
+        "total_pulls": 1372,
+        "best_empirical_operator": "prompt_forge:prompt_mutation",
+        "operator_diversity": {
+          "archive_size": 28,
+          "positive_support": 28,
+          "effective_sample_size": 3.869047,
+          "normalized_ess": 0.13818,
+          "shannon_entropy": 1.813811,
+          "normalized_entropy": 0.544327,
+          "herfindahl_index": 0.258462,
+          "top1_probability": 0.409621,
+          "distinct_island_coverage": null
+        },
+        "arms": {
+          "(killed):deep_eval": {
+            "raw_pulls": 14,
+            "pull_share": 0.010204,
+            "discounted_pulls": 1.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1.589254,
+            "thompson_mean": 0.333333,
+            "last_reward": 0.0
+          },
+          "(killed):gepa_optimize": {
+            "raw_pulls": 3,
+            "pull_share": 0.002187,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):numeric_trial": {
+            "raw_pulls": 27,
+            "pull_share": 0.019679,
+            "discounted_pulls": 0.133593,
+            "empirical_mean": 0.0,
+            "ucb_score": 4.348123,
+            "thompson_mean": 0.468693,
+            "last_reward": 0.0
+          },
+          "(killed):seed_batch": {
+            "raw_pulls": 59,
+            "pull_share": 0.043003,
+            "discounted_pulls": 0.000737,
+            "empirical_mean": 0.0,
+            "ucb_score": 58.555896,
+            "thompson_mean": 0.499816,
+            "last_reward": 0.0
+          },
+          "(killed):structural_experiment": {
+            "raw_pulls": 9,
+            "pull_share": 0.00656,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "code_mutation:code_mutation": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "consult_gate:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.04,
+            "ucb_score": 1589.294116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.04
+          },
+          "consult_gate_probe:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "evolution_manager:distill_knowledge": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "gepa_optimize:gepa_optimize": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "numeric_swarm:numeric_trial": {
+            "raw_pulls": 361,
+            "pull_share": 0.26312,
+            "discounted_pulls": 6.793231,
+            "empirical_mean": 0.019635,
+            "ucb_score": 0.629389,
+            "thompson_mean": 0.128893,
+            "last_reward": 0.0
+          },
+          "numeric_trial:numeric_trial": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 0.472774,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.311355,
+            "thompson_mean": 0.404404,
+            "last_reward": 0.0
+          },
+          "planner_coordinator:seed_batch": {
+            "raw_pulls": 8,
+            "pull_share": 0.005831,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:code_mutation": {
+            "raw_pulls": 15,
+            "pull_share": 0.010933,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:gepa_optimize": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.071053,
+            "ucb_score": 1589.325168,
+            "thompson_mean": 0.5,
+            "last_reward": 0.071053
+          },
+          "prompt_forge:prompt_mutation": {
+            "raw_pulls": 10,
+            "pull_share": 0.007289,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.730413,
+            "ucb_score": 1589.984529,
+            "thompson_mean": 0.5,
+            "last_reward": 0.939474
+          },
+          "prompt_mutation:prompt_mutation": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "seed_batch:seed_batch": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 2.6e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 314.37217,
+            "thompson_mean": 0.499994,
+            "last_reward": 0.0
+          },
+          "seeder:deep_eval": {
+            "raw_pulls": 35,
+            "pull_share": 0.02551,
+            "discounted_pulls": 0.513219,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.218411,
+            "thompson_mean": 0.397896,
+            "last_reward": 0.0
+          },
+          "seeder:seed_batch": {
+            "raw_pulls": 562,
+            "pull_share": 0.409621,
+            "discounted_pulls": 3.518988,
+            "empirical_mean": 0.017903,
+            "ucb_score": 0.865101,
+            "thompson_mean": 0.192608,
+            "last_reward": 0.029787
+          },
+          "structural_experiment:structural_experiment": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 9.8e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 160.292278,
+            "thompson_mean": 0.499975,
+            "last_reward": 0.0
+          },
+          "structural_lab:distill_skillbank": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.000247,
+            "ucb_score": 1589.254362,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "structural_lab:rollback": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.025581,
+            "ucb_score": 1589.279697,
+            "thompson_mean": 0.5,
+            "last_reward": 0.025581
+          },
+          "structural_lab:structural_experiment": {
+            "raw_pulls": 182,
+            "pull_share": 0.132653,
+            "discounted_pulls": 0.067336,
+            "empirical_mean": 0.065385,
+            "ucb_score": 6.189889,
+            "thompson_mean": 0.485844,
+            "last_reward": 0.0675
+          },
+          "structural_lab:structural_prune": {
+            "raw_pulls": 6,
+            "pull_share": 0.004373,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031342,
+            "ucb_score": 1589.285458,
+            "thompson_mean": 0.5,
+            "last_reward": 0.030909
+          },
+          "structural_lab:train_routing_models": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031818,
+            "ucb_score": 1589.285934,
+            "thompson_mean": 0.5,
+            "last_reward": 0.031818
+          },
+          "structural_prune:structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          }
+        },
+        "state_digest": "b97377cbb74f7f36fbe8232816d62e0a1cf223336f3ce24aca50a0ff9afb5bb3"
+      },
+      "softmax_ucb": {
+        "schema_version": "epyc.seq_shinka_bandit.v1",
+        "algorithm": "softmax_ucb",
+        "discount_gamma": 0.92,
+        "step_count": 1372,
+        "total_pulls": 1372,
+        "best_empirical_operator": "prompt_forge:prompt_mutation",
+        "operator_diversity": {
+          "archive_size": 28,
+          "positive_support": 28,
+          "effective_sample_size": 3.869047,
+          "normalized_ess": 0.13818,
+          "shannon_entropy": 1.813811,
+          "normalized_entropy": 0.544327,
+          "herfindahl_index": 0.258462,
+          "top1_probability": 0.409621,
+          "distinct_island_coverage": null
+        },
+        "arms": {
+          "(killed):deep_eval": {
+            "raw_pulls": 14,
+            "pull_share": 0.010204,
+            "discounted_pulls": 1.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1.589254,
+            "thompson_mean": 0.333333,
+            "last_reward": 0.0
+          },
+          "(killed):gepa_optimize": {
+            "raw_pulls": 3,
+            "pull_share": 0.002187,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):numeric_trial": {
+            "raw_pulls": 27,
+            "pull_share": 0.019679,
+            "discounted_pulls": 0.133593,
+            "empirical_mean": 0.0,
+            "ucb_score": 4.348123,
+            "thompson_mean": 0.468693,
+            "last_reward": 0.0
+          },
+          "(killed):seed_batch": {
+            "raw_pulls": 59,
+            "pull_share": 0.043003,
+            "discounted_pulls": 0.000737,
+            "empirical_mean": 0.0,
+            "ucb_score": 58.555896,
+            "thompson_mean": 0.499816,
+            "last_reward": 0.0
+          },
+          "(killed):structural_experiment": {
+            "raw_pulls": 9,
+            "pull_share": 0.00656,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "(killed):structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "code_mutation:code_mutation": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "consult_gate:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.04,
+            "ucb_score": 1589.294116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.04
+          },
+          "consult_gate_probe:consult_gate_probe": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "evolution_manager:distill_knowledge": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "gepa_optimize:gepa_optimize": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "numeric_swarm:numeric_trial": {
+            "raw_pulls": 361,
+            "pull_share": 0.26312,
+            "discounted_pulls": 6.793231,
+            "empirical_mean": 0.019635,
+            "ucb_score": 0.629389,
+            "thompson_mean": 0.128893,
+            "last_reward": 0.0
+          },
+          "numeric_trial:numeric_trial": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 0.472774,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.311355,
+            "thompson_mean": 0.404404,
+            "last_reward": 0.0
+          },
+          "planner_coordinator:seed_batch": {
+            "raw_pulls": 8,
+            "pull_share": 0.005831,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:code_mutation": {
+            "raw_pulls": 15,
+            "pull_share": 0.010933,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "prompt_forge:gepa_optimize": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.071053,
+            "ucb_score": 1589.325168,
+            "thompson_mean": 0.5,
+            "last_reward": 0.071053
+          },
+          "prompt_forge:prompt_mutation": {
+            "raw_pulls": 10,
+            "pull_share": 0.007289,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.730413,
+            "ucb_score": 1589.984529,
+            "thompson_mean": 0.5,
+            "last_reward": 0.939474
+          },
+          "prompt_mutation:prompt_mutation": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "seed_batch:seed_batch": {
+            "raw_pulls": 20,
+            "pull_share": 0.014577,
+            "discounted_pulls": 2.6e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 314.37217,
+            "thompson_mean": 0.499994,
+            "last_reward": 0.0
+          },
+          "seeder:deep_eval": {
+            "raw_pulls": 35,
+            "pull_share": 0.02551,
+            "discounted_pulls": 0.513219,
+            "empirical_mean": 0.0,
+            "ucb_score": 2.218411,
+            "thompson_mean": 0.397896,
+            "last_reward": 0.0
+          },
+          "seeder:seed_batch": {
+            "raw_pulls": 562,
+            "pull_share": 0.409621,
+            "discounted_pulls": 3.518988,
+            "empirical_mean": 0.017903,
+            "ucb_score": 0.865101,
+            "thompson_mean": 0.192608,
+            "last_reward": 0.029787
+          },
+          "structural_experiment:structural_experiment": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 9.8e-05,
+            "empirical_mean": 0.0,
+            "ucb_score": 160.292278,
+            "thompson_mean": 0.499975,
+            "last_reward": 0.0
+          },
+          "structural_lab:distill_skillbank": {
+            "raw_pulls": 4,
+            "pull_share": 0.002915,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.000247,
+            "ucb_score": 1589.254362,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          },
+          "structural_lab:rollback": {
+            "raw_pulls": 2,
+            "pull_share": 0.001458,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.025581,
+            "ucb_score": 1589.279697,
+            "thompson_mean": 0.5,
+            "last_reward": 0.025581
+          },
+          "structural_lab:structural_experiment": {
+            "raw_pulls": 182,
+            "pull_share": 0.132653,
+            "discounted_pulls": 0.067336,
+            "empirical_mean": 0.065385,
+            "ucb_score": 6.189889,
+            "thompson_mean": 0.485844,
+            "last_reward": 0.0675
+          },
+          "structural_lab:structural_prune": {
+            "raw_pulls": 6,
+            "pull_share": 0.004373,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031342,
+            "ucb_score": 1589.285458,
+            "thompson_mean": 0.5,
+            "last_reward": 0.030909
+          },
+          "structural_lab:train_routing_models": {
+            "raw_pulls": 11,
+            "pull_share": 0.008017,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.031818,
+            "ucb_score": 1589.285934,
+            "thompson_mean": 0.5,
+            "last_reward": 0.031818
+          },
+          "structural_prune:structural_prune": {
+            "raw_pulls": 1,
+            "pull_share": 0.000729,
+            "discounted_pulls": 0.0,
+            "empirical_mean": 0.0,
+            "ucb_score": 1589.254116,
+            "thompson_mean": 0.5,
+            "last_reward": 0.0
+          }
+        },
+        "state_digest": "2b88342119368690631ecfb78b3d585c3c91bed030b565e80527add9a1e8a79e"
+      }
+    },
+    "observe_only_archive_snapshot": {
+      "score_only": {
+        "selected_candidate_id": "666",
+        "diversity": {
+          "archive_size": 1372,
+          "positive_support": 1,
+          "effective_sample_size": 1.0,
+          "normalized_ess": 0.000729,
+          "shannon_entropy": 0.0,
+          "normalized_entropy": 0.0,
+          "herfindahl_index": 1.0,
+          "top1_probability": 1.0,
+          "distinct_island_coverage": 0.0625
+        }
+      },
+      "shinka_rank": {
+        "selected_candidate_id": "100",
+        "diversity": {
+          "archive_size": 1372,
+          "positive_support": 1009,
+          "effective_sample_size": 34.165666,
+          "normalized_ess": 0.024902,
+          "shannon_entropy": 5.196669,
+          "normalized_entropy": 0.719359,
+          "herfindahl_index": 0.029269,
+          "top1_probability": 0.133432,
+          "distinct_island_coverage": 0.3125
+        }
+      },
+      "shinka_weighted": {
+        "selected_candidate_id": "756",
+        "diversity": {
+          "archive_size": 1372,
+          "positive_support": 1009,
+          "effective_sample_size": 627.259047,
+          "normalized_ess": 0.457186,
+          "shannon_entropy": 6.541376,
+          "normalized_entropy": 0.905503,
+          "herfindahl_index": 0.001594,
+          "top1_probability": 0.00397,
+          "distinct_island_coverage": 0.3125
+        }
+      }
+    }
+  }
+}
