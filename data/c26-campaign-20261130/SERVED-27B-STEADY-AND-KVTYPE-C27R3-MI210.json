@@ -1,0 +1,322 @@
+{
+  "schema": "epyc.served_27b_steady_kvtype.mi210.v1",
+  "timestamp_utc": "2026-12-01T13:01:08.241960+00:00",
+  "commit": "efc36f1b9",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "drafter": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+  "verdict": "SCREENED",
+  "arms": {
+    "KVQ8-393k-B512": {
+      "status": "MEASURED",
+      "vram_start_gib": 49.09,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 68.59,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 44.79,
+          "per_req_tg_med": 65.33,
+          "ttft_p50_ms": 245.7,
+          "ttft_p95_ms": 9672.9,
+          "itl_p95_ms": 17.55,
+          "acc_rate": 0.3995,
+          "vram_peak_gib": 49.93
+        },
+        "K2": {
+          "K": 2,
+          "elapsed_s": 64.73,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 47.46,
+          "per_req_tg_med": 41.06,
+          "ttft_p50_ms": 877.8,
+          "ttft_p95_ms": 11904.8,
+          "itl_p95_ms": 45.73,
+          "acc_rate": 0.387,
+          "vram_peak_gib": 49.94
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 72.47,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 42.39,
+          "per_req_tg_med": 16.64,
+          "ttft_p50_ms": 478.8,
+          "ttft_p95_ms": 12354.2,
+          "itl_p95_ms": 110.72,
+          "acc_rate": 0.3558,
+          "vram_peak_gib": 49.94
+        }
+      }
+    },
+    "KVQ8-393k-UB2048": {
+      "status": "MEASURED",
+      "vram_start_gib": 52.02,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 62.73,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 2859,
+          "agg_output_tps": 45.58,
+          "per_req_tg_med": 64.68,
+          "ttft_p50_ms": 229.3,
+          "ttft_p95_ms": 7859.4,
+          "itl_p95_ms": 18.51,
+          "acc_rate": 0.3953,
+          "vram_peak_gib": 53.23
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 60.67,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 50.64,
+          "per_req_tg_med": 16.93,
+          "ttft_p50_ms": 377.8,
+          "ttft_p95_ms": 9850.4,
+          "itl_p95_ms": 96.72,
+          "acc_rate": 0.3379,
+          "vram_peak_gib": 53.24
+        }
+      }
+    },
+    "KVKF16-393k-B512": {
+      "status": "MEASURED",
+      "vram_start_gib": 52.95,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 120.38,
+          "completed": 4,
+          "errors": 0,
+          "total_output_tokens": 2048,
+          "agg_output_tps": 17.01,
+          "per_req_tg_med": 45.06,
+          "ttft_p50_ms": 212.9,
+          "ttft_p95_ms": 47366.0,
+          "itl_p95_ms": 71.84,
+          "acc_rate": 0.374,
+          "vram_peak_gib": 53.76
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 112.07,
+          "completed": 4,
+          "errors": 0,
+          "total_output_tokens": 2048,
+          "agg_output_tps": 18.27,
+          "per_req_tg_med": 5.1,
+          "ttft_p50_ms": 464.8,
+          "ttft_p95_ms": 49568.2,
+          "itl_p95_ms": 214.39,
+          "acc_rate": 0.3391,
+          "vram_peak_gib": 53.77
+        }
+      }
+    },
+    "KVF16-393k-B512": {
+      "status": "MEASURED",
+      "vram_start_gib": 58.96,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 50.36,
+          "completed": 5,
+          "errors": 0,
+          "total_output_tokens": 2560,
+          "agg_output_tps": 50.84,
+          "per_req_tg_med": 63.49,
+          "ttft_p50_ms": 178.6,
+          "ttft_p95_ms": 4865.4,
+          "itl_p95_ms": 17.38,
+          "acc_rate": 0.3848,
+          "vram_peak_gib": 59.77
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 68.95,
+          "completed": 8,
+          "errors": 0,
+          "total_output_tokens": 4017,
+          "agg_output_tps": 58.26,
+          "per_req_tg_med": 20.42,
+          "ttft_p50_ms": 432.6,
+          "ttft_p95_ms": 13971.0,
+          "itl_p95_ms": 82.62,
+          "acc_rate": 0.367,
+          "vram_peak_gib": 59.78
+        }
+      }
+    },
+    "KVF16-262k-UB2048": {
+      "status": "MEASURED",
+      "vram_start_gib": 53.46,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 50.02,
+          "completed": 5,
+          "errors": 0,
+          "total_output_tokens": 2560,
+          "agg_output_tps": 51.18,
+          "per_req_tg_med": 58.75,
+          "ttft_p50_ms": 175.7,
+          "ttft_p95_ms": 4567.6,
+          "itl_p95_ms": 17.4,
+          "acc_rate": 0.3746,
+          "vram_peak_gib": 54.5
+        },
+        "K2": {
+          "K": 2,
+          "elapsed_s": 61.57,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 49.9,
+          "per_req_tg_med": 38.33,
+          "ttft_p50_ms": 2353.0,
+          "ttft_p95_ms": 9183.2,
+          "itl_p95_ms": 55.47,
+          "acc_rate": 0.3794,
+          "vram_peak_gib": 54.51
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 68.54,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 44.82,
+          "per_req_tg_med": 15.6,
+          "ttft_p50_ms": 443.1,
+          "ttft_p95_ms": 9778.6,
+          "itl_p95_ms": 107.06,
+          "acc_rate": 0.3476,
+          "vram_peak_gib": 54.51
+        }
+      }
+    },
+    "KVQ8-262k-UB2048": {
+      "status": "MEASURED",
+      "vram_start_gib": 46.78,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 50.58,
+          "completed": 5,
+          "errors": 0,
+          "total_output_tokens": 2347,
+          "agg_output_tps": 46.4,
+          "per_req_tg_med": 65.75,
+          "ttft_p50_ms": 180.0,
+          "ttft_p95_ms": 8854.7,
+          "itl_p95_ms": 18.57,
+          "acc_rate": 0.4012,
+          "vram_peak_gib": 47.85
+        },
+        "K4": {
+          "K": 4,
+          "elapsed_s": 64.96,
+          "completed": 8,
+          "errors": 0,
+          "total_output_tokens": 4096,
+          "agg_output_tps": 63.05,
+          "per_req_tg_med": 20.56,
+          "ttft_p50_ms": 2644.8,
+          "ttft_p95_ms": 11193.9,
+          "itl_p95_ms": 61.56,
+          "acc_rate": 0.3694,
+          "vram_peak_gib": 47.86
+        }
+      }
+    },
+    "NP1-KVQ8-B512": {
+      "status": "MEASURED",
+      "vram_start_gib": 34.5,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 68.89,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 3072,
+          "agg_output_tps": 44.59,
+          "per_req_tg_med": 64.64,
+          "ttft_p50_ms": 197.6,
+          "ttft_p95_ms": 9464.7,
+          "itl_p95_ms": 17.94,
+          "acc_rate": 0.393,
+          "vram_peak_gib": 35.34
+        }
+      }
+    },
+    "NP1-KVQ8-UB2048": {
+      "status": "MEASURED",
+      "vram_start_gib": 36.62,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 64.52,
+          "completed": 6,
+          "errors": 0,
+          "total_output_tokens": 2866,
+          "agg_output_tps": 44.42,
+          "per_req_tg_med": 64.04,
+          "ttft_p50_ms": 235.8,
+          "ttft_p95_ms": 7901.4,
+          "itl_p95_ms": 17.66,
+          "acc_rate": 0.3975,
+          "vram_peak_gib": 37.83
+        }
+      }
+    },
+    "NP1-KVF16-B512": {
+      "status": "MEASURED",
+      "vram_start_gib": 36.98,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 50.85,
+          "completed": 5,
+          "errors": 0,
+          "total_output_tokens": 2560,
+          "agg_output_tps": 50.34,
+          "per_req_tg_med": 61.8,
+          "ttft_p50_ms": 182.9,
+          "ttft_p95_ms": 4759.5,
+          "itl_p95_ms": 17.34,
+          "acc_rate": 0.3801,
+          "vram_peak_gib": 37.8
+        }
+      }
+    },
+    "NP1-KVF16-UB2048": {
+      "status": "MEASURED",
+      "vram_start_gib": 39.23,
+      "cells": {
+        "K1": {
+          "K": 1,
+          "elapsed_s": 50.8,
+          "completed": 5,
+          "errors": 0,
+          "total_output_tokens": 2548,
+          "agg_output_tps": 50.16,
+          "per_req_tg_med": 58.14,
+          "ttft_p50_ms": 199.1,
+          "ttft_p95_ms": 4624.7,
+          "itl_p95_ms": 17.92,
+          "acc_rate": 0.3705,
+          "vram_peak_gib": 40.29
+        }
+      }
+    }
+  }
+}
