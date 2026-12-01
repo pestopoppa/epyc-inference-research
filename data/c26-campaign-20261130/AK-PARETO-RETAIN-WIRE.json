@@ -1,0 +1,137 @@
+{
+  "schema": "epyc.autokernel.pareto_retain_wire_verify.v1",
+  "task_id": "AK-PARETO-RETAIN-WIRE",
+  "brief_path": "handoffs/active/briefs/AK-PARETO-RETAIN-WIRE.md",
+  "archived_handoff_anchor": "handoffs/archived/2026-11-pre-reset/autokernel-loop.md:11906-11910",
+  "recorded_at": "2026-12-01T04:25:00Z",
+  "status": "VERIFIED_AND_HARDENED",
+  "inference_executed": false,
+  "research_head_commit": "f37ca6354ee2b796403bc84cd36b482f4be75701",
+  "root_head_commit": "1261e626efcc671ddaccf6f4abde85b43c4a6188",
+  "prior_landing": {
+    "already_committed": true,
+    "commit": "0961ed8489b630772b3cce89a6dbf72d5c59a85e",
+    "committed_date": "2026-11-23",
+    "archived_box_state": "ticked_done_in_2026-11-pre-reset_archive",
+    "stale_brief_note": "handoffs/active/briefs/AK-PARETO-RETAIN-WIRE.md remains in active/briefs/ after the 2026-11-29 handoff compaction archived the ticked box."
+  },
+  "implementation_audit": {
+    "retained_patch_ids_helper": {
+      "location": "scripts/kernel_rnd/autokernel/loop/cross_target.py:579-585",
+      "exported_in_all": true,
+      "store_resolution": "ledger_path(bound).parent / pareto_retain.STORE_NAME (pareto-retain.jsonl beside cross-target-ledger.jsonl)",
+      "front_window_campaigns": 2,
+      "missing_or_empty_store_returns": "empty set",
+      "null_patch_id_filtered": true,
+      "corrupt_or_wrong_schema_lines_skipped": true
+    },
+    "check_one_live_wiring": {
+      "location": "scripts/kernel_rnd/autokernel/loop/cross_target.py:599",
+      "call_expression": "eligible(bound, repo=repo, retained=retained_patch_ids(bound))",
+      "live_caller": "scripts/kernel_rnd/autokernel/loop/run.py:5225"
+    },
+    "eligible_ordering_and_tagging": {
+      "location": "scripts/kernel_rnd/autokernel/loop/cross_target.py:571-575",
+      "dominated_patch_marked_pareto_retained": false,
+      "nondominated_front_patch_marked_pareto_retained": true,
+      "retained_series_sorted_first": true,
+      "default_retained_none_unchanged": true
+    },
+    "custody_fingerprint_cross_target": {
+      "pinned_sha256": "1c2ab18a9d0dfd636781a3f0d5df1dc80f3df748a7e4d64da3352e9d7b06278c",
+      "test_discard_invariant_passed": true
+    }
+  },
+  "real_store_forensic_scan": {
+    "stores_root": "/mnt/raid0/llm/autokernel",
+    "cross_target_ledgers_found": 2,
+    "pareto_retain_stores_found": 0,
+    "ledgers": [
+      {
+        "relative_path": "lanes-802bf9ac6/cross-target-ledger.jsonl",
+        "valid_rows": 23,
+        "events": {
+          "keep_decision": 7,
+          "champion_sync_commit": 15,
+          "gate_enqueued": 1
+        },
+        "unique_patch_ids": 11,
+        "pareto_store_present": false
+      },
+      {
+        "relative_path": "lanes-b0ba1d427/cross-target-ledger.jsonl",
+        "valid_rows": 12,
+        "events": {
+          "keep_decision": 6,
+          "fold_retry": 2,
+          "champion_sync_commit": 4
+        },
+        "unique_patch_ids": 7,
+        "pareto_store_present": false
+      }
+    ]
+  },
+  "hardening_added": {
+    "modified_files": [
+      "scripts/kernel_rnd/autokernel/loop/test_cross_target.py"
+    ],
+    "new_tests": [
+      "test_retained_patch_ids_respects_campaign_window_null_patch_and_corrupt_lines",
+      "test_check_one_dispatches_pareto_retained_peer_ahead_of_dominated_peer"
+    ],
+    "net_non_test_loop_code_lines_delta": 0
+  },
+  "files_sha256": {
+    "scripts/kernel_rnd/autokernel/loop/cross_target.py": "206a9d203d90b08fd1b05867b102e06b7a65052f6cdbe5946ced2f8263c5ee43",
+    "scripts/kernel_rnd/autokernel/loop/pareto_retain.py": "cff05a9d0964bad24dd754cd8cb4231ebdf62ac9c9373a3131606001daf7a0cd",
+    "scripts/kernel_rnd/autokernel/loop/test_cross_target.py": "b8954ba80cdacadf34514d7ba740445f3f6b40d098556ef1bc99e5be56c97ac0",
+    "scripts/kernel_rnd/autokernel/loop/test_pareto_retain.py": "18a04e2ae4162b7ec1393b8024b2b1a8fae65a714cb0782e566f36c8124733f5"
+  },
+  "verification": {
+    "pytest_targeted": {
+      "test_cross_target.py": {
+        "returncode": 0,
+        "passed": 24,
+        "failed": 0
+      },
+      "test_pareto_retain.py": {
+        "returncode": 0,
+        "passed": 4,
+        "failed": 0
+      },
+      "test_discard_invariant_cross_target": {
+        "returncode": 0,
+        "passed": 1,
+        "failed": 0
+      }
+    },
+    "ruff_check": {
+      "returncode": 0,
+      "files": [
+        "scripts/kernel_rnd/autokernel/loop/cross_target.py",
+        "scripts/kernel_rnd/autokernel/loop/pareto_retain.py",
+        "scripts/kernel_rnd/autokernel/loop/test_cross_target.py"
+      ],
+      "issues": 0
+    },
+    "check_regrowth_guards": {
+      "returncode": 1,
+      "loop_code_lines_before": 130497,
+      "loop_code_lines_after": 130497,
+      "net_delta": 0,
+      "total_ceiling": 130183,
+      "total_ceiling_approval": "RATIFY-AK-LOOP-CODE-BUDGET-TOTAL-RAISE-20261124",
+      "preexisting_overrun": 314,
+      "cross_target_code_lines": 442,
+      "pareto_retain_code_lines": 88,
+      "note": "Pre-existing +314 overrun on research HEAD from post-2026-11-24 commits; AK-PARETO-RETAIN-WIRE landed 2026-11-23 prior to the 2026-11-24 ratification and this verification adds 0 non-test code lines."
+    }
+  },
+  "done_when_checks": {
+    "check_one_passes_pareto_front_to_eligible": true,
+    "dominated_patch_not_marked_pareto_retained": true,
+    "nondominated_patch_marked_pareto_retained_and_prioritized": true,
+    "missing_empty_corrupt_and_campaign_window_handled": true,
+    "zero_net_loop_code_lines_added": true
+  }
+}

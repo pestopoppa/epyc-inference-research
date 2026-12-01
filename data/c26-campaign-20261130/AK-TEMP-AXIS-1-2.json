@@ -1,0 +1,333 @@
+{
+  "schema": "epyc.autokernel.temp_axis_1_2_verify.v1",
+  "task_ids": [
+    "AK-TEMP-AXIS-1",
+    "AK-TEMP-AXIS-2"
+  ],
+  "brief_paths": [
+    "handoffs/active/briefs/AK-TEMP-AXIS-1.md",
+    "handoffs/active/briefs/AK-TEMP-AXIS-2.md"
+  ],
+  "archived_handoff_anchors": {
+    "AK-TEMP-AXIS-1": "handoffs/archived/2026-11-pre-reset/autokernel-loop.md:11916-11921",
+    "AK-TEMP-AXIS-2": "handoffs/archived/2026-11-pre-reset/autokernel-loop.md:11922-11927"
+  },
+  "recorded_at": "2026-12-01T04:25:00Z",
+  "status": "VERIFIED_AND_HARDENED",
+  "inference_executed": false,
+  "research_head_commit": "f37ca6354ee2b796403bc84cd36b482f4be75701",
+  "root_head_commit": "1261e626efcc671ddaccf6f4abde85b43c4a6188",
+  "prior_landing": {
+    "already_committed": true,
+    "commits": {
+      "AK-TEMP-AXIS-1": "892ad9282d11bade29682c641bd2d23d6c0fc06c",
+      "AK-TEMP-AXIS-2": "68970d16dc0e771dab48a76e69675663850206c0"
+    },
+    "committed_date": "2026-11-23",
+    "downstream_boxes_also_landed": {
+      "AK-TEMP-AXIS-3": [
+        "823062537",
+        "e22b7766c"
+      ],
+      "AK-TEMP-AXIS-4": "e81f69633",
+      "AK-TEMP-AXIS-5": "03c286501"
+    },
+    "archived_box_state": "ticked_done_in_2026-11-pre-reset_archive",
+    "stale_brief_note": "handoffs/active/briefs/AK-TEMP-AXIS-1.md and AK-TEMP-AXIS-2.md remain in active/briefs/ after the 2026-11-29 handoff compaction archived the ticked boxes."
+  },
+  "ak_temp_axis_1_audit": {
+    "sampling_axis_module": {
+      "path": "scripts/kernel_rnd/autokernel/loop/sampling_axis.py",
+      "functions_verified": [
+        "arm",
+        "normalize",
+        "arms",
+        "temperatures",
+        "is_spec_decode",
+        "backfill",
+        "regime",
+        "role_temperatures",
+        "served_temperatures",
+        "required_bands",
+        "covers_served",
+        "reopen_scope",
+        "served_or_none",
+        "scope_note"
+      ],
+      "direct_8083_temperature": 1.0,
+      "low_max": 0.5
+    },
+    "negatives_json_audit": {
+      "path": "scripts/kernel_rnd/autokernel/loop/seeds/negatives.json",
+      "total_records": 42,
+      "all_status_measured_null": true,
+      "spec_decode_records_count": 7,
+      "records_carrying_sampling_count": 7,
+      "exact_match_is_spec_decode": true,
+      "spec_decode_records": [
+        {
+          "mechanism_id": "akm-hist-graph-shape-key",
+          "sampling_temperatures": [],
+          "sampling_unknown": true,
+          "reopen_scope_test_registry": "greedy",
+          "reopen_scope_live_registry": "greedy"
+        },
+        {
+          "mechanism_id": "akm-c9-dspine-b16-drafter",
+          "sampling_temperatures": [
+            0.0,
+            0.3,
+            1.0
+          ],
+          "sampling_unknown": false,
+          "reopen_scope_test_registry": null,
+          "reopen_scope_live_registry": null,
+          "note": "Closed across served T after 2026-11-23 GPU re-test row ak-dspine-vs-df2-servedT-gpu-20261123."
+        },
+        {
+          "mechanism_id": "akm-c10-dflash2-hybrid-tree-verify-port",
+          "sampling_temperatures": [
+            0.0,
+            0.1,
+            0.3,
+            1.0
+          ],
+          "sampling_unknown": false,
+          "reopen_scope_test_registry": null,
+          "reopen_scope_live_registry": null,
+          "note": "Greedy-proven T=0 plus served-T projection arms (0.1, 0.3, 1.0) from da6e2f5ae re-test; status unchanged."
+        },
+        {
+          "mechanism_id": "akm-df2-drafter-precision-arms",
+          "sampling_temperatures": [],
+          "sampling_unknown": true,
+          "reopen_scope_test_registry": "greedy",
+          "reopen_scope_live_registry": "greedy"
+        },
+        {
+          "mechanism_id": "akm-dtree-t12-27b",
+          "sampling_temperatures": [
+            0.0
+          ],
+          "sampling_unknown": false,
+          "reopen_scope_test_registry": "greedy",
+          "reopen_scope_live_registry": "greedy"
+        },
+        {
+          "mechanism_id": "akm-c22-misc-1125-nulls",
+          "sampling_temperatures": [],
+          "sampling_unknown": true,
+          "reopen_scope_test_registry": "greedy",
+          "reopen_scope_live_registry": "greedy"
+        },
+        {
+          "mechanism_id": "akm-c22-misc-1126-nulls",
+          "sampling_temperatures": [],
+          "sampling_unknown": true,
+          "reopen_scope_test_registry": "greedy",
+          "reopen_scope_live_registry": "greedy"
+        }
+      ]
+    },
+    "seed_install_hash_invariance": {
+      "location": "scripts/kernel_rnd/autokernel/loop/seed.py:89-92",
+      "excluded_metadata_keys": [
+        "sampling",
+        "op_family",
+        "shape_class",
+        "device"
+      ],
+      "pre_ak_temp_axis_1_commit_compared": "892ad9282^",
+      "pre_existing_records_checked": 29,
+      "exact_proposal_sha256_preserved": 28,
+      "later_prose_amended_records": [
+        "akm-c9-dspine-b16-drafter (reason updated after served-T GPU re-test)"
+      ],
+      "all_42_current_records_sampling_invariant": true
+    },
+    "stage_bodies_base_envelope": {
+      "location": "scripts/kernel_rnd/autokernel/loop/stage_bodies.py:392-396",
+      "stamps_normalized_sampling": true,
+      "absent_defaults_to_unknown": true,
+      "malformed_raises_value_error": true
+    }
+  },
+  "ak_temp_axis_2_audit": {
+    "reopen_scope_contract": {
+      "location": "scripts/kernel_rnd/autokernel/loop/sampling_axis.py:147-153",
+      "returns_greedy_when_spec_decode_negative_misses_served_band": true,
+      "returns_none_for_non_spec_decode": true,
+      "returns_none_for_kept_and_keep_candidate": true,
+      "returns_none_when_all_served_bands_covered": true
+    },
+    "dispatch_guard_wiring": {
+      "location": "scripts/kernel_rnd/autokernel/loop/dispatch_guard.py:212-226",
+      "drops_reopenable_rows_before_3_answer_threshold": true,
+      "preserves_refusal_for_covered_and_non_spec_mechanisms": true,
+      "preserves_legacy_refusal_when_registry_unreadable": true
+    },
+    "planner_context_and_recall_wiring": {
+      "recall_projection": "scripts/kernel_rnd/autokernel/controller/experiments.py:646-652,715-722",
+      "default_recall_byte_identical_no_sampling_key": true,
+      "include_claims_recall_projects_sampling": true,
+      "actor_render_scope_note_sites": [
+        "scripts/kernel_rnd/autokernel/loop/actor_render.py:635",
+        "scripts/kernel_rnd/autokernel/loop/actor_render.py:696"
+      ],
+      "rendered_suffix": " [do_not_repeat_scope: greedy; sampled served-T regimes untested, re-openable]"
+    },
+    "live_orchestrator_registry_check": {
+      "registry_path": "/workspace/repos/epyc-orchestrator/orchestration/model_registry.yaml",
+      "exists": true,
+      "role_temperatures": {
+        "frontdoor": 0.7,
+        "coder_escalation": 1.0,
+        "ingest_long_context": 1.0,
+        "architect_general": 1.0,
+        "architect_critic": 1.0,
+        "worker_general": 0.7,
+        "worker_math": 0.7,
+        "worker_vision": 0.7,
+        "vision_escalation": 0.7,
+        "worker_summarize": 0.7,
+        "toolrunner": 0.7
+      },
+      "served_temperatures": [
+        0.7,
+        1.0
+      ],
+      "required_bands": {
+        "high": [
+          0.7,
+          1.0
+        ]
+      }
+    }
+  },
+  "real_store_forensic_scan": {
+    "stores_root": "/mnt/raid0/llm/autokernel",
+    "experiments_dbs_scanned": 13,
+    "historical_spec_decode_rows_total": 37,
+    "historical_spec_decode_rows_with_sampling": 0,
+    "per_db_spec_decode": [
+      {
+        "store": "loop-memory/experiments.db",
+        "total_rows": 2397,
+        "seeded_rows": 5,
+        "spec_decode_rows": 10,
+        "reopen_scope_live": {
+          "greedy": 10
+        }
+      },
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "total_rows": 385,
+        "seeded_rows": 0,
+        "spec_decode_rows": 25,
+        "reopen_scope_live": {
+          "greedy": 24,
+          "none_keep_candidate": 1
+        }
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "total_rows": 337,
+        "seeded_rows": 0,
+        "spec_decode_rows": 2,
+        "reopen_scope_live": {
+          "greedy": 2
+        }
+      }
+    ]
+  },
+  "hardening_added": {
+    "modified_files": [
+      "scripts/kernel_rnd/autokernel/loop/test_sampling_axis.py"
+    ],
+    "new_tests": [
+      "PlannerGate.test_mixed_greedy_and_covered_rows_only_count_covered_toward_threshold",
+      "PlannerGate.test_regression_and_confirm_vetoed_greedy_spec_rows_are_reopened",
+      "ThroughTheStore.test_live_registry_reopen_classification_matches_served_bands"
+    ],
+    "extended_tests": [
+      "PlannerGate.test_a_keep_is_never_reopened_by_the_sampling_axis (added keep_candidate coverage)",
+      "ThroughTheStore.test_sampling_survives_the_archive_and_reaches_the_rendered_context (added C9_DSPINE closed assertion)"
+    ],
+    "net_non_test_loop_code_lines_delta": 0
+  },
+  "files_sha256": {
+    "scripts/kernel_rnd/autokernel/loop/sampling_axis.py": "79af38b091f75b05ecc23f0980892b2c7c186bddab5002317cd4556b430501e2",
+    "scripts/kernel_rnd/autokernel/loop/seed.py": "f757bfcfe4c94cfd952743ca415e685fed74e07b0ebdba4a53928628466e6384",
+    "scripts/kernel_rnd/autokernel/loop/stage_bodies.py": "967be7722586b24abbdd8d5eade28effcfd7cf596475c6790726f485c369708b",
+    "scripts/kernel_rnd/autokernel/loop/seeds/negatives.json": "01a02fc74e8d0b5847f4aa12047ec153115d42f51cd5de4d75f27378cd1a9ff5",
+    "scripts/kernel_rnd/autokernel/loop/dispatch_guard.py": "b4e0e52955dd4612dcdbc572306892d7fd6fb536fe452fedd916a85a11f4f670",
+    "scripts/kernel_rnd/autokernel/loop/actor_render.py": "9d42f6bb651512a40bba521a58b828f82a22ecce6d191f66763c87e66e70483e",
+    "scripts/kernel_rnd/autokernel/controller/experiments.py": "7afdc8523d474abca087b5bba4dd4f74ea9d7d74f77b959aaa6599a58efccd53",
+    "scripts/kernel_rnd/autokernel/loop/test_sampling_axis.py": "68832be3202f80f487c4fe55637abf1d381d6af528c856e8570fc3f820a466f7",
+    "scripts/kernel_rnd/autokernel/loop/test_seed.py": "452d72505a1f5618dac0f80ae24579d54c79c322da0a4fda6cbc8b923eced5ab",
+    "scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py": "58f4b106f3d5754427a513a46468d37e877860d3135120b54a4e956b4baf7adb",
+    "scripts/kernel_rnd/autokernel/loop/test_dispatch_guard.py": "5a9066e3ca01c6197a8072f4bdc6471237023555da66c2fb5b65ce18020c89d8",
+    "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_3.py": "2dc6e29d6e030a5c5dcfc087f13b44f29d64dddb2ae4a4c7fe43cd6edd9c6019",
+    "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py": "a637f38f3d861a2af86fe488553eea407f266ed70181a01bcba61eac63b9d6fa",
+    "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_5.py": "6af2fbdb36429e5df3b2f11bd03cf334eca59fa110dda60d52843806ad627a52"
+  },
+  "verification": {
+    "pytest_combined_suite": {
+      "returncode": 0,
+      "total_passed": 198,
+      "total_failed": 0,
+      "per_file": {
+        "test_cross_target.py": 24,
+        "test_pareto_retain.py": 4,
+        "test_sampling_axis.py": 27,
+        "test_seed.py": 28,
+        "test_stage_bodies.py": 21,
+        "test_dispatch_guard.py": 17,
+        "test_temperature_axis_3.py": 17,
+        "test_temperature_axis_4.py": 14,
+        "test_temperature_axis_5.py": 12,
+        "test_check_regrowth_guards.py": 34
+      }
+    },
+    "ruff_check": {
+      "returncode": 0,
+      "clean_files": [
+        "scripts/kernel_rnd/autokernel/loop/sampling_axis.py",
+        "scripts/kernel_rnd/autokernel/loop/seed.py",
+        "scripts/kernel_rnd/autokernel/loop/dispatch_guard.py",
+        "scripts/kernel_rnd/autokernel/loop/test_sampling_axis.py",
+        "scripts/kernel_rnd/autokernel/loop/test_seed.py",
+        "scripts/kernel_rnd/autokernel/loop/test_dispatch_guard.py"
+      ],
+      "clean_files_issues": 0,
+      "untouched_files_preexisting_ruff_note": "stage_bodies.py (5 pre-existing E731 in test_primitives L657-683) and test_stage_bodies.py (3 pre-existing E731/E702 at L158-168) were not modified."
+    },
+    "check_regrowth_guards": {
+      "returncode": 1,
+      "loop_code_lines_before": 130497,
+      "loop_code_lines_after": 130497,
+      "net_delta": 0,
+      "total_ceiling": 130183,
+      "total_ceiling_approval": "RATIFY-AK-LOOP-CODE-BUDGET-TOTAL-RAISE-20261124",
+      "preexisting_overrun": 314,
+      "per_file_code_lines": {
+        "sampling_axis.py": 103,
+        "seed.py": 71,
+        "stage_bodies.py": 536,
+        "dispatch_guard.py": 216
+      },
+      "note": "Pre-existing +314 overrun on research HEAD from post-2026-11-24 commits; AK-TEMP-AXIS-1/2 landed 2026-11-23 prior to the 2026-11-24 ratification and this verification adds 0 non-test code lines."
+    }
+  },
+  "done_when_checks": {
+    "sampling_axis_api_complete": true,
+    "negatives_json_spec_records_tagged_and_statuses_unchanged": true,
+    "seed_install_excludes_sampling_from_proposal_sha256": true,
+    "stage_bodies_base_stamps_sampling": true,
+    "reopen_scope_returns_greedy_when_served_band_missing": true,
+    "dispatch_guard_drops_reopenable_before_3_answer_threshold": true,
+    "planner_context_renders_do_not_repeat_scope_greedy": true,
+    "covered_and_non_spec_refusals_preserved": true,
+    "zero_net_loop_code_lines_added": true
+  }
+}

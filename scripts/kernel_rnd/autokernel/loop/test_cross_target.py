@@ -529,3 +529,111 @@ def test_check_one_feeds_the_pareto_front_into_eligible_and_screens_out_dominate
     monkeypatch.setattr(ct, "eligible", spy)
     ct.check_one(q38, repo=repo, measure=lambda series: {"error": "stop"})
     assert seen == [{"pBetter"}]
+
+
+def test_retained_patch_ids_respects_campaign_window_null_patch_and_corrupt_lines(world):
+    from . import pareto_retain as pr
+    q38 = world["q38"]
+    store = ct.ledger_path(q38).parent / pr.STORE_NAME
+    rows = [
+        _retained_row("pStaleSeq1", "c_old", 0.5, 2.5, wid="w1", seq=1),
+        _retained_row("pFrontW1", "c_w1_hi", 0.0, 1.5, wid="w1", seq=2),
+        _retained_row("pDomW1", "c_w1_lo", -0.2, 1.1, wid="w1", seq=2),
+        _retained_row("pFrontW1Qual", "c_w1_q", 0.2, 1.2, wid="w1", seq=3),
+        _retained_row(None, "c_no_patch", 0.3, 1.2, wid="w2", seq=3),
+        _retained_row("pFrontW2", "c_w2", 0.0, 1.4, wid="w2", seq=3),
+    ]
+    pr.save(store, rows)
+    with store.open("a", encoding="utf-8") as handle:
+        handle.write("{corrupt json\n")
+        handle.write(json.dumps({"schema": "wrong.schema.v0", "patch_id": "pWrong"}) + "\n")
+    # campaigns=2 window keeps seq 2 & 3 only; pDomW1 is dominated on w1; None patch_id & wrong schema ignored.
+    assert ct.retained_patch_ids(q38) == {"pFrontW1", "pFrontW1Qual", "pFrontW2"}
+
+
+def test_check_one_dispatches_pareto_retained_peer_ahead_of_dominated_peer(tmp_path):
+    """In a 3-lane world, check_one prioritizes a non-dominated Pareto-retained peer series
+    ahead of an earlier peer whose patch is dominated in pareto-retain.jsonl."""
+    from . import pareto_retain as pr
+    repo = tmp_path / "llama3"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "base")
+    _git(repo, "config", "user.name", "t")
+    _git(repo, "config", "user.email", "t@t")
+    (repo / "ggml").mkdir()
+    (repo / "ggml" / "ops.cpp").write_text("line1\nline2\nline3\nline4\n")
+    (repo / "src").mkdir()
+    (repo / "src" / "a.cpp").write_text("a\n")
+    (repo / "src" / "c.cpp").write_text("c\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "champion")
+    wb0, wb1, wb2 = "experimental/l0-wb", "experimental/l1-wb", "experimental/l2-wb"
+    for branch in (CHAMPION, wb0, wb1, wb2):
+        _git(repo, "branch", branch)
+    trees = {}
+    for name, branch in (("l0", wb0), ("l1", wb1), ("l2", wb2)):
+        trees[name] = tmp_path / f"tree-{name}"
+        _git(repo, "worktree", "add", "-q", str(trees[name]), branch)
+    owned = {}
+    for name, tid in (("l0", "t0"), ("l1", "t1"), ("l2", "t2")):
+        owned[name] = _write(tmp_path / name / "owned.json", {tid: {
+            "launch": str(tmp_path / f"l-{name}.json"),
+            "frozen_prompts": str(tmp_path / f"p-{name}.json")}})
+    binding = _write(tmp_path / "bind" / "lane-targets.json", {
+        "schema": lane_targets.SCHEMA, "champion": {"branch": CHAMPION}, "lanes": {
+            "lane0": {"target_id": "t0", "owned_targets": str(owned["l0"]),
+                      "exclusive_paths": ["src/a*.cpp"], "as_peer_floor_file": None,
+                      "as_peer_max_regression_pct": 2.0, "working_branch": wb0},
+            "lane1": {"target_id": "t1", "owned_targets": str(owned["l1"]),
+                      "exclusive_paths": ["src/b*.cpp"], "as_peer_floor_file": None,
+                      "as_peer_max_regression_pct": 2.0, "working_branch": wb1},
+            "lane2": {"target_id": "t2", "owned_targets": str(owned["l2"]),
+                      "exclusive_paths": ["src/c*.cpp"], "as_peer_floor_file": None,
+                      "as_peer_max_regression_pct": 2.0, "working_branch": wb2}}})
+    b0 = lane_targets.resolve(binding, "lane0", target_id="t0", workers=1, lock=False,
+                              working_branch=wb0, canonical_champion=CHAMPION)
+    b1 = lane_targets.resolve(binding, "lane1", target_id="t1", workers=1, lock=False,
+                              working_branch=wb1, canonical_champion=CHAMPION)
+    b2 = lane_targets.resolve(binding, "lane2", target_id="t2", workers=1, lock=False,
+                              working_branch=wb2, canonical_champion=CHAMPION)
+
+    # lane0 (first in peer order for lane1) holds a gated series whose patch will be DOMINATED.
+    k0 = _keep(trees["l0"], "ggml/ops.cpp", "L0\nline2\nline3\nline4\n", "l0 keep")
+    r0 = ct.record_keep(b0, repo=repo, keep_commit=k0, decision=ct.decide(REGRESSED, UNCHANGED),
+                        cross=REGRESSED, coverage=UNCHANGED, mechanism_id="m-l0",
+                        store=tmp_path / "s0", fold_check=g0_pass)
+    g0 = _keep(trees["l0"], "src/a.cpp", "a\nif (model.arch == LLM_ARCH_DEEPSEEK2) { f(); }\n", "l0 gate")
+    ct.record_keep(b0, repo=repo, keep_commit=g0,
+                   decision=ct.decide(_cross(effect=0.2, decisive=True), UNCHANGED),
+                   cross=_cross(effect=0.2, decisive=True), coverage=UNCHANGED,
+                   mechanism_id="m-l0-gate", store=tmp_path / "s0",
+                   declaration_texts=(f"GATES-KEEP: {r0['patch_id'][:12]}",), fold_check=g0_pass)
+
+    # lane2 (second in peer order for lane1) holds a gated series whose patch is ON THE PARETO FRONT.
+    k2 = _keep(trees["l2"], "ggml/ops.cpp", "line1\nline2\nline3\nL2\n", "l2 keep")
+    r2 = ct.record_keep(b2, repo=repo, keep_commit=k2, decision=ct.decide(REGRESSED, UNCHANGED),
+                        cross=REGRESSED, coverage=UNCHANGED, mechanism_id="m-l2",
+                        store=tmp_path / "s2", fold_check=g0_pass)
+    g2 = _keep(trees["l2"], "src/c.cpp", "c\nif (model.arch == LLM_ARCH_QWEN2) { f(); }\n", "l2 gate")
+    ct.record_keep(b2, repo=repo, keep_commit=g2,
+                   decision=ct.decide(_cross(effect=0.2, decisive=True), UNCHANGED),
+                   cross=_cross(effect=0.2, decisive=True), coverage=UNCHANGED,
+                   mechanism_id="m-l2-gate", store=tmp_path / "s2",
+                   declaration_texts=(f"GATES-KEEP: {r2['patch_id'][:12]}",), fold_check=g0_pass)
+
+    # Without pareto retention, peer order puts lane0 before lane2.
+    assert [s["origin_lane"] for s in ct.eligible(b1, repo=repo)] == ["lane0", "lane2"]
+
+    # Save pareto-retain.jsonl where lane2 dominates lane0 on workload w1.
+    pr.save(ct.ledger_path(b1).parent / pr.STORE_NAME, [
+        _retained_row(r0["patch_id"], "c-l0", -0.2, 1.1, wid="w1", seq=1),
+        _retained_row(r2["patch_id"], "c-l2", 0.0, 1.6, wid="w1", seq=1),
+    ])
+    ranked = ct.eligible(b1, repo=repo, retained=ct.retained_patch_ids(b1))
+    assert [(s["origin_lane"], s["pareto_retained"]) for s in ranked] == [
+        ("lane2", True), ("lane0", False)]
+
+    dispatched = []
+    event = ct.check_one(b1, repo=repo, measure=lambda s: dispatched.append(s["origin_lane"]) or {"error": "stop"})
+    assert dispatched == ["lane2"]
+    assert event["origin_lane"] == "lane2"

@@ -190,6 +190,19 @@ class PlannerGate(RegistryEnv):
 
     def test_a_keep_is_never_reopened_by_the_sampling_axis(self):
         self.assertIn("characterised", self.reason(self.rows([{"temperature": 0}], status="kept")))
+        self.assertIn("characterised", self.reason(self.rows([{"temperature": 0}], status="keep_candidate")))
+
+    def test_mixed_greedy_and_covered_rows_only_count_covered_toward_threshold(self):
+        greedy = self.rows([{"temperature": 0}])[:2]
+        covered = self.rows([{"temperature": 0}, {"temperature": 0.2}, {"temperature": 1.0}])
+        self.assertIsNone(self.reason(greedy + covered[:2]))
+        msg = self.reason(greedy + covered)
+        self.assertIn("characterised", msg)
+        self.assertIn("3 comparable same-epoch answers", msg)
+
+    def test_regression_and_confirm_vetoed_greedy_spec_rows_are_reopened(self):
+        for status in ("regression", "confirm_vetoed"):
+            self.assertIsNone(self.reason(self.rows([{"temperature": 0}], status=status)), status)
 
     def test_unreadable_registry_keeps_the_legacy_refusal(self):
         with mock.patch.dict(os.environ, {S.REGISTRY_ENV: "/nonexistent/registry.yaml"}):
@@ -243,6 +256,18 @@ class ThroughTheStore(RegistryEnv):
         self.assertTrue(all(any(m in x for m in spec_ids) for x in noted), noted)
         self.assertFalse([x for x in text.splitlines() if C10 in x and "do_not_repeat_scope" in x],
                          "the served-T re-tested c10 stays closed")
+        self.assertFalse([x for x in text.splitlines() if C9_DSPINE in x and "do_not_repeat_scope" in x],
+                         "the served-T re-tested c9-dspine stays closed")
+
+    def test_live_registry_reopen_classification_matches_served_bands(self):
+        if not S.REGISTRY_DEFAULT.exists():
+            self.skipTest("orchestrator registry not on this host")
+        served = S.served_temperatures(S.REGISTRY_DEFAULT)
+        by_id = {r["mechanism_id"]: r for r in NEGATIVES}
+        self.assertEqual(S.reopen_scope(by_id["akm-dtree-t12-27b"], served), "greedy")
+        self.assertIsNone(S.reopen_scope(by_id[C10], served))
+        self.assertIsNone(S.reopen_scope(by_id[C9_DSPINE], served))
+        self.assertIsNone(S.reopen_scope(by_id["akm-hist-q8-prefetch"], served))
 
 
 if __name__ == "__main__":
