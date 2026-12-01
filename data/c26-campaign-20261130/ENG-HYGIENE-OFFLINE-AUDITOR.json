@@ -1,0 +1,354 @@
+{
+  "schema": "epyc.eng_hygiene_offline_auditor.v1",
+  "generated_at_utc": "2026-12-01T20:21:59Z",
+  "target_boxes": [
+    "PIN-CLOSURE-CHECK",
+    "WG-TOOLPERM-DRIFT"
+  ],
+  "epyc_root": "/workspace",
+  "orch_root": "/workspace/repos/epyc-orchestrator",
+  "inference_executed": false,
+  "live_server_calls": 0,
+  "pushed": false,
+  "audits": {
+    "pin_closure_check": {
+      "box_id": "PIN-CLOSURE-CHECK",
+      "installer_rel": "scripts/operator/install_supervision_cron_20260916.sh",
+      "installer_has_closure_gate": false,
+      "pin_files_count": 7,
+      "pin_files": [
+        "scripts/dashboard/hub_supervisor.sh",
+        "scripts/dashboard/hub_launch_spec.py",
+        "scripts/dashboard/refresh_hub_view.sh",
+        "scripts/coordination/daemon_provenance.sh",
+        "scripts/coordination/index_regen.py",
+        "scripts/coordination/observer_guard.sh",
+        "scripts/lib/env.sh"
+      ],
+      "edges_scanned": 7,
+      "edges": [
+        {
+          "source_file": "scripts/dashboard/hub_supervisor.sh",
+          "target_rel": "scripts/coordination/daemon_provenance.sh",
+          "kind": "hard_source",
+          "required": true,
+          "line": 145,
+          "raw_ref": "\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../coordination\" && pwd)/daemon_provenance.sh\""
+        },
+        {
+          "source_file": "scripts/dashboard/hub_supervisor.sh",
+          "target_rel": "scripts/coordination/observer_guard.sh",
+          "kind": "hard_source",
+          "required": true,
+          "line": 147,
+          "raw_ref": "\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../coordination\" && pwd)/observer_guard.sh\""
+        },
+        {
+          "source_file": "scripts/dashboard/hub_supervisor.sh",
+          "target_rel": "scripts/dashboard/hub_launch_spec.py",
+          "kind": "hard_source",
+          "required": true,
+          "line": 99,
+          "raw_ref": "HUB_SPEC_HELPER=${HUB_SPEC_HELPER:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)/hub_launch_spec.py}"
+        },
+        {
+          "source_file": "scripts/dashboard/hub_supervisor.sh",
+          "target_rel": "scripts/dashboard/refresh_hub_view.sh",
+          "kind": "hard_source",
+          "required": true,
+          "line": 122,
+          "raw_ref": "HUB_VIEW_REFRESHER=${HUB_VIEW_REFRESHER:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)/refresh_hub_view.sh}"
+        },
+        {
+          "source_file": "scripts/dashboard/refresh_hub_view.sh",
+          "target_rel": "scripts/coordination/index_regen.py",
+          "kind": "guarded_helper",
+          "required": false,
+          "line": 52,
+          "raw_ref": "GATE=${HUB_VIEW_REGEN_GATE:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)/../coordination/index_regen.py}"
+        },
+        {
+          "source_file": "scripts/dashboard/refresh_hub_view.sh",
+          "target_rel": "scripts/coordination/quiet_host.py",
+          "kind": "guarded_helper",
+          "required": false,
+          "line": 59,
+          "raw_ref": "QUIET=${HUB_VIEW_QUIET_HOST:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)/../coordination/quiet_host.py}"
+        },
+        {
+          "source_file": "scripts/coordination/observer_guard.sh",
+          "target_rel": "scripts/lib/env.sh",
+          "kind": "hard_source",
+          "required": true,
+          "line": 103,
+          "raw_ref": "\"${_OG_DIR}/../lib/env.sh\""
+        }
+      ],
+      "missing_from_repo": [],
+      "missing_required": [],
+      "missing_guarded_helpers": [
+        {
+          "source_file": "scripts/dashboard/refresh_hub_view.sh",
+          "missing_target": "scripts/coordination/quiet_host.py",
+          "kind": "guarded_helper",
+          "line": 59,
+          "raw_ref": "QUIET=${HUB_VIEW_QUIET_HOST:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)/../coordination/quiet_host.py}",
+          "severity": "HIGH",
+          "impact": "silent fail-open degradation when pinned helper absent"
+        }
+      ],
+      "closure_complete": false,
+      "status": "FAIL_CLOSURE_INCOMPLETE"
+    },
+    "live_hub_supervisor_pins": {
+      "pin_base": "/mnt/raid0/llm/ops/hub-supervisor",
+      "present": true,
+      "pins_audited": 5,
+      "pins_with_incomplete_closure": 1,
+      "pins_with_sha_errors": 0,
+      "pins": [
+        {
+          "pin_sha_dir": "00e1820bcd957e905797b3a1b9e4d9dc53a550b0",
+          "has_pinned_txt": true,
+          "has_sha256sums": true,
+          "sha_declared_count": 4,
+          "sha_missing": [],
+          "sha_mismatches": [],
+          "dir_readonly": true,
+          "hub_supervisor_executable": true,
+          "materialized_files_count": 4,
+          "missing_required_in_pin": [],
+          "missing_guarded_helpers_in_pin": [],
+          "pin_closure_complete": true
+        },
+        {
+          "pin_sha_dir": "0f4d9ef0d2028a34205e3885466620fa907f25a4",
+          "has_pinned_txt": true,
+          "has_sha256sums": true,
+          "sha_declared_count": 7,
+          "sha_missing": [],
+          "sha_mismatches": [],
+          "dir_readonly": true,
+          "hub_supervisor_executable": true,
+          "materialized_files_count": 7,
+          "missing_required_in_pin": [],
+          "missing_guarded_helpers_in_pin": [],
+          "pin_closure_complete": true
+        },
+        {
+          "pin_sha_dir": "1b138d36bc3557970647aebf20f50ea3493e2ee4",
+          "has_pinned_txt": true,
+          "has_sha256sums": true,
+          "sha_declared_count": 3,
+          "sha_missing": [],
+          "sha_mismatches": [],
+          "dir_readonly": true,
+          "hub_supervisor_executable": true,
+          "materialized_files_count": 3,
+          "missing_required_in_pin": [],
+          "missing_guarded_helpers_in_pin": [],
+          "pin_closure_complete": true
+        },
+        {
+          "pin_sha_dir": "2c62d94587dcd31f93bc19fac897649a6b8487d0",
+          "has_pinned_txt": true,
+          "has_sha256sums": true,
+          "sha_declared_count": 5,
+          "sha_missing": [],
+          "sha_mismatches": [],
+          "dir_readonly": true,
+          "hub_supervisor_executable": true,
+          "materialized_files_count": 5,
+          "missing_required_in_pin": [
+            {
+              "source_file": "scripts/dashboard/hub_supervisor.sh",
+              "missing_target": "scripts/coordination/observer_guard.sh",
+              "kind": "hard_source",
+              "line": 147,
+              "raw_ref": "\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../coordination\" && pwd)/observer_guard.sh\"",
+              "severity": "CRITICAL",
+              "impact": "load-time failure under set -euo pipefail"
+            }
+          ],
+          "missing_guarded_helpers_in_pin": [],
+          "pin_closure_complete": false
+        },
+        {
+          "pin_sha_dir": "e4668444cd291a893c846a7a1e15f227bf582979",
+          "has_pinned_txt": true,
+          "has_sha256sums": true,
+          "sha_declared_count": 7,
+          "sha_missing": [],
+          "sha_mismatches": [],
+          "dir_readonly": true,
+          "hub_supervisor_executable": true,
+          "materialized_files_count": 7,
+          "missing_required_in_pin": [],
+          "missing_guarded_helpers_in_pin": [],
+          "pin_closure_complete": true
+        }
+      ]
+    },
+    "install_manifest_closure": {
+      "manifest_rel": "scripts/coordination/INSTALL.manifest",
+      "present": true,
+      "entries_count": 92,
+      "duplicate_published_paths": [],
+      "missing_sources": [],
+      "python_import_gaps": [],
+      "shell_source_gaps": [
+        {
+          "published": "bin/rowflow/filler_run15.sh",
+          "source": "scripts/coordination/rowflow/filler_run15.sh",
+          "line": 658,
+          "missing_target": "scripts/coordination/rowflow/loop_metrics_hook.sh",
+          "kind": "guarded_helper",
+          "required": false
+        }
+      ],
+      "status": "GAPS_FOUND"
+    },
+    "wg_toolperm_drift": {
+      "box_id": "WG-TOOLPERM-DRIFT",
+      "orch_root": "/workspace/repos/epyc-orchestrator",
+      "executor_roles_count": 7,
+      "registry_roles_count": 14,
+      "restricted_roles": [
+        "frontdoor",
+        "worker_general"
+      ],
+      "unrestricted_roles_missing_tool_permissions": [
+        "architect_critic",
+        "architect_general",
+        "coder_escalation",
+        "ingest_long_context",
+        "qwen36_35b_a3b_mtp_q8_local",
+        "qwen38_27b_q8_local",
+        "qwen38_flash_next_ud_iq4xs_local",
+        "toolrunner",
+        "vision_escalation",
+        "worker_math",
+        "worker_summarize",
+        "worker_vision"
+      ],
+      "unrestricted_roles_count": 12,
+      "executor_only_roles": [],
+      "web_drifts": [
+        {
+          "role": "worker_general",
+          "executor_grants_web": true,
+          "registry_web_access": false,
+          "registry_effective_web": false,
+          "severity": "HIGH"
+        }
+      ],
+      "category_drifts": [
+        {
+          "role": "frontdoor",
+          "executor_categories": [
+            "data",
+            "llm",
+            "web"
+          ],
+          "registry_allowed_categories": [
+            "data",
+            "file",
+            "web"
+          ],
+          "executor_only": [
+            "llm"
+          ],
+          "registry_only": [
+            "file"
+          ]
+        },
+        {
+          "role": "worker_general",
+          "executor_categories": [
+            "data",
+            "llm",
+            "math",
+            "web"
+          ],
+          "registry_allowed_categories": [
+            "data",
+            "file"
+          ],
+          "executor_only": [
+            "llm",
+            "math",
+            "web"
+          ],
+          "registry_only": [
+            "file"
+          ]
+        }
+      ],
+      "tool_registry_loader": {
+        "present": true,
+        "loader_skips_missing_tool_permissions": true,
+        "cascading_empty_chain_fail_open": true
+      },
+      "consumers": {
+        "legacy_role_permissions_files": [
+          "orchestration/tools/executor.py"
+        ],
+        "registry_permission_loader_callers": [
+          "src/api/protocols.py",
+          "src/registry/production.py",
+          "src/registry/tool_registry.py",
+          "src/tools/surface_cap.py"
+        ]
+      },
+      "status": "DRIFT_DETECTED"
+    }
+  },
+  "summary": {
+    "pin_closure_status": "FAIL_CLOSURE_INCOMPLETE",
+    "pin_missing_required": 0,
+    "pin_missing_guarded_helpers": 1,
+    "installer_has_closure_gate": false,
+    "live_pins_incomplete_closure": 1,
+    "install_manifest_shell_gaps": 1,
+    "install_manifest_python_gaps": 0,
+    "wg_toolperm_status": "DRIFT_DETECTED",
+    "wg_web_drifts": 1,
+    "wg_unrestricted_roles_count": 12
+  },
+  "self_test": {
+    "total": 5,
+    "passed": 5,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "pin_closure_positive_control",
+        "passed": true,
+        "status": "PASS"
+      },
+      {
+        "name": "pin_closure_negative_missing_required",
+        "passed": true,
+        "missing_required_count": 2
+      },
+      {
+        "name": "pin_closure_negative_missing_guarded_helper",
+        "passed": true,
+        "missing_guarded_count": 1
+      },
+      {
+        "name": "wg_toolperm_negative_drift_control",
+        "passed": true,
+        "status": "DRIFT_DETECTED"
+      },
+      {
+        "name": "wg_toolperm_positive_clean_control",
+        "passed": true,
+        "status": "CLEAN"
+      }
+    ]
+  },
+  "json_hygiene": {
+    "clean": true,
+    "issues": []
+  }
+}
