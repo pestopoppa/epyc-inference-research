@@ -1,0 +1,619 @@
+{
+  "schema": "epyc.autokernel.eval_fut_replay.v1",
+  "task_id": "AK-EVAL-FUT",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:44-52",
+  "recorded_at": "2026-12-01T03:55:12Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "implementation": {
+    "stopping_token": "fixed_pairs+futility_only.v1",
+    "plan_schema": "epyc.autokernel.futility_look.v1",
+    "defaults": {
+      "z_serving": 2.5,
+      "z_bench": 3.5,
+      "min_pairs": 2,
+      "p95_z": 1.96,
+      "cli_futility_looks_default": "on"
+    },
+    "existing_loop_commits": {
+      "initial_implementation": "8ede9ee204",
+      "default_on_and_validation": "3b9903ca2d",
+      "stage_bodies_ab_timing_wiring": "07a793a4f5"
+    },
+    "loop_files_sha256": {
+      "loop/futility.py": "422a4546601c117088eb136867b6c358e1e8498f7c474cc43a65604a34b8970e",
+      "loop/bench.py": "4a090b1c0ff67e6a0d2c78905c03dad70aa7759abfc1a7f212bceb052a44f4e3",
+      "loop/serving.py": "2a972e61946b17ceeba93b7907b26ca9d7aa8ac93af64e89757c7f5d0faa5d25",
+      "loop/comparison_validation.py": "922c985ca5ae9a4058866335d2c7dd1451e8812e244f11b3f219a42753cc8e5f",
+      "loop/fixtures/futility_replay_20261124.json": "62fed9f014d4264f523e82fede14af00a0cde09539ac8c9a8ae618ff7b57f5b2"
+    }
+  },
+  "stores_scanned": {
+    "total_dbs": 13,
+    "total_experiment_rows": 3590,
+    "total_paired_rows": 982,
+    "total_calibrated_rows": 977,
+    "total_uncalibrated_rows_excluded": 5,
+    "per_db": [
+      {
+        "store": "campaigns/ak-27b-gpu-verify-20261004/store/experiments.db",
+        "group": "other",
+        "total_rows": 13,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "group": "ds41_serving",
+        "total_rows": 385,
+        "paired_rows": 62,
+        "calibrated_rows": 60,
+        "uncalibrated_rows": 2
+      },
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db",
+        "group": "ds41_serving",
+        "total_rows": 444,
+        "paired_rows": 20,
+        "calibrated_rows": 20,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db",
+        "group": "ds41_serving",
+        "total_rows": 5,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 0,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 337,
+        "paired_rows": 45,
+        "calibrated_rows": 42,
+        "uncalibrated_rows": 3
+      },
+      {
+        "store": "fulltest-20261109/experiments.db",
+        "group": "other",
+        "total_rows": 2,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "loop-memory/experiments.db",
+        "group": "gpu_bench_loop_memory",
+        "total_rows": 2397,
+        "paired_rows": 854,
+        "calibrated_rows": 854,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "proof-q38fn-20261109/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 0,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "proof-q38fn-r4-20261109/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 1,
+        "paired_rows": 1,
+        "calibrated_rows": 1,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "proof-q38fn-r5-20261110/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 3,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "proof-q38fn-r6-20261112/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 3,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      },
+      {
+        "store": "reaper-diag-q38fn-20261109/experiments.db",
+        "group": "q38fn_serving",
+        "total_rows": 0,
+        "paired_rows": 0,
+        "calibrated_rows": 0,
+        "uncalibrated_rows": 0
+      }
+    ],
+    "uncalibrated_excluded_note": "Floor-less runtime_observed rows have noise_floor_pct=None; AK-EVAL-FUT refuses to attach a futility rule on uncalibrated bars (rule_or_none returns None).",
+    "uncalibrated_rows": [
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "attempt_id": "f5f9a26601",
+        "status": "runtime_observed",
+        "mechanism_id": "akm-ds41-omp-passive-wait-diagnostic",
+        "pairs": 5,
+        "effect_pct": -59.8074
+      },
+      {
+        "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+        "attempt_id": "aadf3f75fd",
+        "status": "runtime_observed",
+        "mechanism_id": "akm-ds41-passive-omp-wait-diagnostic",
+        "pairs": 5,
+        "effect_pct": -59.6586
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "attempt_id": "ce18898b9e",
+        "status": "runtime_observed",
+        "mechanism_id": "akm-cpu-runtime-32-thread-team",
+        "pairs": 5,
+        "effect_pct": 0.482
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "attempt_id": "d9b225f21a",
+        "status": "runtime_observed",
+        "mechanism_id": "akm-cpu-runtime-close-thread-binding",
+        "pairs": 5,
+        "effect_pct": -0.4117
+      },
+      {
+        "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+        "attempt_id": "283b2d3451",
+        "status": "runtime_observed",
+        "mechanism_id": "akm-cpu-omp-close-placement-diagnostic",
+        "pairs": 5,
+        "effect_pct": -9.1772
+      }
+    ]
+  },
+  "replay_live_13_dbs": {
+    "ds41_serving": {
+      "comparisons": 80,
+      "above_floor_winners": 9,
+      "sigma_pair_pct": 1.773162,
+      "z": 2.5,
+      "min_pairs": 2,
+      "pairs": 400,
+      "saved": 157,
+      "saved_frac": 0.3925,
+      "saved_pct": 39.25,
+      "stopped": 59,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    },
+    "q38fn_serving": {
+      "comparisons": 43,
+      "above_floor_winners": 3,
+      "sigma_pair_pct": 2.042333,
+      "z": 2.5,
+      "min_pairs": 2,
+      "pairs": 215,
+      "saved": 71,
+      "saved_frac": 0.330233,
+      "saved_pct": 33.02,
+      "stopped": 26,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    },
+    "q38fn_serving_campaign_b0ba_only": {
+      "comparisons": 42,
+      "above_floor_winners": 3,
+      "sigma_pair_pct": 2.070425,
+      "z": 2.5,
+      "min_pairs": 2,
+      "pairs": 210,
+      "saved": 68,
+      "saved_frac": 0.32381,
+      "saved_pct": 32.38,
+      "stopped": 25,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    },
+    "gpu_bench_loop_memory": {
+      "comparisons": 854,
+      "above_floor_winners": 42,
+      "sigma_pair_pct": 1.911927,
+      "z": 3.5,
+      "min_pairs": 2,
+      "pairs": 16427,
+      "saved": 6862,
+      "saved_frac": 0.417727,
+      "saved_pct": 41.77,
+      "stopped": 454,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    }
+  },
+  "replay_frozen_fixture_20261124": {
+    "ds41_serving": {
+      "comparisons": 80,
+      "above_floor_winners": 9,
+      "sigma_pair_pct": 1.773157,
+      "z": 2.5,
+      "min_pairs": 2,
+      "pairs": 400,
+      "saved": 157,
+      "saved_frac": 0.3925,
+      "saved_pct": 39.25,
+      "stopped": 59,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    },
+    "q38fn_serving": {
+      "comparisons": 42,
+      "above_floor_winners": 3,
+      "sigma_pair_pct": 2.070421,
+      "z": 2.5,
+      "min_pairs": 2,
+      "pairs": 210,
+      "saved": 68,
+      "saved_frac": 0.32381,
+      "saved_pct": 32.38,
+      "stopped": 25,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    },
+    "gpu_bench_loop_memory": {
+      "comparisons": 854,
+      "above_floor_winners": 42,
+      "sigma_pair_pct": 1.911929,
+      "z": 3.5,
+      "min_pairs": 2,
+      "pairs": 16427,
+      "saved": 6862,
+      "saved_frac": 0.417727,
+      "saved_pct": 41.77,
+      "stopped": 454,
+      "winners_stopped": 0,
+      "passes_28pct_and_zero_winners": true
+    }
+  },
+  "z_sensitivity_sweeps": {
+    "ds41_serving": [
+      {
+        "z": 2.0,
+        "pairs": 400,
+        "saved": 172,
+        "saved_pct": 43.0,
+        "stopped": 62,
+        "winners_stopped": 0
+      },
+      {
+        "z": 2.5,
+        "pairs": 400,
+        "saved": 157,
+        "saved_pct": 39.25,
+        "stopped": 59,
+        "winners_stopped": 0
+      },
+      {
+        "z": 3.0,
+        "pairs": 400,
+        "saved": 142,
+        "saved_pct": 35.5,
+        "stopped": 56,
+        "winners_stopped": 0
+      },
+      {
+        "z": 3.5,
+        "pairs": 400,
+        "saved": 127,
+        "saved_pct": 31.75,
+        "stopped": 49,
+        "winners_stopped": 0
+      },
+      {
+        "z": 4.0,
+        "pairs": 400,
+        "saved": 100,
+        "saved_pct": 25.0,
+        "stopped": 41,
+        "winners_stopped": 0
+      }
+    ],
+    "q38fn_serving": [
+      {
+        "z": 2.0,
+        "pairs": 215,
+        "saved": 77,
+        "saved_pct": 35.81,
+        "stopped": 28,
+        "winners_stopped": 0
+      },
+      {
+        "z": 2.5,
+        "pairs": 215,
+        "saved": 71,
+        "saved_pct": 33.02,
+        "stopped": 26,
+        "winners_stopped": 0
+      },
+      {
+        "z": 3.0,
+        "pairs": 215,
+        "saved": 64,
+        "saved_pct": 29.77,
+        "stopped": 24,
+        "winners_stopped": 0
+      },
+      {
+        "z": 3.5,
+        "pairs": 215,
+        "saved": 57,
+        "saved_pct": 26.51,
+        "stopped": 21,
+        "winners_stopped": 0
+      },
+      {
+        "z": 4.0,
+        "pairs": 215,
+        "saved": 53,
+        "saved_pct": 24.65,
+        "stopped": 20,
+        "winners_stopped": 0
+      }
+    ],
+    "gpu_bench_loop_memory": [
+      {
+        "z": 2.0,
+        "pairs": 16427,
+        "saved": 9480,
+        "saved_pct": 57.71,
+        "stopped": 615,
+        "winners_stopped": 4
+      },
+      {
+        "z": 2.5,
+        "pairs": 16427,
+        "saved": 8409,
+        "saved_pct": 51.19,
+        "stopped": 548,
+        "winners_stopped": 3
+      },
+      {
+        "z": 3.0,
+        "pairs": 16427,
+        "saved": 7602,
+        "saved_pct": 46.28,
+        "stopped": 504,
+        "winners_stopped": 3
+      },
+      {
+        "z": 3.5,
+        "pairs": 16427,
+        "saved": 6862,
+        "saved_pct": 41.77,
+        "stopped": 454,
+        "winners_stopped": 0
+      },
+      {
+        "z": 4.0,
+        "pairs": 16427,
+        "saved": 6270,
+        "saved_pct": 38.17,
+        "stopped": 421,
+        "winners_stopped": 0
+      }
+    ]
+  },
+  "per_surface_k1_floor_replay_loop_memory": [
+    {
+      "surface": "dec-b4",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "comparisons": 120,
+      "above_floor_winners": 0,
+      "floor_k1_pct": 0.983,
+      "sigma_pair_k1_pct": 0.501531,
+      "z": 3.5,
+      "pairs": 2400,
+      "saved": 1676,
+      "saved_pct": 69.83,
+      "stopped": 116,
+      "winners_stopped": 0
+    },
+    {
+      "surface": "dec-b4",
+      "model_stem": "Qwen3.8-27B-Q8_0",
+      "comparisons": 34,
+      "above_floor_winners": 1,
+      "floor_k1_pct": 1.207,
+      "sigma_pair_k1_pct": 0.615816,
+      "z": 3.5,
+      "pairs": 170,
+      "saved": 74,
+      "saved_pct": 43.53,
+      "stopped": 28,
+      "winners_stopped": 0
+    },
+    {
+      "surface": "tg128",
+      "model_stem": "Qwen3.8-27B-Q8_0",
+      "comparisons": 67,
+      "above_floor_winners": 4,
+      "floor_k1_pct": 2.228,
+      "sigma_pair_k1_pct": 1.136735,
+      "z": 3.5,
+      "pairs": 1340,
+      "saved": 650,
+      "saved_pct": 48.51,
+      "stopped": 42,
+      "winners_stopped": 0
+    }
+  ],
+  "real_serving_floor_v2_aa_sigma": [
+    {
+      "label": "q38fn-b0ba-matched-v2",
+      "schema": "epyc.autokernel.serving_floor.v2",
+      "floor_pct": 0.956,
+      "aa_pairs": 24,
+      "sigma_aa_pct": 1.276639,
+      "rule_valid": true
+    },
+    {
+      "label": "q38fn-802b-reaper-matched-v2",
+      "schema": "epyc.autokernel.serving_floor.v2",
+      "floor_pct": 4.146,
+      "aa_pairs": 24,
+      "sigma_aa_pct": 5.052971,
+      "rule_valid": true
+    }
+  ],
+  "answer_key_cross_check": {
+    "available": true,
+    "answer_key_sha256": "273d50fadd6bfc6726bc932b5c32c222927d7f318d42a55070b9f748cdb1dd82",
+    "sigma_basis": "campaign_median_per_pair_sd (z=2.5 serving, z=3.5 bench, k>=2)",
+    "methodological_note": "Uses campaign per-pair A/A sigma (not k-pair floor / 1.96) so the replay matches live AK-EVAL-FUT semantics. All 3 stopped held keeps were sub-floor (decisive=False) admitted only via legacy accumulate_valid_positive=True; 0 above-floor keeps are stopped.",
+    "splits": {
+      "tuning": {
+        "labelled": 34,
+        "held": 28,
+        "held_stopped": 1,
+        "held_above_floor": 26,
+        "held_above_floor_stopped": 0,
+        "failed": 6,
+        "failed_stopped": 0,
+        "failed_stopped_pct": 0.0,
+        "failed_above_floor": 6,
+        "failed_above_floor_stopped": 0,
+        "all_above_floor": 32,
+        "all_above_floor_stopped": 0,
+        "stopped_held_records": [
+          {
+            "store_tag": "ds41-main",
+            "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+            "commit": "c0ef396132",
+            "effect_pct": 3.4403,
+            "noise_floor_pct": 5.525,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          }
+        ]
+      },
+      "test": {
+        "labelled": 35,
+        "held": 14,
+        "held_stopped": 2,
+        "held_above_floor": 6,
+        "held_above_floor_stopped": 0,
+        "failed": 21,
+        "failed_stopped": 15,
+        "failed_stopped_pct": 71.43,
+        "failed_above_floor": 0,
+        "failed_above_floor_stopped": 0,
+        "all_above_floor": 6,
+        "all_above_floor_stopped": 0,
+        "stopped_held_records": [
+          {
+            "store_tag": "ds41-main",
+            "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+            "commit": "a1faab471e",
+            "effect_pct": 1.0738,
+            "noise_floor_pct": 5.525,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          },
+          {
+            "store_tag": "q38fn-b0ba",
+            "mechanism_id": "akm-cpu-q8-verify-five-single-pass",
+            "commit": "71976e8a36",
+            "effect_pct": 3.9324,
+            "noise_floor_pct": 6.528,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          }
+        ]
+      },
+      "all": {
+        "labelled": 69,
+        "held": 42,
+        "held_stopped": 3,
+        "held_above_floor": 32,
+        "held_above_floor_stopped": 0,
+        "failed": 27,
+        "failed_stopped": 15,
+        "failed_stopped_pct": 55.56,
+        "failed_above_floor": 6,
+        "failed_above_floor_stopped": 0,
+        "all_above_floor": 38,
+        "all_above_floor_stopped": 0,
+        "stopped_held_records": [
+          {
+            "store_tag": "ds41-main",
+            "mechanism_id": "akm-ds41-dense-q8-tb-prefetch",
+            "commit": "c0ef396132",
+            "effect_pct": 3.4403,
+            "noise_floor_pct": 5.525,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          },
+          {
+            "store_tag": "ds41-main",
+            "mechanism_id": "akm-ds41-q4k-x4t-weight-prefetch",
+            "commit": "a1faab471e",
+            "effect_pct": 1.0738,
+            "noise_floor_pct": 5.525,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          },
+          {
+            "store_tag": "q38fn-b0ba",
+            "mechanism_id": "akm-cpu-q8-verify-five-single-pass",
+            "commit": "71976e8a36",
+            "effect_pct": 3.9324,
+            "noise_floor_pct": 6.528,
+            "decisive": false,
+            "above_floor": false,
+            "stopped_at_k": 2
+          }
+        ]
+      }
+    }
+  },
+  "runtime_contract_checks": {
+    "look_waits_for_min_pairs": true,
+    "look_stops_futile_loser": true,
+    "look_never_stops_on_answer": true,
+    "bench_records_plan_and_stops_as_null": true,
+    "bench_winner_runs_full_pairs": true,
+    "bench_positive_futile_never_reaches_keep": true,
+    "serving_plan_accepted_by_comparison_instrument_matches": true,
+    "serving_tampered_stop_on_answer_rejected": true,
+    "serving_tampered_stopping_rejected": true,
+    "serving_positive_futile_never_reaches_keep": true,
+    "refuse_uncalibrated_keep_blocks_futile": true,
+    "comparison_validation_accepts_futile_and_rejects_short_fixed": true,
+    "cli_default_futility_looks_on": true
+  },
+  "done_when_checks": {
+    "ds41_replay_ge_28pct_and_0_winners_stopped": true,
+    "q38fn_replay_ge_28pct_and_0_winners_stopped": true,
+    "loop_memory_replay_ge_28pct_and_0_winners_stopped": true,
+    "fixture_parity_all_three_groups_pass": true,
+    "comparison_instrument_matches_accepts_new_plan": true,
+    "futile_stop_never_reaches_keep_path": true,
+    "all_runtime_contracts_pass": true
+  }
+}

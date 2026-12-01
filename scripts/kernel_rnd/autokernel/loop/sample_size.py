@@ -23,7 +23,7 @@ def target_effect_pct(hypothesis) -> float | None:
     """The planner's declared minimum effect, in percent, or None."""
     expected = getattr(hypothesis, "expected_outcome", None)
     value = expected.get("min_effect_fraction") if isinstance(expected, dict) else None
-    if type(value) not in (int, float) or value <= 0:
+    if type(value) not in (int, float) or not (0 < value < float("inf")):
         return None
     return 100.0 * float(value)
 

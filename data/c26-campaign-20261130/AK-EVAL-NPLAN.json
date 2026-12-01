@@ -1,0 +1,676 @@
+{
+  "schema": "epyc.autokernel.eval_nplan_verify.v1",
+  "task_id": "AK-EVAL-NPLAN",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:60-65",
+  "depends_on": "AK-EVAL-FUT",
+  "recorded_at": "2026-12-01T03:55:13Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "implementation": {
+    "schema": "epyc.autokernel.pairs_basis.v1",
+    "n_min_default": 5,
+    "n_max_default": 20,
+    "existing_loop_commit": "87d6205443",
+    "hardening_patch": "loop/sample_size.py:26 tightened target_effect_pct to reject non-finite (NaN/+inf) min_effect_fraction (0 net code lines).",
+    "serving_scope_note": "Dynamic pair planning is wired into run._planned_bench_pairs (bench.compare); serving keeps sealed per-N matched floor files on disk, while serving._matched_plan and comparison_instrument_matches validate any predeclared planned N in [1..64] both with fixed_pairs and with AK-EVAL-FUT.",
+    "loop_files_sha256": {
+      "loop/sample_size.py": "740e6f712f2e01268a6114b790dd47c684f1deac30b6c07a065781b7c7ea74c4",
+      "loop/bench.py": "4a090b1c0ff67e6a0d2c78905c03dad70aa7759abfc1a7f212bceb052a44f4e3",
+      "loop/serving.py": "2a972e61946b17ceeba93b7907b26ca9d7aa8ac93af64e89757c7f5d0faa5d25"
+    }
+  },
+  "real_calibration_surface_count": 9,
+  "distinct_planned_ns": [
+    5,
+    7,
+    9,
+    16,
+    19,
+    20
+  ],
+  "real_calibration_matrix": [
+    {
+      "surface": "pp512",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "source": "builtin:bench.MEASURED_FLOOR_PCT",
+      "calibration_sha256": null,
+      "stored_floor_rows": {
+        "1": 2.175,
+        "3": 1.432,
+        "5": 0.479,
+        "9": 0.168,
+        "20": 0.029
+      },
+      "scaled_floors_pct": {
+        "1": 2.175,
+        "5": 0.9727,
+        "9": 0.725,
+        "16": 0.5437,
+        "20": 0.4863
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 0.9727,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 0.9727,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 0.9727,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 0.9727,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 5,
+          "floor_pct": 0.9727,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 19,
+          "floor_pct": 0.499,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "tg128",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "source": "builtin:bench.MEASURED_FLOOR_PCT",
+      "calibration_sha256": null,
+      "stored_floor_rows": {
+        "1": 3.452,
+        "3": 2.527,
+        "5": 2.422,
+        "9": 2.021,
+        "20": 1.188
+      },
+      "scaled_floors_pct": {
+        "1": 3.452,
+        "5": 2.422,
+        "9": 2.021,
+        "16": 2.021,
+        "20": 1.188
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 2.422,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 2.422,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 20,
+          "floor_pct": 1.188,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 20,
+          "floor_pct": 1.188,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 20,
+          "floor_pct": 1.188,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 1.188,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b2",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "source": "store:loop-memory/calibration/dec-b2.json",
+      "calibration_sha256": "fcecff743b5cb0a619747b56447e1fa98a6de318235300dfc7879e229b096f28",
+      "stored_floor_rows": {
+        "1": 2.279,
+        "3": 1.677,
+        "5": 1.241,
+        "9": 1.033,
+        "20": 0.866
+      },
+      "scaled_floors_pct": {
+        "1": 2.279,
+        "5": 1.241,
+        "9": 1.033,
+        "16": 1.033,
+        "20": 0.866
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 1.241,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 1.241,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 1.241,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 1.241,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 20,
+          "floor_pct": 0.866,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.866,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b4",
+      "model_stem": "Qwen3.8-27B-Q8_0",
+      "source": "store:loop-memory/calibration/dec-b4.Qwen3.8-27B-Q8_0.json",
+      "calibration_sha256": "00bbb95aa851b9cde1d8361bd4a9749fda5cb7115a820344eb0805a14427496f",
+      "stored_floor_rows": {
+        "1": 1.207,
+        "3": 1.199,
+        "5": 1.142,
+        "9": 1.109,
+        "20": 0.949
+      },
+      "scaled_floors_pct": {
+        "1": 1.207,
+        "5": 1.142,
+        "9": 1.109,
+        "16": 1.109,
+        "20": 0.949
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 1.142,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 1.142,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 1.142,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 1.142,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 20,
+          "floor_pct": 0.949,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.949,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b4",
+      "model_stem": "gemma-4-26B-A4B-it-Q4_K_M",
+      "source": "store:loop-memory/calibration/dec-b4.gemma-4-26B-A4B-it-Q4_K_M.json",
+      "calibration_sha256": "7c953cbec4c31acf15eb1e87a9b81b71f703fd4769380175028585f91fa1c23b",
+      "stored_floor_rows": {
+        "1": 1.843,
+        "3": 1.257,
+        "5": 0.936,
+        "9": 0.699,
+        "20": 0.456
+      },
+      "scaled_floors_pct": {
+        "1": 1.843,
+        "5": 0.936,
+        "9": 0.699,
+        "16": 0.699,
+        "20": 0.456
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 0.936,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 0.936,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 0.936,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 0.936,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 5,
+          "floor_pct": 0.936,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.456,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b4",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "source": "store:loop-memory/calibration/dec-b4.json",
+      "calibration_sha256": "e6c723149bd265fafcec2c8972f36adf2cd8597c971a4626b1028627df91e73c",
+      "stored_floor_rows": {
+        "1": 0.983,
+        "3": 0.823,
+        "5": 0.751,
+        "9": 0.707,
+        "20": 0.668
+      },
+      "scaled_floors_pct": {
+        "1": 0.983,
+        "5": 0.751,
+        "9": 0.707,
+        "16": 0.707,
+        "20": 0.668
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 0.751,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 0.751,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 0.751,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 0.751,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 5,
+          "floor_pct": 0.751,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.668,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b8",
+      "model_stem": "Qwen3.8-27B-Q8_0",
+      "source": "store:loop-memory/calibration/dec-b8.Qwen3.8-27B-Q8_0.json",
+      "calibration_sha256": "4fe6ee83b176ae7d1c0d169fbb3b561b65bf08d07b60f57ef9ba2b2402c1f9cf",
+      "stored_floor_rows": {
+        "1": 3.92,
+        "3": 0.441,
+        "5": 0.235,
+        "9": 0.183,
+        "20": 0.087
+      },
+      "scaled_floors_pct": {
+        "1": 3.92,
+        "5": 1.7531,
+        "9": 1.3067,
+        "16": 0.98,
+        "20": 0.8765
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 1.7531,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 1.7531,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 1.7531,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 7,
+          "floor_pct": 1.4816,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 16,
+          "floor_pct": 0.98,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.8765,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "dec-b8",
+      "model_stem": "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M",
+      "source": "store:loop-memory/calibration/dec-b8.json",
+      "calibration_sha256": "4a88734a3ef45b59bd4ced7457c6ecb41c1295b542d89e5f05810efc6c7bf927",
+      "stored_floor_rows": {
+        "1": 1.949,
+        "3": 1.267,
+        "5": 1.072,
+        "9": 0.906,
+        "20": 0.656
+      },
+      "scaled_floors_pct": {
+        "1": 1.949,
+        "5": 1.072,
+        "9": 0.906,
+        "16": 0.906,
+        "20": 0.656
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 1.072,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 1.072,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 1.072,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 5,
+          "floor_pct": 1.072,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 9,
+          "floor_pct": 0.906,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.656,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    },
+    {
+      "surface": "tg128",
+      "model_stem": "Qwen3.8-27B-Q8_0",
+      "source": "store:loop-memory/calibration/tg128.Qwen3.8-27B-Q8_0.json",
+      "calibration_sha256": "18eb266e5faa5e0dd0a594dba67e87727decd31475c81d4b2b787bb0852b9af4",
+      "stored_floor_rows": {
+        "1": 2.228,
+        "3": 1.764,
+        "5": 1.601,
+        "9": 1.36,
+        "20": 0.638
+      },
+      "scaled_floors_pct": {
+        "1": 2.228,
+        "5": 1.601,
+        "9": 1.36,
+        "16": 1.36,
+        "20": 0.638
+      },
+      "plans": [
+        {
+          "target_effect_pct": null,
+          "pairs": 5,
+          "floor_pct": 1.601,
+          "rule": "n_min_no_declared_effect",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 3.0,
+          "pairs": 5,
+          "floor_pct": 1.601,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 2.0,
+          "pairs": 5,
+          "floor_pct": 1.601,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.5,
+          "pairs": 9,
+          "floor_pct": 1.36,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 1.0,
+          "pairs": 20,
+          "floor_pct": 0.638,
+          "rule": "smallest_n_floor_below_target",
+          "minimal_verified": true
+        },
+        {
+          "target_effect_pct": 0.5,
+          "pairs": 20,
+          "floor_pct": 0.638,
+          "rule": "n_max_cap_target_below_floor",
+          "minimal_verified": true
+        }
+      ]
+    }
+  ],
+  "matched_plan_validation": {
+    "all_passed": true,
+    "checked_ns": [
+      5,
+      7,
+      9,
+      16,
+      19,
+      20
+    ],
+    "per_n": [
+      {
+        "pairs": 5,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      },
+      {
+        "pairs": 7,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      },
+      {
+        "pairs": 9,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      },
+      {
+        "pairs": 16,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      },
+      {
+        "pairs": 19,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      },
+      {
+        "pairs": 20,
+        "fixed_plan_valid": true,
+        "futility_composed_plan_valid": true,
+        "post_declaration_extension_rejected": true
+      }
+    ]
+  },
+  "contract_checks": {
+    "sample_size_refuses_uncalibrated": true,
+    "run_planned_bench_pairs_refuses_uncalibrated": true,
+    "target_effect_pct_handles_edge_and_nonfinite": true,
+    "zero_floor_recomputations_after_pair_1": true,
+    "near_bar_candidate_never_extends_n": true,
+    "winner_runs_exact_planned_n": true,
+    "futility_stop_preserves_predeclared_n_and_uses_planned_bar": true,
+    "plan_pairs_off_preserves_cli_pairs": true,
+    "cli_flags_registered": true
+  },
+  "done_when_checks": {
+    "n_chosen_per_surface_and_effect_from_real_calibrations": true,
+    "matched_plan_validates_as_predeclared": true,
+    "uncalibrated_surface_refuses": true,
+    "no_n_changes_after_first_pair": true,
+    "all_contract_checks_pass": true
+  }
+}
