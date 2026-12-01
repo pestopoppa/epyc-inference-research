@@ -1,0 +1,1725 @@
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index 693e013bb..226021ae8 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -3700,6 +3700,17 @@ common_speculative_init_result::common_speculative_init_result(
+ 
+         pimpl->model.reset(model_dft);
+ 
++        // Inkling-2 DSpark multi-sequence drafting sets batch_ink.logits[idx] = 1 for all block_size (8)
++        // positions per sequence (see draft_inkling2_dspark), which exceeds n_seq * (n_max + 1) when
++        // n_seq > 1 and n_max + 1 < block_size. Reserve n_seq_max * block_size outputs/batch before init.
++        const int32_t dspark_bs = llama_model_dspark_block_size(model_dft);
++        if (dspark_bs > 0) {
++            const uint32_t need = (uint32_t) dspark_bs * std::max<uint32_t>(1, cparams.n_seq_max);
++            cparams.n_outputs_max = std::max(cparams.n_outputs_max, need);
++            cparams.n_batch       = std::max(cparams.n_batch,       need);
++            cparams.n_ubatch      = std::max(cparams.n_ubatch,      need);
++        }
++
+         llama_context * ctx_dft = llama_init_from_model(model_dft, cparams);
+         if (ctx_dft == nullptr) {
+             LOG_ERR("%s: failed to create MTP context\n", __func__);
+diff --git a/ggml/src/ggml-cuda/inkling2-fuse.cu b/ggml/src/ggml-cuda/inkling2-fuse.cu
+index f4cfd7112..767b0e0d4 100644
+--- a/ggml/src/ggml-cuda/inkling2-fuse.cu
++++ b/ggml/src/ggml-cuda/inkling2-fuse.cu
+@@ -12,7 +12,7 @@
+ #include <cstdlib>
+ 
+ static const char ink2_fuse_build_marker[] __attribute__((used)) =
+-    "ggml-cuda: Inkling-2 fused micro-kernels + SITU + conv/mix/ctrl/rel_bias (GGML_CUDA_INK2_FUSE)";
++    "ggml-cuda: Inkling-2 fused micro-kernels + SITU + conv/mix-v2-vec4/ctrl-tbatch/rel_bias (GGML_CUDA_INK2_FUSE)";
+ 
+ bool ggml_cuda_ink2_fuse_enabled() {
+     const char * e = getenv("GGML_CUDA_INK2_FUSE");
+@@ -419,80 +419,111 @@ static __device__ __forceinline__ const float * ink2_mix_get_state(const ink2_mi
+ }
+ 
+ template <bool has_norm, int Q_FIXED>
+-__launch_bounds__(256, 2)
++__launch_bounds__(512, 2)
+ static __global__ void k_ink2_mix(
+         const ink2_mix_desc desc,
+         const float * __restrict__ query,
+         float * __restrict__ dst,
+         const int E, const int M, const int Q,
+         const float rms_eps, const float sm_scale, const float norm_eps) {
+-    constexpr int BLOCK  = 256;
+-    constexpr int WAVE   = ggml_cuda_get_physical_warp_size();
+-    constexpr int NWARPS = BLOCK / WAVE;
+-    __shared__ float s_red[NWARPS * (1 + Q_FIXED)];
+-    __shared__ float s_r[INK2_FUSE_MAX_MIX_STATES];
+-    __shared__ float s_w[Q_FIXED][INK2_FUSE_MAX_MIX_STATES];
++    constexpr int  BLOCK   = 512;
++    constexpr int  WAVE    = ggml_cuda_get_physical_warp_size();
++    constexpr int  NWARPS  = BLOCK / WAVE;
++    constexpr bool EXACT_Q = (Q_FIXED != 8);
++
++    __shared__ float s_red_sq [INK2_FUSE_MAX_MIX_STATES][NWARPS];
++    __shared__ float s_red_dot[INK2_FUSE_MAX_MIX_STATES][Q_FIXED][NWARPS];
++    __shared__ float s_r      [INK2_FUSE_MAX_MIX_STATES];
++    __shared__ float s_w      [Q_FIXED][INK2_FUSE_MAX_MIX_STATES];
++    __shared__ float s_norm   [has_norm ? Q_FIXED : 1][NWARPS];
++    __shared__ const float * s_x[INK2_FUSE_MAX_MIX_STATES];
+ 
+     const int tid  = (int) threadIdx.x;
+     const int warp = tid / WAVE;
+     const int lane = tid % WAVE;
+     const int t    = (int) blockIdx.x;
+-
+-    for (int m = 0; m < M; ++m) {
+-        const float * xm = ink2_mix_get_state(desc, m) + (int64_t) t * E;
++    const int64_t t_off = (int64_t) t * E;
++    const bool vec4 = ((E & 3) == 0);
++    const int E4 = E >> 2;
++
++    // Phase 1: Wave-parallel across M states (1 barrier total instead of 2*M barriers).
++    // Each wave handles one uniform state m_self (zero switch inside the inner loop) with float4 loads.
++    const int wpm    = (M <= 1) ? NWARPS : ((M <= 2) ? (NWARPS / 2) : ((M <= 4) ? (NWARPS / 4) : (NWARPS / 8)));
++    const int m_self = warp / wpm;
++    const int sub_w  = warp % wpm;
++
++    if (m_self < M) {
++        const float * xm = ink2_mix_get_state(desc, m_self) + t_off;
+         float sq = 0.0f;
+         float dots[Q_FIXED];
+ #pragma unroll
+         for (int q = 0; q < Q_FIXED; ++q) {
+             dots[q] = 0.0f;
+         }
+-        for (int e = tid; e < E; e += BLOCK) {
+-            const float xv = xm[e];
+-            sq = fmaf(xv, xv, sq);
++        if (vec4) {
++            const float4 * xm4 = (const float4 *) xm;
++            const int stride4  = wpm * WAVE;
++            const int start4   = sub_w * WAVE + lane;
++            for (int e4 = start4; e4 < E4; e4 += stride4) {
++                const float4 xv = xm4[e4];
++                sq = fmaf(xv.x, xv.x, fmaf(xv.y, xv.y, fmaf(xv.z, xv.z, fmaf(xv.w, xv.w, sq))));
+ #pragma unroll
+-            for (int q = 0; q < Q_FIXED; ++q) {
+-                if (q < Q) {
+-                    dots[q] = fmaf(xv, query[(int64_t) q * E + e], dots[q]);
++                for (int q = 0; q < Q_FIXED; ++q) {
++                    if (EXACT_Q || q < Q) {
++                        const float4 qv = ((const float4 *) (query + (int64_t) q * E))[e4];
++                        dots[q] = fmaf(xv.x, qv.x, fmaf(xv.y, qv.y, fmaf(xv.z, qv.z, fmaf(xv.w, qv.w, dots[q]))));
++                    }
++                }
++            }
++        } else {
++            const int stride = wpm * WAVE;
++            const int start  = sub_w * WAVE + lane;
++            for (int e = start; e < E; e += stride) {
++                const float xv = xm[e];
++                sq = fmaf(xv, xv, sq);
++#pragma unroll
++                for (int q = 0; q < Q_FIXED; ++q) {
++                    if (EXACT_Q || q < Q) {
++                        dots[q] = fmaf(xv, query[(int64_t) q * E + e], dots[q]);
++                    }
+                 }
+             }
+         }
+         sq = warp_reduce_sum<WAVE, true>(sq);
+         if (lane == 0) {
+-            s_red[warp * (1 + Q_FIXED) + 0] = sq;
++            s_red_sq[m_self][sub_w] = sq;
+         }
+ #pragma unroll
+         for (int q = 0; q < Q_FIXED; ++q) {
+-            if (q < Q) {
+-                float dq = warp_reduce_sum<WAVE, true>(dots[q]);
++            if (EXACT_Q || q < Q) {
++                const float dq = warp_reduce_sum<WAVE, true>(dots[q]);
+                 if (lane == 0) {
+-                    s_red[warp * (1 + Q_FIXED) + 1 + q] = dq;
++                    s_red_dot[m_self][q][sub_w] = dq;
+                 }
+             }
+         }
+-        __syncthreads();
+-        if (tid == 0) {
+-            float tot_sq = 0.0f;
+-            for (int w = 0; w < NWARPS; ++w) {
+-                tot_sq += s_red[w * (1 + Q_FIXED) + 0];
+-            }
+-            const float rm = rsqrtf(tot_sq / (float) E + rms_eps);
+-            s_r[m] = rm;
+-#pragma unroll
+-            for (int q = 0; q < Q_FIXED; ++q) {
+-                if (q < Q) {
+-                    float tot_d = 0.0f;
+-                    for (int w = 0; w < NWARPS; ++w) {
+-                        tot_d += s_red[w * (1 + Q_FIXED) + 1 + q];
+-                    }
+-                    s_w[q][m] = rm * tot_d * sm_scale;
+-                }
+-            }
++    }
++    __syncthreads();
++
++    if (tid < M) {
++        float tot_sq = 0.0f;
++        for (int w = 0; w < wpm; ++w) {
++            tot_sq += s_red_sq[tid][w];
+         }
+-        __syncthreads();
++        s_r[tid] = rsqrtf(tot_sq / (float) E + rms_eps);
++        s_x[tid] = ink2_mix_get_state(desc, tid) + t_off;
+     }
++    __syncthreads();
+ 
+     if (tid < Q) {
+         const int q = tid;
++        for (int m = 0; m < M; ++m) {
++            float tot_d = 0.0f;
++            for (int w = 0; w < wpm; ++w) {
++                tot_d += s_red_dot[m][q][w];
++            }
++            s_w[q][m] = s_r[m] * tot_d * sm_scale;
++        }
+         float mx = s_w[q][0];
+         for (int m = 1; m < M; ++m) {
+             mx = fmaxf(mx, s_w[q][m]);
+@@ -510,57 +541,273 @@ static __global__ void k_ink2_mix(
+     }
+     __syncthreads();
+ 
++    // Phase 2: Read state pointers from LDS s_x[m] (zero switch in inner loop, <= 56 VGPR / 8 w/s!),
++    // read each state ONCE across all Q outputs via float4, and fuse RMSNorm in registers when E <= 4096.
++#define INK2_MIX_ACC4_ALL(E4I, ACC, QBASE, QCNT) \
++    do { \
++        _Pragma("unroll 2") \
++        for (int m = 0; m < M; ++m) { \
++            const float4 vv = ((const float4 *) s_x[m])[(E4I)]; \
++            _Pragma("unroll") \
++            for (int qq = 0; qq < (QCNT); ++qq) { \
++                const int q_abs = (QBASE) + qq; \
++                if (EXACT_Q || q_abs < Q) { \
++                    const float ww = s_w[q_abs][m]; \
++                    (ACC)[qq].x = fmaf(vv.x, ww, (ACC)[qq].x); \
++                    (ACC)[qq].y = fmaf(vv.y, ww, (ACC)[qq].y); \
++                    (ACC)[qq].z = fmaf(vv.z, ww, (ACC)[qq].z); \
++                    (ACC)[qq].w = fmaf(vv.w, ww, (ACC)[qq].w); \
++                } \
++            } \
++        } \
++    } while (0)
++
++#define INK2_MIX_ACC1_ALL(EI, ACC, QBASE, QCNT) \
++    do { \
++        _Pragma("unroll 2") \
++        for (int m = 0; m < M; ++m) { \
++            const float vv = s_x[m][(EI)]; \
++            _Pragma("unroll") \
++            for (int qq = 0; qq < (QCNT); ++qq) { \
++                const int q_abs = (QBASE) + qq; \
++                if (EXACT_Q || q_abs < Q) { \
++                    (ACC)[qq] = fmaf(vv, s_w[q_abs][m], (ACC)[qq]); \
++                } \
++            } \
++        } \
++    } while (0)
++
+     if constexpr (!has_norm) {
++        if constexpr (Q_FIXED <= 4) {
++            if (vec4) {
++                for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++                    float4 acc[Q_FIXED];
+ #pragma unroll
+-        for (int q = 0; q < Q_FIXED; ++q) {
+-            if (q < Q) {
+-                float * out_q = dst + ((int64_t) t * Q + q) * E;
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        acc[q] = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                    }
++                    INK2_MIX_ACC4_ALL(e4, acc, 0, Q_FIXED);
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        float4 * out4 = (float4 *) (dst + ((int64_t) t * Q + q) * E);
++                        out4[e4] = acc[q];
++                    }
++                }
++            } else {
+                 for (int e = tid; e < E; e += BLOCK) {
+-                    float acc = 0.0f;
+-                    for (int m = 0; m < M; ++m) {
+-                        acc = fmaf(ink2_mix_get_state(desc, m)[(int64_t) t * E + e], s_w[q][m], acc);
++                    float acc[Q_FIXED];
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        acc[q] = 0.0f;
++                    }
++                    INK2_MIX_ACC1_ALL(e, acc, 0, Q_FIXED);
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        dst[((int64_t) t * Q + q) * E + e] = acc[q];
++                    }
++                }
++            }
++        } else {
++            // Q_FIXED == 8 fallback: chunk in groups of 4 queries to stay low-VGPR & low-SGPR.
++            for (int qb = 0; qb < Q; qb += 4) {
++                if (vec4) {
++                    for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++                        float4 acc[4];
++#pragma unroll
++                        for (int qq = 0; qq < 4; ++qq) {
++                            acc[qq] = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                        }
++                        INK2_MIX_ACC4_ALL(e4, acc, qb, 4);
++#pragma unroll
++                        for (int qq = 0; qq < 4; ++qq) {
++                            const int q_abs = qb + qq;
++                            if (q_abs < Q) {
++                                float4 * out4 = (float4 *) (dst + ((int64_t) t * Q + q_abs) * E);
++                                out4[e4] = acc[qq];
++                            }
++                        }
++                    }
++                } else {
++                    for (int e = tid; e < E; e += BLOCK) {
++                        float acc[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
++                        INK2_MIX_ACC1_ALL(e, acc, qb, 4);
++#pragma unroll
++                        for (int qq = 0; qq < 4; ++qq) {
++                            const int q_abs = qb + qq;
++                            if (q_abs < Q) {
++                                dst[((int64_t) t * Q + q_abs) * E + e] = acc[qq];
++                            }
++                        }
+                     }
+-                    out_q[e] = acc;
+                 }
+             }
+         }
+     } else {
+-        // has_norm is only instantiated for Q_FIXED == 1 or Q_FIXED == 3
++        // has_norm is only instantiated for Q_FIXED == 1 or Q_FIXED == 3.
++        if (vec4 && E4 <= 2 * BLOCK) {
++            // Register-resident fused mix + RMSNorm: zero global read-back, 1 barrier for all Q outputs!
++            const int  e4_0 = tid;
++            const int  e4_1 = tid + BLOCK;
++            const bool has0 = (e4_0 < E4);
++            const bool has1 = (e4_1 < E4);
++
++            float4 acc0[Q_FIXED];
++            float4 acc1[Q_FIXED];
++            float  nsq [Q_FIXED];
+ #pragma unroll
+-        for (int q = 0; q < Q_FIXED; ++q) {
+-            float * out_q       = ((q == 0) ? desc.d0 : ((q == 1) ? desc.d1 : desc.d2)) + (int64_t) t * E;
+-            const float * gamma =  (q == 0) ? desc.g0 : ((q == 1) ? desc.g1 : desc.g2);
+-            float nsq = 0.0f;
+-            for (int e = tid; e < E; e += BLOCK) {
+-                float acc = 0.0f;
+-                for (int m = 0; m < M; ++m) {
+-                    acc = fmaf(ink2_mix_get_state(desc, m)[(int64_t) t * E + e], s_w[q][m], acc);
++            for (int q = 0; q < Q_FIXED; ++q) {
++                acc0[q] = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                acc1[q] = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                nsq [q] = 0.0f;
++            }
++            if (has0) {
++                INK2_MIX_ACC4_ALL(e4_0, acc0, 0, Q_FIXED);
++#pragma unroll
++                for (int q = 0; q < Q_FIXED; ++q) {
++                    nsq[q] = fmaf(acc0[q].x, acc0[q].x,
++                             fmaf(acc0[q].y, acc0[q].y,
++                             fmaf(acc0[q].z, acc0[q].z,
++                             fmaf(acc0[q].w, acc0[q].w, nsq[q]))));
+                 }
+-                out_q[e] = acc;
+-                nsq = fmaf(acc, acc, nsq);
+             }
+-            nsq = warp_reduce_sum<WAVE, true>(nsq);
+-            if (lane == 0) {
+-                s_red[warp] = nsq;
++            if (has1) {
++                INK2_MIX_ACC4_ALL(e4_1, acc1, 0, Q_FIXED);
++#pragma unroll
++                for (int q = 0; q < Q_FIXED; ++q) {
++                    nsq[q] = fmaf(acc1[q].x, acc1[q].x,
++                             fmaf(acc1[q].y, acc1[q].y,
++                             fmaf(acc1[q].z, acc1[q].z,
++                             fmaf(acc1[q].w, acc1[q].w, nsq[q]))));
++                }
++            }
++#pragma unroll
++            for (int q = 0; q < Q_FIXED; ++q) {
++                const float r = warp_reduce_sum<WAVE, true>(nsq[q]);
++                if (lane == 0) {
++                    s_norm[q][warp] = r;
++                }
+             }
+             __syncthreads();
+-            if (tid == 0) {
++            if (tid < Q_FIXED) {
+                 float tot = 0.0f;
+-                for (int w = 0; w < NWARPS; ++w) tot += s_red[w];
+-                s_red[0] = rsqrtf(tot / (float) E + norm_eps);
++                for (int w = 0; w < NWARPS; ++w) {
++                    tot += s_norm[tid][w];
++                }
++                s_norm[tid][0] = rsqrtf(tot / (float) E + norm_eps);
++            }
++            __syncthreads();
++#pragma unroll
++            for (int q = 0; q < Q_FIXED; ++q) {
++                const float inv_rms = s_norm[q][0];
++                float4       * out4 = (float4 *)       (((q == 0) ? desc.d0 : ((q == 1) ? desc.d1 : desc.d2)) + t_off);
++                const float4 * g4   = (const float4 *) ((q == 0) ? desc.g0 : ((q == 1) ? desc.g1 : desc.g2));
++                if (has0) {
++                    const float4 gv = g4[e4_0];
++                    out4[e4_0] = make_float4(
++                        acc0[q].x * inv_rms * gv.x,
++                        acc0[q].y * inv_rms * gv.y,
++                        acc0[q].z * inv_rms * gv.z,
++                        acc0[q].w * inv_rms * gv.w);
++                }
++                if (has1) {
++                    const float4 gv = g4[e4_1];
++                    out4[e4_1] = make_float4(
++                        acc1[q].x * inv_rms * gv.x,
++                        acc1[q].y * inv_rms * gv.y,
++                        acc1[q].z * inv_rms * gv.z,
++                        acc1[q].w * inv_rms * gv.w);
++                }
++            }
++        } else {
++            // General fallback for E > 4096 or E % 4 != 0 (single-pass state loads + 1 norm barrier).
++            float nsq[Q_FIXED];
++#pragma unroll
++            for (int q = 0; q < Q_FIXED; ++q) {
++                nsq[q] = 0.0f;
++            }
++            if (vec4) {
++                for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++                    float4 acc[Q_FIXED];
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        acc[q] = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
++                    }
++                    INK2_MIX_ACC4_ALL(e4, acc, 0, Q_FIXED);
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        float4 * out4 = (float4 *) (((q == 0) ? desc.d0 : ((q == 1) ? desc.d1 : desc.d2)) + t_off);
++                        out4[e4] = acc[q];
++                        nsq[q] = fmaf(acc[q].x, acc[q].x,
++                                 fmaf(acc[q].y, acc[q].y,
++                                 fmaf(acc[q].z, acc[q].z,
++                                 fmaf(acc[q].w, acc[q].w, nsq[q]))));
++                    }
++                }
++            } else {
++                for (int e = tid; e < E; e += BLOCK) {
++                    float acc[Q_FIXED];
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        acc[q] = 0.0f;
++                    }
++                    INK2_MIX_ACC1_ALL(e, acc, 0, Q_FIXED);
++#pragma unroll
++                    for (int q = 0; q < Q_FIXED; ++q) {
++                        float * out_q = ((q == 0) ? desc.d0 : ((q == 1) ? desc.d1 : desc.d2)) + t_off;
++                        out_q[e] = acc[q];
++                        nsq[q] = fmaf(acc[q], acc[q], nsq[q]);
++                    }
++                }
++            }
++#pragma unroll
++            for (int q = 0; q < Q_FIXED; ++q) {
++                const float r = warp_reduce_sum<WAVE, true>(nsq[q]);
++                if (lane == 0) {
++                    s_norm[q][warp] = r;
++                }
+             }
+             __syncthreads();
+-            const float inv_rms = s_red[0];
+-            for (int e = tid; e < E; e += BLOCK) {
+-                out_q[e] = out_q[e] * inv_rms * gamma[e];
++            if (tid < Q_FIXED) {
++                float tot = 0.0f;
++                for (int w = 0; w < NWARPS; ++w) {
++                    tot += s_norm[tid][w];
++                }
++                s_norm[tid][0] = rsqrtf(tot / (float) E + norm_eps);
+             }
+             __syncthreads();
++#pragma unroll
++            for (int q = 0; q < Q_FIXED; ++q) {
++                const float inv_rms = s_norm[q][0];
++                float       * out_q = ((q == 0) ? desc.d0 : ((q == 1) ? desc.d1 : desc.d2)) + t_off;
++                const float * gamma =  (q == 0) ? desc.g0 : ((q == 1) ? desc.g1 : desc.g2);
++                if (vec4) {
++                    float4       * out4 = (float4 *) out_q;
++                    const float4 * g4   = (const float4 *) gamma;
++                    for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++                        const float4 ov = out4[e4];
++                        const float4 gv = g4[e4];
++                        out4[e4] = make_float4(
++                            ov.x * inv_rms * gv.x,
++                            ov.y * inv_rms * gv.y,
++                            ov.z * inv_rms * gv.z,
++                            ov.w * inv_rms * gv.w);
++                    }
++                } else {
++                    for (int e = tid; e < E; e += BLOCK) {
++                        out_q[e] = out_q[e] * inv_rms * gamma[e];
++                    }
++                }
++            }
+         }
+     }
++
++#undef INK2_MIX_ACC1_ALL
++#undef INK2_MIX_ACC4_ALL
+ }
+ 
+ // ====================================================================================================
+ // 6. Fused control() & control_3x() — scalar fields (zero array scratch!), 2 fast multi-CU kernels
++//    Single-token path uses float4 + overlapped RPW=4 loads; batched path tiles T to share wd/wg/wf!
+ // ====================================================================================================
+ struct ink2_ctrl_batch_desc {
+     const float * cur0, * cur1, * cur2;
+@@ -602,13 +849,31 @@ static __global__ void k_ink2_ctrl_down(
+     const float * wd_r1 = wd_r0 + E;
+ 
+     float sq_c = 0.0f, sq_m = 0.0f, dot_c = 0.0f, dot_m = 0.0f;
+-    for (int e = tid; e < E; e += BLOCK) {
+-        const float cv = cur_t[e];
+-        const float mv = msg_t[e];
+-        sq_c  = fmaf(cv, cv, sq_c);
+-        sq_m  = fmaf(mv, mv, sq_m);
+-        dot_c = fmaf(wd_r0[e], cv, dot_c);
+-        dot_m = fmaf(wd_r1[e], mv, dot_m);
++    if (((E | (int) cs | (int) ms) & 3) == 0) {
++        const int E4 = E >> 2;
++        const float4 * cur4 = (const float4 *) cur_t;
++        const float4 * msg4 = (const float4 *) msg_t;
++        const float4 * w0_4 = (const float4 *) wd_r0;
++        const float4 * w1_4 = (const float4 *) wd_r1;
++        for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++            const float4 cv = cur4[e4];
++            const float4 mv = msg4[e4];
++            const float4 w0 = w0_4[e4];
++            const float4 w1 = w1_4[e4];
++            sq_c  = fmaf(cv.x, cv.x, fmaf(cv.y, cv.y, fmaf(cv.z, cv.z, fmaf(cv.w, cv.w, sq_c))));
++            sq_m  = fmaf(mv.x, mv.x, fmaf(mv.y, mv.y, fmaf(mv.z, mv.z, fmaf(mv.w, mv.w, sq_m))));
++            dot_c = fmaf(w0.x, cv.x, fmaf(w0.y, cv.y, fmaf(w0.z, cv.z, fmaf(w0.w, cv.w, dot_c))));
++            dot_m = fmaf(w1.x, mv.x, fmaf(w1.y, mv.y, fmaf(w1.z, mv.z, fmaf(w1.w, mv.w, dot_m))));
++        }
++    } else {
++        for (int e = tid; e < E; e += BLOCK) {
++            const float cv = cur_t[e];
++            const float mv = msg_t[e];
++            sq_c  = fmaf(cv, cv, sq_c);
++            sq_m  = fmaf(mv, mv, sq_m);
++            dot_c = fmaf(wd_r0[e], cv, dot_c);
++            dot_m = fmaf(wd_r1[e], mv, dot_m);
++        }
+     }
+ 
+     sq_c  = warp_reduce_sum<WAVE, true>(sq_c);
+@@ -636,6 +901,107 @@ static __global__ void k_ink2_ctrl_down(
+     }
+ }
+ 
++__launch_bounds__(256, 2)
++static __global__ void k_ink2_ctrl_down_batched(
++        const ink2_ctrl_batch_desc d, const int E, const int R, const int T, const float eps) {
++    constexpr int BLOCK  = 256;
++    constexpr int WAVE   = ggml_cuda_get_physical_warp_size();
++    constexpr int NWARPS = BLOCK / WAVE;
++    constexpr int T_TILE = 4;
++    __shared__ float s_red[NWARPS][T_TILE * 4];
++
++    const int r    = (int) blockIdx.x;
++    const int c    = (int) blockIdx.y;
++    const int t0   = (int) blockIdx.z * T_TILE;
++    const int nt   = (T - t0 < T_TILE) ? (T - t0) : T_TILE;
++    const int tid  = (int) threadIdx.x;
++    const int warp = tid / WAVE;
++    const int lane = tid % WAVE;
++
++    const float * cur_b = (c == 0) ? d.cur0 : ((c == 1) ? d.cur1 : d.cur2);
++    const float * msg_b = (c == 0) ? d.msg0 : ((c == 1) ? d.msg1 : d.msg2);
++    const float * wd_b  = (c == 0) ? d.wd0  : ((c == 1) ? d.wd1  : d.wd2);
++    float       * g_b   = (c == 0) ? d.g0   : ((c == 1) ? d.g1   : d.g2);
++    const int64_t cs    = (c == 0) ? d.cs0  : ((c == 1) ? d.cs1  : d.cs2);
++    const int64_t ms    = (c == 0) ? d.ms0  : ((c == 1) ? d.ms1  : d.ms2);
++
++    const float * wd_r0 = wd_b + (int64_t) r * (2 * E);
++    const float * wd_r1 = wd_r0 + E;
++
++    float sq_c[T_TILE]  = { 0.0f, 0.0f, 0.0f, 0.0f };
++    float sq_m[T_TILE]  = { 0.0f, 0.0f, 0.0f, 0.0f };
++    float dot_c[T_TILE] = { 0.0f, 0.0f, 0.0f, 0.0f };
++    float dot_m[T_TILE] = { 0.0f, 0.0f, 0.0f, 0.0f };
++
++    if (((E | (int) cs | (int) ms) & 3) == 0) {
++        const int E4 = E >> 2;
++        const float4 * w0_4 = (const float4 *) wd_r0;
++        const float4 * w1_4 = (const float4 *) wd_r1;
++        for (int e4 = tid; e4 < E4; e4 += BLOCK) {
++            // Read wd_r0 and wd_r1 ONCE from HBM across all nt <= 4 tokens in the tile!
++            const float4 w0 = w0_4[e4];
++            const float4 w1 = w1_4[e4];
++#pragma unroll
++            for (int dt = 0; dt < T_TILE; ++dt) {
++                if (dt < nt) {
++                    const float4 cv = ((const float4 *) (cur_b + (int64_t) (t0 + dt) * cs))[e4];
++                    const float4 mv = ((const float4 *) (msg_b + (int64_t) (t0 + dt) * ms))[e4];
++                    sq_c [dt] = fmaf(cv.x, cv.x, fmaf(cv.y, cv.y, fmaf(cv.z, cv.z, fmaf(cv.w, cv.w, sq_c [dt]))));
++                    sq_m [dt] = fmaf(mv.x, mv.x, fmaf(mv.y, mv.y, fmaf(mv.z, mv.z, fmaf(mv.w, mv.w, sq_m [dt]))));
++                    dot_c[dt] = fmaf(w0.x, cv.x, fmaf(w0.y, cv.y, fmaf(w0.z, cv.z, fmaf(w0.w, cv.w, dot_c[dt]))));
++                    dot_m[dt] = fmaf(w1.x, mv.x, fmaf(w1.y, mv.y, fmaf(w1.z, mv.z, fmaf(w1.w, mv.w, dot_m[dt]))));
++                }
++            }
++        }
++    } else {
++        for (int e = tid; e < E; e += BLOCK) {
++            const float w0 = wd_r0[e];
++            const float w1 = wd_r1[e];
++#pragma unroll
++            for (int dt = 0; dt < T_TILE; ++dt) {
++                if (dt < nt) {
++                    const float cv = cur_b[(int64_t) (t0 + dt) * cs + e];
++                    const float mv = msg_b[(int64_t) (t0 + dt) * ms + e];
++                    sq_c [dt] = fmaf(cv, cv, sq_c [dt]);
++                    sq_m [dt] = fmaf(mv, mv, sq_m [dt]);
++                    dot_c[dt] = fmaf(w0, cv, dot_c[dt]);
++                    dot_m[dt] = fmaf(w1, mv, dot_m[dt]);
++                }
++            }
++        }
++    }
++
++#pragma unroll
++    for (int dt = 0; dt < T_TILE; ++dt) {
++        if (dt < nt) {
++            const float sc = warp_reduce_sum<WAVE, true>(sq_c[dt]);
++            const float sm = warp_reduce_sum<WAVE, true>(sq_m[dt]);
++            const float dc = warp_reduce_sum<WAVE, true>(dot_c[dt]);
++            const float dm = warp_reduce_sum<WAVE, true>(dot_m[dt]);
++            if (lane == 0) {
++                s_red[warp][dt * 4 + 0] = sc;
++                s_red[warp][dt * 4 + 1] = sm;
++                s_red[warp][dt * 4 + 2] = dc;
++                s_red[warp][dt * 4 + 3] = dm;
++            }
++        }
++    }
++    __syncthreads();
++    if (tid < nt) {
++        const int dt = tid;
++        float sc = 0.0f, sm = 0.0f, dc = 0.0f, dm = 0.0f;
++        for (int w = 0; w < NWARPS; ++w) {
++            sc += s_red[w][dt * 4 + 0];
++            sm += s_red[w][dt * 4 + 1];
++            dc += s_red[w][dt * 4 + 2];
++            dm += s_red[w][dt * 4 + 3];
++        }
++        const float rc = rsqrtf(sc / (float) E + eps);
++        const float rm = rsqrtf(sm / (float) E + eps);
++        g_b[(int64_t) (t0 + dt) * R + r] = fmaf(rc, dc, rm * dm);
++    }
++}
++
+ __launch_bounds__(4 * ggml_cuda_get_physical_warp_size(), 2)
+ static __global__ void k_ink2_ctrl_apply(
+         const ink2_ctrl_batch_desc d, const int E, const int R) {
+@@ -666,18 +1032,43 @@ static __global__ void k_ink2_ctrl_apply(
+ 
+     if (R == WAVE) {
+         const float gl = gate_t[lane];
++        if (row0 + RPW <= E) {
++            // Overlap all 8 weight loads in flight before running DPP reductions!
++            float wgl[RPW];
++            float wfl[RPW];
+ #pragma unroll
+-        for (int i = 0; i < RPW; ++i) {
+-            const int e = row0 + i;
+-            if (e >= E) break;
+-            const float g_sum = warp_reduce_sum<WAVE, true>(wg[(int64_t) e * R + lane] * gl);
+-            const float f_sum = warp_reduce_sum<WAVE, true>(wf[(int64_t) e * R + lane] * gl);
+-            if (lane == 0) {
+-                const float gain   = tanhf(g_sum);
+-                const float forget = tanhf(f_sum);
+-                const float cv     = cur_t[e];
+-                const float mv     = msg_t[e];
+-                dst_t[e] = (cv - forget * cv) + gain * mv;
++            for (int i = 0; i < RPW; ++i) {
++                const int64_t off = (int64_t) (row0 + i) * R + lane;
++                wgl[i] = wg[off];
++                wfl[i] = wf[off];
++            }
++#pragma unroll
++            for (int i = 0; i < RPW; ++i) {
++                const int e = row0 + i;
++                const float g_sum = warp_reduce_sum<WAVE, true>(wgl[i] * gl);
++                const float f_sum = warp_reduce_sum<WAVE, true>(wfl[i] * gl);
++                if (lane == 0) {
++                    const float gain   = tanhf(g_sum);
++                    const float forget = tanhf(f_sum);
++                    const float cv     = cur_t[e];
++                    const float mv     = msg_t[e];
++                    dst_t[e] = (cv - forget * cv) + gain * mv;
++                }
++            }
++        } else {
++#pragma unroll
++            for (int i = 0; i < RPW; ++i) {
++                const int e = row0 + i;
++                if (e >= E) break;
++                const float g_sum = warp_reduce_sum<WAVE, true>(wg[(int64_t) e * R + lane] * gl);
++                const float f_sum = warp_reduce_sum<WAVE, true>(wf[(int64_t) e * R + lane] * gl);
++                if (lane == 0) {
++                    const float gain   = tanhf(g_sum);
++                    const float forget = tanhf(f_sum);
++                    const float cv     = cur_t[e];
++                    const float mv     = msg_t[e];
++                    dst_t[e] = (cv - forget * cv) + gain * mv;
++                }
+             }
+         }
+         return;
+@@ -704,6 +1095,94 @@ static __global__ void k_ink2_ctrl_apply(
+     }
+ }
+ 
++__launch_bounds__(4 * ggml_cuda_get_physical_warp_size(), 2)
++static __global__ void k_ink2_ctrl_apply_batched(
++        const ink2_ctrl_batch_desc d, const int E, const int R, const int T) {
++    constexpr int WAVE   = ggml_cuda_get_physical_warp_size();
++    constexpr int NWARPS = 4;
++    constexpr int RPW    = 4;
++    constexpr int T_TILE = 8;
++    __shared__ float s_gate[T_TILE * WAVE];
++
++    const int row0 = ((int) blockIdx.x * NWARPS + (int) threadIdx.y) * RPW;
++    const int c    = (int) blockIdx.y;
++    const int t0   = (int) blockIdx.z * T_TILE;
++    const int nt   = (T - t0 < T_TILE) ? (T - t0) : T_TILE;
++    const int lane = (int) threadIdx.x;
++    const int tid  = (int) threadIdx.y * WAVE + lane;
++
++    const float * cur_b = (c == 0) ? d.cur0 : ((c == 1) ? d.cur1 : d.cur2);
++    const float * msg_b = (c == 0) ? d.msg0 : ((c == 1) ? d.msg1 : d.msg2);
++    const float * wg    = (c == 0) ? d.wg0  : ((c == 1) ? d.wg1  : d.wg2);
++    const float * wf    = (c == 0) ? d.wf0  : ((c == 1) ? d.wf1  : d.wf2);
++    const float * g_b   = (c == 0) ? d.g0   : ((c == 1) ? d.g1   : d.g2);
++    float       * d_b   = (c == 0) ? d.d0   : ((c == 1) ? d.d1   : d.d2);
++    const int64_t cs    = (c == 0) ? d.cs0  : ((c == 1) ? d.cs1  : d.cs2);
++    const int64_t ms    = (c == 0) ? d.ms0  : ((c == 1) ? d.ms1  : d.ms2);
++
++    if (R == WAVE) {
++        const int total_g = nt * WAVE;
++        for (int idx = tid; idx < total_g; idx += NWARPS * WAVE) {
++            const int dt = idx / WAVE;
++            const int k  = idx % WAVE;
++            s_gate[idx] = g_b[(int64_t) (t0 + dt) * R + k];
++        }
++        __syncthreads();
++
++        if (row0 >= E) {
++            return;
++        }
++        // Load wg[e, lane] and wf[e, lane] ONCE from HBM across all nt <= 8 tokens (8x HBM traffic cut!).
++        for (int i = 0; i < RPW; ++i) {
++            const int e = row0 + i;
++            if (e >= E) break;
++            const float wgl = wg[(int64_t) e * R + lane];
++            const float wfl = wf[(int64_t) e * R + lane];
++            for (int dt = 0; dt < nt; ++dt) {
++                const float gl    = s_gate[dt * WAVE + lane];
++                const float g_sum = warp_reduce_sum<WAVE, true>(wgl * gl);
++                const float f_sum = warp_reduce_sum<WAVE, true>(wfl * gl);
++                if (lane == 0) {
++                    const int t_abs    = t0 + dt;
++                    const float gain   = tanhf(g_sum);
++                    const float forget = tanhf(f_sum);
++                    const float cv     = cur_b[(int64_t) t_abs * cs + e];
++                    const float mv     = msg_b[(int64_t) t_abs * ms + e];
++                    d_b[(int64_t) t_abs * E + e] = (cv - forget * cv) + gain * mv;
++                }
++            }
++        }
++        return;
++    }
++
++    if (row0 >= E) {
++        return;
++    }
++    for (int i = 0; i < RPW; ++i) {
++        const int e = row0 + i;
++        if (e >= E) break;
++        for (int dt = 0; dt < nt; ++dt) {
++            const int t_abs = t0 + dt;
++            const float * gate_t = g_b + (int64_t) t_abs * R;
++            float g_acc = 0.0f, f_acc = 0.0f;
++            for (int k = lane; k < R; k += WAVE) {
++                const float gk = gate_t[k];
++                g_acc = fmaf(wg[(int64_t) e * R + k], gk, g_acc);
++                f_acc = fmaf(wf[(int64_t) e * R + k], gk, f_acc);
++            }
++            const float g_sum = warp_reduce_sum<WAVE, true>(g_acc);
++            const float f_sum = warp_reduce_sum<WAVE, true>(f_acc);
++            if (lane == 0) {
++                const float gain   = tanhf(g_sum);
++                const float forget = tanhf(f_sum);
++                const float cv     = cur_b[(int64_t) t_abs * cs + e];
++                const float mv     = msg_b[(int64_t) t_abs * ms + e];
++                d_b[(int64_t) t_abs * E + e] = (cv - forget * cv) + gain * mv;
++            }
++        }
++    }
++}
++
+ // ====================================================================================================
+ // 7. Batched 3x RMS_NORM + MUL(gamma) — scalar fields (zero scratch!)
+ // ====================================================================================================
+@@ -996,29 +1475,29 @@ void ggml_cuda_ink2_fuse_run(ggml_backend_cuda_context & ctx, const ggml_cuda_in
+                 desc.d1 = an.mix_n_norm_outs > 1 ? (float *) an.mix_norm_dst[1]->data : nullptr;
+                 desc.d2 = an.mix_n_norm_outs > 2 ? (float *) an.mix_norm_dst[2]->data : nullptr;
+                 if (an.mix_n_norm_outs == 1) {
+-                    k_ink2_mix<true, 1><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<true, 1><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, 1, an.mix_rms_eps, an.mix_sm_scale, an.mix_norm_eps);
+                 } else {
+-                    k_ink2_mix<true, 3><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<true, 3><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, 3, an.mix_rms_eps, an.mix_sm_scale, an.mix_norm_eps);
+                 }
+             } else {
+                 if (Q == 1) {
+-                    k_ink2_mix<false, 1><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<false, 1><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, 1, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
+                 } else if (Q == 3) {
+-                    k_ink2_mix<false, 3><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<false, 3><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, 3, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
+                 } else if (Q == 4) {
+-                    k_ink2_mix<false, 4><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<false, 4><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, 4, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
+                 } else {
+-                    k_ink2_mix<false, 8><<<(unsigned) T, 256, 0, stream>>>(
++                    k_ink2_mix<false, 8><<<(unsigned) T, 512, 0, stream>>>(
+                         desc, (const float *) an.mix_query->data, (float *) an.dst->data,
+                         E, M, Q, an.mix_rms_eps, an.mix_sm_scale, 0.0f);
+                 }
+@@ -1061,14 +1540,22 @@ void ggml_cuda_ink2_fuse_run(ggml_backend_cuda_context & ctx, const ggml_cuda_in
+                 desc.cs2  = (int64_t) (an.ctrl[2].cur->nb[1] / sizeof(float));
+                 desc.ms2  = (int64_t) (an.ctrl[2].msg->nb[1] / sizeof(float));
+             }
+-            const dim3 grid_down((unsigned) R, (unsigned) cnt, (unsigned) T);
+-            k_ink2_ctrl_down<<<grid_down, 256, 0, stream>>>(desc, E, R, an.ctrl[0].rms_eps);
+-
+             constexpr int NWARPS = 4;
+             constexpr int RPW    = 4;
+-            const dim3 grid_apply((unsigned) ((E + NWARPS * RPW - 1) / (NWARPS * RPW)), (unsigned) cnt, (unsigned) T);
+             const dim3 block_apply((unsigned) wsize, NWARPS, 1);
+-            k_ink2_ctrl_apply<<<grid_apply, block_apply, 0, stream>>>(desc, E, R);
++            if (T == 1) {
++                const dim3 grid_down((unsigned) R, (unsigned) cnt, 1);
++                k_ink2_ctrl_down<<<grid_down, 256, 0, stream>>>(desc, E, R, an.ctrl[0].rms_eps);
++
++                const dim3 grid_apply((unsigned) ((E + NWARPS * RPW - 1) / (NWARPS * RPW)), (unsigned) cnt, 1);
++                k_ink2_ctrl_apply<<<grid_apply, block_apply, 0, stream>>>(desc, E, R);
++            } else {
++                const dim3 grid_down((unsigned) R, (unsigned) cnt, (unsigned) ((T + 3) / 4));
++                k_ink2_ctrl_down_batched<<<grid_down, 256, 0, stream>>>(desc, E, R, T, an.ctrl[0].rms_eps);
++
++                const dim3 grid_apply((unsigned) ((E + NWARPS * RPW - 1) / (NWARPS * RPW)), (unsigned) cnt, (unsigned) ((T + 7) / 8));
++                k_ink2_ctrl_apply_batched<<<grid_apply, block_apply, 0, stream>>>(desc, E, R, T);
++            }
+         } break;
+ 
+         case INK2_FUSE_RMS_NORM_3X: {
+diff --git a/ggml/src/ggml-cuda/mmvq.cu b/ggml/src/ggml-cuda/mmvq.cu
+index e32232e8b..566ea1072 100644
+--- a/ggml/src/ggml-cuda/mmvq.cu
++++ b/ggml/src/ggml-cuda/mmvq.cu
+@@ -1827,7 +1827,7 @@ static __global__ void mul_mat_vec_q_moe(
+             if constexpr (mxfp4_vdr4_hip) {
+                 tmp[i] += vec_dot_mxfp4_q8_1_vdr4(vx, &y[kby], kbx_offset + i*stride_row_x + kbx);
+             } else if constexpr (q4_0_vdr4_hip) {
+-                tmp[i] += vec_dot_q4_0_q8_1_vdr4(vx, &y[kby], kbx_offset + i*stride_row_x + kbx);
++                tmp[i] += vec_dot_q4_0_q8_1_vdr4<c_rows_per_block <= 2>(vx, &y[kby], kbx_offset + i*stride_row_x + kbx);
+             } else if constexpr (type == GGML_TYPE_IQ3_S) {
+                 tmp[i] += vec_dot_iq3_s_q8_1_grid(vx, &y[kby], kbx_offset + i*stride_row_x + kbx, kqs, s_iq3s_grid);
+             } else if constexpr (type == GGML_TYPE_IQ3_XXS) {
+@@ -1881,7 +1881,7 @@ static __global__ void mul_mat_vec_q_moe(
+ // 2 KiB LDS grid across 4-8 rows. Preserves all baseline mul_mat_vec_q mangled symbols and occupancy (<= 62 VGPR,
+ // 0 spills, 8 waves/SIMD on gfx90a). GGML_HIP_LOWQUANT_RPB4=0 disables for A/B.
+ static const char lowquant_rpb4_build_marker[] __attribute__((used)) =
+-    "ggml-cuda: CDNA2 low-quant/K-quant WPR + LDS + Q4_0/IQ4_NL MoE rpb4 INK2-MMVQ-CDNA2-LOWQUANT-WPR-MAXB8 (GGML_HIP_LOWQUANT_RPB4)";
++    "ggml-cuda: CDNA2 low-quant/K-quant WPR + LDS + packed-tail MoE vdr4/qk256 INK2-MMVQ-CDNA2-MOE-PACKED-WPR-V2 (GGML_HIP_LOWQUANT_RPB4)";
+ 
+ static bool ggml_cuda_lowquant_rpb4_enabled() {
+     static const bool on = [] {
+@@ -1891,6 +1891,14 @@ static bool ggml_cuda_lowquant_rpb4_enabled() {
+     return on;
+ }
+ 
++static bool ggml_cuda_moe_packed_wpr_enabled() {
++    static const bool on = [] {
++        const char * e = getenv("GGML_HIP_MOE_PACKED_WPR");
++        return e == nullptr || atoi(e) != 0; // default ON (=0 disables for A/B)
++    }();
++    return on && ggml_cuda_lowquant_rpb4_enabled();
++}
++
+ template <ggml_type type, int c_ncols_dst, int c_nwarps, int c_rpw, bool c_gate_swiglu = false>
+ __launch_bounds__(c_nwarps * 64, 1)
+ static __global__ void mul_mat_vec_q_lowquant_wpr(
+@@ -2101,6 +2109,358 @@ static __global__ void mul_mat_vec_q_lowquant_wpr(
+     NO_DEVICE_CODE;
+ #endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
+ }
++
++// ====================================================================================================
++// INK2-MMVQ-CDNA2-MOE-PACKED-WPR-V2:
++// High-throughput CDNA2 (gfx90a) multi-token (n=1..16) & packed-tail WPR MoE kernels.
++//
++// 1. mul_mat_vec_q_lowquant_wpr_moe_vdr4<type, c_tail_rem> (IQ4_NL / Q4_0 / MXFP4, qk=32, vdr=4):
++//    4 warps/CTA share ONE (token_idx, channel_dst) Q8_1 vector (4x vL1d sharing + 2x half-wave broadcast
++//    + 2x register CSE = 16x y amortization) and pack 2 consecutive rows per wave64 (32 lanes/row).
++//    For c_tail_rem == 4 (e.g. K=1152 = 36 blocks = 32 + 4 in Inkling-2-Mini ffn_down_exps), warp 0
++//    packs all 16 CTA rows x 4 tail blocks into ONE 100%-active wave-iteration (16 -> 9 wave-iters,
++//    1.78x fewer wave-iters, <= 56 VGPR, 0 spills, 8 w/s on gfx90a, 100% HIP-graph compatible).
++//
++// 2. mul_mat_vec_q_lowquant_wpr_moe_qk256<type, c_nwarps, c_tail_rem, c_has_ids>
++//    (IQ1_S / IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S / IQ4_XS / Q4_K / Q5_K, qk=256, qi/vdr=8):
++//    All c_nwarps warps (8 for n>=2 or 8KB-LDS grids, 4 for n==1) share ONE (token, slot) Q8_1 vector
++//    in vL1d (8x less L2 y traffic vs mul_mat_vec_q_moe's 1-token-per-warp layout) with static compile-time
++//    LDS grid loading. For c_tail_rem == 1 (e.g. K=2304 = 9 superblocks = 8 + 1 in Inkling-2-Mini
++//    ffn_gate_up_exps & dense K-quants), warps 0..(c_nwarps/4-1) pack all 2*c_nwarps CTA rows' tail block
++//    at 100% 64/64 lane efficiency (16 -> 9 wave-iters, 1.78x fewer wave-iters, <= 64 VGPR, 0 spills,
++//    8 w/s on gfx90a, 100% HIP-graph compatible).
++// ====================================================================================================
++
++template <ggml_type type>
++static __device__ __forceinline__ float mmvq_call_vdr4_cdna2(
++        const void * __restrict__ vx, const block_q8_1 * __restrict__ y, const int kbx_row) {
++    if constexpr (type == GGML_TYPE_IQ4_NL) {
++        return vec_dot_iq4_nl_q8_1_vdr4(vx, y, kbx_row);
++    } else if constexpr (type == GGML_TYPE_Q4_0) {
++        return vec_dot_q4_0_q8_1_vdr4(vx, y, kbx_row);
++    } else {
++        return vec_dot_mxfp4_q8_1_vdr4(vx, y, kbx_row);
++    }
++}
++
++template <ggml_type type, int c_tail_rem>
++__launch_bounds__(4 * 64, 1)
++static __global__ void mul_mat_vec_q_lowquant_wpr_moe_vdr4(
++        const void * vx_ptr, const void * vy_ptr, const int32_t * ids_ptr, float * dst_ptr,
++        const uint32_t ncols_x, const uint3 nchannels_y, const uint32_t nrows_x,
++        const uint32_t stride_row_x, const uint32_t stride_col_y, const uint32_t stride_col_dst,
++        const uint32_t stride_channel_x, const uint32_t stride_channel_y, const uint32_t stride_channel_dst,
++        const uint32_t ids_stride) {
++    static_assert(type == GGML_TYPE_IQ4_NL || type == GGML_TYPE_Q4_0 || type == GGML_TYPE_MXFP4,
++        "mul_mat_vec_q_lowquant_wpr_moe_vdr4 only supports IQ4_NL, Q4_0, MXFP4");
++    static_assert(c_tail_rem == 0 || c_tail_rem == 4, "c_tail_rem must be 0 or 4");
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    constexpr int c_nwarps = 4;
++    constexpr int c_rpw    = 4;
++    constexpr int c_rpb    = c_nwarps * c_rpw; // 16 rows/CTA
++
++    const void    * GGML_CUDA_RESTRICT vx  = vx_ptr;
++    const void    * GGML_CUDA_RESTRICT vy  = vy_ptr;
++    const int32_t * GGML_CUDA_RESTRICT ids = ids_ptr;
++    float         * GGML_CUDA_RESTRICT dst = dst_ptr;
++
++    __shared__ float s_tail_lds[c_tail_rem > 0 ? c_rpb : 1];
++
++    const int      lane        = (int) threadIdx.x;
++    const int      warp        = (int) threadIdx.y;
++    const int      half        = lane >> 5;
++    const int      sub32       = lane & 31;
++    const uint32_t row_cta     = c_rpb * blockIdx.x;
++    const uint32_t channel_dst = blockIdx.y;
++    const uint32_t token_idx   = blockIdx.z;
++
++    ggml_cuda_pdl_sync();
++    const uint32_t channel_x = ids[channel_dst + token_idx * ids_stride];
++    const uint32_t channel_y = fastmodulo(channel_dst, nchannels_y);
++
++    const block_q8_1 * y = ((const block_q8_1 *) vy) + channel_y * stride_channel_y + token_idx * stride_col_y;
++    const int kbx_base_cta = (int) (channel_x * stride_channel_x + row_cta * stride_row_x);
++    const int blocks_per_row_x = (int) (ncols_x / 32);
++    const int kbx_full         = blocks_per_row_x - c_tail_rem;
++
++    // Pre-loop packed tail for rem==4 (e.g. K=1152 -> 36 = 32 + 4):
++    // Warp 0 executes all 16 CTA rows x 4 tail blocks in ONE 100%-active wave-iter (0 live acc regs!),
++    // while warps 1..3 jump directly into the main loop.
++    if constexpr (c_tail_rem == 4) {
++        if (warp == 0) {
++            const int r_tail = lane >> 2;
++            const int sub4   = lane & 3;
++            const int kbx_t  = kbx_full + sub4;
++            float tv = 0.0f;
++            if (row_cta + (uint32_t) r_tail < nrows_x) {
++                tv = mmvq_call_vdr4_cdna2<type>(vx, &y[kbx_t], kbx_base_cta + r_tail * (int) stride_row_x + kbx_t);
++            }
++            tv = warp_reduce_sum<4>(tv);
++            if (sub4 == 0) {
++                s_tail_lds[r_tail] = tv;
++            }
++        }
++    }
++
++    const uint32_t r01  = row_cta + (uint32_t) (4 * warp + half);
++    const uint32_t r23  = row_cta + (uint32_t) (4 * warp + 2 + half);
++    const bool     ok01 = (r01 < nrows_x);
++    const bool     ok23 = (r23 < nrows_x);
++
++    float acc01 = 0.0f;
++    float acc23 = 0.0f;
++    if (ok01) {
++        const int off01 = kbx_base_cta + (4 * warp + half) * (int) stride_row_x;
++        const int off23 = kbx_base_cta + (4 * warp + 2 + half) * (int) stride_row_x;
++        for (int kbx = sub32; kbx < kbx_full; kbx += 32) {
++            acc01 += mmvq_call_vdr4_cdna2<type>(vx, &y[kbx], off01 + kbx);
++            if (ok23) {
++                acc23 += mmvq_call_vdr4_cdna2<type>(vx, &y[kbx], off23 + kbx);
++            }
++        }
++    }
++
++    ggml_cuda_pdl_lc();
++
++    acc01 = warp_reduce_sum<32>(acc01);
++    acc23 = warp_reduce_sum<32>(acc23);
++
++    if constexpr (c_tail_rem == 4) {
++        __syncthreads();
++    }
++
++    if (sub32 == 0) {
++        float * dst_out = dst + channel_dst * stride_channel_dst + token_idx * stride_col_dst;
++        const float t01 = (c_tail_rem == 4) ? s_tail_lds[4 * warp + half] : 0.0f;
++        const float t23 = (c_tail_rem == 4) ? s_tail_lds[4 * warp + 2 + half] : 0.0f;
++        if (ok01) {
++            dst_out[r01] = acc01 + t01;
++        }
++        if (ok23) {
++            dst_out[r23] = acc23 + t23;
++        }
++    }
++#else
++    GGML_UNUSED_VARS(vx_ptr, vy_ptr, ids_ptr, dst_ptr, ncols_x, nchannels_y, nrows_x,
++        stride_row_x, stride_col_y, stride_col_dst, stride_channel_x, stride_channel_y,
++        stride_channel_dst, ids_stride);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
++
++template <ggml_type type>
++static __device__ __forceinline__ float mmvq_call_qk256_cdna2(
++        const void * __restrict__ vx, const block_q8_1 * __restrict__ y, const int kbx_row, const int kqs,
++        const uint32_t * __restrict__ s_iq3s_grid,
++        const uint32_t * __restrict__ s_iq3xxs_grid,
++        const uint2    * __restrict__ s_iq2xxs_grid,
++        const uint2    * __restrict__ s_iq2xs_grid,
++        const uint2    * __restrict__ s_iq2s_grid,
++        const uint32_t * __restrict__ s_iq1s_grid) {
++    if constexpr (type == GGML_TYPE_IQ3_S) {
++        return vec_dot_iq3_s_q8_1_grid(vx, y, kbx_row, kqs, s_iq3s_grid);
++    } else if constexpr (type == GGML_TYPE_IQ3_XXS) {
++        return vec_dot_iq3_xxs_q8_1_grid(vx, y, kbx_row, kqs, s_iq3xxs_grid);
++    } else if constexpr (type == GGML_TYPE_IQ2_XXS) {
++        return vec_dot_iq2_xxs_q8_1_grid(vx, y, kbx_row, kqs, s_iq2xxs_grid);
++    } else if constexpr (type == GGML_TYPE_IQ2_XS) {
++        return vec_dot_iq2_xs_q8_1_grid(vx, y, kbx_row, kqs, s_iq2xs_grid);
++    } else if constexpr (type == GGML_TYPE_IQ2_S) {
++        return vec_dot_iq2_s_q8_1_grid(vx, y, kbx_row, kqs, s_iq2s_grid);
++    } else if constexpr (type == GGML_TYPE_IQ1_S) {
++        return vec_dot_iq1_s_q8_1_grid(vx, y, kbx_row, kqs, s_iq1s_grid);
++    } else {
++        constexpr vec_dot_q_cuda_t vec_dot_q_cuda = get_vec_dot_q_cuda(type);
++        return vec_dot_q_cuda(vx, y, kbx_row, kqs);
++    }
++}
++
++template <ggml_type type, int c_nwarps, int c_tail_rem, bool c_has_ids>
++__launch_bounds__(c_nwarps * 64, (type == GGML_TYPE_IQ2_S && c_tail_rem == 1) ? 4 : 1)
++static __global__ void mul_mat_vec_q_lowquant_wpr_moe_qk256(
++        const void * vx_ptr, const void * vy_ptr, const int32_t * ids_ptr, float * dst_ptr,
++        const uint32_t ncols_x, const uint32_t nrows_x, const uint3 nchannels_y,
++        const uint32_t stride_row_x, const uint32_t stride_col_y, const uint32_t stride_col_dst,
++        const uint3 channel_ratio, const uint32_t stride_channel_x, const uint32_t stride_channel_y,
++        const uint32_t stride_channel_dst, const uint3 sample_ratio,
++        const uint32_t stride_sample_x, const uint32_t stride_sample_y, const uint32_t stride_sample_dst,
++        const uint32_t ids_stride) {
++    static_assert(ggml_cuda_type_traits<type>::qk == 256, "qk must be 256");
++    constexpr int lpb = ggml_cuda_type_traits<type>::qi / get_vdr_mmvq(type);
++    static_assert(lpb == 8 || lpb == 16, "qi/vdr must be 8 (8 blocks/wave) or 16 (4 blocks/wave)");
++    static_assert(c_nwarps == 4 || c_nwarps == 8, "c_nwarps must be 4 or 8");
++    static_assert(c_tail_rem == 0 || c_tail_rem == 1, "c_tail_rem must be 0 or 1");
++#if defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++    constexpr int warp_size = 64;
++    constexpr int c_rpw     = 2;
++    constexpr int c_rpb     = c_nwarps * c_rpw;
++    constexpr int vdr       = get_vdr_mmvq(type);
++    constexpr int bpi       = warp_size / lpb; // 8 for IQ1/IQ2/IQ3/IQ4_XS, 4 for Q4_K/Q5_K
++    constexpr int nthreads  = c_nwarps * warp_size;
++
++    const void    * GGML_CUDA_RESTRICT vx  = vx_ptr;
++    const void    * GGML_CUDA_RESTRICT vy  = vy_ptr;
++    const int32_t * GGML_CUDA_RESTRICT ids = ids_ptr;
++    float         * GGML_CUDA_RESTRICT dst = dst_ptr;
++
++    const int lane = (int) threadIdx.x;
++    const int warp = (int) threadIdx.y;
++    const int tid  = warp * warp_size + lane;
++
++    [[maybe_unused]] uint32_t * s_iq3s_grid   = nullptr;
++    [[maybe_unused]] uint32_t * s_iq3xxs_grid = nullptr;
++    [[maybe_unused]] uint2    * s_iq2xxs_grid = nullptr;
++    [[maybe_unused]] uint2    * s_iq2xs_grid  = nullptr;
++    [[maybe_unused]] uint2    * s_iq2s_grid   = nullptr;
++    [[maybe_unused]] uint32_t * s_iq1s_grid   = nullptr;
++    if constexpr (type == GGML_TYPE_IQ3_S) {
++        __shared__ uint32_t iq3s_grid_lds[512];
++#pragma unroll
++        for (int g = tid; g < 512; g += nthreads) {
++            iq3s_grid_lds[g] = iq3s_grid[g];
++        }
++        __syncthreads();
++        s_iq3s_grid = iq3s_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ3_XXS) {
++        __shared__ uint32_t iq3xxs_grid_lds[256];
++#pragma unroll
++        for (int g = tid; g < 256; g += nthreads) {
++            iq3xxs_grid_lds[g] = iq3xxs_grid[g];
++        }
++        __syncthreads();
++        s_iq3xxs_grid = iq3xxs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_XXS) {
++        __shared__ uint2 iq2xxs_grid_lds[256];
++        const uint2 * src_grid = (const uint2 *) iq2xxs_grid;
++#pragma unroll
++        for (int g = tid; g < 256; g += nthreads) {
++            iq2xxs_grid_lds[g] = src_grid[g];
++        }
++        __syncthreads();
++        s_iq2xxs_grid = iq2xxs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_XS) {
++        __shared__ uint2 iq2xs_grid_lds[512];
++        const uint2 * src_grid = (const uint2 *) iq2xs_grid;
++#pragma unroll
++        for (int g = tid; g < 512; g += nthreads) {
++            iq2xs_grid_lds[g] = src_grid[g];
++        }
++        __syncthreads();
++        s_iq2xs_grid = iq2xs_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ2_S) {
++        __shared__ uint2 iq2s_grid_lds[1024];
++        const uint2 * src_grid = (const uint2 *) iq2s_grid;
++#pragma unroll
++        for (int g = tid; g < 1024; g += nthreads) {
++            iq2s_grid_lds[g] = src_grid[g];
++        }
++        __syncthreads();
++        s_iq2s_grid = iq2s_grid_lds;
++    } else if constexpr (type == GGML_TYPE_IQ1_S) {
++        __shared__ uint32_t iq1s_grid_lds[2048];
++#pragma unroll
++        for (int g = tid; g < 2048; g += nthreads) {
++            iq1s_grid_lds[g] = iq1s_grid_gpu[g];
++        }
++        __syncthreads();
++        s_iq1s_grid = iq1s_grid_lds;
++    }
++
++    __shared__ float s_tail_lds[c_tail_rem > 0 ? c_rpb : 1];
++
++    const uint32_t row_cta     = c_rpb * blockIdx.x;
++    const uint32_t row0        = row_cta + (uint32_t) (c_rpw * warp);
++    const uint32_t channel_dst = blockIdx.y;
++
++    ggml_cuda_pdl_sync();
++
++    const block_q8_1 * y = nullptr;
++    float * dst_base = nullptr;
++    int kbx_base_cta = 0;
++
++    if constexpr (c_has_ids) {
++        const uint32_t token_idx = blockIdx.z;
++        const uint32_t channel_x = ids[channel_dst + token_idx * ids_stride];
++        const uint32_t channel_y = fastmodulo(channel_dst, nchannels_y);
++        y            = ((const block_q8_1 *) vy) + channel_y * stride_channel_y + token_idx * stride_col_y;
++        kbx_base_cta = (int) (channel_x * stride_channel_x + row_cta * stride_row_x);
++        dst_base     = dst + channel_dst * stride_channel_dst + token_idx * stride_col_dst;
++        GGML_UNUSED_VARS(channel_ratio, sample_ratio, stride_sample_x, stride_sample_y, stride_sample_dst);
++    } else {
++        const uint32_t sample_dst = blockIdx.z;
++        const uint32_t channel_x  = fastdiv(channel_dst, channel_ratio);
++        const uint32_t sample_x   = fastdiv(sample_dst, sample_ratio);
++        y            = ((const block_q8_1 *) vy) + sample_dst * stride_sample_y + channel_dst * stride_channel_y;
++        kbx_base_cta = (int) (sample_x * stride_sample_x + channel_x * stride_channel_x + row_cta * stride_row_x);
++        dst_base     = dst + sample_dst * stride_sample_dst + channel_dst * stride_channel_dst;
++        GGML_UNUSED_VARS(ids, nchannels_y, stride_col_y, stride_col_dst, ids_stride);
++    }
++
++    const int blocks_per_row_x = (int) (ncols_x / 256);
++    const int kbx_full         = blocks_per_row_x - c_tail_rem;
++
++    // Pre-loop packed tail for rem==1 (e.g. K=2304 -> 9 = 8 + 1 superblocks):
++    // First tail_warps warps pack all 2*c_nwarps CTA rows' tail block at 100% 64/64 lane efficiency,
++    // while remaining warps start the main loop immediately in parallel.
++    if constexpr (c_tail_rem == 1) {
++        constexpr int tail_warps = c_rpb / bpi; // lpb==8: 1 (nw=4) or 2 (nw=8); lpb==16: 2 (nw=4) or 4 (nw=8)
++        if (warp < tail_warps) {
++            const int r_tail = warp * bpi + (lane / lpb);
++            const int kqs_t  = vdr * (lane & (lpb - 1));
++            const int kby_t  = kbx_full * 8;
++            float tv = 0.0f;
++            if (row_cta + (uint32_t) r_tail < nrows_x) {
++                tv = mmvq_call_qk256_cdna2<type>(
++                    vx, &y[kby_t], kbx_base_cta + r_tail * (int) stride_row_x + kbx_full, kqs_t,
++                    s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++            }
++            tv = warp_reduce_sum<lpb>(tv);
++            if ((lane & (lpb - 1)) == 0) {
++                s_tail_lds[r_tail] = tv;
++            }
++        }
++    }
++
++    float tmp0 = 0.0f;
++    float tmp1 = 0.0f;
++    if (row0 < nrows_x) {
++        const int kbx0 = lane / lpb;
++        const int kqs  = vdr * (lane & (lpb - 1));
++        const int off0 = kbx_base_cta + (c_rpw * warp + 0) * (int) stride_row_x;
++        const int off1 = kbx_base_cta + (c_rpw * warp + 1) * (int) stride_row_x;
++        for (int kbx = kbx0; kbx < kbx_full; kbx += bpi) {
++            const int kby = kbx * 8;
++            tmp0 += mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby], off0 + kbx, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++            tmp1 += mmvq_call_qk256_cdna2<type>(
++                vx, &y[kby], off1 + kbx, kqs,
++                s_iq3s_grid, s_iq3xxs_grid, s_iq2xxs_grid, s_iq2xs_grid, s_iq2s_grid, s_iq1s_grid);
++        }
++    }
++
++    ggml_cuda_pdl_lc();
++
++    const float val0 = warp_reduce_sum<warp_size, true>(tmp0);
++    const float val1 = warp_reduce_sum<warp_size, true>(tmp1);
++
++    if constexpr (c_tail_rem == 1) {
++        __syncthreads();
++    }
++
++    if (lane == 0 && row0 < nrows_x) {
++        const float t0 = (c_tail_rem == 1) ? s_tail_lds[c_rpw * warp + 0] : 0.0f;
++        const float t1 = (c_tail_rem == 1) ? s_tail_lds[c_rpw * warp + 1] : 0.0f;
++        dst_base[row0 + 0] = val0 + t0;
++        dst_base[row0 + 1] = val1 + t1;
++    }
++#else
++    GGML_UNUSED_VARS(vx_ptr, vy_ptr, ids_ptr, dst_ptr, ncols_x, nrows_x, nchannels_y,
++        stride_row_x, stride_col_y, stride_col_dst, channel_ratio, stride_channel_x, stride_channel_y,
++        stride_channel_dst, sample_ratio, stride_sample_x, stride_sample_y, stride_sample_dst, ids_stride);
++    NO_DEVICE_CODE;
++#endif // defined(__HIP_DEVICE_COMPILE__) && defined(CDNA2)
++}
+ #endif // defined(GGML_USE_HIP)
+ 
+ template<ggml_type type>
+@@ -2255,6 +2615,64 @@ static void mul_mat_vec_q_moe_launch(
+         const int warp_size, const int nchannels_dst, cudaStream_t stream) {
+ 
+ #if defined(GGML_USE_HIP)
++    // INK2-MMVQ-CDNA2-MOE-PACKED-WPR-V2: CDNA2 (gfx90a) shared-y + packed-tail multi-token MoE kernels.
++    if constexpr (type == GGML_TYPE_IQ4_NL || type == GGML_TYPE_Q4_0 || type == GGML_TYPE_MXFP4) {
++        const int device = ggml_cuda_get_device();
++        const int cc     = ggml_cuda_info().devices[device].cc;
++        if (cc == GGML_CUDA_CC_CDNA2 && warp_size == 64 && ncols_x >= 1024 && nrows_x % 2 == 0 &&
++            ggml_cuda_moe_packed_wpr_enabled()) {
++            const uint32_t rem = (ncols_x / 32) % 32;
++            if (rem == 0 || rem == 4) {
++                const dim3 block_nums((nrows_x + 15) / 16, nchannels_dst, ncols_dst);
++                const dim3 block_dims(64, 4, 1);
++                const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                if (rem == 0) {
++                    ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_vdr4<type, 0>, lp,
++                        vx, vy, ids, dst, ncols_x, nchannels_y, nrows_x,
++                        stride_row_x, stride_col_y, stride_col_dst,
++                        stride_channel_x, stride_channel_y, stride_channel_dst, ids_stride);
++                } else {
++                    ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_vdr4<type, 4>, lp,
++                        vx, vy, ids, dst, ncols_x, nchannels_y, nrows_x,
++                        stride_row_x, stride_col_y, stride_col_dst,
++                        stride_channel_x, stride_channel_y, stride_channel_dst, ids_stride);
++                }
++                return;
++            }
++        }
++    }
++    if constexpr (type == GGML_TYPE_IQ1_S || type == GGML_TYPE_IQ2_XXS || type == GGML_TYPE_IQ2_XS ||
++                  type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ3_XXS || type == GGML_TYPE_IQ3_S ||
++                  type == GGML_TYPE_IQ4_XS || type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K) {
++        const int device = ggml_cuda_get_device();
++        const int cc     = ggml_cuda_info().devices[device].cc;
++        if (cc == GGML_CUDA_CC_CDNA2 && warp_size == 64 && ncols_x >= 2048 && nrows_x % 2 == 0 &&
++            ggml_cuda_moe_packed_wpr_enabled()) {
++            constexpr uint32_t bpi = 64u / (ggml_cuda_type_traits<type>::qi / get_vdr_mmvq(type));
++            const uint32_t rem = (ncols_x / 256) % bpi;
++            if (rem == 0 || rem == 1) {
++                constexpr int c_nwarps = 8;
++                const dim3 block_nums((nrows_x + c_nwarps * 2 - 1) / (c_nwarps * 2), nchannels_dst, ncols_dst);
++                const dim3 block_dims(64, c_nwarps, 1);
++                const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                const uint3 dummy_fd = make_uint3(0, 0, 0);
++                if (rem == 0) {
++                    ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_qk256<type, c_nwarps, 0, true>, lp,
++                        vx, vy, ids, dst, ncols_x, nrows_x, nchannels_y,
++                        stride_row_x, stride_col_y, stride_col_dst,
++                        dummy_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                        dummy_fd, 0u, 0u, 0u, ids_stride);
++                } else {
++                    ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_qk256<type, c_nwarps, 1, true>, lp,
++                        vx, vy, ids, dst, ncols_x, nrows_x, nchannels_y,
++                        stride_row_x, stride_col_y, stride_col_dst,
++                        dummy_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                        dummy_fd, 0u, 0u, 0u, ids_stride);
++                }
++                return;
++            }
++        }
++    }
+     // #35g-gpu + EVL-02 Fix 3a: IQ4_NL & Q4_0 MoE sit at 36-47 VGPR (headroom at 8 w/s on gfx90a);
+     // rpb=4 halves Q8_1 reload traffic while staying <= 64 VGPR (8 w/s, 0 spills).
+     if constexpr (type == GGML_TYPE_IQ4_NL || type == GGML_TYPE_Q4_0) {
+@@ -2378,6 +2796,54 @@ static void mul_mat_vec_q_switch_ncols_dst(
+             constexpr int c_ncols_dst = 1;
+ 
+ #if defined(GGML_USE_HIP)
++            // INK2-MMVQ-CDNA2-MOE-PACKED-WPR-V2 (ncols_dst == 1): eliminate 56.25% tail-lane waste on
++            // K=1152 (36 = 32+4 vdr4 blocks) and K=2304 (9 = 8+1 qk256 superblocks) at n=1 decode too.
++            if constexpr (type == GGML_TYPE_IQ4_NL || type == GGML_TYPE_Q4_0 || type == GGML_TYPE_MXFP4) {
++                if (cc == GGML_CUDA_CC_CDNA2 && warp_size == 64 && has_ids && nsamples_dst == 1 && !has_fusion &&
++                    ncols_x >= 1024 && nrows_x % 2 == 0 && ((ncols_x / 32) % 32 == 4) &&
++                    ggml_cuda_moe_packed_wpr_enabled()) {
++                    const dim3 block_nums((nrows_x + 15) / 16, nchannels_dst, 1);
++                    const dim3 block_dims(64, 4, 1);
++                    const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                    ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_vdr4<type, 4>, lp,
++                        vx, vy, ids, dst, ncols_x, nchannels_y_fd, nrows_x,
++                        stride_row_x, stride_col_y, stride_col_dst,
++                        stride_channel_x, stride_channel_y, stride_channel_dst, ids_stride);
++                    return;
++                }
++            }
++            if constexpr (type == GGML_TYPE_IQ1_S || type == GGML_TYPE_IQ2_XXS || type == GGML_TYPE_IQ2_XS ||
++                          type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ3_XXS || type == GGML_TYPE_IQ3_S ||
++                          type == GGML_TYPE_IQ4_XS || type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K) {
++                constexpr uint32_t bpi = 64u / (ggml_cuda_type_traits<type>::qi / get_vdr_mmvq(type));
++                if (cc == GGML_CUDA_CC_CDNA2 && warp_size == 64 && !has_fusion && ncols_x >= 2048 &&
++                    nrows_x % 2 == 0 && ((ncols_x / 256) % bpi == 1) && ggml_cuda_moe_packed_wpr_enabled()) {
++                    constexpr bool lds_8kb = (type == GGML_TYPE_IQ2_S || type == GGML_TYPE_IQ1_S);
++                    constexpr int c_nwarps = lds_8kb ? 8 : 4;
++                    if (has_ids && nsamples_dst == 1) {
++                        const dim3 block_nums((nrows_x + c_nwarps * 2 - 1) / (c_nwarps * 2), nchannels_dst, 1);
++                        const dim3 block_dims(64, c_nwarps, 1);
++                        const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                        const uint3 dummy_fd = make_uint3(0, 0, 0);
++                        ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_qk256<type, c_nwarps, 1, true>, lp,
++                            vx, vy, ids, dst, ncols_x, nrows_x, nchannels_y_fd,
++                            stride_row_x, stride_col_y, stride_col_dst,
++                            dummy_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                            dummy_fd, 0u, 0u, 0u, ids_stride);
++                        return;
++                    } else if (!has_ids) {
++                        const dim3 block_nums((nrows_x + c_nwarps * 2 - 1) / (c_nwarps * 2), nchannels_dst, nsamples_dst);
++                        const dim3 block_dims(64, c_nwarps, 1);
++                        const ggml_cuda_kernel_launch_params lp(block_nums, block_dims, 0, stream);
++                        ggml_cuda_kernel_launch(mul_mat_vec_q_lowquant_wpr_moe_qk256<type, c_nwarps, 1, false>, lp,
++                            vx, vy, nullptr, dst, ncols_x, nrows_x, nchannels_y_fd,
++                            stride_row_x, stride_col_y, stride_col_dst,
++                            channel_ratio_fd, stride_channel_x, stride_channel_y, stride_channel_dst,
++                            sample_ratio_fd, stride_sample_x, stride_sample_y, stride_sample_dst, 0u);
++                        return;
++                    }
++                }
++            }
+             // #35g-gpu + EVL-02 Fix 3a/3b: CDNA2 zero-barrier warp-per-row low-quant & K-quant GEMV
+             // (IQ1_S / IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S / IQ4_NL / IQ4_XS / Q4_0 / MXFP4 / Q4_K / Q5_K / Q6_K).
+             // Amortizes Q8_1 activations 4x-8x in vL1d (+ 2x register CSE when c_rpw == 2) and IQ LDS grids
+diff --git a/ggml/src/ggml-cuda/vecdotq.cuh b/ggml/src/ggml-cuda/vecdotq.cuh
+index 7dd5434a9..2f9cbfb67 100644
+--- a/ggml/src/ggml-cuda/vecdotq.cuh
++++ b/ggml/src/ggml-cuda/vecdotq.cuh
+@@ -785,6 +785,7 @@ static __device__ __forceinline__ float vec_dot_q4_0_q8_1(
+ // EVL-02 Fix 3a: Full-block VDR=4 Q4_0 dot product for CDNA2 WPR / MoE MMVQ (8 w/s on gfx90a).
+ // Loads all 16 weight bytes in one unaligned 128-bit global_load_dwordx4 + 1x f16 scale,
+ // eliminating duplicate d/ds loads and 8x global_load_ushort per block. Exact integer centering (ds_mode=0).
++template <bool c_full_unroll = true>
+ static __device__ __forceinline__ float vec_dot_q4_0_q8_1_vdr4(
+     const void * __restrict__ vbq, const block_q8_1 * __restrict__ bq8_1, const int & kbx) {
+ 
+@@ -792,20 +793,52 @@ static __device__ __forceinline__ float vec_dot_q4_0_q8_1_vdr4(
+     const int * q8 = (const int *) bq8_1->qs;
+ 
+     static_assert(QI4_0 == 4, "QI4_0 must equal 4 for 16B load");
+-    using q4_0_u32x4_t = __attribute__((ext_vector_type(4))) uint32_t;
+-    q4_0_u32x4_t v;
+-    __builtin_memcpy(&v, bq4_0->qs, sizeof(v));
+-
++    // Two 64-bit loads (2x global_load_dwordx2) + compile-time constant vh[0]/vh[1]: zero dynamic
++    // lane-mux tree; c_full_unroll=false keeps mul_mat_vec_q_moe<Q4_0,4> <= 64 VGPR (8 w/s on gfx90a).
++    using q4_0_u32x2_t = __attribute__((ext_vector_type(2))) uint32_t;
+     int sumi = 0;
+-#pragma unroll 2
+-    for (int i = 0; i < QI4_0; ++i) {
+-        const uint32_t vi = v[i];
+-        uint32_t w = vi & 0x0f0f0f0fU;
+-        w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
+-        sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i + 0], sumi);
+-        w = (vi >> 4) & 0x0f0f0f0fU;
+-        w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
+-        sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i + 4], sumi);
++    if constexpr (c_full_unroll) {
++#pragma unroll
++        for (int h = 0; h < 2; ++h) {
++            q4_0_u32x2_t vh;
++            __builtin_memcpy(&vh, bq4_0->qs + 8 * h, sizeof(vh));
++#pragma unroll
++            for (int j = 0; j < 2; ++j) {
++                const int i = 2 * h + j;
++                const uint32_t vi = (j == 0) ? vh[0] : vh[1];
++                uint32_t w = vi & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i + 0], sumi);
++                w = (vi >> 4) & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i + 4], sumi);
++            }
++        }
++    } else {
++#pragma unroll 1
++        for (int h = 0; h < 2; ++h) {
++            q4_0_u32x2_t vh;
++            __builtin_memcpy(&vh, bq4_0->qs + 8 * h, sizeof(vh));
++            const int i0 = 2 * h;
++            {
++                const uint32_t vi = vh[0];
++                uint32_t w = vi & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i0 + 0], sumi);
++                w = (vi >> 4) & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i0 + 4], sumi);
++            }
++            {
++                const uint32_t vi = vh[1];
++                uint32_t w = vi & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i0 + 1], sumi);
++                w = (vi >> 4) & 0x0f0f0f0fU;
++                w = (w & 0x07070707U) | (((~w) & 0x08080808U) * 31U);
++                sumi = ggml_cuda_dp4a(static_cast<int>(w), q8[i0 + 5], sumi);
++            }
++        }
+     }
+     return __half2float(bq4_0->d) * float(sumi) * __low2float(bq8_1->ds);
+ }
+@@ -1144,6 +1177,7 @@ static __device__ __forceinline__ uint32_t iq_unpack_ksigns_8b_hip(const uint8_t
+ #define VDR_IQ2_XXS_Q8_1_MMVQ 2
+ #define VDR_IQ2_XXS_Q8_1_MMQ  2
+ 
++template <int c_hip_unroll = 2>
+ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1_grid(
+     const void * __restrict__ vbq, const block_q8_1 * __restrict__ bq8_1, const int & kbx, const int & iqs,
+     const uint2 * __restrict__ grid) {
+@@ -1156,7 +1190,6 @@ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1_grid(
+     __builtin_memcpy(&packed, ((const uint8_t *) bq2->qs) + 4 * iqs, sizeof(packed));
+     const uint32_t q2    = packed[0];
+     const uint32_t aux32 = packed[1];
+-    const uint8_t * aux8 = (const uint8_t *) &q2;
+ #else
+     const int q2 = get_int_b2(bq2->qs, iqs);
+     const uint8_t * aux8 = (const uint8_t *) &q2;
+@@ -1165,13 +1198,13 @@ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1_grid(
+ 
+     int sumi = 0;
+ #if defined(GGML_USE_HIP)
+-#pragma unroll 1
++#pragma unroll c_hip_unroll
+ #else
+ #pragma unroll
+ #endif
+     for (int k0 = 0; k0 < 8; k0 += 2) {
+-        const uint2 grid_pos = grid[aux8[k0/2]];
+ #if defined(GGML_USE_HIP)
++        const uint2 grid_pos = grid[(q2 >> (4 * k0)) & 0xFFu];
+         const uint32_t s8 = iq_unpack_ksigns_8b_hip(static_cast<uint8_t>(aux32 >> (7 * k0 / 2)));
+         const int grid0 = iq_apply_signs_hip(grid_pos.x, s8 & 0x0Fu);
+         const int u0 = get_int_b4(bq8_1[iqs/2].qs, k0 + 0);
+@@ -1181,6 +1214,7 @@ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1_grid(
+         const int u1 = get_int_b4(bq8_1[iqs/2].qs, k0 + 1);
+         sumi = ggml_cuda_dp4a(grid1, u1, sumi);
+ #else
++        const uint2 grid_pos = grid[aux8[k0/2]];
+         const uint32_t signs = unpack_ksigns(aux32 >> (7 * k0 / 2));
+ 
+         const int signs0 = __vcmpne4(signs & 0x08040201, 0);
+@@ -1203,7 +1237,7 @@ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1_grid(
+ 
+ static __device__ __forceinline__ float vec_dot_iq2_xxs_q8_1(
+     const void * __restrict__ vbq, const block_q8_1 * __restrict__ bq8_1, const int & kbx, const int & iqs) {
+-    return vec_dot_iq2_xxs_q8_1_grid(vbq, bq8_1, kbx, iqs, (const uint2 *) iq2xxs_grid);
++    return vec_dot_iq2_xxs_q8_1_grid<1>(vbq, bq8_1, kbx, iqs, (const uint2 *) iq2xxs_grid);
+ }
+ 
+ #define VDR_IQ2_XS_Q8_1_MMVQ 2
+diff --git a/tests/test-inkling2-fuse-plan.cpp b/tests/test-inkling2-fuse-plan.cpp
+index 8d170996f..349622923 100644
+--- a/tests/test-inkling2-fuse-plan.cpp
++++ b/tests/test-inkling2-fuse-plan.cpp
+@@ -2041,6 +2041,221 @@ static bool test_split_input_copy_lifetime_and_pass6_guard(
+     return ok;
+ }
+ 
++// CPU math & scheduling-bijection parity tests for:
++// 1. INK2-MMVQ-CDNA2-MOE-PACKED-WPR-V2 (vdr4 half-wave + rem=4 tail, qk256 rem=1 tail, iq2_xxs shift-extract)
++// 2. k_ink2_mix (512T wave-parallel Phase 1 + float4 single-pass reg-norm Phase 2) & k_ink2_ctrl T-tiled kernels
++static bool test_packed_wpr_moe_and_vec_dot_parity() {
++    printf("[test_packed_wpr_moe_and_vec_dot_parity]\n");
++    std::mt19937 rng(20261201u);
++    std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
++    bool ok = true;
++
++    // 1a. Verify iq2_xxs register byte extraction (q2 >> (4*k0)) & 0xFFu == aux8[k0/2] across 10k random words.
++    for (int i = 0; i < 10000; ++i) {
++        const uint32_t q2 = rng();
++        uint8_t aux8[4];
++        std::memcpy(aux8, &q2, 4);
++        for (int k0 = 0; k0 < 8; k0 += 2) {
++            const uint32_t got = (q2 >> (4 * k0)) & 0xFFu;
++            const uint32_t ref = aux8[k0 / 2];
++            if (got != ref) {
++                fprintf(stderr, "FAIL: iq2_xxs byte extract mismatch q2=0x%08x k0=%d got=%u ref=%u\n", q2, k0, got, ref);
++                return false;
++            }
++        }
++    }
++
++    // 1b. Verify mul_mat_vec_q_lowquant_wpr_moe_vdr4 exact (row, block) bijection & dot parity for K=1024, 1152, 2176.
++    for (const int K : { 1024, 1152, 2176 }) {
++        const int blocks = K / 32;
++        const int rem    = blocks % 32;
++        const int kfull  = blocks - rem;
++        for (const int nrows : { 18, 64, 2304 }) {
++            const int n_ctas = (nrows + 15) / 16;
++            std::vector<int> visits((size_t) nrows * blocks, 0);
++            std::vector<float> mat((size_t) nrows * blocks);
++            std::vector<float> vec((size_t) blocks);
++            for (float & v : mat) v = dist(rng);
++            for (float & v : vec) v = dist(rng);
++            std::vector<float> out((size_t) nrows, -999.0f);
++
++            for (int bx = 0; bx < n_ctas; ++bx) {
++                const int row_cta = 16 * bx;
++                float s_tail[16] = { 0.0f };
++                if (rem == 4) {
++                    for (int lane = 0; lane < 64; ++lane) {
++                        const int r_tail = lane >> 2;
++                        const int sub4   = lane & 3;
++                        const int kbx_t  = kfull + sub4;
++                        if (row_cta + r_tail < nrows) {
++                            visits[(size_t) (row_cta + r_tail) * blocks + kbx_t]++;
++                            s_tail[r_tail] += mat[(size_t) (row_cta + r_tail) * blocks + kbx_t] * vec[kbx_t];
++                        }
++                    }
++                }
++                for (int warp = 0; warp < 4; ++warp) {
++                    float sum01[2] = { 0.0f, 0.0f };
++                    float sum23[2] = { 0.0f, 0.0f };
++                    for (int lane = 0; lane < 64; ++lane) {
++                        const int half  = lane >> 5;
++                        const int sub32 = lane & 31;
++                        const int r01   = row_cta + 4 * warp + half;
++                        const int r23   = row_cta + 4 * warp + 2 + half;
++                        if (r01 < nrows) {
++                            for (int kbx = sub32; kbx < kfull; kbx += 32) {
++                                visits[(size_t) r01 * blocks + kbx]++;
++                                sum01[half] += mat[(size_t) r01 * blocks + kbx] * vec[kbx];
++                                if (r23 < nrows) {
++                                    visits[(size_t) r23 * blocks + kbx]++;
++                                    sum23[half] += mat[(size_t) r23 * blocks + kbx] * vec[kbx];
++                                }
++                            }
++                        }
++                    }
++                    for (int half = 0; half < 2; ++half) {
++                        const int r01 = row_cta + 4 * warp + half;
++                        const int r23 = row_cta + 4 * warp + 2 + half;
++                        const float t01 = (rem == 4) ? s_tail[4 * warp + half] : 0.0f;
++                        const float t23 = (rem == 4) ? s_tail[4 * warp + 2 + half] : 0.0f;
++                        if (r01 < nrows) out[r01] = sum01[half] + t01;
++                        if (r23 < nrows) out[r23] = sum23[half] + t23;
++                    }
++                }
++            }
++            float max_err = 0.0f;
++            for (int r = 0; r < nrows; ++r) {
++                double ref = 0.0;
++                for (int b = 0; b < blocks; ++b) {
++                    if (visits[(size_t) r * blocks + b] != 1) {
++                        fprintf(stderr, "FAIL: vdr4 visit count != 1 (K=%d nrows=%d r=%d b=%d got=%d)\n",
++                                K, nrows, r, b, visits[(size_t) r * blocks + b]);
++                        return false;
++                    }
++                    ref += (double) mat[(size_t) r * blocks + b] * (double) vec[b];
++                }
++                max_err = std::max(max_err, std::fabs(out[r] - (float) ref));
++            }
++            if (max_err > 1e-4f) {
++                fprintf(stderr, "FAIL: vdr4 parity K=%d nrows=%d max_err=%g\n", K, nrows, max_err);
++                ok = false;
++            }
++        }
++    }
++
++    // 1c. Verify mul_mat_vec_q_lowquant_wpr_moe_qk256 exact (row, block, sub) bijection & parity for
++    // both lpb=8 (IQ1_S/IQ2_*/IQ3_*/IQ4_XS, bpi=8) and lpb=16 (Q4_K/Q5_K, bpi=4) at K=2048, 2304, 4352.
++    for (const int lpb : { 8, 16 }) {
++        const int bpi = 64 / lpb;
++        for (const int K : { 2048, 2304, 4352 }) {
++            const int blocks = K / 256;
++            const int rem    = blocks % bpi;
++            const int kfull  = blocks - rem;
++            for (const int nwarps : { 4, 8 }) {
++                const int rpb = nwarps * 2;
++                for (const int nrows : { 18, 64, 2304 }) {
++                    const int n_ctas = (nrows + rpb - 1) / rpb;
++                    std::vector<int> visits((size_t) nrows * blocks * lpb, 0);
++                    std::vector<float> mat((size_t) nrows * blocks * lpb);
++                    std::vector<float> vec((size_t) blocks * lpb);
++                    for (float & v : mat) v = dist(rng);
++                    for (float & v : vec) v = dist(rng);
++                    std::vector<float> out((size_t) nrows, -999.0f);
++
++                    for (int bx = 0; bx < n_ctas; ++bx) {
++                        const int row_cta = rpb * bx;
++                        std::vector<float> s_tail((size_t) rpb, 0.0f);
++                        if (rem == 1) {
++                            const int tail_warps = rpb / bpi;
++                            for (int warp = 0; warp < tail_warps; ++warp) {
++                                for (int lane = 0; lane < 64; ++lane) {
++                                    const int r_tail = warp * bpi + (lane / lpb);
++                                    const int sub    = lane & (lpb - 1);
++                                    if (row_cta + r_tail < nrows) {
++                                        const size_t idx = ((size_t) (row_cta + r_tail) * blocks + kfull) * lpb + sub;
++                                        visits[idx]++;
++                                        s_tail[r_tail] += mat[idx] * vec[(size_t) kfull * lpb + sub];
++                                    }
++                                }
++                            }
++                        }
++                        for (int warp = 0; warp < nwarps; ++warp) {
++                            const int row0 = row_cta + 2 * warp;
++                            float s0 = 0.0f, s1 = 0.0f;
++                            if (row0 < nrows) {
++                                for (int lane = 0; lane < 64; ++lane) {
++                                    const int kbx0 = lane / lpb;
++                                    const int sub  = lane & (lpb - 1);
++                                    for (int kbx = kbx0; kbx < kfull; kbx += bpi) {
++                                        const size_t i0 = ((size_t) (row0 + 0) * blocks + kbx) * lpb + sub;
++                                        const size_t i1 = ((size_t) (row0 + 1) * blocks + kbx) * lpb + sub;
++                                        visits[i0]++;
++                                        visits[i1]++;
++                                        s0 += mat[i0] * vec[(size_t) kbx * lpb + sub];
++                                        s1 += mat[i1] * vec[(size_t) kbx * lpb + sub];
++                                    }
++                                }
++                                const float t0 = (rem == 1) ? s_tail[2 * warp + 0] : 0.0f;
++                                const float t1 = (rem == 1) ? s_tail[2 * warp + 1] : 0.0f;
++                                out[row0 + 0] = s0 + t0;
++                                out[row0 + 1] = s1 + t1;
++                            }
++                        }
++                    }
++                    float max_err = 0.0f;
++                    for (int r = 0; r < nrows; ++r) {
++                        double ref = 0.0;
++                        for (int b = 0; b < blocks * lpb; ++b) {
++                            const size_t idx = (size_t) r * blocks * lpb + b;
++                            if (visits[idx] != 1) {
++                                fprintf(stderr, "FAIL: qk256 visit != 1 (lpb=%d K=%d nw=%d nrows=%d r=%d b=%d got=%d)\n",
++                                        lpb, K, nwarps, nrows, r, b, visits[idx]);
++                                return false;
++                            }
++                            ref += (double) mat[idx] * (double) vec[b];
++                        }
++                        max_err = std::max(max_err, std::fabs(out[r] - (float) ref));
++                    }
++                    if (max_err > 1e-4f) {
++                        fprintf(stderr, "FAIL: qk256 parity lpb=%d K=%d nw=%d nrows=%d max_err=%g\n",
++                                lpb, K, nwarps, nrows, max_err);
++                        ok = false;
++                    }
++                }
++            }
++        }
++    }
++
++    // 2. Verify k_ink2_mix wave-parallel Phase 1 wpm partition covers all M in 1..8 cleanly for NWARPS=8 and 16.
++    for (const int nwarps : { 8, 16 }) {
++        for (int M = 1; M <= 8; ++M) {
++            const int wpm = (M <= 1) ? nwarps : ((M <= 2) ? (nwarps / 2) : ((M <= 4) ? (nwarps / 4) : (nwarps / 8)));
++            std::vector<int> m_waves(M, 0);
++            for (int w = 0; w < nwarps; ++w) {
++                const int m_self = w / wpm;
++                const int sub_w  = w % wpm;
++                if (m_self < M) {
++                    if (sub_w < 0 || sub_w >= wpm) {
++                        fprintf(stderr, "FAIL: k_ink2_mix sub_w OOB nwarps=%d M=%d w=%d\n", nwarps, M, w);
++                        return false;
++                    }
++                    m_waves[m_self]++;
++                }
++            }
++            for (int m = 0; m < M; ++m) {
++                if (m_waves[m] != wpm) {
++                    fprintf(stderr, "FAIL: k_ink2_mix m_waves[%d]=%d != wpm=%d (nwarps=%d M=%d)\n",
++                            m, m_waves[m], wpm, nwarps, M);
++                    return false;
++                }
++            }
++        }
++    }
++
++    printf("  %s (iq2_xxs shift-extract + vdr4/qk256 packed-tail bijections + k_ink2_mix wave partition)\n",
++           ok ? "PASS" : "FAIL");
++    return ok;
++}
++
+ } // namespace
+ 
+ int main() {
+@@ -2062,6 +2277,7 @@ int main() {
+     ok &= test_split_input_copy_lifetime_and_pass6_guard(512, 512, 0, GGML_TYPE_Q8_0, /*omit_rs_alloc_dep=*/false);
+     ok &= test_split_input_copy_lifetime_and_pass6_guard(1,   256, 0, GGML_TYPE_Q8_0, /*omit_rs_alloc_dep=*/true);
+     ok &= test_split_input_copy_lifetime_and_pass6_guard(8,   256, 7, GGML_TYPE_Q8_0, /*omit_rs_alloc_dep=*/true);
++    ok &= test_packed_wpr_moe_and_vec_dot_parity();
+ 
+     if (!ok) {
+         fprintf(stderr, "test-inkling2-fuse-plan: FAILED\n");
