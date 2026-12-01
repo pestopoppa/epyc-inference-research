@@ -1,0 +1,150 @@
+{
+  "schema": "epyc.orchestrator.task_receipt.v1",
+  "task_ids": [
+    "TB-6-ROUTER"
+  ],
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "handoff_line": 256,
+  "branch": "feat/dec01-tb6-router-admission",
+  "orchestrator_base_head": "3e6fc6fcde5c141e5bd56820d14e180cf77b01ea",
+  "commit_sha": "9a9d234d8e48207c01c58b563cf9bb8e538bc17a",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-tb6-router-admission-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_tb6_router_admission.patch",
+  "patch_sha256": "76dff17e6da4539bae7391fb51e75023b03e7999236d8f3afca7f3f27051f5f5",
+  "zero_inference": true,
+  "feature_flags": [
+    {
+      "name": "gpu_np_budget_admission",
+      "env_var": "ORCHESTRATOR_GPU_NP_BUDGET_ADMISSION",
+      "default_test": false,
+      "default_prod": false,
+      "runtime_toggleable": true,
+      "depends_on": []
+    }
+  ],
+  "tb6_router": {
+    "module": "src/routing/gpu_concurrency_admission.py",
+    "hook": "evaluate_gpu_concurrency_admission",
+    "flag_off_passthrough": "ADMIT",
+    "catalog_models": [
+      {
+        "catalog_key": "architect_critic",
+        "model_id": "Qwen3.8-27B-Q8_0",
+        "role": "architect_critic",
+        "port": 8083,
+        "is_moe": false,
+        "kv_bytes_per_token": 34816,
+        "vram_cap_gib": 24.0,
+        "bw_collapse_budget_gib": 4.25,
+        "forbidden_nps": [],
+        "np_ceiling_by_budget": {
+          "2048": 16,
+          "8192": 16,
+          "16384": 8,
+          "32768": 1
+        },
+        "c27_r5_verified_agg_tps": {
+          "np1": 63.89,
+          "np2": 77.67,
+          "np4": 93.19,
+          "np8": 112.89
+        }
+      },
+      {
+        "catalog_key": "inkling2_mini",
+        "model_id": "Inkling-2-Mini-GSQ-RCO-IQ3_S",
+        "role": "inkling2_mini",
+        "port": 0,
+        "is_moe": true,
+        "kv_bytes_per_token": 16384,
+        "vram_cap_gib": 48.0,
+        "bw_collapse_budget_gib": 8.0,
+        "forbidden_nps": [
+          2
+        ],
+        "np_ceiling_by_budget": {
+          "2048": 64,
+          "8192": 32,
+          "16384": 16,
+          "32768": 4
+        },
+        "c27_r5_verified_agg_tps": {
+          "np1": 88.75,
+          "np4": 113.12,
+          "np8": 217.79,
+          "np16": 252.57,
+          "np32": 316.74,
+          "np64": 379.33,
+          "d32768_np1": 44.83
+        }
+      },
+      {
+        "catalog_key": "q38fn_hybrid",
+        "model_id": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+        "role": "architect_general",
+        "port": 8074,
+        "is_moe": true,
+        "kv_bytes_per_token": 17408,
+        "vram_cap_gib": 2.8,
+        "bw_collapse_budget_gib": 1.5,
+        "forbidden_nps": [
+          2
+        ],
+        "np_ceiling_by_budget": {
+          "2048": 4,
+          "8192": 1,
+          "16384": 1,
+          "32768": 1
+        },
+        "c27_r5_verified_agg_tps": {
+          "d1k_np1": 52.48,
+          "d1k_np4": 55.01,
+          "d16k_np1": 45.14,
+          "d32k_np1": 45.45,
+          "d45k_np1": 38.76
+        }
+      }
+    ],
+    "verified_sources": [
+      {
+        "path": "docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json",
+        "sha256": "a200c8c3df86d9c358fc8cf832256efcf7129f76d2565c45199fa5727ed474e0"
+      },
+      {
+        "path": "repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-PPL-ROUTES-AND-SERVING-MATRIX.json",
+        "sha256": "d88bd21a90d02655ccf253527faedfd792633b231468517136a005d9960422ae"
+      }
+    ]
+  },
+  "touched_files": [
+    {
+      "path": "epyc-orchestrator/src/features.py",
+      "sha256": "693f3e6edaf4e83018a4d28eb5bf267babf912ccd2ffa2fc5c04621e00a7983c"
+    },
+    {
+      "path": "epyc-orchestrator/orchestration/runtime_flags.spec.yaml",
+      "sha256": "b2a8b415ba82b18c46f54048bb1c42a162de4c62fb6be3b8842245d7d04922e"
+    },
+    {
+      "path": "epyc-orchestrator/src/routing/gpu_concurrency_admission.py",
+      "sha256": "117aa3094013893616dad56e7ad6e71d8f3381c6d2497652f7b20b0326cc0437"
+    },
+    {
+      "path": "epyc-orchestrator/tests/unit/test_tb6_router_admission.py",
+      "sha256": "c394bd5e6bb1a454b96d3012646a89e25e84d86e74028cecea1e69656db7021f"
+    }
+  ],
+  "verification": {
+    "ruff_exit_code": 0,
+    "pytest_serial_single_process": true,
+    "pytest_suites": [
+      "tests/unit/test_tb6_router_admission.py",
+      "tests/unit/test_features.py",
+      "tests/unit/test_runtime_flag_spec.py"
+    ],
+    "new_unit_tests_passed": 26,
+    "pytest_total_passed": 96,
+    "pytest_total_failed": 0,
+    "runtime_flags_drift_coverage_gaps": 0
+  }
+}
