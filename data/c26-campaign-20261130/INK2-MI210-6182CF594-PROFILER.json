@@ -1,0 +1,615 @@
+{
+  "schema": "ink2_mi210_6182cf594_profiler.v1",
+  "timestamp": "2026-12-01T10:00:14Z",
+  "commit": "6182cf594",
+  "model": "/mnt/raid0/llm/tmp/c26-campaign-20261130/Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+  "drafter": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+  "part1_batch_scaling": {
+    "f16": {
+      "pp1": {
+        "avg_ts": 48.55,
+        "stddev_ts": 21.29,
+        "step_ms": 20.598
+      },
+      "pp2": {
+        "avg_ts": 84.85,
+        "stddev_ts": 28.65,
+        "step_ms": 23.572
+      },
+      "pp4": {
+        "avg_ts": 128.82,
+        "stddev_ts": 37.67,
+        "step_ms": 31.051
+      },
+      "pp6": {
+        "avg_ts": 147.5,
+        "stddev_ts": 36.11,
+        "step_ms": 40.678
+      },
+      "pp8": {
+        "avg_ts": 175.85,
+        "stddev_ts": 37.38,
+        "step_ms": 45.493
+      },
+      "pp16": {
+        "avg_ts": 228.86,
+        "stddev_ts": 38.1,
+        "step_ms": 69.913
+      },
+      "pp32": {
+        "avg_ts": 300.41,
+        "stddev_ts": 6.34,
+        "step_ms": 106.522
+      },
+      "tg32": {
+        "avg_ts": 53.41,
+        "stddev_ts": 1.11,
+        "step_ms": 18.725
+      }
+    },
+    "q8_0": {
+      "pp1": {
+        "avg_ts": 44.89,
+        "stddev_ts": 20.65,
+        "step_ms": 22.275
+      },
+      "pp2": {
+        "avg_ts": 78.7,
+        "stddev_ts": 27.86,
+        "step_ms": 25.412
+      },
+      "pp4": {
+        "avg_ts": 122.68,
+        "stddev_ts": 35.77,
+        "step_ms": 32.605
+      },
+      "pp6": {
+        "avg_ts": 141.99,
+        "stddev_ts": 33.89,
+        "step_ms": 42.256
+      },
+      "pp8": {
+        "avg_ts": 168.38,
+        "stddev_ts": 38.27,
+        "step_ms": 47.51
+      },
+      "pp16": {
+        "avg_ts": 224.01,
+        "stddev_ts": 37.55,
+        "step_ms": 71.424
+      },
+      "pp32": {
+        "avg_ts": 298.89,
+        "stddev_ts": 5.72,
+        "step_ms": 107.063
+      },
+      "tg32": {
+        "avg_ts": 50.39,
+        "stddev_ts": 0.77,
+        "step_ms": 19.846
+      }
+    }
+  },
+  "part2_rocprof": {
+    "tg32_n1": {
+      "csv": "/mnt/raid0/llm/tmp/c26-campaign-20261130/ink2_rocprof_6182cf594/tg32_n1/2580013_kernel_stats.csv",
+      "total_kernel_ms": 565.024,
+      "n_unique_kernels": 57,
+      "top_kernels": [
+        {
+          "name": "void k_ink2_mix<true, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 1452,
+          "total_ms": 48.784,
+          "avg_us": 33.6,
+          "pct": 8.63
+        },
+        {
+          "name": "void k_ink2_mix<false, 4>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 792,
+          "total_ms": 44.683,
+          "avg_us": 56.42,
+          "pct": 7.91
+        },
+        {
+          "name": "void k_ink2_mix<false, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 1452,
+          "total_ms": 41.249,
+          "avg_us": 28.41,
+          "pct": 7.3
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)14, 1, 2, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 3927,
+          "total_ms": 34.017,
+          "avg_us": 8.66,
+          "pct": 6.02
+        },
+        {
+          "name": "void quantize_q8_1_1d<0>(float const*, void*, long, long)",
+          "calls": 6109,
+          "total_ms": 27.339,
+          "avg_us": 4.48,
+          "pct": 4.84
+        },
+        {
+          "name": "void flash_attn_ext_vec<128, 1, (ggml_type)1, (ggml_type)1, false, false>(char const*, char const*, char const*, char const*, char const*, i",
+          "calls": 1584,
+          "total_ms": 26.624,
+          "avg_us": 16.81,
+          "pct": 4.71
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)20, 1, 4, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 1485,
+          "total_ms": 25.479,
+          "avg_us": 17.16,
+          "pct": 4.51
+        },
+        {
+          "name": "void topk_moe_cuda<128, true>(float const*, float*, int*, float*, int, int, float, float, topk_moe_config)",
+          "calls": 1584,
+          "total_ms": 23.294,
+          "avg_us": 14.71,
+          "pct": 4.12
+        },
+        {
+          "name": "void mul_mat_vec_f<__hip_bfloat16, float, 1, 128, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_de",
+          "calls": 3696,
+          "total_ms": 23.128,
+          "avg_us": 6.26,
+          "pct": 4.09
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)13, 1, 2, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 1452,
+          "total_ms": 16.958,
+          "avg_us": 11.68,
+          "pct": 3.0
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)18, 1, 4, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 462,
+          "total_ms": 15.362,
+          "avg_us": 33.25,
+          "pct": 2.72
+        },
+        {
+          "name": "k_ink2_ctrl_apply(ink2_ctrl_batch_desc, int, int)",
+          "calls": 1584,
+          "total_ms": 14.459,
+          "avg_us": 9.13,
+          "pct": 2.56
+        },
+        {
+          "name": "void k_ink2_conv_k4<false, true, true>(float const*, float const*, int const*, float const*, float const*, float const*, float*, float*, lon",
+          "calls": 2904,
+          "total_ms": 13.116,
+          "avg_us": 4.52,
+          "pct": 2.32
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)13, 1, 4, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 33,
+          "total_ms": 12.925,
+          "avg_us": 391.68,
+          "pct": 2.29
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)21, 1, 4, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 330,
+          "total_ms": 11.931,
+          "avg_us": 36.15,
+          "pct": 2.11
+        },
+        {
+          "name": "k_ink2_ctrl_down(ink2_ctrl_batch_desc, int, int, float)",
+          "calls": 1584,
+          "total_ms": 11.884,
+          "avg_us": 7.5,
+          "pct": 2.1
+        },
+        {
+          "name": "void mul_mat_vec_f<float, float, 1, 128, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int,",
+          "calls": 1584,
+          "total_ms": 11.495,
+          "avg_us": 7.26,
+          "pct": 2.03
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)16, 1, 4, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 264,
+          "total_ms": 11.063,
+          "avg_us": 41.91,
+          "pct": 1.96
+        },
+        {
+          "name": "void mul_mat_vec_q_lowquant_wpr<(ggml_type)12, 1, 2, 2, false>(void const*, void const*, int const*, void const*, float*, unsigned int, unsi",
+          "calls": 990,
+          "total_ms": 10.689,
+          "avg_us": 10.8,
+          "pct": 1.89
+        },
+        {
+          "name": "void k_ink2_mix<true, 3>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 132,
+          "total_ms": 10.63,
+          "avg_us": 80.53,
+          "pct": 1.88
+        }
+      ],
+      "wall_s": 4.2
+    },
+    "pp4_n4": {
+      "csv": "/mnt/raid0/llm/tmp/c26-campaign-20261130/ink2_rocprof_6182cf594/pp4_n4/2580110_kernel_stats.csv",
+      "total_kernel_ms": 110.044,
+      "n_unique_kernels": 60,
+      "top_kernels": [
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)20, 4>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 180,
+          "total_ms": 11.323,
+          "avg_us": 62.91,
+          "pct": 10.29
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)18, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 56,
+          "total_ms": 7.073,
+          "avg_us": 126.31,
+          "pct": 6.43
+        },
+        {
+          "name": "void mul_mat_vec_q<(ggml_type)14, 4, false, false, 0, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_de",
+          "calls": 476,
+          "total_ms": 6.661,
+          "avg_us": 13.99,
+          "pct": 6.05
+        },
+        {
+          "name": "void k_ink2_mix<true, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 176,
+          "total_ms": 5.666,
+          "avg_us": 32.19,
+          "pct": 5.15
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)21, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 40,
+          "total_ms": 5.4,
+          "avg_us": 135.0,
+          "pct": 4.91
+        },
+        {
+          "name": "void k_ink2_mix<false, 4>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 96,
+          "total_ms": 5.181,
+          "avg_us": 53.97,
+          "pct": 4.71
+        },
+        {
+          "name": "void k_ink2_mix<false, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 176,
+          "total_ms": 4.851,
+          "avg_us": 27.56,
+          "pct": 4.41
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)16, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 32,
+          "total_ms": 4.559,
+          "avg_us": 142.48,
+          "pct": 4.14
+        },
+        {
+          "name": "void mul_mat_vec_f<__hip_bfloat16, float, 4, 128, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_de",
+          "calls": 448,
+          "total_ms": 3.697,
+          "avg_us": 8.25,
+          "pct": 3.36
+        },
+        {
+          "name": "void flash_attn_tile<128, 128, 4, 1, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const",
+          "calls": 192,
+          "total_ms": 3.62,
+          "avg_us": 18.85,
+          "pct": 3.29
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)22, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 28,
+          "total_ms": 3.594,
+          "avg_us": 128.36,
+          "pct": 3.27
+        },
+        {
+          "name": "void mul_mat_q<(ggml_type)13, 16, false>(char const*, int const*, int const*, int const*, float*, float*, HIP_vector_type<unsigned int, 3u>,",
+          "calls": 176,
+          "total_ms": 3.257,
+          "avg_us": 18.5,
+          "pct": 2.96
+        },
+        {
+          "name": "void quantize_q8_1<0>(float const*, void*, long, long, long, long, long, unsigned int, HIP_vector_type<unsigned int, 3u>)",
+          "calls": 696,
+          "total_ms": 3.218,
+          "avg_us": 4.62,
+          "pct": 2.92
+        },
+        {
+          "name": "k_ink2_ctrl_apply(ink2_ctrl_batch_desc, int, int)",
+          "calls": 192,
+          "total_ms": 3.207,
+          "avg_us": 16.7,
+          "pct": 2.91
+        },
+        {
+          "name": "void topk_moe_cuda<128, true>(float const*, float*, int*, float*, int, int, float, float, topk_moe_config)",
+          "calls": 192,
+          "total_ms": 2.979,
+          "avg_us": 15.51,
+          "pct": 2.71
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)17, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 24,
+          "total_ms": 2.948,
+          "avg_us": 122.85,
+          "pct": 2.68
+        },
+        {
+          "name": "void mul_mat_vec_q<(ggml_type)12, 4, false, false, 0, false, false, false>(void const*, void const*, int const*, ggml_cuda_mm_fusion_args_de",
+          "calls": 120,
+          "total_ms": 2.318,
+          "avg_us": 19.31,
+          "pct": 2.11
+        },
+        {
+          "name": "void k_ink2_conv_k4<false, true, true>(float const*, float const*, int const*, float const*, float const*, float const*, float*, float*, lon",
+          "calls": 352,
+          "total_ms": 1.917,
+          "avg_us": 5.45,
+          "pct": 1.74
+        },
+        {
+          "name": "k_ink2_ctrl_down(ink2_ctrl_batch_desc, int, int, float)",
+          "calls": 192,
+          "total_ms": 1.832,
+          "avg_us": 9.54,
+          "pct": 1.67
+        },
+        {
+          "name": "void mul_mat_vec_f<float, float, 4, 128, false, false>(float const*, float const*, int const*, ggml_cuda_mm_fusion_args_device, float*, int,",
+          "calls": 192,
+          "total_ms": 1.679,
+          "avg_us": 8.75,
+          "pct": 1.53
+        }
+      ],
+      "wall_s": 3.5
+    },
+    "pp8_n8": {
+      "csv": "/mnt/raid0/llm/tmp/c26-campaign-20261130/ink2_rocprof_6182cf594/pp8_n8/2580186_kernel_stats.csv",
+      "total_kernel_ms": 165.585,
+      "n_unique_kernels": 64,
+      "top_kernels": [
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)20, 4>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 180,
+          "total_ms": 21.836,
+          "avg_us": 121.31,
+          "pct": 13.19
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)18, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 56,
+          "total_ms": 13.623,
+          "avg_us": 243.28,
+          "pct": 8.23
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)16, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 32,
+          "total_ms": 11.722,
+          "avg_us": 366.32,
+          "pct": 7.08
+        },
+        {
+          "name": "void mul_mat_q<(ggml_type)14, 16, false>(char const*, int const*, int const*, int const*, float*, float*, HIP_vector_type<unsigned int, 3u>,",
+          "calls": 476,
+          "total_ms": 10.893,
+          "avg_us": 22.89,
+          "pct": 6.58
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)21, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 40,
+          "total_ms": 10.397,
+          "avg_us": 259.94,
+          "pct": 6.28
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)22, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 28,
+          "total_ms": 6.849,
+          "avg_us": 244.62,
+          "pct": 4.14
+        },
+        {
+          "name": "void mul_mat_vec_q_moe<(ggml_type)17, 2>(void const*, void const*, int const*, float*, unsigned int, HIP_vector_type<unsigned int, 3u>, unsi",
+          "calls": 24,
+          "total_ms": 5.739,
+          "avg_us": 239.13,
+          "pct": 3.47
+        },
+        {
+          "name": "void k_ink2_mix<true, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 176,
+          "total_ms": 5.64,
+          "avg_us": 32.04,
+          "pct": 3.41
+        },
+        {
+          "name": "k_ink2_ctrl_apply(ink2_ctrl_batch_desc, int, int)",
+          "calls": 192,
+          "total_ms": 5.422,
+          "avg_us": 28.24,
+          "pct": 3.27
+        },
+        {
+          "name": "void k_ink2_mix<false, 4>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 96,
+          "total_ms": 5.01,
+          "avg_us": 52.19,
+          "pct": 3.03
+        },
+        {
+          "name": "void mul_mat_vec_f<__hip_bfloat16, float, 8, 128, false, false>(__hip_bfloat16 const*, float const*, int const*, ggml_cuda_mm_fusion_args_de",
+          "calls": 448,
+          "total_ms": 4.995,
+          "avg_us": 11.15,
+          "pct": 3.02
+        },
+        {
+          "name": "void k_ink2_mix<false, 1>(ink2_mix_desc, float const*, float*, int, int, int, float, float, float)",
+          "calls": 176,
+          "total_ms": 4.864,
+          "avg_us": 27.64,
+          "pct": 2.94
+        },
+        {
+          "name": "void flash_attn_tile<128, 128, 8, 1, false>(char const*, char const*, char const*, char const*, char const*, int const*, unsigned char const",
+          "calls": 192,
+          "total_ms": 3.776,
+          "avg_us": 19.67,
+          "pct": 2.28
+        },
+        {
+          "name": "void mul_mat_q<(ggml_type)13, 16, false>(char const*, int const*, int const*, int const*, float*, float*, HIP_vector_type<unsigned int, 3u>,",
+          "calls": 176,
+          "total_ms": 3.537,
+          "avg_us": 20.1,
+          "pct": 2.14
+        },
+        {
+          "name": "void mul_mat_q_stream_k_fixup<(ggml_type)14, 16, false>(int const*, int const*, float*, float*, HIP_vector_type<unsigned int, 3u>, int, int,",
+          "calls": 476,
+          "total_ms": 3.149,
+          "avg_us": 6.62,
+          "pct": 1.9
+        },
+        {
+          "name": "void topk_moe_cuda<128, true>(float const*, float*, int*, float*, int, int, float, float, topk_moe_config)",
+          "calls": 192,
+          "total_ms": 2.982,
+          "avg_us": 15.53,
+          "pct": 1.8
+        },
+        {
+          "name": "void quantize_mmq_q8_1<(mmq_q8_1_ds_layout)0, false, (ggml_glu_op)6>(float const*, int const*, void*, long, long, long, long, long, int, int",
+          "calls": 548,
+          "total_ms": 2.558,
+          "avg_us": 4.67,
+          "pct": 1.54
+        },
+        {
+          "name": "void k_ink2_conv_k4<false, true, true>(float const*, float const*, int const*, float const*, float const*, float const*, float*, float*, lon",
+          "calls": 352,
+          "total_ms": 2.524,
+          "avg_us": 7.17,
+          "pct": 1.52
+        },
+        {
+          "name": "k_ink2_ctrl_down(ink2_ctrl_batch_desc, int, int, float)",
+          "calls": 192,
+          "total_ms": 2.523,
+          "avg_us": 13.14,
+          "pct": 1.52
+        },
+        {
+          "name": "void mul_mat_q<(ggml_type)12, 16, false>(char const*, int const*, int const*, int const*, float*, float*, HIP_vector_type<unsigned int, 3u>,",
+          "calls": 120,
+          "total_ms": 2.452,
+          "avg_us": 20.43,
+          "pct": 1.48
+        }
+      ],
+      "wall_s": 3.38
+    }
+  },
+  "part3_dspark_tuned_and_np4": {
+    "np1_nmax2_p00": {
+      "np": 1,
+      "n_max": 2,
+      "p_min": "0.00",
+      "agg_tg_tps": 86.54,
+      "wall_s": 2.092,
+      "acc_pct": 82.5,
+      "slots": [
+        {
+          "wall_s": 2.087,
+          "pred_n": 160,
+          "tg_tps": 86.54,
+          "draft_n": 120,
+          "draft_acc": 99
+        }
+      ]
+    },
+    "np1_nmax3_p05": {
+      "np": 1,
+      "n_max": 3,
+      "p_min": "0.50",
+      "agg_tg_tps": 59.74,
+      "wall_s": 2.933,
+      "acc_pct": 0.0,
+      "slots": [
+        {
+          "wall_s": 2.933,
+          "pred_n": 160,
+          "tg_tps": 59.74,
+          "draft_n": 0,
+          "draft_acc": 0
+        }
+      ]
+    },
+    "np1_nmax4_p05": {
+      "np": 1,
+      "n_max": 4,
+      "p_min": "0.50",
+      "agg_tg_tps": 58.14,
+      "wall_s": 3.013,
+      "acc_pct": 0.0,
+      "slots": [
+        {
+          "wall_s": 3.012,
+          "pred_n": 160,
+          "tg_tps": 58.14,
+          "draft_n": 0,
+          "draft_acc": 0
+        }
+      ]
+    },
+    "np1_nmax3_nograph": {
+      "np": 1,
+      "n_max": 3,
+      "p_min": "0.00",
+      "agg_tg_tps": 81.58,
+      "wall_s": 2.225,
+      "acc_pct": 75.34,
+      "slots": [
+        {
+          "wall_s": 2.224,
+          "pred_n": 160,
+          "tg_tps": 81.58,
+          "draft_n": 146,
+          "draft_acc": 110
+        }
+      ]
+    },
+    "np4_nmax3_p00": {
+      "error": "Remote end closed connection without response"
+    },
+    "np4_nmax5_p00": {
+      "error": "Remote end closed connection without response"
+    }
+  }
+}

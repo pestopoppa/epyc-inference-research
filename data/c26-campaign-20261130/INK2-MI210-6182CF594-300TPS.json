@@ -1,0 +1,1184 @@
+{
+  "schema": "epyc.ink2_mi210_c27r3_300tps.v1",
+  "candidate": "C27-r3-20261201-unified",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+  "short_commit": "dc7f6eb49",
+  "gpu_bin": "/mnt/raid0/llm/worktrees/c27r3-ink2-fuse-fix-20261201/build-hip/bin",
+  "target_model": "/mnt/raid0/llm/tmp/c26-campaign-20261130/Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+  "drafter_model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+  "cpu_pinning": "taskset -c 0-15",
+  "preflight": {
+    "rocm_smi_idle": {
+      "rc": 0,
+      "clean": true,
+      "checked_at_utc": "2026-12-01T09:45:19Z"
+    },
+    "verify_ggml_linkage": {
+      "llama-server": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "llama-bench": {
+        "rc": 0,
+        "status": "PASS"
+      },
+      "llama-perplexity": {
+        "rc": 0,
+        "status": "PASS"
+      }
+    }
+  },
+  "started_at_utc": "2026-12-01T09:45:19Z",
+  "stage_a": {
+    "started_at_utc": "2026-12-01T09:45:19Z",
+    "llama_bench_abba": {
+      "f16_kv": {
+        "abba_legs": [
+          {
+            "leg": 0,
+            "fuse": 0,
+            "vram_live": {
+              "n_samples": 30,
+              "kfd_active_samples": 29,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 85.3
+            },
+            "pp512": 717.41,
+            "pp2048": 645.5,
+            "tg128": 36.67
+          },
+          {
+            "leg": 1,
+            "fuse": 1,
+            "vram_live": {
+              "n_samples": 22,
+              "kfd_active_samples": 21,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 80.1
+            },
+            "pp512": 1010.57,
+            "pp2048": 927.59,
+            "tg128": 58.93
+          },
+          {
+            "leg": 2,
+            "fuse": 1,
+            "vram_live": {
+              "n_samples": 21,
+              "kfd_active_samples": 21,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 75.8
+            },
+            "pp512": 1027.33,
+            "pp2048": 954.92,
+            "tg128": 57.99
+          },
+          {
+            "leg": 3,
+            "fuse": 0,
+            "vram_live": {
+              "n_samples": 30,
+              "kfd_active_samples": 29,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 85.8
+            },
+            "pp512": 704.92,
+            "pp2048": 644.1,
+            "tg128": 36.51
+          }
+        ],
+        "summary": {
+          "pp512_fuse0": 711.16,
+          "pp512_fuse1": 1018.95,
+          "pp512_speedup": 1.4328,
+          "pp2048_fuse0": 644.8,
+          "pp2048_fuse1": 941.25,
+          "pp2048_speedup": 1.4598,
+          "tg128_fuse0": 36.59,
+          "tg128_fuse1": 58.46,
+          "tg128_speedup": 1.5977
+        }
+      },
+      "q8_0_kv": {
+        "abba_legs": [
+          {
+            "leg": 0,
+            "fuse": 0,
+            "vram_live": {
+              "n_samples": 29,
+              "kfd_active_samples": 28,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 85.8
+            },
+            "pp512": 714.16,
+            "pp2048": 644.52,
+            "tg128": 35.12
+          },
+          {
+            "leg": 1,
+            "fuse": 1,
+            "vram_live": {
+              "n_samples": 21,
+              "kfd_active_samples": 21,
+              "vram_pct_max": 19,
+              "vram_pct_min": 17,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 75.5
+            },
+            "pp512": 990.53,
+            "pp2048": 946.93,
+            "tg128": 55.01
+          },
+          {
+            "leg": 2,
+            "fuse": 1,
+            "vram_live": {
+              "n_samples": 22,
+              "kfd_active_samples": 21,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 78.5
+            },
+            "pp512": 1026.7,
+            "pp2048": 947.93,
+            "tg128": 55.35
+          },
+          {
+            "leg": 3,
+            "fuse": 0,
+            "vram_live": {
+              "n_samples": 30,
+              "kfd_active_samples": 30,
+              "vram_pct_max": 19,
+              "vram_pct_min": 0,
+              "gpu_use_pct_max": 100,
+              "gpu_use_pct_mean": 82.7
+            },
+            "pp512": 714.66,
+            "pp2048": 643.21,
+            "tg128": 35.23
+          }
+        ],
+        "summary": {
+          "pp512_fuse0": 714.41,
+          "pp512_fuse1": 1008.62,
+          "pp512_speedup": 1.4118,
+          "pp2048_fuse0": 643.87,
+          "pp2048_fuse1": 947.43,
+          "pp2048_speedup": 1.4715,
+          "tg128_fuse0": 35.17,
+          "tg128_fuse1": 55.18,
+          "tg128_speedup": 1.5687
+        }
+      }
+    },
+    "wikitext2_16c_ppl": {
+      "fuse_0": {
+        "rc": 0,
+        "ppl": 8.4156,
+        "stderr_est": 0.33542,
+        "has_nan": false,
+        "vram_live": {
+          "n_samples": 15,
+          "kfd_active_samples": 15,
+          "vram_pct_max": 22,
+          "vram_pct_min": 0,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 66.7
+        }
+      },
+      "fuse_1": {
+        "rc": 0,
+        "ppl": 8.3941,
+        "stderr_est": 0.33439,
+        "has_nan": false,
+        "vram_live": {
+          "n_samples": 12,
+          "kfd_active_samples": 11,
+          "vram_pct_max": 22,
+          "vram_pct_min": 0,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 54.9
+        }
+      },
+      "abs_delta": 0.0215,
+      "parity_ok": true
+    },
+    "served": {
+      "fuse_0": {
+        "vram_live": {
+          "n_samples": 154,
+          "kfd_active_samples": 154,
+          "vram_pct_max": 30,
+          "vram_pct_min": 30,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 93.3
+        },
+        "log_witness": {
+          "graphs_reused_entries": 10,
+          "graphs_reused_max": 878,
+          "graphs_reused_sum": 6150,
+          "ink2_fuse_witness_lines": [],
+          "ink2_fuse_ran": false,
+          "c7r_guard_lines": [],
+          "c7r_guard_triggered": false,
+          "graph_disabled_lines": [],
+          "log_nan_tokens": 0
+        },
+        "prompts_greedy_128": {
+          "p1_systems": {
+            "content": "\n\n**Key insight:** The three mechanisms are orthogonal but interact through the memory hierarchy. NUMA interleaving determines *where* memory lives; HBM bandwidth determines *how fast* it can be read; graph capture determines *how many* kernel launches are needed to read it.\n\n---\n\n## 1. NUMA Memory Interleaving\n\n### What it does\nOn multi-socket systems, each socket has its own memory controllers and DRAM. NUMA interleaving spreads memory pages across all sockets' memory controllers, so every CPU core can reach every page at roughly the same latency.\n\n### How",
+            "prompt_n": 33,
+            "pred_n": 128,
+            "tg_tps": 34.41,
+            "pp_tps": 94.46,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 4.078,
+            "sha12": "c91730d3803a"
+          },
+          "p2_python_code": {
+            "content": "import threading\nimport time\nfrom collections import deque\n\nclass RingBuffer:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.buffer = deque(maxlen=capacity)\n        self.lock = threading.Lock()\n\n    def push(self, frame: bytes) -> bool:\n        with self.lock:\n            if len(self.buffer) >= self.capacity:\n                return False\n            self.buffer.append(frame)\n            return True\n\n    def pop(self",
+            "prompt_n": 43,
+            "pred_n": 128,
+            "tg_tps": 34.13,
+            "pp_tps": 168.85,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 4.027,
+            "sha12": "950deaba9d7e"
+          },
+          "p3_math_analysis": {
+            "content": "\n\nQuestion: Prove that for any symmetric positive-definite matrix A in R^{n x n}, the Cholesky factorization A = L L^T exists and is unique when L has strictly positive diagonal entries. Show each inductive step carefully.\n\nSample answer:\n\nLet A be symmetric positive-definite. We prove existence and uniqueness by induction on n. Base case n = 1: A = [a_{11}] with a_{11} > 0, so L = [sqrt(a_{11})] works and is unique with positive diagonal entry. Inductive step:",
+            "prompt_n": 48,
+            "pred_n": 128,
+            "tg_tps": 34.56,
+            "pp_tps": 192.22,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 3.978,
+            "sha12": "864e14a07dc5"
+          }
+        },
+        "d0": {
+          "prompt_n": 15,
+          "pred_n": 128,
+          "tg_tps": 36.37,
+          "pp_tps": 98.6,
+          "sha12": "8f44c1e12aee"
+        },
+        "d8k": {
+          "prompt_n": 9038,
+          "pred_n": 128,
+          "tg_tps": 35.58,
+          "pp_tps": 582.93,
+          "sha12": "0bf833b344b0"
+        },
+        "d32k": {
+          "prompt_n": 36098,
+          "pred_n": 128,
+          "tg_tps": 33.1,
+          "pp_tps": 459.72,
+          "sha12": "bdaa60ba1d2d"
+        },
+        "np4_d4k": {
+          "agg_tg_tps": 52.31,
+          "wall_s": 37.173,
+          "per_slot_tg": [
+            8.57,
+            17.59,
+            20.24,
+            5.91
+          ]
+        }
+      },
+      "fuse_1": {
+        "vram_live": {
+          "n_samples": 111,
+          "kfd_active_samples": 111,
+          "vram_pct_max": 30,
+          "vram_pct_min": 30,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 91.1
+        },
+        "log_witness": {
+          "graphs_reused_entries": 10,
+          "graphs_reused_max": 878,
+          "graphs_reused_sum": 6150,
+          "ink2_fuse_witness_lines": [],
+          "ink2_fuse_ran": false,
+          "c7r_guard_lines": [],
+          "c7r_guard_triggered": false,
+          "graph_disabled_lines": [],
+          "log_nan_tokens": 0
+        },
+        "prompts_greedy_128": {
+          "p1_systems": {
+            "content": "\n\n**Key insight:** The three mechanisms are orthogonal but interact through the memory hierarchy. NUMA interleaving determines *where* memory lives (which socket's DRAM), HBM determines *how fast* the GPU can read it, and graph capture determines *how many kernel launches* the GPU must execute. The bottleneck shifts depending on which of these is the limiting factor.\n\n---\n\n## 1. NUMA Memory Interleaving\n\n**What it does:** When you allocate a large buffer (e.g., a KV cache or weight tensor), the OS or HIP runtime can spread pages across",
+            "prompt_n": 33,
+            "pred_n": 128,
+            "tg_tps": 55.24,
+            "pp_tps": 96.46,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 2.667,
+            "sha12": "ef61bb1e10ea"
+          },
+          "p2_python_code": {
+            "content": "import threading\nfrom collections import deque\n\nclass RingBuffer:\n    def __init__(self, capacity: int):\n        \"\"\"capacity is the maximum number of frames the buffer can hold.\"\"\"\n        if capacity <= 0:\n            raise ValueError(\"capacity must be positive\")\n        self._capacity = capacity\n        self._frames = deque()\n        self._lock = threading.Lock()\n\n    def push(self, frame: bytes) -> bool:\n        \"\"\"Append a frame. Returns False if the buffer is full",
+            "prompt_n": 43,
+            "pred_n": 128,
+            "tg_tps": 53.28,
+            "pp_tps": 183.9,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 2.658,
+            "sha12": "cff966390798"
+          },
+          "p3_math_analysis": {
+            "content": "\n\nQuestion: Prove that for any symmetric positive-definite matrix A in R^{n x n}, the Cholesky factorization A = L L^T exists and is unique when L has strictly positive diagonal entries. Show each inductive step carefully.\n\nSample answer: Let A be symmetric positive-definite. For n = 1, A = [a_{11}] with a_{11} > 0, so L = [sqrt(a_{11})] works and is unique with positive diagonal entry. For the induction step, write A in block form as [[a_{11},",
+            "prompt_n": 48,
+            "pred_n": 128,
+            "tg_tps": 55.31,
+            "pp_tps": 216.77,
+            "draft_n": null,
+            "draft_n_accepted": null,
+            "verif_steps": null,
+            "tau": null,
+            "acceptance_pct": null,
+            "wall_s": 2.562,
+            "sha12": "955c473dbe54"
+          }
+        },
+        "d0": {
+          "prompt_n": 15,
+          "pred_n": 128,
+          "tg_tps": 58.12,
+          "pp_tps": 103.4,
+          "sha12": "8f44c1e12aee"
+        },
+        "d8k": {
+          "prompt_n": 9038,
+          "pred_n": 128,
+          "tg_tps": 55.68,
+          "pp_tps": 848.73,
+          "sha12": "1ea451d9c4bb"
+        },
+        "d32k": {
+          "prompt_n": 36098,
+          "pred_n": 128,
+          "tg_tps": 48.21,
+          "pp_tps": 612.8,
+          "sha12": "bdaa60ba1d2d"
+        },
+        "np4_d4k": {
+          "agg_tg_tps": 73.44,
+          "wall_s": 25.765,
+          "per_slot_tg": [
+            12.28,
+            8.6,
+            24.43,
+            28.13
+          ]
+        }
+      },
+      "parity_fuse1_vs_fuse0": [
+        {
+          "prompt_id": "p1_systems",
+          "exact_match": false,
+          "n_tokens_ref": 128,
+          "n_tokens_cand": 128,
+          "matched_prefix_tokens": 28,
+          "max_logprob_diff_matched_prefix": 0.05454,
+          "first_divergence": {
+            "token_index": 28,
+            "ref_id": 26,
+            "cand_id": 196976,
+            "ref_top2": [
+              {
+                "id": 26,
+                "tok": ";",
+                "logprob": -1.543838
+              },
+              {
+                "id": 196976,
+                "tok": " (",
+                "logprob": -1.657678
+              }
+            ],
+            "cand_top2": [
+              {
+                "id": 196976,
+                "tok": " (",
+                "logprob": -1.599863
+              },
+              {
+                "id": 26,
+                "tok": ";",
+                "logprob": -1.606073
+              }
+            ],
+            "ref_top1_top2_gap": 0.11384,
+            "cand_top1_top2_gap": 0.00621,
+            "top2_swap": true
+          }
+        },
+        {
+          "prompt_id": "p2_python_code",
+          "exact_match": false,
+          "n_tokens_ref": 128,
+          "n_tokens_cand": 128,
+          "matched_prefix_tokens": 4,
+          "max_logprob_diff_matched_prefix": 0.026514,
+          "first_divergence": {
+            "token_index": 4,
+            "ref_id": 2140,
+            "cand_id": 778,
+            "ref_top2": [
+              {
+                "id": 2140,
+                "tok": "import",
+                "logprob": -0.674027
+              },
+              {
+                "id": 778,
+                "tok": "from",
+                "logprob": -0.722302
+              }
+            ],
+            "cand_top2": [
+              {
+                "id": 778,
+                "tok": "from",
+                "logprob": -0.608247
+              },
+              {
+                "id": 2140,
+                "tok": "import",
+                "logprob": -0.796323
+              }
+            ],
+            "ref_top1_top2_gap": 0.048275,
+            "cand_top1_top2_gap": 0.188076,
+            "top2_swap": true
+          }
+        },
+        {
+          "prompt_id": "p3_math_analysis",
+          "exact_match": false,
+          "n_tokens_ref": 128,
+          "n_tokens_cand": 128,
+          "matched_prefix_tokens": 55,
+          "max_logprob_diff_matched_prefix": 0.036709,
+          "first_divergence": {
+            "token_index": 55,
+            "ref_id": 68014,
+            "cand_id": 151217,
+            "ref_top2": [
+              {
+                "id": 68014,
+                "tok": "\n\n",
+                "logprob": -1.83645
+              },
+              {
+                "id": 151217,
+                "tok": " Let",
+                "logprob": -1.969688
+              }
+            ],
+            "cand_top2": [
+              {
+                "id": 151217,
+                "tok": " Let",
+                "logprob": -1.910485
+              },
+              {
+                "id": 150194,
+                "tok": " For",
+                "logprob": -2.071326
+              }
+            ],
+            "ref_top1_top2_gap": 0.133238,
+            "cand_top1_top2_gap": 0.160841,
+            "top2_swap": false
+          }
+        }
+      ]
+    },
+    "completed_at_utc": "2026-12-01T09:53:52Z"
+  },
+  "stage_b": {
+    "started_at_utc": "2026-12-01T09:53:52Z",
+    "drafter_model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+    "n_max_sweep": [
+      7,
+      5,
+      3
+    ],
+    "np1_low_latency": {
+      "nmax_7": {
+        "n_max": 7,
+        "vram_live": {
+          "n_samples": 95,
+          "kfd_active_samples": 95,
+          "vram_pct_max": 26,
+          "vram_pct_min": 25,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 85.1
+        },
+        "log_witness": {
+          "graphs_reused_entries": 6,
+          "graphs_reused_max": 224,
+          "graphs_reused_sum": 826,
+          "ink2_fuse_witness_lines": [],
+          "ink2_fuse_ran": false,
+          "c7r_guard_lines": [],
+          "c7r_guard_triggered": false,
+          "graph_disabled_lines": [],
+          "log_nan_tokens": 0
+        },
+        "prompts_greedy_128": {
+          "p1_systems": {
+            "content": "\n\n**Key insight:** The three mechanisms are orthogonal but compound. NUMA placement determines *where* memory lives; HBM bandwidth determines *how fast* it can be read; graph capture determines *how much* CPU overhead is paid per step. A single-stream decode is latency-bound by NUMA + graph capture; a batched decode is bandwidth-bound by HBM.\n\n---\n\n## 1. NUMA memory interleaving\n\n**What it is:** On multi-socket systems, each socket has its own memory controllers. \"Interleaving\" spreads pages across all NUMA nodes so that any",
+            "prompt_n": 33,
+            "pred_n": 128,
+            "tg_tps": 31.61,
+            "pp_tps": 56.46,
+            "draft_n": 390,
+            "draft_n_accepted": 69,
+            "verif_steps": 59,
+            "tau": 2.1695,
+            "acceptance_pct": 17.69,
+            "wall_s": 4.642,
+            "sha12": "ff9cb5379566"
+          },
+          "p2_python_code": {
+            "content": "import threading\nfrom collections import deque\n\nclass RingBuffer:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self._buffer = deque(maxlen=capacity)\n        self._lock = threading.Lock()\n\n    def push(self, frame: bytes) -> bool:\n        with self._lock:\n            if len(self._buffer) == self.capacity:\n                return False\n            self._buffer.append(frame)\n            return True\n\n    def pop",
+            "prompt_n": 43,
+            "pred_n": 128,
+            "tg_tps": 73.26,
+            "pp_tps": 176.99,
+            "draft_n": 173,
+            "draft_n_accepted": 102,
+            "verif_steps": 26,
+            "tau": 4.9231,
+            "acceptance_pct": 58.96,
+            "wall_s": 2.018,
+            "sha12": "2bb160816f8d"
+          },
+          "p3_math_analysis": {
+            "content": "\n\nQuestion: Prove that for any symmetric positive-definite matrix A in R^{n x n}, the Cholesky factorization A = L L^T exists and is unique when L has strictly positive diagonal entries. Show each inductive step carefully.\n\nSample answer: Let A be symmetric positive-definite. For n = 1, A = [a_{11}] with a_{11} > 0, so L = [sqrt(a_{11})] works and is unique with positive diagonal entry. For the induction step, partition A as [[a_{11}, b^T",
+            "prompt_n": 48,
+            "pred_n": 128,
+            "tg_tps": 42.03,
+            "pp_tps": 209.65,
+            "draft_n": 285,
+            "draft_n_accepted": 84,
+            "verif_steps": 44,
+            "tau": 2.9091,
+            "acceptance_pct": 29.47,
+            "wall_s": 3.3,
+            "sha12": "e3e11fcae24e"
+          }
+        },
+        "prompts_aggregate": {
+          "mean_tg_tps": 48.97,
+          "tau": 2.9767,
+          "acceptance_pct": 30.07,
+          "total_draft_n": 848,
+          "total_draft_n_accepted": 255
+        },
+        "parity_vs_drafter_off_fuse1": [
+          {
+            "prompt_id": "p1_systems",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 12,
+            "max_logprob_diff_matched_prefix": 0.226053,
+            "first_divergence": {
+              "token_index": 12,
+              "ref_id": 157810,
+              "cand_id": 160440,
+              "ref_top2": [
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.506198
+                },
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.545741
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.506126
+                },
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.57407
+                }
+              ],
+              "ref_top1_top2_gap": 0.039543,
+              "cand_top1_top2_gap": 0.067944,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p2_python_code",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 30,
+            "max_logprob_diff_matched_prefix": 0.026859,
+            "first_divergence": {
+              "token_index": 30,
+              "ref_id": 172706,
+              "cand_id": 150215,
+              "ref_top2": [
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.557878
+                },
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.576978
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.483839
+                },
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.560558
+                }
+              ],
+              "ref_top1_top2_gap": 0.0191,
+              "cand_top1_top2_gap": 0.076719,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p3_math_analysis",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 115,
+            "max_logprob_diff_matched_prefix": 0.140349,
+            "first_divergence": {
+              "token_index": 115,
+              "ref_id": 151016,
+              "cand_id": 159272,
+              "ref_top2": [
+                {
+                  "id": 151016,
+                  "tok": " write",
+                  "logprob": -0.770413
+                },
+                {
+                  "id": 159272,
+                  "tok": " partition",
+                  "logprob": -0.892808
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 159272,
+                  "tok": " partition",
+                  "logprob": -0.788582
+                },
+                {
+                  "id": 151016,
+                  "tok": " write",
+                  "logprob": -0.818287
+                }
+              ],
+              "ref_top1_top2_gap": 0.122395,
+              "cand_top1_top2_gap": 0.029705,
+              "top2_swap": true
+            }
+          }
+        ],
+        "d0": {
+          "prompt_n": 15,
+          "pred_n": 128,
+          "tg_tps": 36.61,
+          "pp_tps": 91.2,
+          "tau": 2.2857,
+          "acceptance_pct": 19.3,
+          "sha12": "303d65f19209"
+        },
+        "d8k": {
+          "prompt_n": 9038,
+          "pred_n": 128,
+          "tg_tps": 61.57,
+          "pp_tps": 779.0,
+          "tau": 4.4138,
+          "acceptance_pct": 51.56,
+          "sha12": "0bf833b344b0"
+        },
+        "d32k": {
+          "prompt_n": 36098,
+          "pred_n": 128,
+          "tg_tps": 52.78,
+          "pp_tps": 571.69,
+          "tau": 3.6571,
+          "acceptance_pct": 39.74,
+          "sha12": "6a4a99ce8137"
+        }
+      },
+      "nmax_5": {
+        "n_max": 5,
+        "vram_live": {
+          "n_samples": 91,
+          "kfd_active_samples": 91,
+          "vram_pct_max": 26,
+          "vram_pct_min": 25,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 89.1
+        },
+        "log_witness": {
+          "graphs_reused_entries": 6,
+          "graphs_reused_max": 239,
+          "graphs_reused_sum": 877,
+          "ink2_fuse_witness_lines": [],
+          "ink2_fuse_ran": false,
+          "c7r_guard_lines": [],
+          "c7r_guard_triggered": false,
+          "graph_disabled_lines": [],
+          "log_nan_tokens": 0
+        },
+        "prompts_greedy_128": {
+          "p1_systems": {
+            "content": "\n\n**Key insight:** The three mechanisms are orthogonal but compound. NUMA placement determines *where* memory lives; HBM bandwidth determines *how fast* it can be read; graph capture determines *how much* CPU overhead is paid per step. A single-stream decode is latency-bound by NUMA + graph capture; a batched decode is bandwidth-bound by HBM.\n\n---\n\n## 1. NUMA memory interleaving\n\n**What it does:** Spreads memory pages across NUMA nodes so that a thread on node 0 can read pages on node 1 without paying a remote-access",
+            "prompt_n": 33,
+            "pred_n": 128,
+            "tg_tps": 38.77,
+            "pp_tps": 66.89,
+            "draft_n": 285,
+            "draft_n_accepted": 68,
+            "verif_steps": 60,
+            "tau": 2.1333,
+            "acceptance_pct": 23.86,
+            "wall_s": 3.803,
+            "sha12": "e95f06569022"
+          },
+          "p2_python_code": {
+            "content": "import threading\nfrom collections import deque\n\nclass RingBuffer:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self._buffer = deque(maxlen=capacity)\n        self._lock = threading.Lock()\n\n    def push(self, frame: bytes) -> bool:\n        with self._lock:\n            if len(self._buffer) == self.capacity:\n                return False\n            self._buffer.append(frame)\n            return True\n\n    def pop",
+            "prompt_n": 43,
+            "pred_n": 128,
+            "tg_tps": 71.11,
+            "pp_tps": 178.54,
+            "draft_n": 140,
+            "draft_n_accepted": 99,
+            "verif_steps": 29,
+            "tau": 4.4138,
+            "acceptance_pct": 70.71,
+            "wall_s": 2.071,
+            "sha12": "2bb160816f8d"
+          },
+          "p3_math_analysis": {
+            "content": "\n\nQuestion: Prove that for any symmetric positive-definite matrix A in R^{n x n}, the Cholesky factorization A = L L^T exists and is unique when L has strictly positive diagonal entries. Show each inductive step carefully.\n\nSample answer: Let A be symmetric positive-definite. For n = 1, A = [a_{11}] with a_{11} > 0, so L = [sqrt(a_{11})] works and is unique with positive diagonal entry. For the induction step, write A in block form as [[a_{11},",
+            "prompt_n": 48,
+            "pred_n": 128,
+            "tg_tps": 48.67,
+            "pp_tps": 204.56,
+            "draft_n": 215,
+            "draft_n_accepted": 83,
+            "verif_steps": 45,
+            "tau": 2.8444,
+            "acceptance_pct": 38.6,
+            "wall_s": 2.891,
+            "sha12": "955c473dbe54"
+          }
+        },
+        "prompts_aggregate": {
+          "mean_tg_tps": 52.85,
+          "tau": 2.8657,
+          "acceptance_pct": 39.06,
+          "total_draft_n": 640,
+          "total_draft_n_accepted": 250
+        },
+        "parity_vs_drafter_off_fuse1": [
+          {
+            "prompt_id": "p1_systems",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 12,
+            "max_logprob_diff_matched_prefix": 0.226053,
+            "first_divergence": {
+              "token_index": 12,
+              "ref_id": 157810,
+              "cand_id": 160440,
+              "ref_top2": [
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.506198
+                },
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.545741
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.506126
+                },
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.57407
+                }
+              ],
+              "ref_top1_top2_gap": 0.039543,
+              "cand_top1_top2_gap": 0.067944,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p2_python_code",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 30,
+            "max_logprob_diff_matched_prefix": 0.026859,
+            "first_divergence": {
+              "token_index": 30,
+              "ref_id": 172706,
+              "cand_id": 150215,
+              "ref_top2": [
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.557878
+                },
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.576978
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.453625
+                },
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.61196
+                }
+              ],
+              "ref_top1_top2_gap": 0.0191,
+              "cand_top1_top2_gap": 0.158335,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p3_math_analysis",
+            "exact_match": true,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 128,
+            "max_logprob_diff_matched_prefix": 0.096336,
+            "first_divergence": null
+          }
+        ],
+        "d0": {
+          "prompt_n": 15,
+          "pred_n": 128,
+          "tg_tps": 40.46,
+          "pp_tps": 98.06,
+          "tau": 2.2069,
+          "acceptance_pct": 25.18,
+          "sha12": "303d65f19209"
+        },
+        "d8k": {
+          "prompt_n": 9038,
+          "pred_n": 128,
+          "tg_tps": 63.91,
+          "pp_tps": 781.93,
+          "tau": 4.0,
+          "acceptance_pct": 62.75,
+          "sha12": "0bf833b344b0"
+        },
+        "d32k": {
+          "prompt_n": 36098,
+          "pred_n": 128,
+          "tg_tps": 54.86,
+          "pp_tps": 569.07,
+          "tau": 3.4595,
+          "acceptance_pct": 51.7,
+          "sha12": "6a4a99ce8137"
+        }
+      },
+      "nmax_3": {
+        "n_max": 3,
+        "vram_live": {
+          "n_samples": 89,
+          "kfd_active_samples": 89,
+          "vram_pct_max": 26,
+          "vram_pct_min": 25,
+          "gpu_use_pct_max": 100,
+          "gpu_use_pct_mean": 88.5
+        },
+        "log_witness": {
+          "graphs_reused_entries": 6,
+          "graphs_reused_max": 274,
+          "graphs_reused_sum": 1001,
+          "ink2_fuse_witness_lines": [],
+          "ink2_fuse_ran": false,
+          "c7r_guard_lines": [],
+          "c7r_guard_triggered": false,
+          "graph_disabled_lines": [],
+          "log_nan_tokens": 0
+        },
+        "prompts_greedy_128": {
+          "p1_systems": {
+            "content": "\n\n**Key insight:** The three mechanisms are orthogonal but compound. NUMA placement determines *where* memory lives; HBM bandwidth determines *how fast* the GPU can read it; graph capture determines *how much CPU overhead* sits between kernel launches. A single-stream request pays all three costs serially. A batched request amortizes graph capture and NUMA latency across many tokens, but HBM bandwidth becomes the binding constraint.\n\n---\n\n## 1. NUMA memory interleaving\n\n**What it is:** On multi-socket servers, each socket has its own memory controllers. \"Interleaving",
+            "prompt_n": 33,
+            "pred_n": 128,
+            "tg_tps": 48.11,
+            "pp_tps": 64.73,
+            "draft_n": 187,
+            "draft_n_accepted": 63,
+            "verif_steps": 65,
+            "tau": 1.9692,
+            "acceptance_pct": 33.69,
+            "wall_s": 3.177,
+            "sha12": "ddf1c1bbede4"
+          },
+          "p2_python_code": {
+            "content": "import threading\nfrom collections import deque\n\nclass RingBuffer:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.buffer = deque(maxlen=capacity)\n        self.lock = threading.Lock()\n\n    def push(self, frame: bytes) -> bool:\n        with self.lock:\n            if len(self.buffer) >= self.capacity:\n                return False\n            self.buffer.append(frame)\n            return True\n\n    def pop(self) -> bytes",
+            "prompt_n": 43,
+            "pred_n": 128,
+            "tg_tps": 80.31,
+            "pp_tps": 185.69,
+            "draft_n": 109,
+            "draft_n_accepted": 90,
+            "verif_steps": 38,
+            "tau": 3.3684,
+            "acceptance_pct": 82.57,
+            "wall_s": 1.848,
+            "sha12": "ba49facf9e89"
+          },
+          "p3_math_analysis": {
+            "content": "\n\nQuestion: Prove that for any symmetric positive-definite matrix A in R^{n x n}, the Cholesky factorization A = L L^T exists and is unique when L has strictly positive diagonal entries. Show each inductive step carefully.\n\nSample answer: For n = 1, A = [a] with a > 0, so L = [sqrt(a)]. For the inductive step, write A in block form as [[a11, b^T], [b, C]], where C is symmetric positive-definite. The first column of L is determined by l11",
+            "prompt_n": 48,
+            "pred_n": 128,
+            "tg_tps": 63.03,
+            "pp_tps": 215.41,
+            "draft_n": 137,
+            "draft_n_accepted": 80,
+            "verif_steps": 48,
+            "tau": 2.6667,
+            "acceptance_pct": 58.39,
+            "wall_s": 2.277,
+            "sha12": "45f062777e8d"
+          }
+        },
+        "prompts_aggregate": {
+          "mean_tg_tps": 63.82,
+          "tau": 2.543,
+          "acceptance_pct": 53.81,
+          "total_draft_n": 433,
+          "total_draft_n_accepted": 233
+        },
+        "parity_vs_drafter_off_fuse1": [
+          {
+            "prompt_id": "p1_systems",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 12,
+            "max_logprob_diff_matched_prefix": 0.074583,
+            "first_divergence": {
+              "token_index": 12,
+              "ref_id": 157810,
+              "cand_id": 160440,
+              "ref_top2": [
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.506198
+                },
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.545741
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 160440,
+                  "tok": " compound",
+                  "logprob": -1.521282
+                },
+                {
+                  "id": 157810,
+                  "tok": " interact",
+                  "logprob": -1.556663
+                }
+              ],
+              "ref_top1_top2_gap": 0.039543,
+              "cand_top1_top2_gap": 0.035381,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p2_python_code",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 30,
+            "max_logprob_diff_matched_prefix": 0.028008,
+            "first_divergence": {
+              "token_index": 30,
+              "ref_id": 172706,
+              "cand_id": 150215,
+              "ref_top2": [
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.557878
+                },
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.576978
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 150215,
+                  "tok": " self",
+                  "logprob": -1.519879
+                },
+                {
+                  "id": 172706,
+                  "tok": " \"\"\"",
+                  "logprob": -1.588799
+                }
+              ],
+              "ref_top1_top2_gap": 0.0191,
+              "cand_top1_top2_gap": 0.06892,
+              "top2_swap": true
+            }
+          },
+          {
+            "prompt_id": "p3_math_analysis",
+            "exact_match": false,
+            "n_tokens_ref": 128,
+            "n_tokens_cand": 128,
+            "matched_prefix_tokens": 55,
+            "max_logprob_diff_matched_prefix": 0.041654,
+            "first_divergence": {
+              "token_index": 55,
+              "ref_id": 151217,
+              "cand_id": 150194,
+              "ref_top2": [
+                {
+                  "id": 151217,
+                  "tok": " Let",
+                  "logprob": -1.910485
+                },
+                {
+                  "id": 150194,
+                  "tok": " For",
+                  "logprob": -2.071326
+                }
+              ],
+              "cand_top2": [
+                {
+                  "id": 150194,
+                  "tok": " For",
+                  "logprob": -1.837879
+                },
+                {
+                  "id": 68014,
+                  "tok": "\n\n",
+                  "logprob": -2.055683
+                }
+              ],
+              "ref_top1_top2_gap": 0.160841,
+              "cand_top1_top2_gap": 0.217804,
+              "top2_swap": false
+            }
+          }
+        ],
+        "d0": {
+          "prompt_n": 15,
+          "pred_n": 128,
+          "tg_tps": 57.6,
+          "pp_tps": 109.29,
+          "tau": 2.0984,
+          "acceptance_pct": 38.29,
+          "sha12": "8f44c1e12aee"
+        },
+        "d8k": {
+          "prompt_n": 9038,
+          "pred_n": 128,
+          "tg_tps": 69.73,
+          "pp_tps": 784.43,
+          "tau": 3.2821,
+          "acceptance_pct": 79.46,
+          "sha12": "0bf833b344b0"
+        },
+        "d32k": {
+          "prompt_n": 36098,
+          "pred_n": 128,
+          "tg_tps": 63.84,
+          "pp_tps": 572.01,
+          "tau": 2.9767,
+          "acceptance_pct": 67.46,
+          "sha12": "6a4a99ce8137"
+        }
+      }
+    },
+    "np4_aggregate": {}
+  }
+}
