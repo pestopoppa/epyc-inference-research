@@ -1,0 +1,227 @@
+From a69e4ae4d7ab3c11a24f36828a9115bbc359cb9d Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Mon, 23 Nov 2026 19:41:02 +0000
+Subject: [PATCH] autokernel: run SPEC-PIT.1 on sampled arm records
+
+D9-ack: operator ruling 2026-11-23 pipeline-mgmt drives AK loop-infra boxes (Codex lane)
+
+Co-Authored-By: Codex <noreply@openai.com>
+---
+ scripts/kernel_rnd/autokernel/loop/gates.py   |  2 +-
+ .../autokernel/loop/spec_temperature_gate.py  | 77 +++++++++++++------
+ .../loop/test_temperature_axis_4.py           | 62 +++++++++++----
+ 3 files changed, 99 insertions(+), 42 deletions(-)
+
+diff --git a/scripts/kernel_rnd/autokernel/loop/gates.py b/scripts/kernel_rnd/autokernel/loop/gates.py
+index 9f59c1aff..d3582d567 100644
+--- a/scripts/kernel_rnd/autokernel/loop/gates.py
++++ b/scripts/kernel_rnd/autokernel/loop/gates.py
+@@ -2551,7 +2551,7 @@ PRODUCTION_CPU_KERNEL = "/mnt/raid0/llm/kernels/production/cpu"
+ 
+ def check_spec_temperature(sampling, pit_results=(), *, served=None) -> Verdict:
+     """AK-TEMP-AXIS-4: a spec-decode/acceptance lever needs a served-temperature arm and, at T>0,
+-    a SPEC-PIT.1 distribution result (a hook until that instrument exists). Fails closed."""
++    a SPEC-PIT.1 distribution result from PIT/rank records. Fails closed."""
+     served = served if served is not None else sampling_axis.served_or_none()
+     if served is None:
+         return Verdict(spec_temperature_gate.GATE_ID, False, "served temperatures unreadable (registry)")
+diff --git a/scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py b/scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py
+index 4e5adc507..1c680b161 100644
+--- a/scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py
++++ b/scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py
+@@ -8,25 +8,26 @@ must carry
+   1. a measured arm at the production-weighted served temperature (`production_temperature`), and
+   2. for every sampled (T > 0) arm, a SPEC-PIT.1 distribution result against no-draft.
+ 
+-Greedy identity (T = 0) stays what it was: a reproducibility check that is neither required nor
+-sufficient here. SPEC-PIT.1 (handoffs/active/speculative-decoding.md, INF-50) is NOT implemented
+-in code yet, so the gate is a HOOK: the producer supplies results in `PIT_FIELDS` shape and an
+-absent or malformed result is a refusal, never a pass.
++Greedy identity (T = 0) remains a separate reproducibility check. For each sampled
++arm, spec_pit contains a SPEC-PIT.1 entry with temperature, top_p, top_k, exact_path, against="no-draft",
++arm and ref as lists of requests (each request a list of PIT/rank records), and selection
++"all" (both capture every position) or "match_keys" (paired requests with co-captured keys).
++The sampler fields must match the sampling arm. Summaries alone are not distribution evidence.
+ """
+ from __future__ import annotations
+ 
+ import math
+ from typing import Any, Iterable, Mapping
+ 
++if __package__.startswith("scripts."):
++    from scripts.kernel_rnd.dist_gate import spec_dist_gate
++else:
++    from dist_gate import spec_dist_gate
++
+ from . import sampling_axis
+ 
+ GATE_ID = "spec.served_temperature"
+ PIT_GATE_ID = "SPEC-PIT.1"
+-#: SPEC-PIT.1 recipe (speculative-decoding.md): fail an arm on KS p <= 1e-5.
+-PIT_P_MIN = 1e-5
+-PIT_FIELDS = ("gate", "temperature", "against", "test", "statistic", "p_value", "null_bound")
+-#: True once SPEC-PIT.1 exists as an instrument; until then results arrive from the hook only.
+-PIT_IMPLEMENTED = False
+ 
+ 
+ def production_temperature(served: Iterable[float], weights: Mapping[float, float] | None = None) -> float:
+@@ -49,24 +50,50 @@ def _pit_check(arm: Mapping[str, Any], results: Iterable[Mapping[str, Any]]) ->
+     t = arm["temperature"]
+     base = {"gate": PIT_GATE_ID, "temperature": t}
+     mine = [r for r in results if isinstance(r, Mapping) and r.get("gate") == PIT_GATE_ID
+-            and isinstance(r.get("temperature"), (int, float)) and math.isclose(r["temperature"], t)]
++            and isinstance(r.get("temperature"), (int, float)) and not isinstance(r["temperature"], bool)
++            and math.isclose(r["temperature"], t)
++            and all(r.get(k) == arm.get(k) for k in ("top_p", "top_k", "exact_path"))]
+     if not mine:
+-        return {**base, "passed": False, "why": f"no {PIT_GATE_ID} distribution result at T={t:g}"}
++        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": f"no {PIT_GATE_ID} records at T={t:g}"}
+     r = mine[-1]
+-    if r.get("against") != "no-draft":
+-        return {**base, "passed": False, "why": f"{PIT_GATE_ID} result at T={t:g} is not against no-draft"}
+-    test, stat = r.get("test"), r.get("statistic")
+-    if test == "KS":
+-        p = r.get("p_value")
+-        if not isinstance(p, (int, float)) or not math.isfinite(p):
+-            return {**base, "passed": False, "why": "KS result carries no finite p_value"}
+-        return {**base, "passed": p > PIT_P_MIN, "why": f"KS p={p:g} vs floor {PIT_P_MIN:g}"}
+-    if test in ("TV", "KL"):
+-        bound = r.get("null_bound")
+-        if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (stat, bound)):
+-            return {**base, "passed": False, "why": f"{test} result needs finite statistic and A/A null_bound"}
+-        return {**base, "passed": stat <= bound, "why": f"{test}={stat:g} vs A/A null bound {bound:g}"}
+-    return {**base, "passed": False, "why": f"unknown distribution test {test!r}"}
++    if r.get("against") != "no-draft" or r.get("selection") not in ("all", "match_keys"):
++        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": "no no-draft reference or selection matching"}
++    try:
++        candidate, ref = r["arm"], r["ref"]
++        if not all(isinstance(qs, list) and qs and all(isinstance(q, list) for q in qs)
++                   for qs in (candidate, ref)):
++            raise ValueError("arm and reference must be lists of requests")
++        for qs in (candidate, ref):
++            for q in qs:
++                for rec in q:
++                    if not isinstance(rec, Mapping):
++                        raise ValueError("invalid PIT record")
++                    if "pit_less" in rec:
++                        less, tie, rank = rec["pit_less"], rec["pit_tie"], rec["rank"]
++                        if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
++                                   for x in (less, tie)) or not isinstance(rank, int) or isinstance(rank, bool) or (rank < 0 and less >= 0):
++                            raise ValueError("invalid PIT masses or rank")
++                        if less >= 0 and (tie <= 0 or less + tie > 1.000001):
++                            raise ValueError("invalid PIT masses")
++                    else:
++                        probs, token = rec["probs"], rec["token"]
++                        if not isinstance(probs, Mapping) or not probs or not all(
++                            isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x >= 0
++                            for x in probs.values()) or not math.isclose(sum(probs.values()), 1.0, abs_tol=1e-6):
++                            raise ValueError("invalid target probabilities")
++                        hash(token)
++                    if r["selection"] == "match_keys":
++                        hash(rec["key"])
++        # A short or out-of-support reference cannot calibrate the instrument.
++        ref_values, ref_oos = spec_dist_gate.pit_values(ref)
++        if ref_oos or len(ref_values) < spec_dist_gate.THRESHOLDS["min_tokens"]:
++            raise ValueError("reference PIT records insufficient or out of support")
++        result = spec_dist_gate.gate(candidate, ref, match_keys=r["selection"] == "match_keys")
++    except (KeyError, TypeError, ValueError, OverflowError) as exc:
++        return {**base, "passed": False, "verdict": "INCONCLUSIVE", "why": f"invalid or missing PIT/rank records: {exc}"}
++    verdict = result["verdict"]
++    return {**base, "passed": verdict == "PASS", "verdict": verdict, "distribution": result,
++            "why": f"{PIT_GATE_ID} {verdict}: " + ("; ".join(result["reasons"]) or "distribution passed")}
+ 
+ 
+ def decide(sampling: Any, pit_results: Iterable[Mapping[str, Any]] | None, served: Iterable[float], *,
+diff --git a/scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py b/scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py
+index 67e0665a0..796c765cb 100644
+--- a/scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py
++++ b/scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py
+@@ -8,7 +8,17 @@ from unittest import mock
+ from autokernel.loop import gate_eval, gates, sampling_axis as S, spec_temperature_gate as G
+ 
+ SERVED = (0.0, 0.1, 0.3, 1.0)
+-KS_OK = {"gate": "SPEC-PIT.1", "temperature": 1.0, "against": "no-draft", "test": "KS", "p_value": 0.2}
++def records(n=250):
++    return [[{"pit_less": 0.0, "pit_tie": 1.0, "rank": 0, "key": i} for i in range(n)]
++            for _ in range(8)]
++
++
++def evidence(temperature=1.0, n=250):
++    return {"gate": "SPEC-PIT.1", "temperature": temperature, "against": "no-draft",
++            "selection": "match_keys", "arm": records(n), "ref": records(n)}
++
++
++KS_OK = evidence()
+ 
+ 
+ def arms(*temps):
+@@ -37,24 +47,36 @@ class Decide(unittest.TestCase):
+         self.assertIn("no SPEC-PIT.1", d["reason"])
+ 
+     def test_distribution_results(self):
+-        self.assertTrue(G.decide(arms(0, 1.0), [KS_OK], SERVED)["ok"])
+-        bad = dict(KS_OK, p_value=1e-6)
+-        self.assertFalse(G.decide(arms(1.0), [bad], SERVED)["ok"])
+-        self.assertFalse(G.decide(arms(1.0), [dict(KS_OK, against="stock")], SERVED)["ok"])
+-        self.assertFalse(G.decide(arms(1.0), [dict(KS_OK, p_value=None)], SERVED)["ok"])
+-        tv = {"gate": "SPEC-PIT.1", "temperature": 1.0, "against": "no-draft", "test": "TV",
+-              "statistic": 0.01, "null_bound": 0.02}
+-        self.assertTrue(G.decide(arms(1.0), [tv], SERVED)["ok"])
+-        self.assertFalse(G.decide(arms(1.0), [dict(tv, statistic=0.05)], SERVED)["ok"])
+-        self.assertFalse(G.decide(arms(1.0), [dict(tv, null_bound=None)], SERVED)["ok"])
++        d = G.decide(arms(0, 1.0), [evidence()], SERVED)
++        self.assertTrue(d["ok"])
++        self.assertEqual(d["checks"][-1]["verdict"], "PASS")
++        bad = evidence()
++        bad["arm"][0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20, "key": 0}
++        d = G.decide(arms(1.0), [bad], SERVED)
++        self.assertFalse(d["ok"])
++        self.assertEqual(d["checks"][-1]["verdict"], "FAIL")
++        short = evidence()
++        short["arm"] = records(10)
++        d = G.decide(arms(1.0), [short], SERVED)
++        self.assertFalse(d["ok"])
++        self.assertEqual(d["checks"][-1]["verdict"], "INCONCLUSIVE")
++        for item in ({"gate": "SPEC-PIT.1", "temperature": 1.0},
++                     dict(evidence(), against="stock"), dict(evidence(), selection=None),
++                     dict(evidence(), arm=[[{"pit_less": 0.0}]])):
++            d = G.decide(arms(1.0), [item], SERVED)
++            self.assertFalse(d["ok"])
++            self.assertEqual(d["checks"][-1]["verdict"], "INCONCLUSIVE")
+ 
+     def test_every_sampled_arm_needs_its_own_result(self):
+-        self.assertFalse(G.decide(arms(0.2, 1.0), [KS_OK], SERVED)["ok"])
+-        self.assertTrue(G.decide(arms(0.2, 1.0), [KS_OK, dict(KS_OK, temperature=0.2)], SERVED)["ok"])
++        self.assertFalse(G.decide(arms(0.2, 1.0), [evidence()], SERVED)["ok"])
++        self.assertTrue(G.decide(arms(0.2, 1.0), [evidence(), evidence(0.2)], SERVED)["ok"])
+ 
+-    def test_spec_pit_is_a_hook_not_an_instrument(self):
+-        self.assertFalse(G.PIT_IMPLEMENTED)
+-        self.assertEqual(G.PIT_P_MIN, 1e-5)
++    def test_same_temperature_different_sampler_needs_own_records(self):
++        self.assertFalse(G.decide([{"temperature": 1.0, "top_p": 0.95}], [evidence()], SERVED)["ok"])
++
++    def test_greedy_path_does_not_call_distribution_gate(self):
++        with mock.patch.object(G.spec_dist_gate, "gate", side_effect=AssertionError("called")):
++            self.assertTrue(G.decide(arms(0), [], (0,), weights={0: 1})["ok"])
+ 
+     def test_applies_only_to_spec_decode_results(self):
+         self.assertTrue(G.applies({"spec_decode": True}))
+@@ -92,6 +114,14 @@ class GateEval(RegistryEnv):
+         self.assertNotEqual(v["gate_id"], G.GATE_ID)
+         self.assertEqual(v["verdict"], "PASS")
+ 
++    def test_failed_and_missing_records_refuse_decisions(self):
++        bad = evidence()
++        bad["arm"][0][0] = {"pit_less": -1.0, "pit_tie": -1.0, "rank": 20, "key": 0}
++        for pit in ([bad], [evidence(n=10)], []):
++            for fail in (False, True):
++                v = gate_eval.evaluate(self.result(sampling=arms(1.0), spec_pit=pit, fail=fail), row="r-20261123")
++                self.assertEqual(v["verdict"], "FUTILITY")
++
+     def test_non_spec_results_are_untouched(self):
+         v = gate_eval.evaluate({"complete": True, "verdict": "PASS"}, row="r-20261123")
+         self.assertEqual(v["verdict"], "PASS")
+-- 
+2.56.0
+

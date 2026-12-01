@@ -1,0 +1,685 @@
+{
+  "schema": "epyc.taskflow.early_end_census_receipt.v1",
+  "task_id": "TF-EARLY-END-CENSUS",
+  "handoff_anchor": "handoffs/active/churn-pipeline.md:101",
+  "design_doc": "docs/design/taskflow-early-end-census-20261124.md",
+  "inference_executed": false,
+  "d9_coordination_untouched": true,
+  "scan_scope": {
+    "scratch_root_label": "<raid0_llm_tmp>",
+    "canary_sources_scanned": [
+      "<scratch_root>/taskflow-stage1-cpu-r8a-easy-20261122/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8-20261120/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8c-20261122/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8d-20261122/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8e-20261123/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8f-20261123/out/results.jsonl",
+      "<scratch_root>/taskflow-stage1-cpu-r8g-20261123/out/results.jsonl"
+    ],
+    "secondary_roots": {
+      "epyc_root_logs": [],
+      "epyc_root_artifacts": [],
+      "research_data": []
+    },
+    "expected_rounds": [
+      "r8a",
+      "r8b",
+      "r8c",
+      "r8d",
+      "r8e",
+      "r8f",
+      "r8g"
+    ],
+    "present_rounds": [
+      "r8a",
+      "r8b",
+      "r8c",
+      "r8d",
+      "r8e",
+      "r8f",
+      "r8g"
+    ],
+    "missing_rounds": []
+  },
+  "census_totals": {
+    "total_units": 75,
+    "step_cap": 30,
+    "raw": {
+      "completed": 27,
+      "early_end": 0,
+      "timeout": 14,
+      "harness_refusal": 25,
+      "model_error": 9,
+      "failures": 48
+    },
+    "audited": {
+      "completed": 25,
+      "early_end": 0,
+      "timeout": 14,
+      "harness_refusal": 27,
+      "model_error": 9,
+      "failures": 50
+    },
+    "duplicate_unit_runs_in_results": 0,
+    "attempt_dirs_in_units": 0,
+    "early_ended_units_rerun_by_hand": 0,
+    "stopped_before_wall_cap_with_claimed_done_count": 5,
+    "stopped_before_wall_cap_with_claimed_done": [
+      {
+        "round": "r8b",
+        "arm": "canary-nothink",
+        "key": "TU-GR-1",
+        "steps": 13,
+        "wall_s": 444.9,
+        "wall_budget_s": null,
+        "diff_bytes": 11548,
+        "verdict": "rejected",
+        "reason": "outside-pathspec"
+      },
+      {
+        "round": "r8b",
+        "arm": "canary-think",
+        "key": "NOFOLD-1",
+        "steps": 5,
+        "wall_s": 123.4,
+        "wall_budget_s": null,
+        "diff_bytes": 2434,
+        "verdict": "rejected",
+        "reason": "reviewer-unparseable"
+      },
+      {
+        "round": "r8c",
+        "arm": "canary-think",
+        "key": "NOFOLD-1",
+        "steps": 6,
+        "wall_s": 270.5,
+        "wall_budget_s": 1739,
+        "diff_bytes": 2495,
+        "verdict": "rejected",
+        "reason": "reviewer-done|not_done|drift"
+      },
+      {
+        "round": "r8g",
+        "arm": "canary-nothink",
+        "key": "TU-GR-1",
+        "steps": 15,
+        "wall_s": 501.6,
+        "wall_budget_s": 1452,
+        "diff_bytes": 10123,
+        "verdict": "rejected",
+        "reason": "reviewer-not_done"
+      },
+      {
+        "round": "r8g",
+        "arm": "canary-think",
+        "key": "TU-GR-1",
+        "steps": 20,
+        "wall_s": 691.7,
+        "wall_budget_s": 2554,
+        "diff_bytes": 11036,
+        "verdict": "rejected",
+        "reason": "reviewer-not_done"
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "round": "r8a",
+      "dir_label": "taskflow-stage1-cpu-r8a-easy-20261122",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "gpu_samples.jsonl",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-easy-nothink.json",
+        "proofs.json",
+        "props-easy-nothink.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log"
+      ],
+      "units_total": 5,
+      "arms": {
+        "easy-nothink": {
+          "total": 5,
+          "raw": {
+            "completed": 5,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 0,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 5,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 0,
+            "model_error": 0
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 0
+    },
+    {
+      "round": "r8b",
+      "dir_label": "taskflow-stage1-cpu-r8-20261120",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "gpu_samples.jsonl",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log"
+      ],
+      "units_total": 16,
+      "arms": {
+        "canary-nothink": {
+          "total": 8,
+          "raw": {
+            "completed": 1,
+            "early_end": 0,
+            "timeout": 3,
+            "harness_refusal": 2,
+            "model_error": 2
+          },
+          "audited": {
+            "completed": 1,
+            "early_end": 0,
+            "timeout": 3,
+            "harness_refusal": 3,
+            "model_error": 1
+          }
+        },
+        "canary-think": {
+          "total": 8,
+          "raw": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 5,
+            "harness_refusal": 3,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 5,
+            "harness_refusal": 3,
+            "model_error": 0
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [
+        {
+          "round": "r8b",
+          "arm": "canary-nothink",
+          "key": "TU-GR-1",
+          "steps": 13,
+          "wall_s": 444.9,
+          "wall_budget_s": null,
+          "diff_bytes": 11548,
+          "verdict": "rejected",
+          "reason": "outside-pathspec"
+        },
+        {
+          "round": "r8b",
+          "arm": "canary-think",
+          "key": "NOFOLD-1",
+          "steps": 5,
+          "wall_s": 123.4,
+          "wall_budget_s": null,
+          "diff_bytes": 2434,
+          "verdict": "rejected",
+          "reason": "reviewer-unparseable"
+        }
+      ],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 0
+    },
+    {
+      "round": "r8c",
+      "dir_label": "taskflow-stage1-cpu-r8c-20261122",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "RESULT.last-stint.json",
+        "gpu_samples.jsonl",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log",
+        "stints.jsonl",
+        "verdict.json"
+      ],
+      "units_total": 14,
+      "arms": {
+        "canary-nothink": {
+          "total": 7,
+          "raw": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 2,
+            "model_error": 2
+          },
+          "audited": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 2,
+            "model_error": 2
+          }
+        },
+        "canary-think": {
+          "total": 7,
+          "raw": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 2,
+            "harness_refusal": 4,
+            "model_error": 1
+          },
+          "audited": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 2,
+            "harness_refusal": 4,
+            "model_error": 1
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [
+        {
+          "round": "r8c",
+          "arm": "canary-think",
+          "key": "NOFOLD-1",
+          "steps": 6,
+          "wall_s": 270.5,
+          "wall_budget_s": 1739,
+          "diff_bytes": 2495,
+          "verdict": "rejected",
+          "reason": "reviewer-done|not_done|drift"
+        }
+      ],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 1
+    },
+    {
+      "round": "r8d",
+      "dir_label": "taskflow-stage1-cpu-r8d-20261122",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "results.jsonl",
+        "server.json",
+        "server.log"
+      ],
+      "units_total": 10,
+      "arms": {
+        "canary-nothink": {
+          "total": 5,
+          "raw": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 5,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 5,
+            "model_error": 0
+          }
+        },
+        "canary-think": {
+          "total": 5,
+          "raw": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 5,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 0,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 5,
+            "model_error": 0
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 0
+    },
+    {
+      "round": "r8e",
+      "dir_label": "taskflow-stage1-cpu-r8e-20261123",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "gpu_samples.jsonl",
+        "lane-sweep-1795408637.json",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log",
+        "stints.jsonl",
+        "verdict.json"
+      ],
+      "units_total": 10,
+      "arms": {
+        "canary-nothink": {
+          "total": 5,
+          "raw": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 2,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 2,
+            "model_error": 0
+          }
+        },
+        "canary-think": {
+          "total": 5,
+          "raw": {
+            "completed": 4,
+            "early_end": 0,
+            "timeout": 1,
+            "harness_refusal": 0,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 1,
+            "harness_refusal": 0,
+            "model_error": 1
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 2
+    },
+    {
+      "round": "r8f",
+      "dir_label": "taskflow-stage1-cpu-r8f-20261123",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "gpu_samples.jsonl",
+        "lane-sweep-1795420917.json",
+        "lane-sweep-1795431910.json",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log",
+        "stints.jsonl",
+        "verdict.json"
+      ],
+      "units_total": 10,
+      "arms": {
+        "canary-nothink": {
+          "total": 5,
+          "raw": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 1,
+            "harness_refusal": 1,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 2,
+            "early_end": 0,
+            "timeout": 1,
+            "harness_refusal": 1,
+            "model_error": 1
+          }
+        },
+        "canary-think": {
+          "total": 5,
+          "raw": {
+            "completed": 2,
+            "early_end": 0,
+            "timeout": 2,
+            "harness_refusal": 1,
+            "model_error": 0
+          },
+          "audited": {
+            "completed": 2,
+            "early_end": 0,
+            "timeout": 2,
+            "harness_refusal": 0,
+            "model_error": 1
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 1
+    },
+    {
+      "round": "r8g",
+      "dir_label": "taskflow-stage1-cpu-r8g-20261123",
+      "present": true,
+      "out_files": [
+        "RESULT.json",
+        "gpu_samples.jsonl",
+        "lane-sweep-1795439604.json",
+        "lane-sweep-1795478369.json",
+        "linkage.txt",
+        "llama-server-devices.txt",
+        "llama-server-version.txt",
+        "prefix-probe-canary-nothink.json",
+        "prefix-probe-canary-think.json",
+        "proofs.json",
+        "props-canary-nothink.json",
+        "props-canary-think.json",
+        "recipe-derived.json",
+        "requests.jsonl",
+        "results.jsonl",
+        "server.json",
+        "server.log",
+        "stints.jsonl",
+        "verdict.json"
+      ],
+      "units_total": 10,
+      "arms": {
+        "canary-nothink": {
+          "total": 5,
+          "raw": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 0,
+            "model_error": 2
+          },
+          "audited": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 1,
+            "model_error": 1
+          }
+        },
+        "canary-think": {
+          "total": 5,
+          "raw": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 0,
+            "model_error": 2
+          },
+          "audited": {
+            "completed": 3,
+            "early_end": 0,
+            "timeout": 0,
+            "harness_refusal": 1,
+            "model_error": 1
+          }
+        }
+      },
+      "early_end_units": [],
+      "stopped_before_wall_cap_claimed_done": [
+        {
+          "round": "r8g",
+          "arm": "canary-nothink",
+          "key": "TU-GR-1",
+          "steps": 15,
+          "wall_s": 501.6,
+          "wall_budget_s": 1452,
+          "diff_bytes": 10123,
+          "verdict": "rejected",
+          "reason": "reviewer-not_done"
+        },
+        {
+          "round": "r8g",
+          "arm": "canary-think",
+          "key": "TU-GR-1",
+          "steps": 20,
+          "wall_s": 691.7,
+          "wall_budget_s": 2554,
+          "diff_bytes": 11036,
+          "verdict": "rejected",
+          "reason": "reviewer-not_done"
+        }
+      ],
+      "duplicate_unit_runs": 0,
+      "attempt_dir_count": 0,
+      "early_ended_rerun_by_hand": 0,
+      "stint_count": 1
+    }
+  ],
+  "codebase_state": {
+    "dispatch_exists": false,
+    "select_exists": false,
+    "dispatch_has_typed_resumable_end_state": false,
+    "select_readmits_resumable_end_state": false,
+    "local_llm_has_steps_le_2_same_session_nudge": false
+  },
+  "decision_rule": {
+    "rule_text": "BUILD a resumable end state in dispatch.py that select.py re-admits if early-ends are >= 25% of all failures across r8a-r8g AND >= 2 early-ended units plausibly would have finished after one resume, having stopped mid-task with recoverable state. Otherwise DECLINE.",
+    "audited_evaluation": {
+      "verdict": "DECLINE",
+      "early_ends": 0,
+      "failures": 50,
+      "early_end_share": 0.0,
+      "threshold_share": 0.25,
+      "recoverable_candidates": 0,
+      "threshold_candidates": 2,
+      "share_condition_met": false,
+      "candidate_condition_met": false,
+      "reason": "early-ends 0/50 (0.0%) < 25% and recoverable candidates 0 < 2"
+    },
+    "raw_evaluation": {
+      "verdict": "DECLINE",
+      "early_ends": 0,
+      "failures": 48,
+      "early_end_share": 0.0,
+      "threshold_share": 0.25,
+      "recoverable_candidates": 0,
+      "threshold_candidates": 2,
+      "share_condition_met": false,
+      "candidate_condition_met": false,
+      "reason": "early-ends 0/48 (0.0%) < 25% and recoverable candidates 0 < 2"
+    },
+    "final_verdict": "DECLINE"
+  },
+  "intake_mapping": {
+    "intake-2942": {
+      "title": "Building always-on agents",
+      "mechanism": "deferred-call resume / durable inbox and per-task progress file",
+      "disposition": "DECLINED_FOR_STAGE1_BUILD"
+    },
+    "intake-2950": {
+      "title": "An always-on agent is mostly asleep. So what's awake?",
+      "mechanism": "follow-up timer per parked unit so silence becomes an event",
+      "disposition": "DECLINED_FOR_STAGE1_BUILD"
+    },
+    "intake-2946": {
+      "title": "The components of agent memory",
+      "mechanism": "progress written by the harness from artifacts rather than by the worker in-the-moment",
+      "disposition": "DECLINED_FOR_STAGE1_BUILD"
+    }
+  }
+}

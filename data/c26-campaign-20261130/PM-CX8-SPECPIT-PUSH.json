@@ -1,0 +1,116 @@
+{
+  "schema": "epyc.pipeline_mgmt.pm_cx8_specpit_push_verification.v1",
+  "task_id": "PM-CX8-SPECPIT-PUSH",
+  "handoff_anchor": "handoffs/active/coordination-and-churn-pipeline.md:37-41",
+  "inference_executed": false,
+  "pushed_to_remote": false,
+  "main_branch_untouched": true,
+  "source_commit": {
+    "branch": "cx8-epyc-inference-research",
+    "commit": "bfd15695bafeba455b5d5b513c5769a529b85108",
+    "short_commit": "bfd15695b",
+    "subject": "autokernel: run SPEC-PIT.1 on sampled arm records",
+    "diff_summary": {
+      "files_changed": 3,
+      "insertions": 99,
+      "deletions": 42
+    }
+  },
+  "rebased_worktree": {
+    "branch": "feat/dec01-cx8-specpit",
+    "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-cx8-specpit-20261201",
+    "base_commit": "da468b63bece2894c56aab38baeac0db83b4c976",
+    "cherry_pick_commit": "a69e4ae4d7ab3c11a24f36828a9115bbc359cb9d",
+    "merge_conflicts": 0,
+    "clean_worktree": true,
+    "patch_export": {
+      "path": "data/c26-campaign-20261130/pm_cx8_specpit_rebased.patch",
+      "sha256_prefix16": "6c5bbfec5e1e3219"
+    }
+  },
+  "modified_files": [
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/gates.py",
+      "sha256_prefix16": "603af988ee189cb6",
+      "custody_fenced_or_sha256_pinned": false
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py",
+      "sha256_prefix16": "17cf01e89d0623c7",
+      "custody_fenced_or_sha256_pinned": false
+    },
+    {
+      "path": "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py",
+      "sha256_prefix16": "a0ebad50eed2177b",
+      "custody_fenced_or_sha256_pinned": false
+    }
+  ],
+  "custody_and_pin_audit": {
+    "checked_against": [
+      "scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+      "data/c26-campaign-20261130/AK-LOOP-BLOAT-TRIM.json",
+      "scripts/kernel_rnd/autokernel/loop/provider_factories.py",
+      "scripts/vidya/adapters/autokernel_real_mask.py"
+    ],
+    "sha256_pinned_files_in_repo": [
+      "scripts/kernel_rnd/autokernel/loop/host_claim_provider.py",
+      "scripts/kernel_rnd/autokernel/loop/maintenance_broker.py",
+      "scripts/kernel_rnd/autokernel/loop/cpu_fa_verifier_record.py"
+    ],
+    "cx8_files_pinned_count": 0,
+    "baseline_json_edited": false
+  },
+  "regrowth_guard": {
+    "script": "scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ceiling_ratification": "RATIFY-AK-LOOP-CODE-BUDGET-TOTAL-RAISE-20261124",
+    "total_ceiling_code_lines": 130183,
+    "main_baseline": {
+      "commit": "da468b63bece2894c56aab38baeac0db83b4c976",
+      "exit_code": 1,
+      "code_lines": 131137,
+      "prose_lines": 20885,
+      "blank_lines": 16786,
+      "over_ceiling_lines": 954
+    },
+    "rebased_cx8_branch": {
+      "commit": "a69e4ae4d7ab3c11a24f36828a9115bbc359cb9d",
+      "exit_code": 1,
+      "code_lines": 131163,
+      "prose_lines": 20885,
+      "blank_lines": 16787,
+      "net_code_lines_added_by_cx8": 26,
+      "over_ceiling_lines": 980
+    },
+    "note": "origin/main already exceeds total_ceiling 130183 by 954 code lines (post-17133c2e5 loop/ additions); cx8 adds 26 code lines in spec_temperature_gate.py (980 over ceiling). check_regrowth_guards.py exits 1 until loop/ is trimmed by >=980 code lines or ceiling is adjusted."
+  },
+  "verification": {
+    "test_temperature_axis_4": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py",
+      "exit_code": 0,
+      "passed": 16,
+      "failed": 0
+    },
+    "test_temperature_axis_3_4_5": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_temperature_axis_3.py scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py scripts/kernel_rnd/autokernel/loop/test_temperature_axis_5.py",
+      "exit_code": 0,
+      "passed": 45,
+      "failed": 0
+    },
+    "test_spec_dist_gate": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py",
+      "exit_code": 0,
+      "passed": 19,
+      "failed": 0
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/kernel_rnd/autokernel/loop/gates.py scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py",
+      "exit_code": 0,
+      "errors": 0
+    }
+  },
+  "push_readiness": {
+    "cherry_pick_and_tests_verified": true,
+    "check_regrowth_guards_passed": false,
+    "blocker": "check_regrowth_guards.py exits 1 (131163 code lines vs 130183 ceiling, +980 over; main itself is already +954 over at 131137). Per PM-CX8-SPECPIT-PUSH done-when, requires >=980 code lines trimmed from loop/ (or ceiling adjustment) before push to origin/main."
+  }
+}
