@@ -441,51 +441,19 @@ class SourceBuildExecutionOwner:
             libraries: Mapping[str, Path], linkage_sha256: str,
             log_path: str, configure_timeout_s: float, build_timeout_s: float,
             env: Mapping[str, str], sandbox_cgroup_root: str,
-            production_trees=(), settle: bool = True) -> Mapping[str, Any]:
-        if not isinstance(selected, unified_driver.SelectedActorWork) \
-                or selected.actor_request.actor_kind != "build_recipe":
-            raise SourceBuildExecutionRefused("selected work is not one build recipe")
-        current = self.driver.materialize_actor(unified_driver.DriverOutcome(
-            "intent_recorded", ("revalidate selected source build",),
-            selected.transition_id, selected.selection.to_dict()))
-        if current.to_dict() != selected.to_dict():
-            raise SourceBuildExecutionRefused("selected build work is no longer current")
-        try:
-            result = self.actor_consumer.prepare(
-                current.actor_request, stage_plan_digest=current.stage_plan_digest)
-        except actor_preparation.PreparationDenied as exc:
-            if exc.denial_class == "terminal":
-                self.settle_selected(current, outcome="failed",
-                                     denial={"class": "terminal", "reason": str(exc)})
-            raise
-        if result.status != "proposed":
-            if settle and self.driver.controller.unified_driver_children(
-                    current.transition_id):
-                self.settle_selected(
-                    current, outcome="invalid" if result.status == "refused" else "failed")
-            raise SourceBuildExecutionRefused(
-                f"build actor produced no accepted advice: {result.status}")
-        bound = source_build_preparation.bind_build_preparation(
-            selected_actor_work=current, preparation_result=result,
-            resolved_campaign=self.driver.resolved, source_commit=source_commit,
-            build_plan=build_plan, source_worktree=source_worktree,
-            materialized_source=materialized_source)
-        try:
-            enrollment = self.build_executor.execute(
-                bound, source_worktree=source_worktree, candidate_id=candidate_id,
-                output_binary=output_binary, toolchain=toolchain, libraries=libraries,
-                linkage_sha256=linkage_sha256, log_path=log_path,
-                configure_timeout_s=configure_timeout_s,
-                build_timeout_s=build_timeout_s, env=env,
-                sandbox_cgroup_root=sandbox_cgroup_root,
-                production_trees=production_trees)
-        except SourceBuildExecutionRefused:
-            if settle:
-                self.settle_selected(current, outcome="failed")
-            raise
-        if settle:
-            self.settle_selected(current, outcome="prerequisite", enrollment=enrollment)
-        return enrollment
+            production_trees=(), settle: bool = True,
+            recover: bool = False) -> Mapping[str, Any]:
+        from ..stage_runner_wiring import execute_source_build_through_stage_runner
+        return execute_source_build_through_stage_runner(
+            self, selected, source_worktree=source_worktree,
+            source_commit=source_commit, materialized_source=materialized_source,
+            build_plan=build_plan, candidate_id=candidate_id,
+            output_binary=output_binary, toolchain=toolchain,
+            libraries=libraries, linkage_sha256=linkage_sha256,
+            log_path=log_path, configure_timeout_s=configure_timeout_s,
+            build_timeout_s=build_timeout_s, env=env,
+            sandbox_cgroup_root=sandbox_cgroup_root,
+            production_trees=production_trees, settle=settle, recover=recover)
 
 
 __all__ = ["ENROLLMENT_SCHEMA", "SourceBuildExecutionOwner",

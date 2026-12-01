@@ -57,6 +57,14 @@ def digest(value: Any) -> str:
     return hashlib.sha256(_canonical(value)).hexdigest()
 
 
+def _fsync_dir(directory: Path) -> None:
+    dirfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(dirfd)
+    finally:
+        os.close(dirfd)
+
+
 def _atomic_write(path: Path, raw: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
@@ -66,11 +74,7 @@ def _atomic_write(path: Path, raw: bytes) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(tmp, path)
-        directory_fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
+        _fsync_dir(path.parent)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
@@ -116,11 +120,7 @@ class StopLatch:
             self.path.unlink()
         except FileNotFoundError:
             return
-        directory_fd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory_fd)
-        finally:
-            os.close(directory_fd)
+        _fsync_dir(self.path.parent)
 
 
 class ReceiptStore:
@@ -132,13 +132,42 @@ class ReceiptStore:
         self.carries = self.root / "carry"
         self.intents = self.root / "intents"
 
+    def intent_path(self, *, graph: StageGraph, iteration: str, stage: str) -> Path:
+        key = digest({"graph": graph.digest, "deployment_identity": graph.deployment_identity,
+                      "iteration": iteration, "stage": stage})
+        return self.intents / f"{key}.json"
+
+    def pending_intent(self, *, graph: StageGraph, iteration: str, stage: str) -> dict | None:
+        """Return an open in-flight intent record if one exists, validating its binding."""
+        path = self.intent_path(graph=graph, iteration=iteration, stage=stage)
+        if not path.exists():
+            return None
+        try:
+            body = json.loads(path.read_bytes())
+        except (OSError, ValueError) as exc:
+            raise ReceiptRefused("interrupted stage intent is unreadable") from exc
+        if (not isinstance(body, dict) or body.get("graph") != graph.digest
+                or body.get("deployment_identity") != graph.deployment_identity
+                or body.get("iteration") != iteration or body.get("stage") != stage
+                or not isinstance(body.get("input_digest"), str)
+                or re.fullmatch(r"[0-9a-f]{64}", body["input_digest"]) is None):
+            raise ReceiptRefused("interrupted stage intent is malformed or foreign")
+        return body
+
+    def clear_intent(self, *, graph: StageGraph, iteration: str, stage: str) -> None:
+        """Remove an intent only after its durable receipt is published."""
+        path = self.intent_path(graph=graph, iteration=iteration, stage=stage)
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            return
+        _fsync_dir(self.intents)
+
     def claim_intent(self, *, graph: StageGraph, iteration: str, stage: str,
                      input_digest: str) -> None:
         """Fence an ambiguous in-flight side effect; only a receipt permits replay."""
         self.intents.mkdir(parents=True, exist_ok=True)
-        key = digest({"graph": graph.digest, "deployment_identity": graph.deployment_identity,
-                      "iteration": iteration, "stage": stage})
-        path = self.intents / f"{key}.json"
+        path = self.intent_path(graph=graph, iteration=iteration, stage=stage)
         body = _canonical({"graph": graph.digest, "deployment_identity": graph.deployment_identity,
                            "iteration": iteration, "stage": stage, "input_digest": input_digest})
         try:
@@ -149,11 +178,7 @@ class ReceiptStore:
             handle.write(body)
             handle.flush()
             os.fsync(handle.fileno())
-        dirfd = os.open(self.intents, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(dirfd)
-        finally:
-            os.close(dirfd)
+        _fsync_dir(self.intents)
 
     # -- receipts ---------------------------------------------------------
     def put(self, body: Mapping[str, Any]) -> str:
@@ -250,6 +275,7 @@ class IterationOutcome:
 
 
 StageFn = Callable[[Mapping[str, Any]], Any]
+RecoveryFn = Callable[[Mapping[str, Any], Mapping[str, Any]], Any]
 
 
 class StageRunner:
@@ -289,7 +315,8 @@ class StageRunner:
         return done
 
     def run(self, iteration: str, stage_fns: Mapping[str, StageFn],
-            seed: Mapping[str, Any] | None = None) -> IterationOutcome:
+            seed: Mapping[str, Any] | None = None,
+            *, recovery_fns: Mapping[str, RecoveryFn] | None = None) -> IterationOutcome:
         missing = [s for s in self.graph.stages if s not in stage_fns]
         if missing:
             raise ReceiptRefused(f"no executor for stages {missing}")
@@ -307,23 +334,36 @@ class StageRunner:
                 outputs[stage] = prior["output"]
                 replayed.append(stage)
                 continue
-            if self.latch.is_set():
-                return IterationOutcome("stopped", tuple(executed), tuple(replayed),
-                                        outputs, f"stop latched before {stage}")
-            self.store.claim_intent(graph=self.graph, iteration=iteration, stage=stage,
-                                    input_digest=input_digest)
-            result = stage_fns[stage](dict(outputs))
+            intent = self.store.pending_intent(
+                graph=self.graph, iteration=iteration, stage=stage)
+            if intent is not None:
+                if intent["input_digest"] != input_digest:
+                    raise ReceiptRefused(
+                        f"{stage} interrupted intent input does not match the replayed chain")
+                recover_fn = None if recovery_fns is None else recovery_fns.get(stage)
+                if recover_fn is None:
+                    raise ReceiptRefused(
+                        "stage intent has no receipt; reconcile its owner before retry")
+                result = recover_fn(dict(outputs), dict(intent))
+            else:
+                if self.latch.is_set():
+                    return IterationOutcome("stopped", tuple(executed), tuple(replayed),
+                                            outputs, f"stop latched before {stage}")
+                self.store.claim_intent(graph=self.graph, iteration=iteration, stage=stage,
+                                        input_digest=input_digest)
+                result = stage_fns[stage](dict(outputs))
             self.store.put({
                 "schema": RECEIPT_SCHEMA, "graph": self.graph.digest,
                 "graph_version": self.graph.version,
                 "deployment_identity": self.graph.deployment_identity,
                 "iteration": iteration, "stage": stage, "input_digest": input_digest,
                 "output": result, "output_digest": digest(result)})
+            self.store.clear_intent(graph=self.graph, iteration=iteration, stage=stage)
             outputs[stage] = result
             executed.append(stage)
         return IterationOutcome("complete", tuple(executed), tuple(replayed), outputs)
 
 
 __all__ = ["CARRY_SCHEMA", "IterationOutcome", "LATCH_SCHEMA", "RECEIPT_SCHEMA",
-           "ReceiptRefused", "ReceiptStore", "STAGES", "StageGraph", "StageRunner",
-           "StopLatch", "carry_forward", "digest"]
+           "ReceiptRefused", "ReceiptStore", "RecoveryFn", "STAGES", "StageGraph",
+           "StageRunner", "StopLatch", "carry_forward", "digest"]

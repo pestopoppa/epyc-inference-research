@@ -1,0 +1,212 @@
+{
+  "schema": "epyc.autokernel.ak_rsm_1_receipt.v1",
+  "task_id": "AK-RSM-1",
+  "row_id": "INF-06",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:78-85",
+  "recorded_at": "2026-12-01T05:11:30Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "research_head_commit": "e49ae5ae1711f08815df50b71d642d826b928c75",
+  "root_head_commit": "d9711b7b27aa43109e339332cbcfee33369a0113",
+  "prior_landings": {
+    "stage_receipts_core_commit": "2962c4c6c3033ec1c2e03952ae2d7cfe70960890",
+    "driver_stop_latch_commit": "a902b44f0426dc4936138c3f5fac2f449e0c7662",
+    "stop_latch_and_intent_harden_commit": "6cc74b0ddcc5dfb8b03f06e4c2ae630ddaaf0a30"
+  },
+  "done_when_clauses": {
+    "live_executors_run_through_stage_runner": "PASS",
+    "stop_latch_checked_in_unified_campaign_driver_tick": "PASS",
+    "versioned_carry_forward_receipt_for_graph_upgrades": "PASS",
+    "same_graph_restart_zero_replay_calls_real_paths": "PASS"
+  },
+  "routed_live_executors": [
+    {
+      "work_kind": "runtime_comparison",
+      "executor_class": "scripts/kernel_rnd/autokernel/loop/driver_execution.py:UnifiedDriverExecution",
+      "entry_point": "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py:dispatch -> scripts/kernel_rnd/autokernel/stage_runner_wiring.py:dispatch_through_stage_runner",
+      "stage_graph": [
+        "assignment",
+        "runner"
+      ],
+      "native_recovery_authority": "UnifiedDriverExecution.recover_issued (controller.reconcile_workers + controller.restored_held_settlement + unified_worker.reopen_retained_result + controller.worker_attempt_status); same-incarnation retry_pending reconciles owned _finished/_launched state",
+      "receipt_store_layout": "<controller.store>/stage-receipts/{receipts,carry,intents}"
+    },
+    {
+      "work_kind": "calibration_preparation",
+      "executor_class": "scripts/kernel_rnd/autokernel/loop/driver_execution.py:UnifiedDriverExecution + scripts/kernel_rnd/autokernel/loop/serving_preparation.py:InstalledServingPreparationOwner",
+      "entry_point": "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py:dispatch -> scripts/kernel_rnd/autokernel/stage_runner_wiring.py:dispatch_through_stage_runner",
+      "stage_graph": [
+        "assignment",
+        "runner"
+      ],
+      "native_recovery_authority": "UnifiedDriverExecution.recover_issued + InstalledServingPreparationOwner.recover (replays controller.unified_driver_preparation_history and reopens sealed chunks)",
+      "receipt_store_layout": "<controller.store>/stage-receipts/{receipts,carry,intents}"
+    },
+    {
+      "work_kind": "profile_preparation",
+      "executor_class": "scripts/kernel_rnd/autokernel/loop/profile_preparation.py:InstalledProfilePreparationOwner",
+      "entry_point": "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py:dispatch -> scripts/kernel_rnd/autokernel/stage_runner_wiring.py:dispatch_through_stage_runner",
+      "stage_graph": [
+        "assignment",
+        "attribution"
+      ],
+      "native_recovery_authority": "InstalledProfilePreparationOwner.recover_issued (controller.reconcile_workers + controller.restored_held_settlement + controller.restored_profile_binding + current_verified_profile_result)",
+      "receipt_store_layout": "<controller.store>/stage-receipts/{receipts,carry,intents}"
+    },
+    {
+      "work_kind": "actor_preparation",
+      "executor_class": "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py:InstalledActorDispatch + scripts/kernel_rnd/autokernel/loop/source_build_execution.py:SourceBuildExecutionOwner (ActorPreparationConsumer + SourceBuildStageExecutor)",
+      "entry_point": "standalone_dispatch.dispatch -> stage_runner_wiring.dispatch_through_stage_runner; SourceBuildExecutionOwner.execute_selected -> stage_runner_wiring.execute_source_build_through_stage_runner",
+      "stage_graph": [
+        "assignment",
+        "planner",
+        "critic",
+        "authorization",
+        "build"
+      ],
+      "native_recovery_authority": "InstalledActorDispatch.recover_issued + _reconcile_actor_role_intent (controller.unified_driver_children + unified_driver_uncertain_children fence) + _reconcile_build_stage_intent (reopens verified build result/enrollment without relaunch; fences uncertain earlier-lifetime build intents)",
+      "receipt_store_layout": "<controller.store>/stage-receipts/{receipts,carry,intents}"
+    },
+    {
+      "work_kind": "full_nine_stage_campaign_iteration",
+      "executor_class": "scripts/kernel_rnd/autokernel/stage_runner_wiring.py:LiveCampaignStageController",
+      "entry_point": "LiveCampaignStageController.run_iteration / upgrade_graph",
+      "stage_graph": [
+        "assignment",
+        "planner",
+        "critic",
+        "authorization",
+        "build",
+        "correctness",
+        "attribution",
+        "runner",
+        "classification"
+      ],
+      "native_recovery_authority": "Per-stage RecoveryFn map wired to controller pending intent, actor child/uncertain-intent ledger, build enrollment reopening, profile recover_issued, runtime recover_issued, and UnifiedDriverExecution.retry_durable duplicate verification",
+      "receipt_store_layout": "<controller.store>/stage-receipts/{receipts,carry,intents}"
+    }
+  ],
+  "stop_latch_contract": {
+    "schema": "epyc.autokernel.stop_latch.v1",
+    "latch_path": "<controller.store>/stage-stop.json",
+    "persistence": "atomic mkstemp + fsync + os.replace + parent-dir fsync on request(); unlink + parent-dir fsync on clear()",
+    "driver_tick_check": "UnifiedCampaignDriver.tick wraps caller stop_requested with latch.is_set() and checks before scheduling, after feed_owner.drain(), and before controller transaction admission",
+    "standalone_runtime_wiring": "StandaloneRuntime.compose installs StopLatch(controller.store / 'stage-stop.json'); StandaloneRuntime.request_stop() persists latch; _drive() and recover() catch StageStopLatched cleanly as status='stopped'",
+    "stage_runner_boundary_semantics": "Checked only at stage boundaries for unstarted stages without pending intents; already-completed stages replay from content-addressed receipts; in-flight interrupted intents stay fenced until reconciled through native recovery_fns (never silently re-executed)"
+  },
+  "carry_forward_contract": {
+    "schema": "epyc.autokernel.stage_carry_forward.v1",
+    "receipt_schema": "epyc.autokernel.stage_receipt.v1",
+    "store_directory": "<controller.store>/stage-receipts/carry",
+    "deployment_identity_binding": "<campaign_id>:<config_digest>:gen<config_generation>",
+    "invariants": [
+      "new.version must be strictly greater than old.version",
+      "new.deployment_identity must equal old.deployment_identity (foreign deployment carry and replay both fail closed with ReceiptRefused)",
+      "non-empty reason required",
+      "every carried stage must name an exact content-addressed receipt SHA from old.digest for the same iteration and deployment_identity",
+      "unreceipted or interrupted stages cannot be carried forward",
+      "carried receipts are validated against graph version, input_digest chain, output_digest, and conflicting-receipt checks before replay"
+    ]
+  },
+  "code_footprint": {
+    "external_wiring_module": "scripts/kernel_rnd/autokernel/stage_runner_wiring.py",
+    "external_test_module": "scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py",
+    "loop_files_modified_code_lines": {
+      "scripts/kernel_rnd/autokernel/loop/stage_receipts.py": {
+        "before_code_lines": 249,
+        "after_code_lines": 282,
+        "net_delta": 33
+      },
+      "scripts/kernel_rnd/autokernel/loop/standalone_runtime.py": {
+        "before_code_lines": 737,
+        "after_code_lines": 752,
+        "net_delta": 15
+      },
+      "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py": {
+        "before_code_lines": 43,
+        "after_code_lines": 37,
+        "net_delta": -6
+      },
+      "scripts/kernel_rnd/autokernel/loop/source_build_execution.py": {
+        "before_code_lines": 434,
+        "after_code_lines": 402,
+        "net_delta": -32
+      }
+    },
+    "total_loop_net_code_delta": 10
+  },
+  "verification": {
+    "ruff_check": {
+      "returncode": 0,
+      "files_checked": 6,
+      "errors": 0
+    },
+    "pytest_core_ak_rsm_1_suite": {
+      "returncode": 0,
+      "total_passed": 173,
+      "total_failed": 0,
+      "per_file": {
+        "scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py": {
+          "passed": 17,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_stage_receipts.py": {
+          "passed": 15,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_standalone_runtime.py": {
+          "passed": 43,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_standalone_dispatch.py": {
+          "passed": 5,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_unified_driver.py": {
+          "passed": 22,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_profile_preparation_runtime.py": {
+          "passed": 41,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_source_build_execution.py": {
+          "passed": 10,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_operation_settlement_v2.py": {
+          "passed": 12,
+          "failed": 0
+        },
+        "scripts/kernel_rnd/autokernel/loop/test_operation_settlement_v2_standalone.py": {
+          "passed": 8,
+          "failed": 0
+        }
+      }
+    },
+    "pytest_extended_regression_suite": {
+      "returncode": 0,
+      "total_passed": 105,
+      "total_xfailed": 1,
+      "total_failed": 0,
+      "files": [
+        "scripts/kernel_rnd/autokernel/loop/test_driver_execution.py",
+        "scripts/kernel_rnd/autokernel/loop/test_campaign_service.py",
+        "scripts/kernel_rnd/autokernel/loop/test_cpu_profile_runtime.py",
+        "scripts/kernel_rnd/autokernel/loop/test_serving_preparation_startup.py",
+        "scripts/kernel_rnd/autokernel/loop/test_serving_preparation_execution.py"
+      ]
+    },
+    "grand_total_passed": 278,
+    "grand_total_failed": 0
+  },
+  "files_sha256": {
+    "scripts/kernel_rnd/autokernel/stage_runner_wiring.py": "f5d2bf1f6a86c1fb5a8ac82f5c4c9902ba3d3ead0ebe78e10af0a29c8e6094ef",
+    "scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py": "73bd7cff93a79ac9085d0aaa13fe252e7ce0937ad7925f0bdbe3ae7c2f22e3d3",
+    "scripts/kernel_rnd/autokernel/loop/stage_receipts.py": "937af98be462f31897ca419a22defef10d31c71306cfdf41feef2b63a44ba362",
+    "scripts/kernel_rnd/autokernel/loop/standalone_runtime.py": "baeac59433fc59b1667af423bd3dd02e2feb93a52ce76e7837cf88e6a39bc6fd",
+    "scripts/kernel_rnd/autokernel/loop/standalone_dispatch.py": "8b3a9d5ab82a882b01f11fa96722019dda877ee59920a1db2348e24bd5fd33ea",
+    "scripts/kernel_rnd/autokernel/loop/source_build_execution.py": "bad2659e86cce595345161ad0a728fe4678dbbef0e698344d3ae227cd6aed7cd",
+    "scripts/kernel_rnd/autokernel/loop/unified_driver.py": "d2577e64d2adc51ac6619f1450317b2cef6ace6b2d11f2ee016dbd37a9900a4d"
+  }
+}

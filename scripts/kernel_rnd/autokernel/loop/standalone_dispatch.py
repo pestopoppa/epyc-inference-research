@@ -64,13 +64,7 @@ def installed_kinds(runtime) -> set[str]:
     return kinds
 
 
-def dispatch(runtime, kind: str, outcome, *, recover: bool = False):
-    """Run (or restart-settle) the issued intent through the owner of its kind."""
-    owner = {"profile_preparation": runtime.profile_executor,
-             ACTOR_KIND: getattr(runtime, "actor_executor", None)}.get(kind)
-    if kind in ("profile_preparation", ACTOR_KIND):
-        if owner is None:
-            raise ActorDispatchRefused(f"{kind} owner is not installed")
-        return (owner.recover_issued if recover else owner.execute)(runtime.driver, outcome)
-    return (runtime.executor.recover_issued(outcome) if recover
-            else runtime.executor.execute(outcome))
+def dispatch(runtime, kind: str, outcome, *, recover: bool = False, retry: bool = False):
+    """Run (or restart-settle) the issued intent through its owner via StageRunner."""
+    from ..stage_runner_wiring import dispatch_through_stage_runner
+    return dispatch_through_stage_runner(runtime, kind, outcome, recover=recover, retry=retry)

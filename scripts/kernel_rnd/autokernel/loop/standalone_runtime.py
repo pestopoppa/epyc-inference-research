@@ -9,15 +9,14 @@ from __future__ import annotations
 from .immutable_values import freeze_copied as _freeze
 from .immutable_values import thaw_copied as _thaw
 
-import copy
 from dataclasses import dataclass
 import math
 from pathlib import Path
 import threading
 import time
-from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
+from .. import stage_runner_wiring as _stage_wiring
 from . import campaign, campaign_control, driver_execution, experiment_plan, feed_runtime
 from . import standalone_dispatch
 from . import scheduling, scoped_evidence, unified_driver, unified_planner, worker_lifecycle
@@ -238,7 +237,11 @@ class StandaloneRuntime:
         self._running = False
         self._terminal: str | None = None
         self._recovery_transient = False
+        _stage_wiring.attach_runtime_stage_state(self, controller)
         self.controller.register_runtime_projection(self)
+
+    def stage_runner_for(self, kind: str):
+        return _stage_wiring.stage_runner_for_work_kind(self, kind)
 
     def _observed_result(self, *args, **kwargs) -> RuntimeTickResult:
         try:
@@ -492,6 +495,14 @@ class StandaloneRuntime:
             return self._observed_result(
                 "recovered", "owned lifecycle recovery completed", 0, self._snapshot()
             )
+        except _stage_wiring.StageStopLatched as exc:
+            with self._condition:
+                if 'pending' in locals() and pending is not None:
+                    self._pending_outcome = pending
+            return self._observed_result(
+                "stopped", str(exc), 0, self._snapshot(),
+                None if 'pending' not in locals() or pending is None else pending.to_dict(),
+            )
         except Exception as exc:
             with self._condition:
                 if 'pending' in locals() and pending is not None:
@@ -614,7 +625,7 @@ class StandaloneRuntime:
                 self._observe_aggregates()  # completed drain/reductions before long owned work
             except Exception:
                 pass
-            receipt = standalone_dispatch.dispatch(self, kind, outcome)
+            receipt = standalone_dispatch.dispatch(self, kind, outcome, retry=retry)
             with self._condition:
                 self._pending_outcome = None
                 self._uncertain = None
@@ -628,6 +639,11 @@ class StandaloneRuntime:
                 self._snapshot(),
                 outcome.to_dict(),
                 receipt.to_dict(),
+            )
+        except _stage_wiring.StageStopLatched as exc:
+            return self._observed_result(
+                "stopped", str(exc), 0, self._snapshot(),
+                None if outcome is None else outcome.to_dict(),
             )
         except feed_runtime.FeedRuntimeRefused as exc:
             return self._observed_result(
