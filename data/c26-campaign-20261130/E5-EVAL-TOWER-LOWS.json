@@ -1,0 +1,238 @@
+{
+  "receipt_id": "E5-EVAL-TOWER-LOWS",
+  "handoff_row": "EVL-15",
+  "handoff_source": "handoffs/active/eval-tower-program.md:217",
+  "task_class": "non-inference",
+  "date_utc": "2026-12-01",
+  "repo": "epyc-orchestrator",
+  "base_head_sha": "0f140b10c2dec8c6badcd1add6aad5f22fa67909",
+  "inference_executed": false,
+  "items_total": 12,
+  "items_fixed": 11,
+  "items_already_fixed_verified": 1,
+  "items": [
+    {
+      "id": "ET-8",
+      "title": "watchdog=0 fail-fast",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Replaced `timeout=no_progress_timeout_s or None` with `timeout=no_progress_timeout_s` on both serial and concurrent `concurrent.futures.wait` paths so `AUTOPILOT_EVAL_NO_PROGRESS_TIMEOUT_S=0` fails fast instead of disabling the watchdog.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et8_watchdog_zero_fails_fast_serial",
+        "tests/unit/test_e5_eval_tower_lows.py::test_et8_watchdog_zero_fails_fast_concurrent"
+      ]
+    },
+    {
+      "id": "ET-15",
+      "title": "suite-health freshness bound + stat-race guard",
+      "status": "FIXED",
+      "prior_partial_commit": "b2b8e7bcc28956d6237a097708655435d03d5348",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Retained OSError stat-race guard from b2b8e7bc and added freshness bound (`PROMOTION_EVAL_SUITE_HEALTH_MAX_AGE_DAYS=14.0`, `AUTOPILOT_SEQ_PROMOTION_SUITE_HEALTH_MAX_AGE_DAYS`, optional `max_age_days` on `_latest_promotion_suite_health_path`, and mtime+generated_at staleness rejection returning `status='stale'` in `_promotion_excluded_suites_from_health`).",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et15_suite_health_freshness_bound_and_stat_race",
+        "tests/unit/test_eval_tower_e5_low_repairs.py::test_suite_health_skips_file_removed_during_stat"
+      ]
+    },
+    {
+      "id": "ET-14",
+      "title": "on_question thread-contract note + locked tap write",
+      "status": "FIXED",
+      "prior_partial_commit": "b2b8e7bcc28956d6237a097708655435d03d5348",
+      "files": ["scripts/autopilot/eval_tower.py", "scripts/autopilot/autopilot_tui.py"],
+      "summary": "Verified locked prompt tap write in `AutoPilotTUI.set_prompt` (b2b8e7bc); added explicit thread-safety contract docstring to `EvalTower.__init__` and defense-in-depth serialization of `self.on_question(prompt)` under `self._on_question_lock`.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et14_on_question_thread_contract_and_locked_serialization",
+        "tests/unit/test_eval_tower_e5_low_repairs.py::test_prompt_tap_writes_are_serialized"
+      ]
+    },
+    {
+      "id": "DRIFT-4",
+      "title": "lazy rlvr facade",
+      "status": "FIXED",
+      "files": ["src/autopilot_core/__init__.py"],
+      "summary": "Removed eager top-level `from src.autopilot_core.rlvr_tiers import ...` and replaced it with PEP 562 lazy `__getattr__` + `__dir__` facade so importing unrelated `src.autopilot_core.*` modules never loads `rlvr_tiers`.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_drift4_autopilot_core_lazy_rlvr_facade"
+      ]
+    },
+    {
+      "id": "SCORE-20",
+      "title": "AUROC label guard",
+      "status": "FIXED",
+      "files": ["src/llm_primitives/stat_tests.py"],
+      "summary": "Guarded `roc_auc` and `compute_calibration_metrics` against non-finite scores/labels and out-of-[0,1] non-binary labels (returning `None` cleanly), aligned `compute_calibration_metrics` class-presence check to `y >= 0.5` instead of banker's `round()`, and permitted >=2 distinct confidences.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_score20_auroc_label_guard_and_two_distinct_confidences"
+      ]
+    },
+    {
+      "id": "SCORE-22",
+      "title": "cross-family gate gets resolved MODEL name, not role",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Explicitly resolved both generator and judge/verifier roles to physical model names via `verification_families.resolve_family_input` before invoking `check_cross_family_status` at both `_rubric_scores_for_answer` and `_score_generation` (`llm_judge`), preserving EV-6b fail-closed behavior.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_score22_cross_family_gate_receives_resolved_model_names",
+        "tests/unit/test_ev6b_cross_family_fail_closed.py::test_eval_tower_role_name_verifier_now_resolves_instead_of_permissive_default"
+      ]
+    },
+    {
+      "id": "QID-2",
+      "title": "single shared _stable_question_qid + document id-mutability",
+      "status": "FIXED",
+      "files": [
+        "src/autopilot_core/question_identity.py",
+        "scripts/autopilot/eval_tower.py",
+        "scripts/autopilot/core_v2_select.py",
+        "scripts/autopilot/eval_task_coverage_report.py"
+      ],
+      "summary": "Created canonical `src/autopilot_core/question_identity.py::stable_question_qid` documenting prompt-edit and positional-renumbering mutability; deleted duplicate definitions in `core_v2_select.py` and `eval_task_coverage_report.py`; delegated `eval_tower._stable_question_qid` to it.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_qid2_single_shared_stable_question_qid_and_mutability_doc"
+      ]
+    },
+    {
+      "id": "QID-3",
+      "title": "duplicate-qid accounting in paired vectors and designed-core lookup",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower.py", "scripts/autopilot/paired_stats.py"],
+      "summary": "Added explicit duplicate-qid tracking (`_arm_outcome_vector_with_duplicates`, `duplicate_qid_count`/`duplicate_qids` in `screen_paired_arms` and `eval_math_rebaseline`, `paired_stats.trial_vectors_with_duplicates`) and hardened `_load_designed_core` to reject ambiguous cross-suite bare ids, forbid cross-suite bare fallback on qualified `suite/id` lookups, and reject duplicate qids inside a core.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_qid3_paired_vectors_account_for_duplicate_qids",
+        "tests/unit/test_e5_eval_tower_lows.py::test_qid3_designed_core_lookup_rejects_ambiguous_bare_and_cross_suite_fallback"
+      ]
+    },
+    {
+      "id": "ET-9",
+      "title": "seed-driven replacement draw",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Replaced head-of-file pool-order scan in `_sample_scoreable_questions` with `rng.sample(candidates, min(len(dead), len(candidates)))`.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et9_unscoreable_replacement_draw_is_seed_driven"
+      ]
+    },
+    {
+      "id": "ET-13",
+      "title": "honest routing buckets",
+      "status": "ALREADY_FIXED_VERIFIED",
+      "prior_fix_commit": "87ecbf18bc3d3793271d0eaf183e19900ad9726a",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Verified already fixed on main in `EvalTower._aggregate`: only explicit `frontdoor` maps to `frontdoor`; `architect` and `worker` map to their tiers; empty strings, model IDs, and unrecognized routes map to `unknown`.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et13_routing_distribution_buckets_are_honest",
+        "tests/unit/test_eval_tower_decision_partitions.py::test_aggregate_routing_distribution_keeps_unrecognized_routes_unknown"
+      ]
+    },
+    {
+      "id": "SEA-1",
+      "title": "unknown-partition counter",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower_seagym_views.py"],
+      "summary": "Added `_classify_seagym_view` and explicit `unknown_partition_count` + `unknown_partitions` accounting (and markdown rendering) for unrecognized partitions, explicit views, unknown/missing tiers, and out-of-schema view fallbacks.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_sea1_seagym_views_counts_unknown_partitions_and_tiers"
+      ]
+    },
+    {
+      "id": "ET-12",
+      "title": "fix progressive_eval stale contract",
+      "status": "FIXED",
+      "files": ["scripts/autopilot/eval_tower.py"],
+      "summary": "Preserved `EvalTower.progressive_eval` AST symbol and zero decorators (required by `ev5_decorator_baseline.json`), aligned T0 gate to `t0_min_quality=2.5` + `quality_measured` check, and implemented the documented T0 -> T1 -> T2 Pareto-candidate escalation.",
+      "regression_tests": [
+        "tests/unit/test_e5_eval_tower_lows.py::test_et12_progressive_eval_honors_t0_t1_t2_contract",
+        "tests/unit/test_ev5_launcher_guard_parity.py::test_every_preexisting_function_keeps_exact_decorators"
+      ]
+    }
+  ],
+  "files_changed": [
+    {
+      "path": "src/autopilot_core/question_identity.py",
+      "change_type": "created",
+      "sha256": "6e9cd109f8a6e07eb89df2c7777ef7f739349aad2770178d3040c6f982e232e1"
+    },
+    {
+      "path": "src/autopilot_core/__init__.py",
+      "change_type": "modified",
+      "sha256": "6fb80edec4fbd32864435f0e7b5f6b403b5300ed5bf73d0af4c7e813d5e28c93"
+    },
+    {
+      "path": "src/llm_primitives/stat_tests.py",
+      "change_type": "modified",
+      "sha256": "1fe7e865a8d1d434e1406bf12e0f9a74bd9197888771ec2d43570309b1ad6a63"
+    },
+    {
+      "path": "scripts/autopilot/core_v2_select.py",
+      "change_type": "modified",
+      "sha256": "a8eea74eb1dca60f27cac930539a0d15eb40c8d767f1aa90fdff7e6feeb007c1"
+    },
+    {
+      "path": "scripts/autopilot/eval_task_coverage_report.py",
+      "change_type": "modified",
+      "sha256": "01900b99480d86ae76e1eb32f930baae03f1d8838048915d800acc3b62f8d341"
+    },
+    {
+      "path": "scripts/autopilot/eval_tower_seagym_views.py",
+      "change_type": "modified",
+      "sha256": "67e2cbab6594b85f8cd5e6b7e6aaf8e0a997b9cbcd24cc8dd3bb84b4be48719d"
+    },
+    {
+      "path": "scripts/autopilot/paired_stats.py",
+      "change_type": "modified",
+      "sha256": "fdd4342d16fb758a90e2845114af08ccd375bc0fe2848af2c388f70f1b7c1263"
+    },
+    {
+      "path": "scripts/autopilot/eval_tower.py",
+      "change_type": "modified",
+      "sha256": "f4afded659e869b462afab75d2b4bc557e8c89d600155c0572cc1226c4fea55a"
+    },
+    {
+      "path": "tests/unit/test_e5_eval_tower_lows.py",
+      "change_type": "created",
+      "sha256": "104c33b313cfe0758beff2130c8f383056ba9144b83a0124764b333b90846222"
+    }
+  ],
+  "verification": {
+    "ruff_binary": "/usr/local/bin/ruff",
+    "ruff_files_checked": 9,
+    "ruff_errors": 0,
+    "pytest_e5_suite": {
+      "file": "tests/unit/test_e5_eval_tower_lows.py",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_targeted_regression_suite": {
+      "collected": 917,
+      "passed": 909,
+      "failed": 0,
+      "skipped": 8,
+      "suites": [
+        "tests/unit/test_e5_eval_tower_lows.py",
+        "tests/unit/test_eval_tower*.py",
+        "tests/unit/test_stat_tests.py",
+        "tests/unit/test_ev5*.py",
+        "tests/unit/test_ev6b*.py",
+        "tests/unit/test_core_v2*.py",
+        "tests/unit/test_eval_task_coverage_report.py",
+        "tests/unit/test_eval_verifier_mode.py",
+        "tests/unit/test_rlvr*.py",
+        "tests/unit/test_seeding_tui.py",
+        "tests/unit/test_td21_judge_output_shape.py",
+        "tests/unit/test_paired_stats.py",
+        "tests/unit/test_paired_stats_rerun.py",
+        "tests/unit/test_disposition_survives_to_paired_stats.py",
+        "tests/unit/test_eval_pipeline_scoring.py",
+        "tests/unit/test_eval_details_field_parity.py",
+        "tests/unit/test_eval_resume_incomplete.py",
+        "tests/unit/test_eval_instrument_ledger.py",
+        "tests/unit/test_debug_scorer_*.py",
+        "tests/unit/test_autopilot_core_contracts.py",
+        "tests/unit/test_autopilot_actions.py",
+        "tests/unit/test_autopilot_sequential_wiring.py"
+      ]
+    }
+  }
+}
