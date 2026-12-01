@@ -1,0 +1,689 @@
+{
+  "base_commit_sha": "fd19ac10fee72a81640d6d565cbd8b683b258fb2",
+  "box_id": "AP-DGM-SEL",
+  "branch": "feat/dec01-ap-dgm-sel",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "3b0c08d5b9598668599c1c28684772cf2f665678",
+  "date_utc": "2026-12-01T19:54:14Z",
+  "disjointness_untouched": [
+    "scripts/benchmark/ev14_*",
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ev16_*",
+    "scripts/benchmark/ev31_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "done_when_audit": {
+    "baselines_implemented": [
+      "greedy_best",
+      "uniform_archive",
+      "current"
+    ],
+    "cli_modes": [
+      "--self-test",
+      "--replay-journal",
+      "--out"
+    ],
+    "cold_start_semantics_predeclared": "n_children=0 -> denominator 1.0; zero descendants -> Beta(1.0, 1.0) prior; lexical candidate_id tie-break",
+    "dgm_formula_implemented": "w_i = sigmoid(lambda * (score_i - center) / scale) / (1 + alpha * n_children_i)^kappa",
+    "diversity_metrics_computed": [
+      "effective_sample_size",
+      "normalized_ess",
+      "shannon_entropy",
+      "normalized_entropy",
+      "herfindahl_index",
+      "distinct_branch_coverage"
+    ],
+    "fail_closed_invalid_and_degenerate_archives": true,
+    "historical_disk_journal_honest_not_evaluable": true,
+    "variants_implemented": [
+      "dgm_sigmoid_inv_child",
+      "dgm_mad",
+      "dgm_power",
+      "hgm_clade_cmp"
+    ],
+    "zero_disjoint_boundary_violations": true
+  },
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_source": "handoffs/active/autopilot-program.md:322",
+  "intake_references": [
+    "intake-772",
+    "intake-1626",
+    "intake-1639",
+    "intake-1640",
+    "intake-1661"
+  ],
+  "live_llama_server_launched": false,
+  "network_downloads_executed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_ap_dgm_sel.patch",
+  "patch_sha256": "b51d374f04694a24e83997b3f5faa8946d2870bb02a9c99e22d62416ff746cd1",
+  "pushed": false,
+  "receipt_id": "AP-DGM-SEL-REPLAY",
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "self_test_summary": {
+    "checks": {
+      "all_negative_probes_refused": true,
+      "dgm_avoids_single_parent_collapse": true,
+      "dgm_beats_greedy_discovery": true,
+      "dgm_beats_uniform_mean_score": true,
+      "dgm_snapshot_exceeds_greedy_ess": true,
+      "paired_conformance_dgm_eligible": true
+    },
+    "contract_version": "epyc.ap_dgm_sel_replay.v1",
+    "disk_journal_replay": {
+      "archive_nodes_indexed": 1390,
+      "causal_replay_disposition": "not_evaluable",
+      "distinct_non_null_trial_ids": 1372,
+      "distinct_parents_chosen": 1140,
+      "files": [
+        {
+          "bytes": 18257825,
+          "filename": "autopilot_journal.jsonl",
+          "malformed_lines": 0,
+          "path": "/workspace/repos/epyc-orchestrator/orchestration/autopilot_journal.jsonl",
+          "rows": 883,
+          "sha256": "1c5a665922de5c81c53cc6dd4218a9597123c1a1d42347344104683758f70dbc"
+        },
+        {
+          "bytes": 19801823,
+          "filename": "autopilot_journal_1.jsonl",
+          "malformed_lines": 0,
+          "path": "/workspace/repos/epyc-orchestrator/orchestration/autopilot_journal_1.jsonl",
+          "rows": 507,
+          "sha256": "9f9fd39b8ed1db90b073782b9fe4c57a368b6c6e9c9bef6d4819b4b98aec408a"
+        }
+      ],
+      "historical_parent_concentration": {
+        "archive_size": 1140,
+        "effective_sample_size": 1139.0035,
+        "herfindahl_index": 0.000878,
+        "normalized_entropy": 0.999952,
+        "normalized_ess": 0.999126,
+        "positive_branch_coverage": null,
+        "positive_support": 1140,
+        "shannon_entropy": 7.038445,
+        "top1_probability": 0.001753
+      },
+      "honest_scope_note": "Historical AutoPilot journals lack eligible_candidates/lineage.selection_menu, paired_continuations, decoding_id, and predeclared holdout; causal continuation replay is not_evaluable. Observe-only archive weighting snapshot is structural only.",
+      "keep_revert_breakdown": {
+        "excluded": 415,
+        "keep": 229,
+        "missing": 244,
+        "revert": 497,
+        "unchanged": 5
+      },
+      "max_children_on_single_parent": 2,
+      "missing_prospective_fields": [
+        "eligible_candidates_or_lineage_selection_menu",
+        "paired_continuations",
+        "decoding_id",
+        "predeclared_holdout"
+      ],
+      "mode": "replay_journal_readonly",
+      "observe_only_archive_weighting_snapshot": {
+        "dgm_mad": {
+          "diversity": {
+            "archive_size": 1390,
+            "effective_sample_size": 763.193376,
+            "herfindahl_index": 0.00131,
+            "normalized_entropy": 0.931327,
+            "normalized_ess": 0.54906,
+            "positive_branch_coverage": 0.147059,
+            "positive_support": 1147,
+            "shannon_entropy": 6.74007,
+            "top1_probability": 0.003488
+          },
+          "selected_n_children": 1,
+          "selected_proxy_score": 2.563636,
+          "selected_trial_id": "1282"
+        },
+        "dgm_sigmoid_inv_child": {
+          "diversity": {
+            "archive_size": 1390,
+            "effective_sample_size": 763.193376,
+            "herfindahl_index": 0.00131,
+            "normalized_entropy": 0.931327,
+            "normalized_ess": 0.54906,
+            "positive_branch_coverage": 0.147059,
+            "positive_support": 1147,
+            "shannon_entropy": 6.74007,
+            "top1_probability": 0.003488
+          },
+          "selected_n_children": 1,
+          "selected_proxy_score": 2.5,
+          "selected_trial_id": "559"
+        },
+        "greedy_best": {
+          "diversity": {
+            "archive_size": 1390,
+            "effective_sample_size": 1.0,
+            "herfindahl_index": 1.0,
+            "normalized_entropy": 0.0,
+            "normalized_ess": 0.000719,
+            "positive_branch_coverage": 0.029412,
+            "positive_support": 1,
+            "shannon_entropy": 0.0,
+            "top1_probability": 1.0
+          },
+          "selected_n_children": 1,
+          "selected_proxy_score": 3.5,
+          "selected_trial_id": "666"
+        },
+        "uniform_archive": {
+          "diversity": {
+            "archive_size": 1390,
+            "effective_sample_size": 1147.0,
+            "herfindahl_index": 0.000872,
+            "normalized_entropy": 0.973449,
+            "normalized_ess": 0.82518,
+            "positive_branch_coverage": 0.147059,
+            "positive_support": 1147,
+            "shannon_entropy": 7.044905,
+            "top1_probability": 0.000872
+          },
+          "selected_n_children": 1,
+          "selected_proxy_score": 2.212727,
+          "selected_trial_id": "1448"
+        }
+      },
+      "outcome_status_breakdown": {
+        "invalid": 49,
+        "missing": 18,
+        "ok": 1259,
+        "skipped": 64
+      },
+      "paired_replay_result": null,
+      "prospective_capture_counts": {
+        "declared_holdout_rows": 0,
+        "decoding_id_rows": 0,
+        "paired_continuation_rows": 0,
+        "planner_proposal_menu_rows": 0,
+        "selection_menu_rows": 0
+      },
+      "resolved_parent_edges": 1141,
+      "root_rows_without_parent": 247,
+      "rows_without_trial_id": 18,
+      "schema_version": "epyc.ap_dgm_sel_replay.v1",
+      "species_breakdown": {
+        "(killed)": 113,
+        "code_mutation": 1,
+        "consult_gate": 1,
+        "consult_gate_probe": 1,
+        "evolution_manager": 1,
+        "gepa_optimize": 1,
+        "missing": 18,
+        "numeric_swarm": 361,
+        "numeric_trial": 20,
+        "planner_coordinator": 8,
+        "prompt_forge": 29,
+        "prompt_mutation": 2,
+        "seed_batch": 20,
+        "seeder": 597,
+        "structural_experiment": 11,
+        "structural_lab": 205,
+        "structural_prune": 1
+      },
+      "top5_parents_edge_share": 0.005259,
+      "total_rows": 1390,
+      "unresolved_parent_pointers_count": 2,
+      "unresolved_parent_pointers_sample": [
+        {
+          "missing_parent_id": "184",
+          "trial_id": "185"
+        },
+        {
+          "missing_parent_id": "1462",
+          "trial_id": "1472"
+        }
+      ]
+    },
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "hygiene_violations": [],
+    "multimodal_landscape_comparison": {
+      "dgm_mad": {
+        "global_optimum_discovery_rate": 0.4,
+        "max_best_score": 0.96,
+        "mean_archive_score": 0.773242,
+        "mean_best_score": 0.9,
+        "mean_branch_coverage": 0.375,
+        "mean_distinct_parents": 15.2,
+        "mean_empirical_entropy": 2.594141,
+        "mean_empirical_ess": 12.080694,
+        "min_best_score": 0.84,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 0.2
+      },
+      "dgm_power": {
+        "global_optimum_discovery_rate": 0.6,
+        "max_best_score": 0.96,
+        "mean_archive_score": 0.767432,
+        "mean_best_score": 0.9225,
+        "mean_branch_coverage": 0.575,
+        "mean_distinct_parents": 17.9,
+        "mean_empirical_entropy": 2.810443,
+        "mean_empirical_ess": 15.454779,
+        "min_best_score": 0.84,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 0.0
+      },
+      "dgm_sigmoid_inv_child": {
+        "global_optimum_discovery_rate": 0.5,
+        "max_best_score": 0.96,
+        "mean_archive_score": 0.764592,
+        "mean_best_score": 0.914,
+        "mean_branch_coverage": 0.575,
+        "mean_distinct_parents": 16.2,
+        "mean_empirical_entropy": 2.685145,
+        "mean_empirical_ess": 13.297441,
+        "min_best_score": 0.85,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 0.0
+      },
+      "greedy_best": {
+        "global_optimum_discovery_rate": 0.0,
+        "max_best_score": 0.84,
+        "mean_archive_score": 0.696267,
+        "mean_best_score": 0.84,
+        "mean_branch_coverage": 0.166667,
+        "mean_distinct_parents": 2.0,
+        "mean_empirical_entropy": 0.173205,
+        "mean_empirical_ess": 1.086792,
+        "min_best_score": 0.84,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 1.0
+      },
+      "hgm_clade_cmp": {
+        "global_optimum_discovery_rate": 0.95,
+        "max_best_score": 0.96,
+        "mean_archive_score": 0.763518,
+        "mean_best_score": 0.9555,
+        "mean_branch_coverage": 0.666667,
+        "mean_distinct_parents": 13.8,
+        "mean_empirical_entropy": 2.4573,
+        "mean_empirical_ess": 10.317691,
+        "min_best_score": 0.87,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 0.0
+      },
+      "uniform_archive": {
+        "global_optimum_discovery_rate": 0.25,
+        "max_best_score": 0.96,
+        "mean_archive_score": 0.598713,
+        "mean_best_score": 0.8855,
+        "mean_branch_coverage": 0.858333,
+        "mean_distinct_parents": 14.2,
+        "mean_empirical_entropy": 2.520228,
+        "mean_empirical_ess": 11.176694,
+        "min_best_score": 0.84,
+        "n_seeds": 20,
+        "steps_per_seed": 24,
+        "trap_collapse_rate": 0.0
+      }
+    },
+    "negative_guard_probes": {
+      "all_invalid_archive": {
+        "reason": "Archive has zero valid/scored eligible candidates.",
+        "refused": true
+      },
+      "duplicate_candidate_id": {
+        "reason": "Duplicate candidate_id in archive: 'a'",
+        "refused": true
+      },
+      "empty_archive": {
+        "reason": "Archive cannot be empty.",
+        "refused": true
+      },
+      "nan_score": {
+        "reason": "candidate[a].score must be finite, got nan",
+        "refused": true
+      },
+      "negative_children": {
+        "reason": "candidate[a].n_children must be >= 0, got -1",
+        "refused": true
+      }
+    },
+    "paired_replay_conformance": {
+      "arms": {
+        "current": {
+          "agreement_denominator": 6,
+          "agreement_fraction": 1.0,
+          "agreement_n": 6,
+          "bootstrap_cluster_count": 4,
+          "bootstrap_positive_fraction": 0.0,
+          "bootstrap_replicates": 500,
+          "heldout_gain_vs_current": 0.0,
+          "heldout_lineage_mean": 0.55,
+          "holdout_mean": 0.53,
+          "stop_rule": "baseline",
+          "time_split_blocks": [
+            "blk_1",
+            "blk_2"
+          ],
+          "time_split_paired_deltas": [
+            0.0,
+            0.0
+          ]
+        },
+        "dgm_sigmoid_inv_child": {
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.0,
+          "agreement_n": 0,
+          "bootstrap_cluster_count": 4,
+          "bootstrap_positive_fraction": 1.0,
+          "bootstrap_replicates": 500,
+          "heldout_gain_vs_current": 0.2425,
+          "heldout_lineage_mean": 0.845,
+          "holdout_mean": 0.7725,
+          "stop_rule": "bounded_followup_eligible",
+          "time_split_blocks": [
+            "blk_1",
+            "blk_2"
+          ],
+          "time_split_paired_deltas": [
+            0.235,
+            0.25
+          ]
+        },
+        "hgm_clade_cmp": {
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.0,
+          "agreement_n": 0,
+          "bootstrap_cluster_count": 4,
+          "bootstrap_positive_fraction": 0.952,
+          "bootstrap_replicates": 500,
+          "heldout_gain_vs_current": 0.095,
+          "heldout_lineage_mean": 0.655,
+          "holdout_mean": 0.625,
+          "stop_rule": "bounded_followup_eligible",
+          "time_split_blocks": [
+            "blk_1",
+            "blk_2"
+          ],
+          "time_split_paired_deltas": [
+            0.095,
+            0.095
+          ]
+        },
+        "score_only": {
+          "agreement_denominator": 6,
+          "agreement_fraction": 1.0,
+          "agreement_n": 6,
+          "bootstrap_cluster_count": 4,
+          "bootstrap_positive_fraction": 0.0,
+          "bootstrap_replicates": 500,
+          "heldout_gain_vs_current": 0.0,
+          "heldout_lineage_mean": 0.55,
+          "holdout_mean": 0.53,
+          "stop_rule": "choice_agreement_at_least_95pct",
+          "time_split_blocks": [
+            "blk_1",
+            "blk_2"
+          ],
+          "time_split_paired_deltas": [
+            0.0,
+            0.0
+          ]
+        },
+        "uniform_archive": {
+          "agreement_denominator": 6,
+          "agreement_fraction": 0.666667,
+          "agreement_n": 4,
+          "bootstrap_cluster_count": 4,
+          "bootstrap_positive_fraction": 0.67,
+          "bootstrap_replicates": 500,
+          "heldout_gain_vs_current": 0.0425,
+          "heldout_lineage_mean": 0.6075,
+          "holdout_mean": 0.5725,
+          "stop_rule": "holdout_reversal",
+          "time_split_blocks": [
+            "blk_1",
+            "blk_2"
+          ],
+          "time_split_paired_deltas": [
+            -0.03,
+            0.115
+          ]
+        }
+      },
+      "denominator_counts": {
+        "abstention": 0,
+        "failure": 0,
+        "invalid": 0,
+        "scored": 30,
+        "total_arm_decisions": 30
+      },
+      "holdout_decisions": 4,
+      "total_decisions": 6
+    },
+    "self_test_passed": true,
+    "snapshot_comparison": {
+      "dgm_mad": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 4.05524,
+          "herfindahl_index": 0.246595,
+          "normalized_entropy": 0.652677,
+          "normalized_ess": 0.337937,
+          "positive_branch_coverage": 0.75,
+          "positive_support": 10,
+          "shannon_entropy": 1.62184,
+          "top1_probability": 0.410042
+        },
+        "selected_candidate": "peakB_fresh",
+        "top_candidates": [
+          {
+            "candidate_id": "peakB_fresh",
+            "prob": 0.410042
+          },
+          {
+            "candidate_id": "peakC_leaf",
+            "prob": 0.163326
+          },
+          {
+            "candidate_id": "peakB_sib",
+            "prob": 0.162283
+          },
+          {
+            "candidate_id": "peakC_mid",
+            "prob": 0.134639
+          }
+        ]
+      },
+      "dgm_power": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 4.746225,
+          "herfindahl_index": 0.210694,
+          "normalized_entropy": 0.736285,
+          "normalized_ess": 0.395519,
+          "positive_branch_coverage": 0.75,
+          "positive_support": 10,
+          "shannon_entropy": 1.829599,
+          "top1_probability": 0.361682
+        },
+        "selected_candidate": "peakB_fresh",
+        "top_candidates": [
+          {
+            "candidate_id": "peakB_fresh",
+            "prob": 0.361682
+          },
+          {
+            "candidate_id": "peakC_leaf",
+            "prob": 0.213858
+          },
+          {
+            "candidate_id": "peakD_low",
+            "prob": 0.106621
+          },
+          {
+            "candidate_id": "peakB_sib",
+            "prob": 0.102163
+          }
+        ]
+      },
+      "dgm_sigmoid_inv_child": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 5.536472,
+          "herfindahl_index": 0.18062,
+          "normalized_entropy": 0.780893,
+          "normalized_ess": 0.461373,
+          "positive_branch_coverage": 0.75,
+          "positive_support": 10,
+          "shannon_entropy": 1.940446,
+          "top1_probability": 0.317795
+        },
+        "selected_candidate": "peakD_low",
+        "top_candidates": [
+          {
+            "candidate_id": "peakB_fresh",
+            "prob": 0.317795
+          },
+          {
+            "candidate_id": "peakC_leaf",
+            "prob": 0.187908
+          },
+          {
+            "candidate_id": "peakB_sib",
+            "prob": 0.12695
+          },
+          {
+            "candidate_id": "peakC_mid",
+            "prob": 0.114756
+          }
+        ]
+      },
+      "greedy_best": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 1.0,
+          "herfindahl_index": 1.0,
+          "normalized_entropy": 0.0,
+          "normalized_ess": 0.083333,
+          "positive_branch_coverage": 0.125,
+          "positive_support": 1,
+          "shannon_entropy": 0.0,
+          "top1_probability": 1.0
+        },
+        "selected_candidate": "peakA_saturated",
+        "top_candidates": [
+          {
+            "candidate_id": "peakA_saturated",
+            "prob": 1.0
+          },
+          {
+            "candidate_id": "abstain_row",
+            "prob": 0.0
+          },
+          {
+            "candidate_id": "dist_1",
+            "prob": 0.0
+          },
+          {
+            "candidate_id": "dist_2",
+            "prob": 0.0
+          }
+        ]
+      },
+      "hgm_clade_cmp": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 9.872263,
+          "herfindahl_index": 0.101294,
+          "normalized_entropy": 0.92412,
+          "normalized_ess": 0.822689,
+          "positive_branch_coverage": 0.75,
+          "positive_support": 10,
+          "shannon_entropy": 2.296352,
+          "top1_probability": 0.124539
+        },
+        "selected_candidate": "peakB_sib",
+        "top_candidates": [
+          {
+            "candidate_id": "peakC_mid",
+            "prob": 0.124539
+          },
+          {
+            "candidate_id": "peakA_saturated",
+            "prob": 0.114391
+          },
+          {
+            "candidate_id": "peakB_sib",
+            "prob": 0.110701
+          },
+          {
+            "candidate_id": "peakA_sub1",
+            "prob": 0.096863
+          }
+        ]
+      },
+      "uniform_archive": {
+        "diversity": {
+          "archive_size": 12,
+          "effective_sample_size": 10.0,
+          "herfindahl_index": 0.1,
+          "normalized_entropy": 0.926628,
+          "normalized_ess": 0.833333,
+          "positive_branch_coverage": 0.75,
+          "positive_support": 10,
+          "shannon_entropy": 2.302585,
+          "top1_probability": 0.1
+        },
+        "selected_candidate": "peakA_saturated",
+        "top_candidates": [
+          {
+            "candidate_id": "dist_1",
+            "prob": 0.1
+          },
+          {
+            "candidate_id": "dist_2",
+            "prob": 0.1
+          },
+          {
+            "candidate_id": "peakA_saturated",
+            "prob": 0.1
+          },
+          {
+            "candidate_id": "peakA_sub1",
+            "prob": 0.1
+          }
+        ]
+      }
+    },
+    "task_class": "non-inference"
+  },
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1379,
+      "path": "scripts/benchmark/ap_dgm_sel_replay.py",
+      "sha256": "888187d7785ec2c19af12d57161014300f2f6bb79077b825ec568f735d547ead"
+    },
+    {
+      "lines": 295,
+      "path": "tests/test_ap_dgm_sel_replay.py",
+      "sha256": "def262fdc1b6b9387e0a766cf5c811923bf0364a5ddd9c9036f13be0d9e1e706"
+    }
+  ],
+  "verification": {
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_ap_dgm_sel_replay.py",
+    "pytest_failed": 0,
+    "pytest_passed": 8,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/ap_dgm_sel_replay.py tests/test_ap_dgm_sel_replay.py",
+    "ruff_errors": 0
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-ap-dgm-sel-20261201"
+}
