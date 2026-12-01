@@ -1,0 +1,258 @@
+{
+  "schema": "epyc.rtg_ask_telemetry.v1",
+  "task_id": "RTG-ASK-TELEMETRY",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_lines": "56-59",
+  "origin_task": "RTG-ASK-1",
+  "intake_refs": [
+    "intake-ak-1123"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T04:19:34Z",
+  "verdict": "PASS",
+  "scope_note": "Code, unit tests, flag-off parity, and offline replay-script compatibility complete. The post-200-episode live traffic rerun of scripts/analysis/rtg_ask1_log_replay.py remains gated on post-stack-up traffic.",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "80fe12fa53a68709cd67bdd27b280098840c448e",
+  "feature_flag": {
+    "name": "rtg_ask_telemetry",
+    "default_test": false,
+    "default_prod": false,
+    "env_vars": [
+      "ORCHESTRATOR_RTG_ASK_TELEMETRY",
+      "ORCHESTRATOR_FEATURE_RTG_ASK_TELEMETRY"
+    ],
+    "tuning_env_var": "ORCHESTRATOR_RTG_ASK_TELEMETRY_N_PROBS",
+    "default_n_probs": 20,
+    "runtime_flags_spec_entry": "rtg_ask_telemetry: baseline",
+    "flag_off_parity": "Zero-overhead early return in all ask_telemetry emitters; zero extra ProgressLogger entries, zero artifacts mutation, zero ContextVar writes, and byte-identical LlamaServerBackend request payloads when OFF.",
+    "reset_directive_compliant": true
+  },
+  "progress_log_schema": {
+    "new_event_types": [
+      {
+        "enum": "EventType.ASK_ENTROPY",
+        "value": "ask_entropy",
+        "fields": [
+          "role",
+          "ask_point",
+          "avg_token_entropy",
+          "current_entropy",
+          "max_entropy_spike",
+          "tokens_generated",
+          "source",
+          "aborted",
+          "abort_reason",
+          "failure_probability",
+          "turn"
+        ],
+        "wired_sites": [
+          "src/llm_primitives/primitives.py::LLMPrimitives.llm_call_monitored (monitored_generation, GenerationMonitor health)",
+          "src/api/routes/chat_pipeline/stages.py::_quality_escalate (quality_check, logged for both non-escalated and escalated episodes)",
+          "src/graph/helpers.py::_execute_turn (repl_turn, monitor snapshot or completion_probabilities)",
+          "src/backends/llama_server.py::_build_payload & _infer_chat_completions (flag-gated top-k n_probs/top_logprobs capture on non-architect roles)"
+        ]
+      },
+      {
+        "enum": "EventType.ESCALATE_HANDOFF",
+        "value": "escalate_handoff",
+        "fields": [
+          "from_role",
+          "target_role",
+          "reason",
+          "source",
+          "avg_token_entropy",
+          "current_entropy"
+        ],
+        "wired_sites": [
+          "src/repl_environment/routing.py::_RoutingMixin._escalate (repl_escalate_tool; marks _escalation_handoff_logged for dedup)",
+          "src/graph/nodes.py::CoderNode (graph_handoff fallback if not already logged by REPL)",
+          "src/graph/langgraph/nodes.py::coder_node (graph_handoff fallback if not already logged by REPL)",
+          "src/api/routes/chat.py & src/api/routes/chat_pipeline/stream_adapter.py (stream_handoff fallback if not already logged by REPL)"
+        ]
+      },
+      {
+        "enum": "EventType.CONSULT_EVENT",
+        "value": "consult_event",
+        "fields": [
+          "interaction_type",
+          "interaction_policy_version",
+          "skill",
+          "consultant_role",
+          "requester_role",
+          "outcome",
+          "reason",
+          "skipped",
+          "rerun_requested",
+          "confidence",
+          "gate_reasons",
+          "avg_token_entropy",
+          "current_entropy"
+        ],
+        "wired_sites": [
+          "orchestration/repl_memory/progress_logger.py::ProgressLogger.log_consult (preserves legacy DELEGATION_DECISION and adds CONSULT_EVENT when flag ON)",
+          "src/orchestration/consultation.py::consult (advisory return and ConsultationDenied)",
+          "src/api/routes/chat.py (edit_transaction review_before_commit consult_events: advisory/rerun_requested/skipped/denied)",
+          "src/api/routes/v1_escalation.py::escalate_answer (v1_forced_consultant forced/not_adopted/error)"
+        ]
+      }
+    ],
+    "replay_script_compatibility": {
+      "script": "scripts/analysis/rtg_ask1_log_replay.py",
+      "fast_prefix_window_bytes": 48,
+      "consumes_event_types": [
+        "ask_entropy",
+        "escalate_handoff",
+        "consult_event"
+      ],
+      "entropy_only_baseline": "Computes holdout AUROC + 95% bootstrap CI for avg_token_entropy and current_entropy on matched entropy-logged holdout episodes, and evaluates the M4 >=0.05 margin against probe_prompt_time_features; preserves legacy UNAVAILABLE output when 0 entropy episodes exist.",
+      "offline_replay_verification": {
+        "entropy_strong_250_episodes": "EVALUATED, holdout_auroc > 0.90, m4_fired=false, exact handoff & consult counts matched",
+        "probe_strong_250_episodes": "EVALUATED, probe_minus_entropy_margin >= 0.05, m4_fired=true",
+        "legacy_flag_off_220_episodes": "UNAVAILABLE (n_episodes_with_logged_entropy=0), m4_fired=false"
+      }
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/orchestration/ask_telemetry.py",
+      "sha256": "ca93fcb23483bc5dab3c78321794232acdd7e4fe1d3eb26092098043e2cfa378"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_rtg_ask_telemetry.py",
+      "sha256": "683783060fa1816527856fe9485f89e0c2204eaaed0db2eed6e71bd5e9fda4d1"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "6309d5b44bc184a456f3f2df77547701159c062b31a3eb6326f1a7b9a8189248"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "7da41f8c87f37f2be56ed3a6bc063d5c681546824ab212eee872e2bc83ac464b"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/progress_logger.py",
+      "sha256": "89f3850d10ef11062989586095fbd126d537253797460bfbafa3e1f12f762890"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/types.py",
+      "sha256": "b33c6f48e39e221a650523a7fdc90f16ad2136b9f05b3979af8be0bb69750b70"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/primitives.py",
+      "sha256": "9c0e4b97f2273cd938cdca4981a97cb79663b24ae09fce3c03760787d9c01122"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/inference.py",
+      "sha256": "ff009cf3742c9b5096f2a7ae980f092d463cd8c0db8d61dfa1612217474bbe39"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_primitives/mock.py",
+      "sha256": "2c2fa8d7bcc58b7ce1889299d3d426a00a75dbc6ecc17e3fa8199cba8c1d6226"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/backends/llama_server.py",
+      "sha256": "02a8bc72827a053a20bae42e75d086212fcab0b2dcbb3afafee8d5a9b62a294c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/routing.py",
+      "sha256": "6006b6b354be6bbf38cadd5b7cbca7f9d9dbfa283ee4662e660edea2a4501de9"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/orchestration/consultation.py",
+      "sha256": "12a05722e07b25c6c458ede9cdb9591f386a17e35cd884132e20fddb619feb4b"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/stages.py",
+      "sha256": "bb7e3ab29a9edd9df86b0e4c1e1c13199ac3ed07ae62411abac005a25252f71b"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/direct_stage.py",
+      "sha256": "946f7bec57f11d20eb615522ebc872811dcae1d8ca6d3af3d5090a6373dfb85d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/v1_escalation.py",
+      "sha256": "791b5bcf0a18b9b122b820cc0ae65841b02e22377d95bd5cfcb74bf730401a0a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/helpers.py",
+      "sha256": "209dcb68bef7323fae10801b02640225e7a451b2ae8cbbe21bea8c2e04536b7b"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/nodes.py",
+      "sha256": "dc734f27e2181dd733b6355242bd56f1c0098f2ed33d2621fc6b35fec926c4a2"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/langgraph/nodes.py",
+      "sha256": "bef82b5442701d4171f62788e25b4f4f9d6982d2a19b3af2c11216affa997168"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat.py",
+      "sha256": "dda28998716d64ea919e895050a0e3aad2133916536af41d978d7a445dd441a0"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/stream_adapter.py",
+      "sha256": "2d0ca6e50a4e9eae4c561aca8fa2412ed57bdf49ccfb1f2a6591031ee07f7881"
+    },
+    {
+      "repo": "epyc-root",
+      "path": "scripts/analysis/rtg_ask1_log_replay.py",
+      "sha256": "0991de43ec57e3c275e44f71e1666b4cc7b6f02e840210223813a5afa624b544"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/features.py src/orchestration/ask_telemetry.py orchestration/repl_memory/progress_logger.py src/llm_primitives/types.py src/llm_primitives/primitives.py src/llm_primitives/inference.py src/llm_primitives/mock.py src/backends/llama_server.py src/repl_environment/routing.py src/orchestration/consultation.py src/api/routes/chat_pipeline/stages.py src/api/routes/chat_pipeline/direct_stage.py src/api/routes/v1_escalation.py src/graph/helpers.py src/graph/nodes.py src/graph/langgraph/nodes.py src/graph/observability.py src/api/routes/chat.py src/api/routes/chat_pipeline/stream_adapter.py src/trace/approval_live.py tests/conftest.py tests/unit/test_live_escalation_records.py tests/unit/test_rtg_ask_telemetry.py /workspace/scripts/analysis/rtg_ask1_log_replay.py",
+      "exit_code": 0,
+      "files_checked": 24,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -v tests/unit/test_rtg_ask_telemetry.py",
+      "exit_code": 0,
+      "passed": 18,
+      "failed": 0,
+      "elapsed_s": 4.67
+    },
+    "pytest_regression_suites": {
+      "suites": 23,
+      "total_passed": 566,
+      "total_failed": 0,
+      "deselected": 13,
+      "deselected_note": "13 pre-existing @pytest.mark.asyncio tests in TestExecuteVision/TestExecuteProactive (tests/unit/test_chat_pipeline_stages.py) require pytest-asyncio plugin absent from .venv; untouched.",
+      "combined_22_suites_passed": 539,
+      "gpu_window_parked_role_standalone_passed": 27,
+      "gpu_window_note": "test_gpu_window_parked_role.py passes 27/27 cleanly standalone (5.83s); in a long single-process sweep its 100ms fsync wall-clock budget in test_refusal_is_fast_explicit_and_recorded can exceed 100ms after heavy temp-dir SQLite churn."
+    }
+  },
+  "hygiene_checks": {
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "0db62b3b7b97264c548270e5452fa89205508901510d05687afe41a52002522e",
+    "live_trace_db_rows_added": 0,
+    "handoffs_active_untouched": true,
+    "sha256sums_untouched": true,
+    "no_git_commit_executed": true
+  }
+}

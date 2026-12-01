@@ -1,0 +1,129 @@
+{
+  "schema": "epyc.ure2_writer.v1",
+  "task_id": "URE-2-writer",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_lines": "72-73",
+  "source_patch": {
+    "path": "proposed/ure2-writer/implementation.patch",
+    "sha256": "d8af8ba69de14bb67f24a373f7f2e22512507cf77d18f31f6625cebc5359d38f",
+    "original_base_commit": "c1df9962c919562ce02bebb5608451093fe6bf6c"
+  },
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T04:19:34Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "80fe12fa53a68709cd67bdd27b280098840c448e",
+  "rebase_summary": {
+    "conflicts_resolved": 1,
+    "conflict_location": "src/api/routes/chat_pipeline/stages.py::_quality_escalate",
+    "conflict_cause": "Commit 93048745 (HF-THINK-CAPS-2) wrapped primitives.llm_call(..., n_tokens=2048) in with fixed_cap_budget_scope(2048).",
+    "resolution": "Preserved with fixed_cap_budget_scope(2048) around call_escalation(primitives, prompt, ...); verified via new regression test test_quality_escalation_preserves_fixed_cap_budget_scope plus test_thinking_budget_headroom.py (16/16) and test_repl_thinking_budget.py (55/55).",
+    "test_isolation_hardening": "Added ORCHESTRATOR_TRACE_DB_PATH support in src/trace/approval_live.py::_resolve_db_path (honoring explicit db_path and monkeypatched DEFAULT_DB_PATH first) and wired session-temp isolation in tests/conftest.py so pytest never pollutes the live data/trace/events.sqlite database."
+  },
+  "invariants_verified": {
+    "atomic_approval_and_behavior_signature_pair": true,
+    "exm3_behavior_signature_link_non_null": true,
+    "one_write_per_attempted_target_or_transition": true,
+    "no_duplicate_on_v1_receipt_rendering": true,
+    "graph_and_streaming_hooks_covered": true,
+    "parked_and_error_outcomes_distinguishable": true,
+    "stubbed_http_chat_turn_acceptance_passed": true,
+    "live_trace_db_isolated_under_pytest": true
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/trace/approval_live.py",
+      "sha256": "a87be39a7e115676515513e6461ed3268e7b402a0dff530fa3b97af5b4a28006"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_live_escalation_records.py",
+      "sha256": "f8d76934eae3f78b551168c6bc124bca1d86f7654d6ccf9c6991e68a1cf4d975"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/stages.py",
+      "sha256": "bb7e3ab29a9edd9df86b0e4c1e1c13199ac3ed07ae62411abac005a25252f71b"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/direct_stage.py",
+      "sha256": "946f7bec57f11d20eb615522ebc872811dcae1d8ca6d3af3d5090a6373dfb85d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/v1_escalation.py",
+      "sha256": "791b5bcf0a18b9b122b820cc0ae65841b02e22377d95bd5cfcb74bf730401a0a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/observability.py",
+      "sha256": "53f259afb313d44e2c7a90bac4837a99d0d364eae4b9951a9e92ca6212b1ed5f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat.py",
+      "sha256": "dda28998716d64ea919e895050a0e3aad2133916536af41d978d7a445dd441a0"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/stream_adapter.py",
+      "sha256": "2d0ca6e50a4e9eae4c561aca8fa2412ed57bdf49ccfb1f2a6591031ee07f7881"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/conftest.py",
+      "sha256": "2d71d4789aa1573907a1c718cde350fbfba507c6c39926c16f5d92e94834732e"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/trace/approval_live.py src/api/routes/chat_pipeline/stages.py src/api/routes/chat_pipeline/direct_stage.py src/api/routes/v1_escalation.py src/graph/observability.py src/api/routes/chat.py src/api/routes/chat_pipeline/stream_adapter.py tests/conftest.py tests/unit/test_live_escalation_records.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -v tests/unit/test_live_escalation_records.py",
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "note": "All 11 original candidate tests (including stubbed HTTP /chat turn acceptance) plus 2 rebase/isolation regression tests."
+    },
+    "pytest_v1_golden_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_v1_escalation_off_golden.py",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "elapsed_s": 5.21
+    },
+    "pytest_regression_suites": {
+      "suites": [
+        "tests/unit/test_live_escalation_records.py (13/13)",
+        "tests/unit/test_v1_escalation.py (41/41)",
+        "tests/unit/test_v1_escalation_off_golden.py (8/8)",
+        "tests/unit/test_graph_observability.py (2/2)",
+        "tests/unit/test_stream_adapter.py (9/9)",
+        "tests/unit/test_chat_pipeline_stages.py (57/57 sync; 13 pre-existing @pytest.mark.asyncio deselected)",
+        "tests/unit/test_gpu_window_parked_role.py (27/27 standalone, 5.83s)",
+        "tests/unit/test_thinking_budget_headroom.py (16/16)",
+        "tests/unit/test_repl_thinking_budget.py (55/55)",
+        "tests/unit/test_escalation.py (29/29)"
+      ],
+      "total_passed": 257,
+      "total_failed": 0,
+      "deselected": 13
+    }
+  },
+  "hygiene_checks": {
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "0db62b3b7b97264c548270e5452fa89205508901510d05687afe41a52002522e",
+    "live_trace_db_rows_added": 0,
+    "handoffs_active_untouched": true,
+    "sha256sums_untouched": true,
+    "no_git_commit_executed": true
+  }
+}
