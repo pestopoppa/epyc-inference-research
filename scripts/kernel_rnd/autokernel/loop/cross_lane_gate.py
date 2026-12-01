@@ -17,11 +17,20 @@ Lane evidence (one mapping per lane):
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
 import math
+import os
+import re
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Mapping
 
 from . import gates
+
+EVIDENCE_SCHEMA = "epyc.autokernel.cross_lane_evidence.v1"
+_SAFE_LANE_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 
 #: test-backend-ops' MUL_MAT / MUL_MAT_ID per-case NMSE bound the contract's layer (a) uses.
 NMSE_BOUND = 5e-4
@@ -71,6 +80,10 @@ def lane_verdict(ev: Any, *, candidate_commit: str) -> LaneVerdict:
 
     if not ev.get("lane"):
         bad.append("lane name missing")
+    if "schema" in ev and ev.get("schema") != EVIDENCE_SCHEMA:
+        bad.append(f"schema {ev.get('schema')!r} != {EVIDENCE_SCHEMA!r}")
+    if "model_id" in ev and (not isinstance(ev.get("model_id"), str) or not ev.get("model_id", "").strip()):
+        bad.append("model_id missing or invalid")
     if not candidate_commit or ev.get("candidate_commit") != candidate_commit:
         bad.append("candidate_commit differs from the promoted commit: evidence is for a different build")
     if not ev.get("anchor_commit"):
@@ -167,20 +180,207 @@ EVIDENCE_DIR = "cross_lane"
 def load_lane_evidence(store: Any) -> dict[str, Any]:
     """Read ``<store>/cross_lane/<lane>.json`` into ``{lane: evidence}``. Unreadable or
     non-object files are skipped, so a damaged record can only REFUSE (no evidence)."""
-    import json
-    from pathlib import Path
     out: dict[str, Any] = {}
     root = Path(store) / EVIDENCE_DIR if store is not None else None
     if root is None or not root.is_dir():
         return out
     for path in sorted(root.glob("*.json")):
         try:
-            doc = json.loads(path.read_text())
+            doc = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if isinstance(doc, dict):
             out[path.stem] = doc
     return out
+
+
+def _valid_lane_name(lane: Any) -> str:
+    if not isinstance(lane, str) or not lane or lane in (".", "..") or not _SAFE_LANE_RE.fullmatch(lane):
+        raise ValueError(f"invalid cross-lane identifier: {lane!r}")
+    return lane
+
+
+def _require_nonempty_str(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} is required")
+    return value.strip()
+
+
+def _int_num(v: Any) -> "int | None":
+    if isinstance(v, bool) or not isinstance(v, int):
+        return None
+    return v
+
+
+def _copy_optional_nums(src: Mapping[str, Any], dst: dict[str, Any], keys: tuple[str, ...]) -> None:
+    for key in keys:
+        val = _num(src.get(key))
+        if val is not None:
+            dst[key] = val
+
+
+def _normalize_nmse(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        raise ValueError("nmse layer metrics missing")
+    widths = sorted({w for w in (raw.get("widths") or ()) if _int_num(w) is not None})
+    quants = sorted({q.strip() for q in (raw.get("quant_types") or ()) if isinstance(q, str) and q.strip()})
+    out: dict[str, Any] = {
+        "served_shapes": raw.get("served_shapes") is True,
+        "widths": widths,
+        "quant_types": quants,
+        "max_nmse": _num(raw.get("max_nmse")),
+    }
+    _copy_optional_nums(raw, out, ("max_nmse_bound", "case_count", "routed_case_count",
+                                   "repack_case_count", "repack_max_nmse", "repack_maxrel"))
+    return out
+
+
+def _normalize_ppl(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        raise ValueError("ppl layer metrics missing")
+    a, c, r = (_num(raw.get(k)) for k in ("anchor_ppl", "candidate_ppl", "reference_ppl"))
+    out: dict[str, Any] = {"anchor_ppl": a, "candidate_ppl": c, "reference_ppl": r}
+    if a is not None and c is not None and a > 0 and c > 0:
+        out["abs_delta_ppl"] = abs(c - a)
+        out["rel_delta_vs_anchor"] = abs(c - a) / a
+    if r is not None and r > 0:
+        if c is not None and c > 0:
+            out["rel_drift_vs_reference"] = abs(c - r) / r
+        if a is not None and a > 0:
+            out["anchor_drift_vs_reference"] = abs(a - r) / r
+    return out
+
+
+def _normalize_coherence(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        raise ValueError("coherence layer metrics missing")
+    prompts_out: list[dict[str, Any]] = []
+    ref_out: list[float] = []
+    raw_ref = raw.get("reference_agreement")
+    if isinstance(raw_ref, (list, tuple)):
+        for item in raw_ref:
+            val = _num(item)
+            if val is not None:
+                ref_out.append(val)
+    for idx, q in enumerate(raw.get("prompts") or ()):
+        if not isinstance(q, Mapping):
+            continue
+        ptok = _int_num(q.get("prompt_tokens"))
+        ag = _num(q.get("agreement"))
+        entry: dict[str, Any] = {
+            "prompt_index": _int_num(q.get("prompt_index")) if _int_num(q.get("prompt_index")) is not None else idx,
+            "prompt_tokens": ptok,
+            "agreement": ag,
+        }
+        _copy_optional_nums(q, entry, ("reference_agreement", "anchor_reference_agreement", "first_divergence"))
+        prompts_out.append(entry)
+    agreements = [p["agreement"] for p in prompts_out if p["agreement"] is not None]
+    out: dict[str, Any] = {"prompts": prompts_out, "reference_agreement": ref_out}
+    if agreements:
+        out["worst_agreement"] = min(agreements)
+    return out
+
+
+def _normalize_canary(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, Mapping):
+        raise ValueError("canary layer metrics missing")
+    toks = _int_num(raw.get("tokens"))
+    out: dict[str, Any] = {
+        "tokens": toks if toks is not None else _num(raw.get("tokens")),
+        "distinct4_ratio": _num(raw.get("distinct4_ratio")),
+        "anchor_distinct4_ratio": _num(raw.get("anchor_distinct4_ratio")),
+        "longest_repeat_run": _num(raw.get("longest_repeat_run")),
+    }
+    _copy_optional_nums(raw, out, (
+        "tail_distinct4_ratio", "anchor_tail_distinct4_ratio", "anchor_longest_repeat_run",
+        "reference_distinct4_ratio", "reference_tail_distinct4_ratio", "reference_longest_repeat_run",
+        "agreement_vs_anchor", "agreement_vs_reference", "anchor_agreement_vs_reference",
+    ))
+    return out
+
+
+def build_lane_evidence(*, lane: str, candidate_commit: str, anchor_commit: str,
+                        metrics: Mapping[str, Any], model_id: str | None = None,
+                        model_path: str | None = None,
+                        allow_failing: bool = False) -> dict[str, Any]:
+    """Assemble and validate one lane's four-layer cross-lane evidence payload."""
+    clean_lane = _valid_lane_name(lane)
+    cand = _require_nonempty_str(candidate_commit, "candidate_commit")
+    anch = _require_nonempty_str(anchor_commit, "anchor_commit")
+    if isinstance(model_id, str) and model_id.strip():
+        resolved_model_id = model_id.strip()
+    elif isinstance(model_path, str) and model_path.strip():
+        resolved_model_id = Path(model_path).stem or Path(model_path).name
+    else:
+        raise ValueError("model_id or model_path is required")
+    if not isinstance(metrics, Mapping):
+        raise ValueError("metrics must be a mapping")
+    canary_raw = metrics.get("canary") if "canary" in metrics else metrics.get("long_canary")
+    doc: dict[str, Any] = {
+        "schema": EVIDENCE_SCHEMA,
+        "lane": clean_lane,
+        "model_id": resolved_model_id,
+        **({"model_path": str(model_path)} if model_path else {}),
+        "candidate_commit": cand,
+        "anchor_commit": anch,
+        "emitted_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "nmse": _normalize_nmse(metrics.get("nmse")),
+        "ppl": _normalize_ppl(metrics.get("ppl")),
+        "coherence": _normalize_coherence(metrics.get("coherence")),
+        "canary": _normalize_canary(canary_raw),
+    }
+    verdict = lane_verdict(doc, candidate_commit=cand)
+    if not allow_failing and not verdict.admissible:
+        raise ValueError("cross-lane evidence failed validation: " + "; ".join(verdict.reasons))
+    return doc
+
+
+def write_lane_evidence(store: Any, evidence: Mapping[str, Any], *,
+                        candidate_commit: str | None = None,
+                        allow_failing: bool = False) -> Path:
+    """Atomically write ``<store>/cross_lane/<lane>.json`` (temp-in-same-dir + os.replace)."""
+    if store is None:
+        raise ValueError("store is required")
+    if not isinstance(evidence, Mapping):
+        raise ValueError("evidence must be a mapping")
+    lane = _valid_lane_name(evidence.get("lane"))
+    commit = candidate_commit or evidence.get("candidate_commit")
+    if not isinstance(commit, str) or not commit.strip():
+        raise ValueError("candidate_commit is required")
+    if not allow_failing:
+        verdict = lane_verdict(evidence, candidate_commit=commit.strip())
+        if not verdict.admissible:
+            raise ValueError("refusing to write non-admissible cross-lane evidence: "
+                             + "; ".join(verdict.reasons))
+    payload = json.dumps(dict(evidence), indent=2, sort_keys=True, allow_nan=False) + "\n"
+    dest_dir = Path(store) / EVIDENCE_DIR
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    target = dest_dir / f"{lane}.json"
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{lane}.", suffix=".tmp", dir=str(dest_dir))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, target)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+    return target
+
+
+def emit_lane_evidence(*, store: Any, lane: str, candidate_commit: str, anchor_commit: str,
+                       metrics: Mapping[str, Any], model_id: str | None = None,
+                       model_path: str | None = None) -> Path:
+    """Validate four-layer metrics and atomically emit ``<store>/cross_lane/<lane>.json``."""
+    doc = build_lane_evidence(
+        lane=lane, candidate_commit=candidate_commit, anchor_commit=anchor_commit,
+        metrics=metrics, model_id=model_id, model_path=model_path,
+    )
+    return write_lane_evidence(store, doc, candidate_commit=candidate_commit)
 
 
 def fold_verdict(commits: Any, lanes: Any, lane_evidence: Any) -> dict[str, Any]:
@@ -192,4 +392,8 @@ def fold_verdict(commits: Any, lanes: Any, lane_evidence: Any) -> dict[str, Any]
                       for x in v.lanes}}
 
 
-__all__ = ["EVIDENCE_DIR", "fold_verdict", "load_lane_evidence", "LaneVerdict", "PromotionVerdict", "lane_verdict", "promotion_verdict", "NMSE_BOUND"]
+__all__ = [
+    "EVIDENCE_DIR", "EVIDENCE_SCHEMA", "build_lane_evidence", "emit_lane_evidence",
+    "fold_verdict", "load_lane_evidence", "write_lane_evidence", "LaneVerdict",
+    "PromotionVerdict", "lane_verdict", "promotion_verdict", "NMSE_BOUND",
+]

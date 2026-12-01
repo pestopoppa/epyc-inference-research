@@ -116,6 +116,24 @@ def _guard_receipt_fields(output: str) -> dict:
     return found
 
 
+def _served_nmse_receipts(output: str) -> dict[str, float]:
+    """Optional ``AK_SERVED_NMSE\\t<vars>\\t<nmse>`` map from console text."""
+    found: dict[str, float] = {}
+    for line in output.splitlines():
+        if not line.startswith("AK_SERVED_NMSE\t"):
+            continue
+        parts = line.split("\t", 2)
+        if len(parts) != 3:
+            continue
+        try:
+            val = float(parts[2])
+        except ValueError:
+            continue
+        if math.isfinite(val) and val >= 0.0:
+            found[parts[1]] = max(found.get(parts[1], 0.0), val)
+    return found
+
+
 def gate_case_records(output: str, backend: str, op: str,
                       *, limit: int = CASE_RECORD_LIMIT) -> "tuple | None":
     """AKX-ALL-29.4: a compact structured record per gated case, from console text the gate
@@ -133,6 +151,7 @@ def gate_case_records(output: str, backend: str, op: str,
         parsed = t0_provider.parse_backend_ops_console(output)
         wanted = backend_ops_selector(op).split(",")
         extra = _guard_receipt_fields(output)
+        served_nmse = _served_nmse_receipts(output)
         rows = []
         for frame in parsed.backends:
             if frame.name != backend or frame.skipped:
@@ -142,13 +161,14 @@ def gate_case_records(output: str, backend: str, op: str,
                     continue
                 ref = case.reference
                 got = extra.get((case.op, case.params)) or {}
+                nmse_obs = served_nmse.get(case.params) if ref is None else None
                 rows.append({
                     "op": case.op, "params": case.params[:256],
                     "types": dict(_PARAM_TYPE_RE.findall(case.params)) or None,
                     "output_dtype": got.get("output_dtype"), "status": case.status,
                     "passed": case.passed,
-                    "metric_id": ref.metric_id if ref else None,
-                    "observed": ref.observed if ref else None,
+                    "metric_id": ref.metric_id if ref else ("NMSE" if nmse_obs is not None else None),
+                    "observed": ref.observed if ref else nmse_obs,
                     "tolerance": ref.tolerance if ref else None,
                     "fraction_of_tolerance": (ref.observed / ref.tolerance
                                               if ref and ref.tolerance else None),
@@ -1819,7 +1839,8 @@ def check_served_shape_case_set(build_dir: Path, *, resolved_recipe,
                                 manifest_path: Path, routed: bool = False,
                                 lane: "str | None" = None,
                                 shards: "int | None" = None,
-                                _op_correctness: "Callable | None" = None) -> Verdict:
+                                _op_correctness: "Callable | None" = None,
+                                metrics_out: "dict | None" = None) -> Verdict:
     """ppl_contract layer (a) addendum (review 2026-10-06): the model's OWN served
     (k, m[, n_mats, n_used]) matmul shapes, at the served widths, for every witness
     quant -- `served_shape_cases.py`'s HONEST LIMITATIONS fix for the generic
@@ -1881,12 +1902,26 @@ def check_served_shape_case_set(build_dir: Path, *, resolved_recipe,
         _op_correctness=_op_correctness)
     gate = ("served_shape_case_set" if verdict.passed or verdict.gate != "oracle_unavailable"
             else "oracle_unavailable")
-    return Verdict(gate, verdict.passed, verdict.reason, verdict.detail)
+    if metrics_out is not None:
+        observed = [float(r["observed"]) for r in (verdict.case_records or ())
+                    if isinstance(r.get("observed"), (int, float))
+                    and not isinstance(r.get("observed"), bool) and math.isfinite(r["observed"])]
+        metrics_out.update({
+            "passed": bool(verdict.passed), "routed": routed, "lane": lane,
+            "widths": sorted({int(c.n) for c in cases}),
+            "quant_types": sorted({str(c.type_a) for c in cases}),
+            "max_nmse_bound": max((float(c.max_nmse) for c in cases), default=None),
+            "case_count": len(cases),
+            **({"max_nmse": max(observed), "observed_count": len(observed)} if observed else {}),
+        })
+    return Verdict(gate, verdict.passed, verdict.reason, verdict.detail,
+                   case_records=verdict.case_records)
 
 
 def check_cpu_repack_case_set(build_dir: Path, *, resolved_recipe, manifest_path: Path,
                               lane: "str | None", include_shared: bool = False,
-                              _check: "Callable | None" = None) -> Verdict:
+                              _check: "Callable | None" = None,
+                              metrics_out: "dict | None" = None) -> Verdict:
     """The CPU_REPACK oracle (operator 2026-10-21): MUL_MAT_ID through the repacked expert
     kernel on the lane's real served experts (DS41-1017: `mxfp4_8x8_q8_0`), plus the shared
     GEMV template's Q4_0/IQ4_NL instantiations when `include_shared`, against an independent
@@ -1912,6 +1947,20 @@ def check_cpu_repack_case_set(build_dir: Path, *, resolved_recipe, manifest_path
         launch_env=dict(getattr(resolved_recipe, "launch_env", None) or {}) or None,
         topology_prefix=tuple(launch["prefix"]))
     gate = ("cpu_repack_case_set" if result.status != "unavailable" else "oracle_unavailable")
+    if metrics_out is not None:
+        recs = getattr(result, "records", ()) or ()
+        nmse_vals = [float(r["nmse"]) for r in recs if isinstance(r.get("nmse"), (int, float))
+                     and not isinstance(r.get("nmse"), bool) and math.isfinite(r["nmse"])]
+        maxrel_vals = [float(r["maxrel"]) for r in recs if isinstance(r.get("maxrel"), (int, float))
+                       and not isinstance(r.get("maxrel"), bool) and math.isfinite(r["maxrel"])]
+        metrics_out.update({
+            "passed": result.status == "pass",
+            "widths": sorted({int(r["n"]) for r in recs if isinstance(r.get("n"), int)}),
+            "quant_types": sorted({str(r["type"]) for r in recs if r.get("type")}),
+            "case_count": len(recs),
+            **({"max_nmse": max(nmse_vals)} if nmse_vals else {}),
+            **({"max_maxrel": max(maxrel_vals)} if maxrel_vals else {}),
+        })
     return Verdict(gate, result.status == "pass", result.reason, result.detail)
 
 
@@ -3082,7 +3131,8 @@ def ppl_wikitext2(anchor_build: Path, candidate_build: Path, *, model: Path, thr
                   reference_build: "Path | None" = None,
                   cache_dir: "Path | None" = None,
                   launch: "dict | None" = None,
-                  _run_binary: "Callable[[Path], float | None] | None" = None) -> Verdict:
+                  _run_binary: "Callable[[Path], float | None] | None" = None,
+                  metrics_out: "dict | None" = None) -> Verdict:
     # Round-9 resolution D: every arm runs under the candidate's resolved recipe env;
     # round-10 N1: and under the served launch shape (`launch`).
     """Layer (b): wikitext2 perplexity under the lane's CPU claim.
@@ -3129,6 +3179,8 @@ def ppl_wikitext2(anchor_build: Path, candidate_build: Path, *, model: Path, thr
     ppl_c = run(candidate_build) if ppl_a is not None else None
     ppl_r = (run(reference_build) if reference_build is not None and ppl_c is not None
              else None)
+    if metrics_out is not None:
+        metrics_out.update({"anchor_ppl": ppl_a, "candidate_ppl": ppl_c, "reference_ppl": ppl_r, "passed": False})
     if ppl_a is None or ppl_c is None or (reference_build is not None and ppl_r is None):
         return Verdict("ppl_wikitext2", False,
                        "perplexity run failed or reported no final estimate "
@@ -3136,13 +3188,43 @@ def ppl_wikitext2(anchor_build: Path, candidate_build: Path, *, model: Path, thr
     rel = abs(ppl_c - ppl_a) / ppl_a
     reason = f"ppl anchor {ppl_a:.4f} candidate {ppl_c:.4f} rel {rel:.5f} (bar {PPL_REL_BAR})"
     passed = rel <= PPL_REL_BAR
+    rel_r = None
     if ppl_r is not None:
         rel_r = abs(ppl_c - ppl_r) / ppl_r
         allowed = max(PPL_REL_BAR, abs(ppl_a - ppl_r) / ppl_r)
         passed = passed and rel_r <= allowed
         reason += (f"; vs fixed reference {ppl_r:.4f} rel {rel_r:.5f} "
                    f"(allowed {allowed:.5f})")
+    if metrics_out is not None:
+        metrics_out.update({
+            "abs_delta_ppl": abs(ppl_c - ppl_a),
+            "rel_delta_vs_anchor": rel,
+            **({"rel_drift_vs_reference": rel_r,
+                "anchor_drift_vs_reference": abs(ppl_a - ppl_r) / ppl_r}
+               if rel_r is not None else {}),
+            "passed": bool(passed),
+        })
     return Verdict("ppl_wikitext2", passed, reason)
+
+
+_CASE_WIDTH_RE = re.compile(r"(?:^|,)n=(\d+)(?:,|$)")
+
+
+def _collect_nmse_case_records(case_records, widths: set[int], quants: set[str],
+                               observed: list[float]) -> None:
+    for row in case_records or ():
+        if not isinstance(row, dict):
+            continue
+        params = row.get("params") or ""
+        m = _CASE_WIDTH_RE.search(params) if isinstance(params, str) else None
+        if m:
+            widths.add(int(m.group(1)))
+        for val in (row.get("types") or {}).values():
+            if isinstance(val, str) and val.strip():
+                quants.add(val.strip())
+        obs = row.get("observed")
+        if isinstance(obs, (int, float)) and not isinstance(obs, bool) and math.isfinite(obs):
+            observed.append(float(obs))
 
 
 def ppl_contract_op_nmse(candidate_build: Path, *, resolved_recipe,
@@ -3155,7 +3237,8 @@ def ppl_contract_op_nmse(candidate_build: Path, *, resolved_recipe,
                          cpu_repack_shared: bool = False,
                          _op_correctness=None,
                          _check_served_shape_case_set=None,
-                         _check_cpu_repack=None) -> Verdict:
+                         _check_cpu_repack=None,
+                         metrics_out: "dict | None" = None) -> Verdict:
     """Layer (a): test-backend-ops vs the independent `use_ref=true` reference at the
     served widths (decode N=1, verify 2-5), for EVERY quant type the suite carries --
     never narrowed to the route's witness quants: a whitelist / kernel-selection edit
@@ -3178,7 +3261,30 @@ def ppl_contract_op_nmse(candidate_build: Path, *, resolved_recipe,
     template's Q4_0/IQ4_NL cases. A route in `PPL_CONTRACT_NO_OP_ORACLE` is refused
     without it, as before. `_check_served_shape_case_set` / `_check_cpu_repack` are test
     seams."""
+    widths: set[int] = set()
+    quants: set[str] = set()
+    observed: list[float] = []
+    bounds: list[float] = []
+    served_ok = False
+    repack_metrics: dict = {}
+
+    def _flush_metrics(passed: bool) -> None:
+        if metrics_out is None:
+            return
+        metrics_out.update({
+            "served_shapes": bool(served_shape_manifest is not None and served_ok),
+            "widths": sorted(widths),
+            "quant_types": sorted(quants),
+            "max_nmse": max(observed) if observed else None,
+            **({"max_nmse_bound": max(bounds)} if bounds else {}),
+            "case_count": len(observed),
+            "passed": passed,
+        })
+        if repack_metrics:
+            metrics_out.update(repack_metrics)
+
     if route_name in PPL_CONTRACT_NO_OP_ORACLE and cpu_repack_manifest is None:
+        _flush_metrics(False)
         return Verdict("ppl_contract_nmse_unavailable", False,
                        f"route {route_name} has no op-level oracle: test-backend-ops never "
                        "allocates the CPU_REPACK extra buffer, so no case reaches its window, "
@@ -3189,7 +3295,10 @@ def ppl_contract_op_nmse(candidate_build: Path, *, resolved_recipe,
     for op in ops:
         verdict = run(candidate_build, op=op, backend="CPU", resolved_recipe=resolved_recipe,
                       params_filter=params_filter)
+        if verdict is not None:
+            _collect_nmse_case_records(getattr(verdict, "case_records", None), widths, quants, observed)
         if verdict is None or not verdict.passed:
+            _flush_metrics(False)
             unavailable = verdict is None or verdict.gate == "oracle_unavailable"
             return Verdict("ppl_contract_nmse_unavailable" if unavailable
                            else "ppl_contract_nmse", False,
@@ -3204,25 +3313,67 @@ def ppl_contract_op_nmse(candidate_build: Path, *, resolved_recipe,
         corpora.append((f"{routed_lane} served-expert routed", routed_manifest,
                         {"routed": True, "lane": routed_lane}))
     for label, manifest, extra in corpora:
+        corpus_buf: dict = {}
+        call_extra = {**extra, "metrics_out": corpus_buf} if _check_served_shape_case_set is None else extra
         served_verdict = check(candidate_build, resolved_recipe=resolved_recipe,
-                               manifest_path=manifest, **extra)
+                               manifest_path=manifest, **call_extra)
+        if corpus_buf:
+            widths.update(corpus_buf.get("widths") or ())
+            quants.update(corpus_buf.get("quant_types") or ())
+            if corpus_buf.get("max_nmse_bound") is not None:
+                bounds.append(float(corpus_buf["max_nmse_bound"]))
+            if corpus_buf.get("max_nmse") is not None and not getattr(served_verdict, "case_records", None):
+                observed.append(float(corpus_buf["max_nmse"]))
+        _collect_nmse_case_records(getattr(served_verdict, "case_records", None), widths, quants, observed)
         if not served_verdict.passed:
+            _flush_metrics(False)
             unavailable = served_verdict.gate == "oracle_unavailable"
             return Verdict("ppl_contract_nmse_unavailable" if unavailable
                            else "ppl_contract_nmse", False,
                            f"{label} suite refused: {served_verdict.reason}",
                            served_verdict.detail)
+    served_ok = served_shape_manifest is not None
     repack_note = ""
     if cpu_repack_manifest is not None:
+        repack_buf: dict = {}
+        repack_kw = {"metrics_out": repack_buf} if _check_cpu_repack is None else {}
         repack = (_check_cpu_repack or check_cpu_repack_case_set)(
             candidate_build, resolved_recipe=resolved_recipe, manifest_path=cpu_repack_manifest,
-            lane=routed_lane, include_shared=cpu_repack_shared)
+            lane=routed_lane, include_shared=cpu_repack_shared, **repack_kw)
+        if repack_buf:
+            widths.update(repack_buf.get("widths") or ())
+            quants.update(repack_buf.get("quant_types") or ())
+            if repack_buf.get("max_nmse") is not None:
+                observed.append(float(repack_buf["max_nmse"]))
+                repack_metrics["repack_max_nmse"] = float(repack_buf["max_nmse"])
+            if repack_buf.get("max_maxrel") is not None:
+                repack_metrics["repack_maxrel"] = float(repack_buf["max_maxrel"])
+            if repack_buf.get("case_count"):
+                repack_metrics["repack_case_count"] = int(repack_buf["case_count"])
+        elif repack.detail:
+            for line in repack.detail.splitlines():
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                if isinstance(rec.get("n"), int):
+                    widths.add(rec["n"])
+                if isinstance(rec.get("type"), str) and rec["type"]:
+                    quants.add(rec["type"])
+                val = rec.get("nmse")
+                if isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val):
+                    observed.append(float(val))
+                    repack_metrics["repack_max_nmse"] = max(repack_metrics.get("repack_max_nmse", 0.0), float(val))
         if not repack.passed:
+            _flush_metrics(False)
             unavailable = repack.gate == "oracle_unavailable"
             return Verdict("ppl_contract_nmse_unavailable" if unavailable
                            else "ppl_contract_nmse", False,
                            f"CPU_REPACK suite refused: {repack.reason}", repack.detail)
         repack_note = f"; CPU_REPACK suite passed ({repack.reason})"
+    _flush_metrics(True)
     return Verdict("ppl_contract_nmse", True,
                    f"served-width suite ({params_filter}), all types, passed for "
                    f"{', '.join(ops)}" + "".join(f"; {label} suite passed"
@@ -3381,7 +3532,8 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
                            reference_build: "Path | None" = None,
                            cache_dir: "Path | None" = None,
                            launch: "dict | None" = None,
-                           _generate: "Callable[[Path, str], tuple | None] | None" = None
+                           _generate: "Callable[[Path, str], tuple | None] | None" = None,
+                           metrics_out: "dict | None" = None
                            ) -> Verdict:
     """Layer (c): greedy agreement over GENERATED TOKEN IDS on >=
     PPL_CONTRACT_PROD_PROMPT_COUNT_MIN prompts of >= PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN
@@ -3398,7 +3550,23 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
                            threads=threads, env=env, cpu_list=cpu_list, log_dir=log_dir,
                            cache_dir=cache_dir, label="coherence",
                            candidate_build=candidate_build, launch=launch)
+    prompt_rows: list[dict] = []
+    ref_ratios: list[float] = []
+    anchor_ref_ratios: list[float] = []
+
+    def _flush(passed: bool, worst: "float | None" = None) -> None:
+        if metrics_out is None:
+            return
+        metrics_out.update({
+            "prompts": prompt_rows,
+            "reference_agreement": ref_ratios,
+            "anchor_reference_agreement": anchor_ref_ratios,
+            "passed": passed,
+            **({"worst_agreement": worst} if worst is not None else {}),
+        })
+
     if len(prompts) < PPL_CONTRACT_PROD_PROMPT_COUNT_MIN:
+        _flush(False)
         return Verdict("ppl_contract_coherence", False,
                        f"{len(prompts)} production-length prompt(s) supplied; "
                        f"{PPL_CONTRACT_PROD_PROMPT_COUNT_MIN} required")
@@ -3411,6 +3579,7 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
         for name, build in builds:
             result = generate(build, prompt)
             if not _valid_generation(result):
+                _flush(False, worst_ratio)
                 return Verdict("ppl_contract_coherence", False,
                                f"prompt {index}: {name} build produced no token-level "
                                "generation evidence (tool failed, missing, short, or no "
@@ -3420,10 +3589,12 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
         short = {name: n for name, n in tokens.items()
                  if n < PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}
         if short:
+            _flush(False, worst_ratio)
             return Verdict("ppl_contract_coherence", False,
                            f"prompt {index} is not production-length: prompt tokens {short} "
                            f"< {PPL_CONTRACT_PROD_PROMPT_TOKENS_MIN}")
         if len({result[3] for result in outputs.values()}) != 1:
+            _flush(False, worst_ratio)
             return Verdict("ppl_contract_coherence", False,
                            f"prompt {index}: prompt token IDs differ across builds "
                            f"(counts {tokens}); not the same input")
@@ -3431,18 +3602,28 @@ def ppl_contract_coherence(anchor_build: Path, candidate_build: Path, *, model: 
         line = (f"prompt {index} ({tokens['candidate']} tok): vs anchor {ratio:.4f} "
                 f"(first differing generated token {first!r})")
         passed = ratio >= PPL_CONTRACT_AGREEMENT_FLOOR
+        row = {"prompt_index": index, "prompt_tokens": tokens["candidate"], "agreement": ratio}
+        if first is not None:
+            row["first_divergence"] = first
         if reference_build is not None:
             ratio_r, _ = prefix_id_agreement(outputs["candidate"][2], outputs["reference"][2])
             base_r, _ = prefix_id_agreement(outputs["anchor"][2], outputs["reference"][2])
             allowed = min(PPL_CONTRACT_AGREEMENT_FLOOR, base_r)
             passed = passed and ratio_r >= allowed
             line += f", vs reference {ratio_r:.4f} (allowed >= {allowed:.4f})"
+            row["reference_agreement"] = ratio_r
+            row["anchor_reference_agreement"] = base_r
+            ref_ratios.append(ratio_r)
+            anchor_ref_ratios.append(base_r)
+        prompt_rows.append(row)
         details.append(line)
         if not passed:
+            _flush(False, worst_ratio if worst_ratio is not None else ratio)
             return Verdict("ppl_contract_coherence", False,
                            f"agreement below floor {PPL_CONTRACT_AGREEMENT_FLOOR}: {line}",
                            "\n".join(details))
         worst_ratio = ratio if worst_ratio is None else min(worst_ratio, ratio)
+    _flush(True, worst_ratio)
     return Verdict("ppl_contract_coherence", True,
                    f"worst token-ID agreement vs anchor {worst_ratio:.4f} over {len(prompts)} "
                    f"production-length prompts; " + "; ".join(details))
@@ -3470,7 +3651,8 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
                              cache_dir: "Path | None" = None,
                              n_predict: int = PPL_CONTRACT_CANARY_TOKENS,
                              launch: "dict | None" = None,
-                             _generate: "Callable[[Path, str, int], tuple | None] | None" = None
+                             _generate: "Callable[[Path, str, int], tuple | None] | None" = None,
+                             metrics_out: "dict | None" = None
                              ) -> Verdict:
     """Layer (d): a >= 1024-token greedy free generation (EOS ignored) on the candidate
     AND both baselines, compared by GENERATED TOKEN IDS over the whole length (round-3
@@ -3485,6 +3667,8 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
         raise ValueError(
             f"ppl_contract_long_canary requires >= {PPL_CONTRACT_CANARY_TOKENS} tokens")
     if anchor_build is None or reference_build is None:
+        if metrics_out is not None:
+            metrics_out["passed"] = False
         return Verdict("ppl_contract_long_canary", False,
                        "the canary needs both an anchor and a fixed reference to compare "
                        "against; a baseline-free canary is not evidence")
@@ -3508,11 +3692,15 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
                         ("reference", reference_build)):
         result = generate(build)
         if not _valid_generation(result) or len(result[2]) < n_predict - 1:
+            if metrics_out is not None:
+                metrics_out["passed"] = False
             return Verdict("ppl_contract_long_canary", False,
                            f"{name} build did not complete a {n_predict}-token generation "
                            "with token-level evidence")
         outputs[name] = result
     if len({result[3] for result in outputs.values()}) != 1:
+        if metrics_out is not None:
+            metrics_out["passed"] = False
         return Verdict("ppl_contract_long_canary", False,
                        "canary prompt token IDs differ across builds; not the same input")
     outputs = {name: result[2] for name, result in outputs.items()}
@@ -3526,12 +3714,33 @@ def ppl_contract_long_canary(candidate_build: Path, *, model: Path, prompt: str,
     reason = (f"agreement vs anchor {ratio_a:.4f} (first differing token {first_a!r}), "
               f"vs reference {ratio_r:.4f} (allowed >= {allowed_r:.4f}); candidate "
               f"distinct-4 {distinct:.3f} tail {tail:.3f} longest run {run}")
+    arm_stats = {}
     for name in ("anchor", "reference"):
         b_distinct, b_tail, b_run = stats(outputs[name])
+        arm_stats[name] = (b_distinct, b_tail, b_run)
         passed = (passed and run <= max(PPL_CONTRACT_CANARY_MAX_REPEAT_RUN, b_run)
                   and distinct >= b_distinct - PPL_CONTRACT_CANARY_DISTINCT4_DROP
                   and tail >= b_tail - PPL_CONTRACT_CANARY_DISTINCT4_DROP)
         reason += f"; {name} distinct-4 {b_distinct:.3f} tail {b_tail:.3f} run {b_run}"
+    if metrics_out is not None:
+        a_d4, a_tail, a_run = arm_stats["anchor"]
+        r_d4, r_tail, r_run = arm_stats["reference"]
+        metrics_out.update({
+            "tokens": len(cand),
+            "distinct4_ratio": distinct,
+            "tail_distinct4_ratio": tail,
+            "longest_repeat_run": run,
+            "anchor_distinct4_ratio": a_d4,
+            "anchor_tail_distinct4_ratio": a_tail,
+            "anchor_longest_repeat_run": a_run,
+            "reference_distinct4_ratio": r_d4,
+            "reference_tail_distinct4_ratio": r_tail,
+            "reference_longest_repeat_run": r_run,
+            "agreement_vs_anchor": ratio_a,
+            "agreement_vs_reference": ratio_r,
+            "anchor_agreement_vs_reference": base_r,
+            "passed": bool(passed),
+        })
     return Verdict("ppl_contract_long_canary", passed, reason)
 
 
@@ -3550,8 +3759,20 @@ def _ppl_contract_layers(anchor_build: Path, candidate_build: Path, *, route_nam
                          prod_prompts, canary_prompt, _layers: dict | None,
                          gate_name: str,
                          served_shape_manifest: "Path | None" = None,
-                         layer_names: tuple = PPL_CONTRACT_BUNDLE_LAYERS) -> Verdict:
+                         layer_names: tuple = PPL_CONTRACT_BUNDLE_LAYERS,
+                         metrics_out: "dict | None" = None,
+                         cross_lane_store: "Path | None" = None,
+                         candidate_commit: "str | None" = None,
+                         anchor_commit: "str | None" = None,
+                         lane: "str | None" = None,
+                         model_id: "str | None" = None) -> Verdict:
     overrides = _layers or {}
+    capture = metrics_out is not None or cross_lane_store is not None
+    collected = metrics_out if metrics_out is not None else {}
+    layer_bufs: dict[str, dict] = {}
+
+    def _layer_kw(name: str) -> dict:
+        return {"metrics_out": layer_bufs.setdefault(name, {})} if capture else {}
 
     def layer(name: str, default):
         try:
@@ -3608,34 +3829,65 @@ def _ppl_contract_layers(anchor_build: Path, candidate_build: Path, *, route_nam
                              if served_shape_manifest is not None
                              and "ppl" in layer_names else None),
             # the lane's own MoE profile (GGUF expert_count / expert_used_count)
-            routed_lane=_lane_for_model(model))),
+            routed_lane=_lane_for_model(model), **_layer_kw("nmse"))),
         ("ppl", lambda: ppl_wikitext2(
             anchor_build, candidate_build, model=model, threads=threads, env=env,
             cpu_list=cpu_list, log_dir=log_dir, reference_build=reference_build,
-            cache_dir=cache_dir, launch=launch)),
+            cache_dir=cache_dir, launch=launch, **_layer_kw("ppl"))),
         ("coherence", lambda: ppl_contract_coherence(
             anchor_build, candidate_build, model=model,
             prompts=prompts if prompts is not None else ppl_contract_prod_prompts(),
             n_predict=PPL_CONTRACT_PROD_GEN_TOKENS, env=env, cpu_list=cpu_list,
             log_dir=log_dir, threads=threads, reference_build=reference_build,
-            cache_dir=cache_dir, launch=launch)),
+            cache_dir=cache_dir, launch=launch, **_layer_kw("coherence"))),
         ("long_canary", lambda: ppl_contract_long_canary(
             candidate_build, model=model,
             prompt=canary if canary is not None else ppl_contract_canary_prompt(),
             env=env, cpu_list=cpu_list, log_dir=log_dir, anchor_build=anchor_build,
             reference_build=reference_build, threads=threads, cache_dir=cache_dir,
-            launch=launch)),
+            launch=launch, **_layer_kw("long_canary"))),
     )
     layers = tuple(item for item in layers if item[0] in layer_names)
     verdicts = []
     for name, default in layers:   # cheapest first; the first refusal stops the spend
         verdict = layer(name, default)
         verdicts.append(verdict)
+        if capture and layer_bufs.get(name):
+            collected["canary" if name == "long_canary" else name] = layer_bufs[name]
         if not verdict.passed:
+            if capture:
+                collected["layers_requested"] = list(layer_names)
+                collected["layers_executed"] = [v.gate for v in verdicts]
+                collected["passed"] = False
+                collected["failed_layer"] = name
             return Verdict(gate_name, False,
                            f"{gate_name} refused at layer {name}: {verdict.gate}: {verdict.reason}",
                            f"failure_class={_layer_failure_class(name, verdict)}\n" +
                            "\n".join(f"{v.gate}: passed={v.passed} {v.reason}" for v in verdicts))
+    if capture:
+        collected["layers_requested"] = list(layer_names)
+        collected["layers_executed"] = [v.gate for v in verdicts]
+        collected["passed"] = True
+    if cross_lane_store is not None:
+        required = {"nmse", "ppl", "coherence", "long_canary"}
+        missing = sorted(required - set(layer_names))
+        if missing:
+            return Verdict(gate_name, False,
+                           f"{gate_name} cross-lane emission refused: missing bundle layers {missing}",
+                           "failure_class=unavailable")
+        from . import cross_lane_gate
+        resolved_lane = lane or _lane_for_model(model) or ""
+        try:
+            emitted = cross_lane_gate.emit_lane_evidence(
+                store=cross_lane_store, lane=resolved_lane,
+                candidate_commit=candidate_commit or "", anchor_commit=anchor_commit or "",
+                metrics=collected, model_id=model_id,
+                model_path=str(model) if model is not None else None)
+        except (ValueError, TypeError, OSError) as exc:
+            return Verdict(gate_name, False,
+                           f"{gate_name} cross-lane emission refused: {exc}",
+                           "failure_class=unavailable")
+        collected["cross_lane_evidence_path"] = str(emitted)
     return Verdict(gate_name, True,
                    f"ppl_contract layers {', '.join(layer_names)} passed: " +
                    "; ".join(f"{v.gate}={v.reason}" for v in verdicts))
@@ -3676,7 +3928,8 @@ def ppl_contract_gate(anchor_build: Path, candidate_build: Path, *, route: "CpuS
                       prod_prompts: "tuple[str, ...] | None" = None,
                       canary_prompt: "str | None" = None,
                       served_shape_manifest: "Path | None" = None,
-                      _layers: dict | None = None) -> Verdict:
+                      _layers: dict | None = None,
+                      metrics_out: "dict | None" = None) -> Verdict:
     """The blocking pre-keep check for a `numerics="ppl_contract"` CANDIDATE: layer (a)
     only (`PPL_CONTRACT_CANDIDATE_LAYERS`), fail-closed on a missing/errored layer.
     Layers (b)-(d) run once per bundle in `ppl_contract_bundle_gate` (operator tiering).
@@ -3697,7 +3950,7 @@ def ppl_contract_gate(anchor_build: Path, candidate_build: Path, *, route: "CpuS
         env=env, log_dir=log_dir, reference_build=reference_build, cache_dir=cache_dir,
         prod_prompts=prod_prompts, canary_prompt=canary_prompt, _layers=_layers,
         gate_name="ppl_contract", served_shape_manifest=served_shape_manifest,
-        layer_names=PPL_CONTRACT_CANDIDATE_LAYERS)
+        layer_names=PPL_CONTRACT_CANDIDATE_LAYERS, metrics_out=metrics_out)
 
 
 def ppl_contract_bundle_gate(cor_build: Path, tip_build: Path, *, resolved_recipe,
@@ -3707,7 +3960,13 @@ def ppl_contract_bundle_gate(cor_build: Path, tip_build: Path, *, resolved_recip
                              prod_prompts: "tuple[str, ...] | None" = None,
                              canary_prompt: "str | None" = None,
                              served_shape_manifest: "Path | None" = None,
-                             _layers: dict | None = None) -> Verdict:
+                             _layers: dict | None = None,
+                             metrics_out: "dict | None" = None,
+                             cross_lane_store: "Path | None" = None,
+                             candidate_commit: "str | None" = None,
+                             anchor_commit: "str | None" = None,
+                             lane: "str | None" = None,
+                             model_id: "str | None" = None) -> Verdict:
     """Layer (e) at FOLD time: the whole accumulated bundle (champion of record -> tip)
     re-judged by layers (a)-(d) before the champion of record may advance. Individually
     admitted ppl_contract keeps compound; only the bundle is what a fold ships."""
@@ -3716,7 +3975,10 @@ def ppl_contract_bundle_gate(cor_build: Path, tip_build: Path, *, resolved_recip
         threads=threads, cpu_list=cpu_list, env=env, log_dir=log_dir,
         reference_build=reference_build, cache_dir=cache_dir, prod_prompts=prod_prompts,
         canary_prompt=canary_prompt, _layers=_layers, gate_name="ppl_contract_bundle",
-        served_shape_manifest=served_shape_manifest, layer_names=PPL_CONTRACT_BUNDLE_LAYERS)
+        served_shape_manifest=served_shape_manifest, layer_names=PPL_CONTRACT_BUNDLE_LAYERS,
+        metrics_out=metrics_out, cross_lane_store=cross_lane_store,
+        candidate_commit=candidate_commit, anchor_commit=anchor_commit,
+        lane=lane, model_id=model_id)
 
 
 def cpu_route_witness_quants(route: "CpuSourceRoute") -> tuple[str, ...]:

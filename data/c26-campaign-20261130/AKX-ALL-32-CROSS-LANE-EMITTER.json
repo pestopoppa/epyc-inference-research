@@ -1,0 +1,107 @@
+{
+  "schema": "epyc.autokernel.akx_all_32_cross_lane_emitter_receipt.v1",
+  "task_id": "AKX-ALL-32",
+  "handoff": "handoffs/active/autokernel-akx-program.md",
+  "created_utc": "2026-12-01T11:32:30Z",
+  "repo": "repos/epyc-inference-research",
+  "base_head_commit": "5ad90d043",
+  "prior_akx_all_32_commits": [
+    "638af6e26",
+    "12de4168d"
+  ],
+  "execution_constraints": {
+    "op_ak_hold_respected": true,
+    "live_inference_executed": false,
+    "autokernel_loop_launched": false,
+    "git_commit_or_push_executed": false,
+    "serial_pytest_only": true
+  },
+  "status": "EMITTER_AND_ROUND_TRIP_WIRING_COMPLETE_AWAITING_LIVE_PER_LANE_ROWS",
+  "handoff_tick_ready": false,
+  "handoff_tick_blocker": "Code-only emitter and round-trip promotion wiring are complete and verified by unit tests; ticking AKX-ALL-32 per L108 requires one live measured four-layer evidence row per lane model captured in a granted compute window (blocked on op-ak-hold / no live inference in this task).",
+  "modified_and_added_files": [
+    "scripts/kernel_rnd/autokernel/loop/cross_lane_gate.py",
+    "scripts/kernel_rnd/autokernel/loop/gates.py",
+    "scripts/kernel_rnd/autokernel/loop/test_akx_all_32_cross_lane_emitter.py",
+    "data/c26-campaign-20261130/AKX-ALL-32-CROSS-LANE-EMITTER.json"
+  ],
+  "implementation_summary": {
+    "evidence_schema": "epyc.autokernel.cross_lane_evidence.v1",
+    "target_path_pattern": "<store>/cross_lane/<lane>.json",
+    "emitter_api": {
+      "module": "scripts/kernel_rnd/autokernel/loop/cross_lane_gate.py",
+      "functions": [
+        "build_lane_evidence",
+        "write_lane_evidence",
+        "emit_lane_evidence"
+      ],
+      "atomic_write": "tempfile.mkstemp in <store>/cross_lane + fsync + os.replace",
+      "bindings": [
+        "schema",
+        "lane",
+        "model_id",
+        "candidate_commit",
+        "anchor_commit"
+      ]
+    },
+    "layer_metric_capture": {
+      "module": "scripts/kernel_rnd/autokernel/loop/gates.py",
+      "functions_updated": [
+        "gate_case_records",
+        "check_served_shape_case_set",
+        "check_cpu_repack_case_set",
+        "ppl_contract_op_nmse",
+        "ppl_wikitext2",
+        "ppl_contract_coherence",
+        "ppl_contract_long_canary",
+        "_ppl_contract_layers",
+        "ppl_contract_gate",
+        "ppl_contract_bundle_gate"
+      ],
+      "layers": {
+        "layer_1_nmse": "served_shapes flag, covered widths, quant_types, max_nmse from real observed NMSE records (AK_REF_V1, AK_SERVED_NMSE, cpu_repack records); never fabricated from max_nmse_bound",
+        "layer_2_ppl": "anchor_ppl, candidate_ppl, reference_ppl, abs_delta_ppl, rel_delta_vs_anchor, rel_drift_vs_reference, anchor_drift_vs_reference",
+        "layer_3_coherence": "per-prompt prompt_tokens, token-ID prefix agreement vs anchor, reference_agreement, anchor_reference_agreement, worst_agreement",
+        "layer_4_canary": "generated token count, distinct4_ratio, tail_distinct4_ratio, longest_repeat_run, anchor and fixed-reference baselines, token-ID agreements"
+      },
+      "fail_closed_guarantees": [
+        "existing text-verdict callers and zero-arg _layers test seams remain unchanged when metrics_out/cross_lane_store are omitted",
+        "candidate-tier ppl_contract_gate (layer a only) refuses cross-lane emission as missing bundle layers",
+        "early failure in _ppl_contract_layers stops further spend, leaves metrics_out partial, and emits nothing",
+        "missing observed NMSE (e.g. bound-only pass without observed metric), missing reference_ppl, <2 production prompts (<4096 tokens or <0.98 agreement), <1024 canary tokens, foreign candidate_commit, schema mismatch, unsafe lane name, and corrupted JSON all refuse"
+      ]
+    }
+  },
+  "committed_receipt_projection_check": {
+    "source_receipt": "data/c26-campaign-20261130/INK2-MI210-6182CF594-300TPS.json",
+    "commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "target_model": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100",
+    "populated_fields_observed": {
+      "ppl_anchor_fuse_0": 8.4156,
+      "ppl_candidate_fuse_1": 8.3941,
+      "ppl_abs_delta": 0.0215
+    },
+    "missing_layers_causing_fail_closed_refusal": [
+      "nmse: no served-shape max_nmse / widths / quant_types",
+      "ppl: missing fixed reference_ppl (only 2 of 3 ppl values recorded)",
+      "coherence: no >=4096-token prompts with >=0.98 token-ID prefix agreement vs anchor and fixed reference",
+      "canary: no >=1024-token canary with distinct4_ratio and longest_repeat_run"
+    ],
+    "verdict": "REFUSED_FAIL_CLOSED_WITHOUT_FABRICATION"
+  },
+  "verification": {
+    "pytest_cross_lane_and_repack": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_akx_all_32_cross_lane_emitter.py scripts/kernel_rnd/autokernel/loop/test_cross_lane_gate.py scripts/kernel_rnd/autokernel/loop/test_cross_lane_promotion_wiring.py scripts/kernel_rnd/autokernel/loop/test_cross_target.py scripts/kernel_rnd/autokernel/loop/test_cpu_repack_cases.py",
+      "result": "91 passed, 1 skipped in 3.37s",
+      "skipped_note": "1 pre-existing skip in test_cpu_repack_cases.py"
+    },
+    "pytest_test_gates_ppl_contract": {
+      "command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_gates.py -k \"TheShardedOpCorrectnessMergeIsHonest or TheLowBitRoutesAdmitOnlyTheirOwnBodies or ThePplContractGateIsLayeredAndFailsClosed or CheckProductionReferenceLoads or ThePplWikitext2GateComparesAnchorAndCandidate or PrefixTokenAgreementIsASafeFloorCheck or ThePplContractLongCanaryCatchesDegenerateLoops or ThePplContractCoherenceLayerComparesFreshGenerations or ThePplContractProductionPromptsAreLongAndPinned or ThePplContractOpNmseLayerCoversEveryType\"",
+      "result": "52 passed, 6 skipped, 117 deselected in 0.55s"
+    },
+    "ruff_check": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check scripts/kernel_rnd/autokernel/loop/cross_lane_gate.py scripts/kernel_rnd/autokernel/loop/gates.py scripts/kernel_rnd/autokernel/loop/test_akx_all_32_cross_lane_emitter.py",
+      "result": "All checks passed! (0 errors, 0 E402)"
+    }
+  }
+}
