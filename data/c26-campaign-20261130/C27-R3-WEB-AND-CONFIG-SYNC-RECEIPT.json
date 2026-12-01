@@ -1,0 +1,97 @@
+{
+  "schema": "epyc.c27_r3_web_and_config_sync_receipt.v1",
+  "receipt_id": "C27-R3-WEB-AND-CONFIG-SYNC-RECEIPT",
+  "generated_utc": "2026-12-01T13:18:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "constraints_honored": {
+    "zero_gpu_execution": true,
+    "zero_live_inference": true,
+    "zero_git_commits_or_pushes": true,
+    "zero_tmp_paths": true,
+    "zero_pii_12digit_runs": true,
+    "zero_unsealed_or_uncommitted_citations": true,
+    "frozen_v10_untouched": true
+  },
+  "modified_files": [
+    "/workspace/docs/reference/kernel-manifests/serving-configs/C27-r3.serving-config.json",
+    "/workspace/repos/epyc-web/data/catalog.json",
+    "/workspace/repos/epyc-web/index.html",
+    "/workspace/repos/epyc-web/app.js",
+    "/workspace/repos/epyc-web/tests/browser.cjs",
+    "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R3-WEB-AND-CONFIG-SYNC-RECEIPT.json"
+  ],
+  "champion_lineage": {
+    "champion": "C27-r3",
+    "source_sha": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "short_sha": "dc7f6eb49",
+    "llama_version": 10829,
+    "stores": {
+      "cpu": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3",
+      "gpu": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3"
+    },
+    "staged_for_c27_r4": [
+      "efc36f1b9",
+      "8562925c4",
+      "7615e2f7a"
+    ]
+  },
+  "sealed_provenance_sha256": {
+    "C27-R3-UNIFIED-BUILD.json": "97843cdff63d62e77df69e0457436cc84918dd8cd687f3040e0328c8d15426d2",
+    "C27-R2-UNIFIED-BUILD-GATE.json": "29e48d159dc6003a482e68d2744034245af8db31a9d20cbb4e16b5b4137b5f15",
+    "C27-UNIFIED-BUILD-GATE.json": "df119a354ab0ce9fb3a3f01e9980981fc35701d68833d524046c44cdb3351e85",
+    "SERVED-27B-UB-SWEEP-C27R3-MI210.json": "9b337622f9be0b95a468d35014ac8580e92bfa2d3b1d9e9f2ca818d666d78de8",
+    "Q8-MULTICOL-GEMV-1-EFC36F1B9-MI210.json": "d7740b2a0a3fcd8aff37059d7b279f702e5ae86c4617231ddb0e857c3ab9f729",
+    "Q8-BW-ROOFLINE-M1-8-8562925C4-MI210.json": "d9b7f3b36cb4391e00b144b708e1e937b722a580764f3593745a392c129066a8",
+    "Q38FN-INDEXER-TOPK-CPU.json": "385684be1c4d927544e241da653cf0d046f15b447ef56c12666b891624e97283",
+    "Q38FN-DRAFT-FA-WINDOW.json": "04c6535e2b8d061a6c0a6dbedce6a23509a000352101d82e155e5d1651975c0a",
+    "POST1129-IQK-FA-Q38FN-NODES23.json": "1f149b3e3fa17c6a2097e3e7c49657545e147dc30ba4e8f328783994be750efe",
+    "c27_vs_v10_cpu_48t_gate_nodes23.json": "dfc2d1e5c50d148a2cc4313cd5eb9a0086990bb9adb510193a062729fb8f0a73",
+    "POST1129-CPU-QUANT-LADDER-24T-NODE1.json": "33125202c4c22d14e802f19928bf57913454a7890635e43b88b3d70b17dc5a57",
+    "B5-SPECDEC-QUANTKV-A3B-CPU-NODE1.json": "3f80a792174a27bebfc6c1e8c1e91fcb166779f2ace555a2620a7d18c8f64123",
+    "C24-A3B-MMID-COMPACT-LIVE-MI210.json": "8d4d499fbcb045e4f2ae50ee51ed3a244673f7556179ec56886e16c004f900bb",
+    "INK2-MEAS-1-NODE1.json": "9a097cbd4e24c35a01019f49dbc9a31b3a21c5e5813ff04bfb7b429370c166c7",
+    "INK2-MI210-6182CF594-300TPS.json": "ba052fa72bdfa0712ad6a78be38ae70bc1d975bfdb5a58dfa244fe6f4d991e35",
+    "INK2-MI210-7615E2F7A-300TPS-V2.json": "4149db0c20d23524b8336f99b3c1701f6e4fe366e387ba6abfa0b21e59a29ad6",
+    "INK2-MI210-7615E2F7A-DSPARK-DIAG.json": "141abf01261c272684409198f49d26dbc7e54190505ec1ed87a523c4068c20ef",
+    "DS41-W33-BSCALE-CVTPH-RECEIPT.json": "c00d35863affb1d823e2848bfd3ae9f97474e4ab1bdf7a955ba0b8cfdaeb34e1"
+  },
+  "excluded_unsealed_uncommitted_files": {
+    "reason": "Untracked in git and absent from data/c26-campaign-20261130/SHA256SUMS at sync time; excluded per verified-sealed-committed-only rule.",
+    "files": [
+      "KVQ-ROT-KLD-1-27B-MI210.json",
+      "KVQ-ROT-KLD-1-A3B-CPU24T-NODE1.json",
+      "SERVED-27B-STEADY-AND-KVTYPE-C27R3-MI210.json",
+      "Q8-MULTICOL16-DSPINE-B16-MI210.json",
+      "POST1129-CPU-SPECDEC-RECAL-A3B-24T-D32K-NODE1.json"
+    ]
+  },
+  "metrics_synced": {
+    "qwen38_27b_mi210": {
+      "c26_21knob_headline_preserved": "136-144 t/s (np1) / 118.4 agg (np4) / 83.8 agg d8k / 0 SHA drift",
+      "ub_sweep_393k_np4_efc36f1b9": "B2048 43.36 t/s W1S median (+13.24% vs B512 38.29 t/s, 53.25 GiB); B2048U512 241.92 ms W2L ITL p95 (3.59x tighter vs B512 867.76 ms, 49.95 GiB); 16/16 bit-exact SHA 1e3b925a0809",
+      "staged_8562925c4_q8_bw_roofline": "q8m1_gemv SwiGLU 1,330.2 GB/s (81.2% of 1,638.4 GB/s HBM2e peak), lm_head 1,292.8 GB/s, bare-flag np=4 DSpark +3.35% mean (98.94 -> 102.25 t/s), 1,699/1,699 TBO PASS, PPL bit-exact 7.4655",
+      "staged_efc36f1b9_q8_multicol16": "Q8_0 KV pp12 +49.4% (236.18 t/s) / pp16 +42.2% (302.16 t/s, 548.6 GB/s), bare-flag np=4 n_max=15 71.03 -> 77.82 agg t/s, PPL bit-exact 6.3766"
+    },
+    "qwen38_flash_next_cpu": {
+      "full_c27_48t_sparse_fa": "25.99 d1k / 23.41 d32k (+29.27%) / 20.08 d64k (+74.0%), -76.72% 1k->64k latency growth (48.925 -> 11.389 ms)",
+      "iqk_fa_policy": "GGML_IQK_FA=0 (fa_split_kv default) beats iqk_fa=1 at d32k (18.01 vs 15.70) and d64k (18.02 vs 13.65)",
+      "c27_vs_v10_48t": "plain tg128 14.70 vs 0.80 t/s (+1,744.77%), MTP d4k 17.98 vs 17.23 (+4.33%), d16k 16.44 vs 15.42 (+6.62%)"
+    },
+    "qwen36_35b_a3b": {
+      "cpu_24t_quant_kv_b5": "f16 32.462 d1k / 24.496 d8k; q8_0 32.400 d1k / 26.172 d8k (+6.84%, mean_kld=0.004319 EAR Pinsker PASS)",
+      "cpu_48t_vs_v10": "31.42 vs 30.43 t/s tg128 (+3.25%), 440.13 vs 427.50 pp512 (+2.95%)",
+      "mi210_mmid_compact_off": "compact=0 150.37 d1k / 120.77 d8k vs compact=1 124.67 d1k / 118.21 d8k"
+    },
+    "inkling2_mini_iq3_s": {
+      "cpu_24t_dc7f6eb49": "18.07 tg128 / 92.36 pp512, served plain 16.85 d0 / 9.99 d8k, DSpark n=3 15.51 d0 / 10.86 d8k, PPL 8.3823, qual 21/76 (6/6 contract_6)",
+      "mi210_c27r3_6182cf594_fuse1": "58.46 tg128 (+59.77%), served plain 58.12 d0 / 55.68 d8k / 48.21 d32k, DSpark n_max=3 63.82 mean (80.31 code)",
+      "mi210_staged_7615e2f7a": "73.99 tg128 (+25.43%), served plain 76.53 d0 / 55.34 d8k / 51.68 d32k, plain batched 130.60 np=4 / 181.66 np=8 (kvu=0), DSpark np=1 n_max=2 72.75 mean (76.86 peak), DSpark np=4 n_max=3 91.56 agg (kvu=1, CPY_BATCH=1)"
+    }
+  },
+  "validation": {
+    "json_validation": "PASS (C27-r3.serving-config.json, epyc-web/data/catalog.json, C27-R3-WEB-AND-CONFIG-SYNC-RECEIPT.json)",
+    "node_syntax_and_git_diff_check": "PASS (node --check app.js, node --check tests/browser.cjs, git diff --check)",
+    "epyc_web_node_vm_render_contract": "PASS (14 cards: 6 gpu, 6 cpu, 2 hybrid; 15 headline levers; 59 expanded history rows; gpu-qwen36-35b-a3b, gpu-qwen38-27b, gpu-inkling2-mini popups; zero /mnt/raid0 or ephemeral temp path leaks)",
+    "epyc_web_playwright_browser_cjs": "BLOCKED_IN_CONTAINER (taskset -c 1 node tests/browser.cjs exited 1: Cannot find module 'playwright' — Playwright/Chromium not installed in sandbox)"
+  }
+}
