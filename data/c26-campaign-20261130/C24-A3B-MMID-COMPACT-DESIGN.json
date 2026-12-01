@@ -1,0 +1,564 @@
+{
+  "schema": "epyc.c24_a3b_mmid_compact_design.v1",
+  "box_id": "C24-A3B-MMID-COMPACT-DESIGN",
+  "handoff": "handoffs/active/rocm-kernel-authoring.md",
+  "intakes": [
+    "intake-3053",
+    "intake-3063",
+    "intake-3064"
+  ],
+  "upstream_reference": "ggml-org/llama.cpp#32065",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T07:30:00Z",
+  "verdict": "PASS_OFFLINE_ARMED_FOR_MI210_AB",
+  "execution_constraints": {
+    "cpu_pinning": "taskset -c 16-23",
+    "build_jobs": 8,
+    "gpu_execution": false,
+    "hip_compile_only": true,
+    "frozen_v10_untouched": true,
+    "handoffs_sha256sums_coordination_untouched": true,
+    "research_repo_uncommitted": true
+  },
+  "git_provenance": {
+    "worktree": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201",
+    "branch": "experimental/c27r3-mmid-compact-20261201",
+    "base_candidate": "C27-r3-20261201-unified",
+    "base_commit": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+    "base_short_commit": "dc7f6eb49",
+    "head_commit": "2d0054710e165fc6cfb0e56bd7ed215d657070b8",
+    "head_short_commit": "2d0054710",
+    "subject": "ggml-hip: add 2052B LDS bitmask expert-pair compaction + grouped dp4a mul_mat_vec_q_moe (C24-A3B-MMID-COMPACT-DESIGN)",
+    "files_changed": [
+      "ggml/src/ggml-cuda/mmid-compact-plan.h",
+      "ggml/src/ggml-cuda/mmid.cuh",
+      "ggml/src/ggml-cuda/mmid.cu",
+      "ggml/src/ggml-cuda/mmvq.cu",
+      "ggml/src/ggml-cuda/ggml-cuda.cu",
+      "tests/CMakeLists.txt",
+      "tests/test-mmid-compact-plan.cpp"
+    ],
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r3_a3b_mmid_compact.patch",
+    "patch_sha256": "3c3e9e9b58c1455d7adf7cb8533c3c9ed2bc45647b13ae60567ca50505e3abed",
+    "patch_lines": 2081,
+    "patch_reverse_check": "PASS"
+  },
+  "env_toggles": {
+    "GGML_HIP_MMID_COMPACT": "default OFF (0); =1 enables 2,052 B LDS compaction + grouped dp4a MMVQ for ub=2..16; =2 extends up to ub=32",
+    "GGML_HIP_MMID_COMPACT_MIN_BATCH": "optional lower bound override clamped to [2, 32] (default 2)",
+    "GGML_HIP_MMID_COMPACT_MAX_BATCH": "optional upper bound override clamped to [2, 32] (default 16 when =1, 32 when =2)",
+    "hip_graph_capture": "100% ENABLED (zero host sync, fixed grid sized by tight host upper bound mmid_compact_max_pairs)",
+    "preserves_c27r3_incumbent": "100% untouched when OFF (=0); ub=1 stays on C27-r3 mul_mat_vec_q_lowquant_wpr + fusion; C27-r3 IQ1_S/IQ2_*/IQ3_* LDS grids preserved inside grouped kernel"
+  },
+  "lds_byte_proof": {
+    "struct": "mmid_compact_lds_state",
+    "header": "ggml/src/ggml-cuda/mmid-compact-plan.h",
+    "expert_mask_bytes": 2048,
+    "expert_mask_layout": "512 x uint32_t (n_experts <= 512, 32-bit token mask for n_tokens <= 32)",
+    "pair_count_bytes": 4,
+    "pair_count_layout": "1 x uint32_t active compacted pair counter",
+    "total_static_lds_bytes": 2052,
+    "compile_time_static_assert": "MMID_COMPACT_LDS_BYTES == 2052",
+    "elf_note_verified_lds_bytes": 2052,
+    "pair_descriptor_bytes": 48,
+    "group_max_tokens_per_pair": 8,
+    "models_covered": {
+      "Inkling-2-Mini": {
+        "n_experts": [
+          64,
+          128
+        ],
+        "n_used": [
+          4,
+          8
+        ],
+        "dspark_ub": 8
+      },
+      "Qwen3.6-35B-A3B-MTP": {
+        "n_experts": 256,
+        "n_used": 8,
+        "verify_ub": "4..16"
+      },
+      "DeepSeek-V4.1-Flash": {
+        "n_experts": 384,
+        "n_used": 8,
+        "verify_ub": "4..16"
+      },
+      "Qwen3.8-Flash-Next": {
+        "n_experts": 512,
+        "n_used": 10,
+        "verify_ub": "5..32"
+      }
+    }
+  },
+  "hip_static_resource_gate": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/check_hip_kernel_resources.py",
+    "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+    "baseline_resources_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/resources.json",
+    "candidate_library": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/libggml-hip.so",
+    "candidate_library_sha256": "9d3aab107163494b12e22b8928ff1e10f33d7499c6d8aa4ed5f9fb08ba12e810",
+    "candidate_resources_json": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/resources.json",
+    "candidate_resources_json_sha256": "8bc038074a21f28ecca740edc1626b7341fa7acd1eb763869ce2c2533d614e5d",
+    "exit_code": 0,
+    "status": "PASS",
+    "gate_summary": {
+      "matched_count": 6659,
+      "baseline_count": 6659,
+      "candidate_count": 6682,
+      "new_kernels_count": 23,
+      "removed_kernels_count": 0,
+      "violations_count": 0,
+      "new_kernels_vgpr_spills": 0,
+      "new_kernels_sgpr_spills": 0,
+      "new_kernels_dynamic_stack": 0,
+      "new_kernels_zero_scratch_count": 22,
+      "new_kernels_occ8_count": 19
+    },
+    "new_kernels": [
+      {
+        "role": "COMPACT_PAIRS_2052B",
+        "symbol": "_ZL25mmid_compact_pairs_kernelPKiP17mmid_compact_pairPjiiiii",
+        "vgpr": 26,
+        "agpr": 0,
+        "total_vgpr": 26,
+        "sgpr": 52,
+        "scratch_bytes": 0,
+        "lds_bytes": 2052,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 7
+      },
+      {
+        "role": "Q2_K",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type10ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 58,
+        "agpr": 0,
+        "total_vgpr": 58,
+        "sgpr": 54,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q3_K",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type11ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 79,
+        "agpr": 0,
+        "total_vgpr": 79,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 6
+      },
+      {
+        "role": "Q4_K",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type12ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 43,
+        "agpr": 0,
+        "total_vgpr": 43,
+        "sgpr": 68,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q5_K",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type13ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 52,
+        "agpr": 0,
+        "total_vgpr": 52,
+        "sgpr": 64,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q6_K",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type14ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 38,
+        "agpr": 0,
+        "total_vgpr": 38,
+        "sgpr": 56,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ2_XXS",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type16ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 62,
+        "agpr": 0,
+        "total_vgpr": 62,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 2048,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ2_XS",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type17ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 61,
+        "agpr": 0,
+        "total_vgpr": 61,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 4096,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ3_XXS",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type18ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 61,
+        "agpr": 0,
+        "total_vgpr": 61,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 1024,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ1_S",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type19ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 49,
+        "agpr": 0,
+        "total_vgpr": 49,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 8192,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ4_NL",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type20ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 50,
+        "agpr": 0,
+        "total_vgpr": 50,
+        "sgpr": 54,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ3_S",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type21ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 63,
+        "agpr": 0,
+        "total_vgpr": 63,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 2048,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ2_S",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type22ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 63,
+        "agpr": 0,
+        "total_vgpr": 63,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 8192,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "IQ4_XS",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type23ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 69,
+        "agpr": 0,
+        "total_vgpr": 69,
+        "sgpr": 53,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 7
+      },
+      {
+        "role": "IQ1_M",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type29ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 52,
+        "agpr": 0,
+        "total_vgpr": 52,
+        "sgpr": 64,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q4_0",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type2ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 40,
+        "agpr": 0,
+        "total_vgpr": 40,
+        "sgpr": 56,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "MXFP4",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type39ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 52,
+        "agpr": 0,
+        "total_vgpr": 52,
+        "sgpr": 54,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q4_1",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type3ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 30,
+        "agpr": 0,
+        "total_vgpr": 30,
+        "sgpr": 56,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "NVFP4",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type40ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 46,
+        "agpr": 0,
+        "total_vgpr": 46,
+        "sgpr": 64,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q1_0",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type41ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 76,
+        "agpr": 0,
+        "total_vgpr": 76,
+        "sgpr": 68,
+        "scratch_bytes": 16,
+        "lds_bytes": 8192,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 6
+      },
+      {
+        "role": "Q5_0",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type6ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 44,
+        "agpr": 0,
+        "total_vgpr": 44,
+        "sgpr": 54,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q5_1",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type7ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 47,
+        "agpr": 0,
+        "total_vgpr": 47,
+        "sgpr": 54,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      },
+      {
+        "role": "Q8_0",
+        "symbol": "_ZL25mul_mat_vec_q_moe_compactIL9ggml_type8ELi4EEvPKvS2_PK17mmid_compact_pairPKjPfj15HIP_vector_typeIjLj3EEjjjjjjj",
+        "vgpr": 26,
+        "agpr": 0,
+        "total_vgpr": 26,
+        "sgpr": 64,
+        "scratch_bytes": 0,
+        "lds_bytes": 0,
+        "vgpr_spill": 0,
+        "sgpr_spill": 0,
+        "dynamic_stack": false,
+        "waves_per_simd_gfx90a": 8
+      }
+    ]
+  },
+  "cpu_unit_test_proofs": {
+    "target": "test-mmid-compact-plan",
+    "binary": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-cpu/bin/test-mmid-compact-plan",
+    "binary_sha256": "57a81fa1e145615da4961f82032b4ee144c4aae046567602abe2ced1e9164fee",
+    "cpu_pinning": "taskset -c 16-23",
+    "ctest_status": "PASS",
+    "ctest_elapsed_sec": 0.11,
+    "lds_bytes_asserted": 2052,
+    "pair_bytes_asserted": 48,
+    "compaction_matrix_cases": 240,
+    "matrix_axes": {
+      "n_experts": [
+        64,
+        256,
+        384,
+        512
+      ],
+      "n_expert_used": [
+        4,
+        8,
+        10
+      ],
+      "n_tokens": [
+        1,
+        4,
+        8,
+        16,
+        32
+      ],
+      "routing_modes": [
+        "uniform",
+        "skewed_hot",
+        "all_shared",
+        "boundary_511_and_tok31_strided"
+      ]
+    },
+    "tight_bound_saturation_verified": [
+      "E=64, U=8, T=16 -> n_pairs == max_pairs == 72",
+      "E=8, U=8, T=16 -> n_pairs == max_pairs == 16"
+    ],
+    "f32_grouped_vs_naive_parity": {
+      "cases": 10,
+      "max_abs_diff": 0.0,
+      "bit_exact": true,
+      "naive_weight_row_reads": 8062,
+      "compact_weight_row_reads": 3197,
+      "dedup_factor": 2.52
+    },
+    "ggml_cpu_quantized_mul_mat_id_parity": {
+      "tolerance_max_nmse": 0.0005,
+      "q8_0_bcast_e64_u8_t16_nmse": 1.46e-05,
+      "q8_0_routed_e64_u8_t16_nmse": 1.37e-05,
+      "q4_k_bcast_e64_u4_t16_nmse": 1.47e-05,
+      "q4_k_routed_e64_u4_t16_nmse": 1.57e-05,
+      "q8_0_boundary_e512_u10_t32_nmse": 1.44e-05,
+      "status": "PASS"
+    }
+  },
+  "content_freshness_proofs": {
+    "status": "PASS",
+    "libggml_base_embedded_sha": "2d0054710",
+    "libllama_common_embedded_sha": "2d0054710",
+    "libggml_hip_strings": [
+      "GGML_HIP_MMID_COMPACT",
+      "GGML_HIP_MMID_COMPACT_MIN_BATCH",
+      "GGML_HIP_MMID_COMPACT_MAX_BATCH",
+      "MMVQ_MMID_COMPACT",
+      "ggml-cuda: 2052B LDS bitmask expert-pair compaction + grouped dp4a mul_mat_vec_q_moe (GGML_HIP_MMID_COMPACT)",
+      "mmid_compact: GGML_HIP_MMID_COMPACT=%d engaged (call 1, n_experts=%d n_tokens=%d n_used=%d max_pairs=%d lds_bytes=%d)"
+    ],
+    "key_binary_sha256": {
+      "llama-server": "672366d8be48ba51a81eb04e6bb20fe710e8b036ff3d5961394bba2360fd28fc",
+      "test-backend-ops": "5cb394d69541e5f273132e52d5e971fb474cb4308d87dc684e2c952462d4207c",
+      "libggml-hip.so": "9d3aab107163494b12e22b8928ff1e10f33d7499c6d8aa4ed5f9fb08ba12e810"
+    }
+  },
+  "verify_ggml_linkage": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh",
+    "status": "PASS",
+    "checked_binaries": [
+      {
+        "binary": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/llama-server",
+        "expect_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin",
+        "exit_code": 0
+      },
+      {
+        "binary": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/test-backend-ops",
+        "expect_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin",
+        "exit_code": 0
+      },
+      {
+        "binary": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-cpu/bin/test-mmid-compact-plan",
+        "expect_dir": "/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-cpu/bin",
+        "exit_code": 0
+      }
+    ]
+  },
+  "verify_llama_cpp": {
+    "script": "/workspace/scripts/session/verify_llama_cpp.sh",
+    "exit_code": 0,
+    "status": "PASS",
+    "production_branch": "production-consolidated-v10",
+    "production_commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115"
+  },
+  "armed_mi210_live_ab_commands": {
+    "executed": false,
+    "prereq_idle_gpu_check": "rocm-smi --showpids",
+    "prereq_linkage_check": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin:/opt/rocm/lib /workspace/repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/test-backend-ops /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin",
+    "tbo_mul_mat_id_compact_ub1_16": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin:/opt/rocm/lib GGML_HIP_MMID_COMPACT=1 GGML_CUDA_LOG_MMVQ_ROUTE=1 /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/test-backend-ops test -b ROCm0 -o MUL_MAT_ID",
+    "tbo_mul_mat_id_compact_ub1_32": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin:/opt/rocm/lib GGML_HIP_MMID_COMPACT=2 /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/test-backend-ops test -b ROCm0 -o MUL_MAT_ID",
+    "a3b_ub4_16_ab_incumbent_vs_compact": {
+      "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "arm_A_incumbent": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin:/opt/rocm/lib GGML_HIP_MMID_COMPACT=0 GGML_CUDA_MMVQ_MOE_SPLIT16=1 /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/llama-server -m /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf -ngl 99 -fa on -c 16384 -np 4 -b 512 -ub 16 --port 8091",
+      "arm_B_compact": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin:/opt/rocm/lib GGML_HIP_MMID_COMPACT=1 GGML_CUDA_LOG_MMVQ_ROUTE=1 /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/llama-server -m /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf -ngl 99 -fa on -c 16384 -np 4 -b 512 -ub 16 --port 8091",
+      "op_perf_ab_note": "Also compare GGML_HIP_MMID_COMPACT=0 vs =1 on /mnt/raid0/llm/worktrees/c27r3-mmid-compact-20261201/build-hip/bin/test-backend-ops perf -b ROCm0 -o MUL_MAT_ID and llama-bench -p 512 -n 0 -ub 4,8,12,16 on Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+    },
+    "inkling2_dspark_n8_ab_compact": {
+      "target_model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "drafter_model": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+      "arm_B_env": "GGML_HIP_MMID_COMPACT=1 GGML_CUDA_INK2_FUSE=1 GGML_HIP_LOWQUANT_RPB4=1"
+    }
+  }
+}
