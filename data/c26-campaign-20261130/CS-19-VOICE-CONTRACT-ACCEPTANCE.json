@@ -1,0 +1,250 @@
+{
+  "schema": "epyc.cs19_voice_contract_acceptance.receipt.v1",
+  "task_id": "CS-19",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "80-86",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T08:12:20Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "3c1b390e3de0cf1118db452662d7e1c7ba5089a2",
+  "prerequisites_verified": {
+    "cs14_commit": "16b2d63c99598989b01f38f347a8973c04555418",
+    "cs15_commit": "0f140b10c2dec8c6badcd1add6aad5f22fa67909"
+  },
+  "real_bugs_exposed_and_fixed": [
+    {
+      "id": "CS19-BUG-1",
+      "file": "src/api/routes/voice.py",
+      "locations": [
+        "_drain_thread_task (lines 178-190)",
+        "voice_turn.release_lease (lines 350-366)"
+      ],
+      "symptom": "Mid-stream client disconnect on POST /v1/voice/turn exhibited 523.86 ms to 9644.90 ms cancel-to-lease-release latency (950.59 ms under backpressure) instead of < 15 ms.",
+      "root_cause": "Starlette StreamingResponse runs stream_response inside an anyio.create_task_group() CancelScope. On client http.disconnect, anyio cancels the scope and re-raises asyncio.CancelledError on every unshielded await. asyncio.shield(...) alone does not shield against an outer anyio.CancelScope, turning both while-not-done cleanup loops into 100% CPU busy-spin loops that starved the asyncio.to_thread worker and SQLite lease release via the GIL.",
+      "fix": "Wrapped the shielded drain and lease-release await loops in `with anyio.CancelScope(shield=True):` while keeping the inner `while not done / asyncio.shield / except asyncio.CancelledError` loop intact for plain-asyncio repeated-cancel safety.",
+      "measured_improvement": "Reduced end-to-end mid-stream cancel-to-lease-release latency from 523.86-9644.90 ms down to median 8.3035 ms (max 8.3842 ms, 5 trials) and signal propagation latency to median 0.1011 ms."
+    },
+    {
+      "id": "CS19-BUG-2",
+      "file": "src/session/sqlite_store.py",
+      "locations": [
+        "SQLiteSessionStore.enforce_conversation_retention (lines 1370-1376)"
+      ],
+      "symptom": "Global conversation retention sweep (`enforce_conversation_retention(session_id=None, ...)`) skipped sessions whose real /v1/voice/turn leases had already been released, falsely counting them in skipped_leased_sessions for the full 60 s lease TTL.",
+      "root_cause": "session_leases preserves rows permanently for monotonic fencing_token tracking and marks release via `released_at` without modifying `expires_at`. The global sweep SQL checked `WHERE expires_at > ?` without `released_at IS NULL`.",
+      "fix": "Changed the global sweep active-lease query to `SELECT session_id FROM session_leases WHERE released_at IS NULL AND expires_at > ?` matching `LeaseRecord.is_live(now)`."
+    }
+  ],
+  "acceptance_pillars": {
+    "pillar_1_streaming_first_token": {
+      "status": "PASS",
+      "budget_ms": 50.0,
+      "tests": [
+        "test_p1_voice_streaming_ttft_under_50ms_and_pre_completion_arrival",
+        "test_p1_voice_streaming_chat_completions_lane_strips_think_and_keeps_ttft_under_50ms"
+      ],
+      "stack": "LlamaServerBackend (httpx.MockTransport chunked SyncByteStream) -> CachingBackend -> LLMPrimitives -> POST /v1/voice/turn -> real SQLiteSessionStore -> unbuffered ASGI send()",
+      "measurements_ms": {
+        "trials": 5,
+        "inter_chunk_delays_ms": [120.0, 80.0],
+        "ttft_samples": [0.2751, 0.1984, 0.1724, 0.1808, 0.1663],
+        "ttft_min": 0.1663,
+        "ttft_median": 0.1808,
+        "ttft_max": 0.2751,
+        "lead_before_chunk2_median": 120.0926,
+        "lead_before_backend_done_median": 200.3874,
+        "all_under_50ms": true,
+        "all_strictly_before_chunk2": true
+      }
+    },
+    "pillar_2_exact_value_retention": {
+      "status": "PASS",
+      "tests": [
+        "test_p2_exact_value_retention_spoken_and_display_separation",
+        "test_p2_exact_value_retention_verbatim_display_goal_and_tts_norm",
+        "test_p2_corrupted_or_truncated_protected_value_fails_closed[5 cases]"
+      ],
+      "values_verified": {
+        "uuid": "550e8400-e29b-41d4-a716-4466a544b00c",
+        "sha256": "4a0e6c832bb34cb587de38574e3e163be6b14f6ff598c2e3044a1815e99526d8",
+        "file_path": "/workspace/repos/epyc-orchestrator/src/api/routes/voice.py",
+        "negative_decimal": "-0.0042",
+        "json_keys": "{\"through_message_id\": 391, \"keep_recent_turns\": 72}",
+        "code_snippet": "def compute_bw(gb: float, s: float) -> float: return round(gb / s, 1)",
+        "numeric_quantities": ["391", "72", "117.8 GB/s", "$42.50"]
+      },
+      "verified_surfaces": [
+        "spoken + include_display separation (spoken_text stays clean with protected numerics; display_payload holds exact UUID, SHA-256, path, JSON, code)",
+        "response_mode=verbatim full exact preservation across answer.delta, preserve, and SQLite text/spoken_text",
+        "response_goal=display non-spoken preservation (zero answer.delta, spoken_text=None, exact display JSON)",
+        "VoiceTurnSseClient SSE parsing round-trip and SQLiteSessionStore JSON persistence round-trip",
+        "Italian TTS normalizer must_preserve protection alongside unprotected Italian word normalization",
+        "Fail-closed rejection on 5 subtle corruptions/truncations (event: error, zero assistant rows persisted, lease released)"
+      ]
+    },
+    "pillar_3_session_continuity": {
+      "status": "PASS",
+      "tests": [
+        "test_p3_multi_turn_session_continuity_recall_summary_refresh_and_retention"
+      ],
+      "verified_behaviors": [
+        "Multi-turn /v1/voice/turn with header X-Session-Id, body x_session_id, and matching pair; 400 rejection on mismatch with zero DB writes",
+        "Canonical SQLiteSessionStore (session_messages) persistence with paired turn_id, UTC timestamps, and full recall into Turn 2 & Turn 3 prompts",
+        "Deterministic CS-25 POST /v1/voice/summary-refresh (ConversationSemanticState bounded by max_chars, idempotent across repeat calls, no double-nested Prior:)",
+        "Turn 4 prompt injects Conversation summary + post-frontier tail (id > through_message_id) without duplicating summarized turns",
+        "Global lease-aware retention sweep prunes released voice session while skipping actively leased session (CS19-BUG-2 regression check), age-TTL expiry prunes stale turns, and post-pruning summary refresh preserves Prior semantic state"
+      ]
+    },
+    "pillar_4_cancel_latency": {
+      "status": "PASS",
+      "tests": [
+        "test_p4_voice_mid_stream_cancel_latency_worker_stop_and_zero_lease_leak",
+        "test_p4_voice_cancel_under_backpressure_unblocks_worker_and_releases_lease"
+      ],
+      "measurements_ms": {
+        "trials": 5,
+        "total_backend_chunks_if_uncancelled": 40,
+        "inter_chunk_delay_ms": 5.0,
+        "chunks_emitted_before_abort_samples": [2, 2, 2, 2, 2],
+        "cancel_propagation_samples": [0.0977, 0.0981, 0.1036, 0.1011, 0.1021],
+        "cancel_propagation_min": 0.0977,
+        "cancel_propagation_median": 0.1011,
+        "cancel_propagation_max": 0.1036,
+        "cancel_to_lease_release_samples": [8.176, 8.3104, 8.2516, 8.3842, 8.3035],
+        "cancel_to_lease_release_min": 8.176,
+        "cancel_to_lease_release_median": 8.3035,
+        "cancel_to_lease_release_max": 8.3842,
+        "worker_stopped_before_lease_release": true,
+        "zero_leaked_leases": true,
+        "zero_partial_assistant_rows": true,
+        "zero_lingering_asyncio_tasks": true,
+        "immediate_followup_turn_http_200": true,
+        "backpressure_64_chunk_cancel_under_50ms": true
+      }
+    },
+    "pillar_5_no_regression_v1_and_chat": {
+      "status": "PASS",
+      "tests": [
+        "test_p5_v1_and_chat_routes_unaffected_with_voice_flag_toggled[False]",
+        "test_p5_v1_and_chat_routes_unaffected_with_voice_flag_toggled[True]"
+      ],
+      "existing_regression_suites_verified": [
+        "test_openai_compat_default_golden.py (14 passed)",
+        "test_v1_escalation_off_golden.py (8 passed)",
+        "test_v1_escalation.py (41 passed)",
+        "test_v1_subagent_link.py (53 passed)",
+        "test_openai_client_tool_mode.py (107 passed)",
+        "test_openai_direct_prompt_contract.py (16 passed)",
+        "test_openai_compat_backend_failure_status.py (21 passed)",
+        "test_openai_compat_bare_name_final.py (7 passed)",
+        "test_openai_compat_compression_fallback.py (4 passed)",
+        "test_openai_models_route.py (12 passed)",
+        "test_openai_role_override_contract.py (157 passed)",
+        "test_openai_semantic_field_refusal.py (30 passed)",
+        "tests/integration/test_openai_compat.py",
+        "test_chat_stream_timings.py (18 passed)",
+        "test_chat_finish_reason.py (6 passed)",
+        "test_chat_routing.py (28 passed)",
+        "test_chat_completions_roles.py (4 passed)",
+        "test_chat_utils.py (23 passed)",
+        "test_chat_request_role_validation.py (13 passed)",
+        "test_chat_routing_tool_requirement.py (3 passed)",
+        "tests/integration/test_chat_pipeline.py (22/22 non-asyncio passed)"
+      ]
+    },
+    "pillar_6_mcp_orchestrator_chat_unaffected": {
+      "status": "PASS",
+      "tests": [
+        "test_p6_mcp_orchestrator_chat_schema_forbids_voice_fields_and_preserves_contract",
+        "test_p6_mcp_orchestrator_chat_dispatch_path_and_behavior_unaffected_by_voice_flags[0-0]",
+        "test_p6_mcp_orchestrator_chat_dispatch_path_and_behavior_unaffected_by_voice_flags[1-1]"
+      ],
+      "existing_mcp_suites_verified": [
+        "test_mcp_chat_tool.py (18 passed)",
+        "test_mcp_undeclared_args_refused.py (11 passed)",
+        "test_mcp_server.py (16 passed)"
+      ],
+      "verified_invariants": [
+        "inputSchema properties strictly equal {prompt, context, force_role, force_mode, timeout_s, session_id} with additionalProperties=false",
+        "Undeclared voice-contract arguments (response_mode, must_preserve, x_session_id, include_display) refused with is_error=True",
+        "Real httpx.AsyncClient transport dispatches strictly to POST /chat (never /v1/voice/turn or /v1/chat/completions) with identical behavior under voice/v1-session flags OFF and ON"
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs19_voice_contract_acceptance.py",
+      "bytes": 64261,
+      "lines": 1564,
+      "sha256_grouped": "7f9dddd6:2f835e81:4105c641:7cb41bc5:defd81ef:9a4b33e9:d537368c:66393833"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/voice.py",
+      "bytes": 23364,
+      "lines": 555,
+      "sha256_grouped": "cdae26e3:dfbf1833:41f0acc0:1e33d019:99297951:29957ed0:c5747c00:7feabcf4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/session/sqlite_store.py",
+      "bytes": 101409,
+      "lines": 2507,
+      "sha256_grouped": "10d05831:07694845:bcefc92e:5f078c06:0d7cb085:207a2dd9:5aa59889:d162cf0a"
+    }
+  ],
+  "verification": {
+    "cs19_dedicated_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/python -m pytest tests/unit/test_cs19_voice_contract_acceptance.py -v",
+      "exit_code": 0,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regression_suite_33_modules": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/python -m pytest -n 4 -q tests/unit/test_cs19_voice_contract_acceptance.py tests/unit/test_cs14_token_streaming.py tests/unit/test_cs15_conversation_store.py tests/unit/test_voice_route_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_http_clients.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_v1_escalation_off_golden.py tests/unit/test_v1_escalation.py tests/unit/test_v1_subagent_link.py tests/unit/test_openai_client_tool_mode.py tests/unit/test_openai_direct_prompt_contract.py tests/unit/test_openai_compat_backend_failure_status.py tests/unit/test_openai_compat_bare_name_final.py tests/unit/test_openai_compat_compression_fallback.py tests/unit/test_openai_models_route.py tests/unit/test_openai_role_override_contract.py tests/unit/test_openai_semantic_field_refusal.py tests/unit/test_chat_stream_timings.py tests/unit/test_chat_finish_reason.py tests/unit/test_chat_routing.py tests/unit/test_chat_completions_roles.py tests/unit/test_chat_utils.py tests/unit/test_chat_request_role_validation.py tests/unit/test_chat_routing_tool_requirement.py tests/unit/test_mcp_chat_tool.py tests/unit/test_mcp_undeclared_args_refused.py tests/unit/test_mcp_server.py tests/unit/test_session_conversation_messages.py tests/unit/test_session_lease.py tests/integration/test_openai_compat.py tests/integration/test_sessions_route.py",
+      "modules": 33,
+      "exit_code": 0,
+      "passed": 792,
+      "failed": 0,
+      "skipped": 0
+    },
+    "chat_pipeline_integration_non_asyncio": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/python -m pytest -q tests/integration/test_chat_pipeline.py -k 'not (test_delegated_pre_start_lock_timeout_sets_break_reason or test_chat_response_includes_budget_diagnostics_from_primitives or test_chat_response_includes_cache_stats_from_primitives or test_chat_repl_response_surfaces_tool_chain_wave_diagnostics or test_session_restore_roundtrip_repl_globals or test_session_restore_protocol_compat_diagnostics)'",
+      "exit_code": 0,
+      "passed": 22,
+      "deselected_asyncio": 6,
+      "failed": 0,
+      "note": "Pre-existing environment note: pytest-asyncio plugin is not installed in .venv, affecting the 6 @pytest.mark.asyncio tests in tests/integration/test_chat_pipeline.py; all 22 runnable tests pass (814/814 total runnable tests passed across 34 modules)."
+    },
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/api/routes/voice.py src/session/sqlite_store.py tests/unit/test_cs19_voice_contract_acceptance.py",
+      "exit_code": 0,
+      "files_checked": 3,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched": [
+      "scripts/autopilot/",
+      "src/autopilot_core/",
+      "src/llm_primitives/stat_tests.py",
+      "src/proactive_delegation/",
+      "src/typed_decisions/gguf_graft.py",
+      "src/features.py",
+      "handoffs/active/"
+    ],
+    "src_features_py_sha256_grouped": "52944ce1:7bb677d4:e13d71f6:f50095b1:52347e5f:f0cc4d98:3ab6bb08:3eb79398",
+    "gguf_graft_py_sha256_grouped": "0db62b3b:7b97264c:548270e5:452fa892:05508901:510d0568:7afe41a5:2002522e",
+    "no_tmp_paths_in_receipt": true,
+    "all_floats_rounded_le_6_decimals": true,
+    "no_12_to_19_digit_pii_runs": true,
+    "no_git_add_or_commit_executed": true
+  }
+}
