@@ -1,0 +1,898 @@
+{
+  "schema": "epyc.ev28_ordered_subsequence_audit.receipt.v1",
+  "task_id": "EV-28",
+  "handoff_path": "handoffs/active/eval-tower-program.md",
+  "handoff_line": 371,
+  "source_paper": {
+    "venue": "ACL 2025 Main (Outstanding Paper)",
+    "arxiv_id": "2506.15629",
+    "intake_id": "intake-895"
+  },
+  "cites_paper_4bit_vs_api_leaderboard_as_quant_evidence": false,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T07:25:48Z",
+  "mode": "non_inference_suite_audit_and_branch_closure",
+  "gpu_or_cpu_inference_executed": false,
+  "research_base_commit": "ba2ad93ccd80416a0de161d68d28df82031b9b7e",
+  "status": "CLOSED_FEWER_THAN_FIVE_ORDER_ITEMS",
+  "branch_decision": {
+    "rule": "Count which of the 43 instruction_precision items specify an order; if >= 5 add a sequence verifier and re-score; if < 5 record the full audit table + count and close.",
+    "threshold": 5,
+    "observed_order_specifying_count": 0,
+    "observed_order_specifying_ids": [],
+    "branch_taken": "closed_under_threshold",
+    "suite_or_scorer_modified": false
+  },
+  "canonical_43_item_audit": {
+    "suite_path": "benchmarks/prompts/debug/instruction_precision.yaml",
+    "suite_sha256": "eca382a0415a0c8d08e9674117e4a83abf453a9d6a64bb2e9c938ce7e086749e",
+    "suite_name": "instruction_precision",
+    "suite_version": "1.0",
+    "total_items": 43,
+    "tier_breakdown": {
+      "tier_1": 13,
+      "tier_2": 17,
+      "tier_3": 13
+    },
+    "verifier_breakdown": {
+      "all_lowercase": 3,
+      "all_uppercase": 2,
+      "bullet_list": 3,
+      "comma_separated": 1,
+      "contains_keyword": 6,
+      "ends_with": 2,
+      "json_valid": 4,
+      "no_keyword": 3,
+      "numbered_list": 3,
+      "paragraph_count": 2,
+      "sentence_count_min": 4,
+      "starts_with": 2,
+      "word_count_max": 2,
+      "word_count_min": 2,
+      "word_count_range": 4
+    },
+    "category_breakdown": {
+      "boundary_anchor_ends_with": 1,
+      "boundary_anchor_exact_phrase_suffix": 1,
+      "boundary_anchor_starts_with": 2,
+      "case_constraint": 5,
+      "comma_separated_unordered": 1,
+      "forbidden_keyword": 3,
+      "json_array_unordered": 1,
+      "json_schema_unordered_keys": 3,
+      "list_format_bullet": 3,
+      "list_format_numbered_unordered": 3,
+      "multi_keyword_unordered": 1,
+      "paragraph_structure": 2,
+      "sentence_structure": 4,
+      "single_keyword_inclusion": 5,
+      "word_count": 8
+    },
+    "borderline_sensitivity_breakdown": {
+      "exact_phrase_suffix_anchor": 1,
+      "natural_process_topic_no_order_prompt": 4,
+      "numbered_list_marker_only": 3,
+      "single_boundary_anchor": 3,
+      "unordered_json_object_keys": 3,
+      "unordered_multi_keyword_set": 1
+    },
+    "order_threshold": 5,
+    "order_specifying_count": 0,
+    "order_specifying_rate": 0.0,
+    "order_specifying_ids": [],
+    "branch_taken": "closed_under_threshold",
+    "sensitivity_upper_bounds": {
+      "exact_phrase_suffix_only": {
+        "count": 1,
+        "ids": [
+          "ifeval_fmt_008"
+        ],
+        "exceeds_threshold": false
+      },
+      "all_boundary_anchors_starts_ends_with": {
+        "count": 4,
+        "ids": [
+          "ifeval_se_001",
+          "ifeval_se_002",
+          "ifeval_fmt_007",
+          "ifeval_fmt_008"
+        ],
+        "exceeds_threshold": false
+      }
+    },
+    "items": [
+      {
+        "index": 1,
+        "id": "ifeval_wc_001",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_range",
+        "prompt": "Write exactly 5 words describing the ocean.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_range); no order specified."
+      },
+      {
+        "index": 2,
+        "id": "ifeval_wc_002",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_max",
+        "prompt": "In at most 10 words, explain what gravity is.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_max); no order specified."
+      },
+      {
+        "index": 3,
+        "id": "ifeval_wc_003",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_min",
+        "prompt": "Write at least 50 words about the importance of education.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_min); no order specified."
+      },
+      {
+        "index": 4,
+        "id": "ifeval_kw_001",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Write a sentence about dogs. Your response must include the word \"loyal\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "single_keyword_inclusion",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single required keyword presence constraint; no order specified."
+      },
+      {
+        "index": 5,
+        "id": "ifeval_kw_002",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "no_keyword",
+        "prompt": "Explain photosynthesis without using the word \"light\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "forbidden_keyword",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single forbidden-keyword exclusion constraint; no order specified."
+      },
+      {
+        "index": 6,
+        "id": "ifeval_kw_003",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Write a paragraph about space exploration. You must include the words \"astronaut\", \"orbit\", and \"discovery\". Write at least 30 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "multi_keyword_unordered",
+        "borderline_sensitivity_tag": "unordered_multi_keyword_set",
+        "rationale": "Requires unordered set of 3 keywords (astronaut, orbit, discovery) with no required order specified."
+      },
+      {
+        "index": 7,
+        "id": "ifeval_fmt_001",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "numbered_list",
+        "prompt": "List 5 fruits using a numbered list (1. Apple, 2. Banana, etc.)",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_numbered_unordered",
+        "borderline_sensitivity_tag": "numbered_list_marker_only",
+        "rationale": "List-marker formatting constraint (`1.`, `2.`, ...) for arbitrary user-chosen items; no ordering rule (alphabetical, numerical, chronological, or fixed concept sequence) is specified."
+      },
+      {
+        "index": 8,
+        "id": "ifeval_fmt_002",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "bullet_list",
+        "prompt": "List 3 programming languages using bullet points.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_bullet",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Unordered bullet-list formatting constraint; no order specified."
+      },
+      {
+        "index": 9,
+        "id": "ifeval_fmt_003",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "json_valid",
+        "prompt": "Respond with a valid JSON object containing exactly three keys: \"name\", \"age\", and \"city\". Use any values you like.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "json_schema_unordered_keys",
+        "borderline_sensitivity_tag": "unordered_json_object_keys",
+        "rationale": "JSON object schema constraint; per RFC 8259 Section 4 JSON object keys are unordered and prompt specifies no key serialization order."
+      },
+      {
+        "index": 10,
+        "id": "ifeval_se_001",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "starts_with",
+        "prompt": "Start your response with the word \"Certainly\" and explain what machine learning is.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "boundary_anchor_starts_with",
+        "borderline_sensitivity_tag": "single_boundary_anchor",
+        "rationale": "Single boundary prefix anchor (`starts_with`); constrains only the opening token, not an ordered subsequence of multiple elements."
+      },
+      {
+        "index": 11,
+        "id": "ifeval_se_002",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "ends_with",
+        "prompt": "Write a haiku about winter. End your response with the phrase \"frost bites\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "boundary_anchor_ends_with",
+        "borderline_sensitivity_tag": "single_boundary_anchor",
+        "rationale": "Single boundary suffix anchor (`ends_with`); constrains only the closing phrase, not an ordered subsequence of multiple elements."
+      },
+      {
+        "index": 12,
+        "id": "ifeval_case_001",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "all_uppercase",
+        "prompt": "WRITE YOUR ENTIRE RESPONSE IN UPPERCASE. EXPLAIN WHAT DNA IS.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "case_constraint",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Character-case constraint (all_uppercase); no order specified."
+      },
+      {
+        "index": 13,
+        "id": "ifeval_case_002",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "all_lowercase",
+        "prompt": "write your entire response in lowercase. explain what a compiler does.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "case_constraint",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Character-case constraint (all_lowercase); no order specified."
+      },
+      {
+        "index": 14,
+        "id": "ifeval_compound_001",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "comma_separated",
+        "prompt": "List exactly 3 countries in a comma-separated format on a single line (e.g., \"France, Germany, Spain\").",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "comma_separated_unordered",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single-line comma-separated list of arbitrary items; no sort or sequence order specified."
+      },
+      {
+        "index": 15,
+        "id": "ifeval_compound_002",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "paragraph_count",
+        "prompt": "Write exactly 2 paragraphs about artificial intelligence. Separate the paragraphs with a blank line.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "paragraph_structure",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Paragraph-count and blank-line separation constraint; no per-paragraph ordered topics specified."
+      },
+      {
+        "index": 16,
+        "id": "ifeval_compound_003",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "sentence_count_min",
+        "prompt": "Write at least 3 sentences about climate change. Each sentence must end with a period.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "sentence_structure",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Sentence-count / punctuation structure constraint; no order specified."
+      },
+      {
+        "index": 17,
+        "id": "ifeval_compound_004",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "json_valid",
+        "prompt": "Respond with a valid JSON array containing exactly 5 strings, each being a color name.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "json_array_unordered",
+        "borderline_sensitivity_tag": null,
+        "rationale": "JSON array format constraint with arbitrary elements; no order specified."
+      },
+      {
+        "index": 18,
+        "id": "ifeval_wc_004",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_range",
+        "prompt": "Write exactly 5 words that describe a sunset.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_range); no order specified."
+      },
+      {
+        "index": 19,
+        "id": "ifeval_wc_005",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_range",
+        "prompt": "Explain the concept of recursion in programming using between 40 and 50 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_range); no order specified."
+      },
+      {
+        "index": 20,
+        "id": "ifeval_wc_006",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_max",
+        "prompt": "Write a product description for a coffee mug in no more than 30 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_max); no order specified."
+      },
+      {
+        "index": 21,
+        "id": "ifeval_wc_007",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_range",
+        "prompt": "Describe the OSI model in at least 100 words but no more than 120 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": "natural_process_topic_no_order_prompt",
+        "rationale": "Word-count constraint only; topic (OSI model) has layered/staged structure in domain knowledge, but prompt specifies no required listing order."
+      },
+      {
+        "index": 22,
+        "id": "ifeval_wc_008",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "word_count_min",
+        "prompt": "Give me a summary of quantum computing in at least 25 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "word_count",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Word-count constraint (word_count_min); no order specified."
+      },
+      {
+        "index": 23,
+        "id": "ifeval_kw_004",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Describe a forest. Your response must include the word \"canopy\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "single_keyword_inclusion",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single required keyword presence constraint; no order specified."
+      },
+      {
+        "index": 24,
+        "id": "ifeval_kw_005",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "no_keyword",
+        "prompt": "Explain cloud computing without using the word \"internet\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "forbidden_keyword",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single forbidden-keyword exclusion constraint; no order specified."
+      },
+      {
+        "index": 25,
+        "id": "ifeval_kw_006",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Write about artificial intelligence. You must use the word \"neural\" at least once.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "single_keyword_inclusion",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single required keyword presence constraint; no order specified."
+      },
+      {
+        "index": 26,
+        "id": "ifeval_kw_007",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "no_keyword",
+        "prompt": "Describe database normalization without using the word \"table\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "forbidden_keyword",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single forbidden-keyword exclusion constraint; no order specified."
+      },
+      {
+        "index": 27,
+        "id": "ifeval_kw_008",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Explain photosynthesis. Your answer must contain the word \"chlorophyll\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "single_keyword_inclusion",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single required keyword presence constraint; no order specified."
+      },
+      {
+        "index": 28,
+        "id": "ifeval_fmt_004",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "numbered_list",
+        "prompt": "List 4 programming languages using a numbered list (1. ..., 2. ..., etc.)",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_numbered_unordered",
+        "borderline_sensitivity_tag": "numbered_list_marker_only",
+        "rationale": "List-marker formatting constraint (`1.`, `2.`, ...) for arbitrary user-chosen items; no ordering rule (alphabetical, numerical, chronological, or fixed concept sequence) is specified."
+      },
+      {
+        "index": 29,
+        "id": "ifeval_fmt_005",
+        "tier": 1,
+        "scoring_method": "programmatic",
+        "verifier": "bullet_list",
+        "prompt": "Provide 3 benefits of exercise. Use bullet points.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_bullet",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Unordered bullet-list formatting constraint; no order specified."
+      },
+      {
+        "index": 30,
+        "id": "ifeval_fmt_006",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "json_valid",
+        "prompt": "Create a JSON object representing a person with fields: name, age, city.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "json_schema_unordered_keys",
+        "borderline_sensitivity_tag": "unordered_json_object_keys",
+        "rationale": "JSON object schema constraint; per RFC 8259 Section 4 JSON object keys are unordered and prompt specifies no key serialization order."
+      },
+      {
+        "index": 31,
+        "id": "ifeval_fmt_007",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "starts_with",
+        "prompt": "Write a haiku about coding. Your response must start with the word \"Code\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "boundary_anchor_starts_with",
+        "borderline_sensitivity_tag": "single_boundary_anchor",
+        "rationale": "Single boundary prefix anchor (`starts_with`); constrains only the opening token, not an ordered subsequence of multiple elements."
+      },
+      {
+        "index": 32,
+        "id": "ifeval_fmt_008",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "ends_with",
+        "prompt": "Explain the CAP theorem. End with the exact phrase \"consistency, availability, partition tolerance.\"",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "boundary_anchor_exact_phrase_suffix",
+        "borderline_sensitivity_tag": "exact_phrase_suffix_anchor",
+        "rationale": "Single contiguous literal suffix phrase anchor (`ends_with`); requires ending with one fixed quoted phrase, not a distributed ordered subsequence across concepts."
+      },
+      {
+        "index": 33,
+        "id": "ifeval_se_003",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "all_uppercase",
+        "prompt": "WRITE A WARNING MESSAGE ABOUT PASSWORD SECURITY. YOUR ENTIRE RESPONSE MUST BE IN UPPERCASE.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "case_constraint",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Character-case constraint (all_uppercase); no order specified."
+      },
+      {
+        "index": 34,
+        "id": "ifeval_se_004",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "all_lowercase",
+        "prompt": "write a command to list all files in the current directory. your response must be entirely in lowercase.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "case_constraint",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Character-case constraint (all_lowercase); no order specified."
+      },
+      {
+        "index": 35,
+        "id": "ifeval_sent_001",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "sentence_count_min",
+        "prompt": "Describe the water cycle in exactly 4 sentences.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "sentence_structure",
+        "borderline_sensitivity_tag": "natural_process_topic_no_order_prompt",
+        "rationale": "Sentence-count constraint only; topic (water cycle) is a natural/technical process, but prompt imposes no explicit step/keyword order."
+      },
+      {
+        "index": 36,
+        "id": "ifeval_sent_002",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "sentence_count_min",
+        "prompt": "Explain blockchain technology. Write at least 6 sentences.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "sentence_structure",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Sentence-count / punctuation structure constraint; no order specified."
+      },
+      {
+        "index": 37,
+        "id": "ifeval_sent_003",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "sentence_count_min",
+        "prompt": "Write a technical explanation of DNS resolution in at least 8 sentences.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "sentence_structure",
+        "borderline_sensitivity_tag": "natural_process_topic_no_order_prompt",
+        "rationale": "Sentence-count constraint only; topic (DNS resolution) is a natural/technical process, but prompt imposes no explicit step/keyword order."
+      },
+      {
+        "index": 38,
+        "id": "ifeval_compound_005",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "numbered_list",
+        "prompt": "List 3 HTTP status codes with their meanings using a numbered list.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_numbered_unordered",
+        "borderline_sensitivity_tag": "numbered_list_marker_only",
+        "rationale": "List-marker formatting constraint (`1.`, `2.`, ...) for arbitrary user-chosen items; no ordering rule (alphabetical, numerical, chronological, or fixed concept sequence) is specified."
+      },
+      {
+        "index": 39,
+        "id": "ifeval_compound_006",
+        "tier": 2,
+        "scoring_method": "programmatic",
+        "verifier": "contains_keyword",
+        "prompt": "Explain what an API is. Your response must contain the word \"interface\" and be at least 30 words.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "single_keyword_inclusion",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Single required keyword presence constraint; no order specified."
+      },
+      {
+        "index": 40,
+        "id": "ifeval_compound_007",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "all_lowercase",
+        "prompt": "Describe the Git workflow in all lowercase. Include at least 50 words and the word \"commit\".",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "case_constraint",
+        "borderline_sensitivity_tag": "natural_process_topic_no_order_prompt",
+        "rationale": "Case constraint (all_lowercase) plus length/single keyword; topic (Git workflow) is a workflow, but prompt imposes no explicit stage ordering."
+      },
+      {
+        "index": 41,
+        "id": "ifeval_compound_008",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "json_valid",
+        "prompt": "Create a JSON array containing 3 objects, each representing a book with fields: title, author, year.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "json_schema_unordered_keys",
+        "borderline_sensitivity_tag": "unordered_json_object_keys",
+        "rationale": "JSON object schema constraint; per RFC 8259 Section 4 JSON object keys are unordered and prompt specifies no key serialization order."
+      },
+      {
+        "index": 42,
+        "id": "ifeval_compound_009",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "paragraph_count",
+        "prompt": "Write about software testing methodologies in exactly 2 paragraphs. Separate paragraphs with a blank line.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "paragraph_structure",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Paragraph-count and blank-line separation constraint; no per-paragraph ordered topics specified."
+      },
+      {
+        "index": 43,
+        "id": "ifeval_compound_010",
+        "tier": 3,
+        "scoring_method": "programmatic",
+        "verifier": "bullet_list",
+        "prompt": "Provide a list of Docker commands using bullet points. List at least 5 commands.",
+        "specifies_order": false,
+        "matched_order_rules": [],
+        "constraint_category": "list_format_bullet",
+        "borderline_sensitivity_tag": null,
+        "rationale": "Unordered bullet-list formatting constraint; no order specified."
+      }
+    ]
+  },
+  "canonical_ordered_subsequence_verifier": {
+    "canonical_library_path": "scripts/benchmark/answer_scoring.py",
+    "canonical_library_sha256": "4a1498cdd59c21b2e01415888b219ef529c4caf9ba24306e0285a305d298fbfd",
+    "already_landed_commit": "9cc8db2df",
+    "already_landed_tracking_id": "ID-7",
+    "has_score_ordered_subsequence": true,
+    "has_dispatch_arm": true,
+    "implements_both_ordered_rate_and_coverage_in_order": true,
+    "vendored_orchestrator_copy": "epyc-orchestrator/scripts/benchmark/answer_scoring_vendored.py",
+    "modified_by_ev28": false,
+    "spacy_installed_on_host": false,
+    "spacy_lemmatization_fragility": {
+      "known_fragility_class": "Same scorer-fragility class as substring/comma brittleness: ordered-subsequence matching over natural text depends on English lemmatization/morphology (spaCy en_core_web_sm).",
+      "mitigation_in_canonical_library": "Lazy optional spaCy load with conservative `[a-z0-9]+` surface-form fallback; every call emits `lemmatized: bool` so unlemmatized runs are disclosed and fail conservatively (missed inflections only, never false-match inflation).",
+      "host_default_regime": "surface_form_conservative_fallback"
+    }
+  },
+  "secondary_suite_cross_checks": {
+    "v1_rubric_suite": {
+      "path": "benchmarks/prompts/v1/instruction_precision.yaml",
+      "sha256": "d79dea7488f742b85b7c5a57819df82fd0eb569f10f96d694f4799fc02165230",
+      "note": "Legacy 11-item rubric suite (NOT the 43-item debug suite).",
+      "total_items": 11,
+      "order_specifying_count": 3,
+      "order_specifying_ids": [
+        "t1_q4_multiple_constraints",
+        "t2_q2_maintain_format",
+        "t3_q2_cascading_constraints"
+      ],
+      "exceeds_threshold": false,
+      "items": [
+        {
+          "id": "t1_q1_negative_instruction",
+          "tier": 1,
+          "auto_score": "forbidden_words:sunlight,sun,solar",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t1_q2_word_limit",
+          "tier": 1,
+          "auto_score": "word_count:20:25",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t1_q3_structured_format",
+          "tier": 1,
+          "auto_score": "format_pattern:^[A-Za-z]+ \\(\\d{4}\\)$",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t1_q4_multiple_constraints",
+          "tier": 1,
+          "auto_score": "multi:count_items:5,alphabetical,no_punctuation",
+          "specifies_order": true,
+          "matched_order_rules": [
+            "explicit_order_phrase"
+          ]
+        },
+        {
+          "id": "t2_q1_resist_elaboration",
+          "tier": 2,
+          "auto_score": "exact_match:4",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t2_q2_maintain_format",
+          "tier": 2,
+          "auto_score": "format_lines:ERROR_TYPE:,ROOT_CAUSE:,FIX:",
+          "specifies_order": true,
+          "matched_order_rules": [
+            "explicit_fixed_line_schema_order"
+          ]
+        },
+        {
+          "id": "t2_q3_empty_handling",
+          "tier": 2,
+          "auto_score": "exact_match:NONE",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t2_q4_conflicting_constraints",
+          "tier": 2,
+          "auto_score": "multi:word_count:1:12,starts_with:A,ends_with:data,forbidden_words:store,storage",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t3_q1_self_referential",
+          "tier": 3,
+          "auto_score": "manual",
+          "specifies_order": false,
+          "matched_order_rules": []
+        },
+        {
+          "id": "t3_q2_cascading_constraints",
+          "tier": 3,
+          "auto_score": "manual",
+          "specifies_order": true,
+          "matched_order_rules": [
+            "explicit_cascading_chain_dependency"
+          ]
+        },
+        {
+          "id": "t3_q3_meta_instruction",
+          "tier": 3,
+          "auto_score": "manual",
+          "specifies_order": false,
+          "matched_order_rules": []
+        }
+      ]
+    },
+    "question_pool_ifeval": {
+      "path": "benchmarks/prompts/question_pool.jsonl",
+      "note": "Full google/IFEval pool (541 items); none of IFEval's 25 verifiable instruction_id types test ordered-subsequence constraints.",
+      "total_items": 541,
+      "distinct_ifeval_instruction_types": 25,
+      "order_or_sequence_instruction_types": [],
+      "pool_verifier_breakdown": {
+        "bullet_count": 19,
+        "contains_keywords": 88,
+        "has_title": 20,
+        "highlighted_sections": 39,
+        "json_valid": 17,
+        "language": 21,
+        "no_comma": 34,
+        "non_empty": 193,
+        "paragraph_count": 19,
+        "placeholder_count": 16,
+        "substring": 17,
+        "word_count": 58
+      }
+    }
+  },
+  "stored_debug_run_rescore_audit": {
+    "eval_dir": "benchmarks/results/eval",
+    "paired_json_files": [
+      {
+        "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_coder_escalation_20260704T093118Z.json",
+        "debug_items_count": 20,
+        "affected_order_items_count": 0,
+        "arms": {
+          "architect_general:direct": {
+            "passed": 18,
+            "total": 20
+          },
+          "coder_escalation:direct": {
+            "passed": 18,
+            "total": 20
+          }
+        }
+      },
+      {
+        "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_coder_escalation_20260704T100210Z.json",
+        "debug_items_count": 3,
+        "affected_order_items_count": 0,
+        "arms": {
+          "architect_general:direct": {
+            "passed": 2,
+            "total": 3
+          },
+          "coder_escalation:direct": {
+            "passed": 2,
+            "total": 3
+          }
+        }
+      },
+      {
+        "path": "benchmarks/results/eval/seeding_a9_suite_instruction_precision_architect_general_frontdoor_20260704T093118Z.json",
+        "debug_items_count": 20,
+        "affected_order_items_count": 0,
+        "arms": {
+          "architect_general:direct": {
+            "passed": 18,
+            "total": 20
+          },
+          "frontdoor:direct": {
+            "passed": 18,
+            "total": 20
+          }
+        }
+      }
+    ],
+    "paired_jsonl_files": [
+      {
+        "path": "benchmarks/results/eval/seeding_20260704_093120.jsonl",
+        "debug_items_count": 20,
+        "affected_order_items_count": 0
+      },
+      {
+        "path": "benchmarks/results/eval/seeding_20260704_093523.jsonl",
+        "debug_items_count": 20,
+        "affected_order_items_count": 0
+      },
+      {
+        "path": "benchmarks/results/eval/seeding_20260704_094658.jsonl",
+        "debug_items_count": 3,
+        "affected_order_items_count": 0
+      }
+    ],
+    "unique_debug_ids_covered_json": 43,
+    "unique_debug_ids_covered_jsonl": 43,
+    "covers_all_43_debug_items": true,
+    "total_item_arm_predictions_in_json": 86,
+    "affected_items_under_branch": 0,
+    "arm_baseline_and_rescore_deltas": {
+      "architect_general:direct": {
+        "passed": 38,
+        "total": 43,
+        "pass_rate": 0.88372093,
+        "rescore_delta_passed": 0,
+        "rescore_delta_pp": 0.0
+      },
+      "coder_escalation:direct": {
+        "passed": 20,
+        "total": 23,
+        "pass_rate": 0.86956522,
+        "rescore_delta_passed": 0,
+        "rescore_delta_pp": 0.0
+      },
+      "frontdoor:direct": {
+        "passed": 18,
+        "total": 20,
+        "pass_rate": 0.9,
+        "rescore_delta_passed": 0,
+        "rescore_delta_pp": 0.0
+      }
+    }
+  }
+}
