@@ -9,7 +9,9 @@ history, branching, committing, and pushing intact.
 
 When ``--cow-xfs-root`` is provided (Tier 3A), the helper enforces same-FS
 placement inside an XFS ``reflink=1`` mount so ``FICLONE`` avoids ``EOPNOTSUPP``
-and ``EXDEV``.
+and ``EXDEV``. ``git-coworktree`` cannot clone under sparse checkout, so CoW is
+only enabled when exclusions are disabled (``--include-artifacts``); the default
+sparse path remains Tier 2 without deduplication.
 """
 
 from __future__ import annotations
@@ -23,6 +25,17 @@ import sys
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+COW_TOOLS_BIN = Path("/mnt/raid0/llm/tools/bin")
+
+
+def _augment_tools_path() -> None:
+    """Prefer the shared tools bin so ``git coworktree`` resolves on PATH."""
+    if not COW_TOOLS_BIN.is_dir():
+        return
+    entries = os.environ.get("PATH", "").split(os.pathsep)
+    if str(COW_TOOLS_BIN) not in entries:
+        os.environ["PATH"] = os.pathsep.join([str(COW_TOOLS_BIN), *entries])
 
 
 @dataclass
@@ -39,6 +52,8 @@ class WorktreePlan:
     cow_xfs_root: str | None
     seed_repo: str | None
     git_coworktree_available: bool
+    cow_enabled: bool
+    cow_disabled_reason: str | None
     dry_run: bool
     commands: list[list[str]]
 
@@ -74,6 +89,15 @@ def _git_branch_exists(repo: Path, branch: str) -> bool:
         capture_output=True,
     )
     return proc.returncode == 0
+
+
+def _git_current_branch(repo: Path) -> str | None:
+    proc = subprocess.run(
+        ["git", "-C", str(repo), "symbolic-ref", "--quiet", "--short", "HEAD"],
+        text=True,
+        capture_output=True,
+    )
+    return proc.stdout.strip() if proc.returncode == 0 and proc.stdout.strip() else None
 
 
 def _list_top_level_dirs(repo: Path, ref: str) -> list[str]:
@@ -140,6 +164,15 @@ def _measure_working_tree(target_path: Path) -> tuple[int, int, int, int]:
     return total_tracked, checked_out, skipped, total_bytes
 
 
+def _worktree_add_args(
+    target: Path, branch: str, create_branch: bool, start_point: str
+) -> list[str]:
+    """Branch/path arguments shared by ``git worktree add`` and ``git coworktree add``."""
+    if create_branch:
+        return ["-b", branch, str(target), start_point]
+    return [str(target), start_point]
+
+
 def build_plan(
     repo_path: str,
     branch: str,
@@ -150,6 +183,7 @@ def build_plan(
     cow_xfs_root: str | None = None,
     dry_run: bool = False,
 ) -> WorktreePlan:
+    _augment_tools_path()
     repo = _resolve_repo(repo_path)
     cow_root: Path | None = Path(cow_xfs_root).expanduser().resolve() if cow_xfs_root else None
 
@@ -183,6 +217,27 @@ def build_plan(
     branch_exists = _git_branch_exists(repo, branch)
     resolved_base = base_ref or (branch if branch_exists else "HEAD")
 
+    using_seed = seed_repo is not None and seed_repo != repo
+    if using_seed and branch_exists:
+        if branch == _git_current_branch(repo):
+            raise ValueError(
+                f"Branch {branch!r} is the source repo's checked-out branch, so the seed "
+                "clone has it checked out too; create a new branch (or pass --base) instead."
+            )
+        if seed_repo is not None and seed_repo.exists() and _git_branch_exists(seed_repo, branch):
+            create_branch = False
+            start_point = branch
+        else:
+            # In a fresh clone a non-checked-out source branch is only origin/<branch>.
+            create_branch = True
+            start_point = f"origin/{branch}"
+    elif branch_exists and effective_repo == repo:
+        create_branch = False
+        start_point = branch
+    else:
+        create_branch = True
+        start_point = resolved_base
+
     excluded_dirs: list[str] = []
     if exclude_artifacts:
         excluded_dirs.append("artifacts")
@@ -194,6 +249,15 @@ def build_plan(
     top_dirs = _list_top_level_dirs(repo, resolved_base)
     included_top_dirs = [d for d in top_dirs if d not in set(excluded_dirs)]
 
+    cow_enabled = cow_root is not None and git_coworktree and not excluded_dirs
+    cow_disabled_reason: str | None = None
+    if cow_root is not None and not cow_enabled:
+        cow_disabled_reason = (
+            "git-coworktree not installed"
+            if not git_coworktree
+            else "sparse-checkout exclusions are incompatible with git-coworktree cloning"
+        )
+
     commands: list[list[str]] = []
     if seed_repo is not None and seed_repo != repo and not seed_repo.exists():
         commands.append(["git", "clone", str(repo), str(seed_repo)])
@@ -202,20 +266,16 @@ def build_plan(
 
     commands.append(["git", "-C", str(effective_repo), "config", "extensions.worktreeConfig", "true"])
 
-    if cow_root is not None and git_coworktree and not excluded_dirs:
-        commands.append(["git-coworktree", "add", str(target), branch])
+    add_args = _worktree_add_args(target, branch, create_branch, start_point)
+    if cow_enabled:
+        commands.append(["git", "-C", str(effective_repo), "coworktree", "add", *add_args])
     else:
-        wt_cmd = ["git", "-C", str(effective_repo), "worktree", "add", "--no-checkout"]
-        if branch_exists and effective_repo == repo:
-            wt_cmd.extend([str(target), branch])
-        else:
-            wt_cmd.extend(["-b", branch, str(target), resolved_base])
-        commands.append(wt_cmd)
-
+        commands.append(
+            ["git", "-C", str(effective_repo), "worktree", "add", "--no-checkout", *add_args]
+        )
         if excluded_dirs:
             commands.append(["git", "-C", str(target), "sparse-checkout", "init", "--cone"])
             commands.append(["git", "-C", str(target), "sparse-checkout", "set", *included_top_dirs])
-
         commands.append(["git", "-C", str(target), "checkout"])
 
     return WorktreePlan(
@@ -231,6 +291,8 @@ def build_plan(
         cow_xfs_root=str(cow_root) if cow_root else None,
         seed_repo=str(seed_repo) if seed_repo else None,
         git_coworktree_available=git_coworktree,
+        cow_enabled=cow_enabled,
+        cow_disabled_reason=cow_disabled_reason,
         dry_run=dry_run,
         commands=commands,
     )
@@ -343,6 +405,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
+    if plan.cow_xfs_root and not plan.cow_enabled:
+        print(
+            f"WARNING: CoW disabled ({plan.cow_disabled_reason}); this worktree will not "
+            "share extents with the seed.",
+            file=sys.stderr,
+        )
+
     if args.json:
         print(json.dumps(asdict(result), indent=2))
     else:
@@ -350,6 +419,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[{mode}] worktree: {plan.target_path} (branch={plan.branch}, repo={plan.effective_repo})")
         print(f"  exclude_artifacts={plan.exclude_artifacts} excluded={plan.excluded_dirs}")
         print(f"  included_top_dirs={plan.included_top_dirs}")
+        if plan.cow_xfs_root:
+            cow_state = (
+                "enabled" if plan.cow_enabled else f"disabled ({plan.cow_disabled_reason})"
+            )
+            print(f"  cow={cow_state}")
         for cmd in plan.commands:
             print(f"  $ {' '.join(cmd)}")
         if not plan.dry_run:

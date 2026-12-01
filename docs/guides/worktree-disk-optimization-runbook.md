@@ -74,7 +74,7 @@ python3 /workspace/repos/epyc-inference-research/scripts/utils/create_lean_workt
 
 ---
 
-## 3. Tier 3A: Same-FS Sparse XFS `reflink=1` + `git-coworktree` (One-Time Root Setup)
+## 3. Tier 3A: Same-FS XFS `reflink=1` on a Sparse Loopback Image + `git-coworktree` (One-Time Root Setup)
 
 Because `/dev/md127` is `ext4`, `FICLONE` fails with `EOPNOTSUPP`. Placing a **sparse loopback XFS image** (`reflink=1`) at `/mnt/raid0/llm/worktrees-xfs.img` and mounting it at `/mnt/raid0/llm/worktrees-cow` gives `89–96%` CoW deduplication **without repartitioning `/dev/md127`**. Both the **seed clone** (`seeds/`) and **linked worktrees** (`worktrees/`) **must reside inside `/mnt/raid0/llm/worktrees-cow`** so `FICLONE` never hits `EXDEV`.
 
@@ -94,7 +94,8 @@ Because `/dev/md127` is `ext4`, `FICLONE` fails with `EOPNOTSUPP`. Placing a **s
 # 0. Verify host filesystem & propagation (-T queries the containing mountpoint)
 findmnt -T /mnt/raid0/llm -o TARGET,SOURCE,FSTYPE,PROPAGATION
 
-# 1. Install XFS tools (and git-coworktree if packaged / via cargo)
+# 1. Install XFS tools (git-coworktree v0.1.0 is already at /mnt/raid0/llm/tools/bin;
+#    alternative: go install go.dw1.io/git-coworktree@latest)
 sudo apt-get update && sudo apt-get install -y xfsprogs
 
 # 2. Create a sparse 200 GiB backing file on /mnt/raid0/llm (uses ~0 B until written)
@@ -120,7 +121,7 @@ sudo chown -R 1000:1000 /mnt/raid0/llm/worktrees-cow
 Option A — `/etc/fstab`:
 
 ```bash
-echo '/mnt/raid0/llm/worktrees-xfs.img  /mnt/raid0/llm/worktrees-cow  xfs  loop,noatime,_netdev,nofail  0  0' | sudo tee -a /etc/fstab
+echo '/mnt/raid0/llm/worktrees-xfs.img  /mnt/raid0/llm/worktrees-cow  xfs  loop,noatime,nofail,x-systemd.requires-mounts-for=/mnt/raid0/llm  0  0' | sudo tee -a /etc/fstab
 sudo systemctl daemon-reload
 ```
 
@@ -163,15 +164,24 @@ rm -rf /mnt/raid0/llm/worktrees-cow/.probe
 mkdir -p /mnt/raid0/llm/worktrees-cow/seeds /mnt/raid0/llm/worktrees-cow/worktrees
 git clone /workspace /mnt/raid0/llm/worktrees-cow/seeds/epyc-root
 
-# If git-coworktree is installed (optional):
-# cd /mnt/raid0/llm/worktrees-cow/seeds/epyc-root && git-coworktree add /mnt/raid0/llm/worktrees-cow/worktrees/my-wt my-branch
+# git-coworktree v0.1.0 is installed at /mnt/raid0/llm/tools/bin/git-coworktree.
+# The helper below prepends that directory to PATH; the devcontainer PATH includes it too.
+# Tier 3A CoW: full checkout (same-FS seed and target). A new branch starts from the
+# seed's HEAD; an existing non-checked-out branch is available as origin/<branch>.
+git -C /mnt/raid0/llm/worktrees-cow/seeds/epyc-root coworktree add \
+  -b feat/cow-demo /mnt/raid0/llm/worktrees-cow/worktrees/cow-demo HEAD
 
-# Or combine Tier 2 sparse-checkout + Tier 3A same-FS placement via create_lean_worktree.py:
+# Or let create_lean_worktree.py do it (CoW requires --include-artifacts; see note):
 python3 /workspace/repos/epyc-inference-research/scripts/utils/create_lean_worktree.py \
   --repo /workspace \
   --branch feat/cow-demo \
   --path my-cow-wt \
-  --cow-xfs-root /mnt/raid0/llm/worktrees-cow
+  --cow-xfs-root /mnt/raid0/llm/worktrees-cow \
+  --include-artifacts
+
+# Tier 2 sparse-only (NO CoW): omit --include-artifacts (or omit --cow-xfs-root).
+# git-coworktree makes no clones when sparse checkout is active, so Tier 2 + Tier 3A
+# cannot be combined; the helper prints a WARNING and drops CoW in that case.
 ```
 
 ---
