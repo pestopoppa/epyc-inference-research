@@ -1,0 +1,105 @@
+{
+  "task_id": "UFH14-B1e",
+  "title": "Port PROVISIONAL(answer) non-terminal REPL primitive behind default-off provisional_answer flag",
+  "status": "implemented_flagged_off_verified",
+  "timestamp_utc": "2026-12-01T09:40:30Z",
+  "repo": "/workspace/repos/epyc-orchestrator",
+  "base_commit_sha": "276440106d9fa5a447c0d051b49a197fa16feaed",
+  "feature_flag": {
+    "name": "provisional_answer",
+    "env_var": "ORCHESTRATOR_PROVISIONAL_ANSWER",
+    "default_test": false,
+    "default_prod": false,
+    "spec_file": "orchestration/runtime_flags.spec.yaml",
+    "spec_posture": "baseline",
+    "spec_drift_coverage": {
+      "missing_from_spec": [],
+      "unknown_in_spec": [],
+      "read_in_code_but_unregistered": []
+    }
+  },
+  "files_modified": [
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/graph/state.py",
+    "src/graph/langgraph/state.py",
+    "src/repl_environment/context.py",
+    "src/repl_environment/environment.py",
+    "src/repl_environment/state.py",
+    "src/graph/helpers.py",
+    "src/graph/nodes.py",
+    "src/graph/langgraph/nodes.py",
+    "src/api/models/responses.py",
+    "src/api/routes/chat_pipeline/repl_executor.py",
+    "src/prompt_builders/builder.py"
+  ],
+  "files_created": [
+    "tests/unit/test_ufh14_b1e_provisional_primitive.py"
+  ],
+  "design_summary": {
+    "primitive": "REPLEnvironment._provisional (exposed as REPL global PROVISIONAL only when provisional_answer=True)",
+    "semantics": "JSON-first and last-complete, non-terminal (never raises FinalSignal)",
+    "storage": {
+      "repl_buffer": "REPLEnvironment._provisional_answers (bounded at MAX_PROVISIONAL_ANSWERS=64, preserves turn/seq/raw/raw_type/is_json, checkpointed and restored, cleared on reset)",
+      "graph_state": "TaskState.provisional_answers and OrchestratorState.provisional_answers (synced from deps.repl in _execute_turn)"
+    },
+    "max_turns_selection": {
+      "helper": "src/graph/helpers.py::select_provisional_answer",
+      "hook_site": "src/api/routes/chat_pipeline/repl_executor.py (post-run_task max-turns rescue)",
+      "behavior_with_output_schema": "Iterates reversed(state.provisional_answers) and selects the last entry validating as JSON + against request.output_schema via _validate_final_answer; skips later malformed or schema-invalid entries; fails closed to existing max-turns behavior when none validate.",
+      "behavior_without_output_schema": "Selects the last non-empty provisional answer (skipping None, empty/whitespace strings, and 'null').",
+      "final_precedence": "A terminal FINAL(...) or FINAL_VAR(...) call always takes precedence over earlier PROVISIONAL(...) calls."
+    },
+    "telemetry": {
+      "fields": [
+        "provisional_count",
+        "provisional_rescued",
+        "provisional_rejected_count"
+      ],
+      "surfaces": [
+        "ChatResponse.provisional_telemetry (omitted via _omit_when_none when flag is off)",
+        "task_state.artifacts['_provisional_telemetry']",
+        "progress_logger completion_meta when flag is on"
+      ]
+    },
+    "flag_off_invariants": [
+      "PROVISIONAL absent from REPLEnvironment._globals and tool_broker.exposed_surface",
+      "PromptBuilder._resolve_tools output byte-identical",
+      "ChatResponse serialized payload byte-identical (provisional_telemetry omitted)",
+      "Max-turns behavior unchanged"
+    ]
+  },
+  "verification": {
+    "zero_live_model_inference": true,
+    "ruff_check": {
+      "command": ".venv/bin/ruff check src/features.py src/graph/state.py src/graph/langgraph/state.py src/repl_environment/context.py src/repl_environment/environment.py src/repl_environment/state.py src/graph/helpers.py src/graph/nodes.py src/graph/langgraph/nodes.py src/api/models/responses.py src/api/routes/chat_pipeline/repl_executor.py src/prompt_builders/builder.py tests/unit/test_ufh14_b1e_provisional_primitive.py",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_runs": [
+      {
+        "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ufh14_b1e_provisional_primitive.py tests/unit/test_features.py tests/unit/test_repl_environment.py tests/unit/test_toc_supersede_repl_log.py tests/unit/test_repl_executor.py tests/unit/test_graph_nodes.py tests/unit/test_graph_helpers.py tests/unit/test_runtime_flag_spec.py",
+        "passed": 375,
+        "failed": 0,
+        "deselected": 50
+      },
+      {
+        "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_runtime_flags.py tests/unit/test_flag_surface.py tests/unit/test_repl_child_lane_tools.py tests/unit/test_repl_final_schema_validation.py tests/unit/test_repl_environment.py tests/unit/test_langgraph_migration.py",
+        "passed": 373,
+        "failed": 0,
+        "deselected": 2
+      },
+      {
+        "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_repl_state.py tests/unit/test_repl_state_extended.py tests/unit/test_repl_final_schema_validation.py tests/unit/test_langgraph_phase2.py tests/unit/test_langgraph_phase3.py",
+        "passed": 83,
+        "failed": 0,
+        "deselected": 61
+      }
+    ]
+  },
+  "proposed_ab_task": {
+    "target_handoff": "handoffs/active/harness-program.md",
+    "suggested_id": "UFH14-B1h",
+    "markdown": "  - [ ] **UFH14-B1h — enable decision for `provisional_answer` (UFH14-B1e).** (follow-up enable task for `PROVISIONAL(answer)`) Paired A/B on the eval tower (`ORCHESTRATOR_PROVISIONAL_ANSWER=1` vs `0` control) on REPL tasks with and without `output_schema`: measure max-turns rescue rate (`provisional_rescued`), schema-valid accuracy vs control, false-rescue / premature-compromise rate (`provisional_rejected_count`), and turn latency. Enable in production posture only if rescue accuracy improves without regressing terminal `FINAL()` quality."
+  }
+}
