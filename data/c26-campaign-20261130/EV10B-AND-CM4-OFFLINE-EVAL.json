@@ -1,0 +1,362 @@
+{
+  "base_commit_sha": "0f19df59",
+  "branch": "feat/dec01-ev10b-cm4",
+  "cm4": {
+    "all_checks_passed": true,
+    "by_n": [
+      {
+        "all_schemas_stable": true,
+        "calls_per_deterministic_classifier": 1,
+        "jev_classify": {
+          "items_per_sec": 2508.339608,
+          "latency_ms": 7.973402,
+          "llm_calls": 20,
+          "none_count": 0,
+          "offline_stub_accuracy": 1.0,
+          "schema_stable": true
+        },
+        "n": 20,
+        "prompt_tokens": {
+          "classify_pct_reduction": 22.645889,
+          "classify_tokens_saved": 683,
+          "in_prompt_tokens": 3016,
+          "repl_classify_tokens": 2333,
+          "repl_retrieval_tokens": 2365,
+          "retrieval_pct_reduction": 21.584881,
+          "retrieval_tokens_saved": 651,
+          "tiktoken_in_prompt_tokens": 2929,
+          "tiktoken_repl_classify_tokens": 2318,
+          "tiktoken_repl_retrieval_tokens": 2348
+        },
+        "q_scores": {
+          "items_per_sec": 3115.574905,
+          "latency_ms": 6.419361,
+          "llm_calls": 0,
+          "non_empty_rate": 1.0,
+          "retriever_queries": 20,
+          "schema_stable": true
+        },
+        "risk_bands": {
+          "difficulty_distribution": {
+            "easy": 20
+          },
+          "items_per_sec": 18187.538862,
+          "latency_ms": 1.099654,
+          "llm_calls": 0,
+          "risk_distribution": {
+            "low": 10,
+            "medium": 10
+          },
+          "schema_stable": true
+        },
+        "route_classify": {
+          "items_per_sec": 141061.613185,
+          "latency_ms": 0.141782,
+          "llm_calls": 0,
+          "role_distribution": {
+            "frontdoor": 20
+          },
+          "schema_stable": true,
+          "trinity_distribution": {
+            "thinker": 5,
+            "verifier": 5,
+            "worker": 10
+          },
+          "trinity_role_accuracy": 1.0
+        },
+        "session_budget_limit": 2000,
+        "session_budget_used": 60
+      },
+      {
+        "all_schemas_stable": true,
+        "calls_per_deterministic_classifier": 1,
+        "jev_classify": {
+          "items_per_sec": 5216.066968,
+          "latency_ms": 19.171533,
+          "llm_calls": 100,
+          "none_count": 0,
+          "offline_stub_accuracy": 1.0,
+          "schema_stable": true
+        },
+        "n": 100,
+        "prompt_tokens": {
+          "classify_pct_reduction": 60.017123,
+          "classify_tokens_saved": 3505,
+          "in_prompt_tokens": 5840,
+          "repl_classify_tokens": 2335,
+          "repl_retrieval_tokens": 2367,
+          "retrieval_pct_reduction": 59.469178,
+          "retrieval_tokens_saved": 3473,
+          "tiktoken_in_prompt_tokens": 5389,
+          "tiktoken_repl_classify_tokens": 2318,
+          "tiktoken_repl_retrieval_tokens": 2348
+        },
+        "q_scores": {
+          "items_per_sec": 13757.34954,
+          "latency_ms": 7.268842,
+          "llm_calls": 0,
+          "non_empty_rate": 1.0,
+          "retriever_queries": 100,
+          "schema_stable": true
+        },
+        "risk_bands": {
+          "difficulty_distribution": {
+            "easy": 100
+          },
+          "items_per_sec": 5822.745833,
+          "latency_ms": 17.174028,
+          "llm_calls": 0,
+          "risk_distribution": {
+            "low": 50,
+            "medium": 50
+          },
+          "schema_stable": true
+        },
+        "route_classify": {
+          "items_per_sec": 189165.722536,
+          "latency_ms": 0.528637,
+          "llm_calls": 0,
+          "role_distribution": {
+            "frontdoor": 100
+          },
+          "schema_stable": true,
+          "trinity_distribution": {
+            "thinker": 25,
+            "verifier": 25,
+            "worker": 50
+          },
+          "trinity_role_accuracy": 1.0
+        },
+        "session_budget_limit": 2000,
+        "session_budget_used": 300
+      },
+      {
+        "all_schemas_stable": true,
+        "calls_per_deterministic_classifier": 3,
+        "jev_classify": {
+          "items_per_sec": 1806.613422,
+          "latency_ms": 276.760924,
+          "llm_calls": 500,
+          "none_count": 0,
+          "offline_stub_accuracy": 1.0,
+          "schema_stable": true
+        },
+        "n": 500,
+        "prompt_tokens": {
+          "classify_pct_reduction": 88.741562,
+          "classify_tokens_saved": 18405,
+          "in_prompt_tokens": 20740,
+          "repl_classify_tokens": 2335,
+          "repl_retrieval_tokens": 2367,
+          "retrieval_pct_reduction": 88.587271,
+          "retrieval_tokens_saved": 18373,
+          "tiktoken_in_prompt_tokens": 17689,
+          "tiktoken_repl_classify_tokens": 2318,
+          "tiktoken_repl_retrieval_tokens": 2348
+        },
+        "q_scores": {
+          "items_per_sec": 28434.77432,
+          "latency_ms": 17.584103,
+          "llm_calls": 0,
+          "non_empty_rate": 1.0,
+          "retriever_queries": 500,
+          "schema_stable": true
+        },
+        "risk_bands": {
+          "difficulty_distribution": {
+            "easy": 500
+          },
+          "items_per_sec": 6884.527824,
+          "latency_ms": 72.626622,
+          "llm_calls": 0,
+          "risk_distribution": {
+            "low": 250,
+            "medium": 250
+          },
+          "schema_stable": true
+        },
+        "route_classify": {
+          "items_per_sec": 59834.26397,
+          "latency_ms": 8.356416,
+          "llm_calls": 0,
+          "role_distribution": {
+            "frontdoor": 500
+          },
+          "schema_stable": true,
+          "trinity_distribution": {
+            "thinker": 125,
+            "verifier": 125,
+            "worker": 250
+          },
+          "trinity_role_accuracy": 1.0
+        },
+        "session_budget_limit": 2000,
+        "session_budget_used": 1500
+      }
+    ],
+    "cap_enforcement": {
+      "all_caps_verified": true,
+      "classify_501_rejected": true,
+      "classify_max_items": 500,
+      "default_session_budget": 2000,
+      "item_char_cap_4000_truncated": true,
+      "max_item_chars": 4000,
+      "max_items_per_call": 200,
+      "per_call_200_accepted": true,
+      "per_call_201_rejected": {
+        "q_scores": true,
+        "risk_bands": true,
+        "route_classify": true
+      },
+      "session_budget_2000_exhausted_on_2001": true,
+      "session_budget_used": 2000
+    },
+    "design_evaluation": {
+      "options": [
+        {
+          "item_caps": "None (bounded only by context window)",
+          "llm_calls_for_n": 1,
+          "option_id": "in_prompt_n_items",
+          "root_prompt_scaling": "O(N * item_tokens)",
+          "strengths": [
+            "Single round-trip when N is tiny (< 10) and labels require cross-item context"
+          ],
+          "title": "In-prompt N-item labeling (baseline)",
+          "typed_schema_guarantee": "Prompt-instructed only unless full N-row JSON schema compiled",
+          "weaknesses": [
+            "Linear O(N) root prompt bloat degrades KV prefix reuse and inflates prefill cost",
+            "Positional drift / skipped items at N=100..500",
+            "No per-item 4000-char or session budget protection"
+          ]
+        },
+        {
+          "item_caps": "max_items=500 per call; failure yields None (never silent default)",
+          "llm_calls_for_n": "N (1 small CHOICE value_only=True JSON call per item)",
+          "option_id": "repl_jev_classify",
+          "root_prompt_scaling": "O(1) handle/variable reference",
+          "strengths": [
+            "Keeps all N item payloads out of root prompt (O(1) root context)",
+            "Supports arbitrary user-defined label sets via constrained CHOICE schema",
+            "value_only=True omits confidence/probabilities schema overhead per item"
+          ],
+          "title": "Jev-style REPL classify(items, labels, instruction)",
+          "typed_schema_guarantee": "Draft202012 JSON schema CHOICE enum + value_only=True",
+          "weaknesses": [
+            "Still requires N worker/sidecar inference calls when deterministic rules suffice",
+            "Sequential per-item loop in classify_items() scales linearly in wall time with N"
+          ]
+        },
+        {
+          "item_caps": "200 items/call, 2000 items/session (ORCHESTRATOR_REPL_CLASSIFY_BUDGET), 4000 chars/item",
+          "llm_calls_for_n": 0,
+          "option_id": "repl_retrieval_deterministic",
+          "root_prompt_scaling": "O(1) handle/variable reference",
+          "strengths": [
+            "Zero LLM inference calls and sub-millisecond/item batch throughput",
+            "Keeps all N item payloads out of root prompt (O(1) root context)",
+            "Shared ClassifierBudget prevents runaway session fan-out and bounds item length",
+            "Read-only MemRL q_scores retrieval reuses QScorer routing priors without writes"
+          ],
+          "title": "REPL-retrieval / script-side deterministic classifiers (route_classify, risk_bands, q_scores)",
+          "typed_schema_guarantee": "Strict Python dict/list schemas with finite float/string fields",
+          "weaknesses": [
+            "Covers fixed orchestrator axes (routing role, Trinity role, risk/difficulty, MemRL Q) rather than open-ended custom labels",
+            "q_scores requires a MemRL retriever attached to the REPL session"
+          ]
+        }
+      ],
+      "quantitative_summary": {
+        "classify_root_token_reduction_pct_at_max_n": 88.741562,
+        "deterministic_q_scores_items_per_sec_at_max_n": 28434.77432,
+        "deterministic_risk_bands_items_per_sec_at_max_n": 6884.527824,
+        "deterministic_route_classify_items_per_sec_at_max_n": 59834.26397,
+        "in_prompt_root_tokens_at_max_n": 20740,
+        "jev_value_only_prompt_token_reduction_pct_per_item": 54.354354,
+        "largest_n_tested": 500,
+        "repl_classify_root_tokens_at_max_n": 2335,
+        "repl_retrieval_root_tokens_at_max_n": 2367,
+        "retrieval_root_token_reduction_pct_at_max_n": 88.587271
+      },
+      "recommendation": "Keep ORCHESTRATOR_REPL_CLASSIFY default-off until S4/operator clearance; when enabled, prefer REPL-retrieval deterministic classifiers (route_classify, risk_bands, q_scores) for orchestrator routing/risk/Q axes (0 LLM calls, O(1) root prompt) and Jev value_only=True classify() only for custom label taxonomies where deterministic rules do not apply."
+    },
+    "experiment": "CM-4 offline Jev-techniques + REPL-retrieval vs in-prompt evaluation",
+    "flag": "ORCHESTRATOR_REPL_CLASSIFY",
+    "flag_default": false,
+    "jev_typed_decision_overhead": {
+      "full_schema_prompt_tokens": 666,
+      "full_schema_tokens": 385,
+      "jev_value_only_prompt_tokens": 304,
+      "jev_value_only_schema_tokens": 182,
+      "labels": [
+        "code",
+        "plan",
+        "verify",
+        "factual"
+      ],
+      "prompt_token_reduction_pct": 54.354354,
+      "prompt_tokens_saved_per_item": 362,
+      "tiktoken_full_prompt_tokens": 663,
+      "tiktoken_jev_prompt_tokens": 301
+    },
+    "ns": [
+      20,
+      100,
+      500
+    ],
+    "seed": 42,
+    "tokenizer": {
+      "calibration_note": "Exact local Qwen3 BPE tokenizer.json; tiktoken cl100k_base + chars/words as cross-check.",
+      "primary_method": "qwen3_local_tokenizer_json",
+      "primary_source": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507/tokenizer.json",
+      "primary_vocab_size": 151669,
+      "secondary_method": "tiktoken_cl100k_base"
+    }
+  },
+  "commit_sha": "c65a6bb2adbc091c55d480cf195852914ee915eb",
+  "ev10b": {
+    "coverage_report_consumer": "scripts/autopilot/eval_task_coverage_report.py::_surrogate_feedback",
+    "env_name": "AUTOPILOT_SURROGATE_VERIFIER",
+    "eval_tower_hook": "scripts/autopilot/eval_tower.py::EvalTower._maybe_run_surrogate_verifier",
+    "flag": "autopilot_surrogate_verifier",
+    "flag_default_prod": false,
+    "flag_default_test": false,
+    "guarantees_verified": [
+      "cross_family_check_fail_closed_before_session",
+      "ground_truth_oracle_fields_stripped_from_verifier_input",
+      "ground_truth_oracle_authoritative_arbiter",
+      "opaque_correctness_bit_projection_for_author_path",
+      "eval_details_details_surrogate_feedback_schema_matched_by_coverage_report"
+    ],
+    "producer_module": "scripts/autopilot/surrogate_verifier.py",
+    "runtime_flags_spec_synced": true
+  },
+  "files_changed": [
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/autopilot/eval_tower.py",
+    "scripts/autopilot/surrogate_verifier.py",
+    "scripts/benchmark/codemode_ab/cm4_eval.py",
+    "src/features.py",
+    "tests/unit/test_ev10b_and_cm4.py"
+  ],
+  "patch_bytes": 70806,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_ev10b_cm4.patch",
+  "patch_sha256": "8518fd586d62047a6680ce7250d2dfa09858e91d1651512c913e92229a43251a",
+  "verification": {
+    "pytest_serial_single_process": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ev10b_and_cm4.py tests/unit/test_skill_efficacy.py tests/unit/test_codemode_repl_tools.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_eval_task_coverage_report.py",
+      "suites": {
+        "tests/unit/test_codemode_repl_tools.py": 11,
+        "tests/unit/test_ev10b_and_cm4.py": 8,
+        "tests/unit/test_eval_task_coverage_report.py": 3,
+        "tests/unit/test_features.py": 48,
+        "tests/unit/test_runtime_flag_spec.py": 22,
+        "tests/unit/test_skill_efficacy.py": 19
+      },
+      "total_failed": 0,
+      "total_passed": 111,
+      "total_skipped": 0
+    },
+    "ruff_check_errors": 0
+  },
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-ev10b-cm4-20261201"
+}

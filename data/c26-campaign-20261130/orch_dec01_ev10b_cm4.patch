@@ -1,0 +1,1702 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 12669b18..012e3c2d 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -56,6 +56,7 @@ flags:
+   autopilot_rlvr_verifiers: baseline
+   autopilot_rubric_judge_validity_gate: baseline
+   autopilot_speed_physical_bound: baseline
++  autopilot_surrogate_verifier: baseline
+   barter_slot_valuation: baseline
+   batch_edit_mode: baseline
+   binding_routing: baseline
+diff --git a/scripts/autopilot/eval_tower.py b/scripts/autopilot/eval_tower.py
+index 67ae0a7c..61a05aa5 100644
+--- a/scripts/autopilot/eval_tower.py
++++ b/scripts/autopilot/eval_tower.py
+@@ -4652,6 +4652,65 @@ class EvalTower:
+         self._on_question_lock = threading.Lock()
+         self.on_question = on_question
+         self.on_progress = on_progress
++        self._surrogate_verifier: Any | None = None
++        self._surrogate_verifier_model: str = ""
++
++    def set_surrogate_verifier(
++        self,
++        verifier_session: Any | None,
++        *,
++        verifier_model: str = "",
++    ) -> None:
++        """Configure an optional EV-10b cross-family surrogate verifier session."""
++        self._surrogate_verifier = verifier_session
++        self._surrogate_verifier_model = str(verifier_model or "")
++
++    def _maybe_run_surrogate_verifier(
++        self,
++        result: EvalResult,
++        results: Sequence[QuestionResult],
++        questions: Sequence[Mapping[str, Any]],
++        *,
++        surrogate_verifier: Any | None = None,
++        surrogate_verifier_model: str | None = None,
++    ) -> EvalResult:
++        """EV-10b default-off hook: emit ``details['surrogate_feedback']`` when enabled."""
++        try:
++            import surrogate_verifier as sv
++        except ImportError:  # pragma: no cover - package-qualified fallback
++            from scripts.autopilot import surrogate_verifier as sv
++
++        if not sv.surrogate_verifier_enabled():
++            return result
++
++        session = surrogate_verifier if surrogate_verifier is not None else self._surrogate_verifier
++        if session is None:
++            result.details["surrogate_verifier_status"] = "unconfigured"
++            return result
++
++        v_model = str(
++            surrogate_verifier_model
++            or getattr(session, "model_identity", "")
++            or self._surrogate_verifier_model
++            or os.environ.get("AUTOPILOT_SURROGATE_VERIFIER_MODEL", "")
++        )
++        session_fn = session if callable(session) else getattr(session, "verify", None)
++        if not callable(session_fn):
++            raise TypeError("surrogate_verifier must be callable or expose a callable .verify(task)")
++
++        tasks = sv.build_eval_tower_surrogate_tasks(questions, results)
++        if not tasks:
++            result.details["surrogate_verifier_status"] = "no_eligible_tasks"
++            return result
++
++        batch = sv.run_surrogate_verification(
++            tasks,
++            verifier_session=session_fn,
++            verifier_model=v_model,
++            cross_family_fn=check_cross_family,
++        )
++        result.details["surrogate_feedback"] = batch.to_journal_payload()
++        return result
+ 
+     def set_question_artifact_dir(self, directory: str | Path | None) -> None:
+         """Persist per-arm question rows under ``directory`` (window-runner path).
+@@ -7429,6 +7488,9 @@ class EvalTower:
+         n: int = 100,
+         seed: int = 42,
+         trial_id: int | None = None,
++        *,
++        surrogate_verifier: Any | None = None,
++        surrogate_verifier_model: str | None = None,
+     ) -> EvalResult:
+         """Tier 1: 100 stratified questions from benchmark pool, ~5min."""
+         configured_core_id = os.environ.get("AUTOPILOT_T1_CORE_ID", "").strip()
+@@ -7797,6 +7859,13 @@ class EvalTower:
+             }
+         if alfworld_note:
+             result.details["alfworld_slice"] = alfworld_note
++        self._maybe_run_surrogate_verifier(
++            result,
++            results,
++            questions,
++            surrogate_verifier=surrogate_verifier,
++            surrogate_verifier_model=surrogate_verifier_model,
++        )
+         return _stamp_eval_instrument(
+             result,
+             questions=instrument_questions,
+@@ -7860,6 +7929,8 @@ class EvalTower:
+         exclude_qids: set[str] | None = None,
+         process_verifier: Any | None = None,
+         verification_n: int = 10,
++        surrogate_verifier: Any | None = None,
++        surrogate_verifier_model: str | None = None,
+     ) -> EvalResult:
+         """Tier 2 with an opt-in whole-call owned-process drain boundary."""
+         try:
+@@ -7871,6 +7942,8 @@ class EvalTower:
+                 exclude_qids=exclude_qids,
+                 process_verifier=process_verifier,
+                 verification_n=verification_n,
++                surrogate_verifier=surrogate_verifier,
++                surrogate_verifier_model=surrogate_verifier_model,
+             )
+         finally:
+             finalize = getattr(process_verifier, "finalize", None)
+@@ -7887,6 +7960,8 @@ class EvalTower:
+         exclude_qids: set[str] | None = None,
+         process_verifier: Any | None = None,
+         verification_n: int = 10,
++        surrogate_verifier: Any | None = None,
++        surrogate_verifier_model: str | None = None,
+     ) -> EvalResult:
+         """Tier 2: 500+ full benchmark, ~30min."""
+         pool = self._load_pool()
+@@ -8108,6 +8183,13 @@ class EvalTower:
+                 [q for q in questions if q.get("eval_partition") == "core"]
+             )
+             result.details["t1_core_exclusion_policy"] = t1_core_exclusion_policy
++        self._maybe_run_surrogate_verifier(
++            result,
++            results,
++            questions,
++            surrogate_verifier=surrogate_verifier,
++            surrogate_verifier_model=surrogate_verifier_model,
++        )
+         return _stamp_eval_instrument(
+             result,
+             questions=instrument_questions,
+diff --git a/scripts/autopilot/surrogate_verifier.py b/scripts/autopilot/surrogate_verifier.py
+new file mode 100644
+index 00000000..0b7a3da4
+--- /dev/null
++++ b/scripts/autopilot/surrogate_verifier.py
+@@ -0,0 +1,386 @@
++#!/usr/bin/env python3
++"""EV-10b: Cross-family surrogate-verifier scoring producer wiring.
++
++Implements the CoEvoSkills leak-free surrogate scoring producer path behind
++the default-off ``autopilot_surrogate_verifier`` feature flag
++(``AUTOPILOT_SURROGATE_VERIFIER``):
++
++1. Cross-family guard (EV-6): enforces ``check_cross_family(generator, verifier)``
++   via ``skill_efficacy.require_cross_family`` *before* invoking the verifier
++   session (fail-closed on same-family or unknown model families).
++2. Leak-free task view: strips all ground-truth oracle fields (``expected``,
++   ``expected_contains``, ``oracle*``, ``ground_truth``, ``test_cases``, etc.)
++   before handing a task to the injected verifier session.
++3. Ground-truth oracle arbitration: when a ground-truth oracle outcome is
++   available (``oracle_pass is not None``), it remains the authoritative arbiter
++   for final correctness; when the surrogate passes (``proxy_reward >= 1.0``)
++   while the oracle fails, ``surrogate_feedback`` marks ``opaque_only=True``.
++4. Opaque correctness bit for the artifact-author path: returns only an opaque
++   ``{"qid", "correct", "opaque_only"}`` bit when ``opaque_only`` triggers (or
++   when ``opaque_bit_only=True`` is requested), preventing held-out overfitting.
++5. Journal payload builder: emits ``eval_details.details["surrogate_feedback"]``
++   in the exact schema consumed by ``scripts/autopilot/eval_task_coverage_report.py``.
++"""
++
++from __future__ import annotations
++
++import os
++from dataclasses import dataclass, field
++from typing import Any, Callable, Mapping, Sequence
++
++try:
++    from skill_efficacy import (
++        SurrogateFeedback,
++        require_cross_family,
++        surrogate_feedback,
++        surrogate_proxy_reward,
++    )
++except ImportError:  # pragma: no cover - package-qualified fallback
++    from scripts.autopilot.skill_efficacy import (
++        SurrogateFeedback,
++        require_cross_family,
++        surrogate_feedback,
++        surrogate_proxy_reward,
++    )
++
++from src.autopilot_core.verification_families import cross_family_status
++
++FLAG_ENV = "AUTOPILOT_SURROGATE_VERIFIER"
++SCHEMA_VERSION = "ev10b_surrogate_feedback_v1"
++
++_ORACLE_EXACT_KEYS = frozenset(
++    {
++        "expected",
++        "expected_contains",
++        "oracle",
++        "oracle_pass",
++        "ground_truth",
++        "test_cases",
++        "reference_answer",
++        "gold",
++        "answers",
++        "scoring_config",
++        "correct",
++        "disposition",
++    }
++)
++_ORACLE_PREFIXES = ("expected_", "oracle_", "ground_truth_")
++
++
++def surrogate_verifier_enabled() -> bool:
++    """Return True when ``autopilot_surrogate_verifier`` is enabled (default False).
++
++    Checks the runtime overlay (``src.flag_env``) first when explicitly present,
++    then ``os.environ``, then ``src.features.features().autopilot_surrogate_verifier``.
++    Fails closed (False) on unavailable config.
++    """
++    try:
++        from src.flag_env import flag_env
++
++        raw = flag_env().get(FLAG_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    except Exception:
++        raw = os.environ.get(FLAG_ENV)
++        if raw is not None:
++            return str(raw).strip().lower() in {"1", "true", "yes", "on"}
++    try:
++        from src.features import features
++
++        return bool(features().autopilot_surrogate_verifier)
++    except Exception:
++        return False
++
++
++def _default_cross_family_check(generator_model: str, verifier_model: str) -> bool:
++    return cross_family_status(generator_model, verifier_model)[0]
++
++
++def sanitize_task_for_verifier(task: Mapping[str, Any]) -> dict[str, Any]:
++    """Strip ground-truth oracle fields before exposing a task to the verifier session."""
++    sanitized: dict[str, Any] = {}
++    for key, value in task.items():
++        key_str = str(key)
++        lowered = key_str.lower()
++        if lowered in _ORACLE_EXACT_KEYS or any(lowered.startswith(p) for p in _ORACLE_PREFIXES):
++            continue
++        sanitized[key_str] = value
++    return sanitized
++
++
++@dataclass(frozen=True)
++class SurrogateAssertionOutcome:
++    """Outcome of a single self-authored verifier assertion."""
++
++    name: str
++    passed: bool
++    detail: str = ""
++
++
++@dataclass(frozen=True)
++class SurrogateTaskResult:
++    """Per-task surrogate-verifier scoring outcome with oracle arbitration."""
++
++    qid: str
++    generator_model: str
++    verifier_model: str
++    assertions: tuple[SurrogateAssertionOutcome, ...]
++    proxy_reward: float
++    feedback: SurrogateFeedback
++    oracle_pass: bool | None
++    authoritative_pass: bool
++    leak_constrained: bool = False
++
++    def to_author_dict(self, *, opaque_bit_only: bool = True) -> dict[str, Any]:
++        """Project feedback for the artifact-author path.
++
++        When ``opaque_bit_only`` is True or ``feedback.opaque_only`` is True
++        (surrogate passed while authoritative oracle failed), returns ONLY the
++        opaque correctness bit so the author cannot overfit to held-out tests.
++        """
++        if opaque_bit_only or self.feedback.opaque_only:
++            return {
++                "qid": self.qid,
++                "correct": bool(self.authoritative_pass),
++                "opaque_only": True,
++            }
++        payload: dict[str, Any] = {
++            "qid": self.qid,
++            "correct": bool(self.authoritative_pass),
++            "opaque_only": False,
++            "dense_feedback": bool(self.feedback.dense_feedback),
++        }
++        if self.feedback.dense_feedback:
++            payload["proxy_reward"] = round(float(self.proxy_reward), 6)
++            payload["failed_assertions"] = [
++                {"name": a.name, "detail": a.detail}
++                for a in self.assertions
++                if not a.passed
++            ]
++        return payload
++
++
++@dataclass(frozen=True)
++class SurrogateBatchResult:
++    """Aggregated batch result emitted into ``eval_details.details['surrogate_feedback']``."""
++
++    task_results: tuple[SurrogateTaskResult, ...] = field(default_factory=tuple)
++    verifier_model: str = ""
++    cross_family_verified: bool = True
++    opaque_bit_only: bool = True
++
++    @property
++    def proxy_reward(self) -> float:
++        if not self.task_results:
++            return 0.0
++        mean = sum(t.proxy_reward for t in self.task_results) / len(self.task_results)
++        return round(float(mean), 6)
++
++    @property
++    def dense_feedback(self) -> bool:
++        return any(t.feedback.dense_feedback for t in self.task_results)
++
++    @property
++    def opaque_only(self) -> bool:
++        return any(t.feedback.opaque_only for t in self.task_results)
++
++    @property
++    def accepted(self) -> bool:
++        return bool(self.task_results) and all(t.feedback.accepted for t in self.task_results)
++
++    def to_journal_payload(self) -> dict[str, Any]:
++        """Build the exact ``surrogate_feedback`` dict consumed by ``eval_task_coverage_report.py``."""
++        generator_models = sorted({t.generator_model for t in self.task_results if t.generator_model})
++        oracle_conflicts = sum(1 for t in self.task_results if t.feedback.opaque_only)
++        return {
++            "proxy_reward": self.proxy_reward,
++            "dense_feedback": self.dense_feedback,
++            "opaque_only": self.opaque_only,
++            "accepted": self.accepted,
++            "schema_version": SCHEMA_VERSION,
++            "tasks_evaluated": len(self.task_results),
++            "n_assertions": sum(len(t.assertions) for t in self.task_results),
++            "oracle_conflicts": oracle_conflicts,
++            "oracle_authoritative": True,
++            "cross_family_verified": bool(self.cross_family_verified),
++            "generator_models": generator_models,
++            "verifier_model": self.verifier_model,
++            "author_feedback": [
++                t.to_author_dict(opaque_bit_only=self.opaque_bit_only)
++                for t in self.task_results
++            ],
++        }
++
++
++def normalize_assertion_outcomes(raw: Any) -> tuple[tuple[SurrogateAssertionOutcome, ...], str | None]:
++    """Normalize injected verifier session output into typed assertion outcomes."""
++    session_verifier_model: str | None = None
++    items: Any = raw
++    if isinstance(raw, Mapping):
++        if raw.get("verifier_model") is not None:
++            session_verifier_model = str(raw["verifier_model"])
++        items = raw.get("assertions", ())
++
++    if isinstance(items, (str, bytes)) or not isinstance(items, Sequence):
++        raise TypeError(
++            "verifier_session must return a sequence of assertions or mapping with 'assertions'"
++        )
++
++    outcomes: list[SurrogateAssertionOutcome] = []
++    for idx, entry in enumerate(items):
++        if isinstance(entry, SurrogateAssertionOutcome):
++            outcomes.append(entry)
++        elif isinstance(entry, bool):
++            outcomes.append(SurrogateAssertionOutcome(name=f"assertion_{idx}", passed=entry))
++        elif isinstance(entry, Mapping):
++            if "passed" not in entry:
++                raise ValueError(f"assertion entry at index {idx} missing 'passed' boolean")
++            outcomes.append(
++                SurrogateAssertionOutcome(
++                    name=str(entry.get("name") or f"assertion_{idx}"),
++                    passed=bool(entry["passed"]),
++                    detail=str(entry.get("detail") or ""),
++                )
++            )
++        else:
++            raise TypeError(f"unsupported assertion entry type at index {idx}: {type(entry).__name__}")
++    return tuple(outcomes), session_verifier_model
++
++
++def verify_task_surrogate(
++    task: Mapping[str, Any],
++    *,
++    generator_model: str,
++    verifier_model: str,
++    verifier_session: Callable[[Mapping[str, Any]], Any],
++    oracle_pass: bool | None = None,
++    cross_family_fn: Callable[[str, str], bool] | None = None,
++    leak_constrained: bool = False,
++) -> SurrogateTaskResult:
++    """Run cross-family surrogate verification for one task with oracle arbitration."""
++    cfn = cross_family_fn or _default_cross_family_check
++    require_cross_family(generator_model, verifier_model, cfn)
++
++    sanitized = sanitize_task_for_verifier(task)
++    raw_output = verifier_session(sanitized)
++    assertions, session_verifier = normalize_assertion_outcomes(raw_output)
++    effective_verifier = session_verifier or verifier_model
++    if session_verifier and session_verifier != verifier_model:
++        require_cross_family(generator_model, effective_verifier, cfn)
++
++    reward = surrogate_proxy_reward([a.passed for a in assertions])
++    fb = surrogate_feedback(reward, oracle_pass=oracle_pass)
++    authoritative_pass = bool(oracle_pass) if oracle_pass is not None else bool(fb.accepted)
++
++    qid = str(
++        task.get("qid")
++        or task.get("question_id")
++        or task.get("id")
++        or "unknown"
++    )
++    return SurrogateTaskResult(
++        qid=qid,
++        generator_model=str(generator_model),
++        verifier_model=str(effective_verifier),
++        assertions=assertions,
++        proxy_reward=round(float(reward), 6),
++        feedback=fb,
++        oracle_pass=oracle_pass,
++        authoritative_pass=authoritative_pass,
++        leak_constrained=bool(leak_constrained),
++    )
++
++
++def run_surrogate_verification(
++    tasks: Sequence[Mapping[str, Any]],
++    *,
++    verifier_session: Callable[[Mapping[str, Any]], Any],
++    verifier_model: str,
++    default_generator_model: str = "",
++    cross_family_fn: Callable[[str, str], bool] | None = None,
++    opaque_bit_only: bool = True,
++) -> SurrogateBatchResult:
++    """Run EV-10b surrogate verification across a batch of tasks.
++
++    Each task mapping may carry ``generator_model`` (falling back to
++    ``default_generator_model``), ``oracle_pass`` (``bool | None``), and
++    ``leak_constrained`` (``bool``). Oracle fields are stripped before calling
++    ``verifier_session``. Cross-family independence is enforced fail-closed via
++    ``cross_family_fn`` before any verifier session runs.
++    """
++    cfn = cross_family_fn or _default_cross_family_check
++    resolved_verifier = str(verifier_model or "")
++
++    # Preflight cross-family check across every task BEFORE invoking any verifier session.
++    task_generators: list[str] = []
++    for task in tasks:
++        gen = str(task.get("generator_model") or default_generator_model or "")
++        require_cross_family(gen, resolved_verifier, cfn)
++        task_generators.append(gen)
++
++    results: list[SurrogateTaskResult] = []
++    for task, gen in zip(tasks, task_generators):
++        raw_oracle = task.get("oracle_pass")
++        oracle_pass: bool | None = None if raw_oracle is None else bool(raw_oracle)
++        results.append(
++            verify_task_surrogate(
++                task,
++                generator_model=gen,
++                verifier_model=resolved_verifier,
++                verifier_session=verifier_session,
++                oracle_pass=oracle_pass,
++                cross_family_fn=cfn,
++                leak_constrained=bool(task.get("leak_constrained", False)),
++            )
++        )
++
++    return SurrogateBatchResult(
++        task_results=tuple(results),
++        verifier_model=resolved_verifier,
++        cross_family_verified=True,
++        opaque_bit_only=bool(opaque_bit_only),
++    )
++
++
++def build_eval_tower_surrogate_tasks(
++    questions: Sequence[Mapping[str, Any]],
++    question_results: Sequence[Any],
++    *,
++    default_generator_model: str = "",
++) -> list[dict[str, Any]]:
++    """Build sanitized task inputs + authoritative oracle bits from EvalTower results."""
++    q_by_key: dict[str, Mapping[str, Any]] = {}
++    for q in questions:
++        for key in (q.get("qid"), q.get("id"), q.get("question_id")):
++            if key:
++                q_by_key[str(key)] = q
++
++    tasks: list[dict[str, Any]] = []
++    for r in question_results:
++        disposition = str(getattr(r, "disposition", "scored") or "scored")
++        if disposition in ("infra_failed", "scoring_failed"):
++            continue
++        qid = str(getattr(r, "qid", "") or getattr(r, "question_id", "") or "")
++        q_meta = q_by_key.get(qid) or q_by_key.get(str(getattr(r, "question_id", "") or "")) or {}
++        leak_constrained = bool(q_meta.get("leak_constrained", False))
++        scoring_method = str(getattr(r, "scoring_method", "") or q_meta.get("scoring_method", "") or "")
++        expected = getattr(r, "expected", "") or q_meta.get("expected", "")
++        has_oracle = (
++            not leak_constrained
++            and scoring_method not in ("", "none", "surrogate")
++            and bool(expected or scoring_method == "programmatic")
++        )
++        oracle_pass: bool | None = bool(getattr(r, "correct", False)) if has_oracle else None
++        tasks.append(
++            {
++                "qid": qid or str(getattr(r, "question_id", "unknown")),
++                "question_id": str(getattr(r, "question_id", qid or "unknown")),
++                "suite": str(getattr(r, "suite", "unknown")),
++                "prompt": str(getattr(r, "prompt", "") or q_meta.get("prompt", "")),
++                "answer": str(getattr(r, "answer", "") or ""),
++                "generator_model": str(getattr(r, "route_used", "") or default_generator_model),
++                "oracle_pass": oracle_pass,
++                "leak_constrained": leak_constrained,
++            }
++        )
++    return tasks
+diff --git a/scripts/benchmark/codemode_ab/cm4_eval.py b/scripts/benchmark/codemode_ab/cm4_eval.py
+new file mode 100644
+index 00000000..40f7ebb0
+--- /dev/null
++++ b/scripts/benchmark/codemode_ab/cm4_eval.py
+@@ -0,0 +1,675 @@
++#!/usr/bin/env python3
++"""CM-4: Offline evaluation of Jev-style classify() vs REPL-retrieval classifiers vs in-prompt labeling.
++
++Zero live LLM calls. Exercises the real ``ORCHESTRATOR_REPL_CLASSIFY`` codepaths
++(``classify``, ``route_classify``, ``risk_bands``, ``q_scores``) inside
++``REPLEnvironment`` alongside ``PromptBuilder`` + exact local Qwen3 BPE tokenization:
++
++1. Quantitative comparison of CM-4 design options:
++   - ``in_prompt_n_items``: all N items interpolated in the root prompt (O(N) tokens).
++   - ``repl_jev_classify``: Jev-style ``classify(items, labels)`` via
++     ``run_typed_decisions(..., mode="json", max_retries=0, value_only=True)``
++     (O(1) root prompt tokens; constrained CHOICE schema per item; compares
++     ``value_only=True`` vs ``value_only=False`` typed-decision prompt overhead).
++   - ``repl_retrieval_deterministic``: zero-LLM batch classifiers
++     (``route_classify``, ``risk_bands``, ``q_scores``) over REPL items
++     (O(1) root prompt tokens; sub-ms/item deterministic latency; strict caps).
++
++2. Reproducible offline N in {20, 100, 500} benchmark measuring:
++   - Exact root prompt tokens (Qwen3 BPE primary + tiktoken cl100k_base cross-check)
++   - Classifier wall-clock latency (ms) and throughput (items/sec)
++   - Cap enforcement (200 items/call, 2000 items/session, 4000 chars/item, 500 classify max)
++   - Typed return schema stability across N in {20, 100, 500}
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import sys
++import time
++from collections import Counter
++from contextlib import contextmanager
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Any, Callable, Iterator, Mapping, Sequence
++
++ORCH_ROOT = Path(__file__).resolve().parents[3]
++if str(ORCH_ROOT) not in sys.path:
++    sys.path.insert(0, str(ORCH_ROOT))
++
++from orchestration.repl_memory.episodic_store import MemoryEntry  # noqa: E402
++from orchestration.repl_memory.retrieval_config import RetrievalResult  # noqa: E402
++from scripts.benchmark.codemode_ab.measure_cm_compact_tokens import (  # noqa: E402
++    DEFAULT_QWEN3_TOKENIZER,
++    load_token_counters,
++)
++from src.prompt_builders.builder import PromptBuilder  # noqa: E402
++from src.prompt_builders.types import PromptConfig, PromptStyle  # noqa: E402
++from src.repl_environment import codemode_tools as cm  # noqa: E402
++from src.repl_environment.environment import REPLEnvironment  # noqa: E402
++from src.repl_environment.types import REPLConfig  # noqa: E402
++from src.typed_decisions.runner import _build_prompt as build_td_prompt  # noqa: E402
++from src.typed_decisions.schema import build_response_schema  # noqa: E402
++from src.typed_decisions.types import Question, QuestionKind  # noqa: E402
++
++NS_DEFAULT: tuple[int, ...] = (20, 100, 500)
++CM4_LABELS: tuple[str, ...] = ("code", "plan", "verify", "factual")
++
++EXPECTED_ROUTE_KEYS = frozenset(
++    {"role", "strategy", "confidence", "matched_keywords", "trinity_role", "trinity_reason"}
++)
++EXPECTED_RISK_KEYS = frozenset(
++    {"risk_band", "risk_score", "difficulty_band", "difficulty_score"}
++)
++EXPECTED_QSCORE_KEYS = frozenset({"role", "q_value", "count"})
++
++CM4_DESIGN_OPTIONS: tuple[dict[str, Any], ...] = (
++    {
++        "option_id": "in_prompt_n_items",
++        "title": "In-prompt N-item labeling (baseline)",
++        "root_prompt_scaling": "O(N * item_tokens)",
++        "llm_calls_for_n": 1,
++        "item_caps": "None (bounded only by context window)",
++        "typed_schema_guarantee": "Prompt-instructed only unless full N-row JSON schema compiled",
++        "strengths": [
++            "Single round-trip when N is tiny (< 10) and labels require cross-item context",
++        ],
++        "weaknesses": [
++            "Linear O(N) root prompt bloat degrades KV prefix reuse and inflates prefill cost",
++            "Positional drift / skipped items at N=100..500",
++            "No per-item 4000-char or session budget protection",
++        ],
++    },
++    {
++        "option_id": "repl_jev_classify",
++        "title": "Jev-style REPL classify(items, labels, instruction)",
++        "root_prompt_scaling": "O(1) handle/variable reference",
++        "llm_calls_for_n": "N (1 small CHOICE value_only=True JSON call per item)",
++        "item_caps": "max_items=500 per call; failure yields None (never silent default)",
++        "typed_schema_guarantee": "Draft202012 JSON schema CHOICE enum + value_only=True",
++        "strengths": [
++            "Keeps all N item payloads out of root prompt (O(1) root context)",
++            "Supports arbitrary user-defined label sets via constrained CHOICE schema",
++            "value_only=True omits confidence/probabilities schema overhead per item",
++        ],
++        "weaknesses": [
++            "Still requires N worker/sidecar inference calls when deterministic rules suffice",
++            "Sequential per-item loop in classify_items() scales linearly in wall time with N",
++        ],
++    },
++    {
++        "option_id": "repl_retrieval_deterministic",
++        "title": "REPL-retrieval / script-side deterministic classifiers (route_classify, risk_bands, q_scores)",
++        "root_prompt_scaling": "O(1) handle/variable reference",
++        "llm_calls_for_n": 0,
++        "item_caps": "200 items/call, 2000 items/session (ORCHESTRATOR_REPL_CLASSIFY_BUDGET), 4000 chars/item",
++        "typed_schema_guarantee": "Strict Python dict/list schemas with finite float/string fields",
++        "strengths": [
++            "Zero LLM inference calls and sub-millisecond/item batch throughput",
++            "Keeps all N item payloads out of root prompt (O(1) root context)",
++            "Shared ClassifierBudget prevents runaway session fan-out and bounds item length",
++            "Read-only MemRL q_scores retrieval reuses QScorer routing priors without writes",
++        ],
++        "weaknesses": [
++            "Covers fixed orchestrator axes (routing role, Trinity role, risk/difficulty, MemRL Q) rather than open-ended custom labels",
++            "q_scores requires a MemRL retriever attached to the REPL session",
++        ],
++    },
++)
++
++
++def _r(value: float, ndigits: int = 6) -> float:
++    return round(float(value), ndigits)
++
++
++@dataclass(frozen=True)
++class CM4CorpusItem:
++    item_id: str
++    text: str
++    gold_category: str
++    gold_trinity_role: str
++
++
++_TEMPLATES: tuple[tuple[str, str, str], ...] = (
++    (
++        "code",
++        "worker",
++        "Implement a Python parser in src/parser.py for record {idx}: fix the syntax bug and add unit tests.",
++    ),
++    (
++        "plan",
++        "thinker",
++        "Design and decompose the architecture strategy for milestone {idx}: outline trade-offs and pros and cons.",
++    ),
++    (
++        "verify",
++        "verifier",
++        "Review and verify this solution for case {idx}: double-check whether my code above passes correctness checks.",
++    ),
++    (
++        "factual",
++        "worker",
++        "Who was the founder of company {idx} in 1998? Please cite the exact source, year, and capital city.",
++    ),
++)
++
++
++def build_cm4_corpus(n: int, seed: int = 42) -> list[CM4CorpusItem]:
++    """Generate a deterministic N-item classification corpus across four orchestrator categories."""
++    items: list[CM4CorpusItem] = []
++    for idx in range(n):
++        cat, trinity, template = _TEMPLATES[(idx + seed) % len(_TEMPLATES)]
++        text = template.format(idx=idx + 1)
++        items.append(
++            CM4CorpusItem(
++                item_id=f"cm4-{idx + 1:04d}",
++                text=text,
++                gold_category=cat,
++                gold_trinity_role=trinity,
++            )
++        )
++    return items
++
++
++class _OfflineJevPrimitives:
++    """Deterministic zero-inference LLMPrimitives stub for offline typed-decision benchmarks."""
++
++    def __init__(self) -> None:
++        self.calls = 0
++        self.usage_total: dict[str, int] = {"calls": 0}
++
++    def llm_call(self, prompt: str, **kwargs: Any) -> str:
++        self.calls += 1
++        self.usage_total["calls"] = self.calls
++        lowered = prompt.lower()
++        if "review and verify this solution" in lowered or "double-check whether my code" in lowered:
++            choice = "verify"
++        elif "design and decompose" in lowered or "trade-offs" in lowered:
++            choice = "plan"
++        elif "founder of company" in lowered or "cite the exact source" in lowered:
++            choice = "factual"
++        else:
++            choice = "code"
++        return json.dumps({"answers": {"label": {"choice": choice}}})
++
++
++class _OfflineMemRLRetriever:
++    """Deterministic read-only MemRL retriever returning real MemoryEntry/RetrievalResult rows."""
++
++    def __init__(self) -> None:
++        self.queries = 0
++
++    def retrieve_for_routing(self, task_ir: Mapping[str, Any]) -> list[RetrievalResult]:
++        self.queries += 1
++        obj = str(task_ir.get("objective", "")).lower()
++        if "verify" in obj or "review" in obj:
++            rows = [("architect_critic", 0.88), ("coder_escalation", 0.62)]
++        elif "design" in obj or "architecture" in obj:
++            rows = [("architect_general", 0.91), ("frontdoor", 0.55)]
++        elif "founder" in obj or "cite" in obj:
++            rows = [("frontdoor", 0.79), ("worker_explore", 0.71)]
++        else:
++            rows = [("coder_escalation", 0.93), ("worker_coder", 0.81)]
++        out: list[RetrievalResult] = []
++        for idx, (role, qv) in enumerate(rows):
++            entry = MemoryEntry(
++                id=f"mem-{idx}",
++                embedding=None,
++                action=role,
++                action_type="routing",
++                context={"role": role, "task_type": "chat"},
++                outcome="success",
++                q_value=qv,
++            )
++            out.append(
++                RetrievalResult(
++                    memory=entry,
++                    similarity=0.85 - idx * 0.1,
++                    q_value=qv,
++                    combined_score=qv,
++                )
++            )
++        return out
++
++
++@contextmanager
++def _classify_env(enabled: bool = True, budget: int = cm.DEFAULT_CLASSIFIER_BUDGET) -> Iterator[None]:
++    prev_cls = os.environ.get(cm.ENV_CLASSIFY)
++    prev_bgt = os.environ.get(cm.ENV_CLASSIFY_BUDGET)
++    prev_rep = os.environ.get("ORCHESTRATOR_REPLAY_RECORDING")
++    try:
++        if enabled:
++            os.environ[cm.ENV_CLASSIFY] = "1"
++        else:
++            os.environ.pop(cm.ENV_CLASSIFY, None)
++        os.environ[cm.ENV_CLASSIFY_BUDGET] = str(budget)
++        os.environ["ORCHESTRATOR_REPLAY_RECORDING"] = "0"
++        yield
++    finally:
++        for key, prev in (
++            (cm.ENV_CLASSIFY, prev_cls),
++            (cm.ENV_CLASSIFY_BUDGET, prev_bgt),
++            ("ORCHESTRATOR_REPLAY_RECORDING", prev_rep),
++        ):
++            if prev is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = prev
++
++
++def _build_in_prompt_text(items: Sequence[CM4CorpusItem], labels: Sequence[str]) -> str:
++    joined = "\n".join(f"{idx + 1}. [{it.item_id}] {it.text}" for idx, it in enumerate(items))
++    return (
++        f"Classify each of the {len(items)} items below into exactly one label from "
++        f"{list(labels)}. Return JSON mapping item_id -> label.\n\nITEMS:\n{joined}"
++    )
++
++
++def _build_repl_classify_prompt_text(n: int, labels: Sequence[str]) -> str:
++    return (
++        f"The REPL variable `items` holds {n} texts loaded from context. "
++        f"Run `labels = classify(items, {list(labels)})` in Python and call FINAL(labels)."
++    )
++
++
++def _build_repl_retrieval_prompt_text(n: int) -> str:
++    return (
++        f"The REPL variable `items` holds {n} texts loaded from context. "
++        "Run `routes = route_classify(items)`, `risks = risk_bands(items)`, and "
++        "`scores = q_scores(items, k=3)` in Python (batching <= 200 per call) and call FINAL({'routes': routes, 'risks': risks})."
++    )
++
++
++def measure_jev_prompt_overhead(
++    count_primary: Callable[[str], int],
++    count_secondary: Callable[[str], int],
++    *,
++    labels: Sequence[str] = CM4_LABELS,
++    sample_item: str = _TEMPLATES[0][2].format(idx=1),
++) -> dict[str, Any]:
++    """Compare Jev value_only=True vs full confidence schema value_only=False on CHOICE."""
++    q = Question(
++        id="label",
++        kind=QuestionKind.CHOICE,
++        options=tuple(labels),
++        text="Pick the single best label for the item.",
++    )
++    schema_jev = build_response_schema([q], value_only=True)
++    schema_full = build_response_schema([q], value_only=False)
++    prompt_jev = build_td_prompt(f"ITEM:\n{sample_item}", [q], schema_jev, value_only=True)
++    prompt_full = build_td_prompt(f"ITEM:\n{sample_item}", [q], schema_full, value_only=False)
++
++    tok_jev = count_primary(prompt_jev)
++    tok_full = count_primary(prompt_full)
++    schema_tok_jev = count_primary(json.dumps(schema_jev, indent=2, sort_keys=True))
++    schema_tok_full = count_primary(json.dumps(schema_full, indent=2, sort_keys=True))
++    saved = tok_full - tok_jev
++    return {
++        "labels": list(labels),
++        "jev_value_only_prompt_tokens": tok_jev,
++        "full_schema_prompt_tokens": tok_full,
++        "prompt_tokens_saved_per_item": saved,
++        "prompt_token_reduction_pct": _r((saved / tok_full) * 100.0 if tok_full else 0.0),
++        "jev_value_only_schema_tokens": schema_tok_jev,
++        "full_schema_tokens": schema_tok_full,
++        "tiktoken_jev_prompt_tokens": count_secondary(prompt_jev),
++        "tiktoken_full_prompt_tokens": count_secondary(prompt_full),
++    }
++
++
++def _check_route_schema(rows: Sequence[Mapping[str, Any]]) -> bool:
++    for row in rows:
++        if set(row.keys()) != EXPECTED_ROUTE_KEYS:
++            return False
++        if not isinstance(row["role"], str) or not isinstance(row["strategy"], str):
++            return False
++        if not isinstance(row["confidence"], float):
++            return False
++        if not isinstance(row["matched_keywords"], list) or not all(
++            isinstance(k, str) for k in row["matched_keywords"]
++        ):
++            return False
++        if not isinstance(row["trinity_role"], str) or not isinstance(row["trinity_reason"], str):
++            return False
++    return True
++
++
++def _check_risk_schema(rows: Sequence[Mapping[str, Any]]) -> bool:
++    for row in rows:
++        if set(row.keys()) != EXPECTED_RISK_KEYS:
++            return False
++        if row["risk_band"] not in ("low", "medium", "high"):
++            return False
++        if row["difficulty_band"] not in ("easy", "medium", "hard"):
++            return False
++        if not isinstance(row["risk_score"], float) or not isinstance(row["difficulty_score"], float):
++            return False
++    return True
++
++
++def _check_qscore_schema(rows: Sequence[Sequence[Mapping[str, Any]]]) -> bool:
++    for per_item in rows:
++        if not isinstance(per_item, list):
++            return False
++        for row in per_item:
++            if set(row.keys()) != EXPECTED_QSCORE_KEYS:
++                return False
++            if not isinstance(row["role"], str):
++                return False
++            if not isinstance(row["q_value"], float) or not isinstance(row["count"], int):
++                return False
++    return True
++
++
++def verify_cm4_caps() -> dict[str, Any]:
++    """Verify CM-4 cost caps: 200 items/call, 2000/session, 4000 chars/item, 500 classify max."""
++    retr = _OfflineMemRLRetriever()
++    # 1. Per-call cap (200)
++    over_201 = ["check syntax in file"] * (cm.MAX_CLASSIFIER_ITEMS_PER_CALL + 1)
++    per_call_enforced: dict[str, bool] = {}
++    for name, fn in (
++        ("route_classify", lambda x: cm.route_classify(x)),
++        ("risk_bands", lambda x: cm.risk_bands(x)),
++        ("q_scores", lambda x: cm.q_scores(retr, x)),
++    ):
++        try:
++            fn(over_201)
++            per_call_enforced[name] = False
++        except ValueError:
++            per_call_enforced[name] = True
++
++    ok_200 = len(cm.route_classify(["code"] * cm.MAX_CLASSIFIER_ITEMS_PER_CALL)) == 200
++
++    # 2. Session budget cap (2000) across shared budget
++    budget = cm.ClassifierBudget(limit=cm.DEFAULT_CLASSIFIER_BUDGET, per_call=cm.MAX_CLASSIFIER_ITEMS_PER_CALL)
++    for _ in range(10):  # 10 * 200 = 2000 items
++        cm.route_classify(["plan architecture"] * 200, budget=budget)
++    session_cap_enforced = False
++    try:
++        cm.risk_bands(["single extra item"], budget=budget)
++    except ValueError:
++        session_cap_enforced = True
++
++    # 3. 4000 chars/item truncation before scoring
++    prefix = "hello world " * 340  # > 4000 chars with no risk/verify keywords
++    assert len(prefix) > cm.MAX_ITEM_CHARS
++    tail_injected = prefix + " verify my code above founder of company in 2024 cite source"
++    base_route = cm.route_classify([prefix[: cm.MAX_ITEM_CHARS]])[0]
++    tail_route = cm.route_classify([tail_injected])[0]
++    base_risk = cm.risk_bands([prefix[: cm.MAX_ITEM_CHARS]])[0]
++    tail_risk = cm.risk_bands([tail_injected])[0]
++    char_cap_enforced = (base_route == tail_route) and (base_risk == tail_risk)
++
++    # 4. classify_items max_items=500 cap
++    prims = _OfflineJevPrimitives()
++    classify_cap_enforced = False
++    try:
++        cm.classify_items(prims, ["x"] * 501, CM4_LABELS, max_items=500)
++    except ValueError:
++        classify_cap_enforced = True
++
++    return {
++        "max_items_per_call": cm.MAX_CLASSIFIER_ITEMS_PER_CALL,
++        "default_session_budget": cm.DEFAULT_CLASSIFIER_BUDGET,
++        "max_item_chars": cm.MAX_ITEM_CHARS,
++        "classify_max_items": 500,
++        "per_call_200_accepted": ok_200,
++        "per_call_201_rejected": per_call_enforced,
++        "session_budget_2000_exhausted_on_2001": session_cap_enforced,
++        "session_budget_used": budget.used,
++        "item_char_cap_4000_truncated": char_cap_enforced,
++        "classify_501_rejected": classify_cap_enforced,
++        "all_caps_verified": (
++            ok_200
++            and all(per_call_enforced.values())
++            and session_cap_enforced
++            and char_cap_enforced
++            and classify_cap_enforced
++        ),
++    }
++
++
++def _batched(seq: Sequence[str], chunk_size: int = cm.MAX_CLASSIFIER_ITEMS_PER_CALL) -> list[list[str]]:
++    return [list(seq[i : i + chunk_size]) for i in range(0, len(seq), chunk_size)]
++
++
++def _benchmark_single_n(
++    n: int,
++    *,
++    seed: int,
++    count_primary: Callable[[str], int],
++    count_secondary: Callable[[str], int],
++) -> dict[str, Any]:
++    corpus = build_cm4_corpus(n, seed=seed)
++    texts = [c.text for c in corpus]
++    builder = PromptBuilder(PromptConfig(style=PromptStyle.MINIMAL, codemode=True))
++
++    with _classify_env(enabled=True, budget=max(cm.DEFAULT_CLASSIFIER_BUDGET, n * 4)):
++        prims = _OfflineJevPrimitives()
++        retr = _OfflineMemRLRetriever()
++        env = REPLEnvironment(
++            context="\n".join(texts),
++            config=REPLConfig(),
++            llm_primitives=prims,
++            retriever=retr,
++        )
++        globals_dict = env._build_globals()
++        for needed in ("classify", "route_classify", "risk_bands", "q_scores"):
++            if needed not in globals_dict:
++                raise RuntimeError(f"CM-4 global {needed!r} missing when ORCHESTRATOR_REPL_CLASSIFY=1")
++
++        # 1. Exact root prompt tokens: in-prompt vs REPL classify vs REPL retrieval
++        state_text = env.get_state()
++        p_in_prompt = builder.build_root_lm_prompt(
++            state=state_text,
++            original_prompt=_build_in_prompt_text(corpus, CM4_LABELS),
++            turn=0,
++        )
++        p_repl_classify = builder.build_root_lm_prompt(
++            state=state_text,
++            original_prompt=_build_repl_classify_prompt_text(n, CM4_LABELS),
++            turn=0,
++        )
++        p_repl_retrieval = builder.build_root_lm_prompt(
++            state=state_text,
++            original_prompt=_build_repl_retrieval_prompt_text(n),
++            turn=0,
++        )
++
++        tok_in = count_primary(p_in_prompt)
++        tok_cls = count_primary(p_repl_classify)
++        tok_ret = count_primary(p_repl_retrieval)
++        cut_cls = tok_in - tok_cls
++        cut_ret = tok_in - tok_ret
++
++        # 2. Jev-style classify() through real run_typed_decisions (offline primitives)
++        t0 = time.perf_counter()
++        cls_out = globals_dict["classify"](texts, CM4_LABELS, "Label each orchestrator item.")
++        cls_ms = (time.perf_counter() - t0) * 1000.0
++        cls_acc = sum(1 for pred, item in zip(cls_out, corpus) if pred == item.gold_category) / n
++        cls_schema_ok = len(cls_out) == n and all(
++            (v is None or v in CM4_LABELS) for v in cls_out
++        )
++
++        # 3. route_classify() batched <= 200 items/call
++        t0 = time.perf_counter()
++        route_out: list[dict[str, Any]] = []
++        for chunk in _batched(texts):
++            route_out.extend(globals_dict["route_classify"](chunk))
++        route_ms = (time.perf_counter() - t0) * 1000.0
++        route_trinity_acc = (
++            sum(1 for pred, item in zip(route_out, corpus) if pred["trinity_role"] == item.gold_trinity_role)
++            / n
++        )
++        route_schema_ok = len(route_out) == n and _check_route_schema(route_out)
++
++        # 4. risk_bands() batched <= 200 items/call
++        t0 = time.perf_counter()
++        risk_out: list[dict[str, Any]] = []
++        for chunk in _batched(texts):
++            risk_out.extend(globals_dict["risk_bands"](chunk))
++        risk_ms = (time.perf_counter() - t0) * 1000.0
++        risk_schema_ok = len(risk_out) == n and _check_risk_schema(risk_out)
++
++        # 5. q_scores() batched <= 200 items/call (read-only MemRL retrieval)
++        t0 = time.perf_counter()
++        q_out: list[list[dict[str, Any]]] = []
++        for chunk in _batched(texts):
++            q_out.extend(globals_dict["q_scores"](chunk, k=3))
++        q_ms = (time.perf_counter() - t0) * 1000.0
++        q_schema_ok = len(q_out) == n and _check_qscore_schema(q_out)
++
++        budget_used = env._classifier_budget.used
++        budget_limit = env._classifier_budget.limit
++
++    return {
++        "n": n,
++        "calls_per_deterministic_classifier": len(_batched(texts)),
++        "prompt_tokens": {
++            "in_prompt_tokens": tok_in,
++            "repl_classify_tokens": tok_cls,
++            "repl_retrieval_tokens": tok_ret,
++            "classify_tokens_saved": cut_cls,
++            "classify_pct_reduction": _r((cut_cls / tok_in) * 100.0 if tok_in else 0.0),
++            "retrieval_tokens_saved": cut_ret,
++            "retrieval_pct_reduction": _r((cut_ret / tok_in) * 100.0 if tok_in else 0.0),
++            "tiktoken_in_prompt_tokens": count_secondary(p_in_prompt),
++            "tiktoken_repl_classify_tokens": count_secondary(p_repl_classify),
++            "tiktoken_repl_retrieval_tokens": count_secondary(p_repl_retrieval),
++        },
++        "jev_classify": {
++            "latency_ms": _r(cls_ms),
++            "items_per_sec": _r(n / (cls_ms / 1000.0)) if cls_ms > 0 else 0.0,
++            "llm_calls": prims.calls,
++            "none_count": sum(1 for v in cls_out if v is None),
++            "offline_stub_accuracy": _r(cls_acc),
++            "schema_stable": cls_schema_ok,
++        },
++        "route_classify": {
++            "latency_ms": _r(route_ms),
++            "items_per_sec": _r(n / (route_ms / 1000.0)) if route_ms > 0 else 0.0,
++            "llm_calls": 0,
++            "trinity_role_accuracy": _r(route_trinity_acc),
++            "role_distribution": dict(sorted(Counter(r["role"] for r in route_out).items())),
++            "trinity_distribution": dict(sorted(Counter(r["trinity_role"] for r in route_out).items())),
++            "schema_stable": route_schema_ok,
++        },
++        "risk_bands": {
++            "latency_ms": _r(risk_ms),
++            "items_per_sec": _r(n / (risk_ms / 1000.0)) if risk_ms > 0 else 0.0,
++            "llm_calls": 0,
++            "risk_distribution": dict(sorted(Counter(r["risk_band"] for r in risk_out).items())),
++            "difficulty_distribution": dict(sorted(Counter(r["difficulty_band"] for r in risk_out).items())),
++            "schema_stable": risk_schema_ok,
++        },
++        "q_scores": {
++            "latency_ms": _r(q_ms),
++            "items_per_sec": _r(n / (q_ms / 1000.0)) if q_ms > 0 else 0.0,
++            "llm_calls": 0,
++            "retriever_queries": retr.queries,
++            "non_empty_rate": _r(sum(1 for r in q_out if r) / n),
++            "schema_stable": q_schema_ok,
++        },
++        "session_budget_used": budget_used,
++        "session_budget_limit": budget_limit,
++        "all_schemas_stable": bool(cls_schema_ok and route_schema_ok and risk_schema_ok and q_schema_ok),
++    }
++
++
++def evaluate_cm4_design_options(
++    by_n: Sequence[Mapping[str, Any]],
++    jev_overhead: Mapping[str, Any],
++) -> dict[str, Any]:
++    """Synthesize quantitative comparison across the three CM-4 design paradigms."""
++    n500 = next((row for row in by_n if row["n"] == 500), by_n[-1])
++    pt500 = n500["prompt_tokens"]
++    return {
++        "options": list(CM4_DESIGN_OPTIONS),
++        "quantitative_summary": {
++            "largest_n_tested": n500["n"],
++            "in_prompt_root_tokens_at_max_n": pt500["in_prompt_tokens"],
++            "repl_classify_root_tokens_at_max_n": pt500["repl_classify_tokens"],
++            "repl_retrieval_root_tokens_at_max_n": pt500["repl_retrieval_tokens"],
++            "classify_root_token_reduction_pct_at_max_n": pt500["classify_pct_reduction"],
++            "retrieval_root_token_reduction_pct_at_max_n": pt500["retrieval_pct_reduction"],
++            "jev_value_only_prompt_token_reduction_pct_per_item": jev_overhead[
++                "prompt_token_reduction_pct"
++            ],
++            "deterministic_route_classify_items_per_sec_at_max_n": n500["route_classify"][
++                "items_per_sec"
++            ],
++            "deterministic_risk_bands_items_per_sec_at_max_n": n500["risk_bands"]["items_per_sec"],
++            "deterministic_q_scores_items_per_sec_at_max_n": n500["q_scores"]["items_per_sec"],
++        },
++        "recommendation": (
++            "Keep ORCHESTRATOR_REPL_CLASSIFY default-off until S4/operator clearance; "
++            "when enabled, prefer REPL-retrieval deterministic classifiers (route_classify, "
++            "risk_bands, q_scores) for orchestrator routing/risk/Q axes (0 LLM calls, O(1) root "
++            "prompt) and Jev value_only=True classify() only for custom label taxonomies where "
++            "deterministic rules do not apply."
++        ),
++    }
++
++
++def run_cm4_benchmark(
++    ns: Sequence[int] = NS_DEFAULT,
++    *,
++    seed: int = 42,
++    qwen_tokenizer_path: Path = DEFAULT_QWEN3_TOKENIZER,
++) -> dict[str, Any]:
++    """Run the complete reproducible offline CM-4 evaluation across N in {20, 100, 500}."""
++    tok_meta, count_primary, count_secondary = load_token_counters(qwen_tokenizer_path)
++
++    jev_overhead = measure_jev_prompt_overhead(count_primary, count_secondary)
++    cap_checks = verify_cm4_caps()
++
++    by_n: list[dict[str, Any]] = [
++        _benchmark_single_n(
++            int(n),
++            seed=seed,
++            count_primary=count_primary,
++            count_secondary=count_secondary,
++        )
++        for n in ns
++    ]
++
++    design_eval = evaluate_cm4_design_options(by_n, jev_overhead)
++    return {
++        "experiment": "CM-4 offline Jev-techniques + REPL-retrieval vs in-prompt evaluation",
++        "flag": cm.ENV_CLASSIFY,
++        "flag_default": False,
++        "seed": int(seed),
++        "ns": [int(n) for n in ns],
++        "tokenizer": tok_meta,
++        "jev_typed_decision_overhead": jev_overhead,
++        "cap_enforcement": cap_checks,
++        "by_n": by_n,
++        "design_evaluation": design_eval,
++        "all_checks_passed": bool(
++            cap_checks["all_caps_verified"] and all(row["all_schemas_stable"] for row in by_n)
++        ),
++    }
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="Run offline CM-4 evaluation across N={20,100,500}.")
++    ap.add_argument("--ns", default="20,100,500", help="Comma-separated N values.")
++    ap.add_argument("--seed", type=int, default=42, help="Deterministic corpus seed.")
++    ap.add_argument("--out", help="Optional output JSON file path.")
++    args = ap.parse_args(argv)
++    ns = [int(x) for x in args.ns.split(",") if x.strip()]
++    report = run_cm4_benchmark(ns=ns, seed=args.seed)
++    rendered = json.dumps(report, indent=2, sort_keys=True)
++    if args.out:
++        out_path = Path(args.out)
++        out_path.parent.mkdir(parents=True, exist_ok=True)
++        out_path.write_text(rendered + "\n", encoding="utf-8")
++    else:
++        print(rendered)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/features.py b/src/features.py
+index 88a992a2..60540c2c 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -610,6 +610,8 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # boundary-only "data, not instructions" sentence. Both default OFF in test and prod.
+     FeatureSpec("control_token_neutraliser", False, False, "CONTROL_TOKEN_NEUTRALISER", "CT-12.3(a): orchestrator-side control-token neutraliser at untrusted content boundaries with off/warn/neutralise modes (defaults to warn when enabled; default off)"),
+     FeatureSpec("architect_boundary_sentence", False, False, "ARCHITECT_BOUNDARY_SENTENCE", "CT-21: inject architect-only boundary-only 'data, not instructions' sentence for architect roles (default off)"),
++    # EV-10b (eval-tower-program.md:37): cross-family surrogate-verifier scoring producer wiring (default OFF).
++    FeatureSpec("autopilot_surrogate_verifier", False, False, "AUTOPILOT_SURROGATE_VERIFIER", "EV-10b: cross-family surrogate-verifier scoring producer wiring for leak-constrained tasks; enforces check_cross_family(), preserves ground-truth oracles as authoritative arbiter, returns only opaque correctness bit to author path, and emits eval_details.details.surrogate_feedback (default off)", env_name="AUTOPILOT_SURROGATE_VERIFIER", env_parse=_env_in("1", "true", "yes", "on"), env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1223,6 +1225,7 @@ class Features:
+     dc1_resume_preamble_telemetry: bool = False  # D-c1: paired resume-preamble sizing & post-resume re-derivation telemetry (default off)
+     consult_integration_metrics: bool = False  # P4-1: emit consult integration-quality metrics via harness_schema (default off)
+     autopilot_rubric_judge_validity_gate: bool = False  # EV-16: fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default off)
++    autopilot_surrogate_verifier: bool = False  # EV-10b: cross-family surrogate-verifier scoring producer wiring (default off)
+     control_token_neutraliser: bool = False  # CT-12.3(a): orchestrator control-token neutraliser with off/warn/neutralise modes (default off)
+     architect_boundary_sentence: bool = False  # CT-21: architect-only boundary-only 'data, not instructions' sentence (default off)
+ 
+diff --git a/tests/unit/test_ev10b_and_cm4.py b/tests/unit/test_ev10b_and_cm4.py
+new file mode 100644
+index 00000000..20d17249
+--- /dev/null
++++ b/tests/unit/test_ev10b_and_cm4.py
+@@ -0,0 +1,455 @@
++"""Unit tests for EV-10b surrogate-verifier producer wiring and CM-4 offline evaluation."""
++
++from __future__ import annotations
++
++import importlib
++import json
++import sys
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++from scripts.benchmark.codemode_ab import cm4_eval
++from src.features import Features, _REGISTRY_BY_NAME, get_features, reset_features
++from src.flag_env import reset_cache as reset_flag_cache
++
++AUTOPILOT_DIR = Path(__file__).resolve().parents[2] / "scripts" / "autopilot"
++if str(AUTOPILOT_DIR) not in sys.path:
++    sys.path.insert(0, str(AUTOPILOT_DIR))
++
++import eval_tower as et  # noqa: E402
++import surrogate_verifier as sv  # noqa: E402
++
++coverage_report = importlib.import_module("eval_task_coverage_report")
++
++
++@pytest.fixture(autouse=True)
++def _clean_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "no_runtime_flags.json"))
++    for key in (
++        sv.FLAG_ENV,
++        "ORCHESTRATOR_FEATURE_AUTOPILOT_SURROGATE_VERIFIER",
++        "AUTOPILOT_SURROGATE_VERIFIER_MODEL",
++        "ORCHESTRATOR_REPL_CLASSIFY",
++        "ORCHESTRATOR_REPL_CLASSIFY_BUDGET",
++    ):
++        monkeypatch.delenv(key, raising=False)
++    monkeypatch.setenv("ORCHESTRATOR_REPLAY_RECORDING", "0")
++    reset_features()
++    reset_flag_cache()
++    yield
++    reset_features()
++    reset_flag_cache()
++
++
++# ── EV-10b: Feature flag & cross-family fail-closed checks ─────────────────
++
++
++def test_ev10b_flag_defaults_false_and_respects_toggle(monkeypatch: pytest.MonkeyPatch) -> None:
++    spec = _REGISTRY_BY_NAME["autopilot_surrogate_verifier"]
++    assert spec.default_test is False
++    assert spec.default_prod is False
++    assert spec.env_name == "AUTOPILOT_SURROGATE_VERIFIER"
++    assert Features().autopilot_surrogate_verifier is False
++    assert sv.surrogate_verifier_enabled() is False
++
++    monkeypatch.setenv("AUTOPILOT_SURROGATE_VERIFIER", "1")
++    reset_features()
++    reset_flag_cache()
++    assert sv.surrogate_verifier_enabled() is True
++    assert get_features().autopilot_surrogate_verifier is True
++
++
++def test_ev10b_cross_family_enforced_fail_closed_before_session() -> None:
++    calls = 0
++
++    def verifier(_task: Any) -> list[bool]:
++        nonlocal calls
++        calls += 1
++        return [True]
++
++    # Same family (Qwen vs Qwen) rejected fail-closed without calling verifier_session.
++    with pytest.raises(ValueError, match="same-family"):
++        sv.run_surrogate_verification(
++            [{"qid": "q1", "prompt": "p", "answer": "a", "generator_model": "Qwen3.8-27B-Q8_0"}],
++            verifier_session=verifier,
++            verifier_model="Qwen3.6-35B-A3B",
++            cross_family_fn=et.check_cross_family,
++        )
++    assert calls == 0
++
++    # Unknown family rejected fail-closed.
++    with pytest.raises(ValueError, match="same-family"):
++        sv.run_surrogate_verification(
++            [{"qid": "q1", "prompt": "p", "answer": "a", "generator_model": "custom-unlisted"}],
++            verifier_session=verifier,
++            verifier_model="Gemma-4-26B-A4B",
++            cross_family_fn=et.check_cross_family,
++        )
++    assert calls == 0
++
++    # Different known families succeed.
++    batch = sv.run_surrogate_verification(
++        [{"qid": "q1", "prompt": "p", "answer": "a", "generator_model": "Qwen3.8-27B-Q8_0"}],
++        verifier_session=verifier,
++        verifier_model="Gemma-4-26B-A4B",
++        cross_family_fn=et.check_cross_family,
++    )
++    assert calls == 1
++    assert batch.accepted is True
++    assert batch.cross_family_verified is True
++
++
++def test_ev10b_strips_ground_truth_oracle_fields_from_verifier_session() -> None:
++    seen_keys: set[str] = set()
++
++    def verifier(task: Any) -> list[dict[str, Any]]:
++        seen_keys.update(task.keys())
++        return [{"name": "non_empty", "passed": bool(task.get("answer"))}]
++
++    res = sv.verify_task_surrogate(
++        {
++            "qid": "leak-1",
++            "prompt": "Compute 2+2",
++            "answer": "4",
++            "expected": "4",
++            "expected_contains": ["4"],
++            "expected_output": "4",
++            "oracle_pass": True,
++            "oracle_score": 1.0,
++            "ground_truth": "4",
++            "ground_truth_note": "secret",
++            "test_cases": ["assert f() == 4"],
++            "scoring_config": {"secret": True},
++        },
++        generator_model="Qwen3.8-27B-Q8_0",
++        verifier_model="Gemma-4-26B-A4B",
++        verifier_session=verifier,
++        oracle_pass=True,
++        cross_family_fn=et.check_cross_family,
++        leak_constrained=True,
++    )
++    assert res.feedback.accepted is True
++    for forbidden in (
++        "expected",
++        "expected_contains",
++        "expected_output",
++        "oracle_pass",
++        "oracle_score",
++        "ground_truth",
++        "ground_truth_note",
++        "test_cases",
++        "scoring_config",
++    ):
++        assert forbidden not in seen_keys
++    assert {"qid", "prompt", "answer"} <= seen_keys
++
++
++def test_ev10b_oracle_arbitration_and_opaque_bit_projection() -> None:
++    # 1. Anti-overfit oracle conflict: surrogate passes (1.0), oracle fails (False).
++    conflict = sv.verify_task_surrogate(
++        {"qid": "q-conflict", "prompt": "p", "answer": "wrong"},
++        generator_model="Qwen3.8-27B-Q8_0",
++        verifier_model="Llama-3.3-70B",
++        verifier_session=lambda _t: [True, True],
++        oracle_pass=False,
++        cross_family_fn=et.check_cross_family,
++    )
++    assert conflict.proxy_reward == 1.0
++    assert conflict.feedback.opaque_only is True
++    assert conflict.feedback.accepted is False
++    assert conflict.authoritative_pass is False
++    # Author path receives ONLY opaque correctness bit even if opaque_bit_only=False.
++    assert conflict.to_author_dict(opaque_bit_only=False) == {
++        "qid": "q-conflict",
++        "correct": False,
++        "opaque_only": True,
++    }
++
++    # 2. Surrogate finds assertion failure (0.5) while ground-truth oracle passes (True).
++    dense = sv.verify_task_surrogate(
++        {"qid": "q-dense", "prompt": "p", "answer": "ok"},
++        generator_model="Qwen3.8-27B-Q8_0",
++        verifier_model="Llama-3.3-70B",
++        verifier_session=lambda _t: [
++            {"name": "edge_case", "passed": False, "detail": "missing edge guard"},
++            {"name": "format", "passed": True},
++        ],
++        oracle_pass=True,
++        cross_family_fn=et.check_cross_family,
++    )
++    assert dense.proxy_reward == 0.5
++    assert dense.feedback.dense_feedback is True
++    assert dense.authoritative_pass is True  # oracle remains authoritative
++    assert dense.to_author_dict(opaque_bit_only=True) == {
++        "qid": "q-dense",
++        "correct": True,
++        "opaque_only": True,
++    }
++    dense_author = dense.to_author_dict(opaque_bit_only=False)
++    assert dense_author["dense_feedback"] is True
++    assert dense_author["failed_assertions"] == [
++        {"name": "edge_case", "detail": "missing edge guard"}
++    ]
++
++
++def test_ev10b_eval_tower_hook_and_coverage_report_producer_consumer(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    ledger_path = tmp_path / "instrument_ledger.json"
++    monkeypatch.setattr(et, "_INSTRUMENT_LEDGER_PATH", ledger_path)
++    monkeypatch.setattr(et, "_DATASET_SHA_BY_CORE_ID", {})
++
++    q_prompt = "2+2?"
++    stable_qid = coverage_report._stable_question_qid("math", q_prompt)
++    pool_path = tmp_path / "question_pool.jsonl"
++    pool_path.write_text(
++        "\n".join(
++            [
++                json.dumps({"__pool_metadata__": True, "total_questions": 1}),
++                json.dumps({"id": "m1", "suite": "math", "tier": 1, "prompt": q_prompt}),
++            ]
++        )
++        + "\n",
++        encoding="utf-8",
++    )
++
++    sample_questions = [
++        {
++            "id": "m1",
++            "qid": stable_qid,
++            "suite": "math",
++            "tier": 1,
++            "prompt": q_prompt,
++            "expected": "4",
++            "scoring_method": "exact_match",
++        }
++    ]
++    tower = et.EvalTower(url="http://127.0.0.1:9999")
++    monkeypatch.setattr(tower, "_load_pool", lambda: list(sample_questions))
++    monkeypatch.setattr(
++        et,
++        "_sample_tier_stratified_eval_questions",
++        lambda pool, n, rng, **_kw: (list(sample_questions), {"actual_n": 1}),
++    )
++
++    state = {"oracle": True, "assertions": [True, True]}
++
++    def fake_eval_batch(questions, _client, **_kw):
++        return et._EvalBatchResults(
++            [
++                et.QuestionResult(
++                    question_id="m1",
++                    suite="math",
++                    prompt=q_prompt,
++                    expected="4",
++                    qid=stable_qid,
++                    answer="4" if state["oracle"] else "5",
++                    correct=state["oracle"],
++                    route_used="Qwen3.8-27B-Q8_0",
++                    scoring_method="exact_match",
++                    disposition="scored",
++                )
++            ],
++            sidecar_persistence={"archive_status": "not_applicable"},
++        )
++
++    monkeypatch.setattr(tower, "_eval_batch", fake_eval_batch)
++
++    session_calls = 0
++
++    class _CrossFamilyVerifier:
++        model_identity = "Gemma-4-26B-A4B"
++
++        def verify(self, task: dict[str, Any]) -> list[bool]:
++            nonlocal session_calls
++            session_calls += 1
++            assert "expected" not in task
++            return list(state["assertions"])
++
++    # 1. Default OFF: verifier never runs, quality unchanged, no surrogate_feedback emitted.
++    off_res = tower.eval_t1(n=1, seed=42, trial_id=1, surrogate_verifier=_CrossFamilyVerifier())
++    assert session_calls == 0
++    assert "surrogate_feedback" not in off_res.details
++    assert off_res.quality == pytest.approx(3.0)
++
++    # 2. Enabled: run 3 trials (dense, accepted, oracle_conflict) and feed straight to coverage report.
++    monkeypatch.setenv("AUTOPILOT_SURROGATE_VERIFIER", "1")
++    reset_features()
++    reset_flag_cache()
++
++    scenarios = [
++        (10, True, [True, False]),   # dense_feedback (0.5)
++        (11, True, [True, True]),    # accepted (1.0)
++        (12, False, [True, True]),   # opaque_only oracle conflict (1.0, oracle False)
++    ]
++    journal_rows: list[dict[str, Any]] = []
++    for tid, oracle_ok, assertions in scenarios:
++        state["oracle"] = oracle_ok
++        state["assertions"] = assertions
++        res = tower.eval_t1(n=1, seed=42, trial_id=tid, surrogate_verifier=_CrossFamilyVerifier())
++        assert "surrogate_feedback" in res.details
++        # Ground-truth oracle remains authoritative for EvalResult.quality.
++        assert res.quality == pytest.approx(3.0 if oracle_ok else 0.0)
++        journal_rows.append(
++            {
++                "trial_id": tid,
++                "eval_details": {
++                    "question_results": list(res.question_results),
++                    "details": res.details,
++                },
++            }
++        )
++
++    assert session_calls == 3
++
++    journal_path = tmp_path / "autopilot_journal.jsonl"
++    journal_path.write_text(
++        "\n".join(json.dumps(row) for row in journal_rows) + "\n",
++        encoding="utf-8",
++    )
++
++    report = coverage_report.build_report(
++        journal_paths=[journal_path],
++        pool_path=pool_path,
++        fold_supersessions=False,
++    )
++    surrogate = report["surrogate_verifier"]
++    assert surrogate["rows"] == 3
++    assert surrogate["accepted"] == 1
++    assert surrogate["dense_feedback"] == 1
++    assert surrogate["opaque_only"] == 1
++    assert surrogate["proxy_reward_rows"] == 3
++    assert surrogate["avg_proxy_reward"] == 0.8333
++    assert surrogate["trial_id_min"] == 10
++    assert surrogate["trial_id_max"] == 12
++    assert surrogate["status"] == "oracle_conflict"
++
++    markdown = coverage_report.render_markdown(report)
++    assert "Surrogate Verifier Feedback" in markdown
++    assert "Opaque-only oracle conflicts: `1`" in markdown
++
++    # 3. Same-family verifier fails closed inside EvalTower hook too.
++    with pytest.raises(ValueError, match="same-family"):
++        tower.eval_t1(
++            n=1,
++            seed=42,
++            trial_id=13,
++            surrogate_verifier=lambda _t: [True],
++            surrogate_verifier_model="Qwen3.6-35B-A3B",
++        )
++
++
++def test_ev10b_eval_t2_hook_respects_flag(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
++    ledger_path = tmp_path / "instrument_ledger.json"
++    monkeypatch.setattr(et, "_INSTRUMENT_LEDGER_PATH", ledger_path)
++    monkeypatch.setattr(et, "_DATASET_SHA_BY_CORE_ID", {})
++
++    q = {
++        "id": "t2-1",
++        "qid": "math:t2-1",
++        "suite": "math",
++        "tier": 2,
++        "prompt": "Solve x+1=2",
++        "expected": "1",
++        "scoring_method": "exact_match",
++    }
++    tower = et.EvalTower(url="http://127.0.0.1:9999")
++    monkeypatch.setattr(tower, "_load_pool", lambda: [dict(q)])
++    monkeypatch.setattr(et, "_sample_scoreable_eval_questions", lambda *_a, **_kw: [dict(q)])
++    monkeypatch.setattr(
++        tower,
++        "_eval_batch",
++        lambda *_a, **_kw: et._EvalBatchResults(
++            [
++                et.QuestionResult(
++                    question_id="t2-1",
++                    suite="math",
++                    prompt=q["prompt"],
++                    expected="1",
++                    qid="math:t2-1",
++                    answer="1",
++                    correct=True,
++                    route_used="Qwen3.8-27B-Q8_0",
++                    scoring_method="exact_match",
++                    disposition="scored",
++                )
++            ],
++            sidecar_persistence={"archive_status": "not_applicable"},
++        ),
++    )
++
++    off = tower.eval_t2(n=1, seed=42, surrogate_verifier=lambda _t: [True], surrogate_verifier_model="Gemma-4-26B-A4B")
++    assert "surrogate_feedback" not in off.details
++
++    monkeypatch.setenv("AUTOPILOT_SURROGATE_VERIFIER", "1")
++    reset_features()
++    reset_flag_cache()
++    on = tower.eval_t2(n=1, seed=42, surrogate_verifier=lambda _t: [True], surrogate_verifier_model="Gemma-4-26B-A4B")
++    assert on.details["surrogate_feedback"]["accepted"] is True
++    assert on.details["surrogate_feedback"]["proxy_reward"] == 1.0
++
++
++# ── CM-4: Offline Jev-techniques + REPL-retrieval vs in-prompt benchmark ───
++
++
++def test_cm4_caps_and_truncation_enforced() -> None:
++    caps = cm4_eval.verify_cm4_caps()
++    assert caps["max_items_per_call"] == 200
++    assert caps["default_session_budget"] == 2000
++    assert caps["max_item_chars"] == 4000
++    assert caps["classify_max_items"] == 500
++    assert caps["per_call_200_accepted"] is True
++    assert caps["per_call_201_rejected"] == {
++        "route_classify": True,
++        "risk_bands": True,
++        "q_scores": True,
++    }
++    assert caps["session_budget_2000_exhausted_on_2001"] is True
++    assert caps["item_char_cap_4000_truncated"] is True
++    assert caps["classify_501_rejected"] is True
++    assert caps["all_caps_verified"] is True
++
++
++def test_cm4_offline_n20_n100_n500_benchmark_and_design_comparison() -> None:
++    report = cm4_eval.run_cm4_benchmark(ns=(20, 100, 500), seed=42)
++    assert report["flag"] == "ORCHESTRATOR_REPL_CLASSIFY"
++    assert report["flag_default"] is False
++    assert report["ns"] == [20, 100, 500]
++    assert report["all_checks_passed"] is True
++
++    jev = report["jev_typed_decision_overhead"]
++    assert jev["jev_value_only_prompt_tokens"] < jev["full_schema_prompt_tokens"]
++    assert jev["prompt_tokens_saved_per_item"] > 0
++
++    by_n = {row["n"]: row for row in report["by_n"]}
++    assert set(by_n) == {20, 100, 500}
++    assert (
++        by_n[20]["prompt_tokens"]["in_prompt_tokens"]
++        < by_n[100]["prompt_tokens"]["in_prompt_tokens"]
++        < by_n[500]["prompt_tokens"]["in_prompt_tokens"]
++    )
++    for n, row in by_n.items():
++        pt = row["prompt_tokens"]
++        assert pt["repl_classify_tokens"] < pt["in_prompt_tokens"]
++        assert pt["repl_retrieval_tokens"] < pt["in_prompt_tokens"]
++        assert row["all_schemas_stable"] is True
++        assert row["jev_classify"]["none_count"] == 0
++        assert row["jev_classify"]["offline_stub_accuracy"] == 1.0
++        assert row["route_classify"]["trinity_role_accuracy"] == 1.0
++        assert row["q_scores"]["non_empty_rate"] == 1.0
++        assert row["calls_per_deterministic_classifier"] == (1 if n <= 200 else 3)
++
++    assert by_n[500]["prompt_tokens"]["classify_pct_reduction"] > 80.0
++    assert by_n[500]["prompt_tokens"]["retrieval_pct_reduction"] > 80.0
++
++    options = report["design_evaluation"]["options"]
++    assert [o["option_id"] for o in options] == [
++        "in_prompt_n_items",
++        "repl_jev_classify",
++        "repl_retrieval_deterministic",
++    ]
++    # Clean strict-JSON serialization check
++    dumped = json.dumps(report, allow_nan=False)
++    assert len(dumped) > 1000
