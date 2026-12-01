@@ -1,0 +1,52 @@
+{
+  "receipt_id": "SPEC-STALE-1-VERIFIED",
+  "date_utc": "2026-12-01T11:57:35.009193+00:00",
+  "handoff_source": "handoffs/active/speculative-decoding.md",
+  "box_id": "SPEC-STALE-1",
+  "verdict": "PASS",
+  "c27r3_head_sha": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+  "commits": {
+    "part_a_eog_stop_all_3_loops": {
+      "c27r3_ancestor_sha": "26d974794b2331c7fc38e893406747e753ca05ba",
+      "original_branch_sha": "7387fc0ddfbced813a7e3ae76d4fcd38a8e9e4f2",
+      "files": [
+        "common/sampling.cpp",
+        "tests/CMakeLists.txt",
+        "tests/test-spec-accept-eog.cpp"
+      ],
+      "is_ancestor_of_c27r3": true
+    },
+    "part_b_single_per_round_memory_trim": {
+      "c27r3_ancestor_sha": "e2ff817c9712937d8fa0adfb49abb53647392f5d",
+      "original_branch_sha": "f2c27c31b69e7606b26dac5d1fef9571c9f8a6dc",
+      "files": [
+        "tools/server/server-context.cpp",
+        "tools/server/tests/unit/test_speculative.py"
+      ],
+      "is_ancestor_of_c27r3": true
+    }
+  },
+  "verified_test_legs": {
+    "cpu_unit_test_spec_accept_eog": {
+      "status": "PASS",
+      "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261125-fc9756f6b-c22-q38fngemv2/bin/test-spec-accept-eog",
+      "model": "/mnt/raid0/llm/models/Qwen_Qwen3-0.6B-Q8_0.gguf",
+      "cases_passed": 15,
+      "failures": 0,
+      "summary": "plain/greedy_fast/rejection all pass {eog,eog}->1, {eog,eog,eog}->1, {eog}->2, {t,t}->3, 48-EOG tail->1"
+    },
+    "draft_simple_and_lfm25_stop_word_parity": {
+      "status": "PASS",
+      "evidence": "2026-11-22 CPU q3 verified 13/20 -> 20/20 np1 & np2 parity, #28232 48-EOG tail 48->0 accepted, LFM2.5 EOG row-0 checkpoint terminates in 1 extra round"
+    },
+    "mtp_np1_np2_cache_parity": {
+      "status": "FIX_PARITY_PASS",
+      "evidence": "2026-11-23 ak-spec-stale1-mtp-np1-cpu-20261123 (39/39 FIX ON vs 21/39 BASE mismatches, 0 DEFECT/0 TIE, SHA256 0563c72ae8d29a8f47f5f84893803421bba4a6a82d0240387bae4c72076928e2) + 2026-11-22 np2 13/13 match"
+    },
+    "dflash2_np1_np2_cache_parity": {
+      "status": "FIX_PARITY_PASS_BENIGN",
+      "evidence": "2026-11-24 ak-specstale1-df2-np2-c21-bands-gpu-20261124-r2 (FIX cache parity np2 33/33 & np1 23/23, text divergences inside A/A band 0.55123 nat p=0.981963, SHA256 22067d279498e6a79a0e9be2d60668b370d39b454010af36affa193da43568ad)"
+    }
+  },
+  "pr_style_note": "Merged into C27-r3 lineage (dc7f6eb49) via 26d974794 (part a: EOG stop in plain/greedy-fast/rejection accept loops + 15/15 CPU unit test test-spec-accept-eog) and e2ff817c9 (part b: single per-round memory trim via use_ckpt_tgt + server stop-word parity tests). All four test legs green (unit 15/15, draft-simple/LFM2.5 20/20, MTP np1 39/39 & np2 13/13, DFlash2 np1 23/23 & np2 33/33 BENIGN within A/A band p=0.98)."
+}
