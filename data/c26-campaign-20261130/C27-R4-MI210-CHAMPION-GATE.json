@@ -1,0 +1,200 @@
+{
+  "schema": "epyc.c27r4_champion_gate.mi210.v1",
+  "timestamp_utc": "2026-12-01T16:23:32Z",
+  "c27r3_sha": "dc7f6eb49",
+  "c27r4_sha": "e46ef8f8a",
+  "c27r4_version": 10849,
+  "store_c27r4": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/bin",
+  "phase0_tbo_verified": {
+    "all_passed": true,
+    "total_tests_passed": 6207,
+    "ops": {
+      "SUM_ROWS": {
+        "rc": 0,
+        "wall_s": 0.7,
+        "summary": "4/4 tests passed"
+      },
+      "SOFT_MAX": {
+        "rc": 0,
+        "wall_s": 11.7,
+        "summary": "212/212 tests passed"
+      },
+      "FLASH_ATTN_EXT": {
+        "rc": 0,
+        "wall_s": 568.1,
+        "summary": "3446/3446 tests passed"
+      },
+      "MUL_MAT": {
+        "rc": 0,
+        "wall_s": 155.6,
+        "summary": "1699/1699 tests passed"
+      },
+      "MUL_MAT_ID": {
+        "rc": 0,
+        "wall_s": 53.6,
+        "summary": "846/846 tests passed"
+      }
+    }
+  },
+  "part2a_roofline_precedence_27b_q8": {
+    "c27r3_bare": {
+      "tg128": 32.71,
+      "pp2": 44.8,
+      "pp4": 87.93,
+      "pp8": 172.9,
+      "pp12": 162.28,
+      "pp16": 214.38
+    },
+    "c27r4_bare_m1bias0": {
+      "tg128": 32.44,
+      "pp2": 45.53,
+      "pp4": 92.92,
+      "pp8": 166.15,
+      "pp12": 239.39,
+      "pp16": 305.97
+    },
+    "c27r4_bare_m1bias1": {
+      "tg128": 32.78,
+      "pp2": 45.14,
+      "pp4": 88.03,
+      "pp8": 171.95,
+      "pp12": 237.35,
+      "pp16": 302.94
+    },
+    "c27r4_q8mf6": {
+      "tg128": 30.57,
+      "pp2": 52.64,
+      "pp4": 108.23,
+      "pp8": 203.13,
+      "pp12": 288.04,
+      "pp16": 365.65
+    },
+    "key_findings": {
+      "m1_q8m1_bias_vs_q8mf6_pct": 7.22,
+      "m1_pure_x_bias_fusion_pct": 1.05,
+      "bare_pp12_vs_c27r3_pct": 46.26,
+      "bare_pp16_vs_c27r3_pct": 41.3,
+      "c27r5_lever": "Dispatch M=1 to q8m1_gemv (+x_bias, 32.78 t/s, +7.22%) ahead of GGML_HIP_Q8_MF=6 while keeping Q8_MF=6 for M=2..16 (365.65 t/s)."
+    }
+  },
+  "part2b_served_27b_dflash2_high_acc": {
+    "c27r3_21knob": {
+      "np1_med": 141.83,
+      "np1_peak": 141.91,
+      "np1_acc": 0.797,
+      "np1_sha": "0xbafa32f4c9f6",
+      "np4_agg": 153.45,
+      "np4_agg_peak": 158.76,
+      "np4_sum_slot": 195.47,
+      "np4_sum_slot_peak": 196.3
+    },
+    "c27r4_21knob_p6_off": {
+      "np1_med": 141.01,
+      "np1_peak": 142.31,
+      "np1_acc": 0.797,
+      "np1_sha": "0xbafa32f4c9f6",
+      "np4_agg": 148.8,
+      "np4_agg_peak": 155.16,
+      "np4_sum_slot": 191.13,
+      "np4_sum_slot_peak": 191.55
+    },
+    "c27r4_21knob_p6_on": {
+      "np1_med": 140.94,
+      "np1_peak": 142.13,
+      "np1_acc": 0.797,
+      "np1_sha": "0xbafa32f4c9f6",
+      "np4_agg": 148.75,
+      "np4_agg_peak": 150.75,
+      "np4_sum_slot": 191.92,
+      "np4_sum_slot_peak": 197.55
+    },
+    "c27r4_q8m1_mfma_p6_on": {
+      "np1_med": 126.56,
+      "np1_peak": 129.79,
+      "np1_acc": 0.8378,
+      "np1_sha": "0x7b339d14be8c",
+      "np4_agg": 143.36,
+      "np4_agg_peak": 148.37,
+      "np4_sum_slot": 193.2,
+      "np4_sum_slot_peak": 197.89
+    }
+  },
+  "part2c_m4_kvrot_split_27b_q4_kv_16c_ppl": {
+    "f16_ref": {
+      "ppl": 7.464,
+      "se": 0.2944,
+      "dppl_pct": 0.0
+    },
+    "q4_rot_off": {
+      "ppl": 7.487,
+      "se": 0.29502,
+      "dppl_pct": 0.3081
+    },
+    "q4_rot_k_only": {
+      "ppl": 7.4921,
+      "se": 0.29535,
+      "dppl_pct": 0.3765
+    },
+    "q4_rot_v_only": {
+      "ppl": 7.4847,
+      "se": 0.29471,
+      "dppl_pct": 0.2773
+    },
+    "q4_rot_kv_both": {
+      "ppl": 7.4993,
+      "se": 0.2958,
+      "dppl_pct": 0.4729
+    },
+    "best_q4_arm": "q4_rot_v_only",
+    "note": "Values-only rotation (K=0, V=1) achieves lowest q4_0 KV PPL (+0.277% vs f16), outperforming unrotated (+0.308%), keys-only (+0.377%), and K+V (+0.473%)."
+  },
+  "part2d_ink2_v3_c27r4": {
+    "dspark_np1": {
+      "med_tg_tps": 108.73,
+      "peak_tg_tps": 110.94,
+      "shas": [
+        "0xef1f948b45cf",
+        "0xef1f948b45cf",
+        "0xef1f948b45cf",
+        "0xef1f948b45cf"
+      ],
+      "gpu": {
+        "vram_gib": 13.683,
+        "sclk_mhz": 800
+      }
+    },
+    "dspark_np4_default_batch0": {
+      "agg_tg_tps": 177.05,
+      "sum_slot_tg_tps": 195.76,
+      "shas": [
+        "0x5d4b86fa91ef",
+        "0x94db3c76b587",
+        "0x56d3c1a6cc74",
+        "0xafc5fae91bec"
+      ],
+      "gpu": {
+        "vram_gib": 15.564,
+        "sclk_mhz": 800
+      }
+    },
+    "plain_np32_wpr1": {
+      "agg_tg_tps": 315.61,
+      "sum_slot_tg_tps": 343.96,
+      "wall_s": 12.98,
+      "gpu": {
+        "vram_gib": 21.443,
+        "sclk_mhz": 800
+      }
+    },
+    "plain_np64_wpr1": {
+      "agg_tg_tps": 493.08,
+      "sum_slot_tg_tps": 564.64,
+      "wall_s": 16.61,
+      "gpu": {
+        "vram_gib": 31.035,
+        "sclk_mhz": 800
+      }
+    }
+  },
+  "verdict": "PASS_C27R4_MI210_CHAMPION_GATE"
+}
