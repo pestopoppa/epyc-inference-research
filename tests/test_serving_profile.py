@@ -222,17 +222,78 @@ def test_verify_run_health_catches_throughput_and_silent_disable() -> None:
 
 
 def test_from_registry_role_and_sync_audit(tmp_path: Path) -> None:
-    # Unpatched registry runtime_defaults.binaries.base_dir points to legacy llama.cpp/build/bin
+    # Live unified registry resolves CPU frontdoor cleanly to production kernel store
+    live_fd = sp.from_registry_role("frontdoor")
+    assert live_fd.source == "registry"
+    assert live_fd.bin_dir == "/mnt/raid0/llm/kernels/production/cpu"
+    assert "CPU" in live_fd.surface
+
+    # Live C27-R5 MI210 35B-A3B profile resolves cleanly with draft_p_min=0.0 and HIP graphs
+    live_fd_gpu = sp.from_registry_role("frontdoor_mi210_vram", champion_profile="c27_r5_20261201", np=4)
+    assert live_fd_gpu.surface == "MI210_100PCT_VRAM"
+    assert live_fd_gpu.env["GGML_HIP_GRAPHS"] == "1"
+    assert live_fd_gpu.min_tps_floor == 260.0
+    assert live_fd_gpu.metadata["draft_p_min"] == 0.0
+
+    # Live C27-R5 alias coder_escalation -> architect_critic resolves cleanly and guards 27B CPU
+    live_ac = sp.from_registry_role("coder_escalation", champion_profile="c27_r5_20261201")
+    assert live_ac.model == "Qwen3.8-27B-Q8_0"
+    assert live_ac.env["GGML_HIP_GRAPHS"] == "1"
+
+    # Synthetic unpatched legacy registry still fails closed with LEGACY_BIN_DIR and detects all drifts
+    legacy_reg = tmp_path / "legacy_registry.yaml"
+    legacy_reg.write_text(
+        "\n".join([
+            "runtime_defaults:",
+            "  binaries:",
+            "    base_dir: /mnt/raid0/llm/llama.cpp/build/bin",
+            "roles:",
+            "  frontdoor:",
+            "    model:",
+            "      name: Qwen3.6-35B-A3B-MTP-Q8_0",
+            "      path: /mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "    acceleration:",
+            "      spec_type: draft-mtp",
+            "      draft_max: 4",
+            "      draft_p_min: 0.75",
+            "champion_kernel_profiles:",
+            "  profiles:",
+            "    c26_20261130:",
+            "      source_sha: ce91b69d2",
+            "      roles:",
+            "        architect_critic:",
+            "          model: Qwen3.8-27B-Q8_0",
+            "          device: ROCm0",
+            "          env:",
+            "            GGML_HIP_Q8_MF: '6'",
+            "        frontdoor:",
+            "          model: Qwen3.6-35B-A3B-MTP-Q8_0",
+            "          device: CPU",
+        ]),
+        encoding="utf-8",
+    )
     with pytest.raises(sp.ServingProfileError) as exc_legacy:
-        sp.from_registry_role("frontdoor")
+        sp.from_registry_role("frontdoor", registry_path=legacy_reg)
     assert exc_legacy.value.code == "LEGACY_BIN_DIR"
+
+    legacy_audit = sp.registry_sync_audit(registry_path=legacy_reg)
+    assert legacy_audit["ok"] is False
+    assert legacy_audit["status"] == "DRIFT_DETECTED"
+    legacy_drift_codes = {d["code"] for d in legacy_audit["drifts"]}
+    assert {
+        "STALE_RUNTIME_BASE_DIR",
+        "MISSING_C27R5_CHAMPION_PROFILE",
+        "MISSING_CHAMPION_ENV_KNOBS",
+        "MISSING_35B_A3B_MI210_PROFILE",
+        "CPU_PMIN_GT_ZERO_GUARD_NEEDED",
+    } <= legacy_drift_codes
 
     # Champion profile in registry resolves CPU frontdoor cleanly
     fd_spec = sp.from_registry_role("frontdoor", champion_profile="c26_20261130")
     assert fd_spec.source == "registry"
     assert "CPU" in fd_spec.surface
 
-    # Unpatched registry architect_critic lacks GGML_HIP_GRAPHS=1
+    # Unpatched c26_20261130 architect_critic lacks GGML_HIP_GRAPHS=1
     with pytest.raises(sp.ServingProfileError) as exc_ac:
         sp.from_registry_role("coder_escalation", champion_profile="c26_20261130")
     assert exc_ac.value.code == "MISSING_HIP_GRAPHS"
@@ -247,7 +308,7 @@ def test_from_registry_role_and_sync_audit(tmp_path: Path) -> None:
     with pytest.raises(sp.ServingProfileError) as exc_27b:
         sp.from_registry_role(
             "architect_critic",
-            champion_profile="c26_20261130",
+            champion_profile="c27_r5_20261201",
             surface_override="CPU_48T_HALF_SOCKET",
         )
     assert exc_27b.value.code == "GPU_ONLY_27B"
@@ -289,17 +350,10 @@ def test_from_registry_role_and_sync_audit(tmp_path: Path) -> None:
     assert exc_thrash.value.code == "VARIABLE_DRAFT_GRAPH_THRASH"
 
     audit = sp.registry_sync_audit()
-    assert audit["ok"] is False
-    assert audit["status"] == "DRIFT_DETECTED"
+    assert audit["ok"] is True
+    assert audit["status"] == "IN_SYNC"
+    assert audit["drift_count"] == 0
     assert audit["gpu_only_27b_verified"] is True
-    drift_codes = {d["code"] for d in audit["drifts"]}
-    assert {
-        "STALE_RUNTIME_BASE_DIR",
-        "MISSING_C27R5_CHAMPION_PROFILE",
-        "MISSING_CHAMPION_ENV_KNOBS",
-        "MISSING_35B_A3B_MI210_PROFILE",
-        "CPU_PMIN_GT_ZERO_GUARD_NEEDED",
-    } <= drift_codes
     proposal = audit["registry_patch_proposal"]
     assert "c27_r5_20261201" in proposal["champion_kernel_profiles"]["profiles"]
     assert "frontdoor_mi210_vram" in proposal["champion_kernel_profiles"]["profiles"]["c27_r5_20261201"]["roles"]
@@ -329,11 +383,13 @@ def test_cli_validate_all_show_and_audit_registry() -> None:
     assert show_out["min_tps_floor"] == 260.0
 
     proc_audit = subprocess.run(
-        [sys.executable, str(SCRIPTS_UTILS / "serving_profile.py"), "--audit-registry"],
+        [sys.executable, str(SCRIPTS_UTILS / "serving_profile.py"), "--audit-registry", "--strict"],
         capture_output=True,
         text=True,
         check=False,
     )
     assert proc_audit.returncode == 0, proc_audit.stderr
     audit_out = json.loads(proc_audit.stdout)
-    assert audit_out["status"] == "DRIFT_DETECTED"
+    assert audit_out["ok"] is True
+    assert audit_out["status"] == "IN_SYNC"
+    assert audit_out["drift_count"] == 0

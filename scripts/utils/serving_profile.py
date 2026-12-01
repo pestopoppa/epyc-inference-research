@@ -1008,6 +1008,12 @@ def _extract_cli_flag_map(cli_flags: list[Any]) -> dict[str, Any]:
         elif tok == "-t" and i + 1 < len(tokens):
             out["threads"] = int(tokens[i + 1])
             i += 2
+        elif tok == "-b" and i + 1 < len(tokens):
+            out["n_batch"] = int(tokens[i + 1])
+            i += 2
+        elif tok == "-ub" and i + 1 < len(tokens):
+            out["n_ubatch"] = int(tokens[i + 1])
+            i += 2
         else:
             i += 1
     return out
@@ -1095,6 +1101,8 @@ def from_registry_role(
         model_path = ""
     if not model_path and isinstance(sm_entry.get("model"), dict):
         model_path = str(sm_entry["model"].get("path") or "")
+    if not model_path and prof_entry.get("model_path"):
+        model_path = str(prof_entry["model_path"])
     if not model_path:
         model_path = model_name
 
@@ -1105,7 +1113,7 @@ def from_registry_role(
     canonical_surface = _device_to_surface(device, topo)
     target_surface = surface_override or canonical_surface
 
-    # Resolve bin_dir: explicit arg -> champion stores (when champion_profile requested) -> runtime_defaults.binaries.base_dir
+    # Resolve bin_dir: explicit arg -> champion stores (when champion_profile requested) -> runtime_defaults.binaries.{gpu_base_dir,base_dir}
     if bin_dir is not None:
         resolved_bin_dir = bin_dir.rstrip("/")
     elif champion_profile is not None:
@@ -1118,7 +1126,10 @@ def from_registry_role(
             resolved_bin_dir = f"{resolved_bin_dir}/bin"
     else:
         binaries = (reg.get("runtime_defaults") or {}).get("binaries") or {}
-        resolved_bin_dir = str(binaries.get("base_dir") or "").rstrip("/")
+        if _is_gpu_or_hybrid_surface(target_surface) and binaries.get("gpu_base_dir"):
+            resolved_bin_dir = str(binaries.get("gpu_base_dir") or "").rstrip("/")
+        else:
+            resolved_bin_dir = str(binaries.get("base_dir") or "").rstrip("/")
 
     # Flags from champion cli_flags + server_mode + roles.<role>.acceleration
     cli_map = _extract_cli_flag_map(prof_entry.get("cli_flags") or [])
@@ -1291,13 +1302,25 @@ def registry_sync_audit(
             "expected": expected_cpu_bin,
         })
 
+    # 3. Check champion_kernel_profiles currency (missing c27_r5_20261201)
+    ckp = reg.get("champion_kernel_profiles") or {}
+    profiles = ckp.get("profiles") or {}
+    latest_key = list(profiles.keys())[-1] if profiles else ""
+    latest_prof = profiles.get(latest_key) or {}
+    latest_roles = latest_prof.get("roles") or {}
+    c27_sha = cat["lineage"]["c27r5_unified"]["short_sha"]
+    has_c27r5_profile = str(latest_prof.get("source_sha") or "") == c27_sha
+
     # 2. Check stale optimal_gpu_serving.binary references under roles.*
+    # Historical measurement records pinned to production-consolidated-v* are preserved verbatim
+    # once champion_kernel_profiles carries C27-r5.
     roles = reg.get("roles") or {}
     for rname in ("qwen38_27b_q8_local", "qwen36_35b_a3b_mtp_q8_local"):
         rblock = roles.get(rname) or {}
         ogs = (rblock.get("acceleration") or {}).get("optimal_gpu_serving") or {}
         bpath = str(ogs.get("binary") or "")
-        if _LEGACY_BUILD_BIN_RE.search(bpath):
+        is_historical_v_record = str(ogs.get("kernel") or "").startswith("production-consolidated-v")
+        if _LEGACY_BUILD_BIN_RE.search(bpath) and not (is_historical_v_record and has_c27r5_profile):
             drifts.append({
                 "code": "STALE_OPTIMAL_GPU_BINARY",
                 "severity": "MEDIUM",
@@ -1307,14 +1330,7 @@ def registry_sync_audit(
                 "expected": f"{expected_gpu_bin}/llama-server",
             })
 
-    # 3. Check champion_kernel_profiles currency (missing c27_r5_20261201)
-    ckp = reg.get("champion_kernel_profiles") or {}
-    profiles = ckp.get("profiles") or {}
-    latest_key = list(profiles.keys())[-1] if profiles else ""
-    latest_prof = profiles.get(latest_key) or {}
-    latest_roles = latest_prof.get("roles") or {}
-    c27_sha = cat["lineage"]["c27r5_unified"]["short_sha"]
-    if str(latest_prof.get("source_sha") or "") != c27_sha:
+    if not has_c27r5_profile:
         drifts.append({
             "code": "MISSING_C27R5_CHAMPION_PROFILE",
             "severity": "HIGH",
@@ -1372,7 +1388,18 @@ def registry_sync_audit(
     # 6. Check CPU p_min > 0 hazard on GPU-eligible roles (roles.frontdoor vs MI210)
     fd_accel = (roles.get("frontdoor") or {}).get("acceleration") or {}
     fd_pmin = fd_accel.get("draft_p_min")
-    if fd_pmin is not None and float(fd_pmin) > 0.0:
+    fd_gpu_entry = latest_roles.get("frontdoor_mi210_vram") or {}
+    fd_gpu_flags = fd_gpu_entry.get("flags") or {}
+    fd_gpu_cli = _extract_cli_flag_map(fd_gpu_entry.get("cli_flags") or [])
+    fd_gpu_pmin = fd_gpu_flags.get("draft_p_min")
+    if fd_gpu_pmin is None:
+        fd_gpu_pmin = fd_gpu_cli.get("draft_p_min")
+    has_gpu_pmin_zero_guard = (
+        "ROCM" in str(fd_gpu_entry.get("device", "")).upper()
+        and fd_gpu_pmin is not None
+        and float(fd_gpu_pmin) == 0.0
+    )
+    if fd_pmin is not None and float(fd_pmin) > 0.0 and not has_gpu_pmin_zero_guard:
         drifts.append({
             "code": "CPU_PMIN_GT_ZERO_GUARD_NEEDED",
             "severity": "HIGH",

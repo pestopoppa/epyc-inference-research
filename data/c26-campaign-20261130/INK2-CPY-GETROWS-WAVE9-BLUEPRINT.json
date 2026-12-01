@@ -1,0 +1,181 @@
+{
+  "schema": "epyc.ink2.wave9_cpy_getrows_blueprint.v1",
+  "target_id": "INK2-CPY-GETROWS-29PCT",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201",
+  "baseline_profile": "data/c26-campaign-20261130/INK2-32K-BASELINE-PROFILE-C27R5.json",
+  "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf",
+  "arch": "inkling2_loop",
+  "model_dims": {
+    "n_layer_phys": 24,
+    "loop_start": 6,
+    "loop_end": 18,
+    "loop_count": 3,
+    "n_layer_exec": 48,
+    "n_swa_exec": 40,
+    "n_full_attn_exec": 8,
+    "n_embd": 2304,
+    "n_head": 24,
+    "n_head_kv": 8,
+    "head_dim": 128,
+    "n_relative": 16,
+    "n_relative_extent": 1024,
+    "n_swa": 1024,
+    "shortconv_l_cache": 4,
+    "n_expert": 128,
+    "n_expert_used": 8
+  },
+  "baseline_metrics": {
+    "total_kernel_ms": 47704.370674,
+    "d32768_p8_ts": 110.432487,
+    "d32768_n16_ts": 44.832735,
+    "cpy_scalar": {
+      "calls": 12383,
+      "total_ms": 7247.755458,
+      "mean_us": 585.298834,
+      "share_pct": 15.193064
+    },
+    "k_get_rows_float_f32_f32": {
+      "calls": 8946,
+      "total_ms": 6521.262732,
+      "mean_us": 728.958499,
+      "share_pct": 13.670158
+    },
+    "k_set_rows_f32_i32_f16": {
+      "calls": 8192,
+      "total_ms": 1102.272651,
+      "mean_us": 134.554767,
+      "share_pct": 2.310632
+    },
+    "combined_cpy_getrows_share_pct": 28.863222,
+    "combined_chunk_chain_share_pct": 31.173854
+  },
+  "root_causes": [
+    {
+      "id": "RC1_CHUNKED_FULL_ATTN_REL_BIAS",
+      "severity": "primary",
+      "estimated_share_of_target_pct": 94.0,
+      "source_locations": [
+        "src/models/inkling2.cpp:442-479",
+        "ggml/src/ggml-cuda/inkling2-fuse-plan.h:654-806",
+        "ggml/src/ggml-cuda/cpy.cu:392-487",
+        "ggml/src/ggml-cuda/getrows.cu:222-255"
+      ],
+      "trigger_condition": "Full-attention layers (swa == false, 8 per forward pass) when n_tps > 32 (e.g. 64 prefill ubatches of n_tps=512 filling 32K context -> n_rows=32 < 512 -> 16 chunks per layer -> 64 * 8 * 16 = 8192 chunk iterations).",
+      "why_unfused": "try_match_rel_bias_fa_mask (inkling2-fuse-plan.h:654-806) only matches the unchunked if (n_rows >= n_tps) path (fa_mask = ggml_cast(add(bias, mask_f32), F16)) and does not match the chunked ggml_repeat_4d + 16x (get_rows + cont(permute) + add + set_rows) loop (inkling2.cpp:453-479).",
+      "ops_fired_per_chunk_8192_total": [
+        {
+          "op": "ggml_get_rows(bias_chunk, pos_chunk)",
+          "location": "src/models/inkling2.cpp:469",
+          "kernel": "k_get_rows_float<float, float>",
+          "calls": 8192,
+          "src0_shape": [24, 1025, 32, 1],
+          "src0_type": "F32",
+          "src1_shape": [16640, 32, 1],
+          "src1_shape_max": [32768, 32, 1],
+          "dst_shape_max": [24, 32768, 32, 1],
+          "why_slow": "get_rows_cuda_float (getrows.cu:228-230) launches block=(256,1,1), grid=(n_kv, 1, 32). Since ne00=nh=24, 232 of 256 threads (90.625%) immediately return (i00 >= 24), launching up to 1048576 workgroups with 96-byte uncoalesced row writes and scattered 96-byte reads."
+        },
+        {
+          "op": "ggml_cont(ggml_permute(cur_b, 2, 0, 1, 3))",
+          "location": "src/models/inkling2.cpp:470",
+          "kernel": "cpy_scalar<cpy_1_scalar<float, float>>",
+          "calls": 8192,
+          "src_shape_max": [32768, 32, 24, 1],
+          "src_strides_bytes_max": [96, 3145728, 4, 100663296],
+          "dst_shape_max": [32768, 32, 24, 1],
+          "why_cpy_scalar_fires": "In ggml_cuda_cpy (cpy.cu:461-487): (1) contiguous_srcs is false because nb00=96 != 4; (2) ggml_cuda_cpy_as_memcpy_2d (cpy.cu:392-428) breaks at d=0 (nb00 != 4) and returns false; (3) can_be_transposed (cpy.cu:462-463) is false because nb01 = 96*n_kv != 4 (3D axis rotation 2,0,1,3, not 2D transpose); (4) falls through to cpy_scalar (cpy.cu:16-43) with 64 threads/WG, 1 element/thread, 6x 64-bit integer div/mod per element, and 96-byte strided global reads over up to 100.66 MB per call."
+        },
+        {
+          "op": "ggml_add(cur_b, mask_chunk_f32)",
+          "location": "src/models/inkling2.cpp:471-472",
+          "kernel": "k_bin_bcast<op_add>",
+          "calls": 8192,
+          "note": "At streams > 1 (multi-slot), mask_chunk (inkling2.cpp:466) also has nb[3] != ne[2]*nb[2], causing ggml_cast(mask_chunk, F32) to fire cpy_scalar<half, float>."
+        },
+        {
+          "op": "ggml_set_rows(fa_mask, cur_b, self_rows_chunk)",
+          "location": "src/models/inkling2.cpp:474",
+          "kernel": "k_set_rows<float, int, __half>",
+          "calls": 8192,
+          "total_ms": 1102.272651
+        }
+      ]
+    },
+    {
+      "id": "RC2_DYN_CONV_UNFUSED_STRIDED_TRANSPOSE",
+      "severity": "secondary",
+      "estimated_share_of_target_pct": 5.0,
+      "source_locations": [
+        "src/models/inkling2.cpp:262-269",
+        "src/models/inkling2.cpp:404-407",
+        "ggml/src/ggml-cuda/cpy.cu:462-487",
+        "ggml/src/ggml-cuda/inkling2-fuse-plan.h:1765-1830"
+      ],
+      "trigger_condition": "Dynamic shortconv (has_dynamic=true, 8 full-attn layers x 2 = 16 convs/pass) when INK2_FUSE_CONVOLVE falls back (C7R Rule A overlap or interleaved attn_v_conv_proj/wv scheduling between ssm_conv and scale_n), emitting 4 lag iterations per conv (64*16*4 = 4096 calls across 64 prefill batches).",
+      "ops_fired": [
+        {
+          "op": "ggml_cont(ggml_transpose(window))",
+          "location": "src/models/inkling2.cpp:265",
+          "kernel": "cpy_scalar<cpy_1_scalar<float, float>>",
+          "src_shape_prefill": [1024, 512, 1, 1],
+          "src_strides_bytes_prefill": [2060, 4, 2109440, 2109440],
+          "why_cpy_scalar_fires": "window is a view of x (ne[0]=nt+3=515). After transpose, nb01 == 4, BUT nb02 = (nt+3)*C*4 = 2109440 != ne00*ne01*4 = 2097152, so can_be_transposed (cpy.cu:462-463) evaluates false and falls back to cpy_scalar instead of cpy_scalar_transpose."
+        }
+      ]
+    },
+    {
+      "id": "RC3_NON_RELBIAS_GET_ROWS_F32",
+      "severity": "minor",
+      "source_locations": [
+        "src/llama-graph.cpp:4321",
+        "src/models/inkling2.cpp:574"
+      ],
+      "description": "Remaining ~754 k_get_rows_float<float, float> calls are small-row recurrent state gathers (build_rs when Pass 6 cannot elide rs_get_rows, [19968, n_cells]) and final output token gathers (out_ids, [2304, n_tokens]). Note: KV-cache gather (inkling2.cpp:515) operates on F16 KV (k_get_rows_float<half, float>), and MoE routing get_rows (llama-graph.cpp:2696) is elided by topk_moe_cuda."
+    }
+  ],
+  "wave9_design_spec": {
+    "fix_1_chunked_rel_bias_fusion_and_vec_kernel": {
+      "summary": "Extend try_match_rel_bias_fa_mask in inkling2-fuse-plan.h to match the chunked SET_ROWS loop (inkling2.cpp:453-479) and upgrade k_ink2_rel_bias_fa_mask in inkling2-fuse.cu to a head-shared, vectorized (int4/half4) kernel.",
+      "files": [
+        "ggml/src/ggml-cuda/inkling2-fuse-plan.h",
+        "ggml/src/ggml-cuda/inkling2-fuse.cu"
+      ],
+      "planner_change": "Walk backwards from the final SET_ROWS node on fa_mask through all consecutive SET_ROWS chunks back to ggml_repeat_4d(mask_f16), verify contiguous self_rows slices covering [0, n_tps) and identical (table_p, rel_pos, mask) roots, and elide repeat_4d, cont(distances), pad, mul_mat, sub, cont(permute), plus all N_chunks x {get_rows, cont(permute), cast(mask_chunk), add, set_rows} into one INK2_FUSE_REL_BIAS_FA_MASK anchor (0 extra VRAM; saves ~150+ MB scratch).",
+      "kernel_change": "Add k_ink2_rel_bias_fa_mask_v2: tile kv_block=256 (4x wave64) x 1 token t, load r[0..nh-1][0..nr-1] (24*16*4 = 1536 B) into LDS once, read distances[t, kv] (int4) and mask[t, kv] (half4/float4) ONCE across all 24 heads (24x HBM read reduction on distances and mask), and emit coalesced 8-byte (uint2 / half4) stores to fa_mask.",
+      "gfx90a_feasibility": {
+        "lds_bytes": 1536,
+        "vgpr_estimate": 20,
+        "register_spills": 0,
+        "occupancy_waves_per_simd": 8,
+        "hip_graph_compatible": true,
+        "vram_overhead_bytes": 0
+      },
+      "projected_ms_saved": {
+        "k_get_rows_float_8192_saved_ms": 5970.0,
+        "cpy_scalar_8192_saved_ms": 6950.0,
+        "k_set_rows_8192_saved_ms": 1102.27,
+        "k_bin_bcast_8192_plus_repeat_saved_ms": 800.0,
+        "rel_bias_v2_on_existing_4193_calls_saved_ms": 700.0,
+        "replacement_512_calls_v2_cost_ms": 185.0,
+        "net_saved_ms": 15337.0,
+        "projected_profile_reduction_pct": 32.15
+      }
+    },
+    "fix_2_cpy_transpose_strided_and_getrows_small_ne00": {
+      "summary": "Generalize cpy_scalar_transpose for strided nb02 (eliminating cpy_scalar on dynamic conv windows) and add multi-row-per-block + float4 packing in getrows.cu for ne00 <= 64.",
+      "files": [
+        "ggml/src/ggml-cuda/cpy.cu",
+        "ggml/src/ggml-cuda/getrows.cu",
+        "src/models/inkling2.cpp"
+      ],
+      "changes": [
+        "cpy.cu:462-463 & 54-95: relax can_be_transposed to allow nb02 >= ne00*ne01*sizeof(T) (multiple of sizeof(T)) and index src with imat * (nb02 / sizeof(T)), eliminating cpy_scalar fallback on inkling2.cpp:265.",
+        "inkling2.cpp:404-407: materialize dynamic = build_lora_mm(l.attn_k/v_conv_proj, inputs[1/2]) before convolve() so no MUL_MAT is scheduled between ssm_conv and scale_n, preventing C7R rejections on INK2_FUSE_CONVOLVE.",
+        "getrows.cu:222-255: for ne00 <= 64, pack multiple rows per 256-thread block (e.g. block=(64, 4, 1) or warp-per-row with float4 loads/stores when ne00 % 4 == 0), raising thread utilization from 9.4% to 75-100%."
+      ],
+      "projected_ms_saved": {
+        "cpy_scalar_dyn_conv_plus_getrows_fallback_ms": 250.0
+      }
+    }
+  }
+}
