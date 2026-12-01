@@ -1,0 +1,296 @@
+{
+  "schema": "epyc.stage4_wave9_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T21:57:07Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave9",
+  "pushed": false,
+  "base_candidate": {
+    "name": "C27-r6-Stage4-Wave8",
+    "branch": "experimental/c27r6-wave8-champdefaults-kvqkmean-20261201",
+    "commit": "66962c18f58646cd083daabafd0192ac094652ad",
+    "short_commit": "66962c18f",
+    "llama_version": 10868,
+    "wave8_hip_resources_baseline": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/resources.json"
+  },
+  "wave9_candidate": {
+    "branch": "experimental/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201",
+    "head_commit": "8301d39c9f12cce88c0e01ef527bb6c5da233e86",
+    "short_head_commit": "8301d39c9",
+    "llama_version": 10871,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "pushed": false
+    },
+    "artifact_sha256": {
+      "patch": "1b1ef199879139640770ee0871c8715f243d141a5ab9d2686a084a502fa621c0",
+      "cpu_libggml_base_so": "37d5aac0aa1526fd7c0769b46496934362771b902732f661e53fcbe6db944ef1",
+      "cpu_libggml_cpu_so": "74d2f637050dd9e6898f74909b163b4865f88df7eac73f71edda59881d85e48e",
+      "cpu_libllama_so": "e13e12bb1241a577d53b88c0e11e03a645f6aae1c4092f2b8f71352e5725cac3",
+      "cpu_libllama_common_so": "9af8d24c746f8090f1291195dfd4dcc36b3691712e2d8dc567d67e46b9b75dd9",
+      "cpu_libllama_server_impl_so": "5da0eaf59265a4ca4c74ed8bd81a191487cc214428e0fa37aa70e7864ac19695",
+      "cpu_llama_server": "5bc0612ce6539de955ef729f6a388a6354abce95a30785739087489ed15e4d68",
+      "cpu_llama_completion": "c535adff6a6084f00ba7f85aa996bfe6290843c1aa45193a70f447ca7ac4faed",
+      "cpu_llama_bench": "92bbc077e125d7db2a29fcd8d9441668c6a843ed311cf8c5c210650e489162d5",
+      "cpu_llama_perplexity": "2f35e33025d2ce327225dfd859db692d3d367736b01eb0ec3d7db4d3b4412555",
+      "cpu_test_ink2_rel_bias_v2": "250ac147b7b3bfac2d0176040f72db022def5731ff53a35f87981a733ea55d6e",
+      "cpu_test_wave9_cpy_getrows_plan": "bf4ee10d2b9eeec8ed3a7fad225f6bcff29432c478f06c828aa13f4c1fd9d225",
+      "cpu_test_c27r6_champion_defaults": "f6753b0683da5f5a1f4ab36cd7deee97f7be4f06147b47e0902fa8f557a3bdeb",
+      "cpu_test_mmid_tile_dispatch": "f91b799e8c078d98261ca110a45f0b80656b064bb94f142e0301b52a045a85ab",
+      "hip_libggml_base_so": "37d5aac0aa1526fd7c0769b46496934362771b902732f661e53fcbe6db944ef1",
+      "hip_libggml_cpu_so": "df27a94788cdce8e5edef63f0edf620f3dfdf5fce4f8f3b6f55a78d1dd73ba4e",
+      "hip_libggml_hip_so": "09a3d50a734dae7fc4c4744ed3df0bcd58c6e6b2bc05e8fe7bcb7398ea173384",
+      "hip_libllama_so": "e4d23a0e09e19dce6c5cefeb5606482cb51e4910896630767d1967ba1a1426d0",
+      "hip_libllama_common_so": "6af9c77387d6ae17efedea6b9ed75474e10d2994fbe2537da96b790a1ba272f4",
+      "hip_libllama_server_impl_so": "f8e7c2afd6f0bd20290ca02a35070aefc684ba50eac3e6b9293270fa8de27a63",
+      "hip_llama_server": "b98965a69ec84e59148b5c3edb4c969dbab792186c74d5edc856e13908d4d57f",
+      "hip_llama_bench": "9884b9707303aff88b98adc2cb58abe8425c31821c083204fae6091a715f8452",
+      "hip_test_backend_ops": "e45b8a5546d438366545df8b62afb6206e50f0ff04b65f4a9bf12b80826f275e",
+      "hip_test_dflash_dev_inject": "f9ab155dce3a2ba1dbfb33804dfe15f7ea6e82d77006ebed6603a64ac5fb6240",
+      "hip_resources_json": "fea5dc52b3bc27132ace76169952192e9b5ebd654dfac8aefb5ea1ad30569f02"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "MMID-TILED-SK-DEFAULT-OFF-FIX",
+      "sha": "c44422c68056631ee71fd646f901527debd489b4",
+      "short_sha": "c44422c68",
+      "subject": "ggml-cuda: revert GGML_HIP_MMID_TILED_SK and GGML_HIP_MMID_EXPERT_MMQ defaults to OFF (MMID-TILED-SK-DEFAULT-OFF-FIX)",
+      "travelling_tests": [
+        "tests/test-c27r6-champion-defaults.cpp",
+        "tests/test-mmid-tile-dispatch.cpp"
+      ]
+    },
+    {
+      "seq": 2,
+      "id": "INK2-REL-BIAS-FA-MASK-V2-CHUNKED-FUSE",
+      "sha": "934e2894132736a17eba859a34b793891fac6060",
+      "short_sha": "934e28941",
+      "subject": "ggml-cuda: fuse chunked SET_ROWS rel-bias FA mask + vectorized head-shared v2 kernel (INK2-REL-BIAS-FA-MASK-V2-CHUNKED-FUSE)",
+      "travelling_tests": [
+        "tests/test-ink2-rel-bias-v2.cpp"
+      ],
+      "freshness_marker": "c27r6-wave9: INK2-REL-BIAS-FA-MASK-V2-CHUNKED-FUSE",
+      "env_knobs": [
+        "GGML_CUDA_INK2_FUSE (default 1)",
+        "GGML_CUDA_INK2_REL_BIAS_V2 (default 1; =0 kill-switch for v1 fallback)"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "CUDA-CPY-STRIDED-TRANSPOSE-AND-GETROWS-SMALLROW",
+      "sha": "8301d39c9f12cce88c0e01ef527bb6c5da233e86",
+      "short_sha": "8301d39c9",
+      "subject": "ggml-cuda,inkling2: strided cpy transpose, hoisted dyn-conv proj & small-row get_rows packing (CUDA-CPY-STRIDED-TRANSPOSE-AND-GETROWS-SMALLROW)",
+      "travelling_tests": [
+        "tests/test-wave9-cpy-getrows-plan.cpp"
+      ],
+      "freshness_marker": "c27r6-wave9: CUDA-CPY-STRIDED-TRANSPOSE-AND-GETROWS-SMALLROW"
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r6_wave9_ink2_32pct_and_mmid_off.patch",
+    "range": "66962c18f..8301d39c9",
+    "files_changed": 12,
+    "insertions": 1298,
+    "deletions": 83,
+    "lines": 1631,
+    "bytes": 77412,
+    "reverse_apply_check": "PASS",
+    "sha256": "1b1ef199879139640770ee0871c8715f243d141a5ab9d2686a084a502fa621c0"
+  },
+  "symbol_and_binary_proofs": {
+    "cpu_llama_server_version": "version: 10871 (8301d39c9)",
+    "wave9_markers_verified_in_libggml_hip_so": [
+      "c27r6-wave9: INK2-REL-BIAS-FA-MASK-V2-CHUNKED-FUSE",
+      "c27r6-wave9: CUDA-CPY-STRIDED-TRANSPOSE-AND-GETROWS-SMALLROW"
+    ]
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "wave9_new_tests_passed": 2,
+    "wave8_regression_tests_passed": 16,
+    "total_test_suites_passed": 18,
+    "total_test_suites_failed": 0,
+    "highlights": {
+      "test_ink2_rel_bias_v2": {
+        "status": "PASS",
+        "passed": 55,
+        "failed": 0
+      },
+      "test_wave9_cpy_getrows_plan": {
+        "status": "PASS",
+        "passed": 34,
+        "failed": 0
+      },
+      "test_c27r6_champion_defaults": {
+        "status": "PASS",
+        "passed": 157,
+        "failed": 0
+      },
+      "test_mmid_tile_dispatch": {
+        "status": "PASS",
+        "passed": 60,
+        "failed": 0
+      },
+      "test_kvq_kmean_static_sub": {
+        "status": "PASS",
+        "passed": 46,
+        "failed": 0
+      },
+      "test_q4k_get_rows_parity": {
+        "status": "PASS",
+        "passed": 333,
+        "failed": 0
+      },
+      "test_dflash_dev_select_inject": {
+        "status": "PASS",
+        "passed": 157,
+        "failed": 0
+      },
+      "test_iq4nl_gemv_zmm": {
+        "status": "PASS",
+        "passed": 28,
+        "failed": 0,
+        "bit_exact": true
+      }
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave8": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave8-champdefaults-kvqkmean-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave9-ink2-32pct-and-mmid-off-20261201/build-hip/resources.json",
+      "matched": 6813,
+      "baseline_count": 6813,
+      "candidate_count": 6834,
+      "new_kernels_count": 21,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "disasm_audit_gfx90a": {
+        "audited": "40/3085",
+        "insts": 182304,
+        "vmcnt_0": 7218,
+        "lgkmcnt_0": 4704,
+        "accvgpr_cp": 1651,
+        "scratch_insts": 0,
+        "mfma": 2704
+      },
+      "wave9_kernel_resources": {
+        "k_ink2_rel_bias_fa_mask_v2": [
+          {
+            "name": "_ZL26k_ink2_rel_bias_fa_mask_v2ILb0ELb0EEvPKfS1_S1_S1_S1_PKiPKvP6__halfiiiiilliffff",
+            "vgpr_count": 36,
+            "agpr_count": 0,
+            "sgpr_count": 36,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          },
+          {
+            "name": "_ZL26k_ink2_rel_bias_fa_mask_v2ILb0ELb1EEvPKfS1_S1_S1_S1_PKiPKvP6__halfiiiiilliffff",
+            "vgpr_count": 24,
+            "agpr_count": 0,
+            "sgpr_count": 57,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          },
+          {
+            "name": "_ZL26k_ink2_rel_bias_fa_mask_v2ILb1ELb0EEvPKfS1_S1_S1_S1_PKiPKvP6__halfiiiiilliffff",
+            "vgpr_count": 36,
+            "agpr_count": 0,
+            "sgpr_count": 36,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          },
+          {
+            "name": "_ZL26k_ink2_rel_bias_fa_mask_v2ILb1ELb1EEvPKfS1_S1_S1_S1_PKiPKvP6__halfiiiiilliffff",
+            "vgpr_count": 24,
+            "agpr_count": 0,
+            "sgpr_count": 57,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          }
+        ],
+        "k_get_rows_float_small_f32_f32": [
+          {
+            "name": "_ZL22k_get_rows_float_smallIffLb0EEvPKT_PKiPT0_lll15HIP_vector_typeIjLj3EEmmmmmmmmm",
+            "vgpr_count": 16,
+            "agpr_count": 0,
+            "sgpr_count": 89,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          },
+          {
+            "name": "_ZL22k_get_rows_float_smallIffLb1EEvPKT_PKiPT0_lll15HIP_vector_typeIjLj3EEmmmmmmmmm",
+            "vgpr_count": 18,
+            "agpr_count": 0,
+            "sgpr_count": 42,
+            "scratch_size": 0,
+            "lds_bytes": 0,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          }
+        ],
+        "cpy_scalar_transpose_f32": [
+          {
+            "name": "_ZL20cpy_scalar_transposeIfEvPKcPclllllllllllllll",
+            "vgpr_count": 22,
+            "agpr_count": 0,
+            "sgpr_count": 36,
+            "scratch_size": 0,
+            "lds_bytes": 8448,
+            "vgpr_spill": 0,
+            "sgpr_spill": 0,
+            "max_waves_per_simd_gfx90a": 8
+          }
+        ],
+        "k_ink2_rel_bias_fa_mask_v2_runtime_lds_bytes_ink2_mini": 1632
+      }
+    },
+    "verify_ggml_linkage": {
+      "cpu_llama_server": "PASS (7/7 libs in-tree)",
+      "hip_llama_server": "PASS (8/8 libs in-tree)"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true,
+      "cpu_server_version": "version: 10303 (ffc1bac82)",
+      "cpu_server_sha256": "4483bcfc92c5c3bb0005df31e1c668cb565d49f7b40ba94f4df5a126cbbb648c",
+      "hip_server_sha256": "2b49713f0e3c022132393bf302dab954a1e2c1974b91c28d01ce2d192abdfa7b",
+      "note": "HIP server version check skipped live ROCm init to strictly honor ZERO GPU execution; tree commit, clean tracked state, store symlinks, ggml linkage, and binary SHA-256 all verified untouched."
+    }
+  }
+}
