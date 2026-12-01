@@ -1,0 +1,160 @@
+{
+  "schema": "epyc.wave6.lsa_cpu_sparse.48t.nodes23.v1",
+  "timestamp_utc": "2026-12-01T20:11:38Z",
+  "commit": "0xff20a60cb",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "lsa_map_sha256": "b44f88203f57986911d7c19e8599f2a5d686f62992a559bfed5bd004c544f8bf",
+  "threads": 48,
+  "lsa_engagement_log_lines": [],
+  "served_abba": {
+    "35B_A3B_d1k": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "lsa": "0",
+          "prompt_n": 930,
+          "tg_tps": 27.42123,
+          "pp_tps": 355.602323,
+          "sha12": "0xbe59323fb97f",
+          "wall_s": 4.951101
+        },
+        {
+          "arm": "B1_on",
+          "lsa": "1",
+          "prompt_n": 930,
+          "tg_tps": 29.391814,
+          "pp_tps": 355.211158,
+          "sha12": "0xbe59323fb97f",
+          "wall_s": 4.797656
+        },
+        {
+          "arm": "B2_on",
+          "lsa": "1",
+          "prompt_n": 930,
+          "tg_tps": 28.765945,
+          "pp_tps": 344.013917,
+          "sha12": "0xbe59323fb97f",
+          "wall_s": 4.930169
+        },
+        {
+          "arm": "A2_off",
+          "lsa": "0",
+          "prompt_n": 930,
+          "tg_tps": 28.076973,
+          "pp_tps": 364.072681,
+          "sha12": "0xbe59323fb97f",
+          "wall_s": 4.835827
+        }
+      ],
+      "off_tg_tps": 27.749102,
+      "on_tg_tps": 29.078879,
+      "tg_ratio": 1.047921,
+      "sha_match": true
+    },
+    "35B_A3B_d32k": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "lsa": "0",
+          "prompt_n": 30918,
+          "tg_tps": 24.799041,
+          "pp_tps": 358.058742,
+          "sha12": "0x9f789ecbb68c",
+          "wall_s": 88.943014
+        },
+        {
+          "arm": "B1_on",
+          "lsa": "1",
+          "prompt_n": 30918,
+          "tg_tps": 25.708273,
+          "pp_tps": 359.764212,
+          "sha12": "0x9f789ecbb68c",
+          "wall_s": 88.442477
+        },
+        {
+          "arm": "B2_on",
+          "lsa": "1",
+          "prompt_n": 30918,
+          "tg_tps": 23.724766,
+          "pp_tps": 302.654591,
+          "sha12": "0x9f789ecbb68c",
+          "wall_s": 104.867241
+        },
+        {
+          "arm": "A2_off",
+          "lsa": "0",
+          "prompt_n": 30918,
+          "tg_tps": 24.308139,
+          "pp_tps": 295.388243,
+          "sha12": "0x9f789ecbb68c",
+          "wall_s": 107.315544
+        }
+      ],
+      "off_tg_tps": 24.55359,
+      "on_tg_tps": 24.716519,
+      "tg_ratio": 1.006636,
+      "sha_match": true
+    },
+    "35B_A3B_d64k": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "lsa": "0",
+          "prompt_n": 61875,
+          "tg_tps": 21.915977,
+          "pp_tps": 260.656003,
+          "sha12": "0xe4ed551951eb",
+          "wall_s": 239.596335
+        },
+        {
+          "arm": "B1_on",
+          "lsa": "1",
+          "prompt_n": 61875,
+          "tg_tps": 22.318024,
+          "pp_tps": 280.378926,
+          "sha12": "0xe4ed551951eb",
+          "wall_s": 222.859612
+        },
+        {
+          "arm": "B2_on",
+          "lsa": "1",
+          "prompt_n": 61875,
+          "tg_tps": 22.227676,
+          "pp_tps": 260.099528,
+          "sha12": "0xe4ed551951eb",
+          "wall_s": 240.083689
+        },
+        {
+          "arm": "A2_off",
+          "lsa": "0",
+          "prompt_n": 61875,
+          "tg_tps": 23.007591,
+          "pp_tps": 271.633888,
+          "sha12": "0xe4ed551951eb",
+          "wall_s": 229.899561
+        }
+      ],
+      "off_tg_tps": 22.461784,
+      "on_tg_tps": 22.27285,
+      "tg_ratio": 0.991589,
+      "sha_match": true
+    }
+  },
+  "ppl_parity": {
+    "lsa_off": {
+      "rc": 0,
+      "ppl": 6.0757,
+      "stderr_val": 0.11017,
+      "wall_s": 112.838137
+    },
+    "lsa_on": {
+      "rc": 0,
+      "ppl": 6.0757,
+      "stderr_val": 0.11017,
+      "wall_s": 115.558251
+    }
+  },
+  "verdict": "FAIL_LSA_NOT_ENGAGED",
+  "lsa_engaged_proven": false
+}

@@ -1,0 +1,215 @@
+{
+  "schema": "epyc.mi210.35b_a3b_vs_ink2.head2head.v2",
+  "timestamp_utc": "2026-12-01T20:37:28Z",
+  "commit": "0x857d70ad1",
+  "bin_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "np_grid": [
+    1,
+    4,
+    8,
+    16
+  ],
+  "arms": {
+    "35B_A3B_Q8_plain": {
+      "np1": {
+        "np": 1,
+        "ctx": 4096,
+        "agg_tps": 75.280507,
+        "sum_slot_tps": 97.183427,
+        "per_slot_tps": 97.183427,
+        "mean_pp_tps": 2215.340229,
+        "draft_acc": 0.0,
+        "vram_gib": 35.377464,
+        "sha12": "0xe621edeaa1fb",
+        "wall_s": 1.700307
+      },
+      "np4": {
+        "np": 4,
+        "ctx": 6144,
+        "agg_tps": 143.457359,
+        "sum_slot_tps": 228.672858,
+        "per_slot_tps": 57.168214,
+        "mean_pp_tps": 836.796801,
+        "draft_acc": 0.0,
+        "vram_gib": 35.634106,
+        "sha12": "0xc79c350952b5",
+        "wall_s": 3.569005
+      },
+      "np8": {
+        "np": 8,
+        "ctx": 12288,
+        "agg_tps": 164.15289,
+        "sum_slot_tps": 274.908836,
+        "per_slot_tps": 34.363605,
+        "mean_pp_tps": 497.582203,
+        "draft_acc": 0.0,
+        "vram_gib": 35.961845,
+        "sha12": "0xc79c350952b5",
+        "wall_s": 6.238087
+      },
+      "np16": {
+        "np": 16,
+        "ctx": 24576,
+        "agg_tps": 178.624844,
+        "sum_slot_tps": 286.992693,
+        "per_slot_tps": 17.937043,
+        "mean_pp_tps": 438.49762,
+        "draft_acc": 0.0,
+        "vram_gib": 36.665024,
+        "sha12": "0x5c7a900442b8",
+        "wall_s": 11.46537
+      }
+    },
+    "35B_A3B_Q8_mtp_D4_p50": {
+      "np1": {
+        "np": 1,
+        "ctx": 4096,
+        "agg_tps": 96.967022,
+        "sum_slot_tps": 137.616356,
+        "per_slot_tps": 137.616356,
+        "mean_pp_tps": 2191.808752,
+        "draft_acc": 0.875,
+        "vram_gib": 36.850437,
+        "sha12": "0xc79c350952b5",
+        "wall_s": 1.320036
+      },
+      "np4": {
+        "np": 4,
+        "ctx": 6144,
+        "agg_tps": 99.015333,
+        "sum_slot_tps": 137.86679,
+        "per_slot_tps": 34.466698,
+        "mean_pp_tps": 805.306405,
+        "draft_acc": 0.838072,
+        "vram_gib": 37.892429,
+        "sha12": "0x38bb6a5b0130",
+        "wall_s": 5.170916
+      },
+      "np8": {
+        "np": 8,
+        "ctx": 12288,
+        "agg_tps": 107.135808,
+        "sum_slot_tps": 155.622823,
+        "per_slot_tps": 19.452853,
+        "mean_pp_tps": 461.07671,
+        "draft_acc": 0.843037,
+        "vram_gib": 39.245365,
+        "sha12": "0x2205c0110d0a",
+        "wall_s": 9.557962
+      },
+      "np16": {
+        "np": 16,
+        "ctx": 24576,
+        "agg_tps": 99.114098,
+        "sum_slot_tps": 137.996074,
+        "per_slot_tps": 8.624755,
+        "mean_pp_tps": 354.351029,
+        "draft_acc": 0.821233,
+        "vram_gib": 42.028488,
+        "sha12": "0xec3fa14a62d4",
+        "wall_s": 20.663054
+      }
+    },
+    "35B_A3B_Q8_mtp_D3_p00": {
+      "np1": {
+        "np": 1,
+        "ctx": 4096,
+        "agg_tps": 102.775277,
+        "sum_slot_tps": 157.753978,
+        "per_slot_tps": 157.753978,
+        "mean_pp_tps": 2156.415336,
+        "draft_acc": 0.710744,
+        "vram_gib": 36.788006,
+        "sha12": "0xc79c350952b5",
+        "wall_s": 1.245436
+      },
+      "np4": {
+        "np": 4,
+        "ctx": 6144,
+        "agg_tps": 153.585042,
+        "sum_slot_tps": 295.517492,
+        "per_slot_tps": 73.879373,
+        "mean_pp_tps": 768.854343,
+        "draft_acc": 0.718388,
+        "vram_gib": 37.644615,
+        "sha12": "0x5c3a17b689a7",
+        "wall_s": 3.333658
+      },
+      "np8": {
+        "np": 8,
+        "ctx": 12288,
+        "agg_tps": 156.534819,
+        "sum_slot_tps": 279.245362,
+        "per_slot_tps": 34.90567,
+        "mean_pp_tps": 482.70884,
+        "draft_acc": 0.643754,
+        "vram_gib": 38.73571,
+        "sha12": "0x824bd7bc321b",
+        "wall_s": 6.541676
+      },
+      "np16": {
+        "np": 16,
+        "ctx": 24576,
+        "agg_tps": 181.925229,
+        "sum_slot_tps": 312.305351,
+        "per_slot_tps": 19.519084,
+        "mean_pp_tps": 428.676092,
+        "draft_acc": 0.679187,
+        "vram_gib": 41.01289,
+        "sha12": "0x5c7a900442b8",
+        "wall_s": 11.257372
+      }
+    },
+    "Ink2_IQ3S_dspark": {
+      "np1": {
+        "np": 1,
+        "ctx": 4096,
+        "agg_tps": 75.233815,
+        "sum_slot_tps": 151.595543,
+        "per_slot_tps": 151.595543,
+        "mean_pp_tps": 912.199877,
+        "draft_acc": 0.925926,
+        "vram_gib": 17.832081,
+        "sha12": "0xbc2496121fdf",
+        "wall_s": 1.701363
+      },
+      "np4": {
+        "np": 4,
+        "ctx": 6144,
+        "agg_tps": 75.106069,
+        "sum_slot_tps": 172.095515,
+        "per_slot_tps": 43.023879,
+        "mean_pp_tps": 339.882489,
+        "draft_acc": 0.823728,
+        "vram_gib": 19.927086,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 6.817026
+      },
+      "np8": {
+        "np": 8,
+        "ctx": 12288,
+        "agg_tps": 67.703788,
+        "sum_slot_tps": 150.836443,
+        "per_slot_tps": 18.854555,
+        "mean_pp_tps": 169.688708,
+        "draft_acc": 0.756291,
+        "vram_gib": 23.522205,
+        "sha12": "0xbc2496121fdf",
+        "wall_s": 15.124708
+      },
+      "np16": {
+        "np": 16,
+        "ctx": 24576,
+        "agg_tps": 56.239065,
+        "sum_slot_tps": 116.972652,
+        "per_slot_tps": 7.310791,
+        "mean_pp_tps": 121.042285,
+        "draft_acc": 0.685929,
+        "vram_gib": 30.262421,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 36.415968
+      }
+    }
+  },
+  "verdict": "PASS_MI210_35B_A3B_Q8_MTP_VS_INK2_NP1_16"
+}
