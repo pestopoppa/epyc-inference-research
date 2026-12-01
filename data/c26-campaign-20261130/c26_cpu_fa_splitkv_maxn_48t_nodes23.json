@@ -1,0 +1,873 @@
+{
+  "schema": "epyc.c26_cpu_fa_splitkv_maxn_48t.v1",
+  "timestamp": "2026-12-01T03:52:03Z",
+  "commit": "ce91b69d2",
+  "splitkv_commit": "17ddd0d54",
+  "numa": "nodes_2_3_48t_interleave_2_3",
+  "kv_cache_type": "f16",
+  "elapsed_s": 3124.3,
+  "op_checks": {
+    "verify_ggml_linkage_rc": 2,
+    "tbo": {
+      "split_kv_1": {
+        "rc": 1,
+        "passed": null,
+        "total": null,
+        "tail": [
+          "    --autokernel-stateful checks explicit state inputs, input immutability, and final-state outputs",
+          "    --autokernel-stateful-self-test checks four state contracts with no backend work",
+          "    --autokernel-layout-self-test checks layout classification only, with no backend work",
+          "    --autokernel-property-self-test runs only the planted-defect gate, with no backend work",
+          ""
+        ]
+      },
+      "split_kv_0": {
+        "rc": 1,
+        "passed": null,
+        "total": null,
+        "tail": [
+          "    --autokernel-stateful checks explicit state inputs, input immutability, and final-state outputs",
+          "    --autokernel-stateful-self-test checks four state contracts with no backend work",
+          "    --autokernel-layout-self-test checks layout classification only, with no backend work",
+          "    --autokernel-property-self-test runs only the planted-defect gate, with no backend work",
+          ""
+        ]
+      }
+    },
+    "perf": {
+      "split_kv_1": {
+        "rc": 1,
+        "lines": []
+      },
+      "split_kv_0": {
+        "rc": 1,
+        "lines": []
+      }
+    }
+  },
+  "a3b_np4_d32k": {
+    "model": "A3B_Q8_0_MTP",
+    "legs": [
+      {
+        "rep": 1,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 42.13,
+          "pp_tps": 465.35,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 11.027,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.69,
+            "pp_tps": 247.05,
+            "draft_acc": 45,
+            "draft_n": 58,
+            "wall_s": 97.373,
+            "sha12": "48d4fd72f09d"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.69,
+            "pp_tps": 331.74,
+            "draft_acc": 43,
+            "draft_n": 59,
+            "wall_s": 97.714,
+            "sha12": "d57fe209c92e"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.46,
+            "pp_tps": 228.97,
+            "draft_acc": 48,
+            "draft_n": 61,
+            "wall_s": 96.721,
+            "sha12": "8918b0739118"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.58,
+            "pp_tps": 256.49,
+            "draft_acc": 50,
+            "draft_n": 63,
+            "wall_s": 95.774,
+            "sha12": "f3574e7ad989"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 97.717,
+        "np4_agg_tg_tps": 20.42,
+        "np4_mean_slot_tg_tps": 5.11,
+        "np4_eff_tok_s": 3.93,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 1,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 42.52,
+          "pp_tps": 466.6,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 10.988,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.25,
+            "pp_tps": 316.06,
+            "draft_acc": 41,
+            "draft_n": 58,
+            "wall_s": 98.379,
+            "sha12": "3447bed89e8c"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.62,
+            "pp_tps": 229.66,
+            "draft_acc": 45,
+            "draft_n": 63,
+            "wall_s": 97.902,
+            "sha12": "7c2d48e287bd"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.49,
+            "pp_tps": 276.57,
+            "draft_acc": 46,
+            "draft_n": 62,
+            "wall_s": 96.975,
+            "sha12": "739bf251fb61"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.34,
+            "pp_tps": 235.63,
+            "draft_acc": 50,
+            "draft_n": 62,
+            "wall_s": 96.984,
+            "sha12": "90256c546ef7"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 98.38,
+        "np4_agg_tg_tps": 19.7,
+        "np4_mean_slot_tg_tps": 4.92,
+        "np4_eff_tok_s": 3.9,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 2,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 42.28,
+          "pp_tps": 464.04,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 11.049,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.28,
+            "pp_tps": 289.83,
+            "draft_acc": 43,
+            "draft_n": 56,
+            "wall_s": 95.988,
+            "sha12": "14a41c229e42"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.52,
+            "pp_tps": 281.13,
+            "draft_acc": 41,
+            "draft_n": 56,
+            "wall_s": 95.323,
+            "sha12": "7d9fac7a405c"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.08,
+            "pp_tps": 254.25,
+            "draft_acc": 47,
+            "draft_n": 60,
+            "wall_s": 95.533,
+            "sha12": "35e9cf0abea8"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.29,
+            "pp_tps": 264.55,
+            "draft_acc": 55,
+            "draft_n": 63,
+            "wall_s": 93.83,
+            "sha12": "ffd9073e3f25"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 95.989,
+        "np4_agg_tg_tps": 19.17,
+        "np4_mean_slot_tg_tps": 4.79,
+        "np4_eff_tok_s": 4.0,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 2,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 40.68,
+          "pp_tps": 400.6,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 12.618,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.63,
+            "pp_tps": 307.04,
+            "draft_acc": 43,
+            "draft_n": 56,
+            "wall_s": 102.195,
+            "sha12": "14a41c229e42"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.52,
+            "pp_tps": 235.37,
+            "draft_acc": 41,
+            "draft_n": 56,
+            "wall_s": 101.549,
+            "sha12": "7d9fac7a405c"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.39,
+            "pp_tps": 243.21,
+            "draft_acc": 47,
+            "draft_n": 60,
+            "wall_s": 101.751,
+            "sha12": "35e9cf0abea8"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.39,
+            "pp_tps": 234.76,
+            "draft_acc": 55,
+            "draft_n": 63,
+            "wall_s": 100.126,
+            "sha12": "ffd9073e3f25"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 102.196,
+        "np4_agg_tg_tps": 19.93,
+        "np4_mean_slot_tg_tps": 4.98,
+        "np4_eff_tok_s": 3.76,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 3,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 40.64,
+          "pp_tps": 436.18,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 11.719,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.93,
+            "pp_tps": 307.28,
+            "draft_acc": 45,
+            "draft_n": 56,
+            "wall_s": 97.605,
+            "sha12": "27c17a9eb2f7"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.31,
+            "pp_tps": 251.29,
+            "draft_acc": 45,
+            "draft_n": 56,
+            "wall_s": 97.127,
+            "sha12": "27c17a9eb2f7"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.55,
+            "pp_tps": 263.94,
+            "draft_acc": 49,
+            "draft_n": 62,
+            "wall_s": 96.058,
+            "sha12": "8918b0739118"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.71,
+            "pp_tps": 241.72,
+            "draft_acc": 50,
+            "draft_n": 64,
+            "wall_s": 97.027,
+            "sha12": "d0bdaaf15bc9"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 97.606,
+        "np4_agg_tg_tps": 20.5,
+        "np4_mean_slot_tg_tps": 5.12,
+        "np4_eff_tok_s": 3.93,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 3,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 42.46,
+          "pp_tps": 464.77,
+          "draft_acc": 32,
+          "draft_n": 39,
+          "wall_s": 11.027,
+          "sha12": "2c9519514c72"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 11.83,
+            "pp_tps": 317.08,
+            "draft_acc": 42,
+            "draft_n": 51,
+            "wall_s": 94.785,
+            "sha12": "27c17a9eb2f7"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.57,
+            "pp_tps": 270.98,
+            "draft_acc": 41,
+            "draft_n": 55,
+            "wall_s": 94.196,
+            "sha12": "53273e6d1d25"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 2.38,
+            "pp_tps": 254.99,
+            "draft_acc": 47,
+            "draft_n": 61,
+            "wall_s": 94.012,
+            "sha12": "dfe562862838"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 4.66,
+            "pp_tps": 254.88,
+            "draft_acc": 51,
+            "draft_n": 61,
+            "wall_s": 94.002,
+            "sha12": "46c2f1e12bea"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 94.785,
+        "np4_agg_tg_tps": 20.44,
+        "np4_mean_slot_tg_tps": 5.11,
+        "np4_eff_tok_s": 4.05,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      }
+    ],
+    "summary": {
+      "np4_agg_tg_skv0": 19.77,
+      "np4_agg_tg_skv1": 20.28,
+      "np4_agg_tg_ratio": 1.026,
+      "np4_wall_skv0": 96.385,
+      "np4_wall_skv1": 99.173,
+      "np4_wall_speedup": 0.9719,
+      "np1_tg_skv0": 42.42,
+      "np1_tg_skv1": 41.15,
+      "np1_ratio": 0.9701,
+      "np1_shas_skv0": [
+        "2c9519514c72"
+      ],
+      "np1_shas_skv1": [
+        "2c9519514c72"
+      ]
+    }
+  },
+  "q38fn_np4_d32k": {
+    "model": "Q38FN_UD_IQ4_XS_MTP",
+    "legs": [
+      {
+        "rep": 1,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 20.87,
+          "pp_tps": 103.05,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 45.99,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.38,
+            "pp_tps": 71.26,
+            "draft_acc": 48,
+            "draft_n": 63,
+            "wall_s": 333.172,
+            "sha12": "c313321f579b"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 5.31,
+            "pp_tps": 84.25,
+            "draft_acc": 49,
+            "draft_n": 63,
+            "wall_s": 333.721,
+            "sha12": "6252744eaeee"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.46,
+            "pp_tps": 74.92,
+            "draft_acc": 49,
+            "draft_n": 63,
+            "wall_s": 330.5,
+            "sha12": "5274c5acb205"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.68,
+            "pp_tps": 73.5,
+            "draft_acc": 49,
+            "draft_n": 63,
+            "wall_s": 331.982,
+            "sha12": "9a44cd139d5c"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 333.722,
+        "np4_agg_tg_tps": 7.83,
+        "np4_mean_slot_tg_tps": 1.96,
+        "np4_eff_tok_s": 1.15,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 1,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 19.48,
+          "pp_tps": 113.31,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 42.324,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 6.3,
+            "pp_tps": 89.93,
+            "draft_acc": 59,
+            "draft_n": 65,
+            "wall_s": 327.61,
+            "sha12": "207931bb44a4"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.73,
+            "pp_tps": 71.68,
+            "draft_acc": 55,
+            "draft_n": 65,
+            "wall_s": 325.969,
+            "sha12": "007efc995cf2"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.49,
+            "pp_tps": 71.76,
+            "draft_acc": 44,
+            "draft_n": 62,
+            "wall_s": 328.759,
+            "sha12": "078c8db813cf"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.47,
+            "pp_tps": 73.85,
+            "draft_acc": 47,
+            "draft_n": 52,
+            "wall_s": 327.369,
+            "sha12": "f158573144cb"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 328.76,
+        "np4_agg_tg_tps": 8.99,
+        "np4_mean_slot_tg_tps": 2.25,
+        "np4_eff_tok_s": 1.17,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 2,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 19.1,
+          "pp_tps": 117.4,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 41.029,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 5.96,
+            "pp_tps": 73.89,
+            "draft_acc": 60,
+            "draft_n": 66,
+            "wall_s": 346.946,
+            "sha12": "207931bb44a4"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.2,
+            "pp_tps": 68.92,
+            "draft_acc": 44,
+            "draft_n": 61,
+            "wall_s": 348.654,
+            "sha12": "6413a33025f6"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.42,
+            "pp_tps": 75.74,
+            "draft_acc": 50,
+            "draft_n": 64,
+            "wall_s": 345.943,
+            "sha12": "3bce08645fd3"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.62,
+            "pp_tps": 72.9,
+            "draft_acc": 49,
+            "draft_n": 62,
+            "wall_s": 347.51,
+            "sha12": "9a44cd139d5c"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 348.655,
+        "np4_agg_tg_tps": 8.2,
+        "np4_mean_slot_tg_tps": 2.05,
+        "np4_eff_tok_s": 1.1,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 2,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 18.97,
+          "pp_tps": 95.36,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 49.762,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 5.3,
+            "pp_tps": 74.96,
+            "draft_acc": 59,
+            "draft_n": 65,
+            "wall_s": 409.112,
+            "sha12": "207931bb44a4"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.61,
+            "pp_tps": 56.35,
+            "draft_acc": 55,
+            "draft_n": 65,
+            "wall_s": 405.237,
+            "sha12": "007efc995cf2"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.35,
+            "pp_tps": 56.21,
+            "draft_acc": 44,
+            "draft_n": 62,
+            "wall_s": 410.702,
+            "sha12": "078c8db813cf"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.38,
+            "pp_tps": 57.68,
+            "draft_acc": 47,
+            "draft_n": 52,
+            "wall_s": 407.979,
+            "sha12": "f158573144cb"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 410.703,
+        "np4_agg_tg_tps": 7.64,
+        "np4_mean_slot_tg_tps": 1.91,
+        "np4_eff_tok_s": 0.93,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 3,
+        "split_kv": 1,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 20.26,
+          "pp_tps": 110.36,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 43.241,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.31,
+            "pp_tps": 66.01,
+            "draft_acc": 52,
+            "draft_n": 70,
+            "wall_s": 357.432,
+            "sha12": "57bb1d796f58"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.65,
+            "pp_tps": 65.95,
+            "draft_acc": 55,
+            "draft_n": 65,
+            "wall_s": 355.436,
+            "sha12": "007efc995cf2"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.42,
+            "pp_tps": 69.39,
+            "draft_acc": 50,
+            "draft_n": 59,
+            "wall_s": 355.858,
+            "sha12": "3bce08645fd3"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 5.67,
+            "pp_tps": 78.63,
+            "draft_acc": 48,
+            "draft_n": 67,
+            "wall_s": 358.551,
+            "sha12": "31c715bdcf19"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 358.553,
+        "np4_agg_tg_tps": 8.05,
+        "np4_mean_slot_tg_tps": 2.01,
+        "np4_eff_tok_s": 1.07,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      },
+      {
+        "rep": 3,
+        "split_kv": 0,
+        "np1": {
+          "prompt_n": 4423,
+          "pred_n": 64,
+          "tg_tps": 20.23,
+          "pp_tps": 113.3,
+          "draft_acc": 38,
+          "draft_n": 41,
+          "wall_s": 42.206,
+          "sha12": "87bbeb5f2bb8"
+        },
+        "np4_slots": [
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 1.67,
+            "pp_tps": 79.02,
+            "draft_acc": 51,
+            "draft_n": 72,
+            "wall_s": 308.238,
+            "sha12": "207931bb44a4"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.8,
+            "pp_tps": 77.73,
+            "draft_acc": 55,
+            "draft_n": 65,
+            "wall_s": 306.067,
+            "sha12": "15165aa79da4"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 6.06,
+            "pp_tps": 98.02,
+            "draft_acc": 43,
+            "draft_n": 63,
+            "wall_s": 309.592,
+            "sha12": "4b36a7fea1c2"
+          },
+          {
+            "prompt_n": 8992,
+            "pred_n": 96,
+            "tg_tps": 0.51,
+            "pp_tps": 74.69,
+            "draft_acc": 47,
+            "draft_n": 55,
+            "wall_s": 307.371,
+            "sha12": "a41d98e75a92"
+          }
+        ],
+        "np4_tot_prompt_n": 35968,
+        "np4_tot_pred_n": 384,
+        "np4_burst_wall_s": 309.594,
+        "np4_agg_tg_tps": 9.04,
+        "np4_mean_slot_tg_tps": 2.26,
+        "np4_eff_tok_s": 1.24,
+        "dimm_temp": {
+          "error": "[Errno 2] No such file or directory: 'sensors'"
+        }
+      }
+    ],
+    "summary": {
+      "np4_agg_tg_skv0": 8.74,
+      "np4_agg_tg_skv1": 7.84,
+      "np4_agg_tg_ratio": 0.8967,
+      "np4_wall_skv0": 329.003,
+      "np4_wall_skv1": 367.659,
+      "np4_wall_speedup": 0.8949,
+      "np1_tg_skv0": 19.6,
+      "np1_tg_skv1": 20.03,
+      "np1_ratio": 1.0219,
+      "np1_shas_skv0": [
+        "87bbeb5f2bb8"
+      ],
+      "np1_shas_skv1": [
+        "87bbeb5f2bb8"
+      ]
+    }
+  },
+  "prior_b3_null_explanation": "Earlier Node-1 B3 run used -ctk q8_0 -ctv q8_0 + np=1 + nonexistent env var GGML_CPU_FA_SPLIT_KV_MAX_N, whereas ops.cpp:11815 gates use_split_kv_path on kv_is_f32_or_f16 and runtime toggle GGML_CPU_FA_SPLIT_KV=0|1 (compile-time MAX_N=32)."
+}
