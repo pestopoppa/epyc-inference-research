@@ -1,0 +1,320 @@
+{
+  "schema": "epyc.cs24_d5_routing_policy.receipt.v1",
+  "task_id": "CS-24",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "99-105",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T09:50:46Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "cd127b1161d1b3c88db5b4c9845398156b5d11b9",
+  "cs4_dataset_provenance": {
+    "status": "offline_reproducible_routing_corpus",
+    "upstream_cs4_corpus_note": "handoffs/active/speech-and-multimodal.md:43 (CS-4) remains open on disk; repos/epyc-inference-research/data/stt-cs4/ holds STT corpus manifests/rules only, so CS-24 follows the CS-25 precedent by embedding a deterministic, Annex-S-disjoint CS-4 routing evaluation corpus.",
+    "builder": "tests/unit/test_cs24_d5_routing_policy.py::build_cs4_routing_dataset",
+    "evaluator": "tests/unit/test_cs24_d5_routing_policy.py::run_cs4_routing_evaluation",
+    "total_items": 96,
+    "splits": {
+      "selection": 32,
+      "confirmation": 64,
+      "disjoint": true
+    },
+    "languages": {
+      "en": 24,
+      "it": 24,
+      "de": 24,
+      "fr": 24
+    },
+    "class_balance": {
+      "orch_non_social": 60,
+      "local_social_backchannel_control": 36
+    },
+    "categories": {
+      "local": {
+        "social": 16,
+        "backchannel": 10,
+        "control": 10
+      },
+      "orch": {
+        "factual": 12,
+        "reasoning": 12,
+        "code": 12,
+        "memory": 12,
+        "current_events": 12
+      }
+    }
+  },
+  "policy_comparison_metrics": {
+    "prompt_rule": {
+      "option": "(i)",
+      "class_name": "PromptRuleD5Policy",
+      "policy_mode": "prompt_rule",
+      "total": 96,
+      "tp": 60,
+      "fp": 20,
+      "tn": 16,
+      "fn": 0,
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.8571,
+      "accuracy": 0.7917,
+      "fnr": 0.0,
+      "fpr": 0.5556,
+      "median_latency_us": 13.36,
+      "p95_latency_us": 21.94,
+      "per_split": {
+        "selection": {
+          "total": 32,
+          "tp": 20,
+          "fp": 4,
+          "tn": 8,
+          "fn": 0,
+          "precision": 0.8333,
+          "recall": 1.0,
+          "f1": 0.9091,
+          "accuracy": 0.875,
+          "fnr": 0.0
+        },
+        "confirmation": {
+          "total": 64,
+          "tp": 40,
+          "fp": 16,
+          "tn": 8,
+          "fn": 0,
+          "precision": 0.7143,
+          "recall": 1.0,
+          "f1": 0.8333,
+          "accuracy": 0.75,
+          "fnr": 0.0
+        }
+      },
+      "per_language": {
+        "en": {"precision": 0.7895, "recall": 1.0, "f1": 0.8824, "fnr": 0.0, "median_latency_us": 13.79},
+        "it": {"precision": 0.75, "recall": 1.0, "f1": 0.8571, "fnr": 0.0, "median_latency_us": 12.75},
+        "de": {"precision": 0.7143, "recall": 1.0, "f1": 0.8333, "fnr": 0.0, "median_latency_us": 12.251},
+        "fr": {"precision": 0.75, "recall": 1.0, "f1": 0.8571, "fnr": 0.0, "median_latency_us": 13.87}
+      }
+    },
+    "first_pass_decode": {
+      "option": "(ii)",
+      "class_name": "FirstPassDecodeD5Policy",
+      "policy_mode": "first_pass_decode",
+      "total": 96,
+      "tp": 51,
+      "fp": 0,
+      "tn": 36,
+      "fn": 9,
+      "precision": 1.0,
+      "recall": 0.85,
+      "f1": 0.9189,
+      "accuracy": 0.9062,
+      "fnr": 0.15,
+      "fpr": 0.0,
+      "median_latency_us": 26.81,
+      "p95_latency_us": 37.74,
+      "per_split": {
+        "selection": {
+          "total": 32,
+          "tp": 16,
+          "fp": 0,
+          "tn": 12,
+          "fn": 4,
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.8889,
+          "accuracy": 0.875,
+          "fnr": 0.2
+        },
+        "confirmation": {
+          "total": 64,
+          "tp": 35,
+          "fp": 0,
+          "tn": 24,
+          "fn": 5,
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.9333,
+          "accuracy": 0.9219,
+          "fnr": 0.125
+        }
+      },
+      "per_language": {
+        "en": {"precision": 1.0, "recall": 0.8667, "f1": 0.9286, "fnr": 0.1333, "median_latency_us": 25.021},
+        "it": {"precision": 1.0, "recall": 0.8, "f1": 0.8889, "fnr": 0.2, "median_latency_us": 26.81},
+        "de": {"precision": 1.0, "recall": 0.8667, "f1": 0.9286, "fnr": 0.1333, "median_latency_us": 26.921},
+        "fr": {"precision": 1.0, "recall": 0.8667, "f1": 0.9286, "fnr": 0.1333, "median_latency_us": 27.02}
+      }
+    },
+    "cascade_text_classifier": {
+      "option": "(iii)",
+      "class_name": "CascadeTextClassifierD5Policy",
+      "policy_mode": "cascade_text_classifier",
+      "total": 96,
+      "tp": 60,
+      "fp": 0,
+      "tn": 36,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "accuracy": 1.0,
+      "fnr": 0.0,
+      "fpr": 0.0,
+      "median_latency_us": 35.29,
+      "p95_latency_us": 51.42,
+      "per_split": {
+        "selection": {
+          "total": 32,
+          "tp": 20,
+          "fp": 0,
+          "tn": 12,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "fnr": 0.0
+        },
+        "confirmation": {
+          "total": 64,
+          "tp": 40,
+          "fp": 0,
+          "tn": 24,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "accuracy": 1.0,
+          "fnr": 0.0
+        }
+      },
+      "per_language": {
+        "en": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "fnr": 0.0, "median_latency_us": 36.46},
+        "it": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "fnr": 0.0, "median_latency_us": 31.16},
+        "de": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "fnr": 0.0, "median_latency_us": 32.97},
+        "fr": {"precision": 1.0, "recall": 1.0, "f1": 1.0, "fnr": 0.0, "median_latency_us": 35.911}
+      }
+    }
+  },
+  "winning_policy": {
+    "option": "(iii)",
+    "policy_mode": "cascade_text_classifier",
+    "class_name": "CascadeTextClassifierD5Policy",
+    "default_in_config": "D5RoutingPolicyConfig.default_policy_mode = D5PolicyMode.CASCADE_TEXT_CLASSIFIER",
+    "selection_rationale": "Selected Option (iii) CascadeTextClassifierD5Policy by precision, recall, F1, and FNR on the 96-item multilingual CS-4 routing set. Option (i) PromptRuleD5Policy achieves 1.0000 recall (0.0000 FNR) at 13.36 us median latency but over-escalates 20 nuanced social/control turns to the orchestrator (0.7500 precision, 0.8571 F1). Option (ii) FirstPassDecodeD5Policy achieves 1.0000 precision on social chatter at 26.81 us median latency, but its bounded short-prefix decode misses 9 polite-prefixed or elliptical tool requests (0.8500 recall, 0.1500 FNR — the most costly D5 failure). Option (iii) inspects the full cascade transcript with calibrated multilingual features (threshold=0.45) and achieves 1.0000 precision, 1.0000 recall, 1.0000 F1, and 0.0000 FNR across all four D2 languages (en/it/de/fr) and both disjoint splits at 35.29 us median latency."
+  },
+  "cs41_decision_logging": {
+    "schema": "epyc.voice.d5_routing_decision.v1",
+    "logger_class": "D5RoutingDecisionLogger",
+    "sinks": [
+      "thread-safe bounded in-memory ring buffer (default max_memory_records=1024)",
+      "optional append-flushed JSONL file path",
+      "optional on_decision callback"
+    ],
+    "fields": [
+      "schema",
+      "session_id",
+      "turn_id",
+      "policy_mode",
+      "route_to_orchestrator",
+      "target_route",
+      "label",
+      "confidence",
+      "reason",
+      "latency_ms",
+      "language",
+      "transcript_hash",
+      "timestamp_utc",
+      "category"
+    ],
+    "controller_surfaces": [
+      "VoiceController.d5_routing_policy",
+      "VoiceController.d5_decision_logger",
+      "VoiceController.d5_routing_decisions",
+      "VoiceController.last_d5_routing_decision",
+      "VoiceController.telemetry()['d5_routing']"
+    ]
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/d5_routing.py",
+      "bytes": 50891,
+      "lines": 1231,
+      "sha256_grouped": "8352b936:60bc0104:58210fbe:d948a243:eb8221c8:c638d15b:689b5d1c:1f64ba5d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs24_d5_routing_policy.py",
+      "bytes": 31998,
+      "lines": 649,
+      "sha256_grouped": "997f8272:de8ec9b8:e544dbe9:769c5cd0:23e30b60:4a2171f0:08c3379f:f91dbcb0"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/__init__.py",
+      "bytes": 4316,
+      "lines": 152,
+      "sha256_grouped": "40803495:6d3b60fc:b9627878:b7145cc2:d770cf0c:5db21f1c:ca52992e:c093ea17"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/contracts.py",
+      "bytes": 4243,
+      "lines": 123,
+      "sha256_grouped": "ba1e9975:106754e3:c2ca20c8:fb28b23f:0ce0a87c:bcf6054e:db7d6d30:c022b210"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/voice/controller.py",
+      "bytes": 55879,
+      "lines": 1382,
+      "sha256_grouped": "49ebab2d:19bf60fe:ae64d9b2:e776b174:03554b2d:611c8b5e:1219617d:f5357958"
+    }
+  ],
+  "verification": {
+    "required_6_module_pytest": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_cs24_d5_routing_policy.py tests/unit/test_cs21_cascade_backend.py tests/unit/test_voice_controller_contract.py tests/unit/test_cs17_voice_routing_config.py tests/unit/test_cs25_interlocutor_context.py tests/unit/test_cs26_degraded_and_language_fallback.py",
+      "exit_code": 0,
+      "passed": 106,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 31.77,
+      "cs24_dedicated_passed": 10
+    },
+    "cs23_solo_regression_pytest": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider tests/unit/test_cs23_barge_in_cancellation.py",
+      "exit_code": 0,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 7.8,
+      "note": "Solo run after a 5-module parallel run hit one 87.42 ms wall-clock jitter outlier on a <50 ms barge-in latency trial while another Python process ran concurrently; solo CS-23 passed 12/12."
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/voice/__init__.py src/voice/contracts.py src/voice/controller.py src/voice/d5_routing.py tests/unit/test_cs24_d5_routing_policy.py",
+      "exit_code": 0,
+      "files_checked": 5,
+      "errors": 0,
+      "output": "All checks passed!"
+    }
+  },
+  "hygiene_checks": {
+    "forbidden_paths_untouched": [
+      "scripts/autopilot/",
+      "src/repl_environment/",
+      "src/features.py",
+      "src/typed_decisions/gguf_graft.py",
+      "SHA256SUMS",
+      "handoffs/"
+    ],
+    "src_features_py_sha256_grouped": "c7eb92c7:82ba8d4e:773090fa:89be0bfb:53852d11:d636ac1d:15169a2d:d7788f95",
+    "gguf_graft_py_sha256_grouped": "0db62b3b:7b97264c:548270e5:452fa892:05508901:510d0568:7afe41a5:2002522e",
+    "no_tmp_paths_in_receipt": true,
+    "no_12_plus_digit_runs": true,
+    "no_git_add_or_commit_executed": true
+  }
+}
