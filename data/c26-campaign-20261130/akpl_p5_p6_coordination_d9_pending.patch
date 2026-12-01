@@ -1,0 +1,66 @@
+diff --git a/scripts/coordination/akloop/handback_verify.py b/scripts/coordination/akloop/handback_verify.py
+--- a/scripts/coordination/akloop/handback_verify.py
++++ b/scripts/coordination/akloop/handback_verify.py
+@@ -77,8 +77,9 @@
+ 
+ 
+ class Ctx:
+-    def __init__(self, repo=DEFAULT_REPO, flags=LIVE_FLAGS, rerun=False, fetch=False, remote_ref="origin/main"):
++    def __init__(self, repo=DEFAULT_REPO, flags=LIVE_FLAGS, rerun=False, fetch=False, remote_ref="origin/main", require_belief_tag=False):
+         self.repo, self.flags, self.rerun, self.fetch, self.remote_ref = repo, flags, rerun, fetch, remote_ref
++        self.require_belief_tag = require_belief_tag  # Post-2026-11-29 Vidya quarantine: default False
+         self._fetched = False
+ 
+     def git(self, *a):
+@@ -197,9 +198,9 @@
+     for n, line in enumerate(out.splitlines(), 1):
+         if c["id"] in line:
+             if re.search(r"\[x\]", line, re.I):
+-                if re.search(r"\[(?:no-)?belief:", line):
+-                    return _res(True, f"{c['file']}:{n} is [x] with a belief tag", f"git show {x.remote_ref}:{c['file']}")
+-                return _res(False, f"{c['file']}:{n} is [x] but has no belief tag")
++                if x.require_belief_tag and not re.search(r"\[(?:no-)?belief:", line):
++                    return _res(False, f"{c['file']}:{n} is [x] but has no legacy belief tag")
++                return _res(True, f"{c['file']}:{n} is [x]", f"git show {x.remote_ref}:{c['file']}")
+             return _res(False, f"{c['file']}:{n} mentions {c['id']} but is not [x]")
+     return _res(False, f"{c['id']} not found in {x.remote_ref}:{c['file']}")
+ 
+diff --git a/scripts/coordination/akloop/decisions.py b/scripts/coordination/akloop/decisions.py
+--- a/scripts/coordination/akloop/decisions.py
++++ b/scripts/coordination/akloop/decisions.py
+@@ -45,6 +45,17 @@
+          "smoke-fail-repeat")
+ _STEM = re.compile(r"(-r\d+[a-z0-9]*)?(-\d{8})?(-r\d+[a-z0-9]*)?$")
+ _HANDOFF_RX = re.compile(r"`?(handoffs/active/[\w.\-]+\.md)`?")
++_PROMO_PREFIX_RX = re.compile(r"^(?:v1[1-9]-|rowprefix-v1[1-9]-)", re.I)
++_PROMO_FILE_RX = re.compile(r"(?:^|/)v1[1-9]-promotion-checklist\.md$", re.I)
++
++
++def _is_promotion_scope(subject="", path="", row_prefixes=()):
++    """AKPL-P6 guard: production kernel promotion signing remains strictly operator-only."""
++    if path and _PROMO_FILE_RX.search(str(path)):
++        return True
++    if subject and _PROMO_PREFIX_RX.match(str(subject)):
++        return True
++    return any(_PROMO_PREFIX_RX.match(str(p)) for p in (row_prefixes or ()))
+ 
+ 
+ # ------------------------------------------------------------------ small helpers
+@@ -221,6 +232,8 @@
+     for key, b in sorted(c.boxes().items()):
+         if b.get("state") == "done" or not c.o.owns_box(b):
+             continue
++        if _is_promotion_scope(subject=key, path=b.get("file") or ""):
++            continue
+         loc = ref(b["file"], b.get("line"), note=(b.get("text") or "")[:120], box=key)
+         if b.get("gate_unknown"):
+             out.append(ev("gate-unknown", c.o.id, key, f"box {key} gates on {len(b['gate_unknown'])} ref(s) that name nothing known",
+@@ -247,6 +260,8 @@
+     boxes = c.boxes()
+     for h in c.holds():
+         hid = h["id"]
++        if _is_promotion_scope(subject=hid, row_prefixes=h.get("row_prefixes") or ()):
++            continue
+         sess = {slug_of(s) for s in h.get("sessions") or []}
+         by_session = bool(sess & c.o.aliases)
+         launch_only = h.get("launch_only") is True   # gates loop launch only; its handoffs are provenance, not targets

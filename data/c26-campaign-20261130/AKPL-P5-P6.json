@@ -1,0 +1,989 @@
+{
+  "akpl_p5_historical_replay": {
+    "baseline_comparison_vs_legacy_failclass": {
+      "ak_result_json_legacy_coverage": 0.7524,
+      "ak_result_json_new_coverage": 0.9749,
+      "dryrun_all_fails_legacy_coverage": 0.7093,
+      "dryrun_all_fails_new_coverage": 0.9357,
+      "dryrun_top_level_fails_legacy_coverage": 0.8579,
+      "dryrun_top_level_fails_new_coverage": 0.9682
+    },
+    "datasets": {
+      "ak_failrule1_experiments_db": {
+        "by_class": {
+          "candidate:candidate_other": 119,
+          "candidate:compile": 10,
+          "candidate:correctness_gate": 86,
+          "candidate:noise": 800,
+          "candidate:timing_loss": 19,
+          "harness:instrument_noise": 73,
+          "harness:job_script_error": 62,
+          "ok:keep": 88,
+          "unclassified:unmatched": 5
+        },
+        "by_side": {
+          "candidate": 1034,
+          "harness": 135,
+          "ok": 88,
+          "unclassified": 5
+        },
+        "classified": 1257,
+        "gold_side_agreement_count": 1185,
+        "gold_side_agreement_rate": 0.939,
+        "gold_side_agreement_total": 1262,
+        "rule_coverage_rate": 0.996,
+        "total": 1262
+      },
+      "ak_result_json": {
+        "by_class": {
+          "candidate:correctness_gate": 33,
+          "candidate:noise": 27,
+          "candidate:timing_loss": 65,
+          "harness:incomplete_run": 3,
+          "harness:instrument_noise": 18,
+          "harness:job_script_error": 13,
+          "harness:linkage_residency": 13,
+          "harness:oom_timeout_stop": 4,
+          "harness:result_contract": 4,
+          "ok:answered": 30,
+          "ok:built": 3,
+          "ok:complete": 15,
+          "ok:diagnostic": 3,
+          "ok:keep": 23,
+          "ok:pass": 55,
+          "ok:profiled": 2,
+          "unclassified:partial": 2,
+          "unclassified:unmatched": 6
+        },
+        "by_route_target": {
+          "owner_session": 264,
+          "pipeline_inbox": 55
+        },
+        "by_side": {
+          "candidate": 125,
+          "harness": 55,
+          "ok": 131,
+          "unclassified": 8
+        },
+        "classified": 311,
+        "rule_coverage_rate": 0.9749,
+        "total": 319,
+        "unparseable": 0
+      },
+      "dryrun_all_fails_incl_superseded": {
+        "by_class": {
+          "candidate:compile": 6,
+          "candidate:correctness_gate": 8,
+          "harness:admission_refused": 585,
+          "harness:build_missing": 17,
+          "harness:incomplete_run": 2,
+          "harness:job_script_error": 74,
+          "harness:launcher_not_started": 187,
+          "harness:linkage_residency": 132,
+          "harness:no_ended_record": 86,
+          "harness:oom_timeout_stop": 40,
+          "harness:result_contract": 76,
+          "harness:smoke_wiring": 374,
+          "unclassified:job_exit_unexplained": 104,
+          "unclassified:unmatched": 5
+        },
+        "by_route_target": {
+          "owner_session": 123,
+          "pipeline_inbox": 1573
+        },
+        "by_side": {
+          "candidate": 14,
+          "harness": 1573,
+          "unclassified": 109
+        },
+        "classified": 1587,
+        "harness_main_thread_turns_saved": 1573,
+        "rule_coverage_rate": 0.9357,
+        "total": 1696,
+        "unparseable": 0
+      },
+      "dryrun_top_level_fails": {
+        "by_class": {
+          "candidate:compile": 3,
+          "candidate:correctness_gate": 8,
+          "harness:admission_refused": 511,
+          "harness:build_missing": 5,
+          "harness:job_script_error": 20,
+          "harness:launcher_not_started": 182,
+          "harness:linkage_residency": 46,
+          "harness:no_ended_record": 33,
+          "harness:oom_timeout_stop": 18,
+          "harness:result_contract": 15,
+          "harness:smoke_wiring": 133,
+          "unclassified:job_exit_unexplained": 32
+        },
+        "by_route_target": {
+          "owner_session": 43,
+          "pipeline_inbox": 963
+        },
+        "by_side": {
+          "candidate": 11,
+          "harness": 963,
+          "unclassified": 32
+        },
+        "classified": 974,
+        "harness_main_thread_turns_saved": 963,
+        "rule_coverage_rate": 0.9682,
+        "total": 1006,
+        "unparseable": 0
+      }
+    },
+    "handback_receipt_audit": {
+      "directory": "c26-campaign-20261130",
+      "failing_rule_counts": {
+        "HB-NO-TMP-CITATIONS": 26,
+        "HB-TEST-STATIC-PROOF": 1
+      },
+      "total_receipts": 120,
+      "unverified": 27,
+      "unverified_sample": [
+        {
+          "failing_rule_ids": [
+            "HB-TEST-STATIC-PROOF"
+          ],
+          "reason": "2 of 5 check(s) failed",
+          "receipt": "AK-CHAIN-ABT-FUTILITY.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "AK-GVFATTN-Q4KV-DESIGN.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "AK-ROOFLINE-TRIPWIRE-1.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "AKX-WAVE64-REDUCE-CODEGEN.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "C26-DF2-ABI-FIXES.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "CPU-KDA-EXP-CENSUS.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "DF2-TARGET-KV-CONTRACT.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "DRAFTER-CCD-RESIDENCY.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "EXL3-MFMA-FP16-ENV-1.json",
+          "stamp": "UNVERIFIED"
+        },
+        {
+          "failing_rule_ids": [
+            "HB-NO-TMP-CITATIONS"
+          ],
+          "reason": "1 of 2 check(s) failed",
+          "receipt": "F32-ROUTER-SPLITK-CENSUS.json",
+          "stamp": "UNVERIFIED"
+        }
+      ],
+      "verified": 93,
+      "verified_rate": 0.775
+    },
+    "llm_turns": 0,
+    "read_only": true,
+    "schema": "epyc.akpl.p5_replay.v1"
+  },
+  "akpl_p6_live_handoff_scan": {
+    "as_of": "2026-12-01T06:21:05Z",
+    "ask_user_question_traceability_audit": {
+      "done_when_met": true,
+      "total_questions": 111,
+      "traceability_rate": 1.0,
+      "traced_questions": 111,
+      "untraced_questions": 0,
+      "untraced_sample": []
+    },
+    "counts_by_subkind": {
+      "cap_limit_boundary": 5,
+      "d9_ack_pending": 8,
+      "d9_patch_pending": 5,
+      "gate_open": 42,
+      "gate_unknown": 26,
+      "hold_all_rows_or_boxes": 1,
+      "hold_loop_launch": 6,
+      "operator_decision_non_promotion": 15,
+      "row_parked": 3
+    },
+    "counts_by_trigger_class": {
+      "active_hold": 7,
+      "cap_or_d9_boundary": 36,
+      "unresolved_gate": 68
+    },
+    "excluded_promotion_count": 21,
+    "excluded_promotion_items": [
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:42",
+        "subject": "CH-17"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:97",
+        "subject": "CH-18"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:101",
+        "subject": "CH-18.d"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:51",
+        "subject": "CH-24"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:66",
+        "subject": "FD-OFF-PROD"
+      },
+      {
+        "exclusion_reason": "text pertains to operator-signed production kernel promotion ratification",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/knowledge-pipelines.md:41",
+        "subject": "PIP02-PADDLE-STACK-ENTRY"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:77",
+        "subject": "V11-122-GATE"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:39",
+        "subject": "V11-122-PROMOTE"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:40",
+        "subject": "V11-122-PROMOTE-FLAG"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA-4' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:611",
+        "subject": "V11-FA-4"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA-4a' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:615",
+        "subject": "V11-FA-4a"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA-4b' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:621",
+        "subject": "V11-FA-4b"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA-6' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:629",
+        "subject": "V11-FA-6"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA-8' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:631",
+        "subject": "V11-FA-8"
+      },
+      {
+        "exclusion_reason": "subject 'V11-FA8-RERUN-PINNED' is a production kernel promotion gate/item",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/kv-cache-program.md:735",
+        "subject": "V11-FA8-RERUN-PINNED"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:72",
+        "subject": "V11-MI210-PREFILL-RUNBOOK"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:94",
+        "subject": "V11-POST-PADDLE"
+      },
+      {
+        "exclusion_reason": "promotion checklist file (v11-promotion-checklist.md) is operator-only",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/v11-promotion-checklist.md:56",
+        "subject": "V6R-4a"
+      },
+      {
+        "exclusion_reason": "text pertains to operator-signed production kernel promotion ratification",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/autopilot-program.md:49",
+        "subject": "W-11"
+      },
+      {
+        "exclusion_reason": "text pertains to operator-signed production kernel promotion ratification",
+        "item_kind": "handoff_box",
+        "source": "handoffs/active/engineering-hygiene-backlog.md:263",
+        "subject": "engineering-hygiene-backlog#fe4a1299"
+      },
+      {
+        "exclusion_reason": "subject 'rowprefix-v11-' is a production kernel promotion gate/item",
+        "item_kind": "hold",
+        "source": "handoffs/active/holds.yaml:99",
+        "subject": "rowprefix-v11-"
+      }
+    ],
+    "handoffs_and_holds_only_counts_by_trigger_class": {
+      "active_hold": 7,
+      "cap_or_d9_boundary": 33,
+      "unresolved_gate": 68
+    },
+    "handoffs_and_holds_only_total_events": 108,
+    "never_sends": true,
+    "promotion_signing_excluded": true,
+    "read_only": true,
+    "sample_3_option_packages": {
+      "active_hold": {
+        "event_id": "evt_180046cfd6f5",
+        "evidence": [
+          {
+            "line": 6,
+            "note": "Autonomous AutoKernel search daemon (autokernel/loop/) stays permanently held; run targeted kernel A/Bs directly via paired scripts.",
+            "path": "handoffs/active/holds.yaml",
+            "record": "op-ak-hold"
+          }
+        ],
+        "facts": {
+          "affected_open_boxes": 0,
+          "boxes": [],
+          "by": "operator (reconfirmed 2026-11-09, 2026-11-26, 2026-11-29 reset)",
+          "closed_target_boxes": [],
+          "handoffs": [
+            "autokernel-akx-program.md",
+            "autokernel-loop.md",
+            "kernel-champion-and-promotion.md",
+            "rocm-kernel-authoring.md"
+          ],
+          "hold_id": "op-ak-hold",
+          "launch_only": true,
+          "reason": "Autonomous AutoKernel search daemon (autokernel/loop/) stays permanently held; run targeted kernel A/Bs directly via paired scripts.",
+          "scope": "loop-launch",
+          "sessions": [
+            "akagg",
+            "handoff-akagg",
+            "h-akagg",
+            "autokernel-all-devices-all-dimensions",
+            "handoff-autokernel-all-devices-all-dimensions",
+            "h-autokernel-all-devices-all-dimensions",
+            "autokernel-cross-workload-keep-gate",
+            "handoff-autokernel-cross-workload-keep-gate",
+            "h-autokernel-cross-workload-keep-gate",
+            "autokernel-rebuild"
+          ],
+          "since": "2026-10-24"
+        },
+        "owner": "autokernel",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_180046cfd6f5",
+            "header": "Active hold",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Leave `op-ak-hold` unchanged in `holds.yaml` while the recorded constraint still applies. Tradeoffs: Preserves safety and resource isolation; held scope remains paused. Reversibility: Trivial (no state change). Blast radius: Scoped to `op-ak-hold` targets only.",
+                "label": "Option A: Keep hold in force (Recommended)"
+              },
+              {
+                "description": "Restrict `op-ak-hold` to `launch_only: true` or specific boxes so independent boxes can proceed. Tradeoffs: Unblocks safe adjacent boxes; requires operator review of the narrowed target list. Reversibility: High (edit `holds.yaml`). Blast radius: Boxes currently covered by `op-ak-hold` (0 open).",
+                "label": "Option B: Narrow hold scope"
+              },
+              {
+                "description": "Draft and sign an operator release for `op-ak-hold` so all covered targets become dispatchable. Tradeoffs: Full resumption immediately; invalid if underlying guard condition has not cleared. Reversibility: Moderate (can re-add hold, but dispatched work may start). Blast radius: All sessions/boxes governed by `op-ak-hold`.",
+                "label": "Option C: Lift hold via operator release"
+              }
+            ],
+            "question": "[evt_180046cfd6f5] Active hold `op-ak-hold` (loop-launch) affects 0 box(es)/sessions. What should autokernel do?"
+          },
+          "context": "Active hold `op-ak-hold` (scope=loop-launch, launch_only=True) covers 0 open box(es). Recorded reason: Autonomous AutoKernel search daemon (autokernel/loop/) stays permanently held; run targeted kernel A/Bs directly via paired scripts..",
+          "default_if_no_choice": "Hold `op-ak-hold` remains active unchanged; covered loops/boxes stay excluded from dispatch.",
+          "header": "Active hold",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Scoped to `op-ak-hold` targets only.",
+              "key": "A",
+              "label": "Option A: Keep hold in force (Recommended)",
+              "recommended": true,
+              "reversibility": "Trivial (no state change).",
+              "summary": "Leave `op-ak-hold` unchanged in `holds.yaml` while the recorded constraint still applies.",
+              "tradeoffs": "Preserves safety and resource isolation; held scope remains paused."
+            },
+            {
+              "blast_radius": "Boxes currently covered by `op-ak-hold` (0 open).",
+              "key": "B",
+              "label": "Option B: Narrow hold scope",
+              "recommended": false,
+              "reversibility": "High (edit `holds.yaml`).",
+              "summary": "Restrict `op-ak-hold` to `launch_only: true` or specific boxes so independent boxes can proceed.",
+              "tradeoffs": "Unblocks safe adjacent boxes; requires operator review of the narrowed target list."
+            },
+            {
+              "blast_radius": "All sessions/boxes governed by `op-ak-hold`.",
+              "key": "C",
+              "label": "Option C: Lift hold via operator release",
+              "recommended": false,
+              "reversibility": "Moderate (can re-add hold, but dispatched work may start).",
+              "summary": "Draft and sign an operator release for `op-ak-hold` so all covered targets become dispatchable.",
+              "tradeoffs": "Full resumption immediately; invalid if underlying guard condition has not cleared."
+            }
+          ],
+          "question": "[evt_180046cfd6f5] Active hold `op-ak-hold` (loop-launch) affects 0 box(es)/sessions. What should autokernel do?",
+          "recommendation_rationale": "Operator holds remain fail-closed until their recorded condition is explicitly resolved.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "op-ak-hold",
+        "subkind": "hold_loop_launch",
+        "summary": "active hold `op-ak-hold` (loop-launch, launch_only=True) covering 0 open box(es)",
+        "trigger_class": "active_hold"
+      },
+      "active_hold_closed_target": {
+        "event_id": "evt_2310199ec97d",
+        "evidence": [
+          {
+            "line": 92,
+            "note": "Standalone two-pass A3B gate parked; reopen only on fused design or larger C22 workload share.",
+            "path": "handoffs/active/holds.yaml",
+            "record": "a3b-standalone-two-pass-gate"
+          }
+        ],
+        "facts": {
+          "affected_open_boxes": 0,
+          "boxes": [
+            "F32-ROUTER-SPLITK-CENSUS"
+          ],
+          "by": "operator",
+          "closed_target_boxes": [
+            "F32-ROUTER-SPLITK-CENSUS"
+          ],
+          "handoffs": [],
+          "hold_id": "a3b-standalone-two-pass-gate",
+          "launch_only": false,
+          "reason": "Standalone two-pass A3B gate parked; reopen only on fused design or larger C22 workload share.",
+          "scope": "all-rows",
+          "sessions": [],
+          "since": "2026-11-27"
+        },
+        "owner": "autokernel",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_2310199ec97d",
+            "header": "Active hold",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Leave `a3b-standalone-two-pass-gate` unchanged in `holds.yaml` while the recorded constraint still applies. Tradeoffs: Preserves safety and resource isolation; held scope remains paused. Reversibility: Trivial (no state change). Blast radius: Scoped to `a3b-standalone-two-pass-gate` targets only.",
+                "label": "Option A: Keep hold in force (Recommended)"
+              },
+              {
+                "description": "Restrict `a3b-standalone-two-pass-gate` to `launch_only: true` or specific boxes so independent boxes can proceed. Tradeoffs: Unblocks safe adjacent boxes; requires operator review of the narrowed target list. Reversibility: High (edit `holds.yaml`). Blast radius: Boxes currently covered by `a3b-standalone-two-pass-gate` (0 open).",
+                "label": "Option B: Narrow hold scope"
+              },
+              {
+                "description": "Draft and sign an operator release for `a3b-standalone-two-pass-gate` so all covered targets become dispatchable. Tradeoffs: Full resumption immediately; invalid if underlying guard condition has not cleared. Reversibility: Moderate (can re-add hold, but dispatched work may start). Blast radius: All sessions/boxes governed by `a3b-standalone-two-pass-gate`.",
+                "label": "Option C: Lift hold via operator release"
+              }
+            ],
+            "question": "[evt_2310199ec97d] Active hold `a3b-standalone-two-pass-gate` (all-rows) affects 0 box(es)/sessions. What should autokernel do?"
+          },
+          "context": "Active hold `a3b-standalone-two-pass-gate` (scope=all-rows, launch_only=False) covers 0 open box(es). Recorded reason: Standalone two-pass A3B gate parked; reopen only on fused design or larger C22 workload share..",
+          "default_if_no_choice": "Hold `a3b-standalone-two-pass-gate` remains active unchanged; covered loops/boxes stay excluded from dispatch.",
+          "header": "Active hold",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Scoped to `a3b-standalone-two-pass-gate` targets only.",
+              "key": "A",
+              "label": "Option A: Keep hold in force (Recommended)",
+              "recommended": true,
+              "reversibility": "Trivial (no state change).",
+              "summary": "Leave `a3b-standalone-two-pass-gate` unchanged in `holds.yaml` while the recorded constraint still applies.",
+              "tradeoffs": "Preserves safety and resource isolation; held scope remains paused."
+            },
+            {
+              "blast_radius": "Boxes currently covered by `a3b-standalone-two-pass-gate` (0 open).",
+              "key": "B",
+              "label": "Option B: Narrow hold scope",
+              "recommended": false,
+              "reversibility": "High (edit `holds.yaml`).",
+              "summary": "Restrict `a3b-standalone-two-pass-gate` to `launch_only: true` or specific boxes so independent boxes can proceed.",
+              "tradeoffs": "Unblocks safe adjacent boxes; requires operator review of the narrowed target list."
+            },
+            {
+              "blast_radius": "All sessions/boxes governed by `a3b-standalone-two-pass-gate`.",
+              "key": "C",
+              "label": "Option C: Lift hold via operator release",
+              "recommended": false,
+              "reversibility": "Moderate (can re-add hold, but dispatched work may start).",
+              "summary": "Draft and sign an operator release for `a3b-standalone-two-pass-gate` so all covered targets become dispatchable.",
+              "tradeoffs": "Full resumption immediately; invalid if underlying guard condition has not cleared."
+            }
+          ],
+          "question": "[evt_2310199ec97d] Active hold `a3b-standalone-two-pass-gate` (all-rows) affects 0 box(es)/sessions. What should autokernel do?",
+          "recommendation_rationale": "Operator holds remain fail-closed until their recorded condition is explicitly resolved.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "a3b-standalone-two-pass-gate",
+        "subkind": "hold_all_rows_or_boxes",
+        "summary": "active hold `a3b-standalone-two-pass-gate` (all-rows, launch_only=False) covering 0 open box(es)",
+        "trigger_class": "active_hold"
+      },
+      "cap_or_d9_ack": {
+        "event_id": "evt_a4409ce86da2",
+        "evidence": [
+          {
+            "line": 510,
+            "note": "- [ ] **AK-CHAIN-ABT-FUTILITY** [non-inference] Pass the AK-EVAL-FUT futility rule into the akloop ab-timing stage comparison (research loop",
+            "path": "handoffs/active/autokernel-loop.md"
+          }
+        ],
+        "facts": {
+          "box_id": "AK-CHAIN-ABT-FUTILITY",
+          "has_cap_boundary": false,
+          "has_d9_pending": true,
+          "has_operator_decision": false
+        },
+        "owner": "autokernel",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_a4409ce86da2",
+            "header": "D9 boundary",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Approve the scoped `scripts/coordination/**` edit, run coordination pytest suite, and close the box. Tradeoffs: Completes live wiring cleanly; requires one operator D9 acknowledgement. Reversibility: High (`git revert` single atomic commit). Blast radius: Scoped coordination hook files in the staged patch only.",
+                "label": "Option A: Grant D9-ack and apply staged patch (Recommended)"
+              },
+              {
+                "description": "Retain the offline module + staged `.patch` artifact while keeping live coordination frozen. Tradeoffs: Zero risk to live coordination; live pipeline continues without the new hook. Reversibility: Trivial (no live change). Blast radius: None on live pipeline; box stays partially open.",
+                "label": "Option B: Keep patch staged and defer live apply"
+              },
+              {
+                "description": "Use the research-repo module strictly as an offline/CLI tool and retire the D9 patch. Tradeoffs: Eliminates D9 scope permanently; requires manual invocation instead of automatic wiring. Reversibility: Moderate (patch would need re-staging if reversed later). Blast radius: Operational automation only; zero risk to existing coordination scripts.",
+                "label": "Option C: Drop coordination wiring and keep standalone"
+              }
+            ],
+            "question": "[evt_a4409ce86da2] `AK-CHAIN-ABT-FUTILITY` awaits operator D9-ack for coordination wiring. How should autokernel proceed?"
+          },
+          "context": "`AK-CHAIN-ABT-FUTILITY` crosses the D9 coordination boundary (`scripts/coordination/**`) and requires explicit operator `D9-ack` before live coordination scripts may be modified.",
+          "default_if_no_choice": "`scripts/coordination/**` remains clean; `AK-CHAIN-ABT-FUTILITY` stays open with its patch staged.",
+          "header": "D9 boundary",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Scoped coordination hook files in the staged patch only.",
+              "key": "A",
+              "label": "Option A: Grant D9-ack and apply staged patch (Recommended)",
+              "recommended": true,
+              "reversibility": "High (`git revert` single atomic commit).",
+              "summary": "Approve the scoped `scripts/coordination/**` edit, run coordination pytest suite, and close the box.",
+              "tradeoffs": "Completes live wiring cleanly; requires one operator D9 acknowledgement."
+            },
+            {
+              "blast_radius": "None on live pipeline; box stays partially open.",
+              "key": "B",
+              "label": "Option B: Keep patch staged and defer live apply",
+              "recommended": false,
+              "reversibility": "Trivial (no live change).",
+              "summary": "Retain the offline module + staged `.patch` artifact while keeping live coordination frozen.",
+              "tradeoffs": "Zero risk to live coordination; live pipeline continues without the new hook."
+            },
+            {
+              "blast_radius": "Operational automation only; zero risk to existing coordination scripts.",
+              "key": "C",
+              "label": "Option C: Drop coordination wiring and keep standalone",
+              "recommended": false,
+              "reversibility": "Moderate (patch would need re-staging if reversed later).",
+              "summary": "Use the research-repo module strictly as an offline/CLI tool and retire the D9 patch.",
+              "tradeoffs": "Eliminates D9 scope permanently; requires manual invocation instead of automatic wiring."
+            }
+          ],
+          "question": "[evt_a4409ce86da2] `AK-CHAIN-ABT-FUTILITY` awaits operator D9-ack for coordination wiring. How should autokernel proceed?",
+          "recommendation_rationale": "Preserves D9 governance while letting the operator review a single minimal, pre-tested diff.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "AK-CHAIN-ABT-FUTILITY",
+        "subkind": "d9_ack_pending",
+        "summary": "box `AK-CHAIN-ABT-FUTILITY` (d9 ack pending): - [ ] **AK-CHAIN-ABT-FUTILITY** [non-inference] Pass the AK-EVAL-FUT futility rule into the akloop ab-timing stage compa",
+        "trigger_class": "cap_or_d9_boundary"
+      },
+      "cap_or_d9_cap": {
+        "event_id": "evt_21979c991e95",
+        "evidence": [
+          {
+            "line": 391,
+            "note": "- [ ] **AKX-W5s-RETENTION-METACAP \u2014 fix the W5s retention RAID-metadata cap and relaunch** (w5s-retention-r3 filed FAIL on the metadata cap,",
+            "path": "handoffs/active/autokernel-akx-program.md"
+          }
+        ],
+        "facts": {
+          "box_id": "AKX-W5s-RETENTION-METACAP",
+          "has_cap_boundary": true,
+          "has_d9_pending": false,
+          "has_operator_decision": false
+        },
+        "owner": "AutoKernel",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_21979c991e95",
+            "header": "Cap / Policy",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Approve the conservative bounded cap/policy described in the box and land with regression tests. Tradeoffs: Unblocks the box with bounded risk; may require retuning if workload shape shifts. Reversibility: High (configurable threshold/flag). Blast radius: Scoped to `AKX-W5s-RETENTION-METACAP` subsystem.",
+                "label": "Option A: Adopt bounded policy default and implement (Recommended)"
+              },
+              {
+                "description": "Replay historical logs to quantify cap hit-rate before setting the exact numeric threshold. Tradeoffs: Higher confidence in threshold choice; adds one offline analysis turn. Reversibility: Trivial (read-only analysis). Blast radius: None (offline replay only).",
+                "label": "Option B: Run read-only sensitivity audit first"
+              },
+              {
+                "description": "Leave current cap behavior untouched and park `{subject}` until a concrete recurrence justifies it. Tradeoffs: Zero engineering cost today; leaves the documented edge case unguarded. Reversibility: High (can reopen anytime). Blast radius: Current operational baseline unchanged.",
+                "label": "Option C: Defer and keep existing limit unchanged"
+              }
+            ],
+            "question": "[evt_21979c991e95] Operational cap/decision needed on `AKX-W5s-RETENTION-METACAP`. How should AutoKernel proceed?"
+          },
+          "context": "Open box `AKX-W5s-RETENTION-METACAP` hits an operational cap or policy decision boundary (cap limit boundary): box `AKX-W5s-RETENTION-METACAP` (cap limit boundary): - [ ] **AKX-W5s-RETENTION-METACAP \u2014 fix the W5s retention RAID-metadata cap and relaunch** (w5s-retention-r3 filed FAIL ",
+          "default_if_no_choice": "Box `AKX-W5s-RETENTION-METACAP` remains open under current conservative cap/policy defaults.",
+          "header": "Cap / Policy",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Scoped to `AKX-W5s-RETENTION-METACAP` subsystem.",
+              "key": "A",
+              "label": "Option A: Adopt bounded policy default and implement (Recommended)",
+              "recommended": true,
+              "reversibility": "High (configurable threshold/flag).",
+              "summary": "Approve the conservative bounded cap/policy described in the box and land with regression tests.",
+              "tradeoffs": "Unblocks the box with bounded risk; may require retuning if workload shape shifts."
+            },
+            {
+              "blast_radius": "None (offline replay only).",
+              "key": "B",
+              "label": "Option B: Run read-only sensitivity audit first",
+              "recommended": false,
+              "reversibility": "Trivial (read-only analysis).",
+              "summary": "Replay historical logs to quantify cap hit-rate before setting the exact numeric threshold.",
+              "tradeoffs": "Higher confidence in threshold choice; adds one offline analysis turn."
+            },
+            {
+              "blast_radius": "Current operational baseline unchanged.",
+              "key": "C",
+              "label": "Option C: Defer and keep existing limit unchanged",
+              "recommended": false,
+              "reversibility": "High (can reopen anytime).",
+              "summary": "Leave current cap behavior untouched and park `{subject}` until a concrete recurrence justifies it.",
+              "tradeoffs": "Zero engineering cost today; leaves the documented edge case unguarded."
+            }
+          ],
+          "question": "[evt_21979c991e95] Operational cap/decision needed on `AKX-W5s-RETENTION-METACAP`. How should AutoKernel proceed?",
+          "recommendation_rationale": "Codifying an explicit bounded policy prevents silent over-allocation while unblocking execution.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "AKX-W5s-RETENTION-METACAP",
+        "subkind": "cap_limit_boundary",
+        "summary": "box `AKX-W5s-RETENTION-METACAP` (cap limit boundary): - [ ] **AKX-W5s-RETENTION-METACAP \u2014 fix the W5s retention RAID-metadata cap and relaunch** (w5s-retention-r3 filed FAIL ",
+        "trigger_class": "cap_or_d9_boundary"
+      },
+      "unresolved_gate_open": {
+        "event_id": "evt_a9fc8ac448ed",
+        "evidence": [
+          {
+            "line": 266,
+            "note": "- [ ] **AK-ASM-H22-Q38FN-2xMI210-S2 \u2014 build and run the arms A-D decision-table row** [inference] model: Qwen3.8-Q38FN UD-IQ4_XS (Q38FN hybr",
+            "path": "handoffs/active/autokernel-loop.md"
+          }
+        ],
+        "facts": {
+          "box_id": "AK-ASM-H22-Q38FN-2xMI210-S2",
+          "gate_refs": [
+            "AK-ASM-H22-Q38FN-2xMI210-S1"
+          ],
+          "open_refs": [
+            "AK-ASM-H22-Q38FN-2xMI210-S1"
+          ]
+        },
+        "owner": "autokernel",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_a9fc8ac448ed",
+            "header": "Open gate",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Maintain the `gate:` dependency and keep dispatching independent work elsewhere. Tradeoffs: Zero wasted effort; delays `{subject}` until prerequisite closes. Reversibility: Trivial (no state change). Blast radius: Single box (`AK-ASM-H22-Q38FN-2xMI210-S2`); independent tasks unaffected.",
+                "label": "Option A: Keep waiting on prerequisite (Recommended)"
+              },
+              {
+                "description": "Promote [AK-ASM-H22-Q38FN-2xMI210-S1] to the top of the owner's ready queue to unblock `AK-ASM-H22-Q38FN-2xMI210-S2` sooner. Tradeoffs: Accelerates `{subject}`, but displaces other queued work in the same lane. Reversibility: High (priority order can be restored anytime). Blast radius: Owning lane scheduling order.",
+                "label": "Option B: Expedite gating prerequisite"
+              },
+              {
+                "description": "Remove the `gate:` dependency if `{subject}` can proceed independently (e.g., offline prep). Tradeoffs: Unblocks `{subject}` immediately; risks rework if prerequisite changes assumptions. Reversibility: Moderate (requires reconciling any diverged work). Blast radius: Box `AK-ASM-H22-Q38FN-2xMI210-S2` and downstream dependents.",
+                "label": "Option C: Decouple and drop gate"
+              }
+            ],
+            "question": "[evt_a9fc8ac448ed] Box `AK-ASM-H22-Q38FN-2xMI210-S2` is gated on open prerequisite(s) [AK-ASM-H22-Q38FN-2xMI210-S1]. What should autokernel do?"
+          },
+          "context": "Open box `AK-ASM-H22-Q38FN-2xMI210-S2` is blocked by 1 open prerequisite gate(s): AK-ASM-H22-Q38FN-2xMI210-S1. Confirm whether sequencing should wait, prioritize the blocker, or relax the gate.",
+          "default_if_no_choice": "Box `AK-ASM-H22-Q38FN-2xMI210-S2` stays queued behind [AK-ASM-H22-Q38FN-2xMI210-S1] while independent work proceeds.",
+          "header": "Open gate",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Single box (`AK-ASM-H22-Q38FN-2xMI210-S2`); independent tasks unaffected.",
+              "key": "A",
+              "label": "Option A: Keep waiting on prerequisite (Recommended)",
+              "recommended": true,
+              "reversibility": "Trivial (no state change).",
+              "summary": "Maintain the `gate:` dependency and keep dispatching independent work elsewhere.",
+              "tradeoffs": "Zero wasted effort; delays `{subject}` until prerequisite closes."
+            },
+            {
+              "blast_radius": "Owning lane scheduling order.",
+              "key": "B",
+              "label": "Option B: Expedite gating prerequisite",
+              "recommended": false,
+              "reversibility": "High (priority order can be restored anytime).",
+              "summary": "Promote [AK-ASM-H22-Q38FN-2xMI210-S1] to the top of the owner's ready queue to unblock `AK-ASM-H22-Q38FN-2xMI210-S2` sooner.",
+              "tradeoffs": "Accelerates `{subject}`, but displaces other queued work in the same lane."
+            },
+            {
+              "blast_radius": "Box `AK-ASM-H22-Q38FN-2xMI210-S2` and downstream dependents.",
+              "key": "C",
+              "label": "Option C: Decouple and drop gate",
+              "recommended": false,
+              "reversibility": "Moderate (requires reconciling any diverged work).",
+              "summary": "Remove the `gate:` dependency if `{subject}` can proceed independently (e.g., offline prep).",
+              "tradeoffs": "Unblocks `{subject}` immediately; risks rework if prerequisite changes assumptions."
+            }
+          ],
+          "question": "[evt_a9fc8ac448ed] Box `AK-ASM-H22-Q38FN-2xMI210-S2` is gated on open prerequisite(s) [AK-ASM-H22-Q38FN-2xMI210-S1]. What should autokernel do?",
+          "recommendation_rationale": "Preserving a valid prerequisite avoids wasted compute or invalid measurements.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "AK-ASM-H22-Q38FN-2xMI210-S2",
+        "subkind": "gate_open",
+        "summary": "box `AK-ASM-H22-Q38FN-2xMI210-S2` blocked by open gate(s): ['AK-ASM-H22-Q38FN-2xMI210-S1']",
+        "trigger_class": "unresolved_gate"
+      },
+      "unresolved_gate_unknown": {
+        "event_id": "evt_87c15d90d5dd",
+        "evidence": [
+          {
+            "line": 292,
+            "note": "- [ ] **AEI-AP-RERUN-ARM** [inference] Make the autopilot T1/T2 accept gate run a same-configuration rerun arm and pass it to paired_stats v",
+            "path": "handoffs/active/eval-tower-program.md"
+          }
+        ],
+        "facts": {
+          "box_id": "AEI-AP-RERUN-ARM",
+          "gate_refs": [
+            "AEI-RERUN-FLIP-CODE"
+          ],
+          "open_refs": [],
+          "unknown_refs": [
+            "AEI-RERUN-FLIP-CODE"
+          ]
+        },
+        "owner": "eval-tower-program",
+        "package": {
+          "ask_user_question_payload": {
+            "event_id": "evt_87c15d90d5dd",
+            "header": "Unresolved g",
+            "multiSelect": false,
+            "options": [
+              {
+                "description": "Rewrite `\u00b7 gate:` to point at the intended existing box ID or row ID (or `none` if prose). Tradeoffs: Costs one handoff edit; restores accurate dependency ordering and clears lint. Reversibility: Trivial (single-line markdown edit). Blast radius: Single box (`AEI-AP-RERUN-ARM`).",
+                "label": "Option A: Repair gate ref to canonical ID (Recommended)"
+              },
+              {
+                "description": "Replace `\u00b7 gate:` with `\u00b7 gate: none` so the box becomes immediately dispatchable. Tradeoffs: Zero delay, but loses prerequisite ordering if an upstream artifact is actually required. Reversibility: High (gate can be re-added before dispatch). Blast radius: Single box (`AEI-AP-RERUN-ARM`) plus any downstream work assuming prerequisite ran.",
+                "label": "Option B: Drop gate and unblock immediately"
+              },
+              {
+                "description": "Keep the box out of dispatch and add a documented hold entry until prerequisite clarity returns. Tradeoffs: Zero risk of premature execution, but leaves the item stalled in backlog. Reversibility: High (remove hold entry when ready). Blast radius: Single box (`AEI-AP-RERUN-ARM`).",
+                "label": "Option C: Park box under explicit hold"
+              }
+            ],
+            "question": "[evt_87c15d90d5dd] Box `AEI-AP-RERUN-ARM` has 1 unknown gate ref(s). How should eval-tower-program resolve it?"
+          },
+          "context": "Open box `AEI-AP-RERUN-ARM` declares 1 unresolved `gate:` reference(s) (AEI-RERUN-FLIP-CODE) that match no active/closed box ID or index row. A dangling gate permanently blocks dispatch.",
+          "default_if_no_choice": "Box `AEI-AP-RERUN-ARM` remains blocked and fails handoff lint until its gate ref is repaired.",
+          "header": "Unresolved g",
+          "multi_select": false,
+          "options": [
+            {
+              "blast_radius": "Single box (`AEI-AP-RERUN-ARM`).",
+              "key": "A",
+              "label": "Option A: Repair gate ref to canonical ID (Recommended)",
+              "recommended": true,
+              "reversibility": "Trivial (single-line markdown edit).",
+              "summary": "Rewrite `\u00b7 gate:` to point at the intended existing box ID or row ID (or `none` if prose).",
+              "tradeoffs": "Costs one handoff edit; restores accurate dependency ordering and clears lint."
+            },
+            {
+              "blast_radius": "Single box (`AEI-AP-RERUN-ARM`) plus any downstream work assuming prerequisite ran.",
+              "key": "B",
+              "label": "Option B: Drop gate and unblock immediately",
+              "recommended": false,
+              "reversibility": "High (gate can be re-added before dispatch).",
+              "summary": "Replace `\u00b7 gate:` with `\u00b7 gate: none` so the box becomes immediately dispatchable.",
+              "tradeoffs": "Zero delay, but loses prerequisite ordering if an upstream artifact is actually required."
+            },
+            {
+              "blast_radius": "Single box (`AEI-AP-RERUN-ARM`).",
+              "key": "C",
+              "label": "Option C: Park box under explicit hold",
+              "recommended": false,
+              "reversibility": "High (remove hold entry when ready).",
+              "summary": "Keep the box out of dispatch and add a documented hold entry until prerequisite clarity returns.",
+              "tradeoffs": "Zero risk of premature execution, but leaves the item stalled in backlog."
+            }
+          ],
+          "question": "[evt_87c15d90d5dd] Box `AEI-AP-RERUN-ARM` has 1 unknown gate ref(s). How should eval-tower-program resolve it?",
+          "recommendation_rationale": "Repairing the reference preserves intended ordering without stalling the backlog.",
+          "recommended_option": "A"
+        },
+        "promotion_out_of_scope": false,
+        "schema": "epyc.akpl.decision_event.v1",
+        "subject": "AEI-AP-RERUN-ARM",
+        "subkind": "gate_unknown",
+        "summary": "box `AEI-AP-RERUN-ARM` has 1 unknown gate ref(s): ['AEI-RERUN-FLIP-CODE']",
+        "trigger_class": "unresolved_gate"
+      }
+    },
+    "scanned_handoff_files": 28,
+    "scanned_holds": 8,
+    "scanned_open_boxes": 1260,
+    "total_events": 111
+  },
+  "artifacts": {
+    "coordination_d9_patch": "data/c26-campaign-20261130/akpl_p5_p6_coordination_d9_pending.patch",
+    "coordination_d9_patch_sha256": "e974f67a4d1e1018ba6ebf4e532c9bfb78a3c92155b7d5706f3cbec7329ff5d3",
+    "decision_detector": "scripts/kernel_rnd/autokernel/decision_detector.py",
+    "decision_detector_sha256": "a6a57354f8bcfc1510760dcf92ea71f38148e0913c40f4121535a46747bdeffa",
+    "handback_verifier": "scripts/kernel_rnd/autokernel/handback_verifier.py",
+    "handback_verifier_sha256": "555e07a8993be1d81359ed5a21ac2d2de7b18219e3804f8faed134aefa064461",
+    "test_suite": "scripts/kernel_rnd/autokernel/test_akpl_p5_p6.py",
+    "test_suite_sha256": "02614f35c8cf5d36d28e2d92ada414fff03e06646f433be675709c0bf61c55db"
+  },
+  "coordination_wiring": {
+    "d9_boundary_clean": true,
+    "patch_file": "data/c26-campaign-20261130/akpl_p5_p6_coordination_d9_pending.patch",
+    "patch_sha256": "e974f67a4d1e1018ba6ebf4e532c9bfb78a3c92155b7d5706f3cbec7329ff5d3",
+    "patch_verified_git_apply_check": true,
+    "targets": [
+      "scripts/coordination/akloop/handback_verify.py",
+      "scripts/coordination/akloop/decisions.py"
+    ]
+  },
+  "created_files": [
+    "scripts/kernel_rnd/autokernel/handback_verifier.py",
+    "scripts/kernel_rnd/autokernel/decision_detector.py",
+    "scripts/kernel_rnd/autokernel/test_akpl_p5_p6.py",
+    "data/c26-campaign-20261130/akpl_p5_p6_coordination_d9_pending.patch"
+  ],
+  "d9_boundary_clean": true,
+  "design_ref": "docs/design/autokernel-parallel-loop.md \u00a74 (P5, P6)",
+  "handoff_anchors": {
+    "AKPL-P5": "handoffs/active/churn-pipeline.md:91",
+    "AKPL-P6": "handoffs/active/churn-pipeline.md:92"
+  },
+  "inference_executed": false,
+  "llm_turns": 0,
+  "production_tree_untouched": true,
+  "recorded_at": "2026-12-01T06:21:07Z",
+  "schema": "epyc.c26.akpl_p5_p6_receipt.v1",
+  "tasks": [
+    "AKPL-P5",
+    "AKPL-P6"
+  ],
+  "verification": {
+    "pytest": {
+      "command": ".venv/bin/pytest -q scripts/kernel_rnd/autokernel/test_akpl_p5_p6.py",
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 18,
+      "summary": "18 passed in 0.36s"
+    },
+    "ruff": {
+      "command": "/usr/local/bin/ruff check scripts/kernel_rnd/autokernel/handback_verifier.py scripts/kernel_rnd/autokernel/decision_detector.py scripts/kernel_rnd/autokernel/test_akpl_p5_p6.py",
+      "errors": 0,
+      "exit_code": 0,
+      "output": "All checks passed!"
+    }
+  }
+}
