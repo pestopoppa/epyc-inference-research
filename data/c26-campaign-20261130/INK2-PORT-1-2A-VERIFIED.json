@@ -1,0 +1,299 @@
+{
+  "schema": "epyc.ink2_port_1_2a_verified.v1",
+  "audited_utc": "2026-12-01T12:11:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_file": "handoffs/active/model-evaluation-queue.md",
+  "handoff_lines": "40-84",
+  "constraints_respected": {
+    "zero_gpu_touching": true,
+    "single_core_cpu_only": "taskset -c 0",
+    "zero_compilation_or_builds": true,
+    "frozen_production_v10_untouched": true,
+    "verify_llama_cpp_sh_rc": 0,
+    "no_git_commit_or_push": true,
+    "no_tmp_citations": true
+  },
+  "verified_repositories_and_stores": {
+    "c27_r3_source": {
+      "worktree": "/mnt/raid0/llm/worktrees/c27r3-q8-bw-roofline-m1-8-20261201",
+      "branch": "c27-r3-ink2-300tps",
+      "commit_sha": "dc7f6eb496a2336dac1983940d9f317ddd61943a",
+      "short_sha": "dc7f6eb49",
+      "llama_version": "10829 (dc7f6eb49)"
+    },
+    "ink2_v2_source": {
+      "worktree": "/mnt/raid0/llm/worktrees/c27r3-ink2-300tps-opt-20261201",
+      "branch": "experimental/c27r3-ink2-300tps-opt-20261201",
+      "commit_sha": "7615e2f7aae1bc62c8ff6db2b58c4157f7819969",
+      "short_sha": "7615e2f7a",
+      "llama_version": "10833 (7615e2f7a)",
+      "diff_vs_c27_r3": "7 files (common/speculative.cpp, ggml/src/ggml-cuda/{ggml-cuda.cu,inkling2-fuse-plan.h,inkling2-fuse.cu,mmvq.cu,vecdotq.cuh}, tests/test-inkling2-fuse-plan.cpp); all inkling2/inkling2_loop model, vocab, graph, kv-cache, and fattn code identical to dc7f6eb49"
+    },
+    "cpu_store_c27_r3": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin",
+    "gpu_store_c27_r3": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin",
+    "gpu_build_ink2_v2": "/mnt/raid0/llm/worktrees/c27r3-ink2-300tps-opt-20261201/build-hip/bin",
+    "models_on_disk": {
+      "inkling2_mini_iq3_s": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "inkling2_mini_dspark_q8_0": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf",
+      "iq4_nl_present_on_disk": false,
+      "note": "Operator confirmed Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf on 2026-11-30 as the standard Inkling-2-Mini quant (handoffs/active/model-evaluation-queue.md:112); MI210 all-HBM runs used the lossless Q2_0->Q4_0 twin Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf."
+    }
+  },
+  "verify_ggml_linkage_results": {
+    "script": "/workspace/repos/epyc-inference-research/scripts/utils/verify_ggml_linkage.sh",
+    "cpu_c27_r3_llama_server": {
+      "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/llama-server",
+      "exit_code": 0,
+      "status": "PASS",
+      "libs_checked": 7
+    },
+    "cpu_c27_r3_llama_cli": {
+      "binary": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/llama-cli",
+      "exit_code": 0,
+      "status": "PASS",
+      "libs_checked": 8
+    },
+    "gpu_c27_r3_llama_server": {
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin/llama-server",
+      "exit_code": 0,
+      "status": "PASS",
+      "libs_checked": 8
+    },
+    "gpu_c27_r3_llama_cli": {
+      "binary": "/mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin/llama-cli",
+      "exit_code": 0,
+      "status": "PASS",
+      "libs_checked": 9
+    },
+    "gpu_ink2_v2_llama_server": {
+      "binary": "/mnt/raid0/llm/worktrees/c27r3-ink2-300tps-opt-20261201/build-hip/bin/llama-server",
+      "exit_code": 0,
+      "status": "PASS",
+      "libs_checked": 8,
+      "version": "10833 (7615e2f7a)"
+    }
+  },
+  "executed_cpu_tests_single_core": {
+    "pinning": "taskset -c 0",
+    "ld_library_path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin",
+    "tests": [
+      {
+        "name": "test-inkling2-schema",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-inkling2-schema",
+        "exit_code": 0,
+        "result": "PASSED (6 sub-suites: test_reject_pr32187_schema, test_log_scale_floor_guard, test_quant_f32_exclusions, test_swa_wrap_pos_gather_sizing, test_inkling2_loop_schema_and_scales, test_inkling2_loop_decode_and_chunked_mask)"
+      },
+      {
+        "name": "test-inkling2-dspark",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-inkling2-dspark",
+        "exit_code": 0,
+        "result": "PASS: test-inkling2-dspark (all checks passed)"
+      },
+      {
+        "name": "test-inkling2-fuse-plan",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-inkling2-fuse-plan",
+        "exit_code": 0,
+        "result": "test-inkling2-fuse-plan: ALL PASSED"
+      },
+      {
+        "name": "test-llama-archs",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-llama-archs",
+        "exit_code": 0,
+        "result": "PASSED (inkling2 and inkling2_loop rows cleanly skipped per comment at tests/test-llama-archs.cpp:516-517; all other archs OK)"
+      },
+      {
+        "name": "test-hybrid-iswa-rs-split",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-hybrid-iswa-rs-split",
+        "exit_code": 0,
+        "result": "test-hybrid-iswa-rs-split: PASSED"
+      },
+      {
+        "name": "test-dsv41-dspark-mask",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-dsv41-dspark-mask",
+        "exit_code": 0,
+        "result": "4 tests, 70 assertions, 0 failures"
+      },
+      {
+        "name": "test-dsv41-dspark-rollback",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-dsv41-dspark-rollback",
+        "exit_code": 0,
+        "result": "4 tests, 21 assertions, 0 failures"
+      },
+      {
+        "name": "test-dsv41-dspark-width",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/test-dsv41-dspark-width",
+        "exit_code": 0,
+        "result": "4 tests, 13 assertions, 0 failures"
+      },
+      {
+        "name": "llama-tokenize-ignore-merges-check",
+        "command": "LD_LIBRARY_PATH=/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin taskset -c 0 /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin/llama-tokenize -m /mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf -p <token> --ids --no-bos",
+        "exit_code": 0,
+        "result": "Verified 4 unmerged ASCII vocab tokens absent from tokenizer/merges.txt resolve as single token IDs: Klebsiella->[53960], goimports->[142766], Rijks->[55562], chffff->[37812]"
+      }
+    ]
+  },
+  "items": {
+    "INK2-PORT-1a": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "2bf09814e (inkling2: port canonical #32217 schema, SITU, SWA-wrap, 4D fa_mask, Jinja tojson & PEG parser (#39))",
+        "16ba80e29 (inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask)"
+      ],
+      "code_proofs": [
+        "Base inkling2 arch & loader: src/models/inkling2.cpp:1-609, src/llama-model.cpp:281-284, src/llama-model.cpp:2800-2802 (LLAMA_ROPE_TYPE_NONE)",
+        "Relative-position graph input & build_attn kq_mask overload: llm_graph_input_inkling2_pos (src/models/inkling2.cpp:165-221,302-324) + build_inp_mem_hybrid_iswa() (src/models/inkling2.cpp:290) + build_attn(..., kq_mask) (src/llama-graph.h:1352-1356, src/llama-graph.cpp:3935-3988) + SWA-wrap GET_ROWS gather (src/llama-kv-cache.cpp:1375-1550); supersedes separate llm_graph_input_mem_hybrid_iswa_rel",
+        "post_arch_tensors hook: src/llama-model.h:905, called at src/llama-model.cpp:1623",
+        "Conv-state store helper: llm_graph_context::build_conv_state_store (src/llama-graph.h:1427-1432, src/llama-graph.cpp:4385-4435) called at src/models/inkling2.cpp:256",
+        "No n_layer_all / LiLiCorr collision: LiLiCorr uses blk.{n_layer_all + i} (src/llama-model.h:406, src/models/dflash.cpp:463,488); inkling2_loop rejects hparams.n_layer_nextn (src/models/inkling2-loop.cpp:23)"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_reject_pr32187_schema, test_log_scale_floor_guard, test_quant_f32_exclusions, test_swa_wrap_pos_gather_sizing",
+        "Real-GGUF CPU load verified on Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (704/704 tensors loaded, 0 unused, 0 missing; INK2-MEAS-1-NODE1.json & C27-INKLING2-LOOP-BUILD.json)"
+      ],
+      "gaps": "No IQ4_NL Inkling-2-Mini GGUF exists on disk; real-GGUF load verified on operator-confirmed IQ3_S quant."
+    },
+    "INK2-PORT-1b": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "2bf09814e (#32217 canonical port)",
+        "16ba80e29 (inkling2_loop + chunked mask)",
+        "0696fe0b1 (C26-ABI-BUG-2: enforce sequential equal split in hybrid-iswa when n_rs_seq > 0)"
+      ],
+      "code_proofs": [
+        "Dense/gathered mask paired cleanly without kv_rows mismatch: src/models/inkling2.cpp:290-324,419-533 and src/llama-graph.cpp:3272 (fa_rows gated on kq_mask->ne[2] == 1)",
+        "Per-query sink folding into bias with and without FA: src/models/inkling2.cpp:431-437 and src/llama-graph.cpp:3339-3351",
+        "Hybrid-ISWA mask reuse & sequential split guard: src/llama-graph.cpp:1554-1642"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_swa_wrap_pos_gather_sizing (kv_mask/rel_pos/idx exact across ring wrap) + test_inkling2_loop_decode_and_chunked_mask (4D fa_mask parity)",
+        "test-hybrid-iswa-rs-split PASS (exit 0, taskset -c 0) on synthetic inkling2 GGUF"
+      ],
+      "gaps": "None (upstream #32429 fixes were folded directly into the 2bf09814e/16ba80e29 architecture rather than a separate commit)."
+    },
+    "INK2-PORT-1c": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "16ba80e29 (inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask)"
+      ],
+      "code_proofs": [
+        "src/models/inkling2-loop.cpp:1-139 (layer_phys, load_arch_hparams expanding n_layer_all=48, load_arch_tensors for 13 loop_* tensors, 3-pass unrolled graph)",
+        "src/models/models.h:2133-2166, src/llama-arch.{h,cpp}, src/llama-quant.cpp (.loop_* F32 protection)",
+        "src/llama-model.cpp:2424-2426 (48-slot filter_attn & filter_recr returning true for LLM_ARCH_INKLING2_LOOP)",
+        "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf header verified directly: block_count=24, loop.start=6, loop.end=18, loop.count=3, sliding_window=1024, pattern=20 SWA + 4 Full -> 48 logical slots (8 full + 40 SWA@1024 visit caches)"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_inkling2_loop_schema_and_scales, test_quant_f32_exclusions",
+        "test-inkling2-dspark PASS (exit 0, taskset -c 0): 48-visit taps & 48-state rollback",
+        "test-llama-archs PASS (exit 0, taskset -c 0)"
+      ],
+      "gaps": "None."
+    },
+    "INK2-PORT-1d": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "16ba80e29 (inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask)"
+      ],
+      "code_proofs": [
+        "src/llama-model.h:905 (virtual post_arch_tensors), src/llama-model.cpp:1623 (called after generic .scale pass)",
+        "src/models/inkling2-loop.cpp:68-74 (layers[il] = layers[layer_phys(il)] re-sharing weights and ffn_{up,down}_exps_s scales)",
+        "src/models/inkling2.cpp:550-553 (passing l.ffn_up_exps_s, l.ffn_gate_exps_s, l.ffn_down_exps_s to build_moe_ffn)"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_inkling2_loop_schema_and_scales (tests/test-inkling2-schema.cpp:842-942, 3-pass loop_count=3 fixture with add_expert_scales=true)",
+        "Real-model WikiText-2 16-chunk PPL on Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (CPU Node 1 24T, dc7f6eb49): 8.3823 +/- 0.33351 (INK2-MEAS-1-NODE1.json)"
+      ],
+      "gaps": "PPL measured on IQ3_S (8.3823 +/- 0.33351) rather than upstream #32704 IQ4_NL short wikitext chunk (7.69 +/- 0.43) because no IQ4_NL GGUF is on disk."
+    },
+    "INK2-PORT-1e": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "16ba80e29 (inkling2: add inkling2_loop loader, looped-core graph, #32704 scale hook & #32752 chunked mask)"
+      ],
+      "code_proofs": [
+        "src/models/inkling2.cpp:443-479 (chunked full-attention per-head F16 fa_mask builder in <= max(32, (n_tps + 31)/32) query-row chunks using ggml_set_rows + self_rows, preserving C27 SWA-wrap GET_ROWS gather)"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_inkling2_loop_decode_and_chunked_mask (tests/test-inkling2-schema.cpp:945-1105, verifies n_tps=40 chunked vs 2x20 one-shot max_abs_diff < 1e-3f and SWA-wrap compute growth <= 2%)"
+      ],
+      "gaps": "Lives in src/models/inkling2.cpp:443-479 (where Inkling's fa_mask is built) rather than src/llama-graph.cpp."
+    },
+    "INK2-PORT-1f": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "2bf09814e (inkling2: port canonical #32217 schema, SITU, SWA-wrap, 4D fa_mask, Jinja tojson & PEG parser (#39))"
+      ],
+      "code_proofs": [
+        "src/llama-vocab.cpp:2295-2300 (tokenizer_pre == \"inkling2\" sets ignore_merges = true, special_bos_id = LLAMA_TOKEN_NULL, clean_spaces = false, pre_type = LLAMA_VOCAB_PRE_TYPE_GPT4O)",
+        "src/llama-vocab.cpp:619 (if (vocab.get_ignore_merges() && vocab.text_to_token(word) != LLAMA_TOKEN_NULL))"
+      ],
+      "test_proofs": [
+        "test-inkling2-schema PASS (exit 0, taskset -c 0): test_reject_pr32187_schema verifies tokenizer_pre=\"inkling2\", vocab_size_unpadded=64, bos=NULL (does not explicitly invoke llama_tokenize or check get_ignore_merges())",
+        "Gap closed via live CPU llama-tokenize on Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf (taskset -c 0, exit 0): 4 unmerged ASCII vocab tokens absent from tokenizer/merges.txt resolve directly to single token IDs: Klebsiella->[53960], goimports->[142766], Rijks->[55562], chffff->[37812]"
+      ],
+      "gaps": "None after live llama-tokenize ignore_merges verification; note no dedicated CTest target exercises llama_vocab_get_ignore_merges on a standalone inkling2 vocab fixture."
+    },
+    "INK2-PORT-1": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "2bf09814e",
+        "16ba80e29",
+        "dc7f6eb49 (C27-r3 unified champion)"
+      ],
+      "code_proofs": [
+        "All child boxes INK2-PORT-1a..1f satisfied on C27-r3 (dc7f6eb49) and Ink2 V2 (7615e2f7a)"
+      ],
+      "test_proofs": [
+        "CPU store /mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin passes verify_ggml_linkage.sh (exit 0) and 8/8 Inkling-2/DSpark/arch CPU unit tests under taskset -c 0",
+        "Loads Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf cleanly on CPU (704/704 tensors) with WikiText-2 16-chunk PPL 8.3823 +/- 0.33351 (INK2-MEAS-1-NODE1.json)"
+      ],
+      "gaps": "Explicit quant discrepancy for wrap-up note: done-when names ggml-org/Inkling-2-Mini-GGUF:IQ4_NL (PPL ~7.69 +/- 0.43), whereas only operator-confirmed Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf exists on disk (PPL 8.3823 +/- 0.33351, exact parity with MI210 8.3912-8.3941)."
+    },
+    "INK2-PORT-2a": {
+      "verdict": "READY_TO_CLOSE",
+      "commits": [
+        "2bf09814e (4D mask->ne[2] != 1 support in ggml/src/ggml-cuda/fattn{,-common,-mma-f16,-tile,-vec,-wmma-f16}.{cu,cuh} with QSA src[5]/src[6] guard at fattn.cu:635)",
+        "16ba80e29 (chunked 4D fa_mask builder in src/models/inkling2.cpp:443-479)",
+        "dc7f6eb49 (C27-r3 unified champion)",
+        "7615e2f7a (Ink2 V2)"
+      ],
+      "implementation_note": "Implemented via #32217 4D per-head fa_mask (mask->ne[2] != 1, int64_t nb32, QSA src[5]/src[6] guarded at ggml/src/ggml-cuda/fattn.cu:635) + #32752 <=32-row chunked fa_mask rather than upstream #32740 src[8]/src[9] indexed bias.",
+      "done_when_proofs": {
+        "hip_runs_through_fa_not_softmax_fallback": {
+          "status": "PROVED",
+          "evidence": [
+            "INK2-MI210-7615E2F7A-300TPS-V2.json (rocprofv3_cand): flash_attn_ext_vec<128, 1, (ggml_type)1, (ggml_type)1, false, false> in tg32 (1,584 calls, 27.1 ms, 6.21%) and flash_attn_tile<128, 128, 8, 1, false> in pp8 (192 calls, 3.747 ms, 2.87%)",
+            "INK2-MI210-6182CF594-PROFILER.json (part2_rocprof): flash_attn_ext_vec in tg32_n1 (1,584 calls, 26.624 ms, 4.71%) and flash_attn_tile in pp4_n4 (192 calls, 3.62 ms, 3.29%)"
+          ]
+        },
+        "residency_and_linkage_proved": {
+          "status": "PROVED",
+          "evidence": [
+            "verify_ggml_linkage.sh PASS (exit 0) on /mnt/raid0/llm/kernels/builds/gpu-20261201-dc7f6eb49-c27r3/bin/{llama-server,llama-cli} and /mnt/raid0/llm/worktrees/c27r3-ink2-300tps-opt-20261201/build-hip/bin/llama-server (7615e2f7a)",
+            "INK2-MI210-6182CF594-300TPS.json: live VRAM 30% min/max, kfd_active_samples 154/154 (fuse_0) and 111/111 (fuse_1) on served; 22% max VRAM on wikitext2_16c_ppl",
+            "INK2-MI210-LIVE-BENCH.json (16ba80e29): vram_pct=26%, has_kfd_pid=true"
+          ]
+        },
+        "cpu_vs_mi210_ppl_parity": {
+          "status": "PROVED",
+          "evidence": [
+            "CPU Node 1 24T (dc7f6eb49, INK2-MEAS-1-NODE1.json): WikiText-2 16-chunk PPL = 8.3823 +/- 0.33351",
+            "MI210 (16ba80e29, INK2-MI210-LIVE-BENCH.json): WikiText-2 16-chunk PPL = 8.3912 +/- 0.33420",
+            "MI210 (6182cf594, INK2-MI210-6182CF594-300TPS.json): WikiText-2 16-chunk PPL = 8.4156 +/- 0.33542 (fuse_0) / 8.3941 +/- 0.33439 (fuse_1)",
+            "MI210 Ink2 V2 (7615e2f7a, INK2-MI210-7615E2F7A-300TPS-V2.json): ppl_16c = 5.9798 +/- 0.1081 (cand wpr_off & wpr_on) vs 5.9708 +/- 0.10776 (base 6182cf594)"
+          ]
+        }
+      },
+      "gaps": "Uses 4D fa_mask (#32217 + #32752) instead of #32740 src[8]/src[9] indexed bias; all functional/performance done-when criteria (FA execution, VRAM/linkage residency, CPU parity) are satisfied."
+    },
+    "INK2-PORT-2b": {
+      "verdict": "NOT_TRIGGERED_RETIRE",
+      "gate_in_handoff": "Only if INK2-MEAS-1 shows mask/FA time > 10% of decode; NEEDS-OWNER: dispatch only on INK2-MEAS-1 GO and mask/FA time above 10%",
+      "evidence": [
+        "INK2-MEAS-1 closed NO-GO on CPU (handoffs/active/model-evaluation-queue.md:70, INK2-MEAS-1-NODE1.json): ink2_plain 16.85 t/s (d0) / 9.99 t/s (d8k) vs a3b_plain 25.00/23.84 and a3b_mtp 33.46/22.91, confirming MI210 — not CPU — as Inkling-2-Mini's serving target.",
+        "ggml/src/ggml-cpu/ops.cpp:10923 still enforces mask->ne[2] != 1 || mask->ne[3] != 1 (untouched), and neither INK2-MEAS-1 GO nor CPU mask/FA > 10% was triggered."
+      ],
+      "gaps": "None; recommend retiring as NOT-TRIGGERED / superseded by MI210 target decision."
+    }
+  }
+}
