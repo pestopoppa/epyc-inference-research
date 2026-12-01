@@ -1,0 +1,553 @@
+{
+  "schema": "epyc.iq4nl_gemv_zmm_24t_e22.v1",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "commit": "0e94e087b",
+  "wave3_tip": "d1927b812",
+  "partition": "Node 1 (cores 24-47, --cpunodebind=1 --membind=1, 24T)",
+  "ggml_linkage_pass": true,
+  "strings_proof": {
+    "GGML_CPU_IQ4NL_ZMM": true,
+    "ggml_gemv_iq4_nl_8x8_q8_0_zmm": true,
+    "nm_symbols": [
+      "000000000004abe0 T ggml_cpu_get_iq4nl_zmm",
+      "000000000004abc0 T ggml_cpu_set_iq4nl_zmm",
+      "0000000000eebe40 T ggml_gemv_iq4_nl_8x8_q8_0_zmm"
+    ]
+  },
+  "correctness_rc": 0,
+  "correctness_tail": [
+    "  PASS MUL_MAT K=640   N=56    nr=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT K=640   N=72    nr=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT K=640   N=120   nr=2 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT K=640   N=120   nr=3 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT K=16416 N=24    nr=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=4 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+    "SUMMARY test-iq4nl-gemv-zmm passed=28 failed=0 bit_exact=true"
+  ],
+  "rounds": [
+    {
+      "rep": 1,
+      "rows": [
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 41.06,
+          "avx2_gbps": 22.45,
+          "zmm_us": 12.59,
+          "zmm_gbps": 73.23,
+          "speedup": 3.262,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 32.67,
+          "avx2_gbps": 28.21,
+          "zmm_us": 10.16,
+          "zmm_gbps": 90.75,
+          "speedup": 3.217,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 708.29,
+          "avx2_gbps": 20.82,
+          "zmm_us": 231.76,
+          "zmm_gbps": 63.62,
+          "speedup": 3.056,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 646.82,
+          "avx2_gbps": 22.8,
+          "zmm_us": 218.77,
+          "zmm_gbps": 67.4,
+          "speedup": 2.957,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 264.91,
+          "avx2_gbps": 22.27,
+          "zmm_us": 81.28,
+          "zmm_gbps": 72.57,
+          "speedup": 3.259,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 14.35,
+          "avx2_gbps": 64.22,
+          "zmm_us": 13.29,
+          "zmm_gbps": 69.37,
+          "speedup": 1.08,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 14.33,
+          "avx2_gbps": 64.31,
+          "zmm_us": 13.49,
+          "zmm_gbps": 68.31,
+          "speedup": 1.062,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 63.45,
+          "avx2_gbps": 232.41,
+          "zmm_us": 45.63,
+          "zmm_gbps": 323.15,
+          "speedup": 1.39,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 86.46,
+          "avx2_gbps": 170.56,
+          "zmm_us": 64.1,
+          "zmm_gbps": 230.04,
+          "speedup": 1.349,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 30.68,
+          "avx2_gbps": 192.25,
+          "zmm_us": 24.13,
+          "zmm_gbps": 244.43,
+          "speedup": 1.271,
+          "bit_exact": true
+        }
+      ],
+      "raw_lines": [
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=4 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "SUMMARY test-iq4nl-gemv-zmm passed=28 failed=0 bit_exact=true",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=1 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=41.06 us (22.45 GB/s) zmm=12.59 us (73.23 GB/s) speedup=3.262x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=32.67 us (28.21 GB/s) zmm=10.16 us (90.75 GB/s) speedup=3.217x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=708.29 us (20.82 GB/s) zmm=231.76 us (63.62 GB/s) speedup=3.056x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=646.82 us (22.80 GB/s) zmm=218.77 us (67.40 GB/s) speedup=2.957x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=264.91 us (22.27 GB/s) zmm=81.28 us (72.57 GB/s) speedup=3.259x bit_exact=1",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=24 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=14.35 us (64.22 GB/s) zmm=13.29 us (69.37 GB/s) speedup=1.080x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=14.33 us (64.31 GB/s) zmm=13.49 us (68.31 GB/s) speedup=1.062x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=63.45 us (232.41 GB/s) zmm=45.63 us (323.15 GB/s) speedup=1.390x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=86.46 us (170.56 GB/s) zmm=64.10 us (230.04 GB/s) speedup=1.349x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=30.68 us (192.25 GB/s) zmm=24.13 us (244.43 GB/s) speedup=1.271x bit_exact=1"
+      ]
+    },
+    {
+      "rep": 2,
+      "rows": [
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 32.88,
+          "avx2_gbps": 28.03,
+          "zmm_us": 9.86,
+          "zmm_gbps": 93.47,
+          "speedup": 3.335,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 32.42,
+          "avx2_gbps": 28.42,
+          "zmm_us": 9.91,
+          "zmm_gbps": 93.0,
+          "speedup": 3.272,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 652.27,
+          "avx2_gbps": 22.61,
+          "zmm_us": 214.5,
+          "zmm_gbps": 68.74,
+          "speedup": 3.041,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 669.34,
+          "avx2_gbps": 22.03,
+          "zmm_us": 228.1,
+          "zmm_gbps": 64.65,
+          "speedup": 2.934,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 202.42,
+          "avx2_gbps": 29.14,
+          "zmm_us": 60.44,
+          "zmm_gbps": 97.59,
+          "speedup": 3.349,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 11.72,
+          "avx2_gbps": 78.63,
+          "zmm_us": 10.84,
+          "zmm_gbps": 84.98,
+          "speedup": 1.081,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 11.24,
+          "avx2_gbps": 82.03,
+          "zmm_us": 10.75,
+          "zmm_gbps": 85.69,
+          "speedup": 1.045,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 88.68,
+          "avx2_gbps": 166.28,
+          "zmm_us": 64.0,
+          "zmm_gbps": 230.4,
+          "speedup": 1.386,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 86.21,
+          "avx2_gbps": 171.04,
+          "zmm_us": 62.66,
+          "zmm_gbps": 235.34,
+          "speedup": 1.376,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 31.86,
+          "avx2_gbps": 185.15,
+          "zmm_us": 24.74,
+          "zmm_gbps": 238.41,
+          "speedup": 1.288,
+          "bit_exact": true
+        }
+      ],
+      "raw_lines": [
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=4 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "SUMMARY test-iq4nl-gemv-zmm passed=28 failed=0 bit_exact=true",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=1 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=32.88 us (28.03 GB/s) zmm=9.86 us (93.47 GB/s) speedup=3.335x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=32.42 us (28.42 GB/s) zmm=9.91 us (93.00 GB/s) speedup=3.272x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=652.27 us (22.61 GB/s) zmm=214.50 us (68.74 GB/s) speedup=3.041x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=669.34 us (22.03 GB/s) zmm=228.10 us (64.65 GB/s) speedup=2.934x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=202.42 us (29.14 GB/s) zmm=60.44 us (97.59 GB/s) speedup=3.349x bit_exact=1",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=24 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=11.72 us (78.63 GB/s) zmm=10.84 us (84.98 GB/s) speedup=1.081x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=11.24 us (82.03 GB/s) zmm=10.75 us (85.69 GB/s) speedup=1.045x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=88.68 us (166.28 GB/s) zmm=64.00 us (230.40 GB/s) speedup=1.386x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=86.21 us (171.04 GB/s) zmm=62.66 us (235.34 GB/s) speedup=1.376x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=31.86 us (185.15 GB/s) zmm=24.74 us (238.41 GB/s) speedup=1.288x bit_exact=1"
+      ]
+    },
+    {
+      "rep": 3,
+      "rows": [
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 37.56,
+          "avx2_gbps": 24.54,
+          "zmm_us": 11.21,
+          "zmm_gbps": 82.21,
+          "speedup": 3.35,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 38.0,
+          "avx2_gbps": 24.25,
+          "zmm_us": 11.53,
+          "zmm_gbps": 79.93,
+          "speedup": 3.296,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 584.91,
+          "avx2_gbps": 25.21,
+          "zmm_us": 186.55,
+          "zmm_gbps": 79.04,
+          "speedup": 3.135,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 489.2,
+          "avx2_gbps": 30.14,
+          "zmm_us": 162.75,
+          "zmm_gbps": 90.6,
+          "speedup": 3.006,
+          "bit_exact": true
+        },
+        {
+          "mode": "1T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 199.91,
+          "avx2_gbps": 29.5,
+          "zmm_us": 59.19,
+          "zmm_gbps": 99.65,
+          "speedup": 3.377,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_down_640x2560",
+          "shape": "640x2560",
+          "bytes": 921600,
+          "avx2_us": 12.86,
+          "avx2_gbps": 71.69,
+          "zmm_us": 11.91,
+          "zmm_gbps": 77.35,
+          "speedup": 1.079,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_expert_up_2560x640",
+          "shape": "2560x640",
+          "bytes": 921600,
+          "avx2_us": 11.4,
+          "avx2_gbps": 80.87,
+          "zmm_us": 10.87,
+          "zmm_gbps": 84.78,
+          "speedup": 1.048,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_2560x10240",
+          "shape": "2560x10240",
+          "bytes": 14745600,
+          "avx2_us": 64.44,
+          "avx2_gbps": 228.82,
+          "zmm_us": 47.19,
+          "zmm_gbps": 312.5,
+          "speedup": 1.366,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_dense_10240x2560",
+          "shape": "10240x2560",
+          "bytes": 14745600,
+          "avx2_us": 68.07,
+          "avx2_gbps": 216.64,
+          "zmm_us": 51.55,
+          "zmm_gbps": 286.07,
+          "speedup": 1.32,
+          "bit_exact": true
+        },
+        {
+          "mode": "24T",
+          "name": "Q38FN_square_4096x2560",
+          "shape": "4096x2560",
+          "bytes": 5898240,
+          "avx2_us": 30.61,
+          "avx2_gbps": 192.72,
+          "zmm_us": 23.15,
+          "zmm_gbps": 254.83,
+          "speedup": 1.322,
+          "bit_exact": true
+        }
+      ],
+      "raw_lines": [
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=1 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "  PASS MUL_MAT_ID K=640   M=2560  experts=32 top=10 n_tok=4 buft=CPU_REPACK bit_exact=1 max_abs_diff=0.0e+00",
+        "SUMMARY test-iq4nl-gemv-zmm passed=28 failed=0 bit_exact=true",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=1 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=37.56 us (24.54 GB/s) zmm=11.21 us (82.21 GB/s) speedup=3.350x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=38.00 us (24.25 GB/s) zmm=11.53 us (79.93 GB/s) speedup=3.296x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=584.91 us (25.21 GB/s) zmm=186.55 us (79.04 GB/s) speedup=3.135x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=489.20 us (30.14 GB/s) zmm=162.75 us (90.60 GB/s) speedup=3.006x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=199.91 us (29.50 GB/s) zmm=59.19 us (99.65 GB/s) speedup=3.377x bit_exact=1",
+        "=== BENCH IQ4NL-GEMV-ZMM threads=24 warmup=10 iters=60 ===",
+        "  BENCH Q38FN_expert_down_640x2560   [  640 x  2560] bytes=  921600 avx2=12.86 us (71.69 GB/s) zmm=11.91 us (77.35 GB/s) speedup=1.079x bit_exact=1",
+        "  BENCH Q38FN_expert_up_2560x640     [ 2560 x   640] bytes=  921600 avx2=11.40 us (80.87 GB/s) zmm=10.87 us (84.78 GB/s) speedup=1.048x bit_exact=1",
+        "  BENCH Q38FN_dense_2560x10240       [ 2560 x 10240] bytes=14745600 avx2=64.44 us (228.82 GB/s) zmm=47.19 us (312.50 GB/s) speedup=1.366x bit_exact=1",
+        "  BENCH Q38FN_dense_10240x2560       [10240 x  2560] bytes=14745600 avx2=68.07 us (216.64 GB/s) zmm=51.55 us (286.07 GB/s) speedup=1.320x bit_exact=1",
+        "  BENCH Q38FN_square_4096x2560       [ 4096 x  2560] bytes= 5898240 avx2=30.61 us (192.72 GB/s) zmm=23.15 us (254.83 GB/s) speedup=1.322x bit_exact=1"
+      ]
+    }
+  ],
+  "summary_shapes": {
+    "1T": {
+      "Q38FN_expert_down_640x2560": {
+        "shape": "640x2560",
+        "med_avx2_us": 37.56,
+        "med_zmm_us": 11.21,
+        "med_speedup": 3.335,
+        "med_avx2_gbps": 24.54,
+        "med_zmm_gbps": 82.21,
+        "all_bit_exact": true
+      },
+      "Q38FN_expert_up_2560x640": {
+        "shape": "2560x640",
+        "med_avx2_us": 32.67,
+        "med_zmm_us": 10.16,
+        "med_speedup": 3.272,
+        "med_avx2_gbps": 28.21,
+        "med_zmm_gbps": 90.75,
+        "all_bit_exact": true
+      },
+      "Q38FN_dense_2560x10240": {
+        "shape": "2560x10240",
+        "med_avx2_us": 652.27,
+        "med_zmm_us": 214.5,
+        "med_speedup": 3.056,
+        "med_avx2_gbps": 22.61,
+        "med_zmm_gbps": 68.74,
+        "all_bit_exact": true
+      },
+      "Q38FN_dense_10240x2560": {
+        "shape": "10240x2560",
+        "med_avx2_us": 646.82,
+        "med_zmm_us": 218.77,
+        "med_speedup": 2.957,
+        "med_avx2_gbps": 22.8,
+        "med_zmm_gbps": 67.4,
+        "all_bit_exact": true
+      },
+      "Q38FN_square_4096x2560": {
+        "shape": "4096x2560",
+        "med_avx2_us": 202.42,
+        "med_zmm_us": 60.44,
+        "med_speedup": 3.349,
+        "med_avx2_gbps": 29.14,
+        "med_zmm_gbps": 97.59,
+        "all_bit_exact": true
+      }
+    },
+    "24T": {
+      "Q38FN_expert_down_640x2560": {
+        "shape": "640x2560",
+        "med_avx2_us": 12.86,
+        "med_zmm_us": 11.91,
+        "med_speedup": 1.08,
+        "med_avx2_gbps": 71.69,
+        "med_zmm_gbps": 77.35,
+        "all_bit_exact": true
+      },
+      "Q38FN_expert_up_2560x640": {
+        "shape": "2560x640",
+        "med_avx2_us": 11.4,
+        "med_zmm_us": 10.87,
+        "med_speedup": 1.048,
+        "med_avx2_gbps": 80.87,
+        "med_zmm_gbps": 84.78,
+        "all_bit_exact": true
+      },
+      "Q38FN_dense_2560x10240": {
+        "shape": "2560x10240",
+        "med_avx2_us": 64.44,
+        "med_zmm_us": 47.19,
+        "med_speedup": 1.386,
+        "med_avx2_gbps": 228.82,
+        "med_zmm_gbps": 312.5,
+        "all_bit_exact": true
+      },
+      "Q38FN_dense_10240x2560": {
+        "shape": "10240x2560",
+        "med_avx2_us": 86.21,
+        "med_zmm_us": 62.66,
+        "med_speedup": 1.349,
+        "med_avx2_gbps": 171.04,
+        "med_zmm_gbps": 235.34,
+        "all_bit_exact": true
+      },
+      "Q38FN_square_4096x2560": {
+        "shape": "4096x2560",
+        "med_avx2_us": 30.68,
+        "med_zmm_us": 24.13,
+        "med_speedup": 1.288,
+        "med_avx2_gbps": 192.25,
+        "med_zmm_gbps": 244.43,
+        "all_bit_exact": true
+      }
+    }
+  },
+  "verdict": "PASS_CLOSE_IQ4NL_GEMV_ZMM"
+}
