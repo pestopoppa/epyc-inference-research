@@ -1,0 +1,245 @@
+{
+  "schema": "epyc.rtg_dur1_duration_baselines.receipt.v1",
+  "task_id": "RTG-DUR-1",
+  "handoff_row": "RTG-09",
+  "handoff_path": "handoffs/active/routing-program.md",
+  "handoff_line": 40,
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T09:20:00Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_head_commit": "1da6d75116f64c6b90590029f3ca600ef04d4c6e",
+  "requirements_coverage": {
+    "a_model_identity_keying_and_invalidation": {
+      "status": "implemented",
+      "details": [
+        "Keyed derived baselines by descriptor v3 model_id (`models[model_id]`) alongside role mapping (`roles[role]` with `bound_model_id`).",
+        "Added `descriptor_role_bindings`, `registry_role_bindings`, `resolve_role_bindings`, and `resolve_baselines_for_loader` in `src/registry/duration_baseline_freshness.py`.",
+        "Invalidates/refuses any role entry whose stamped `bound_model_id` differs from live `stack_priors.yaml` / `model_descriptors.yaml` / `model_registry.yaml` (`model_changed`), and exposes `load_duration_baselines_by_model` alongside `load_duration_baselines_by_role` in `orchestration/repl_memory/q_scorer.py`."
+      ]
+    },
+    "b_refresh_rule_and_compiler_integration": {
+      "status": "implemented",
+      "details": [
+        "Deterministic refresh rule in `src/registry/duration_baseline_freshness.py` and `scripts/analysis/derive_duration_baselines.py`: requires post-era and post-lineup windows (`--role-since`, `--lineup-date`, `window_before_era`, `window_before_lineup`), minimum sample count (`min_n=30`, configurable via `--min-n`), and configurable expiry age (`max_age_days=60`, configurable via `--max-age-days`).",
+        "Wired `check_duration_baselines_against_priors` and automatic duration-baseline checking directly into `src/registry/stack_priors.py` (`compile_stack_priors`, `write_stack_priors`, and CLI flags `--duration-baselines`, `--eras`, `--no-check-duration-baselines`, `--strict-duration-baselines`), plus `descriptors_path`/`registry_path` cross-checks in `scripts/registry/stack_change_pipeline.py`."
+      ]
+    },
+    "c_candidate_package_and_era_boundary": {
+      "status": "implemented",
+      "live_artifact_preserved": true,
+      "instrument_eras_modified": false,
+      "candidate_artifact_path": "orchestration/derived/duration_baselines_by_model.candidate.json",
+      "candidate_artifact_sha256": "032f1d27b344e4316c898c73a06167e0bf402022c92bf605318d235cacd47f87",
+      "live_artifact_path": "orchestration/derived/duration_baselines_by_role.json",
+      "live_artifact_sha256": "b489647a4c8cdcf93886116f4f36c908d4ffbf4c86296a55c9268041e6dcaf09",
+      "instrument_eras_sha256": "4b241c88e147b43c9f7fd96a9715cc552339ef735ae6e5f4941b63c593310a01"
+    },
+    "d_structured_staleness_warnings": {
+      "status": "implemented",
+      "details": [
+        "Added `FreshnessReport.structured_warnings()` and `_emit_structured_baseline_warnings()` in `orchestration/repl_memory/q_scorer.py`.",
+        "`load_duration_baselines_by_role` emits structured logger warnings (`duration_baseline_staleness` with `extra['duration_baseline_warning']` carrying role, stamped_model_id, current_model_id, first_ts, era_floor_id, lineup_date, reasons) across `off`, `warn`, and `enforce` modes while preserving backward-compatible return behavior in `off`/`warn`."
+      ]
+    }
+  },
+  "era_decision_package": {
+    "why_live_not_overwritten": "Changing orchestration/derived/duration_baselines_by_role.json alters compute_reward's wall-clock duration penalty distribution, which requires a human-only instrument_eras.yaml routing_reward boundary ratification and is pinned by existing tests (tests/unit/test_duration_baseline_freshness.py).",
+    "replay_windows": {
+      "source_log_dir": "/mnt/raid0/llm/epyc-orchestrator/logs/progress",
+      "log_file_range": "2026-02-27.jsonl .. 2026-11-19.jsonl",
+      "n_files": 126,
+      "n_pairs_total": 137314,
+      "post_e18_since_2026_09_24": {
+        "window_since_utc": "2026-09-24T10:02:39+00:00",
+        "role_since": {
+          "architect_general": "2026-09-27T00:00:00+00:00"
+        },
+        "models": {
+          "qwen3.6-35b-a3b-mtp-q8_0": {
+            "n": 47,
+            "p50_s": 2.017,
+            "p90_s": 13.28,
+            "mean_s": 19.452,
+            "first_ts": "2026-09-24T11:24:29.631133+00:00",
+            "last_ts": "2026-10-01T03:08:08.425885+00:00",
+            "bound_roles": [
+              "frontdoor"
+            ],
+            "role_windows": {
+              "frontdoor": {
+                "n": 47,
+                "first_ts": "2026-09-24T11:24:29.631133+00:00",
+                "last_ts": "2026-10-01T03:08:08.425885+00:00"
+              }
+            }
+          }
+        },
+        "excluded_low_n_models": {
+          "qwen3.8-27b-q8_0": {
+            "n": 9,
+            "roles": {
+              "coder_escalation": 6,
+              "architect_critic": 3
+            }
+          }
+        },
+        "zero_observation_models": [
+          "qwen3.8-flash-next-ud-iq4_xs",
+          "qwen3-vl-30b-a3b-q4_k_m"
+        ]
+      },
+      "post_archswap_since_2026_09_27": {
+        "window_since_utc": "2026-09-27T00:00:00+00:00",
+        "models": {
+          "qwen3.6-35b-a3b-mtp-q8_0": {
+            "n": 30,
+            "p50_s": 2.417,
+            "p90_s": 7.574,
+            "mean_s": 3.51,
+            "first_ts": "2026-10-01T03:06:06.567451+00:00",
+            "last_ts": "2026-10-01T03:08:08.425885+00:00",
+            "bound_roles": [
+              "frontdoor"
+            ]
+          }
+        },
+        "excluded_low_n_models": {
+          "qwen3.8-27b-q8_0": {
+            "n": 5,
+            "roles": {
+              "architect_critic": 3,
+              "coder_escalation": 2
+            }
+          }
+        }
+      },
+      "post_e22_since_2026_11_29": {
+        "era_floor_id": "E22-cpu-membw-ddr5-5600-20261129",
+        "era_floor_utc": "2026-11-29T20:00:00+00:00",
+        "n_pairs": 0,
+        "status": "awaiting_post_relaunch_traffic"
+      }
+    },
+    "operator_promotion_checklist": [
+      "1. Accumulate post-E22 / post-v11 traffic in logs/progress/*.jsonl with >= 30 matched pairs per physical model_id.",
+      "2. Regenerate live artifact: .venv/bin/python scripts/analysis/derive_duration_baselines.py --out orchestration/derived/duration_baselines_by_role.json",
+      "3. Verify freshness: .venv/bin/python scripts/analysis/derive_duration_baselines.py --check",
+      "4. Operator adds routing_reward era row in orchestration/instrument_eras.yaml and enables ORCHESTRATOR_DURATION_BASELINE_FRESHNESS=enforce."
+    ]
+  },
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry/duration_baseline_freshness.py",
+      "bytes": 24445,
+      "sha256": "5e3ccd9ff364f074962c636dbc5fcb01331053181f2187c4e2793a5cd65d9aa3"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry/stack_priors.py",
+      "bytes": 144974,
+      "sha256": "5389bce0dd2290994ae779a30671a4a98fc20db0a7636f647f7c150b0b56cad1"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/analysis/derive_duration_baselines.py",
+      "bytes": 24373,
+      "sha256": "9ab0c2adaa12e9ecb57413e15d967d2e01727ccc252a9496f6c73373bc508e06"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/q_scorer.py",
+      "bytes": 112256,
+      "sha256": "5b26036e328adf4f3dd630160ac3af07ed141445fd90692499a9726f7988f6d4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/registry/stack_change_pipeline.py",
+      "bytes": 83039,
+      "sha256": "299b78a9dbafcc65238d0b3cef95ac1b729fbfb0b20909df9e5e857f38f61c90"
+    }
+  ],
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/derived/duration_baselines_by_model.candidate.json",
+      "bytes": 2056,
+      "sha256": "032f1d27b344e4316c898c73a06167e0bf402022c92bf605318d235cacd47f87"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_rtg_dur1_duration_baselines.py",
+      "bytes": 23987,
+      "sha256": "77d72a6254ec219a137a0e3e068a817041e28d03b531fcb0626521e2bb5dea9e"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/registry/duration_baseline_freshness.py src/registry/stack_priors.py scripts/analysis/derive_duration_baselines.py orchestration/repl_memory/q_scorer.py scripts/registry/stack_change_pipeline.py tests/unit/test_rtg_dur1_duration_baselines.py",
+      "exit_code": 0,
+      "files_checked": 6,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": ".venv/bin/pytest -q tests/unit/test_rtg_dur1_duration_baselines.py",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "duration_s": 1.82
+    },
+    "pytest_core_regression": {
+      "command": ".venv/bin/pytest -n 8 -q tests/unit/test_rtg_dur1_duration_baselines.py tests/unit/test_duration_baseline_freshness.py tests/unit/test_q_reward_duration.py tests/unit/test_q_scorer.py tests/unit/test_q_scorer_assigned_role_persistence.py tests/unit/test_q_scorer_update_path_preserves_work.py tests/unit/test_stack_priors_compiler.py",
+      "exit_code": 0,
+      "suites": 7,
+      "passed": 191,
+      "failed": 0,
+      "duration_s": 82.03
+    },
+    "pytest_pipeline_and_registry_regression": {
+      "batches": [
+        {
+          "command": ".venv/bin/pytest -q tests/unit/test_stack_change_pipeline.py tests/unit/test_stack_change_pipeline_staleness_guard.py",
+          "passed": 42,
+          "failed": 0,
+          "duration_s": 46.17
+        },
+        {
+          "command": ".venv/bin/pytest -q tests/unit/test_stack_change_pipeline_origin_default.py",
+          "passed": 8,
+          "failed": 0,
+          "duration_s": 1.13
+        },
+        {
+          "command": ".venv/bin/pytest -n 4 -q tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
+          "passed": 13,
+          "failed": 0,
+          "duration_s": 31.48
+        },
+        {
+          "command": ".venv/bin/pytest -n 4 -q tests/unit/test_model_descriptor_compiler.py tests/unit/test_model_descriptors_schema.py tests/unit/test_registry_compiler.py tests/unit/test_registry_loader.py",
+          "passed": 59,
+          "failed": 0,
+          "duration_s": 8.88
+        },
+        {
+          "command": ".venv/bin/pytest -n 4 -q tests/unit/test_stack_change_guard.py tests/unit/test_registry_validator.py",
+          "passed": 183,
+          "failed": 0,
+          "duration_s": 18.47
+        },
+        {
+          "command": ".venv/bin/pytest -n 4 -q tests/unit/test_stack_change_pipeline_real_promotion_gate.py tests/unit/test_registry_artifact_pins.py",
+          "passed": 14,
+          "skipped": 1,
+          "failed": 0,
+          "duration_s": 23.10
+        }
+      ],
+      "total_passed_across_all_observed_suites": 510,
+      "total_skipped": 1,
+      "total_failed": 0
+    }
+  }
+}
