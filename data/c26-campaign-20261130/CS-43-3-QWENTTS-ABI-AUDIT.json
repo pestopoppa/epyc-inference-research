@@ -1,0 +1,181 @@
+{
+  "schema": "epyc.cs43_3_qwentts_abi_audit.receipt.v1",
+  "task_id": "CS-43.3",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "298-300",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T12:26:00Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "servers_launched": false,
+  "pinned_commits": {
+    "epyc_root": "e33d5ca1d008ff408043d38097334dac2d982573",
+    "epyc_orchestrator": "907040b27c9b98f34f907aba3131b8095d572278",
+    "epyc_inference_research": "ae2cb154a349fe597d1ccdfe9f675d383e8e3fa0",
+    "qwentts_cpp": {
+      "path": "/mnt/raid0/llm/qwentts.cpp",
+      "branch": "production-speech-v1",
+      "commit": "2c1b5182e7e9f1acaa04405ff21747d8a7acf4d5",
+      "dirty": false,
+      "qt_abi_version": 4,
+      "qt_abi_min_version": 4,
+      "qwen_shared_default": "OFF",
+      "tts_server_sha256": "369fc2f1de88e41f4459e1f56c0e962035e20984acf0ea2d4678f602232ff654",
+      "qwen_tts_sha256": "1781c49cef8d9c079ca7d50cb8c84704d698701f20cee9806fba3ecd3067c311",
+      "strings_ggml_backend_count": {
+        "tts_server": 2,
+        "qwen_tts": 2
+      }
+    }
+  },
+  "delta_vs_20261022_audit": [
+    "epyc-orchestrator/tests/unit/test_tts_thread_flag_launch.py:46,48 (new KVU-11c unit test asserting env['GGML_BACKEND'] == 'CPU')",
+    "epyc-inference-research/scripts/speech/g1_cascade/g1_cascade_language.py:222,248 (new G1 eval script setting GGML_BACKEND='CPU' for qwen-tts)",
+    "Line shifts at current HEADs: launch_manifest.yaml :938/:962, test_aux_service_env.py :316, model_registry.yaml :2469"
+  ],
+  "ggml_backend_hits": [
+    {
+      "id": 1,
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/launch_manifest.yaml",
+      "lines": [938, 962],
+      "category": "active_launcher",
+      "current": "env.GGML_BACKEND: \"CPU\" on :9002 aux_services.tts (argv at :951-956)",
+      "replacement": "Add \"--device\", \"CPU\" to argv (:951-956), remove GGML_BACKEND from env (:962), update :938 comment on promotion"
+    },
+    {
+      "id": 2,
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_aux_service_env.py",
+      "lines": [316],
+      "category": "active_unit_test",
+      "current": "assert tts.env.get(\"GGML_BACKEND\") == \"CPU\"",
+      "replacement": "Assert \"--device\" and \"CPU\" in tts.argv and \"GGML_BACKEND\" not in tts.env together with #1"
+    },
+    {
+      "id": 3,
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_tts_thread_flag_launch.py",
+      "lines": [46, 48],
+      "category": "active_unit_test",
+      "current": "assert env['GGML_BACKEND'] == 'CPU' and no_shim fixture sets GGML_BACKEND='CPU'",
+      "replacement": "Update test fixture/assertions with #1 when promoting upstream candidate"
+    },
+    {
+      "id": 4,
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_env_attestation.py",
+      "lines": [88, 89, 91],
+      "category": "test_fixture_only",
+      "current": "Generic env mismatch fixture using GGML_BACKEND CPU vs GPU",
+      "replacement": "Optional key swap (e.g. HIP_VISIBLE_DEVICES); env attestation alone cannot prove device once GGML_BACKEND is dropped"
+    },
+    {
+      "id": 5,
+      "repo": "epyc-orchestrator",
+      "path": "scripts/server/stack_env.py",
+      "lines": [263, 265],
+      "category": "active_helper_safe",
+      "current": "Comment + strip_ambient_ggml(env, declared_env, keep_iqk=False)",
+      "replacement": "None needed"
+    },
+    {
+      "id": 6,
+      "repo": "epyc-inference-research",
+      "path": "scripts/voice/turn_taking/tt_render_pipeline.py",
+      "lines": [107, 194, 195],
+      "category": "active_render_pipeline",
+      "current": "tts_env() sets GGML_BACKEND='CPU' for qwen-tts Popen",
+      "replacement": "Add \"--device\", \"CPU\" to qwen-tts argv (:194-195) and drop GGML_BACKEND from tts_env() (:107) on candidate runs"
+    },
+    {
+      "id": 7,
+      "repo": "epyc-inference-research",
+      "path": "scripts/speech/g1_cascade/g1_cascade_language.py",
+      "lines": [222, 248, 251, 252],
+      "category": "active_eval_script",
+      "current": "Linkage env (:222) and qwen-tts subprocess env (:248) set GGML_BACKEND='CPU'",
+      "replacement": "Add \"--device\", \"CPU\" to qwen-tts argv (:251-252) and drop GGML_BACKEND from :222,:248 on candidate runs"
+    },
+    {
+      "id": 8,
+      "repo": "epyc-inference-research",
+      "path": "orchestration/model_registry.yaml",
+      "lines": [2469],
+      "category": "comment_only",
+      "current": "# Same frozen production-speech-v1 binary with GGML_BACKEND=CPU + HIP_VISIBLE_DEVICES=-1, pinned",
+      "replacement": "Reword comment on candidate promotion"
+    },
+    {
+      "id": 9,
+      "repo": "epyc-inference-research",
+      "path": "data/turn-taking-cs45-v1/pins.json",
+      "lines": [81],
+      "category": "hash_pinned_evidence",
+      "current": "Pinned corpus instrument description mentioning GGML_BACKEND=CPU",
+      "replacement": "Do not edit (hash-pinned v1 evidence)"
+    },
+    {
+      "id": 10,
+      "repo": "epyc-inference-research",
+      "path": "artifacts/speech_cpu_realtime_20260924/speech_cpu_bench.py",
+      "lines": [7, 113],
+      "category": "historical_rerunnable_bench",
+      "current": "env sets GGML_BACKEND='CPU' (plus README.md:39,161,336 and raw/pids_started.txt)",
+      "replacement": "Keep v1 record; pass --device CPU and drop GGML_BACKEND if re-run on candidate"
+    },
+    {
+      "id": 11,
+      "repo": "epyc-root",
+      "path": "artifacts/qwentts_threadpool_20261020/scripts/{corr_qwentts.py,timing.py,timing_tune.py} & artifacts/qwentts_threads_20261020/{sweep.sh,sweep2.sh}",
+      "lines": [42, 181, 185, 18, 42],
+      "category": "historical_rerunnable_drivers",
+      "current": "Experiment scripts set GGML_BACKEND=CPU",
+      "replacement": "Add --device CPU to argv when reused for CS-43.2 / SP2 runs against upstream candidate"
+    },
+    {
+      "id": 12,
+      "repo": "epyc-root",
+      "path": "artifacts/speech-queue-20261021/g1/g1_cascade_language.py",
+      "lines": [192, 218],
+      "category": "historical_rerunnable_copy",
+      "current": "Sets GGML_BACKEND='CPU'",
+      "replacement": "Add --device CPU if re-run on candidate"
+    },
+    {
+      "id": 13,
+      "repo": "epyc-root",
+      "path": "artifacts/operator/stack-change-kvu-20260924/revision-3/{PACKAGE.md,expected-argv.txt,patches/*.patch}",
+      "lines": [24, 7],
+      "category": "signed_record",
+      "current": "Ratified v1 stack-change package",
+      "replacement": "Do not edit"
+    },
+    {
+      "id": 14,
+      "repo": "epyc-root",
+      "path": "docs/reference/speech/cpu-speech-contention-20260924.md & kvu11c pins.json",
+      "lines": [31, 81],
+      "category": "docs_and_pins",
+      "current": "Documented v1 CPU settings",
+      "replacement": "Reword non-frozen docs on promotion"
+    },
+    {
+      "id": 15,
+      "repo": "epyc-root",
+      "path": "docs/reference/speech/cs43-3-ggml-backend-audit.md, speech-v2-manifest.md, wiki/multimodal.md, handoffs/active/speech-and-multimodal.md, research/intake_index.yaml",
+      "lines": [],
+      "category": "governance_and_records",
+      "current": "Audit, manifest, wiki, handoff, and intake records",
+      "replacement": "None"
+    }
+  ],
+  "qt_abi_audit": {
+    "consumers_linking_libqwentts": [],
+    "consumers_pinned_below_abi_5": [],
+    "readelf_tts_server_needed_qwen_libs": [],
+    "readelf_qwen_tts_needed_qwen_libs": [],
+    "verdict": "PASS"
+  },
+  "report_path": "docs/reports/cs43-3-qwentts-ggml-backend-abi-audit-20261201.md"
+}

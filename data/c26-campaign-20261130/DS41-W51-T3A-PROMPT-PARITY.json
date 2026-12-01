@@ -1,0 +1,111 @@
+{
+  "schema": "epyc.ds41_t3a_prompt_parity.receipt.v1",
+  "task_id": "DS41-W-51",
+  "subtask_id": "DS41-T3a",
+  "handoff_path": "handoffs/active/deepseek-v41-flash-evaluation.md",
+  "handoff_lines": "593-601",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T12:28:00Z",
+  "verdict": "GAPS_CONFIRMED_TESTS_PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "servers_launched": false,
+  "pinned_commits": {
+    "epyc_root": "e33d5ca1d008ff408043d38097334dac2d982573",
+    "epyc_inference_research": "ae2cb154a349fe597d1ccdfe9f675d383e8e3fa0",
+    "llama_cpp_experimental_c27r3": "dc7f6eb49",
+    "c27r3_cpu_bin_dir": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin"
+  },
+  "artifacts_inspected": {
+    "encoding_sept": {
+      "path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/encoding/encoding.py",
+      "sha256": "502bdaec8a3fd88ebc24c4721a7038fbe42f2063c664638127056107920035c1"
+    },
+    "encoding_1017": {
+      "path": "artifacts/f8-evidence-20261021/ds41/ds41-t33c-1017/enc1017/encoding.py",
+      "sha256": "13231c592e958fb39e2af6001dae69d90e7a36b265702b9b390236fb387599e2"
+    },
+    "tokenizer_config_json": {
+      "path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/tokenizer_config.json",
+      "sha256": "6ac8c8dc065ed118161d02dd532749ae3f52c243deac27872134fae2f50d8547",
+      "has_chat_template": false,
+      "add_bos_token": false,
+      "add_eos_token": false
+    },
+    "epyc_jinja_template": {
+      "path": "/mnt/raid0/llm/models/chat-templates/deepseek-v41-flash-epyc-v1.jinja",
+      "sha256": "4cab67bd5c8e33f4a06c0bd5f81d454fc9820ff2d288490ef990e609ee4bc7a8"
+    },
+    "gguf_headers": {
+      "trunk_mxfp4_shard0": {
+        "path": "/mnt/raid0/llm/models/antirez/deepseek-v4.1-flash-gguf/DeepSeek-V4.1-Flash-1017-MXFP4-experts-00001-of-00009.gguf",
+        "arch": "deepseek41",
+        "add_bos_token": true,
+        "has_chat_template": false,
+        "role_token_type": 1
+      },
+      "dspark_official": {
+        "path": "/mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash-1017-DSpark.gguf",
+        "arch": "deepseek41-dspark",
+        "add_bos_token": true,
+        "has_chat_template": false,
+        "role_token_type": 1
+      },
+      "dspark_unsloth": {
+        "path": "/mnt/raid0/llm/models/unsloth/DeepSeek-V4.1-Flash-1017-GGUF/dspark-DeepSeek-V4.1-Flash-1017-Q8_0.gguf",
+        "arch": "dflash",
+        "add_bos_token": false,
+        "has_chat_template": true,
+        "role_token_type": 3
+      }
+    }
+  },
+  "double_bos_findings": {
+    "encoding_default_plus_c27r3_tokenize": {
+      "leading_ids": [0, 0],
+      "token_count": 15,
+      "check_double_bos_eos_warning": true,
+      "result": "DOUBLE_BOS"
+    },
+    "encoding_default_plus_c27r3_tokenize_no_bos": {
+      "leading_ids": [0, 30],
+      "token_count": 14,
+      "check_double_bos_eos_warning": false,
+      "result": "SINGLE_BOS"
+    },
+    "encoding_add_default_bos_false_plus_c27r3_tokenize": {
+      "leading_ids": [0, 30],
+      "token_count": 14,
+      "check_double_bos_eos_warning": false,
+      "result": "SINGLE_BOS"
+    },
+    "c27r3_tokenize_override_kv_ignored": {
+      "leading_ids": [0, 0],
+      "token_count": 15,
+      "result": "DOUBLE_BOS"
+    },
+    "c27r3_jinja_chat_path": "common/chat.cpp:947-950 strips leading tmpl.bos_token() when inputs.add_bos is true before tokenize_chat_prompt re-adds BOS=0; raw /completion & llama-tokenize do not strip."
+  },
+  "c27r3_chat_cpp_findings": {
+    "deepseek_v3_2_parser_unspaced_tags": true,
+    "v41_spaced_dsml_supported_in_chat_cpp": false,
+    "trunk_gguf_role_token_fragmentation": true
+  },
+  "verification": {
+    "upstream_test_encoding_py": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -v /mnt/raid0/llm/models/deepseek-ai/DeepSeek-V4.1-Flash/encoding/test_encoding.py",
+      "passed": 50,
+      "failed": 0
+    },
+    "ds41_t3a_parity_pytest": {
+      "test_file": "tests/test_ds41_t3a_prompt_rendering_parity.py",
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q tests/test_ds41_t3a_prompt_rendering_parity.py",
+      "passed": 27,
+      "failed": 0
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check tests/test_ds41_t3a_prompt_rendering_parity.py",
+      "exit_code": 0
+    }
+  },
+  "report_path": "docs/reports/ds41-t3a-prompt-rendering-parity-20261201.md"
+}
