@@ -1,0 +1,151 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV-10C-ARTIFACT-ADMISSION-PREFILTER",
+  "handoff_source": "handoffs/active/eval-tower-program.md:107",
+  "intake_grounding": [
+    "intake-888",
+    "intake-096"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "2b50095e6ab725b22200e4e4efe52e6b7fcbad94",
+  "verdict": "PASS",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "typed_contracts": {
+    "CandidateArtifact": [
+      "artifact_id",
+      "kind: Literal['skill', 'insight', 'prompt_fragment']",
+      "content",
+      "originating_task_id",
+      "pre_artifact_baseline_rate",
+      "metadata"
+    ],
+    "PrefilterRolloutResult": [
+      "task_id",
+      "artifact_id",
+      "passed",
+      "score",
+      "elapsed_ms",
+      "error"
+    ],
+    "PrefilterDecision": [
+      "artifact_id",
+      "admitted_to_ev10a",
+      "reason",
+      "candidate_success_rate",
+      "baseline_success_rate",
+      "delta",
+      "rollouts_executed",
+      "isolated_context_enforced",
+      "authoritative_gate: Literal['EV-10a']"
+    ],
+    "PrefilterBatchSummary": [
+      "total_candidates",
+      "admitted",
+      "rejected",
+      "rejection_rate",
+      "rollouts_executed",
+      "full_suite_rollouts_avoided",
+      "paired_suite_rollouts_per_candidate",
+      "net_rollouts_saved",
+      "admitted_artifact_ids",
+      "rejected_artifact_ids",
+      "authoritative_gate: Literal['EV-10a']"
+    ]
+  },
+  "prefilter_invariants": {
+    "isolated_single_artifact_context": true,
+    "originating_failure_only_scope": true,
+    "default_n_rollouts": 1,
+    "strict_improvement_rule": "candidate_success_rate > pre_artifact_baseline_rate (ties, regressions, NaN/non-finite rates, empty content, missing originating_task_id, task/artifact mismatch, and rollout errors reject fail-closed)",
+    "authoritative_gate": "EV-10a",
+    "ev10a_replaced": false,
+    "prefilter_approves_deployment": false,
+    "audit_log_schema": "epyc.eval.ev10c_prefilter.v1"
+  },
+  "batch_cost_savings_simulation": {
+    "total_candidates": 20,
+    "admitted": 5,
+    "rejected": 15,
+    "rejection_rate": 0.75,
+    "rollouts_executed": 20,
+    "paired_suite_rollouts_per_candidate": 600,
+    "full_suite_rollouts_avoided": 9000,
+    "net_rollouts_saved": 8980,
+    "admitted_artifact_ids": [
+      "good-00",
+      "good-01",
+      "good-02",
+      "good-03",
+      "good-04"
+    ],
+    "rejected_artifact_ids": [
+      "junk-00",
+      "junk-01",
+      "junk-02",
+      "junk-03",
+      "junk-04",
+      "junk-05",
+      "junk-06",
+      "junk-07",
+      "junk-08",
+      "junk-09",
+      "junk-10",
+      "junk-11",
+      "junk-12",
+      "junk-13",
+      "junk-14"
+    ],
+    "authoritative_gate": "EV-10a"
+  },
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/autopilot_core/artifact_admission_prefilter.py",
+      "change_type": "created",
+      "sha256": "5c752ef10870448bc8f4b5e62364826d416d03d844cc345f1d486653b2738583"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/autopilot/skill_efficacy.py",
+      "change_type": "modified",
+      "sha256": "622593cb6a75e57e1438586d767f80bbc691452adbf7f35d8fc608750a7f7579"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/distillation/pipeline.py",
+      "change_type": "modified",
+      "sha256": "94816d09c964bb818fc4aab7558ee9c6573750aa6d1655de68d114a9e0f189a3"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ev10c_artifact_admission_prefilter.py",
+      "change_type": "created",
+      "sha256": "05837a778ea3c5e5ff72f2455ba8c7f4fb3c16dbba7ab9367967a5e13e9f540b"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": ".venv/bin/ruff check src/autopilot_core/artifact_admission_prefilter.py scripts/autopilot/skill_efficacy.py orchestration/repl_memory/distillation/pipeline.py tests/unit/test_ev10c_artifact_admission_prefilter.py",
+      "files_checked": 4,
+      "errors": 0
+    },
+    "pytest_new_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev10c_artifact_admission_prefilter.py",
+      "collected": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_targeted_regression_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev10c_artifact_admission_prefilter.py tests/unit/test_skill_efficacy.py tests/unit/test_ev20_paired_task_readout.py tests/unit/test_distillation.py tests/unit/test_skill_integration.py tests/test_skill_efficacy_paired_ab.py tests/unit/test_autopilot_actions.py tests/unit/test_e5_eval_tower_lows.py",
+      "collected": 317,
+      "passed": 317,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
+}
