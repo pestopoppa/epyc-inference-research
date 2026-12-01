@@ -1,0 +1,814 @@
+{
+  "caf_burn": {
+    "boundaries_utc": {
+      "caf_end": "2026-11-01T22:14:51+00:00",
+      "caf_start": "2026-11-01T21:55:35+00:00",
+      "campaign_start": "2026-10-24T00:00:00+00:00",
+      "reset_directive": "2026-11-29T23:55:54+00:00",
+      "tokenguards_start": "2026-11-17T00:00:00+00:00",
+      "v3_end": "2026-11-06T00:00:00+00:00"
+    },
+    "caf_commits": [
+      {
+        "id": "CAF-1,CAF-6",
+        "sha": "244d3fb37",
+        "ts_utc": "2026-11-01T21:55:35Z"
+      },
+      {
+        "id": "CAF-3",
+        "sha": "bcd7653b1",
+        "ts_utc": "2026-11-01T22:06:11Z"
+      },
+      {
+        "id": "CAF-2,CAF-5",
+        "sha": "dc570bf36",
+        "ts_utc": "2026-11-01T22:10:43Z"
+      },
+      {
+        "id": "CAF-4,CAF-7",
+        "sha": "67eab64f4",
+        "ts_utc": "2026-11-01T22:14:51Z"
+      }
+    ],
+    "comparisons": {
+      "after_caf_active_codex_all": {
+        "attributed_tokens": 17824113782,
+        "attribution_share": 0.5679,
+        "completed_git_nonbulk": 5836,
+        "completed_tpt_exact": 4783,
+        "eras": [
+          "post_caf_v3",
+          "post_caf_tokenguards"
+        ],
+        "tokens_per_task_git_nonbulk": 5377615.3,
+        "tokens_per_task_tpt": 6561522.7,
+        "total_tokens": 31383763074,
+        "turns": 28831,
+        "uncached_per_task_git_nonbulk": 84024.4,
+        "uncached_per_task_tpt": 102522.8,
+        "uncached_tokens": 490366338
+      },
+      "after_caf_all_prereset": {
+        "attributed_tokens": 17824113782,
+        "attribution_share": 0.5679,
+        "completed_git_nonbulk": 7856,
+        "completed_tpt_exact": 6307,
+        "eras": [
+          "post_caf_v3",
+          "post_caf_takeover_gap",
+          "post_caf_tokenguards"
+        ],
+        "tokens_per_task_git_nonbulk": 3994878.2,
+        "tokens_per_task_tpt": 4976020.8,
+        "total_tokens": 31383763074,
+        "turns": 28839,
+        "uncached_per_task_git_nonbulk": 62419.3,
+        "uncached_per_task_tpt": 77749.5,
+        "uncached_tokens": 490366338
+      },
+      "after_caf_tokenguards": {
+        "attributed_tokens": 2311490028,
+        "attribution_share": 0.2591,
+        "completed_git_nonbulk": 3392,
+        "completed_tpt_exact": 2551,
+        "eras": [
+          "post_caf_tokenguards"
+        ],
+        "tokens_per_task_git_nonbulk": 2630581.5,
+        "tokens_per_task_tpt": 3497817.6,
+        "total_tokens": 8922932576,
+        "turns": 2445,
+        "uncached_per_task_git_nonbulk": 51557.7,
+        "uncached_per_task_tpt": 68555.0,
+        "uncached_tokens": 174883680
+      },
+      "after_caf_v3_only": {
+        "attributed_tokens": 15512623754,
+        "attribution_share": 0.6907,
+        "completed_git_nonbulk": 2444,
+        "completed_tpt_exact": 2232,
+        "eras": [
+          "post_caf_v3"
+        ],
+        "tokens_per_task_git_nonbulk": 9190192.5,
+        "tokens_per_task_tpt": 10063096.1,
+        "total_tokens": 22460830498,
+        "turns": 26386,
+        "uncached_per_task_git_nonbulk": 129084.6,
+        "uncached_per_task_tpt": 141345.3,
+        "uncached_tokens": 315482658
+      },
+      "before_caf": {
+        "attributed_tokens": 15966470,
+        "attribution_share": 0.0003,
+        "completed_git_nonbulk": 1951,
+        "completed_tpt_exact": 1139,
+        "eras": [
+          "pre_caf"
+        ],
+        "tokens_per_task_git_nonbulk": 26965151.9,
+        "tokens_per_task_tpt": 46188772.1,
+        "total_tokens": 52609011408,
+        "turns": 6610,
+        "uncached_per_task_git_nonbulk": 329657.3,
+        "uncached_per_task_tpt": 564672.0,
+        "uncached_tokens": 643161424
+      },
+      "delta_pct_active_codex_vs_before_git_nonbulk": -80.06,
+      "delta_pct_active_codex_vs_before_tpt": -85.79,
+      "delta_pct_tokenguards_vs_before_git_nonbulk": -90.24,
+      "delta_pct_tokenguards_vs_before_tpt": -92.43,
+      "delta_pct_v3_vs_before_git_nonbulk": -65.92,
+      "delta_pct_v3_vs_before_tpt": -78.21
+    },
+    "data_gaps": [],
+    "eras": [
+      {
+        "attributed_tokens": 15966470,
+        "attributed_turns": 24,
+        "attribution_share": 0.0003,
+        "cached_input_tokens": 51965849984,
+        "completed_git_nonbulk": 1951,
+        "completed_tpt_exact": 1139,
+        "era": "pre_caf",
+        "filings": 439,
+        "git_active_ticks_nonbulk": 855,
+        "git_active_ticks_raw": 1065,
+        "input_tokens": 52492378224,
+        "output_tokens": 116633184,
+        "rollout_files_seen": 1826,
+        "rows_published": 657,
+        "sqlite_threads": 1829,
+        "sqlite_tokens_used": 68412611214,
+        "tokens_per_task_git_nonbulk": 26965151.9,
+        "tokens_per_task_tpt": 46188772.1,
+        "total_tokens": 52609011408,
+        "turn_end_ticks": 43,
+        "turn_end_wrapups": 85,
+        "turns": 6610,
+        "unattributed_tokens": 52593044938,
+        "uncached_per_task_git_nonbulk": 329657.3,
+        "uncached_per_task_tpt": 564672.0,
+        "uncached_tokens": 643161424
+      },
+      {
+        "attributed_tokens": 28704158,
+        "attributed_turns": 144,
+        "attribution_share": 0.0567,
+        "cached_input_tokens": 502594304,
+        "completed_git_nonbulk": 28,
+        "completed_tpt_exact": 23,
+        "era": "caf_rollout_window",
+        "filings": 6,
+        "git_active_ticks_nonbulk": 18,
+        "git_active_ticks_raw": 18,
+        "input_tokens": 505859019,
+        "output_tokens": 765087,
+        "rollout_files_seen": 108,
+        "rows_published": 4,
+        "sqlite_threads": 85,
+        "sqlite_tokens_used": 171627495,
+        "tokens_per_task_git_nonbulk": 18093718.1,
+        "tokens_per_task_tpt": 22027135.0,
+        "total_tokens": 506624106,
+        "turn_end_ticks": 13,
+        "turn_end_wrapups": 41,
+        "turns": 696,
+        "unattributed_tokens": 477919948,
+        "uncached_per_task_git_nonbulk": 143921.5,
+        "uncached_per_task_tpt": 175208.8,
+        "uncached_tokens": 4029802
+      },
+      {
+        "attributed_tokens": 15512623754,
+        "attributed_turns": 24141,
+        "attribution_share": 0.6907,
+        "cached_input_tokens": 22145347840,
+        "completed_git_nonbulk": 2444,
+        "completed_tpt_exact": 2232,
+        "era": "post_caf_v3",
+        "filings": 808,
+        "git_active_ticks_nonbulk": 757,
+        "git_active_ticks_raw": 5126,
+        "input_tokens": 22420109561,
+        "output_tokens": 40720937,
+        "rollout_files_seen": 5291,
+        "rows_published": 879,
+        "sqlite_threads": 5243,
+        "sqlite_tokens_used": 21576033559,
+        "tokens_per_task_git_nonbulk": 9190192.5,
+        "tokens_per_task_tpt": 10063096.1,
+        "total_tokens": 22460830498,
+        "turn_end_ticks": 545,
+        "turn_end_wrapups": 2720,
+        "turns": 26386,
+        "unattributed_tokens": 6948206744,
+        "uncached_per_task_git_nonbulk": 129084.6,
+        "uncached_per_task_tpt": 141345.3,
+        "uncached_tokens": 315482658
+      },
+      {
+        "attributed_tokens": 0,
+        "attributed_turns": 4,
+        "attribution_share": null,
+        "cached_input_tokens": 0,
+        "completed_git_nonbulk": 2020,
+        "completed_tpt_exact": 1524,
+        "era": "post_caf_takeover_gap",
+        "filings": 993,
+        "git_active_ticks_nonbulk": 496,
+        "git_active_ticks_raw": 685,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "rollout_files_seen": 8,
+        "rows_published": 531,
+        "sqlite_threads": 8,
+        "sqlite_tokens_used": 0,
+        "tokens_per_task_git_nonbulk": 0.0,
+        "tokens_per_task_tpt": 0.0,
+        "total_tokens": 0,
+        "turn_end_ticks": 0,
+        "turn_end_wrapups": 0,
+        "turns": 8,
+        "unattributed_tokens": 0,
+        "uncached_per_task_git_nonbulk": 0.0,
+        "uncached_per_task_tpt": 0.0,
+        "uncached_tokens": 0
+      },
+      {
+        "attributed_tokens": 2311490028,
+        "attributed_turns": 1499,
+        "attribution_share": 0.2591,
+        "cached_input_tokens": 8748048896,
+        "completed_git_nonbulk": 3392,
+        "completed_tpt_exact": 2551,
+        "era": "post_caf_tokenguards",
+        "filings": 1098,
+        "git_active_ticks_nonbulk": 1227,
+        "git_active_ticks_raw": 2945,
+        "input_tokens": 8896786661,
+        "output_tokens": 26145915,
+        "rollout_files_seen": 1317,
+        "rows_published": 1067,
+        "sqlite_threads": 1291,
+        "sqlite_tokens_used": 10479374918,
+        "tokens_per_task_git_nonbulk": 2630581.5,
+        "tokens_per_task_tpt": 3497817.6,
+        "total_tokens": 8922932576,
+        "turn_end_ticks": 386,
+        "turn_end_wrapups": 1077,
+        "turns": 2445,
+        "unattributed_tokens": 6611442548,
+        "uncached_per_task_git_nonbulk": 51557.7,
+        "uncached_per_task_tpt": 68555.0,
+        "uncached_tokens": 174883680
+      },
+      {
+        "attributed_tokens": 0,
+        "attributed_turns": 0,
+        "attribution_share": null,
+        "cached_input_tokens": 0,
+        "completed_git_nonbulk": 200,
+        "completed_tpt_exact": 0,
+        "era": "post_reset",
+        "filings": 0,
+        "git_active_ticks_nonbulk": 200,
+        "git_active_ticks_raw": 200,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "rollout_files_seen": 0,
+        "rows_published": 0,
+        "sqlite_threads": 0,
+        "sqlite_tokens_used": 0,
+        "tokens_per_task_git_nonbulk": 0.0,
+        "tokens_per_task_tpt": null,
+        "total_tokens": 0,
+        "turn_end_ticks": 0,
+        "turn_end_wrapups": 0,
+        "turns": 0,
+        "unattributed_tokens": 0,
+        "uncached_per_task_git_nonbulk": 0.0,
+        "uncached_per_task_tpt": null,
+        "uncached_tokens": 0
+      }
+    ],
+    "tokens_per_task_py_limitations": [
+      "Single-day scan defaults day=today (2026-12-01), returning empty on post-reset days with zero Codex rollouts.",
+      "Scans only ~/.codex/sessions, missing ~95% of pre-7d rollouts archived to /mnt/raid0/llm/cloud-llm-vault/epyc/codex.",
+      "completed() omits ready/*/*.json and ready/.withdrawn/*.json and ignores published_at fields.",
+      "No --until upper bound on TURN-END, ready, or filing-done scans.",
+      "Lane worktree attribution (worktrees/mains/h-<slug>) began with 0a6c2d1cf during CAF rollout, leaving pre-CAF rollouts >99% unattributed.",
+      "Sequential git show per TURN-END line (~3,923 calls) without batching."
+    ]
+  },
+  "generated_at_utc": "2026-12-01T11:00:00Z",
+  "handoff_boxes": [
+    "handoffs/active/churn-pipeline.md:32 (CAF burn measurement)",
+    "handoffs/active/churn-pipeline.md:36 (Sessions over-prepare instead of publishing)"
+  ],
+  "overprepare": {
+    "data_gaps": [],
+    "repo_clone_dirs_excluded": 35,
+    "step_dispositions": [
+      {
+        "disposition": "CUT_HELD_BY_RESET_DIRECTIVE",
+        "layer": "dispatcher",
+        "rationale": "Produced 0 published rows across 7d window (2026-11-24..12-01 and/or 2026-11-22..29; dispatcher ADMIT-REFUSED stalled 11-26..29 and held permanently under 2026-11-29 Reset Directive op-token-dispatcher-restart). Cut from dispatcher path in favor of slim direct execution (row_scaffold.py / publish_row.py / region-lock + rowflow).",
+        "reset_7d_converted": 0,
+        "reset_7d_written": 3,
+        "step": "dispatcher_brief",
+        "wall_7d_converted": 0,
+        "wall_7d_written": 2,
+        "zero_publish_7d": true
+      },
+      {
+        "disposition": "CUT_HELD_BY_RESET_DIRECTIVE",
+        "layer": "dispatcher",
+        "rationale": "Produced 0 published rows across 7d window (2026-11-24..12-01 and/or 2026-11-22..29; dispatcher ADMIT-REFUSED stalled 11-26..29 and held permanently under 2026-11-29 Reset Directive op-token-dispatcher-restart). Cut from dispatcher path in favor of slim direct execution (row_scaffold.py / publish_row.py / region-lock + rowflow).",
+        "reset_7d_converted": 0,
+        "reset_7d_written": 3,
+        "step": "dispatcher_state_md",
+        "wall_7d_converted": 0,
+        "wall_7d_written": 2,
+        "zero_publish_7d": true
+      },
+      {
+        "disposition": "CUT_HELD_BY_RESET_DIRECTIVE",
+        "layer": "dispatcher",
+        "rationale": "Produced 0 published rows across 7d window (2026-11-24..12-01 and/or 2026-11-22..29; dispatcher ADMIT-REFUSED stalled 11-26..29 and held permanently under 2026-11-29 Reset Directive op-token-dispatcher-restart). Cut from dispatcher path in favor of slim direct execution (row_scaffold.py / publish_row.py / region-lock + rowflow).",
+        "reset_7d_converted": 0,
+        "reset_7d_written": 7,
+        "step": "dispatcher_awaiting",
+        "wall_7d_converted": 0,
+        "wall_7d_written": 7,
+        "zero_publish_7d": true
+      },
+      {
+        "disposition": "CUT_HELD_BY_RESET_DIRECTIVE",
+        "layer": "dispatcher",
+        "rationale": "Produced 0 published rows across 7d window (2026-11-24..12-01 and/or 2026-11-22..29; dispatcher ADMIT-REFUSED stalled 11-26..29 and held permanently under 2026-11-29 Reset Directive op-token-dispatcher-restart). Cut from dispatcher path in favor of slim direct execution (row_scaffold.py / publish_row.py / region-lock + rowflow).",
+        "reset_7d_converted": 0,
+        "reset_7d_written": 78,
+        "step": "dispatcher_resume",
+        "wall_7d_converted": 0,
+        "wall_7d_written": 34,
+        "zero_publish_7d": true
+      },
+      {
+        "disposition": "JUSTIFIED_IF_BOUND",
+        "layer": "scratch",
+        "rationale": "Low historical conversion (~35% aged) and near-zero standalone conversion in 7d; standalone PREDECLARATION.md without spec.json produces dead prep and is cut/deprecated unless emitted inside an active row directory.",
+        "reset_7d_converted": 2,
+        "reset_7d_written": 5,
+        "step": "predeclaration",
+        "wall_7d_converted": 2,
+        "wall_7d_written": 3,
+        "zero_publish_7d": false
+      },
+      {
+        "disposition": "RETAINED_SCOPED_TO_ROW",
+        "layer": "scratch",
+        "rationale": "Conversion >0 in 7d when paired with row publication; standalone unlinked packets are pruned, while row-bound packets remain justified for multi-arm evaluation.",
+        "reset_7d_converted": 61,
+        "reset_7d_written": 98,
+        "step": "packet",
+        "wall_7d_converted": 61,
+        "wall_7d_written": 93,
+        "zero_publish_7d": false
+      },
+      {
+        "disposition": "RETAINED_REQUIRED_CONTRACT",
+        "layer": "scratch",
+        "rationale": "Required input to publish_row.py; converts directly into ready/<id>.json.",
+        "reset_7d_converted": 398,
+        "reset_7d_written": 511,
+        "step": "spec",
+        "wall_7d_converted": 268,
+        "wall_7d_written": 365,
+        "zero_publish_7d": false
+      },
+      {
+        "disposition": "RETAINED_REQUIRED_GATE",
+        "layer": "scratch",
+        "rationale": "Mandatory deterministic pre-grant qualification gate in rowflow (dryrun -> PASS).",
+        "reset_7d_converted": 443,
+        "reset_7d_written": 521,
+        "step": "dryrun",
+        "wall_7d_converted": 294,
+        "wall_7d_written": 367,
+        "zero_publish_7d": false
+      }
+    ],
+    "total_clean_prep_artifacts_scanned": 6483,
+    "total_published_rows_indexed": 3138,
+    "windows": {
+      "active_peak_20261125": {
+        "anchor_utc": "2026-11-25T23:59:59Z",
+        "dispatcher_steps_rolling_7d": {
+          "admit_refused_events": 7441,
+          "steps": {
+            "dispatcher_awaiting": {
+              "artifacts_written": 23,
+              "conversion_rate": 0.217,
+              "converted_to_published": 5,
+              "unique_sessions": 7,
+              "zero_published_in_window": false
+            },
+            "dispatcher_brief": {
+              "artifacts_written": 41,
+              "conversion_rate": 0.024,
+              "converted_to_published": 1,
+              "unique_sessions": 41,
+              "zero_published_in_window": false
+            },
+            "dispatcher_resume": {
+              "artifacts_written": 907,
+              "conversion_rate": 0.537,
+              "converted_to_published": 487,
+              "unique_sessions": 58,
+              "zero_published_in_window": false
+            },
+            "dispatcher_state_md": {
+              "artifacts_written": 52,
+              "conversion_rate": 0.019,
+              "converted_to_published": 1,
+              "unique_sessions": 52,
+              "zero_published_in_window": false
+            }
+          }
+        },
+        "horizon_days": 7.0,
+        "scratch_steps_aged_gt_7d": {
+          "dryrun": {
+            "aged": 1913,
+            "conversion_rate": 0.867,
+            "converted": 1659,
+            "cut_candidate": false
+          },
+          "packet": {
+            "aged": 1135,
+            "conversion_rate": 0.541,
+            "converted": 614,
+            "cut_candidate": false
+          },
+          "predeclaration": {
+            "aged": 100,
+            "conversion_rate": 0.35,
+            "converted": 35,
+            "cut_candidate": false
+          },
+          "spec": {
+            "aged": 1314,
+            "conversion_rate": 0.94,
+            "converted": 1235,
+            "cut_candidate": false
+          }
+        },
+        "scratch_steps_rolling_7d": {
+          "dryrun": {
+            "conversion_rate": 0.873,
+            "converted": 761,
+            "written": 872,
+            "zero_published_7d": false
+          },
+          "packet": {
+            "conversion_rate": 0.394,
+            "converted": 13,
+            "written": 33,
+            "zero_published_7d": false
+          },
+          "predeclaration": {
+            "conversion_rate": 0.0,
+            "converted": 0,
+            "written": 3,
+            "zero_published_7d": true
+          },
+          "spec": {
+            "conversion_rate": 0.825,
+            "converted": 642,
+            "written": 778,
+            "zero_published_7d": false
+          }
+        },
+        "sessions": {
+          "autokernel": {
+            "prep_artifacts": 480,
+            "prep_by_step": {
+              "dryrun": 230,
+              "spec": 250
+            },
+            "prep_per_published": 2.16,
+            "published_per_prep": 0.4625,
+            "published_rows": 222
+          },
+          "handoff-df2": {
+            "prep_artifacts": 8,
+            "prep_by_step": {
+              "spec": 8
+            },
+            "prep_per_published": null,
+            "published_per_prep": 0.0,
+            "published_rows": 0
+          },
+          "pipeline-mgmt": {
+            "prep_artifacts": 6,
+            "prep_by_step": {
+              "dryrun": 1,
+              "spec": 5
+            },
+            "prep_per_published": 6.0,
+            "published_per_prep": 0.1667,
+            "published_rows": 1
+          },
+          "unattributed": {
+            "prep_artifacts": 65,
+            "prep_by_step": {
+              "dryrun": 59,
+              "packet": 5,
+              "predeclaration": 1
+            },
+            "prep_per_published": 21.67,
+            "published_per_prep": 0.0462,
+            "published_rows": 3
+          }
+        },
+        "totals_window": {
+          "prep_artifacts": 559,
+          "prep_per_published": 2.47,
+          "published_per_prep": 0.4043,
+          "published_rows": 226
+        },
+        "window_hours": 48.0
+      },
+      "reset_boundary": {
+        "anchor_utc": "2026-11-29T23:55:54Z",
+        "dispatcher_steps_rolling_7d": {
+          "admit_refused_events": 9269,
+          "steps": {
+            "dispatcher_awaiting": {
+              "artifacts_written": 7,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 1,
+              "zero_published_in_window": true
+            },
+            "dispatcher_brief": {
+              "artifacts_written": 3,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 3,
+              "zero_published_in_window": true
+            },
+            "dispatcher_resume": {
+              "artifacts_written": 78,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 3,
+              "zero_published_in_window": true
+            },
+            "dispatcher_state_md": {
+              "artifacts_written": 3,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 3,
+              "zero_published_in_window": true
+            }
+          }
+        },
+        "horizon_days": 7.0,
+        "scratch_steps_aged_gt_7d": {
+          "dryrun": {
+            "aged": 2372,
+            "conversion_rate": 0.871,
+            "converted": 2065,
+            "cut_candidate": false
+          },
+          "packet": {
+            "aged": 1163,
+            "conversion_rate": 0.539,
+            "converted": 627,
+            "cut_candidate": false
+          },
+          "predeclaration": {
+            "aged": 100,
+            "conversion_rate": 0.35,
+            "converted": 35,
+            "cut_candidate": false
+          },
+          "spec": {
+            "aged": 1713,
+            "conversion_rate": 0.925,
+            "converted": 1584,
+            "cut_candidate": false
+          }
+        },
+        "scratch_steps_rolling_7d": {
+          "dryrun": {
+            "conversion_rate": 0.85,
+            "converted": 443,
+            "written": 521,
+            "zero_published_7d": false
+          },
+          "packet": {
+            "conversion_rate": 0.622,
+            "converted": 61,
+            "written": 98,
+            "zero_published_7d": false
+          },
+          "predeclaration": {
+            "conversion_rate": 0.4,
+            "converted": 2,
+            "written": 5,
+            "zero_published_7d": false
+          },
+          "spec": {
+            "conversion_rate": 0.779,
+            "converted": 398,
+            "written": 511,
+            "zero_published_7d": false
+          }
+        },
+        "sessions": {
+          "codex-a3b-pilot": {
+            "prep_artifacts": 9,
+            "prep_by_step": {
+              "dryrun": 4,
+              "spec": 5
+            },
+            "prep_per_published": 2.25,
+            "published_per_prep": 0.4444,
+            "published_rows": 4
+          },
+          "codex-ni-main": {
+            "prep_artifacts": 146,
+            "prep_by_step": {
+              "dryrun": 39,
+              "packet": 50,
+              "spec": 57
+            },
+            "prep_per_published": 3.74,
+            "published_per_prep": 0.2671,
+            "published_rows": 39
+          },
+          "codex-v11-campaign-checks": {
+            "prep_artifacts": 4,
+            "prep_by_step": {
+              "dryrun": 2,
+              "spec": 2
+            },
+            "prep_per_published": 2.0,
+            "published_per_prep": 0.5,
+            "published_rows": 2
+          },
+          "codex-v11-overview": {
+            "prep_artifacts": 6,
+            "prep_by_step": {
+              "dryrun": 4,
+              "predeclaration": 2
+            },
+            "prep_per_published": 1.5,
+            "published_per_prep": 0.6667,
+            "published_rows": 4
+          },
+          "codexni": {
+            "prep_artifacts": 52,
+            "prep_by_step": {
+              "dryrun": 12,
+              "packet": 11,
+              "spec": 29
+            },
+            "prep_per_published": 4.33,
+            "published_per_prep": 0.2308,
+            "published_rows": 12
+          },
+          "unattributed": {
+            "prep_artifacts": 8,
+            "prep_by_step": {
+              "dryrun": 8
+            },
+            "prep_per_published": null,
+            "published_per_prep": 0.0,
+            "published_rows": 0
+          }
+        },
+        "totals_window": {
+          "prep_artifacts": 225,
+          "prep_per_published": 3.69,
+          "published_per_prep": 0.2711,
+          "published_rows": 61
+        },
+        "window_hours": 48.0
+      },
+      "wall_now": {
+        "anchor_utc": "2026-12-01T11:00:00Z",
+        "dispatcher_steps_rolling_7d": {
+          "admit_refused_events": 7296,
+          "steps": {
+            "dispatcher_awaiting": {
+              "artifacts_written": 7,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 1,
+              "zero_published_in_window": true
+            },
+            "dispatcher_brief": {
+              "artifacts_written": 2,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 2,
+              "zero_published_in_window": true
+            },
+            "dispatcher_resume": {
+              "artifacts_written": 34,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 2,
+              "zero_published_in_window": true
+            },
+            "dispatcher_state_md": {
+              "artifacts_written": 2,
+              "conversion_rate": 0.0,
+              "converted_to_published": 0,
+              "unique_sessions": 2,
+              "zero_published_in_window": true
+            }
+          }
+        },
+        "horizon_days": 7.0,
+        "scratch_steps_aged_gt_7d": {
+          "dryrun": {
+            "aged": 2526,
+            "conversion_rate": 0.876,
+            "converted": 2214,
+            "cut_candidate": false
+          },
+          "packet": {
+            "aged": 1168,
+            "conversion_rate": 0.537,
+            "converted": 627,
+            "cut_candidate": false
+          },
+          "predeclaration": {
+            "aged": 102,
+            "conversion_rate": 0.343,
+            "converted": 35,
+            "cut_candidate": false
+          },
+          "spec": {
+            "aged": 1859,
+            "conversion_rate": 0.922,
+            "converted": 1714,
+            "cut_candidate": false
+          }
+        },
+        "scratch_steps_rolling_7d": {
+          "dryrun": {
+            "conversion_rate": 0.801,
+            "converted": 294,
+            "written": 367,
+            "zero_published_7d": false
+          },
+          "packet": {
+            "conversion_rate": 0.656,
+            "converted": 61,
+            "written": 93,
+            "zero_published_7d": false
+          },
+          "predeclaration": {
+            "conversion_rate": 0.667,
+            "converted": 2,
+            "written": 3,
+            "zero_published_7d": false
+          },
+          "spec": {
+            "conversion_rate": 0.734,
+            "converted": 268,
+            "written": 365,
+            "zero_published_7d": false
+          }
+        },
+        "sessions": {
+          "codex-ni-main": {
+            "prep_artifacts": 54,
+            "prep_by_step": {
+              "dryrun": 24,
+              "packet": 12,
+              "spec": 18
+            },
+            "prep_per_published": 2.25,
+            "published_per_prep": 0.4444,
+            "published_rows": 24
+          }
+        },
+        "totals_window": {
+          "prep_artifacts": 54,
+          "prep_per_published": 2.25,
+          "published_per_prep": 0.4444,
+          "published_rows": 24
+        },
+        "window_hours": 48.0
+      }
+    }
+  },
+  "schema": "epyc.caf_overprepare_audit.v1"
+}
