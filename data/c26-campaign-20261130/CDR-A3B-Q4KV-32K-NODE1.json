@@ -1,0 +1,218 @@
+{
+  "schema": "epyc.cdr_a3b_q4kv_32k.node1.v1",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "timestamp_utc": "2026-12-01T14:47:18.140557+00:00",
+  "build_sha": "dc7f6eb49",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "region": "Node 1 (24T, cores 24-47)",
+  "depth_scaling_screen": {
+    "iqk_fa_0": {
+      "d0": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 24.692,
+          "ms_per_tok": 40.499,
+          "wall_s": 3.57
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 22.703,
+          "ms_per_tok": 44.047,
+          "wall_s": 3.38
+        },
+        "q4_vs_q8_pct": -8.06,
+        "wall_ratio_q4_over_q8": 0.95
+      },
+      "d8192": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 24.696,
+          "ms_per_tok": 40.492,
+          "wall_s": 41.34
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 20.176,
+          "ms_per_tok": 49.564,
+          "wall_s": 87.73
+        },
+        "q4_vs_q8_pct": -18.3,
+        "wall_ratio_q4_over_q8": 2.12
+      },
+      "d16384": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 22.851,
+          "ms_per_tok": 43.762,
+          "wall_s": 86.01
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 19.929,
+          "ms_per_tok": 50.178,
+          "wall_s": 213.95
+        },
+        "q4_vs_q8_pct": -12.79,
+        "wall_ratio_q4_over_q8": 2.49
+      }
+    },
+    "iqk_fa_1": {
+      "d0": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 25.508,
+          "ms_per_tok": 39.203,
+          "wall_s": 2.87
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 24.37,
+          "ms_per_tok": 41.034,
+          "wall_s": 2.76
+        },
+        "q4_vs_q8_pct": -4.46,
+        "wall_ratio_q4_over_q8": 0.96
+      },
+      "d8192": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 25.012,
+          "ms_per_tok": 39.981,
+          "wall_s": 34.34
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 21.328,
+          "ms_per_tok": 46.887,
+          "wall_s": 76.35
+        },
+        "q4_vs_q8_pct": -14.73,
+        "wall_ratio_q4_over_q8": 2.22
+      },
+      "d16384": {
+        "q8_0": {
+          "status": "OK",
+          "tg_tps": 23.81,
+          "ms_per_tok": 41.999,
+          "wall_s": 79.14
+        },
+        "q4_0": {
+          "status": "OK",
+          "tg_tps": 13.046,
+          "ms_per_tok": 76.652,
+          "wall_s": 187.59
+        },
+        "q4_vs_q8_pct": -45.21,
+        "wall_ratio_q4_over_q8": 2.37
+      }
+    }
+  },
+  "abba_d32k": {
+    "iqk_fa_0": {
+      "blocks": [
+        {
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 21.831,
+            "ms_per_tok": 45.806,
+            "wall_s": 148.74
+          },
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 14.86,
+            "ms_per_tok": 67.295,
+            "wall_s": 583.36
+          }
+        },
+        {
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 11.406,
+            "ms_per_tok": 87.673,
+            "wall_s": 731.17
+          },
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 21.939,
+            "ms_per_tok": 45.581,
+            "wall_s": 177.92
+          }
+        },
+        {
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 22.073,
+            "ms_per_tok": 45.304,
+            "wall_s": 178.95
+          },
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 12.568,
+            "ms_per_tok": 79.567,
+            "wall_s": 679.65
+          }
+        }
+      ],
+      "summary": {
+        "q8_0_mean_tps": 21.948,
+        "q4_0_mean_tps": 12.945,
+        "delta_pct": -41.02,
+        "q8_0_mean_wall_s": 168.54,
+        "q4_0_mean_wall_s": 664.73
+      }
+    },
+    "iqk_fa_1": {
+      "blocks": [
+        {
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 18.904,
+            "ms_per_tok": 52.899,
+            "wall_s": 180.58
+          },
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 11.779,
+            "ms_per_tok": 84.897,
+            "wall_s": 703.5
+          }
+        },
+        {
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 12.999,
+            "ms_per_tok": 76.929,
+            "wall_s": 684.81
+          },
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 22.422,
+            "ms_per_tok": 44.599,
+            "wall_s": 171.08
+          }
+        },
+        {
+          "q8_0": {
+            "status": "OK",
+            "tg_tps": 22.171,
+            "ms_per_tok": 45.104,
+            "wall_s": 168.62
+          },
+          "q4_0": {
+            "status": "OK",
+            "tg_tps": 13.126,
+            "ms_per_tok": 76.185,
+            "wall_s": 658.69
+          }
+        }
+      ],
+      "summary": {
+        "q8_0_mean_tps": 21.166,
+        "q4_0_mean_tps": 12.635,
+        "delta_pct": -40.31,
+        "q8_0_mean_wall_s": 173.43,
+        "q4_0_mean_wall_s": 682.33
+      }
+    }
+  }
+}

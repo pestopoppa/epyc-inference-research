@@ -1,0 +1,84 @@
+{
+  "task_id": "D-c1",
+  "title": "Code-Log Checkpoint Persistence Transport, Paired Preamble Sizing, and Post-Resume Re-Derivation Telemetry",
+  "generated_at": "2026-12-01T16:25:00Z",
+  "status": "IMPLEMENTED_AND_VERIFIED_ON_ISOLATED_BRANCH",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-dc1-codelog-telemetry-20261201",
+  "branch": "feat/dec01-dc1-codelog-telemetry",
+  "commit_sha": "543c384d9d1fff10f6eeed09111ff5020b778cf6",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dc1_codelog_telemetry.patch",
+  "patch_sha256": "514500635e976772fbb40f0ee6daaac42008d01296e7c8d22a13a79b5c5d2e28",
+  "runtime_flag": {
+    "name": "dc1_resume_preamble_telemetry",
+    "env_var": "ORCHESTRATOR_DC1_RESUME_PREAMBLE_TELEMETRY",
+    "default_test": false,
+    "default_prod": false,
+    "spec_synced": true
+  },
+  "files_changed": [
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "src/session/models.py",
+    "src/session/protocol.py",
+    "src/session/persister.py",
+    "src/session/sqlite_store.py",
+    "src/session/dc1_resume_telemetry.py",
+    "src/session/__init__.py",
+    "src/repl_environment/state.py",
+    "src/api/routes/chat_pipeline/repl_executor.py",
+    "tests/unit/test_dc1_codelog_resume_telemetry.py"
+  ],
+  "implementation_contract": {
+    "checkpoint_transport": {
+      "model_fields": [
+        "code_log",
+        "code_log_metrics"
+      ],
+      "sqlite_columns": [
+        "code_log TEXT DEFAULT '[]'",
+        "code_log_metrics TEXT DEFAULT '{}'"
+      ],
+      "constructors_wired": [
+        "src/session/persister.py::SessionPersister.save_checkpoint",
+        "src/api/routes/chat_pipeline/repl_executor.py::_execute_repl_body"
+      ],
+      "backward_compatibility": "Legacy Checkpoint dicts and SQLite rows lacking code_log/code_log_metrics deserialize cleanly to [] and {} via additive schema migration and protocol normalization."
+    },
+    "telemetry_schema": "epyc.session.dc1_resume_telemetry.v1",
+    "paired_sizing_fields": [
+      "prose_chars",
+      "prose_tokens_est",
+      "code_log_chars",
+      "code_log_tokens_est",
+      "delta_chars",
+      "delta_tokens",
+      "ratio",
+      "code_log_steps",
+      "code_log_steps_ok",
+      "code_log_steps_failed",
+      "code_log_steps_elided"
+    ],
+    "rederivation_attribution": {
+      "tracked_actions": [
+        "read_file",
+        "grep",
+        "symbol_inspect"
+      ],
+      "categories": [
+        "dropped_by_prose",
+        "present_in_prose_still_rechecked",
+        "new_work"
+      ],
+      "evaluator": "summarize_dc1_telemetry",
+      "decision_rule": "re_derivation_cost > code_log_preamble_cost -> DESIGN_DC_CODE_LOG_RESUME else CLOSE_DC_NEGLIGIBLE"
+    },
+    "flag_off_invariance": "When dc1_resume_preamble_telemetry is False (default), zero JSONL telemetry files are written and ResumeContext.format_for_injection() / prompt / response behavior remain 100% byte-identical."
+  },
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/features.py src/session/__init__.py src/session/models.py src/session/protocol.py src/session/persister.py src/session/sqlite_store.py src/session/dc1_resume_telemetry.py src/repl_environment/state.py src/api/routes/chat_pipeline/repl_executor.py tests/unit/test_dc1_codelog_resume_telemetry.py",
+    "ruff_status": "All checks passed!",
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_dc1_codelog_resume_telemetry.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_session_models.py tests/unit/test_session_protocol.py tests/unit/test_persister.py tests/unit/test_repl_state.py tests/unit/test_repl_state_extended.py tests/unit/test_session_lease.py tests/unit/test_session_conversation_messages.py tests/unit/test_dg_side_effect_journal.py",
+    "pytest_passed": 234,
+    "pytest_failed": 0
+  }
+}

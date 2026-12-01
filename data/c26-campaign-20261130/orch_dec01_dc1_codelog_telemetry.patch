@@ -1,0 +1,2165 @@
+From 543c384d9d1fff10f6eeed09111ff5020b778cf6 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 16:24:50 +0000
+Subject: [PATCH] feat(session): D-c1 code_log checkpoint transport, paired
+ preamble sizing, and re-derivation telemetry
+
+---
+ orchestration/runtime_flags.spec.yaml         |    1 +
+ src/api/routes/chat_pipeline/repl_executor.py |   47 +
+ src/features.py                               |    4 +
+ src/repl_environment/state.py                 |    4 +
+ src/session/__init__.py                       |   23 +
+ src/session/dc1_resume_telemetry.py           | 1097 +++++++++++++++++
+ src/session/models.py                         |    7 +
+ src/session/persister.py                      |    2 +
+ src/session/protocol.py                       |    4 +
+ src/session/sqlite_store.py                   |   94 +-
+ .../unit/test_dc1_codelog_resume_telemetry.py |  634 ++++++++++
+ 11 files changed, 1876 insertions(+), 41 deletions(-)
+ create mode 100644 src/session/dc1_resume_telemetry.py
+ create mode 100644 tests/unit/test_dc1_codelog_resume_telemetry.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 34fe1dad..379d1fda 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -76,6 +76,7 @@ flags:
+   cro_suffix_replay: baseline
+   dar4_bilinear_predictor: baseline
+   datafilter_tool_sanitizer: baseline
++  dc1_resume_preamble_telemetry: baseline
+   dcp_for_consult: baseline
+   dcp_pre_assembly: baseline
+   deep_research_mode: baseline
+diff --git a/src/api/routes/chat_pipeline/repl_executor.py b/src/api/routes/chat_pipeline/repl_executor.py
+index 28c9667d..9e58dce6 100644
+--- a/src/api/routes/chat_pipeline/repl_executor.py
++++ b/src/api/routes/chat_pipeline/repl_executor.py
+@@ -539,6 +539,8 @@ async def _execute_repl_body(
+             session_persistence["lease_error"] = session_lease.error
+             session_persistence["restore_error"] = "session_lease_unavailable"
+             session_persistence["save_error"] = "session_lease_unavailable"
++    _dc1_pre_checkpoint: Checkpoint | None = None
++    _dc1_pre_exploration_count: int = 0
+     if session_id and session_store and not lease_blocked:
+         try:
+             checkpoint = session_store.get_latest_checkpoint(session_id)
+@@ -551,6 +553,11 @@ async def _execute_repl_body(
+                 session_persistence["restore_protocol"] = protocol_diag
+                 reconciliation = repl.restore(restore_payload) or {}
+                 session_persistence["restore_success"] = True
++                if _episode_features().dc1_resume_preamble_telemetry:
++                    _dc1_pre_checkpoint = checkpoint
++                    _dc1_pre_exploration_count = len(
++                        getattr(getattr(repl, "_exploration_log", None), "events", []) or []
++                    )
+                 # Report what ACTUALLY landed in the live namespace, not what the
+                 # payload claimed — a name can be dropped at restore (builtin
+                 # collision) and the claimed count would never show it.
+@@ -1028,6 +1035,44 @@ async def _execute_repl_body(
+                 read_only = set()
+         parallel_tools = all(t in read_only for t in tools_called) and len(tools_called) >= 2
+ 
++    if (
++        _dc1_pre_checkpoint is not None
++        and session_id
++        and _get_features().dc1_resume_preamble_telemetry
++    ):
++        try:
++            from src.session.dc1_resume_telemetry import (
++                build_prose_preamble_for_checkpoint,
++                record_post_resume_attribution,
++                split_post_resume_code_log,
++            )
++
++            current_code_log = (
++                repl.get_code_log() if hasattr(repl, "get_code_log") else []
++            )
++            post_code_log = split_post_resume_code_log(
++                _dc1_pre_checkpoint.code_log, current_code_log
++            )
++            all_events = list(
++                getattr(getattr(repl, "_exploration_log", None), "events", []) or []
++            )
++            post_events = all_events[_dc1_pre_exploration_count:]
++            prose_preamble = build_prose_preamble_for_checkpoint(
++                session_store, session_id, _dc1_pre_checkpoint
++            )
++            record_post_resume_attribution(
++                session_id=session_id,
++                prose_preamble=prose_preamble,
++                pre_code_log=_dc1_pre_checkpoint.code_log,
++                post_code_log=post_code_log,
++                pre_code_log_metrics=_dc1_pre_checkpoint.code_log_metrics,
++                post_exploration_events=post_events,
++                checkpoint_id=_dc1_pre_checkpoint.id,
++                task_id=task_id,
++            )
++        except Exception:
++            log.debug("D-c1 post-resume attribution telemetry failed", exc_info=True)
++
+     if (
+         session_id
+         and session_store
+@@ -1052,6 +1097,8 @@ async def _execute_repl_body(
+                     pickled_globals=repl_checkpoint.get("pickled_globals", {}),
+                     variable_lineage=repl_checkpoint.get("variable_lineage", {}),
+                     skipped_user_globals=repl_checkpoint.get("skipped_user_globals", []),
++                    code_log=list(repl_checkpoint.get("code_log", []) or []),
++                    code_log_metrics=dict(repl_checkpoint.get("code_log_metrics", {}) or {}),
+                     protocol_version=1,
+                 )
+                 if session_lease is not None:
+diff --git a/src/features.py b/src/features.py
+index 0e6018c5..40f8f3ec 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -597,6 +597,9 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # CODEMODE-GUARDS (intake-2789) & CODEMODE-EFFECT (intake-2790): both default OFF.
+     FeatureSpec("codemode_guards", False, False, "CODEMODE_GUARDS", "CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap returning structured non-retryable call_limit error and middle (head+tail) truncation of oversized cell output with original char/token count marker (default off)", env_on="1", env_off="0"),
+     FeatureSpec("codemode_effect_wal", False, False, "CODEMODE_EFFECT_WAL", "CODEMODE-EFFECT (intake-2790): durable append-only fsynced WAL written before external tool dispatch and resolved to explicit unknown outcome on resume (default off)", env_on="1", env_off="0"),
++    # D-c1 (2026-12-01): paired resume-preamble sizing (prose vs code_log) &
++    # post-resume re-derivation attribution telemetry (default off; zero writes when off).
++    FeatureSpec("dc1_resume_preamble_telemetry", False, False, "DC1_RESUME_PREAMBLE_TELEMETRY", "D-c1: emit paired prose-vs-code-log resume preamble sizing and post-resume re-derivation attribution telemetry to JSONL (default off)"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1206,6 +1209,7 @@ class Features:
+     per_turn_self_check_noul: bool = False  # HS-TD-2: observe-only per-turn noul self-check before handback; never gates (default off)
+     codemode_guards: bool = False  # CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap & middle output truncation (default off)
+     codemode_effect_wal: bool = False  # CODEMODE-EFFECT (intake-2790): durable fsynced WAL before external dispatch & unknown on resume (default off)
++    dc1_resume_preamble_telemetry: bool = False  # D-c1: paired resume-preamble sizing & post-resume re-derivation telemetry (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/repl_environment/state.py b/src/repl_environment/state.py
+index e18eee6a..9841ddd8 100644
+--- a/src/repl_environment/state.py
++++ b/src/repl_environment/state.py
+@@ -863,6 +863,10 @@ class _StateMixin:
+         # Restore the code log (measurement input only — never injected into a
+         # prompt; see D-c/D-c1).
+         self._code_log = list(checkpoint.get("code_log", []) or [])
++        restored_metrics = checkpoint.get("code_log_metrics") or {}
++        self._code_log_elided = int(
++            restored_metrics.get("steps_elided", 0) if isinstance(restored_metrics, dict) else 0
++        )
+         self._curated = dict(checkpoint.get("curated", {}) or {})
+ 
+         # Restore findings buffer
+diff --git a/src/session/__init__.py b/src/session/__init__.py
+index ad698645..d3555be9 100644
+--- a/src/session/__init__.py
++++ b/src/session/__init__.py
+@@ -52,6 +52,18 @@ from src.session.side_effect_journal import (
+     hash_normalized_args,
+     normalize_args,
+ )
++from src.session.dc1_resume_telemetry import (
++    DC1_TELEMETRY_SCHEMA,
++    DECISION_CLOSE_NEGLIGIBLE,
++    DECISION_DESIGN_CODE_LOG,
++    attribute_post_resume_rederivation,
++    compute_paired_preamble_sizing,
++    emit_dc1_telemetry_record,
++    record_post_resume_attribution,
++    record_resume_preamble_event,
++    render_code_log_preamble,
++    summarize_dc1_telemetry,
++)
+ from src.session.sqlite_store import SessionEmbeddingsRefused, SQLiteSessionStore
+ 
+ logger = logging.getLogger(__name__)
+@@ -100,4 +112,15 @@ __all__ = [
+     "Checkpoint",
+     "ResumeContext",
+     "DocumentChangeInfo",
++    # D-c1 resume preamble & re-derivation telemetry
++    "DC1_TELEMETRY_SCHEMA",
++    "DECISION_CLOSE_NEGLIGIBLE",
++    "DECISION_DESIGN_CODE_LOG",
++    "attribute_post_resume_rederivation",
++    "compute_paired_preamble_sizing",
++    "emit_dc1_telemetry_record",
++    "record_post_resume_attribution",
++    "record_resume_preamble_event",
++    "render_code_log_preamble",
++    "summarize_dc1_telemetry",
+ ]
+diff --git a/src/session/dc1_resume_telemetry.py b/src/session/dc1_resume_telemetry.py
+new file mode 100644
+index 00000000..fb44deb9
+--- /dev/null
++++ b/src/session/dc1_resume_telemetry.py
+@@ -0,0 +1,1097 @@
++"""D-c1 paired resume-preamble sizing and post-resume re-derivation telemetry.
++
++Zero-inference measurement helper for evaluating D-c / D-c1
++(``handoffs/active/repl-session-memory-maturity.md`` / ``memory-program.md``):
++
++1. Paired rendered-preamble sizing:
++   (a) current prose summary preamble chars / tokens_est, vs
++   (b) counterfactual code-log preamble chars / tokens_est (``delta_tokens``, ``ratio``).
++2. Post-resume re-derivation attribution:
++   (c) repeat ``grep`` / ``read_file`` / ``peek`` / symbol-inspection actions
++       targeting paths, patterns, or symbols already present in the pre-resume
++       ``code_log`` and dropped by the prose summary (vs genuinely new work or
++       targets still visible in the prose summary).
++3. Durable append-only JSONL emission (``schema: epyc.session.dc1_resume_telemetry.v1``),
++   strictly gated behind default-``False`` ``features().dc1_resume_preamble_telemetry``.
++4. Read-only ``summarize_dc1_telemetry(...)`` evaluator implementing the exact
++   D-c1 decision rule: ``re_derivation_cost > code_log_preamble_cost`` ->
++   ``DESIGN_DC_CODE_LOG_RESUME`` vs ``CLOSE_DC_NEGLIGIBLE``.
++"""
++
++from __future__ import annotations
++
++import ast
++import json
++import logging
++import os
++import posixpath
++import re
++import threading
++from dataclasses import asdict, dataclass, field
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any, Mapping, Sequence
++
++logger = logging.getLogger(__name__)
++
++DC1_TELEMETRY_SCHEMA = "epyc.session.dc1_resume_telemetry.v1"
++DC1_TELEMETRY_PATH_ENV = "ORCHESTRATOR_DC1_RESUME_TELEMETRY_PATH"
++DEFAULT_TOKEN_CHARS = 4
++
++DECISION_DESIGN_CODE_LOG = "DESIGN_DC_CODE_LOG_RESUME"
++DECISION_CLOSE_NEGLIGIBLE = "CLOSE_DC_NEGLIGIBLE"
++
++_WRITE_LOCK = threading.Lock()
++
++_READ_FILE_FUNCS = frozenset({"read_file", "peek", "file_info", "list_dir", "archive_file", "open"})
++_GREP_FUNCS = frozenset({"grep", "peek_grep", "grep_history", "archive_search"})
++_SYMBOL_INSPECT_FUNCS = frozenset(
++    {"code_search", "doc_search", "dir", "help", "vars", "type", "getattr", "hasattr", "callable"}
++)
++
++_IGNORED_SYMBOLS = frozenset(
++    {
++        "True",
++        "False",
++        "None",
++        "len",
++        "str",
++        "int",
++        "float",
++        "bool",
++        "list",
++        "dict",
++        "set",
++        "tuple",
++        "range",
++        "enumerate",
++        "zip",
++        "sorted",
++        "sum",
++        "min",
++        "max",
++        "any",
++        "all",
++        "print",
++        "repr",
++        "isinstance",
++        "issubclass",
++        "open",
++        "dir",
++        "help",
++        "vars",
++        "type",
++        "getattr",
++        "hasattr",
++        "callable",
++        "peek",
++        "read_file",
++        "grep",
++        "peek_grep",
++        "grep_history",
++        "file_info",
++        "list_dir",
++        "code_search",
++        "doc_search",
++        "archive_file",
++        "archive_search",
++        "FINAL",
++        "FINAL_VAR",
++        "STUCK",
++        "remember",
++        "context",
++        "artifacts",
++    }
++)
++
++_PATH_EXT_RE = re.compile(
++    r"(?:^|/)[A-Za-z0-9_.\-/]+\.(?:py|pyi|md|txt|json|jsonl|yaml|yml|toml|cfg|ini|sh|cpp|c|h|hpp|ts|tsx|js|jsx|rs|go|sql|csv|log)$"
++)
++_IDENT_TOKEN_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]{2,}\b")
++_CALL_FALLBACK_RE = re.compile(
++    r"\b(read_file|peek_grep|peek|grep_history|grep|file_info|list_dir|code_search|doc_search|dir|help|getattr|hasattr|vars|type)\s*\(([^)\n]*)\)?"
++)
++_QUOTED_STR_RE = re.compile(r"""(['"])((?:\\.|(?!\1).)+)\1""")
++
++
++def _est_tokens(chars: int) -> int:
++    return max(0, int(chars)) // DEFAULT_TOKEN_CHARS
++
++
++def _est_step_tokens(code: str) -> int:
++    stripped = (code or "").strip()
++    if not stripped:
++        return 0
++    return max(1, len(stripped) // DEFAULT_TOKEN_CHARS)
++
++
++def _normalize_path(raw: str) -> str:
++    value = raw.strip().strip("\"'")
++    if not value:
++        return ""
++    norm = posixpath.normpath(value.replace("\\", "/"))
++    if norm == ".":
++        return ""
++    return norm
++
++
++def _looks_like_path(text: str) -> bool:
++    if not text or len(text) > 512 or "\n" in text or " " in text.strip():
++        return False
++    cleaned = text.strip()
++    if "/" in cleaned and not cleaned.startswith(("http://", "https://")):
++        return True
++    return bool(_PATH_EXT_RE.search(cleaned))
++
++
++def _paths_match(candidate: str, target: str) -> bool:
++    c = _normalize_path(candidate)
++    t = _normalize_path(target)
++    if not c or not t:
++        return False
++    if c == t:
++        return True
++    # Match relative subpaths (e.g. src/session/models.py vs /repo/src/session/models.py)
++    if "/" in c and t.endswith("/" + c):
++        return True
++    if "/" in t and c.endswith("/" + t):
++        return True
++    return False
++
++
++def _symbol_tokens_from_pattern(pattern: str) -> set[str]:
++    out: set[str] = set()
++    for tok in _IDENT_TOKEN_RE.findall(pattern or ""):
++        if tok not in _IGNORED_SYMBOLS and not tok.startswith("_"):
++            out.add(tok)
++    return out
++
++
++def _string_literal(node: ast.AST | None) -> str | None:
++    if isinstance(node, ast.Constant) and isinstance(node.value, str):
++        return node.value
++    return None
++
++
++def _kwarg_map(call: ast.Call) -> dict[str, ast.AST]:
++    return {kw.arg: kw.value for kw in call.keywords if kw.arg is not None}
++
++
++def _symbol_from_expr(node: ast.AST | None) -> str | None:
++    if isinstance(node, ast.Name):
++        return node.id
++    if isinstance(node, ast.Attribute):
++        return node.attr
++    return None
++
++
++@dataclass(frozen=True)
++class PairedPreambleSizing:
++    """Paired rendered-preamble measurement comparing prose vs code_log."""
++
++    prose_chars: int
++    prose_tokens_est: int
++    code_log_chars: int
++    code_log_tokens_est: int
++    delta_chars: int
++    delta_tokens: int
++    ratio: float | None
++    code_log_steps: int
++    code_log_steps_ok: int
++    code_log_steps_failed: int
++    code_log_steps_elided: int
++    code_log_raw_chars: int
++    code_log_metrics_rendered_chars: int
++    code_log_metrics_rendered_tokens_est: int
++
++    def to_dict(self) -> dict[str, Any]:
++        return asdict(self)
++
++
++@dataclass(frozen=True)
++class CodeInventory:
++    """Paths, search patterns, and symbols observed in a code_log."""
++
++    paths: frozenset[str] = frozenset()
++    patterns: frozenset[str] = frozenset()
++    symbols: frozenset[str] = frozenset()
++
++
++@dataclass(frozen=True)
++class ExtractedAction:
++    """One inspection action extracted from a code_log step."""
++
++    step: int
++    kind: str  # "read_file" | "grep" | "symbol_inspect"
++    tool: str
++    code: str
++    paths: tuple[str, ...] = ()
++    patterns: tuple[str, ...] = ()
++    symbols: tuple[str, ...] = ()
++    result_tokens_est: int = 0
++
++
++@dataclass(frozen=True)
++class ReDerivationAttributionItem:
++    """Attribution verdict for one post-resume inspection action."""
++
++    step: int
++    kind: str
++    tool: str
++    targets: list[str]
++    matched_pre_targets: list[str]
++    visible_in_prose: bool
++    dropped_by_prose: bool
++    is_rederivation: bool
++    attribution: str  # "dropped_by_prose" | "present_in_prose_still_rechecked" | "new_work"
++    code_tokens_est: int
++    result_tokens_est: int
++    total_tokens_est: int
++
++    def to_dict(self) -> dict[str, Any]:
++        return asdict(self)
++
++
++@dataclass(frozen=True)
++class PostResumeAttribution:
++    """Aggregated post-resume re-derivation attribution for one resumed session turn."""
++
++    post_steps_count: int
++    post_inspection_actions_count: int
++    re_derivation_actions_count: int
++    re_derivation_visible_repeat_count: int
++    re_derivation_new_actions_count: int
++    re_derivation_code_tokens_est: int
++    re_derivation_result_tokens_est: int
++    re_derivation_tokens_est: int
++    re_derivation_visible_repeat_tokens_est: int
++    pre_paths_count: int
++    pre_symbols_count: int
++    dropped_paths_count: int
++    dropped_symbols_count: int
++    attributions: list[dict[str, Any]] = field(default_factory=list)
++
++    def to_dict(self) -> dict[str, Any]:
++        return asdict(self)
++
++
++def get_dc1_telemetry_path(explicit_path: Path | str | None = None) -> Path:
++    """Resolve the append-only JSONL telemetry path for D-c1."""
++    if explicit_path is not None:
++        return Path(explicit_path)
++    override = os.environ.get(DC1_TELEMETRY_PATH_ENV, "").strip()
++    if override:
++        return Path(override)
++    try:
++        from src.config import get_config
++
++        return get_config().paths.log_dir / "dc1_resume_telemetry.jsonl"
++    except Exception:
++        return Path("logs/dc1_resume_telemetry.jsonl")
++
++
++def render_code_log_preamble(
++    code_log: Sequence[Mapping[str, Any]] | None,
++    *,
++    code_log_metrics: Mapping[str, Any] | None = None,
++) -> str:
++    """Render the counterfactual code-log preamble (measurement only, never injected)."""
++    entries = list(code_log or [])
++    if not entries:
++        return ""
++    metrics = dict(code_log_metrics or {})
++    elided = int(metrics.get("steps_elided", 0) or 0)
++    header = "## Previous REPL Code Log"
++    if elided > 0:
++        header += f" ({elided} earlier steps elided)"
++    lines = [header]
++    for entry in entries:
++        code = str(entry.get("code", "") or "")
++        if entry.get("ok", True):
++            if code:
++                lines.append(code)
++        else:
++            first = code.splitlines()[0] if code else ""
++            step_num = entry.get("step", "?")
++            lines.append(f"# [failed step {step_num}] {first}")
++    return "\n".join(lines)
++
++
++def _derive_code_log_metrics(
++    code_log: Sequence[Mapping[str, Any]] | None,
++    provided_metrics: Mapping[str, Any] | None,
++) -> dict[str, int]:
++    entries = list(code_log or [])
++    if provided_metrics:
++        return {
++            "steps": int(provided_metrics.get("steps", len(entries)) or 0),
++            "steps_ok": int(
++                provided_metrics.get("steps_ok", sum(1 for e in entries if e.get("ok"))) or 0
++            ),
++            "steps_failed": int(
++                provided_metrics.get("steps_failed", sum(1 for e in entries if not e.get("ok")))
++                or 0
++            ),
++            "steps_elided": int(provided_metrics.get("steps_elided", 0) or 0),
++            "raw_chars": int(
++                provided_metrics.get("raw_chars", sum(int(e.get("chars", 0) or 0) for e in entries))
++                or 0
++            ),
++            "rendered_chars": int(provided_metrics.get("rendered_chars", 0) or 0),
++            "rendered_tokens_est": int(provided_metrics.get("rendered_tokens_est", 0) or 0),
++        }
++    ok_steps = [e for e in entries if e.get("ok")]
++    failed_steps = [e for e in entries if not e.get("ok")]
++    rendered = sum(len(str(e.get("code", "") or "")) for e in ok_steps)
++    rendered += sum(len(str(e.get("code", "") or "")) + 24 for e in failed_steps)
++    return {
++        "steps": len(entries),
++        "steps_ok": len(ok_steps),
++        "steps_failed": len(failed_steps),
++        "steps_elided": 0,
++        "raw_chars": sum(int(e.get("chars", len(str(e.get("code", "") or ""))) or 0) for e in entries),
++        "rendered_chars": rendered,
++        "rendered_tokens_est": _est_tokens(rendered),
++    }
++
++
++def compute_paired_preamble_sizing(
++    prose_preamble: str,
++    code_log: Sequence[Mapping[str, Any]] | None,
++    *,
++    code_log_metrics: Mapping[str, Any] | None = None,
++) -> PairedPreambleSizing:
++    """Compute paired rendered-preamble sizes for prose vs counterfactual code_log."""
++    prose_text = prose_preamble or ""
++    prose_chars = len(prose_text)
++    prose_tokens = _est_tokens(prose_chars)
++
++    metrics = _derive_code_log_metrics(code_log, code_log_metrics)
++    rendered = render_code_log_preamble(code_log, code_log_metrics=metrics)
++    code_log_chars = len(rendered)
++    if code_log_chars == 0 and metrics["steps"] > 0 and metrics["rendered_chars"] > 0:
++        code_log_chars = metrics["rendered_chars"]
++    code_log_tokens = _est_tokens(code_log_chars)
++
++    delta_chars = code_log_chars - prose_chars
++    delta_tokens = code_log_tokens - prose_tokens
++    if prose_tokens > 0:
++        ratio: float | None = round(code_log_tokens / prose_tokens, 4)
++    elif code_log_tokens == 0:
++        ratio = 1.0
++    else:
++        ratio = None
++
++    return PairedPreambleSizing(
++        prose_chars=prose_chars,
++        prose_tokens_est=prose_tokens,
++        code_log_chars=code_log_chars,
++        code_log_tokens_est=code_log_tokens,
++        delta_chars=delta_chars,
++        delta_tokens=delta_tokens,
++        ratio=ratio,
++        code_log_steps=metrics["steps"],
++        code_log_steps_ok=metrics["steps_ok"],
++        code_log_steps_failed=metrics["steps_failed"],
++        code_log_steps_elided=metrics["steps_elided"],
++        code_log_raw_chars=metrics["raw_chars"],
++        code_log_metrics_rendered_chars=metrics["rendered_chars"],
++        code_log_metrics_rendered_tokens_est=metrics["rendered_tokens_est"],
++    )
++
++
++def _extract_call_action(
++    call: ast.Call,
++    *,
++    step_num: int,
++    code: str,
++    result_tokens_est: int = 0,
++) -> ExtractedAction | None:
++    callee = _symbol_from_expr(call.func)
++    if not callee:
++        return None
++    full_callee = callee
++    if isinstance(call.func, ast.Attribute) and isinstance(call.func.value, ast.Name):
++        if call.func.value.id == "inspect":
++            full_callee = f"inspect.{callee}"
++
++    kwargs = _kwarg_map(call)
++    paths: list[str] = []
++    patterns: list[str] = []
++    symbols: list[str] = []
++
++    if full_callee.startswith("inspect.") or callee in _SYMBOL_INSPECT_FUNCS:
++        kind = "symbol_inspect"
++        if callee in ("code_search", "doc_search"):
++            q_node = kwargs.get("query") or (call.args[0] if call.args else None)
++            q_val = _string_literal(q_node)
++            if q_val:
++                patterns.append(q_val)
++                symbols.extend(sorted(_symbol_tokens_from_pattern(q_val)))
++        else:
++            if call.args:
++                sym = _symbol_from_expr(call.args[0])
++                if sym and sym not in _IGNORED_SYMBOLS and not sym.startswith("_"):
++                    symbols.append(sym)
++            if callee in ("getattr", "hasattr") and len(call.args) >= 2:
++                attr_val = _string_literal(call.args[1])
++                if attr_val and attr_val not in _IGNORED_SYMBOLS:
++                    symbols.append(attr_val)
++            for key in ("name", "attr", "symbol"):
++                lit = _string_literal(kwargs.get(key))
++                if lit:
++                    symbols.append(lit)
++        return ExtractedAction(
++            step=step_num,
++            kind=kind,
++            tool=full_callee,
++            code=code,
++            paths=tuple(dict.fromkeys(paths)),
++            patterns=tuple(dict.fromkeys(patterns)),
++            symbols=tuple(dict.fromkeys(symbols)),
++            result_tokens_est=result_tokens_est,
++        )
++
++    if callee in _GREP_FUNCS:
++        kind = "grep"
++        if callee == "peek_grep":
++            p_node = kwargs.get("file_path") or kwargs.get("path") or (
++                call.args[0] if len(call.args) >= 1 else None
++            )
++            pat_node = kwargs.get("pattern") or (call.args[1] if len(call.args) >= 2 else None)
++        else:
++            pat_node = kwargs.get("pattern") or (call.args[0] if len(call.args) >= 1 else None)
++            p_node = kwargs.get("file_path") or kwargs.get("path") or (
++                call.args[1] if len(call.args) >= 2 else None
++            )
++        pat_val = _string_literal(pat_node)
++        if pat_val:
++            patterns.append(pat_val)
++            symbols.extend(sorted(_symbol_tokens_from_pattern(pat_val)))
++        p_val = _string_literal(p_node)
++        if p_val:
++            norm = _normalize_path(p_val)
++            if norm:
++                paths.append(norm)
++        return ExtractedAction(
++            step=step_num,
++            kind=kind,
++            tool=callee,
++            code=code,
++            paths=tuple(dict.fromkeys(paths)),
++            patterns=tuple(dict.fromkeys(patterns)),
++            symbols=tuple(dict.fromkeys(symbols)),
++            result_tokens_est=result_tokens_est,
++        )
++
++    if callee in _READ_FILE_FUNCS:
++        kind = "read_file"
++        p_node = kwargs.get("file_path") or kwargs.get("path")
++        if p_node is None:
++            if callee == "peek":
++                if call.args and _string_literal(call.args[0]) is not None:
++                    p_node = call.args[0]
++                elif len(call.args) >= 2 and _string_literal(call.args[1]) is not None:
++                    p_node = call.args[1]
++            elif call.args:
++                p_node = call.args[0]
++        p_val = _string_literal(p_node)
++        if p_val:
++            norm = _normalize_path(p_val)
++            if norm:
++                paths.append(norm)
++        return ExtractedAction(
++            step=step_num,
++            kind=kind,
++            tool=callee,
++            code=code,
++            paths=tuple(dict.fromkeys(paths)),
++            patterns=(),
++            symbols=(),
++            result_tokens_est=result_tokens_est,
++        )
++
++    return None
++
++
++def _extract_actions_regex_fallback(
++    code: str,
++    *,
++    step_num: int,
++    result_tokens_est: int = 0,
++) -> list[ExtractedAction]:
++    actions: list[ExtractedAction] = []
++    for match in _CALL_FALLBACK_RE.finditer(code or ""):
++        tool = match.group(1)
++        arg_text = match.group(2)
++        quoted = [m.group(2) for m in _QUOTED_STR_RE.finditer(arg_text)]
++        paths = tuple(_normalize_path(q) for q in quoted if _looks_like_path(q))
++        if tool in _GREP_FUNCS:
++            patterns = tuple(q for q in quoted if not _looks_like_path(q))
++            symbols = tuple(
++                sorted({tok for pat in patterns for tok in _symbol_tokens_from_pattern(pat)})
++            )
++            actions.append(
++                ExtractedAction(
++                    step=step_num,
++                    kind="grep",
++                    tool=tool,
++                    code=code,
++                    paths=paths,
++                    patterns=patterns,
++                    symbols=symbols,
++                    result_tokens_est=result_tokens_est,
++                )
++            )
++        elif tool in _READ_FILE_FUNCS:
++            if not paths and quoted:
++                norm = _normalize_path(quoted[0])
++                paths = (norm,) if norm else ()
++            actions.append(
++                ExtractedAction(
++                    step=step_num,
++                    kind="read_file",
++                    tool=tool,
++                    code=code,
++                    paths=paths,
++                    result_tokens_est=result_tokens_est,
++                )
++            )
++        else:
++            symbols = tuple(
++                tok
++                for tok in _IDENT_TOKEN_RE.findall(arg_text)
++                if tok not in _IGNORED_SYMBOLS and not tok.startswith("_")
++            )
++            patterns = tuple(quoted)
++            actions.append(
++                ExtractedAction(
++                    step=step_num,
++                    kind="symbol_inspect",
++                    tool=tool,
++                    code=code,
++                    paths=paths,
++                    patterns=patterns,
++                    symbols=symbols,
++                    result_tokens_est=result_tokens_est,
++                )
++            )
++    return actions
++
++
++def extract_step_actions(entry: Mapping[str, Any]) -> list[ExtractedAction]:
++    """Extract read_file / grep / symbol-inspection actions from one code_log entry."""
++    code = str(entry.get("code", "") or "")
++    if not code.strip():
++        return []
++    step_num = int(entry.get("step", 0) or 0)
++    result_tokens = int(entry.get("result_tokens_est", 0) or 0)
++    if result_tokens == 0 and entry.get("result_chars"):
++        result_tokens = _est_tokens(int(entry.get("result_chars", 0) or 0))
++
++    try:
++        tree = ast.parse(code)
++    except SyntaxError:
++        return _extract_actions_regex_fallback(
++            code, step_num=step_num, result_tokens_est=result_tokens
++        )
++
++    actions: list[ExtractedAction] = []
++    for node in ast.walk(tree):
++        if isinstance(node, ast.Call):
++            act = _extract_call_action(
++                node, step_num=step_num, code=code, result_tokens_est=result_tokens
++            )
++            if act is not None and (act.paths or act.patterns or act.symbols):
++                actions.append(act)
++    return actions
++
++
++def extract_code_inventory(code_log: Sequence[Mapping[str, Any]] | None) -> CodeInventory:
++    """Extract all pre-resume file paths, grep patterns, and defined/inspected symbols."""
++    paths: set[str] = set()
++    patterns: set[str] = set()
++    symbols: set[str] = set()
++
++    for entry in code_log or []:
++        code = str(entry.get("code", "") or "")
++        if not code.strip():
++            continue
++        for act in extract_step_actions(entry):
++            paths.update(act.paths)
++            patterns.update(act.patterns)
++            symbols.update(act.symbols)
++
++        try:
++            tree = ast.parse(code)
++        except SyntaxError:
++            for m in _QUOTED_STR_RE.finditer(code):
++                if _looks_like_path(m.group(2)):
++                    norm = _normalize_path(m.group(2))
++                    if norm:
++                        paths.add(norm)
++            continue
++
++        for node in ast.walk(tree):
++            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
++                if not node.name.startswith("_") and node.name not in _IGNORED_SYMBOLS:
++                    symbols.add(node.name)
++            elif isinstance(node, ast.Assign):
++                for target in node.targets:
++                    if isinstance(target, ast.Name):
++                        if not target.id.startswith("_") and target.id not in _IGNORED_SYMBOLS:
++                            symbols.add(target.id)
++            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
++                if not node.target.id.startswith("_") and node.target.id not in _IGNORED_SYMBOLS:
++                    symbols.add(node.target.id)
++            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
++                if _looks_like_path(node.value):
++                    norm = _normalize_path(node.value)
++                    if norm:
++                        paths.add(norm)
++
++    return CodeInventory(
++        paths=frozenset(p for p in paths if p),
++        patterns=frozenset(p for p in patterns if p),
++        symbols=frozenset(s for s in symbols if s),
++    )
++
++
++def _is_target_visible_in_prose(target: str, *, kind: str, prose_preamble: str) -> bool:
++    if not prose_preamble or not target:
++        return False
++    if kind == "path":
++        norm = _normalize_path(target)
++        if norm and norm in prose_preamble:
++            return True
++        for m in _QUOTED_STR_RE.finditer(prose_preamble):
++            if _paths_match(m.group(2), target):
++                return True
++        # Also check whitespace-delimited path tokens in prose (e.g. "- src/foo.py (10 pages)")
++        for tok in prose_preamble.split():
++            cleaned = tok.strip(".,:;()[]`\"'")
++            if ("/" in cleaned or "." in cleaned) and _paths_match(cleaned, target):
++                return True
++        return False
++    if kind == "symbol":
++        if f"`{target}`" in prose_preamble:
++            return True
++        return bool(re.search(rf"\b{re.escape(target)}\b", prose_preamble))
++    # pattern
++    return target in prose_preamble
++
++
++def split_post_resume_code_log(
++    pre_code_log: Sequence[Mapping[str, Any]] | None,
++    current_code_log: Sequence[Mapping[str, Any]] | None,
++) -> list[dict[str, Any]]:
++    """Return only steps executed AFTER resume, surviving CODE_LOG_MAX_STEPS elision."""
++    pre = list(pre_code_log or [])
++    cur = [dict(e) for e in (current_code_log or [])]
++    if not pre:
++        return cur
++    pre_steps = [int(e["step"]) for e in pre if isinstance(e.get("step"), int)]
++    cur_steps = [e.get("step") for e in cur]
++    if pre_steps and all(isinstance(s, int) for s in cur_steps):
++        max_pre_step = max(pre_steps)
++        # Normal monotonic step progression: steps > max_pre_step are post-resume.
++        if any(int(s) > max_pre_step for s in cur_steps):
++            return [e for e in cur if int(e["step"]) > max_pre_step]
++    # Fallback when step numbers were omitted or equal: slice past pre length.
++    if len(cur) >= len(pre):
++        return cur[len(pre) :]
++    return cur
++
++
++def _match_exploration_event_tokens(
++    action: ExtractedAction,
++    exploration_events: Sequence[Any] | None,
++) -> int:
++    if action.result_tokens_est > 0:
++        return action.result_tokens_est
++    if not exploration_events:
++        return 0
++    matched_tokens = 0
++    for ev in exploration_events:
++        if isinstance(ev, Mapping):
++            fn = str(ev.get("function", "") or "")
++            args = ev.get("args") or {}
++            tok_est = int(ev.get("token_estimate", 0) or 0)
++            res_size = int(ev.get("result_size", 0) or 0)
++        else:
++            fn = str(getattr(ev, "function", "") or "")
++            args = getattr(ev, "args", {}) or {}
++            tok_est = int(getattr(ev, "token_estimate", 0) or 0)
++            res_size = int(getattr(ev, "result_size", 0) or 0)
++        if fn != action.tool:
++            continue
++        ev_path = str(args.get("file_path", "") or "")
++        ev_pat = str(args.get("pattern", "") or "")
++        path_ok = bool(ev_path and any(_paths_match(ev_path, p) for p in action.paths))
++        pat_ok = bool(ev_pat and ev_pat in action.patterns)
++        if path_ok or pat_ok:
++            matched_tokens = max(matched_tokens, tok_est or _est_tokens(res_size))
++    return matched_tokens
++
++
++def attribute_post_resume_rederivation(
++    prose_preamble: str,
++    pre_code_log: Sequence[Mapping[str, Any]] | None,
++    post_code_log: Sequence[Mapping[str, Any]] | None,
++    *,
++    post_exploration_events: Sequence[Any] | None = None,
++    max_items: int = 50,
++) -> PostResumeAttribution:
++    """Attribute post-resume inspection actions against pre-resume code_log vs prose."""
++    inv = extract_code_inventory(pre_code_log)
++    dropped_paths = {
++        p for p in inv.paths if not _is_target_visible_in_prose(p, kind="path", prose_preamble=prose_preamble)
++    }
++    dropped_symbols = {
++        s
++        for s in inv.symbols
++        if not _is_target_visible_in_prose(s, kind="symbol", prose_preamble=prose_preamble)
++    }
++
++    post_steps = list(post_code_log or [])
++    items: list[ReDerivationAttributionItem] = []
++    rederiv_dropped_count = 0
++    rederiv_visible_count = 0
++    new_actions_count = 0
++    rederiv_code_tokens = 0
++    rederiv_result_tokens = 0
++    rederiv_visible_tokens = 0
++
++    for entry in post_steps:
++        actions = extract_step_actions(entry)
++        for act in actions:
++            targets: list[str] = []
++            matched_pre: list[str] = []
++            any_dropped = False
++            any_visible = False
++
++            for p in act.paths:
++                targets.append(p)
++                if any(_paths_match(p, pre_p) for pre_p in inv.paths):
++                    matched_pre.append(p)
++                    if _is_target_visible_in_prose(p, kind="path", prose_preamble=prose_preamble):
++                        any_visible = True
++                    else:
++                        any_dropped = True
++
++            for pat in act.patterns:
++                targets.append(pat)
++                if pat in inv.patterns or pat in inv.symbols:
++                    matched_pre.append(pat)
++                    kind = "symbol" if pat in inv.symbols else "pattern"
++                    if _is_target_visible_in_prose(pat, kind=kind, prose_preamble=prose_preamble):
++                        any_visible = True
++                    else:
++                        any_dropped = True
++
++            for sym in act.symbols:
++                if sym not in targets:
++                    targets.append(sym)
++                if sym in inv.symbols and sym not in matched_pre:
++                    matched_pre.append(sym)
++                    if _is_target_visible_in_prose(sym, kind="symbol", prose_preamble=prose_preamble):
++                        any_visible = True
++                    else:
++                        any_dropped = True
++
++            code_tokens = _est_step_tokens(act.code)
++            res_tokens = _match_exploration_event_tokens(act, post_exploration_events)
++            total_tokens = code_tokens + res_tokens
++
++            if matched_pre and any_dropped:
++                is_rederivation = True
++                attribution = "dropped_by_prose"
++                rederiv_dropped_count += 1
++                rederiv_code_tokens += code_tokens
++                rederiv_result_tokens += res_tokens
++            elif matched_pre:
++                is_rederivation = True
++                attribution = "present_in_prose_still_rechecked"
++                rederiv_visible_count += 1
++                rederiv_visible_tokens += total_tokens
++            else:
++                is_rederivation = False
++                attribution = "new_work"
++                new_actions_count += 1
++
++            items.append(
++                ReDerivationAttributionItem(
++                    step=act.step,
++                    kind=act.kind,
++                    tool=act.tool,
++                    targets=list(dict.fromkeys(targets)),
++                    matched_pre_targets=list(dict.fromkeys(matched_pre)),
++                    visible_in_prose=bool(matched_pre and any_visible and not any_dropped),
++                    dropped_by_prose=bool(matched_pre and any_dropped),
++                    is_rederivation=is_rederivation,
++                    attribution=attribution,
++                    code_tokens_est=code_tokens,
++                    result_tokens_est=res_tokens,
++                    total_tokens_est=total_tokens,
++                )
++            )
++
++    return PostResumeAttribution(
++        post_steps_count=len(post_steps),
++        post_inspection_actions_count=len(items),
++        re_derivation_actions_count=rederiv_dropped_count,
++        re_derivation_visible_repeat_count=rederiv_visible_count,
++        re_derivation_new_actions_count=new_actions_count,
++        re_derivation_code_tokens_est=rederiv_code_tokens,
++        re_derivation_result_tokens_est=rederiv_result_tokens,
++        re_derivation_tokens_est=rederiv_code_tokens + rederiv_result_tokens,
++        re_derivation_visible_repeat_tokens_est=rederiv_visible_tokens,
++        pre_paths_count=len(inv.paths),
++        pre_symbols_count=len(inv.symbols),
++        dropped_paths_count=len(dropped_paths),
++        dropped_symbols_count=len(dropped_symbols),
++        attributions=[item.to_dict() for item in items[:max_items]],
++    )
++
++
++def _telemetry_enabled() -> bool:
++    try:
++        from src.features import features
++
++        return bool(features().dc1_resume_preamble_telemetry)
++    except Exception:
++        return False
++
++
++def emit_dc1_telemetry_record(
++    record: Mapping[str, Any],
++    *,
++    jsonl_path: Path | str | None = None,
++) -> bool:
++    """Append one schema-stamped telemetry record if dc1_resume_preamble_telemetry is ON.
++
++    Returns True if written, False if gated OFF or skipped on error.
++    """
++    if not _telemetry_enabled():
++        return False
++
++    path = get_dc1_telemetry_path(jsonl_path)
++    payload = dict(record)
++    payload.setdefault("schema", DC1_TELEMETRY_SCHEMA)
++    payload.setdefault("ts", datetime.now(timezone.utc).isoformat())
++
++    try:
++        line = json.dumps(payload, sort_keys=True, default=str) + "\n"
++        with _WRITE_LOCK:
++            path.parent.mkdir(parents=True, exist_ok=True)
++            with path.open("a", encoding="utf-8") as handle:
++                handle.write(line)
++                handle.flush()
++        return True
++    except Exception as exc:
++        logger.debug("D-c1 telemetry write skipped (%s): %s", path, exc)
++        return False
++
++
++def record_resume_preamble_event(
++    resume_context: Any,
++    *,
++    jsonl_path: Path | str | None = None,
++) -> dict[str, Any] | None:
++    """Measure paired prose-vs-code-log preamble sizes at resume and emit JSONL when ON."""
++    if not _telemetry_enabled():
++        return None
++
++    checkpoint = getattr(resume_context, "checkpoint", None)
++    prose_preamble = str(getattr(resume_context, "context_summary", "") or "")
++    code_log = list(getattr(checkpoint, "code_log", []) or []) if checkpoint else []
++    code_log_metrics = dict(getattr(checkpoint, "code_log_metrics", {}) or {}) if checkpoint else {}
++    sizing = compute_paired_preamble_sizing(
++        prose_preamble, code_log, code_log_metrics=code_log_metrics
++    )
++    inv = extract_code_inventory(code_log)
++    dropped_paths = [
++        p for p in inv.paths if not _is_target_visible_in_prose(p, kind="path", prose_preamble=prose_preamble)
++    ]
++    dropped_symbols = [
++        s for s in inv.symbols if not _is_target_visible_in_prose(s, kind="symbol", prose_preamble=prose_preamble)
++    ]
++
++    session = getattr(resume_context, "session", None)
++    record: dict[str, Any] = {
++        "schema": DC1_TELEMETRY_SCHEMA,
++        "event_type": "resume_preamble",
++        "ts": datetime.now(timezone.utc).isoformat(),
++        "session_id": getattr(session, "id", None),
++        "checkpoint_id": getattr(checkpoint, "id", None),
++        **sizing.to_dict(),
++        "pre_paths_count": len(inv.paths),
++        "pre_symbols_count": len(inv.symbols),
++        "dropped_paths_count": len(dropped_paths),
++        "dropped_symbols_count": len(dropped_symbols),
++    }
++    emit_dc1_telemetry_record(record, jsonl_path=jsonl_path)
++    return record
++
++
++def record_post_resume_attribution(
++    *,
++    session_id: str,
++    prose_preamble: str,
++    pre_code_log: Sequence[Mapping[str, Any]] | None,
++    post_code_log: Sequence[Mapping[str, Any]] | None,
++    pre_code_log_metrics: Mapping[str, Any] | None = None,
++    post_exploration_events: Sequence[Any] | None = None,
++    checkpoint_id: str | None = None,
++    task_id: str | None = None,
++    jsonl_path: Path | str | None = None,
++) -> dict[str, Any] | None:
++    """Compute paired sizing + post-resume re-derivation attribution and emit JSONL when ON."""
++    if not _telemetry_enabled():
++        return None
++
++    sizing = compute_paired_preamble_sizing(
++        prose_preamble, pre_code_log, code_log_metrics=pre_code_log_metrics
++    )
++    attribution = attribute_post_resume_rederivation(
++        prose_preamble,
++        pre_code_log,
++        post_code_log,
++        post_exploration_events=post_exploration_events,
++    )
++    record: dict[str, Any] = {
++        "schema": DC1_TELEMETRY_SCHEMA,
++        "event_type": "post_resume_attribution",
++        "ts": datetime.now(timezone.utc).isoformat(),
++        "session_id": session_id,
++        "task_id": task_id,
++        "checkpoint_id": checkpoint_id,
++        **sizing.to_dict(),
++        **attribution.to_dict(),
++    }
++    emit_dc1_telemetry_record(record, jsonl_path=jsonl_path)
++    return record
++
++
++def build_prose_preamble_for_checkpoint(
++    session_store: Any,
++    session_id: str,
++    checkpoint: Any,
++) -> str:
++    """Render current prose resume summary without mutating state or hashing files."""
++    if session_store is not None and hasattr(session_store, "get_session"):
++        try:
++            session = session_store.get_session(session_id)
++        except Exception:
++            session = None
++        if session is not None:
++            from src.session.models import ResumeContext
++
++            try:
++                documents = session_store.get_documents(session_id)
++            except Exception:
++                documents = []
++            try:
++                findings = session_store.get_findings(session_id)
++            except Exception:
++                findings = []
++            ctx = ResumeContext(
++                session=session,
++                documents=list(documents or []),
++                findings=list(findings or []),
++                document_changes=[],
++                warnings=[],
++                context_summary="",
++                checkpoint=checkpoint,
++            )
++            return ctx.format_for_injection()
++    return ""
++
++
++def _read_dc1_jsonl(path: Path) -> list[dict[str, Any]]:
++    if not path.exists():
++        return []
++    records: list[dict[str, Any]] = []
++    with path.open("r", encoding="utf-8") as handle:
++        for line in handle:
++            stripped = line.strip()
++            if not stripped:
++                continue
++            try:
++                obj = json.loads(stripped)
++            except json.JSONDecodeError:
++                continue
++            if isinstance(obj, dict) and obj.get("schema") == DC1_TELEMETRY_SCHEMA:
++                records.append(obj)
++    return records
++
++
++def summarize_dc1_telemetry(
++    jsonl_path: Path | str | None = None,
++    *,
++    records: Sequence[Mapping[str, Any]] | None = None,
++) -> dict[str, Any]:
++    """Read-only D-c1 evaluator implementing the exact D-c1 decision rule.
++
++    Decision rule (``memory-program.md:211-224``):
++      ``re_derivation_cost > code_log_preamble_cost`` -> ``DESIGN_DC_CODE_LOG_RESUME``
++      otherwise -> ``CLOSE_DC_NEGLIGIBLE``
++    """
++    rows = (
++        [dict(r) for r in records if isinstance(r, Mapping)]
++        if records is not None
++        else _read_dc1_jsonl(get_dc1_telemetry_path(jsonl_path))
++    )
++
++    preamble_rows = [r for r in rows if r.get("event_type") == "resume_preamble"]
++    attribution_rows = [
++        r for r in rows if r.get("event_type") in ("post_resume_attribution", "resume_cycle")
++    ]
++    sizing_rows = attribution_rows if attribution_rows else preamble_rows
++
++    total_prose_tokens = sum(int(r.get("prose_tokens_est", 0) or 0) for r in sizing_rows)
++    code_log_preamble_cost = sum(int(r.get("code_log_tokens_est", 0) or 0) for r in sizing_rows)
++    re_derivation_cost = sum(int(r.get("re_derivation_tokens_est", 0) or 0) for r in attribution_rows)
++    visible_repeat_cost = sum(
++        int(r.get("re_derivation_visible_repeat_tokens_est", 0) or 0) for r in attribution_rows
++    )
++
++    ratios = [
++        float(r["ratio"])
++        for r in sizing_rows
++        if r.get("ratio") is not None and isinstance(r.get("ratio"), (int, float))
++    ]
++    deltas = [int(r.get("delta_tokens", 0) or 0) for r in sizing_rows]
++
++    decision = (
++        DECISION_DESIGN_CODE_LOG
++        if re_derivation_cost > code_log_preamble_cost
++        else DECISION_CLOSE_NEGLIGIBLE
++    )
++
++    return {
++        "schema": DC1_TELEMETRY_SCHEMA,
++        "record_count": len(rows),
++        "resume_preamble_events": len(preamble_rows),
++        "attribution_events": len(attribution_rows),
++        "has_attribution_samples": len(attribution_rows) > 0,
++        "total_prose_tokens_est": total_prose_tokens,
++        "code_log_preamble_cost": code_log_preamble_cost,
++        "re_derivation_cost": re_derivation_cost,
++        "re_derivation_visible_repeat_cost": visible_repeat_cost,
++        "net_savings_if_code_log_tokens": re_derivation_cost - code_log_preamble_cost,
++        "total_re_derivation_actions": sum(
++            int(r.get("re_derivation_actions_count", 0) or 0) for r in attribution_rows
++        ),
++        "total_visible_repeat_actions": sum(
++            int(r.get("re_derivation_visible_repeat_count", 0) or 0) for r in attribution_rows
++        ),
++        "total_new_inspection_actions": sum(
++            int(r.get("re_derivation_new_actions_count", 0) or 0) for r in attribution_rows
++        ),
++        "mean_preamble_delta_tokens": (
++            round(sum(deltas) / len(deltas), 2) if deltas else 0.0
++        ),
++        "mean_preamble_ratio": round(sum(ratios) / len(ratios), 4) if ratios else None,
++        "decision": decision,
++    }
+diff --git a/src/session/models.py b/src/session/models.py
+index 72fdd166..d7d06935 100644
+--- a/src/session/models.py
++++ b/src/session/models.py
+@@ -417,6 +417,9 @@ class Checkpoint:
+     # Signed, allowlist-checked pickles for values JSON cannot hold (D-a).
+     # {name: envelope} — see src/repl_environment/safe_pickle.py.
+     pickled_globals: dict[str, Any] = field(default_factory=dict)
++    # D-c1: bounded per-step code log and counterfactual sizing metrics.
++    code_log: list[dict[str, Any]] = field(default_factory=list)
++    code_log_metrics: dict[str, Any] = field(default_factory=dict)
+     # Session checkpoint payload protocol version for restore compatibility.
+     # 0 indicates legacy payloads that did not persist explicit version metadata.
+     protocol_version: int = 1
+@@ -437,6 +440,8 @@ class Checkpoint:
+             "variable_lineage": self.variable_lineage,
+             "skipped_user_globals": self.skipped_user_globals,
+             "pickled_globals": self.pickled_globals,
++            "code_log": self.code_log,
++            "code_log_metrics": self.code_log_metrics,
+             "protocol_version": self.protocol_version,
+         }
+ 
+@@ -457,6 +462,8 @@ class Checkpoint:
+             variable_lineage=data.get("variable_lineage", {}),
+             skipped_user_globals=data.get("skipped_user_globals", []),
+             pickled_globals=data.get("pickled_globals", {}) or {},
++            code_log=list(data.get("code_log") or []),
++            code_log_metrics=dict(data.get("code_log_metrics") or {}),
+             protocol_version=int(data.get("protocol_version", 0) or 0),
+         )
+ 
+diff --git a/src/session/persister.py b/src/session/persister.py
+index 0b5df623..c2fa8a1b 100644
+--- a/src/session/persister.py
++++ b/src/session/persister.py
+@@ -221,6 +221,8 @@ class SessionPersister:
+             pickled_globals=pickled_globals,
+             variable_lineage=variable_lineage,
+             skipped_user_globals=skipped_user_globals,
++            code_log=list(repl_checkpoint.get("code_log", []) or []),
++            code_log_metrics=dict(repl_checkpoint.get("code_log_metrics", {}) or {}),
+         )
+ 
+         # Save to store
+diff --git a/src/session/protocol.py b/src/session/protocol.py
+index 108ef315..62eea352 100644
+--- a/src/session/protocol.py
++++ b/src/session/protocol.py
+@@ -63,6 +63,8 @@ CHECKPOINT_RESTORE_OPTIONAL_FIELDS = (
+     "variable_lineage",
+     "skipped_user_globals",
+     "pickled_globals",
++    "code_log",
++    "code_log_metrics",
+ )
+ 
+ 
+@@ -108,6 +110,8 @@ def normalize_checkpoint_for_repl_restore(
+     normalized.setdefault("variable_lineage", {})
+     normalized.setdefault("skipped_user_globals", [])
+     normalized.setdefault("pickled_globals", {})
++    normalized.setdefault("code_log", [])
++    normalized.setdefault("code_log_metrics", {})
+ 
+     missing_required = [
+         key for key in CHECKPOINT_RESTORE_REQUIRED_FIELDS
+diff --git a/src/session/sqlite_store.py b/src/session/sqlite_store.py
+index e2807e1c..1bc48745 100644
+--- a/src/session/sqlite_store.py
++++ b/src/session/sqlite_store.py
+@@ -221,6 +221,21 @@ def _json_col(row: Any, name: str) -> dict:
+     return value if isinstance(value, dict) else {}
+ 
+ 
++def _json_list_col(row: Any, name: str) -> list:
++    """Read a JSON list column, tolerating rows from before the column existed."""
++    try:
++        raw = row[name]
++    except (IndexError, KeyError):
++        return []
++    if not raw:
++        return []
++    try:
++        value = json.loads(raw)
++    except (TypeError, ValueError):
++        return []
++    return value if isinstance(value, list) else []
++
++
+ # Default paths — sourced from centralized config (on RAID array per CLAUDE.md)
+ from src.config import get_config as _get_config
+ 
+@@ -418,7 +433,9 @@ class SQLiteSessionStore(BaseSessionStore):
+                     user_globals TEXT DEFAULT '{}',
+                     variable_lineage TEXT DEFAULT '{}',
+                     skipped_user_globals TEXT DEFAULT '[]',
+-                    pickled_globals TEXT DEFAULT '{}'
++                    pickled_globals TEXT DEFAULT '{}',
++                    code_log TEXT DEFAULT '[]',
++                    code_log_metrics TEXT DEFAULT '{}'
+                 )
+             """)
+ 
+@@ -528,6 +545,10 @@ class SQLiteSessionStore(BaseSessionStore):
+             conn.execute("ALTER TABLE checkpoints ADD COLUMN skipped_user_globals TEXT DEFAULT '[]'")
+         if "pickled_globals" not in columns:
+             conn.execute("ALTER TABLE checkpoints ADD COLUMN pickled_globals TEXT DEFAULT '{}'")
++        if "code_log" not in columns:
++            conn.execute("ALTER TABLE checkpoints ADD COLUMN code_log TEXT DEFAULT '[]'")
++        if "code_log_metrics" not in columns:
++            conn.execute("ALTER TABLE checkpoints ADD COLUMN code_log_metrics TEXT DEFAULT '{}'")
+ 
+         msg_columns = {
+             (row["name"] if isinstance(row, sqlite3.Row) else row[1])
+@@ -1991,8 +2012,8 @@ class SQLiteSessionStore(BaseSessionStore):
+                     id, session_id, created_at, context_hash, artifacts,
+                     execution_count, exploration_calls, message_count, trigger,
+                     user_globals, variable_lineage, skipped_user_globals,
+-                    pickled_globals
+-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++                    pickled_globals, code_log, code_log_metrics
++                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 """,
+                 (
+                     checkpoint.id,
+@@ -2008,6 +2029,8 @@ class SQLiteSessionStore(BaseSessionStore):
+                     json.dumps(checkpoint.variable_lineage),
+                     json.dumps(checkpoint.skipped_user_globals),
+                     json.dumps(checkpoint.pickled_globals),
++                    json.dumps(checkpoint.code_log),
++                    json.dumps(checkpoint.code_log_metrics),
+                 ),
+             )
+             conn.execute(
+@@ -2129,22 +2152,8 @@ class SQLiteSessionStore(BaseSessionStore):
+             for r in rows
+         ]
+ 
+-    def get_latest_checkpoint(self, session_id: str) -> Checkpoint | None:
+-        """Get the most recent checkpoint for a session."""
+-        with self._get_connection() as conn:
+-            row = conn.execute(
+-                """
+-                SELECT * FROM checkpoints
+-                WHERE session_id = ?
+-                ORDER BY created_at DESC
+-                LIMIT 1
+-                """,
+-                (session_id,),
+-            ).fetchone()
+-
+-        if not row:
+-            return None
+-
++    @staticmethod
++    def _checkpoint_from_row(row: Any) -> Checkpoint:
+         return Checkpoint(
+             id=row["id"],
+             session_id=row["session_id"],
+@@ -2163,8 +2172,28 @@ class SQLiteSessionStore(BaseSessionStore):
+                 json.loads(row["skipped_user_globals"]) if row["skipped_user_globals"] else []
+             ),
+             pickled_globals=_json_col(row, "pickled_globals"),
++            code_log=_json_list_col(row, "code_log"),
++            code_log_metrics=_json_col(row, "code_log_metrics"),
+         )
+ 
++    def get_latest_checkpoint(self, session_id: str) -> Checkpoint | None:
++        """Get the most recent checkpoint for a session."""
++        with self._get_connection() as conn:
++            row = conn.execute(
++                """
++                SELECT * FROM checkpoints
++                WHERE session_id = ?
++                ORDER BY created_at DESC
++                LIMIT 1
++                """,
++                (session_id,),
++            ).fetchone()
++
++        if not row:
++            return None
++
++        return self._checkpoint_from_row(row)
++
+     def get_checkpoints(self, session_id: str, limit: int = 10) -> list[Checkpoint]:
+         """Get recent checkpoints for a session."""
+         with self._get_connection() as conn:
+@@ -2178,28 +2207,7 @@ class SQLiteSessionStore(BaseSessionStore):
+                 (session_id, limit),
+             ).fetchall()
+ 
+-        return [
+-            Checkpoint(
+-                id=row["id"],
+-                session_id=row["session_id"],
+-                created_at=datetime.fromisoformat(row["created_at"]),
+-                context_hash=row["context_hash"],
+-                artifacts=json.loads(row["artifacts"]),
+-                execution_count=row["execution_count"],
+-                exploration_calls=row["exploration_calls"],
+-                message_count=row["message_count"],
+-                trigger=row["trigger"],
+-                user_globals=json.loads(row["user_globals"]) if row["user_globals"] else {},
+-                variable_lineage=(
+-                    json.loads(row["variable_lineage"]) if row["variable_lineage"] else {}
+-                ),
+-                skipped_user_globals=(
+-                    json.loads(row["skipped_user_globals"]) if row["skipped_user_globals"] else []
+-                ),
+-                pickled_globals=_json_col(row, "pickled_globals"),
+-            )
+-            for row in rows
+-        ]
++        return [self._checkpoint_from_row(row) for row in rows]
+ 
+     # =========================================================================
+     # Search
+@@ -2520,6 +2528,10 @@ class SQLiteSessionStore(BaseSessionStore):
+                         f"policy={entry.reconciliation_policy.value}"
+                     )
+                 context.context_summary = context.format_for_injection()
++        if features().dc1_resume_preamble_telemetry:
++            from src.session.dc1_resume_telemetry import record_resume_preamble_event
++
++            record_resume_preamble_event(context)
+         return context
+ 
+     def close(self) -> None:
+diff --git a/tests/unit/test_dc1_codelog_resume_telemetry.py b/tests/unit/test_dc1_codelog_resume_telemetry.py
+new file mode 100644
+index 00000000..0679e3b1
+--- /dev/null
++++ b/tests/unit/test_dc1_codelog_resume_telemetry.py
+@@ -0,0 +1,634 @@
++"""Unit tests for D-c1 code_log persistence transport, paired preamble sizing,
++and post-resume re-derivation attribution telemetry.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import json
++import sqlite3
++import time
++from datetime import datetime, timezone
++from unittest.mock import MagicMock, patch
++
++import pytest
++
++from src.api.models import ChatRequest
++from src.api.routes.chat_pipeline.repl_executor import _execute_repl
++from src.api.routes.chat_utils import RoutingResult
++from src.features import Features, get_features, reset_features, set_features
++from src.graph.state import TaskResult
++from src.llm_primitives import LLMPrimitives
++from src.repl_environment import REPLEnvironment
++from src.repl_environment.types import ExplorationEvent, REPLConfig
++from src.roles import Role
++from src.session import (
++    DC1_TELEMETRY_SCHEMA,
++    DECISION_CLOSE_NEGLIGIBLE,
++    DECISION_DESIGN_CODE_LOG,
++    Checkpoint,
++    ResumeContext,
++    Session,
++    SessionDocument,
++    SessionPersister,
++    SQLiteSessionStore,
++    attribute_post_resume_rederivation,
++    compute_paired_preamble_sizing,
++    emit_dc1_telemetry_record,
++    record_post_resume_attribution,
++    record_resume_preamble_event,
++    render_code_log_preamble,
++    summarize_dc1_telemetry,
++)
++from src.session.dc1_resume_telemetry import (
++    DC1_TELEMETRY_PATH_ENV,
++    split_post_resume_code_log,
++)
++from src.session.protocol import normalize_checkpoint_for_repl_restore
++
++
++@pytest.fixture(autouse=True)
++def _reset_flag_singleton():
++    reset_features()
++    yield
++    reset_features()
++
++
++def _make_repl(context: str = "alpha beta gamma") -> REPLEnvironment:
++    return REPLEnvironment(context, config=REPLConfig(), task_id="dc1-test-task")
++
++
++def _make_store(tmp_path) -> SQLiteSessionStore:
++    return SQLiteSessionStore(
++        db_path=tmp_path / "sessions.db",
++        embeddings_path=tmp_path / "embeddings.npy",
++    )
++
++
++class TestCheckpointCodeLogTransport:
++    """Verify Checkpoint, SQLiteSessionStore, protocol normalization, and both constructors."""
++
++    def test_checkpoint_model_roundtrip_and_legacy_compat(self):
++        sample_log = [
++            {"step": 1, "ok": True, "code": "x = read_file('src/a.py')", "chars": 26},
++            {"step": 2, "ok": False, "code": "bad syntax", "chars": 18},
++        ]
++        sample_metrics = {
++            "steps": 2,
++            "steps_ok": 1,
++            "steps_failed": 1,
++            "steps_elided": 3,
++            "raw_chars": 44,
++            "rendered_chars": 60,
++            "rendered_tokens_est": 15,
++        }
++        cp = Checkpoint(
++            id="cp-1",
++            session_id="sess-1",
++            created_at=datetime.now(timezone.utc),
++            context_hash="sha256:abc",
++            artifacts={"a": 1},
++            execution_count=2,
++            exploration_calls=1,
++            message_count=2,
++            trigger="explicit",
++            code_log=sample_log,
++            code_log_metrics=sample_metrics,
++        )
++        restored = Checkpoint.from_dict(cp.to_dict())
++        assert restored.code_log == sample_log
++        assert restored.code_log_metrics == sample_metrics
++
++        legacy_dict = {
++            "id": "cp-legacy",
++            "session_id": "sess-1",
++            "created_at": datetime.now(timezone.utc).isoformat(),
++            "context_hash": "sha256:legacy",
++            "artifacts": {},
++            "execution_count": 1,
++            "exploration_calls": 0,
++            "message_count": 1,
++            "trigger": "turns",
++        }
++        legacy_cp = Checkpoint.from_dict(legacy_dict)
++        assert legacy_cp.code_log == []
++        assert legacy_cp.code_log_metrics == {}
++
++        normalized_legacy, _ = normalize_checkpoint_for_repl_restore(legacy_dict)
++        assert normalized_legacy["code_log"] == []
++        assert normalized_legacy["code_log_metrics"] == {}
++
++        forward_payload = {
++            **cp.to_dict(),
++            "protocol_version": 99,
++            "unknown_future_field": "drop_me",
++        }
++        normalized_fwd, diag = normalize_checkpoint_for_repl_restore(forward_payload)
++        assert normalized_fwd["code_log"] == sample_log
++        assert normalized_fwd["code_log_metrics"] == sample_metrics
++        assert "unknown_future_field" in diag["dropped_fields"]
++
++    def test_sqlite_legacy_schema_migrates_and_reads_empty_defaults(self, tmp_path):
++        db_path = tmp_path / "legacy.db"
++        conn = sqlite3.connect(db_path)
++        conn.execute(
++            """
++            CREATE TABLE sessions (
++                id TEXT PRIMARY KEY,
++                name TEXT,
++                project TEXT,
++                status TEXT DEFAULT 'active',
++                created_at TEXT NOT NULL,
++                last_active TEXT NOT NULL,
++                last_checkpoint_at TEXT,
++                message_count INTEGER DEFAULT 0,
++                working_directory TEXT,
++                task_id TEXT,
++                resume_count INTEGER DEFAULT 0,
++                lineage TEXT,
++                embedding_id INTEGER,
++                summary TEXT,
++                last_topic TEXT
++            )
++            """
++        )
++        conn.execute(
++            """
++            CREATE TABLE checkpoints (
++                id TEXT PRIMARY KEY,
++                session_id TEXT NOT NULL,
++                created_at TEXT NOT NULL,
++                context_hash TEXT NOT NULL,
++                artifacts TEXT NOT NULL,
++                execution_count INTEGER DEFAULT 0,
++                exploration_calls INTEGER DEFAULT 0,
++                message_count INTEGER DEFAULT 0,
++                trigger TEXT NOT NULL
++            )
++            """
++        )
++        now = datetime.now(timezone.utc).isoformat()
++        conn.execute(
++            "INSERT INTO sessions (id, created_at, last_active) VALUES (?, ?, ?)",
++            ("s-leg", now, now),
++        )
++        conn.execute(
++            "INSERT INTO checkpoints (id, session_id, created_at, context_hash, artifacts, trigger) "
++            "VALUES (?, ?, ?, ?, ?, ?)",
++            ("cp-leg", "s-leg", now, "h", "{}", "turns"),
++        )
++        conn.commit()
++        conn.close()
++
++        store = SQLiteSessionStore(db_path=db_path, embeddings_path=tmp_path / "emb.npy")
++        cp = store.get_latest_checkpoint("s-leg")
++        assert cp is not None
++        assert cp.code_log == []
++        assert cp.code_log_metrics == {}
++
++    def test_persister_constructor_full_save_load_restore_roundtrip(self, tmp_path):
++        store = _make_store(tmp_path)
++        session = Session.create(name="persister-roundtrip")
++        store.create_session(session)
++
++        repl = _make_repl()
++        repl.execute("alpha = 42")
++        repl._record_code_log("bad_call(", ok=False)
++        repl._code_log_elided = 4  # verify elided counter survives roundtrip too
++
++        persister = SessionPersister(store, session.id)
++        saved = persister.save_checkpoint(repl, trigger="explicit")
++        assert len(saved.code_log) == 2
++        assert saved.code_log_metrics["steps"] == 2
++        assert saved.code_log_metrics["steps_elided"] == 4
++
++        loaded = store.get_latest_checkpoint(session.id)
++        assert loaded is not None
++        assert loaded.code_log == saved.code_log
++        assert loaded.code_log_metrics == saved.code_log_metrics
++
++        all_cps = store.get_checkpoints(session.id)
++        assert len(all_cps) == 1
++        assert all_cps[0].code_log == saved.code_log
++
++        normalized, _ = normalize_checkpoint_for_repl_restore(loaded.to_dict())
++        fresh = _make_repl()
++        fresh.restore(normalized)
++        assert fresh.get_code_log() == saved.code_log
++        assert fresh.code_log_metrics()["steps_elided"] == 4
++        assert fresh.code_log_metrics()["steps"] == 2
++
++    def test_repl_executor_constructor_full_save_load_restore_roundtrip(self, tmp_path):
++        store = _make_store(tmp_path)
++        session = Session.create(name="executor-roundtrip")
++        store.create_session(session)
++
++        primitives = MagicMock(spec=LLMPrimitives)
++        primitives.mock_mode = False
++        primitives.total_tokens_generated = 10
++        primitives.total_prompt_eval_ms = 5.0
++        primitives.total_generation_ms = 20.0
++        primitives.total_http_overhead_ms = 1.0
++        primitives._last_predicted_tps = 20.0
++        primitives._backends = {}
++
++        state = MagicMock()
++        state.session_store = store
++        state.tool_registry = None
++        state.script_registry = None
++        state.progress_logger = None
++        state.failure_graph = None
++        state.hypothesis_graph = None
++        state.increment_request = MagicMock()
++
++        request = ChatRequest(
++            prompt="Inspect module",
++            context="ctx",
++            real_mode=True,
++            mock_mode=False,
++            max_turns=3,
++            session_id=session.id,
++        )
++        routing = RoutingResult(
++            task_id="dc1-exec-1",
++            task_ir={},
++            use_mock=False,
++            routing_strategy="direct",
++            formalization_applied=False,
++            document_result=None,
++        )
++
++        async def fake_run(task_state, task_deps, start_role=None):
++            task_deps.repl.execute("res_val = 99")
++            task_deps.repl._record_code_log("grep('Checkpoint', file_path='src/session/models.py')", ok=True)
++            return TaskResult(answer="done", success=True, turns=1, role_history=["frontdoor"])
++
++        with (
++            patch("src.api.routes.chat_pipeline.repl_executor.run_task", side_effect=fake_run),
++            patch(
++                "src.api.routes.chat_pipeline.repl_executor._should_use_two_stage",
++                return_value=False,
++            ),
++        ):
++            resp = asyncio.run(
++                _execute_repl(
++                    request, routing, primitives, state, time.perf_counter(), Role.FRONTDOOR
++                )
++            )
++
++        assert resp.session_persistence["checkpoint_saved"] is True
++        loaded = store.get_latest_checkpoint(session.id)
++        assert loaded is not None
++        assert len(loaded.code_log) == 2
++        assert loaded.code_log[0]["code"] == "res_val = 99"
++        assert loaded.code_log[1]["code"] == "grep('Checkpoint', file_path='src/session/models.py')"
++        assert loaded.code_log_metrics["steps"] == 2
++        assert loaded.code_log_metrics["steps_ok"] == 2
++
++        normalized, _ = normalize_checkpoint_for_repl_restore(loaded.to_dict())
++        fresh = _make_repl()
++        fresh.restore(normalized)
++        assert fresh.get_code_log() == loaded.code_log
++        assert fresh.code_log_metrics() == loaded.code_log_metrics
++
++
++class TestPairedPreambleSizing:
++    """Verify paired prose vs code_log rendered preamble sizing."""
++
++    def test_paired_sizing_computes_chars_tokens_delta_and_ratio(self):
++        prose = "# Session Resumed: demo\nLast active: 2026-12-01 12:00 (4 messages)\n"
++        code_log = [
++            {"step": 1, "ok": True, "code": "x = read_file('src/session/models.py')\nprint(len(x))", "chars": 52},
++            {"step": 2, "ok": False, "code": "invalid_func()", "chars": 24},
++        ]
++        metrics = {
++            "steps": 2,
++            "steps_ok": 1,
++            "steps_failed": 1,
++            "steps_elided": 2,
++            "raw_chars": 76,
++            "rendered_chars": 90,
++            "rendered_tokens_est": 22,
++        }
++        rendered = render_code_log_preamble(code_log, code_log_metrics=metrics)
++        assert "2 earlier steps elided" in rendered
++        assert "x = read_file('src/session/models.py')" in rendered
++        assert "# [failed step 2] invalid_func()" in rendered
++
++        sizing = compute_paired_preamble_sizing(prose, code_log, code_log_metrics=metrics)
++        assert sizing.prose_chars == len(prose)
++        assert sizing.prose_tokens_est == len(prose) // 4
++        assert sizing.code_log_chars == len(rendered)
++        assert sizing.code_log_tokens_est == len(rendered) // 4
++        assert sizing.delta_chars == sizing.code_log_chars - sizing.prose_chars
++        assert sizing.delta_tokens == sizing.code_log_tokens_est - sizing.prose_tokens_est
++        assert sizing.ratio == round(sizing.code_log_tokens_est / sizing.prose_tokens_est, 4)
++        assert sizing.code_log_steps_elided == 2
++
++    def test_paired_sizing_handles_empty_inputs(self):
++        sizing_both_empty = compute_paired_preamble_sizing("", [])
++        assert sizing_both_empty.prose_chars == 0
++        assert sizing_both_empty.code_log_chars == 0
++        assert sizing_both_empty.delta_tokens == 0
++        assert sizing_both_empty.ratio == 1.0
++
++        sizing_prose_empty = compute_paired_preamble_sizing(
++            "", [{"step": 1, "ok": True, "code": "a = '12345678'", "chars": 14}]
++        )
++        assert sizing_prose_empty.prose_tokens_est == 0
++        assert sizing_prose_empty.code_log_tokens_est > 0
++        assert sizing_prose_empty.ratio is None
++
++
++class TestReDerivationAttribution:
++    """Verify post-resume re-derivation detection and non-misattribution."""
++
++    def test_dropped_state_re_read_caught_and_new_reads_not_misattributed(self):
++        session = Session.create(name="rederiv")
++        # 14 user globals -> first 12 shown in prose, v12/v13 dropped by MAX_RESUME_VARIABLES=12
++        user_globals = {f"v{i:02d}": i for i in range(14)}
++        cp = Checkpoint(
++            id="cp-r",
++            session_id=session.id,
++            created_at=datetime.now(timezone.utc),
++            context_hash="sha256:r",
++            artifacts={},
++            execution_count=4,
++            exploration_calls=2,
++            message_count=4,
++            trigger="explicit",
++            user_globals=user_globals,
++        )
++        # Document visible in prose
++        visible_doc = SessionDocument(
++            id="d1",
++            session_id=session.id,
++            file_path="src/visible_doc.py",
++            file_hash="sha256:vis",
++            processed_at=datetime.now(timezone.utc),
++        )
++        prose = ResumeContext(
++            session=session,
++            documents=[visible_doc],
++            findings=[],
++            document_changes=[],
++            warnings=[],
++            context_summary="",
++            checkpoint=cp,
++        ).format_for_injection()
++        assert "src/visible_doc.py" in prose
++        assert "`v13`" not in prose
++
++        pre_code_log = [
++            {"step": 1, "ok": True, "code": "data = read_file('src/dropped_file.py')", "chars": 39},
++            {"step": 2, "ok": True, "code": "hits = grep('Checkpoint', file_path='src/dropped_file.py')", "chars": 57},
++            {"step": 3, "ok": True, "code": "v13 = 13", "chars": 8},
++            {"step": 4, "ok": True, "code": "vis = read_file('src/visible_doc.py')", "chars": 37},
++        ]
++        post_code_log = [
++            # Dropped file re-read -> MUST be attributed to dropped_by_prose
++            {"step": 5, "ok": True, "code": "read_file('src/dropped_file.py')", "chars": 32},
++            # Dropped grep pattern/symbol -> MUST be attributed to dropped_by_prose
++            {"step": 6, "ok": True, "code": "grep('Checkpoint', file_path='src/dropped_file.py')", "chars": 50},
++            # Elided symbol inspection -> MUST be attributed to dropped_by_prose
++            {"step": 7, "ok": True, "code": "dir(v13)", "chars": 8},
++            # Genuinely new file read -> MUST NOT be misattributed
++            {"step": 8, "ok": True, "code": "read_file('src/brand_new_module.py')", "chars": 36},
++            # Genuinely new grep -> MUST NOT be misattributed
++            {"step": 9, "ok": True, "code": "code_search('BrandNewHelper')", "chars": 29},
++            # Repeat read of file still visible in prose -> present_in_prose_still_rechecked
++            {"step": 10, "ok": True, "code": "peek(200, file_path='src/visible_doc.py')", "chars": 40},
++        ]
++        post_events = [
++            ExplorationEvent(
++                function="read_file",
++                args={"file_path": "src/dropped_file.py"},
++                result_size=800,
++                timestamp=1.0,
++                token_estimate=200,
++            ),
++        ]
++
++        attr = attribute_post_resume_rederivation(
++            prose, pre_code_log, post_code_log, post_exploration_events=post_events
++        )
++        assert attr.post_steps_count == 6
++        assert attr.post_inspection_actions_count == 6
++        assert attr.re_derivation_actions_count == 3
++        assert attr.re_derivation_visible_repeat_count == 1
++        assert attr.re_derivation_new_actions_count == 2
++        assert attr.re_derivation_result_tokens_est == 200
++        assert attr.re_derivation_tokens_est == attr.re_derivation_code_tokens_est + 200
++
++        by_step = {item["step"]: item for item in attr.attributions}
++        assert by_step[5]["attribution"] == "dropped_by_prose"
++        assert by_step[5]["is_rederivation"] is True
++        assert by_step[6]["attribution"] == "dropped_by_prose"
++        assert by_step[7]["attribution"] == "dropped_by_prose"
++        assert by_step[8]["attribution"] == "new_work"
++        assert by_step[8]["is_rederivation"] is False
++        assert by_step[9]["attribution"] == "new_work"
++        assert by_step[9]["is_rederivation"] is False
++        assert by_step[10]["attribution"] == "present_in_prose_still_rechecked"
++
++    def test_split_post_resume_handles_elision_and_regex_fallback(self):
++        pre = [{"step": i, "ok": True, "code": f"x{i} = {i}"} for i in range(1, 11)]
++        # Simulate FIFO elision: steps 1..2 evicted, 11..12 appended
++        cur = [{"step": i, "ok": True, "code": f"x{i} = {i}"} for i in range(3, 13)]
++        post = split_post_resume_code_log(pre, cur)
++        assert [e["step"] for e in post] == [11, 12]
++
++        # SyntaxError snippet still caught via regex fallback
++        attr = attribute_post_resume_rederivation(
++            "",
++            [{"step": 1, "ok": True, "code": "read_file('src/x.py')"}],
++            [{"step": 2, "ok": False, "code": "read_file('src/x.py'"}],
++        )
++        assert attr.re_derivation_actions_count == 1
++
++
++class TestFlagGateAndEvaluator:
++    """Verify default-False flag invariance, live telemetry emission, and D-c1 evaluator."""
++
++    def test_feature_flag_defaults_false_and_env_toggles(self, monkeypatch):
++        assert get_features(production=False).dc1_resume_preamble_telemetry is False
++        assert get_features(production=True).dc1_resume_preamble_telemetry is False
++        monkeypatch.setenv("ORCHESTRATOR_DC1_RESUME_PREAMBLE_TELEMETRY", "1")
++        assert get_features(production=False).dc1_resume_preamble_telemetry is True
++        assert get_features(production=True).dc1_resume_preamble_telemetry is True
++
++    def test_flag_off_zero_write_invariance(self, tmp_path, monkeypatch):
++        telemetry_path = tmp_path / "dc1_telemetry.jsonl"
++        monkeypatch.setenv(DC1_TELEMETRY_PATH_ENV, str(telemetry_path))
++        set_features(Features(dc1_resume_preamble_telemetry=False))
++
++        store = _make_store(tmp_path)
++        session = Session.create(name="flag-off-invariance")
++        store.create_session(session)
++        repl = _make_repl()
++        repl.execute("a = 1")
++        persister = SessionPersister(store, session.id)
++        persister.save_checkpoint(repl, trigger="explicit")
++
++        ctx = store.build_resume_context(session.id)
++        assert ctx is not None
++        expected_summary = ctx.format_for_injection()
++        assert ctx.context_summary == expected_summary
++
++        assert emit_dc1_telemetry_record({"event_type": "test"}, jsonl_path=telemetry_path) is False
++        assert record_resume_preamble_event(ctx, jsonl_path=telemetry_path) is None
++        assert (
++            record_post_resume_attribution(
++                session_id=session.id,
++                prose_preamble=ctx.context_summary,
++                pre_code_log=[],
++                post_code_log=[],
++                jsonl_path=telemetry_path,
++            )
++            is None
++        )
++        assert not telemetry_path.exists()
++
++    def test_flag_on_emits_durable_jsonl_across_resume_and_executor(self, tmp_path, monkeypatch):
++        telemetry_path = tmp_path / "dc1_telemetry.jsonl"
++        monkeypatch.setenv(DC1_TELEMETRY_PATH_ENV, str(telemetry_path))
++        set_features(Features(dc1_resume_preamble_telemetry=True))
++
++        store = _make_store(tmp_path)
++        session = Session.create(name="flag-on-e2e")
++        store.create_session(session)
++
++        # Turn 1: create pre-resume checkpoint via SessionPersister
++        repl1 = _make_repl()
++        repl1._record_code_log("read_file('src/session/persister.py')", ok=True)
++        repl1._record_code_log("grep('save_checkpoint', file_path='src/session/persister.py')", ok=True)
++        SessionPersister(store, session.id).save_checkpoint(repl1, trigger="explicit")
++
++        # Resume endpoint path: build_resume_context emits resume_preamble without mutating summary
++        ctx = store.build_resume_context(session.id)
++        assert ctx is not None
++        assert ctx.context_summary == ctx.format_for_injection()
++
++        # Turn 2: _execute_repl resumes from checkpoint and re-reads dropped state
++        primitives = MagicMock(spec=LLMPrimitives)
++        primitives.mock_mode = False
++        primitives.total_tokens_generated = 20
++        primitives.total_prompt_eval_ms = 5.0
++        primitives.total_generation_ms = 10.0
++        primitives.total_http_overhead_ms = 1.0
++        primitives._last_predicted_tps = 20.0
++        primitives._backends = {}
++
++        state = MagicMock()
++        state.session_store = store
++        state.tool_registry = None
++        state.script_registry = None
++        state.progress_logger = None
++        state.failure_graph = None
++        state.hypothesis_graph = None
++        state.increment_request = MagicMock()
++
++        request = ChatRequest(
++            prompt="Continue",
++            context="ctx",
++            real_mode=True,
++            mock_mode=False,
++            max_turns=3,
++            session_id=session.id,
++        )
++        routing = RoutingResult(
++            task_id="dc1-exec-2",
++            task_ir={},
++            use_mock=False,
++            routing_strategy="direct",
++            formalization_applied=False,
++            document_result=None,
++        )
++
++        async def fake_run(task_state, task_deps, start_role=None):
++            task_deps.repl._record_code_log("read_file('src/session/persister.py')", ok=True)
++            task_deps.repl._record_code_log("read_file('src/brand_new.py')", ok=True)
++            return TaskResult(answer="resumed", success=True, turns=1, role_history=["frontdoor"])
++
++        with (
++            patch("src.api.routes.chat_pipeline.repl_executor.run_task", side_effect=fake_run),
++            patch(
++                "src.api.routes.chat_pipeline.repl_executor._should_use_two_stage",
++                return_value=False,
++            ),
++        ):
++            asyncio.run(
++                _execute_repl(
++                    request, routing, primitives, state, time.perf_counter(), Role.FRONTDOOR
++                )
++            )
++
++        assert telemetry_path.exists()
++        lines = [json.loads(line) for line in telemetry_path.read_text().splitlines() if line.strip()]
++        assert len(lines) == 2
++        assert all(row["schema"] == DC1_TELEMETRY_SCHEMA for row in lines)
++        assert lines[0]["event_type"] == "resume_preamble"
++        assert lines[1]["event_type"] == "post_resume_attribution"
++        assert lines[1]["re_derivation_actions_count"] == 1
++        assert lines[1]["re_derivation_new_actions_count"] == 1
++
++    def test_summarize_dc1_telemetry_decision_rule(self, tmp_path):
++        # Empty log -> CLOSE_DC_NEGLIGIBLE
++        empty_summary = summarize_dc1_telemetry(tmp_path / "missing.jsonl")
++        assert empty_summary["decision"] == DECISION_CLOSE_NEGLIGIBLE
++        assert empty_summary["has_attribution_samples"] is False
++
++        # Re-derivation cost > code_log preamble cost -> DESIGN_DC_CODE_LOG_RESUME
++        design_path = tmp_path / "design.jsonl"
++        design_path.write_text(
++            "\n".join(
++                [
++                    json.dumps(
++                        {
++                            "schema": DC1_TELEMETRY_SCHEMA,
++                            "event_type": "post_resume_attribution",
++                            "prose_tokens_est": 40,
++                            "code_log_tokens_est": 120,
++                            "delta_tokens": 80,
++                            "ratio": 3.0,
++                            "re_derivation_tokens_est": 250,
++                            "re_derivation_actions_count": 2,
++                            "re_derivation_new_actions_count": 1,
++                        }
++                    ),
++                ]
++            )
++            + "\n"
++        )
++        design_summary = summarize_dc1_telemetry(design_path)
++        assert design_summary["decision"] == DECISION_DESIGN_CODE_LOG
++        assert design_summary["re_derivation_cost"] == 250
++        assert design_summary["code_log_preamble_cost"] == 120
++        assert design_summary["net_savings_if_code_log_tokens"] == 130
++
++        # Re-derivation cost <= code_log preamble cost -> CLOSE_DC_NEGLIGIBLE
++        close_path = tmp_path / "close.jsonl"
++        close_path.write_text(
++            "\n".join(
++                [
++                    json.dumps(
++                        {
++                            "schema": DC1_TELEMETRY_SCHEMA,
++                            "event_type": "post_resume_attribution",
++                            "prose_tokens_est": 40,
++                            "code_log_tokens_est": 200,
++                            "delta_tokens": 160,
++                            "ratio": 5.0,
++                            "re_derivation_tokens_est": 50,
++                            "re_derivation_actions_count": 1,
++                            "re_derivation_new_actions_count": 3,
++                        }
++                    ),
++                ]
++            )
++            + "\n"
++        )
++        close_summary = summarize_dc1_telemetry(close_path)
++        assert close_summary["decision"] == DECISION_CLOSE_NEGLIGIBLE
++        assert close_summary["re_derivation_cost"] == 50
++        assert close_summary["code_log_preamble_cost"] == 200
+-- 
+2.56.0
+
