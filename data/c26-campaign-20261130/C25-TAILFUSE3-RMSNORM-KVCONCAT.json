@@ -1,0 +1,164 @@
+{
+  "schema": "epyc.c25_tailfuse3.v1",
+  "timestamp": "2026-12-01T08:44:14Z",
+  "commit": "16ba80e29",
+  "legs": [
+    {
+      "rep": 1,
+      "tf3": 0,
+      "np1_d4k_tg": 69.77,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 100.96,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 73.36,
+      "np4_wall_s": 27.55,
+      "np4_shas": [
+        "0180bca81c79",
+        "80d151fa14c8",
+        "95bec73ca4f8",
+        "85323e1064ab"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.07.120.486 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    },
+    {
+      "rep": 1,
+      "tf3": 1,
+      "np1_d4k_tg": 71.82,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 94.33,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 68.12,
+      "np4_wall_s": 28.579,
+      "np4_shas": [
+        "a62410c92faf",
+        "248aa84c21b5",
+        "5c1b16518c79",
+        "b98cc4623bc6"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.07.158.704 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    },
+    {
+      "rep": 2,
+      "tf3": 1,
+      "np1_d4k_tg": 69.36,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 97.66,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 70.61,
+      "np4_wall_s": 28.459,
+      "np4_shas": [
+        "fee29c49bb41",
+        "72a3b4645bdc",
+        "eaab55383aff",
+        "85323e1064ab"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.07.149.531 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    },
+    {
+      "rep": 2,
+      "tf3": 0,
+      "np1_d4k_tg": 70.45,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 98.25,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 70.98,
+      "np4_wall_s": 28.365,
+      "np4_shas": [
+        "257c7ef1eba0",
+        "72a3b4645bdc",
+        "95bec73ca4f8",
+        "85323e1064ab"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.07.121.598 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    },
+    {
+      "rep": 3,
+      "tf3": 0,
+      "np1_d4k_tg": 67.31,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 96.16,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 70.99,
+      "np4_wall_s": 28.465,
+      "np4_shas": [
+        "0180bca81c79",
+        "80d151fa14c8",
+        "95bec73ca4f8",
+        "85323e1064ab"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.06.963.735 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    },
+    {
+      "rep": 3,
+      "tf3": 1,
+      "np1_d4k_tg": 69.77,
+      "np1_d4k_sha": "4b344d4f46c9",
+      "np1_d16k_tg": 98.51,
+      "np1_d16k_sha": "e5b9de42159c",
+      "np4_agg_tg": 74.46,
+      "np4_wall_s": 28.122,
+      "np4_shas": [
+        "0180bca81c79",
+        "8cf9c8e3a934",
+        "eaab55383aff",
+        "85323e1064ab"
+      ],
+      "witness": [
+        "[LLAMA_QKV_CONCAT] engaged: 16 layers bound to a zero-copy Q|K|V view, 0 kept separate",
+        "0.06.835.024 W bind_qkv_concat: LLAMA_QKV_CONCAT=1 ignored: arch dflash has no concat graph path"
+      ]
+    }
+  ],
+  "kld_16c_27b": {
+    "ppl": {
+      "off": "0.08.849.956 I perplexity: 2.48 seconds per pass - ETA 0.17.196.163 I Final estimate: PPL = 7.4617 +/- 0.29412",
+      "on": "0.08.723.411 I perplexity: 2.45 seconds per pass - ETA 0.16.864.621 I Final estimate: PPL = 7.4617 +/- 0.29412"
+    },
+    "kld": {
+      "n_tokens": 4080,
+      "n_vocab": 248320,
+      "h_ref_mean_nats": 1.827553,
+      "h_ref_p50_nats": 1.583311,
+      "h_ref_p80_nats": 3.16235,
+      "h_ref_p90_nats": 3.932027,
+      "kld_all_mean": 0.0,
+      "kld_all_stderr": 0.0,
+      "kld_all_max": 0.0,
+      "kld_h50_mean": 0.0,
+      "kld_h80_n": 816,
+      "kld_h80_mean": 0.0,
+      "kld_h80_stderr": 0.0,
+      "kld_h80_median": 0.0,
+      "kld_h80_p95": 0.0,
+      "kld_h80_max": 0.0,
+      "kld_h90_mean": 0.0,
+      "same_top1_all_pct": 100.0,
+      "same_top1_h80_pct": 100.0
+    }
+  },
+  "summary": {
+    "np1_d4k_off": 69.18,
+    "np1_d4k_on": 70.32,
+    "np1_d16k_off": 98.46,
+    "np1_d16k_on": 96.83,
+    "np4_agg_off": 71.78,
+    "np4_agg_on": 71.06,
+    "np4_delta_pct": -0.99,
+    "kld_all_mean": 0.0
+  }
+}
