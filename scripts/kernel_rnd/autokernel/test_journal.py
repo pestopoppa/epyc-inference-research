@@ -1506,5 +1506,66 @@ class TestRetrievalFilterNeedsTheWholeJournal(_JournalTest):
         self.assertIn("superseded out of retrieval", str(ctx.exception))
 
 
+class TestNativeValidatorDispatch(unittest.TestCase):
+    """C5-09 characterization: `_validate_native_payload` is a registry lookup."""
+
+    _PAYLOADS = (
+        {}, {"schema": J.A2_UNIT_RECORD_SCHEMA},
+        {"schema": J.UNIFIED_DRIVER_SETTLED_SCHEMA_V2},
+        {"schema": "x", "state": "s", "campaign_id": "ak-1", "candidate_id": "akc-1",
+         "stage": "a", "error": "e", "rate_measured": False},
+        [], None,
+    )
+    # sha256 of every (kind, payload) result captured from the pre-refactor elif chain.
+    _GOLDEN = "1351c5d6097eff32234635e9680e1021e6453a4b0c4cedde29d9f869b3d1ef7a"
+
+    def test_every_kind_has_a_validator(self):
+        # EVALUATION_EVENT never had a native validator (it is not a native kind);
+        # the old chain fell through to the "no payload validator" report for it too.
+        self.assertEqual(set(J.KINDS) - set(J._NATIVE_VALIDATORS), {"EVALUATION_EVENT"})
+        self.assertEqual(set(J._NATIVE_VALIDATORS) - set(J.KINDS), set())
+
+    def test_non_mapping_payload_is_refused_before_dispatch(self):
+        self.assertEqual(J._validate_native_payload(J.KIND_STOP_STATE, []),
+                         ["payload: required mapping"])
+
+    def test_unknown_kind_reports_no_validator(self):
+        self.assertEqual(J._validate_native_payload("bogus", {}),
+                         ["kind: 'bogus' has no payload validator"])
+
+    def test_bootstrap_kinds_require_a_payload(self):
+        kind = sorted(J.BOOTSTRAP_KNOWLEDGE_KINDS)[0]
+        self.assertEqual(J._validate_native_payload(kind, {}),
+                         ["payload: must not be empty for a bootstrap-knowledge event"])
+        self.assertEqual(J._validate_native_payload(kind, {"a": 1}), [])
+
+    def test_versioned_kinds_route_on_schema(self):
+        self.assertIs(J._NATIVE_VALIDATORS[J.KIND_A2_RUNTIME_EXECUTION],
+                      J._validate_a2_runtime_execution)
+        unit = J._validate_native_payload(
+            J.KIND_A2_RUNTIME_EXECUTION, {"schema": J.A2_UNIT_RECORD_SCHEMA})
+        self.assertTrue(unit and unit[0].startswith("A2 unit record: "))
+        plain = J._validate_native_payload(J.KIND_A2_RUNTIME_EXECUTION, {})
+        self.assertTrue(plain and plain[0].startswith("A2 runtime execution transition: "))
+        v2 = J._validate_native_payload(
+            J.KIND_UNIFIED_DRIVER_SETTLED,
+            {"schema": J.UNIFIED_DRIVER_SETTLED_SCHEMA_V2})
+        v1 = J._validate_native_payload(J.KIND_UNIFIED_DRIVER_SETTLED, {})
+        self.assertIn("payload: unified driver transition has missing/unknown fields", v1)
+        self.assertNotIn("payload: unified driver transition has missing/unknown fields", v2)
+
+    def test_outputs_match_the_pre_refactor_chain(self):
+        results = {}
+        for kind in sorted(J.KINDS) + ["bogus"]:
+            for i, payload in enumerate(self._PAYLOADS):
+                try:
+                    results[f"{kind}|{i}"] = ("ok", J._validate_native_payload(kind, payload))
+                except Exception as exc:  # noqa: BLE001 - pinning exact behaviour
+                    results[f"{kind}|{i}"] = ("exc", type(exc).__name__, str(exc))
+        digest = hashlib.sha256(
+            json.dumps(results, sort_keys=True, default=str).encode()).hexdigest()
+        self.assertEqual(digest, self._GOLDEN)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

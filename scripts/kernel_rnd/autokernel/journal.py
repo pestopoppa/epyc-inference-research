@@ -1227,1144 +1227,1339 @@ def retrieval_filter(
 # Native payload validators
 # =============================================================================
 
-def _validate_native_payload(kind: str, payload: Mapping[str, Any]) -> list:
+# One handler per KIND (or per group of kinds sharing a validator). Each takes
+# (kind, payload) with `payload` already known to be a Mapping and returns the
+# list of violation strings. `_NATIVE_VALIDATORS` is the registry; adding a new
+# event kind means adding a handler and one registry entry.
+
+
+def _validate_lesson_admission_evaluated(kind: str, payload: Mapping[str, Any]) -> list:
     out: list = []
+    if __package__:
+        from .lesson_admission import violations
+    else:
+        from autokernel.lesson_admission import violations
+    out.extend(violations(payload))
+    return out
+
+
+def _validate_enrollment(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop import enrollment_journal
+    else:
+        from autokernel.loop import enrollment_journal
+    try:
+        enrollment_journal.validate_event(payload)
+    except enrollment_journal.EnrollmentRefused as exc:
+        out.append(f"enrollment event: {exc}")
+    return out
+
+
+def _validate_loop_phase(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop import phase_journal
+    else:
+        from autokernel.loop import phase_journal
+    try:
+        phase_journal.validate(payload)
+    except phase_journal.PhaseJournalError as exc:
+        out.append(f"phase event: {exc}")
+    return out
+
+
+def _validate_a2_runtime_execution_unit_record(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    # AKU-04f additive versioned branch: per-unit intent/permit records (v2). Digest and
+    # field validation here; chain/permit validation happens in replay (project_unit).
+    if __package__:
+        from .loop.a2_unit_permit import A2UnitRefused, validate_record
+    else:
+        from autokernel.loop.a2_unit_permit import A2UnitRefused, validate_record
+    try:
+        validate_record(payload)
+    except A2UnitRefused as exc:
+        out.append(f"A2 unit record: {exc}")
+    return out
+
+
+def _validate_a2_runtime_execution_transition(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.a2_execution_state import A2ExecutionStateRefused, validate_transition
+    else:
+        from autokernel.loop.a2_execution_state import A2ExecutionStateRefused, validate_transition
+    try:
+        validate_transition(payload)
+    except A2ExecutionStateRefused as exc:
+        out.append(f"A2 runtime execution transition: {exc}")
+    return out
+
+
+def _validate_unified_driver_child_accounted_group(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop import operation_accounting as oa
+    else:
+        from autokernel.loop import operation_accounting as oa
+    try:
+        {KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED: oa.validate_child_record,
+         KIND_UNIFIED_DRIVER_CHILD_INTENT: oa.validate_child_intent,
+         KIND_UNIFIED_DRIVER_CHILD_INTENT_RESOLVED: oa.validate_intent_resolution,
+         }[kind](payload)
+    except oa.OperationAccountingRefused as exc:
+        out.append(f"unified driver child accounting: {exc}")
+    return out
+
+
+def _validate_unified_driver_settled_settled_v2(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.operation_accounting import validate_settled_v2
+    else:
+        from autokernel.loop.operation_accounting import validate_settled_v2
+    out.extend(validate_settled_v2(payload))
+    return out
+
+
+def _validate_unified_driver_transition(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    expected = {"schema", "catalog_id", "campaign_id", "config_generation",
+                "config_digest", "supervisor_incarnation", "catalog", "selection",
+                "prior_projection_digest", "after_projection_digest", "transition_id"}
+    if kind == KIND_UNIFIED_DRIVER_SETTLED:
+        expected = (expected - {"catalog"}) | {"receipt", "outcome", "terminal_refs"}
+    if set(payload) != expected:
+        out.append("payload: unified driver transition has missing/unknown fields")
+    wanted_schema = (UNIFIED_DRIVER_ISSUED_SCHEMA if kind == KIND_UNIFIED_DRIVER_ISSUED
+                     else UNIFIED_DRIVER_SETTLED_SCHEMA)
+    if payload.get("schema") != wanted_schema:
+        out.append(f"schema: must be {wanted_schema!r}")
+    for name in ("catalog_id", "config_digest", "prior_projection_digest",
+                 "after_projection_digest", "transition_id"):
+        if not isinstance(payload.get(name), str) or not _SHA256_RE.fullmatch(payload[name]):
+            out.append(f"{name}: required lowercase SHA-256")
+    if not isinstance(payload.get("campaign_id"), str) or not payload.get("campaign_id"):
+        out.append("campaign_id: required non-empty text")
+    for name in ("config_generation", "supervisor_incarnation"):
+        if (not isinstance(payload.get(name), int) or isinstance(payload.get(name), bool)
+                or payload[name] < 1):
+            out.append(f"{name}: required positive integer")
+    if kind == KIND_UNIFIED_DRIVER_ISSUED and not isinstance(payload.get("catalog"), Mapping):
+        out.append("catalog: required mapping")
+    if not isinstance(payload.get("selection"), Mapping):
+        out.append("selection: required mapping")
+    if kind == KIND_UNIFIED_DRIVER_SETTLED:
+        if not isinstance(payload.get("receipt"), Mapping):
+            out.append("receipt: required mapping")
+        if payload.get("outcome") not in {"valid_comparison", "invalid", "failed",
+                                           "prerequisite", "calibration", "validation",
+                                           "reject_audit", "maintenance"}:
+            out.append("outcome: unsupported")
+        refs = payload.get("terminal_refs")
+        if (not isinstance(refs, list) or not refs
+                or any(not isinstance(item, str) or not item for item in refs)
+                or len(refs) != len(set(refs))):
+            out.append("terminal_refs: required unique nonempty strings")
+    try:
+        json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        out.append(f"payload: non-canonical JSON value: {exc}")
+    return out
+
+
+def _validate_actor_preparation(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.actor_preparation_state import ActorStateRefused, validate_event
+    else:
+        from autokernel.loop.actor_preparation_state import ActorStateRefused, validate_event
+    try:
+        validate_event(payload)
+    except ActorStateRefused as exc:
+        out.append(f"payload: invalid actor preparation event: {exc}")
+    return out
+
+
+def _validate_worker_lifecycle_group(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.worker_lifecycle import (
+            LifecycleRefused, validate_acquisition_transition, validate_command_transition_v2,
+            validate_event,
+        )
+    else:
+        from autokernel.loop.worker_lifecycle import (
+            LifecycleRefused, validate_acquisition_transition, validate_command_transition_v2,
+            validate_event,
+        )
+    refusal = LifecycleRefused
+    if kind == KIND_CAMPAIGN_COMMAND_V3:
+        if __package__:
+            from .loop.campaign_command_v2 import CommandV2Refused, validate_transition
+        else:
+            from autokernel.loop.campaign_command_v2 import CommandV2Refused, validate_transition
+        refusal = CommandV2Refused
+    try:
+        if kind == KIND_WORKER_LIFECYCLE:
+            validate_event(payload)
+        elif kind == KIND_WORKER_ACQUISITION:
+            validate_acquisition_transition(payload)
+        elif kind == KIND_CAMPAIGN_COMMAND_V2:
+            validate_command_transition_v2(payload)
+        else:
+            validate_transition(payload)
+    except refusal as exc:
+        out.append(f"lifecycle/control event: {exc}")
+    return out
+
+
+def _validate_maintenance_execution(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.maintenance_execution import MaintenanceExecutionRefused, validate_event
+    else:
+        from autokernel.loop.maintenance_execution import MaintenanceExecutionRefused, validate_event
+    try:
+        validate_event(payload)
+    except MaintenanceExecutionRefused as exc:
+        out.append(f"maintenance execution event: {exc}")
+    return out
+
+
+def _validate_retention_catalog_installed(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if __package__:
+        from .loop.native_retention_catalog import NativeRetentionCatalogRefused, validate_install_event
+    else:
+        from autokernel.loop.native_retention_catalog import NativeRetentionCatalogRefused, validate_install_event
+    try:
+        validate_install_event(payload)
+    except NativeRetentionCatalogRefused as exc:
+        out.append(f"retention catalog event: {exc}")
+    return out
+
+
+def _validate_retention_owner_recorded(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    mod = importlib.import_module((__package__ or "autokernel") + ".loop.retention_owner_journal")
+    try:
+        mod.validate(payload)
+    except ValueError as exc:
+        out.append(f"retention owner journal event: {exc}")
+    return out
+
+
+def _validate_planned_serving_arm_captured(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    capture_schema = payload.get("schema")
+    is_v2 = capture_schema == PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2
+    is_v3 = capture_schema == PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V3
+    expected = {"schema", "measurement_id", "carrier", "artifact"}
+    if set(payload) != expected:
+        out.append("payload: native capture has missing/unknown fields")
+    if capture_schema not in {
+            PLANNED_SERVING_ARM_CAPTURE_SCHEMA,
+            PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2,
+            PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V3}:
+        out.append(
+            "schema: must be a supported planned-serving capture schema")
+    measurement_id = payload.get("measurement_id")
+    if not isinstance(measurement_id, str) or not _SHA256_RE.fullmatch(measurement_id):
+        out.append("measurement_id: required lowercase SHA-256")
+    artifact = payload.get("artifact")
+    if (not isinstance(artifact, Mapping)
+            or set(artifact) != {"locator", "sha256", "verified"}
+            or not isinstance(artifact.get("locator"), str)
+            or not artifact.get("locator")
+            or not isinstance(artifact.get("sha256"), str)
+            or not _SHA256_RE.fullmatch(artifact.get("sha256", ""))
+            or artifact.get("verified") is not True):
+        out.append("artifact: requires exact locator/sha256/verified receipt")
+    carrier = payload.get("carrier")
+    carrier_fields = {
+        "schema", "producer", "measurement_id", "arm", "arm_locator", "plan",
+        "prompt_manifest", "prompt_manifest_digest", "lineage_id",
+        "comparison_identities", "source_identity", "capture_context",
+        "admissible_view", "raw_artifacts", "environment_verdicts", "status",
+        "diagnostic_reason", "measurement", "claim", "category", "phase",
+        "record_class", "intended_use", "protocol_id", "protocol_status",
+        "instrument_id", "interval", "carrier_digest",
+    }
+    if is_v2 or is_v3:
+        carrier_fields |= {"loaded_instrument", "lifecycle_observations"}
+    if is_v3:
+        carrier_fields |= {"original_arm_capture", "parent_final_trial"}
+    if not isinstance(carrier, Mapping) or set(carrier) != carrier_fields:
+        out.append("carrier: native carrier has missing/unknown fields")
+    else:
+        if (carrier.get("schema") != capture_schema
+                or carrier.get("measurement_id") != measurement_id):
+            out.append("carrier: schema/measurement_id binding mismatch")
+        producer = ("epyc.autokernel.measurement_capture/v3" if is_v3 else
+                    "epyc.autokernel.measurement_capture/v2" if is_v2 else
+                    "epyc.autokernel.measurement_capture/v1")
+        if carrier.get("producer") != producer:
+            out.append("carrier.producer: unsupported producer")
+        final_digest = None
+        original = carrier.get("original_arm_capture")
+        if is_v3:
+            final = carrier.get("parent_final_trial")
+            if (not isinstance(final, Mapping)
+                    or set(final) != {"schema", "artifact", "digest"}
+                    or final.get("schema") != "epyc.autokernel.parent_final_trial_reference.v1"
+                    or not isinstance(final.get("digest"), str)
+                    or not _SHA256_RE.fullmatch(final.get("digest", ""))):
+                out.append("carrier.parent_final_trial: invalid closed reference")
+            else:
+                final_digest = final["digest"]
+            if (not isinstance(original, Mapping)
+                    or set(original) != {"measurement_id", "carrier_digest", "artifact"}
+                    or any(not isinstance(original.get(field), str)
+                           or not _SHA256_RE.fullmatch(original.get(field, ""))
+                           for field in ("measurement_id", "carrier_digest"))):
+                out.append("carrier.original_arm_capture: invalid closed reference")
+            # Shape checks only: the native final owner separately reopens
+            # original issuance/artifact bytes before any new append.
+            for name, reference in (("parent_final_trial", final),
+                                    ("original_arm_capture", original)):
+                receipt = reference.get("artifact") if isinstance(reference, Mapping) else None
+                if (not isinstance(receipt, Mapping)
+                        or set(receipt) != {"locator", "sha256", "verified"}
+                        or not isinstance(receipt.get("locator"), str)
+                        or not receipt.get("locator")
+                        or not isinstance(receipt.get("sha256"), str)
+                        or not _SHA256_RE.fullmatch(receipt.get("sha256", ""))
+                        or receipt.get("verified") is not True):
+                    out.append(f"carrier.{name}.artifact: invalid closed receipt")
+        if (not isinstance(carrier.get("arm"), str)
+                or carrier.get("arm") not in {"anchor", "candidate"}):
+            out.append("carrier.arm: must be anchor or candidate")
+        context = carrier.get("capture_context")
+        plan = carrier.get("plan")
+        if not isinstance(context, Mapping) or not isinstance(plan, Mapping):
+            out.append("carrier: plan and capture_context must be objects")
+        else:
+            context_fields = {
+                "campaign_id", "config_digest", "supervisor_id",
+                "supervisor_incarnation", "config_generation", "worker_id",
+                "worker_incarnation", "grant_id", "container_id", "lineage_id",
+                "instrument_id", "protocol_id", "protocol_status",
+                "source_identities",
+            }
+            if set(context) != context_fields:
+                out.append("carrier.capture_context: missing/unknown fields")
+            campaign_id = context.get("campaign_id")
+            generation = context.get("config_generation")
+            incarnation = context.get("supervisor_incarnation")
+            if (not isinstance(campaign_id, str) or not campaign_id
+                    or plan.get("campaign_id") != campaign_id):
+                out.append("carrier: plan/capture campaign binding is invalid")
+            if (not isinstance(generation, int) or isinstance(generation, bool)
+                    or generation < 1 or not isinstance(incarnation, int)
+                    or isinstance(incarnation, bool) or incarnation < 1):
+                out.append("carrier: config/supervisor generation is invalid")
+            arm = carrier.get("arm")
+            lineage = carrier.get("lineage_id")
+            try:
+                plan_digest = schemas.content_hash(dict(plan))
+                identity = {"producer": producer,
+                            "plan_digest": plan_digest, "lineage_id": lineage,
+                            "arm": arm}
+                if is_v2 or is_v3:
+                    loaded = carrier.get("loaded_instrument")
+                    identity |= {"capture_schema": capture_schema,
+                                 "instrument_identity_sha256": (
+                                     loaded.get("identity_sha256")
+                                     if isinstance(loaded, Mapping) else None)}
+                if is_v3:
+                    original_identity = identity | {
+                        "producer": "epyc.autokernel.measurement_capture/v2",
+                        "capture_schema": PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2}
+                    if (not isinstance(original, Mapping)
+                            or original.get("measurement_id") != schemas.content_hash(original_identity)):
+                        out.append("carrier.original_arm_capture: original identity binding is invalid")
+                    identity["parent_final_trial_digest"] = final_digest
+                expected_measurement_id = schemas.content_hash(identity)
+            except Exception:
+                expected_measurement_id = None
+                plan_digest = None
+            expected_locator = (f"parent-final-serving:{plan_digest}:{lineage}:{arm}:{final_digest}"
+                                if is_v3 else f"planned-serving:{plan_digest}:{lineage}:{arm}")
+            if (not isinstance(lineage, str) or not lineage
+                    or context.get("lineage_id") != lineage
+                    or expected_measurement_id != measurement_id
+                    or carrier.get("arm_locator") != expected_locator):
+                out.append("carrier: measurement/arm locator binding is invalid")
+            manifest = carrier.get("prompt_manifest")
+            manifest_digest = carrier.get("prompt_manifest_digest")
+            if isinstance(manifest, Mapping):
+                manifest_body = dict(manifest)
+                declared = manifest_body.pop("digest", None)
+                try:
+                    actual_manifest_digest = schemas.content_hash(manifest_body)
+                except Exception:
+                    actual_manifest_digest = None
+            else:
+                declared = actual_manifest_digest = None
+            if (not isinstance(manifest_digest, str)
+                    or manifest_digest != declared
+                    or manifest_digest != actual_manifest_digest):
+                out.append("carrier: prompt manifest digest is invalid")
+        if (not isinstance(carrier.get("comparison_identities"), Mapping)
+                or set(carrier["comparison_identities"]) != {"anchor", "candidate"}
+                or not isinstance(carrier.get("plan"), Mapping)
+                or not isinstance(carrier.get("raw_artifacts"), list)
+                or not carrier["raw_artifacts"]
+                or not isinstance(carrier.get("admissible_view"), Mapping)
+                or not isinstance(carrier.get("environment_verdicts"), list)):
+            out.append("carrier: identity/view/raw/environment structure is invalid")
+        elif (carrier["comparison_identities"].get("anchor") !=
+              carrier["plan"].get("anchor_identity")
+              or carrier["comparison_identities"].get("candidate") !=
+              carrier["plan"].get("candidate_identity")):
+            out.append("carrier: comparison identities differ from frozen plan")
+        digest = carrier.get("carrier_digest")
+        body = dict(carrier)
+        body.pop("carrier_digest", None)
+        try:
+            expected_digest = schemas.content_hash(body)
+        except Exception:
+            expected_digest = None
+        if (not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest)
+                or digest != expected_digest):
+            out.append("carrier_digest: does not bind canonical carrier")
+    return out
+
+
+def _validate_superseded_group(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    target = payload.get("target_event_id")
+    if not isinstance(target, str) or not target:
+        out.append("target_event_id: required, must be a non-empty event id")
+    reason = payload.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        out.append(
+            "reason: required and non-empty — supersession without a stated "
+            "reason is indistinguishable from a deletion (invariant 8)"
+        )
+    if kind == KIND_SUPERSEDED:
+        replacement = payload.get("superseded_by")
+        if replacement is not None and not isinstance(replacement, str):
+            out.append("superseded_by: must be null or an event id")
+    else:
+        receipt = payload.get("receipt")
+        if not isinstance(receipt, str) or not receipt.strip():
+            out.append(
+                "receipt: required and non-empty — §19.3 requires a receipt "
+                "on every suppressing entry, not a confident sentence"
+            )
+    return out
+
+
+def _validate_tombstone(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    artifact = payload.get("artifact_sha256")
+    if not isinstance(artifact, str) or not _SHA256_RE.match(artifact):
+        out.append("artifact_sha256: required, lowercase hex sha256")
+    storage_class = payload.get("storage_class")
+    if storage_class not in STORAGE_CLASSES:
+        out.append(
+            f"storage_class: required, one of {sorted(STORAGE_CLASSES)}"
+        )
+    elif storage_class not in TOMBSTONABLE_STORAGE_CLASSES:
+        out.append(
+            f"storage_class: {storage_class!r} may not be tombstoned; only "
+            f"{sorted(TOMBSTONABLE_STORAGE_CLASSES)} expires (invariant 7 — "
+            "evidence is never evicted)"
+        )
+    size = payload.get("size_bytes")
+    if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+        out.append("size_bytes: required, a non-negative integer")
+    reason = payload.get("reason")
+    if not isinstance(reason, str) or not reason.strip():
+        out.append("reason: required and non-empty")
+    # REQUIRED, and it was optional. The receipt view is keyed by
+    # (artifact_sha256, path) because the hash alone merges two reclamations
+    # of byte-identical trees into one slot; a tombstone that cannot say
+    # WHICH path was removed cannot be told apart from another one, which is
+    # the same "records that something was removed but not WHAT" failure
+    # `storage.plan_expiry` already refuses. `storage` always supplies it.
+    path = payload.get("path")
+    if not isinstance(path, str) or not path.strip():
+        out.append(
+            "path: required and non-empty — a tombstone that does not name "
+            "the path it reclaimed is indistinguishable from another "
+            "reclamation of byte-identical bytes (see tombstone_view_key)"
+        )
+    elif not path.startswith("/"):
+        out.append(f"path: {path!r} must be absolute")
+    return out
+
+
+def _validate_preflight_attestation(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    # Mirrors `preflight.PreflightResult.__post_init__` deliberately: the
+    # durable record must not be able to say less than the in-memory object
+    # it came from. A FAIL that cannot name what and whose is unactionable,
+    # and a COULD_NOT_CHECK that cannot say why is a soft pass in disguise.
+    verdict = payload.get("verdict")
+    if verdict not in (schemas.PASS, schemas.FAIL, schemas.COULD_NOT_CHECK):
+        out.append(
+            f"verdict: required, one of "
+            f"{sorted((schemas.PASS, schemas.FAIL, schemas.COULD_NOT_CHECK))}"
+        )
+    for key in ("basis", "observed_at"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    scope = payload.get("scope")
+    if not isinstance(scope, Mapping):
+        out.append("scope: required, the mapping the preflight attested over")
+    elif not isinstance(scope.get("label"), str) or not scope["label"].strip():
+        out.append("scope.label: required and non-empty")
+    findings = payload.get("findings")
+    reasons = payload.get("reasons")
+    if findings is not None and not isinstance(findings, list):
+        out.append("findings: must be a list when present")
+    if reasons is not None and not isinstance(reasons, list):
+        out.append("reasons: must be a list when present")
+    if verdict == schemas.FAIL and not findings:
+        out.append(
+            "findings: a FAIL attestation must name at least one finding "
+            "(what is running, and whose)"
+        )
+    if verdict == schemas.COULD_NOT_CHECK and not reasons:
+        out.append(
+            "reasons: a COULD_NOT_CHECK attestation must say why it could "
+            "not check — inability to evaluate is a third outcome, not a pass"
+        )
+    return out
+
+
+def _validate_campaign_supervisor_event(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    required = {"schema", "event", "campaign_id", "config_generation",
+                "config_digest", "supervisor_incarnation", "stream_epoch",
+                "control_revision", "data"}
+    missing = sorted(required - set(payload))
+    extra = sorted(set(payload) - required)
+    if missing:
+        out.append(f"missing required field(s) {missing}")
+    if extra:
+        out.append(f"unknown field(s) {extra}")
+    event = payload.get("event")
+    if not isinstance(event, str) or event not in CAMPAIGN_SUPERVISOR_EVENTS:
+        out.append(f"event: must be one of {sorted(CAMPAIGN_SUPERVISOR_EVENTS)}")
+    schema = payload.get("schema")
+    if schema in {CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V2,
+                  CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V3}:
+        if event != "START":
+            out.append("schema: versioned supervisor schema is restricted to START")
+    elif schema != CAMPAIGN_SUPERVISOR_EVENT_SCHEMA:
+        out.append(
+            "schema: must be the v1 supervisor schema or a versioned START schema")
+    for key in ("campaign_id", "config_digest"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    digest_value = payload.get("config_digest")
+    if isinstance(digest_value, str) and not _SHA256_RE.match(digest_value):
+        out.append("config_digest: required lowercase hex sha256")
+    for key in ("config_generation", "supervisor_incarnation", "stream_epoch"):
+        value = payload.get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            out.append(f"{key}: required positive integer")
+    revision = payload.get("control_revision")
+    if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
+        out.append("control_revision: required non-negative integer")
+    data = payload.get("data")
+    if not isinstance(data, Mapping):
+        out.append("data: required mapping")
+    elif payload.get("event") == "START":
+        expected = {"desired_state", "observed_state", "prerequisite_reason",
+                    "lock_identity"}
+        if set(data) != expected:
+            out.append("data: START requires exactly desired_state, observed_state, "
+                       "prerequisite_reason, lock_identity")
+        desired_state = data.get("desired_state")
+        if not isinstance(desired_state, str) or desired_state not in {
+                "paused", "running", "drained"}:
+            out.append("data.desired_state: invalid")
+        observed_state = data.get("observed_state")
+        allowed_observed = {
+            "paused", "running", "drained", "waiting_prerequisite"}
+        if schema == CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V2:
+            allowed_observed |= {"pausing", "draining", "ownership_unresolved"}
+        if not isinstance(observed_state, str) \
+                or observed_state not in allowed_observed:
+            out.append("data.observed_state: invalid")
+        reason = data.get("prerequisite_reason")
+        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+            out.append("data.prerequisite_reason: must be null or non-empty string")
+        identity = data.get("lock_identity")
+        identity_fields = {"dev", "ino", "uid", "nlink", "mode", "size"}
+        if not isinstance(identity, Mapping) or set(identity) != identity_fields:
+            out.append("data.lock_identity: malformed object identity")
+        elif any(not isinstance(identity.get(key), int)
+                 or isinstance(identity.get(key), bool) or identity[key] < 0
+                 for key in identity_fields):
+            out.append("data.lock_identity: fields must be non-negative integers")
+    elif payload.get("event") == "CONTROL_ACCEPTED":
+        expected = {"request_id", "command", "desired_state", "observed_state",
+                    "prerequisite_reason", "result"}
+        if set(data) != expected:
+            out.append(f"data: CONTROL_ACCEPTED fields differ from {sorted(expected)}")
+        command = data.get("command")
+        command_fields = {"schema", "campaign_id", "config_generation", "request_id",
+                          "operation", "payload", "payload_digest",
+                          "expected_control_revision"}
+        if not isinstance(command, Mapping) or set(command) != command_fields:
+            out.append("data.command: malformed strict command object")
+        else:
+            if command.get("schema") != "epyc.autokernel.campaign_command.v1":
+                out.append("data.command.schema: unsupported")
+            operation = command.get("operation")
+            valid_operation = (isinstance(operation, str)
+                               and operation in {"pause", "resume", "drain"})
+            if not valid_operation:
+                out.append("data.command.operation: invalid")
+            if not isinstance(command.get("payload"), Mapping) or command.get("payload"):
+                out.append("data.command.payload: must be empty mapping")
+            for key in ("campaign_id", "request_id", "payload_digest"):
+                value = command.get(key)
+                if not isinstance(value, str) or not value.strip():
+                    out.append(f"data.command.{key}: required non-empty string")
+            command_digest = command.get("payload_digest")
+            if isinstance(command_digest, str) and not _SHA256_RE.match(command_digest):
+                out.append("data.command.payload_digest: required lowercase hex sha256")
+            for key, minimum in (("config_generation", 1),
+                                 ("expected_control_revision", 0)):
+                value = command.get(key)
+                if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
+                    out.append(f"data.command.{key}: invalid integer")
+            if valid_operation \
+                    and isinstance(command.get("payload"), Mapping) \
+                    and not command.get("payload") \
+                    and isinstance(command.get("campaign_id"), str) \
+                    and isinstance(command.get("config_generation"), int) \
+                    and not isinstance(command.get("config_generation"), bool):
+                digest = schemas.content_hash({
+                    "operation": operation, "payload": dict(command.get("payload", {})),
+                    "campaign_id": command["campaign_id"],
+                    "config_generation": command["config_generation"],
+                })
+                if command.get("payload_digest") != digest:
+                    out.append("data.command.payload_digest: semantic digest mismatch")
+            if command.get("campaign_id") != payload.get("campaign_id"):
+                out.append("data.command.campaign_id: does not match event")
+            if command.get("config_generation") != payload.get("config_generation"):
+                out.append("data.command.config_generation: does not match event")
+        result = data.get("result")
+        result_fields = {"request_id", "operation", "payload_digest", "accepted",
+                         "completed", "control_revision", "desired_state",
+                         "observed_state", "prerequisite_reason"}
+        if not isinstance(result, Mapping) or set(result) != result_fields:
+            out.append("data.result: malformed strict result object")
+        else:
+            for key in ("accepted", "completed"):
+                if not isinstance(result.get(key), bool):
+                    out.append(f"data.result.{key}: required boolean")
+            if result.get("accepted") is not True:
+                out.append("data.result.accepted: CONTROL_ACCEPTED must be true")
+            revision = result.get("control_revision")
+            if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+                out.append("data.result.control_revision: invalid")
+            for key in ("request_id", "operation", "payload_digest", "desired_state",
+                        "observed_state"):
+                if result.get(key) != data.get(key) and key in data:
+                    out.append(f"data.result.{key}: does not match transition")
+            if isinstance(command, Mapping):
+                for key in ("request_id", "operation", "payload_digest"):
+                    if result.get(key) != command.get(key):
+                        out.append(f"data.result.{key}: does not match command")
+                operation = command.get("operation")
+                expected_desired = ({"pause": "paused", "resume": "running",
+                                     "drain": "drained"}.get(operation)
+                                    if isinstance(operation, str) else None)
+                if data.get("desired_state") != expected_desired:
+                    out.append("data.desired_state: does not match operation")
+                observed = data.get("observed_state")
+                valid_observed = (
+                    isinstance(observed, str)
+                    and ((operation == "pause" and observed == "paused")
+                         or (operation == "drain" and observed == "drained")
+                         or (operation == "resume"
+                             and observed in {"running", "waiting_prerequisite"}))
+                )
+                if not valid_observed:
+                    out.append("data.observed_state: does not match operation")
+                expected_completed = (isinstance(operation, str)
+                                      and (operation in {"pause", "drain"}
+                                           or (operation == "resume"
+                                               and data.get("observed_state") == "running")))
+                if result.get("completed") is not expected_completed:
+                    out.append("data.result.completed: inconsistent with transition")
+                reason = data.get("prerequisite_reason")
+                expects_reason = (operation == "resume"
+                                  and observed == "waiting_prerequisite")
+                if ((expects_reason and
+                     (not isinstance(reason, str) or not reason.strip()))
+                        or (not expects_reason and reason is not None)):
+                    out.append(
+                        "data.prerequisite_reason: inconsistent with transition")
+            if result.get("prerequisite_reason") != data.get("prerequisite_reason"):
+                out.append("data.result.prerequisite_reason: does not match transition")
+        if data.get("request_id") != (command.get("request_id")
+                                       if isinstance(command, Mapping) else None):
+            out.append("data.request_id: does not match command")
+        for key in ("desired_state", "observed_state"):
+            state = data.get(key)
+            allowed = ({"paused", "running", "drained"}
+                       if key == "desired_state" else
+                       {"paused", "running", "drained", "waiting_prerequisite"})
+            if not isinstance(state, str) or state not in allowed:
+                out.append(f"data.{key}: invalid")
+        reason = data.get("prerequisite_reason")
+        if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+            out.append("data.prerequisite_reason: must be null or non-empty string")
+    return out
+
+
+def _validate_candidate_transaction(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    required = {"schema", "phase", "campaign_id", "config_generation",
+                "config_digest", "supervisor_incarnation", "transaction_id",
+                "operation", "payload_digest", "data"}
+    missing = sorted(required - set(payload))
+    extra = sorted(set(payload) - required)
+    if missing:
+        out.append(f"missing required field(s) {missing}")
+    if extra:
+        out.append(f"unknown field(s) {extra}")
+    if payload.get("schema") != CANDIDATE_TRANSACTION_SCHEMA:
+        out.append(f"schema: must be {CANDIDATE_TRANSACTION_SCHEMA!r}")
+    phase = payload.get("phase")
+    if not isinstance(phase, str) or phase not in CANDIDATE_TRANSACTION_PHASES:
+        out.append(f"phase: must be one of {sorted(CANDIDATE_TRANSACTION_PHASES)}")
+    operation = payload.get("operation")
+    if (not isinstance(operation, str)
+            or operation not in CANDIDATE_TRANSACTION_OPERATIONS):
+        out.append(
+            f"operation: must be one of {sorted(CANDIDATE_TRANSACTION_OPERATIONS)}")
+    for key in ("campaign_id", "transaction_id"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required non-empty string")
+    for key in ("config_digest", "payload_digest"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not _SHA256_RE.match(value):
+            out.append(f"{key}: required lowercase hex sha256")
+    for key in ("config_generation", "supervisor_incarnation"):
+        value = payload.get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            out.append(f"{key}: required positive integer")
+    data = payload.get("data")
+    if not isinstance(data, Mapping):
+        out.append("data: required mapping")
+    elif phase == "INTENT":
+        expected = {"expected_state_digest", "operation_payload",
+                    "prepared_objects", "prepared_refs"}
+        if set(data) != expected:
+            out.append(f"data: INTENT fields differ from {sorted(expected)}")
+        expected_state = data.get("expected_state_digest")
+        if (expected_state is not None and
+                (not isinstance(expected_state, str)
+                 or not _SHA256_RE.match(expected_state))):
+            out.append("data.expected_state_digest: must be null or sha256")
+        operation_payload = data.get("operation_payload")
+        if not isinstance(operation_payload, Mapping):
+            out.append("data.operation_payload: required mapping")
+        elif isinstance(operation, str) \
+                and operation in CANDIDATE_TRANSACTION_OPERATIONS:
+            operation_fields = {
+                "init": {"state", "manifest"},
+                "integrate": {"previous", "candidate", "threshold_signal",
+                              "integration_request_id"},
+                "start_batch": {"batch", "row_set", "candidate", "comparator"},
+                "record_row": {"batch_id", "row_set", "row_state"},
+                "complete_batch": {"batch"},
+                "advance_validated": {"verifier_id", "batch", "row_set",
+                                      "candidate", "comparator", "loo_plans",
+                                      "loo_results"},
+            }[operation]
+            if operation == "integrate" and "enrollment" in operation_payload:
+                # AKU-10i: opt-in versioned enrollment INTENT; legacy shape unchanged.
+                operation_fields = operation_fields | {"enrollment"}
+                if __package__:
+                    from .loop import build_enrollment as _enroll
+                else:
+                    from autokernel.loop import build_enrollment as _enroll
+                try:
+                    if _enroll.validate_record(
+                            operation_payload["enrollment"])["event"] != "INTENT":
+                        out.append("data.operation_payload.enrollment: must be INTENT")
+                except _enroll.EnrollmentRefused as exc:
+                    out.append(f"data.operation_payload.enrollment: {exc}")
+            if operation in {"start_batch", "advance_validated"} \
+                    and "composed" in operation_payload:
+                # AKX-P3a: opt-in composed census evidence; legacy shape unchanged.
+                operation_fields = operation_fields | {"composed"}
+            if operation == "complete_batch" and "composed" in operation_payload:
+                operation_fields = operation_fields | {"composed", "row_set", "candidate"}
+            if set(operation_payload) != operation_fields:
+                out.append(
+                    f"data.operation_payload: {operation} fields differ from "
+                    f"{sorted(operation_fields)}")
+            mapping_fields = operation_fields - {
+                "threshold_signal", "integration_request_id", "batch_id",
+                "verifier_id",
+            }
+            for key in mapping_fields:
+                if not isinstance(operation_payload.get(key), Mapping):
+                    out.append(f"data.operation_payload.{key}: required mapping")
+            for key in operation_fields & {
+                    "integration_request_id", "batch_id", "verifier_id"}:
+                value = operation_payload.get(key)
+                if not isinstance(value, str) or not value.strip():
+                    out.append(f"data.operation_payload.{key}: invalid")
+            if operation == "integrate" \
+                    and not isinstance(operation_payload.get("threshold_signal"), bool):
+                out.append(
+                    "data.operation_payload.threshold_signal: required boolean")
+        objects = data.get("prepared_objects")
+        if not isinstance(objects, list):
+            out.append("data.prepared_objects: required list")
+        else:
+            allowed_object_kinds = {
+                "manifest", "row-set", "batch", "row-state", "loo-plan",
+                "loo-result", "state", "enrollment",
+            }
+            for index, item in enumerate(objects):
+                if (not isinstance(item, Mapping)
+                        or set(item) != {"kind", "digest"}
+                        or not isinstance(item.get("kind"), str)
+                        or item["kind"] not in allowed_object_kinds
+                        or not isinstance(item.get("digest"), str)
+                        or not _SHA256_RE.match(item["digest"])):
+                    out.append(f"data.prepared_objects[{index}]: malformed")
+        refs = data.get("prepared_refs")
+        if not isinstance(refs, list):
+            out.append("data.prepared_refs: required list")
+        else:
+            ref_fields = {"repo_id", "ref", "commit", "tree", "object_format"}
+            for index, ref in enumerate(refs):
+                if not isinstance(ref, Mapping) or set(ref) != ref_fields:
+                    out.append(f"data.prepared_refs[{index}]: malformed")
+                    continue
+                for key in ref_fields:
+                    if not isinstance(ref.get(key), str) or not ref[key]:
+                        out.append(f"data.prepared_refs[{index}].{key}: invalid")
+                ref_name = ref.get("ref")
+                if isinstance(ref_name, str) \
+                        and not ref_name.startswith("refs/autokernel/candidates/"):
+                    out.append(
+                        f"data.prepared_refs[{index}].ref: outside owned namespace")
+                object_format = ref.get("object_format")
+                if object_format not in {"sha1", "sha256"}:
+                    out.append(
+                        f"data.prepared_refs[{index}].object_format: invalid")
+                elif all(isinstance(ref.get(key), str)
+                         for key in ("commit", "tree")):
+                    oid_length = 40 if object_format == "sha1" else 64
+                    for key in ("commit", "tree"):
+                        oid = ref[key]
+                        if len(oid) != oid_length or any(
+                                char not in "0123456789abcdef" for char in oid):
+                            out.append(
+                                f"data.prepared_refs[{index}].{key}: invalid object id")
+            repo_ids = [ref.get("repo_id") for ref in refs
+                        if isinstance(ref, Mapping)
+                        and isinstance(ref.get("repo_id"), str)]
+            if len(repo_ids) != len(set(repo_ids)):
+                out.append("data.prepared_refs: duplicate repo_id")
+        if (isinstance(operation, str)
+                and isinstance(operation_payload, Mapping)
+                and isinstance(refs, list)):
+            try:
+                expected_digest = schemas.content_hash({
+                    "operation": operation,
+                    "expected_state_digest": expected_state,
+                    "operation_payload": dict(operation_payload),
+                    "prepared_objects": objects,
+                    "prepared_refs": refs,
+                })
+            except (TypeError, ValueError):
+                out.append("data: intent is not canonical finite JSON")
+            else:
+                if payload.get("payload_digest") != expected_digest:
+                    out.append("payload_digest: does not match intent semantics")
+    elif phase == "PREPARED":
+        expected = {"prepared_objects", "prepared_refs"}
+        if set(data) != expected:
+            out.append(f"data: PREPARED fields differ from {sorted(expected)}")
+        objects = data.get("prepared_objects")
+        refs = data.get("prepared_refs")
+        if not isinstance(objects, list):
+            out.append("data.prepared_objects: required list")
+        else:
+            allowed_object_kinds = {
+                "manifest", "row-set", "batch", "row-state", "loo-plan",
+                "loo-result", "state", "enrollment",
+            }
+            for index, item in enumerate(objects):
+                if (not isinstance(item, Mapping)
+                        or set(item) != {"kind", "digest"}
+                        or item.get("kind") not in allowed_object_kinds
+                        or not isinstance(item.get("digest"), str)
+                        or not _SHA256_RE.match(item["digest"])):
+                    out.append(f"data.prepared_objects[{index}]: malformed")
+        if not isinstance(refs, list):
+            out.append("data.prepared_refs: required list")
+        else:
+            ref_fields = {"repo_id", "ref", "commit", "tree", "object_format"}
+            for index, ref in enumerate(refs):
+                if not isinstance(ref, Mapping) or set(ref) != ref_fields:
+                    out.append(f"data.prepared_refs[{index}]: malformed")
+                    continue
+                object_format = ref.get("object_format")
+                if (any(not isinstance(ref.get(key), str) or not ref[key]
+                        for key in ref_fields)
+                        or not ref["ref"].startswith(
+                            "refs/autokernel/candidates/")
+                        or object_format not in {"sha1", "sha256"}):
+                    out.append(f"data.prepared_refs[{index}]: invalid")
+                    continue
+                oid_length = 40 if object_format == "sha1" else 64
+                if any(len(ref[key]) != oid_length or any(
+                        char not in "0123456789abcdef" for char in ref[key])
+                       for key in ("commit", "tree")):
+                    out.append(
+                        f"data.prepared_refs[{index}]: invalid object id")
+            repo_ids = [ref.get("repo_id") for ref in refs
+                        if isinstance(ref, Mapping)
+                        and isinstance(ref.get("repo_id"), str)]
+            if len(repo_ids) != len(set(repo_ids)):
+                out.append("data.prepared_refs: duplicate repo_id")
+        try:
+            schemas.content_hash(dict(data))
+        except (TypeError, ValueError):
+            out.append("data: preparation is not canonical finite JSON")
+    elif phase == "COMMITTED":
+        expected = {"state", "state_digest", "result", "transition_receipt"}
+        if set(data) != expected:
+            out.append(f"data: COMMITTED fields differ from {sorted(expected)}")
+        state_value = data.get("state")
+        if not isinstance(state_value, Mapping):
+            out.append("data.state: required mapping")
+        state_digest = data.get("state_digest")
+        if not isinstance(state_digest, str) or not _SHA256_RE.match(state_digest):
+            out.append("data.state_digest: required lowercase hex sha256")
+        elif isinstance(state_value, Mapping):
+            try:
+                actual = schemas.content_hash(dict(state_value))
+            except (TypeError, ValueError):
+                out.append("data.state: must be canonical finite JSON")
+            else:
+                if actual != state_digest:
+                    out.append("data.state_digest: does not match state")
+        result = data.get("result")
+        result_fields = {"state_digest", "integration_tip", "validated_candidate",
+                         "gate_due", "validation_debt"}
+        if (operation == "integrate" and isinstance(result, Mapping)
+                and "enrollment" in result):
+            # AKU-10i: opt-in enrollment pointer; legacy result shape unchanged.
+            result_fields = result_fields | {"enrollment"}
+            pointer = result["enrollment"]
+            if (not isinstance(pointer, Mapping)
+                    or set(pointer) != {"enrollment_id", "intent_digest"}
+                    or not isinstance(pointer.get("enrollment_id"), str)
+                    or not pointer["enrollment_id"]
+                    or not isinstance(pointer.get("intent_digest"), str)
+                    or not _SHA256_RE.match(pointer["intent_digest"])):
+                out.append("data.result.enrollment: invalid pointer")
+        if not isinstance(result, Mapping) or set(result) != result_fields:
+            out.append("data.result: required mapping")
+        else:
+            for key in ("state_digest", "integration_tip"):
+                value = result.get(key)
+                if not isinstance(value, str) or not _SHA256_RE.match(value):
+                    out.append(f"data.result.{key}: required sha256")
+            if result.get("state_digest") != state_digest:
+                out.append("data.result.state_digest: does not match committed state")
+            validated = result.get("validated_candidate")
+            if validated is not None and (
+                    not isinstance(validated, str) or not _SHA256_RE.match(validated)):
+                out.append("data.result.validated_candidate: must be null or sha256")
+            if not isinstance(result.get("gate_due"), bool):
+                out.append("data.result.gate_due: required boolean")
+            debt = result.get("validation_debt")
+            if (not isinstance(debt, list)
+                    or any(not isinstance(item, str) or not item for item in debt)
+                    or len(debt) != len(set(debt))):
+                out.append("data.result.validation_debt: invalid string list")
+        receipt = data.get("transition_receipt")
+        receipt_fields = {
+            "schema", "operation", "payload_digest", "expected_state_digest",
+            "resulting_state_digest", "decision", "verifier_id",
+        }
+        if not isinstance(receipt, Mapping) or set(receipt) != receipt_fields:
+            out.append("data.transition_receipt: required exact mapping")
+        else:
+            if receipt.get("schema") != \
+                    "epyc.autokernel.candidate_transition_receipt.v1":
+                out.append("data.transition_receipt.schema: invalid")
+            if receipt.get("operation") != operation:
+                out.append("data.transition_receipt.operation: does not match")
+            if receipt.get("payload_digest") != payload.get("payload_digest"):
+                out.append("data.transition_receipt.payload_digest: does not match")
+            prior = receipt.get("expected_state_digest")
+            if prior is not None and (
+                    not isinstance(prior, str) or not _SHA256_RE.match(prior)):
+                out.append("data.transition_receipt.expected_state_digest: invalid")
+            if receipt.get("resulting_state_digest") != state_digest:
+                out.append("data.transition_receipt.resulting_state_digest: does not match")
+            decision = receipt.get("decision")
+            verifier_id = receipt.get("verifier_id")
+            if operation == "advance_validated":
+                if decision != "trusted_verifiers_accepted":
+                    out.append("data.transition_receipt.decision: invalid trusted decision")
+                if not isinstance(verifier_id, str) or not verifier_id.strip():
+                    out.append("data.transition_receipt.verifier_id: required")
+            elif decision != "pure_transition" or verifier_id is not None:
+                out.append("data.transition_receipt: invalid pure transition receipt")
+    return out
+
+
+def _validate_torn_append_discarded(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("discarded_byte_count", "shard_index"):
+        value = payload.get(key)
+        if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+            out.append(f"{key}: required, a non-negative integer")
+    if not isinstance(payload.get("discarded_sha256"), str):
+        out.append("discarded_sha256: required")
+    return out
+
+
+def _validate_operator_control_ack(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    # Invariant 19: an unacked control is a hard failure, so the ack has to
+    # name the control it acknowledges and when it was received.
+    for key in ("control", "control_id", "received_at", "disposition"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    return out
+
+
+def _validate_view_rebased(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    reason = payload.get("rebase_reason")
+    if not isinstance(reason, str) or not reason.strip():
+        out.append("rebase_reason: required and non-empty")
+    if not isinstance(payload.get("suppressed_reasons"), list):
+        out.append("suppressed_reasons: required, a list of the checks waived")
+    return out
+
+
+def _validate_stop_state(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    state = payload.get("state")
+    if not isinstance(state, str) or not state.strip():
+        out.append("state: required and non-empty")
+    return out
+
+
+def _validate_loop_bundle_saved(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    out.extend(validate_loop_bundle_saved_payload(payload))
+    return out
+
+
+def _validate_microbench_run_completed(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("campaign_id", "candidate_id", "run_id", "completed_at"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    run_id = payload.get("run_id")
+    if isinstance(run_id, str) and not _SHA256_RE.match(run_id):
+        out.append("run_id: must be a lowercase hex sha256")
+    attempt = payload.get("attempt")
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 0:
+        out.append("attempt: required, a non-negative integer")
+    segment = payload.get("segment")
+    if segment not in ("base", "extension"):
+        out.append("segment: required, one of ['base', 'extension']")
+    extension_round = payload.get("extension_round")
+    if segment == "base" and extension_round is not None:
+        out.append("extension_round: must be null on a base run")
+    if segment == "extension" and (
+            not isinstance(extension_round, int)
+            or isinstance(extension_round, bool)
+            or extension_round < 1):
+        out.append("extension_round: must be a positive integer on an extension run")
+    if not isinstance(payload.get("complete"), bool):
+        out.append("complete: required, a boolean")
+    raw_vector = payload.get("raw_vector")
+    if not isinstance(raw_vector, Mapping):
+        out.append("raw_vector: required, the completed MicrobenchRun record")
+    else:
+        for key in ("candidate_id", "attempt", "segment", "extension_round",
+                    "complete"):
+            if raw_vector.get(key) != payload.get(key):
+                out.append(f"raw_vector.{key}: must equal the ledger envelope")
+        if raw_vector.get("ended_at") != payload.get("completed_at"):
+            out.append("raw_vector.ended_at: must equal completed_at")
+        try:
+            raw_id = schemas.content_hash(raw_vector)
+        except (TypeError, ValueError) as exc:
+            out.append(f"raw_vector: cannot be content-hashed: {exc}")
+        else:
+            if run_id != raw_id:
+                out.append("run_id: must be the content hash of raw_vector")
+    return out
+
+
+def _validate_t0_refusal(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key, prefix in (("campaign_id", "ak-"), ("candidate_id", "akc-")):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.startswith(prefix):
+            out.append(f"{key}: required and must start with {prefix!r}")
+    for key in ("stage", "error"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    if payload.get("rate_measured") is not False:
+        out.append("rate_measured: must be false on a pre-event T0 refusal")
+    return out
+
+
+def _validate_post_t0_quiet_boundary(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("campaign_id", "receipt_id", "completed_at"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    if payload.get("ordinary_load_policy") != "recorded_not_blocking":
+        out.append("ordinary_load_policy: must record non-blocking load policy")
+    if payload.get("required_samples") != 1:
+        out.append("required_samples: must be one immediate ready-boundary sample")
+    teardowns = payload.get("t0_sandbox_teardowns")
+    if not isinstance(teardowns, list) or not teardowns:
+        out.append("t0_sandbox_teardowns: required, non-empty list")
+    else:
+        for index, row in enumerate(teardowns):
+            if not isinstance(row, Mapping):
+                out.append(f"t0_sandbox_teardowns[{index}]: must be a mapping")
+                continue
+            ref = row.get("capture_ref")
+            teardown = row.get("teardown")
+            if not isinstance(ref, str) or not ref.startswith("akcap:"):
+                out.append(f"t0_sandbox_teardowns[{index}].capture_ref: required akcap reference")
+            if (not isinstance(teardown, Mapping)
+                    or teardown.get("verified_empty") is not True
+                    or teardown.get("removed") is not True):
+                out.append(f"t0_sandbox_teardowns[{index}].teardown: must prove verified_empty and removed")
+    samples = payload.get("samples")
+    if not isinstance(samples, list) or len(samples) != 1:
+        out.append("samples: required list of one immediate ready observation")
+    elif all(isinstance(row, Mapping) for row in samples):
+        for index, row in enumerate(samples, start=1):
+            if row.get("index") != index:
+                out.append(f"samples[{index - 1}].index: must be {index}")
+            if not isinstance(row.get("host_state"), Mapping):
+                out.append(f"samples[{index - 1}].host_state: required mapping")
+            attestation = row.get("claim_attestation")
+            if (not isinstance(attestation, Mapping)
+                    or attestation.get("outcome") != schemas.PASS):
+                out.append(f"samples[{index - 1}].claim_attestation: must be a PASS mapping")
+            if not isinstance(row.get("load"), Mapping):
+                out.append(f"samples[{index - 1}].load: required mapping")
+            witness = row.get("inference_witness")
+            if not isinstance(witness, Mapping) or witness.get("competing") is not False:
+                out.append(f"samples[{index - 1}].inference_witness: must prove no competing inference")
+    return out
+
+
+def _validate_proposal_skipped(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("proposal_ref", "reason"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    return out
+
+
+def _validate_composition_requested(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("request_sha256", "combined_candidate_id", "source_tree",
+                "mode"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    if not isinstance(payload.get("member_candidates"), list) \
+            or not payload.get("member_candidates"):
+        out.append("member_candidates: required non-empty list")
+    if not isinstance(payload.get("anchor"), Mapping):
+        out.append("anchor: required mapping")
+    if not isinstance(payload.get("evaluator"), Mapping):
+        out.append("evaluator: required mapping")
+    if not isinstance(payload.get("required_t2_cells"), list) \
+            or not payload.get("required_t2_cells"):
+        out.append("required_t2_cells: required non-empty list")
+    return out
+
+
+def _validate_composition_failed(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("request_sha256", "request_event_id", "source_tree",
+                "failure_class", "failure_detail"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    return out
+
+
+def _validate_composition_rejected(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("attempt_sha256", "source_tree", "anchor_sha256",
+                "compatibility_sha256"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    candidates = payload.get("candidate_ids")
+    conflicts = payload.get("conflicts")
+    if not isinstance(candidates, list) or not candidates:
+        out.append("candidate_ids: required non-empty list")
+    if not isinstance(conflicts, list) or not conflicts:
+        out.append("conflicts: required non-empty list")
+    return out
+
+
+def _validate_operator_release_dry_run_requested(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("request_id", "request_sha256", "source_tree", "requested_by",
+                "requested_at", "champion_event_id", "combined_candidate_id",
+                "evidence_class"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    request_id = payload.get("request_id")
+    if isinstance(request_id, str) and not request_id.startswith("akfr-"):
+        out.append("request_id: must start with 'akfr-'")
+    request_sha = payload.get("request_sha256")
+    if isinstance(request_sha, str) and not _SHA256_RE.match(request_sha):
+        out.append("request_sha256: must be a lowercase hex sha256")
+    source_tree = payload.get("source_tree")
+    if isinstance(source_tree, str) and source_tree not in schemas.SOURCE_TREES:
+        out.append(f"source_tree: {source_tree!r} is not a known source tree")
+    candidate_id = payload.get("combined_candidate_id")
+    if isinstance(candidate_id, str) and not candidate_id.startswith("akc-"):
+        out.append("combined_candidate_id: must start with 'akc-'")
+    freeze_request = payload.get("freeze_request")
+    if not isinstance(freeze_request, Mapping):
+        out.append("freeze_request: required mapping")
+    elif freeze_request.get("request_id") != request_id:
+        out.append("freeze_request.request_id: must equal request_id")
+    return out
+
+
+def _validate_operator_release_dry_run_terminated(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    for key in ("terminal_sha256", "request_sha256", "request_event_id",
+                "source_tree", "state", "failure_class", "failure_detail"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            out.append(f"{key}: required and non-empty")
+    for key in ("terminal_sha256", "request_sha256"):
+        value = payload.get(key)
+        if isinstance(value, str) and not _SHA256_RE.match(value):
+            out.append(f"{key}: must be a lowercase hex sha256")
+    if payload.get("state") not in {
+            "RESOURCE_PREEMPTED", "TAMPER_REFUSED", "FAILED"}:
+        out.append(
+            "state: must be one of ['FAILED', 'RESOURCE_PREEMPTED', "
+            "'TAMPER_REFUSED']")
+    source_tree = payload.get("source_tree")
+    if isinstance(source_tree, str) and source_tree not in schemas.SOURCE_TREES:
+        out.append(f"source_tree: {source_tree!r} is not a known source tree")
+    return out
+
+
+def _validate_bootstrap_knowledge(kind: str, payload: Mapping[str, Any]) -> list:
+    out: list = []
+    if not payload:
+        out.append("payload: must not be empty for a bootstrap-knowledge event")
+    return out
+
+
+def _validate_a2_runtime_execution(kind: str, payload: Mapping[str, Any]) -> list:
+    # AKU-04f additive versioned branch: unit records are checked first.
+    if payload.get('schema') == A2_UNIT_RECORD_SCHEMA:
+        return _validate_a2_runtime_execution_unit_record(kind, payload)
+    return _validate_a2_runtime_execution_transition(kind, payload)
+
+
+def _validate_unified_driver_settled(kind: str, payload: Mapping[str, Any]) -> list:
+    if payload.get('schema') == UNIFIED_DRIVER_SETTLED_SCHEMA_V2:
+        return _validate_unified_driver_settled_settled_v2(kind, payload)
+    return _validate_unified_driver_transition(kind, payload)
+
+
+_NATIVE_VALIDATORS: dict = {
+    **dict.fromkeys(BOOTSTRAP_KNOWLEDGE_KINDS, _validate_bootstrap_knowledge),
+    KIND_LESSON_ADMISSION_EVALUATED: _validate_lesson_admission_evaluated,
+    KIND_ENROLLMENT: _validate_enrollment,
+    KIND_LOOP_PHASE: _validate_loop_phase,
+    KIND_A2_RUNTIME_EXECUTION: _validate_a2_runtime_execution,
+    KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED: _validate_unified_driver_child_accounted_group,
+    KIND_UNIFIED_DRIVER_CHILD_INTENT: _validate_unified_driver_child_accounted_group,
+    KIND_UNIFIED_DRIVER_CHILD_INTENT_RESOLVED: _validate_unified_driver_child_accounted_group,
+    KIND_UNIFIED_DRIVER_ISSUED: _validate_unified_driver_transition,
+    KIND_UNIFIED_DRIVER_SETTLED: _validate_unified_driver_settled,
+    KIND_ACTOR_PREPARATION: _validate_actor_preparation,
+    KIND_WORKER_LIFECYCLE: _validate_worker_lifecycle_group,
+    KIND_WORKER_ACQUISITION: _validate_worker_lifecycle_group,
+    KIND_CAMPAIGN_COMMAND_V2: _validate_worker_lifecycle_group,
+    KIND_CAMPAIGN_COMMAND_V3: _validate_worker_lifecycle_group,
+    KIND_MAINTENANCE_EXECUTION: _validate_maintenance_execution,
+    KIND_RETENTION_CATALOG_INSTALLED: _validate_retention_catalog_installed,
+    KIND_RETENTION_OWNER_RECORDED: _validate_retention_owner_recorded,
+    KIND_PLANNED_SERVING_ARM_CAPTURED: _validate_planned_serving_arm_captured,
+    KIND_SUPERSEDED: _validate_superseded_group,
+    KIND_RETRIEVAL_SUPERSEDED: _validate_superseded_group,
+    KIND_TOMBSTONE: _validate_tombstone,
+    KIND_PREFLIGHT_ATTESTATION: _validate_preflight_attestation,
+    KIND_CAMPAIGN_SUPERVISOR_EVENT: _validate_campaign_supervisor_event,
+    KIND_CANDIDATE_TRANSACTION: _validate_candidate_transaction,
+    KIND_TORN_APPEND_DISCARDED: _validate_torn_append_discarded,
+    KIND_OPERATOR_CONTROL_ACK: _validate_operator_control_ack,
+    KIND_VIEW_REBASED: _validate_view_rebased,
+    KIND_STOP_STATE: _validate_stop_state,
+    KIND_LOOP_BUNDLE_SAVED: _validate_loop_bundle_saved,
+    KIND_MICROBENCH_RUN_COMPLETED: _validate_microbench_run_completed,
+    KIND_T0_REFUSAL: _validate_t0_refusal,
+    KIND_POST_T0_QUIET_BOUNDARY: _validate_post_t0_quiet_boundary,
+    KIND_PROPOSAL_SKIPPED: _validate_proposal_skipped,
+    KIND_COMPOSITION_REQUESTED: _validate_composition_requested,
+    KIND_COMPOSITION_FAILED: _validate_composition_failed,
+    KIND_COMPOSITION_REJECTED: _validate_composition_rejected,
+    KIND_OPERATOR_RELEASE_DRY_RUN_REQUESTED: _validate_operator_release_dry_run_requested,
+    KIND_OPERATOR_RELEASE_DRY_RUN_TERMINATED: _validate_operator_release_dry_run_terminated,
+}
+
+
+def _validate_native_payload(kind: str, payload: Mapping[str, Any]) -> list:
     if not isinstance(payload, Mapping):
         return ["payload: required mapping"]
-    if kind == KIND_LESSON_ADMISSION_EVALUATED:
-        if __package__:
-            from .lesson_admission import violations
-        else:
-            from autokernel.lesson_admission import violations
-        out.extend(violations(payload))
-    elif kind == KIND_ENROLLMENT:
-        if __package__:
-            from .loop import enrollment_journal
-        else:
-            from autokernel.loop import enrollment_journal
-        try:
-            enrollment_journal.validate_event(payload)
-        except enrollment_journal.EnrollmentRefused as exc:
-            out.append(f"enrollment event: {exc}")
-    elif kind == KIND_LOOP_PHASE:
-        if __package__:
-            from .loop import phase_journal
-        else:
-            from autokernel.loop import phase_journal
-        try:
-            phase_journal.validate(payload)
-        except phase_journal.PhaseJournalError as exc:
-            out.append(f"phase event: {exc}")
-    elif kind == KIND_A2_RUNTIME_EXECUTION and payload.get("schema") == A2_UNIT_RECORD_SCHEMA:
-        # AKU-04f additive versioned branch: per-unit intent/permit records (v2). Digest and
-        # field validation here; chain/permit validation happens in replay (project_unit).
-        if __package__:
-            from .loop.a2_unit_permit import A2UnitRefused, validate_record
-        else:
-            from autokernel.loop.a2_unit_permit import A2UnitRefused, validate_record
-        try:
-            validate_record(payload)
-        except A2UnitRefused as exc:
-            out.append(f"A2 unit record: {exc}")
-    elif kind == KIND_A2_RUNTIME_EXECUTION:
-        if __package__:
-            from .loop.a2_execution_state import A2ExecutionStateRefused, validate_transition
-        else:
-            from autokernel.loop.a2_execution_state import A2ExecutionStateRefused, validate_transition
-        try:
-            validate_transition(payload)
-        except A2ExecutionStateRefused as exc:
-            out.append(f"A2 runtime execution transition: {exc}")
-    elif kind in {KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED, KIND_UNIFIED_DRIVER_CHILD_INTENT,
-                  KIND_UNIFIED_DRIVER_CHILD_INTENT_RESOLVED}:
-        if __package__:
-            from .loop import operation_accounting as oa
-        else:
-            from autokernel.loop import operation_accounting as oa
-        try:
-            {KIND_UNIFIED_DRIVER_CHILD_ACCOUNTED: oa.validate_child_record,
-             KIND_UNIFIED_DRIVER_CHILD_INTENT: oa.validate_child_intent,
-             KIND_UNIFIED_DRIVER_CHILD_INTENT_RESOLVED: oa.validate_intent_resolution,
-             }[kind](payload)
-        except oa.OperationAccountingRefused as exc:
-            out.append(f"unified driver child accounting: {exc}")
-    elif (kind == KIND_UNIFIED_DRIVER_SETTLED
-          and payload.get("schema") == UNIFIED_DRIVER_SETTLED_SCHEMA_V2):
-        if __package__:
-            from .loop.operation_accounting import validate_settled_v2
-        else:
-            from autokernel.loop.operation_accounting import validate_settled_v2
-        out.extend(validate_settled_v2(payload))
-    elif kind in {KIND_UNIFIED_DRIVER_ISSUED, KIND_UNIFIED_DRIVER_SETTLED}:
-        expected = {"schema", "catalog_id", "campaign_id", "config_generation",
-                    "config_digest", "supervisor_incarnation", "catalog", "selection",
-                    "prior_projection_digest", "after_projection_digest", "transition_id"}
-        if kind == KIND_UNIFIED_DRIVER_SETTLED:
-            expected = (expected - {"catalog"}) | {"receipt", "outcome", "terminal_refs"}
-        if set(payload) != expected:
-            out.append("payload: unified driver transition has missing/unknown fields")
-        wanted_schema = (UNIFIED_DRIVER_ISSUED_SCHEMA if kind == KIND_UNIFIED_DRIVER_ISSUED
-                         else UNIFIED_DRIVER_SETTLED_SCHEMA)
-        if payload.get("schema") != wanted_schema:
-            out.append(f"schema: must be {wanted_schema!r}")
-        for name in ("catalog_id", "config_digest", "prior_projection_digest",
-                     "after_projection_digest", "transition_id"):
-            if not isinstance(payload.get(name), str) or not _SHA256_RE.fullmatch(payload[name]):
-                out.append(f"{name}: required lowercase SHA-256")
-        if not isinstance(payload.get("campaign_id"), str) or not payload.get("campaign_id"):
-            out.append("campaign_id: required non-empty text")
-        for name in ("config_generation", "supervisor_incarnation"):
-            if (not isinstance(payload.get(name), int) or isinstance(payload.get(name), bool)
-                    or payload[name] < 1):
-                out.append(f"{name}: required positive integer")
-        if kind == KIND_UNIFIED_DRIVER_ISSUED and not isinstance(payload.get("catalog"), Mapping):
-            out.append("catalog: required mapping")
-        if not isinstance(payload.get("selection"), Mapping):
-            out.append("selection: required mapping")
-        if kind == KIND_UNIFIED_DRIVER_SETTLED:
-            if not isinstance(payload.get("receipt"), Mapping):
-                out.append("receipt: required mapping")
-            if payload.get("outcome") not in {"valid_comparison", "invalid", "failed",
-                                               "prerequisite", "calibration", "validation",
-                                               "reject_audit", "maintenance"}:
-                out.append("outcome: unsupported")
-            refs = payload.get("terminal_refs")
-            if (not isinstance(refs, list) or not refs
-                    or any(not isinstance(item, str) or not item for item in refs)
-                    or len(refs) != len(set(refs))):
-                out.append("terminal_refs: required unique nonempty strings")
-        try:
-            json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
-        except (TypeError, ValueError) as exc:
-            out.append(f"payload: non-canonical JSON value: {exc}")
-    elif kind == KIND_ACTOR_PREPARATION:
-        if __package__:
-            from .loop.actor_preparation_state import ActorStateRefused, validate_event
-        else:
-            from autokernel.loop.actor_preparation_state import ActorStateRefused, validate_event
-        try:
-            validate_event(payload)
-        except ActorStateRefused as exc:
-            out.append(f"payload: invalid actor preparation event: {exc}")
-    elif kind in {KIND_WORKER_LIFECYCLE, KIND_WORKER_ACQUISITION,
-                  KIND_CAMPAIGN_COMMAND_V2, KIND_CAMPAIGN_COMMAND_V3}:
-        if __package__:
-            from .loop.worker_lifecycle import (
-                LifecycleRefused, validate_acquisition_transition, validate_command_transition_v2,
-                validate_event,
-            )
-        else:
-            from autokernel.loop.worker_lifecycle import (
-                LifecycleRefused, validate_acquisition_transition, validate_command_transition_v2,
-                validate_event,
-            )
-        refusal = LifecycleRefused
-        if kind == KIND_CAMPAIGN_COMMAND_V3:
-            if __package__:
-                from .loop.campaign_command_v2 import CommandV2Refused, validate_transition
-            else:
-                from autokernel.loop.campaign_command_v2 import CommandV2Refused, validate_transition
-            refusal = CommandV2Refused
-        try:
-            if kind == KIND_WORKER_LIFECYCLE:
-                validate_event(payload)
-            elif kind == KIND_WORKER_ACQUISITION:
-                validate_acquisition_transition(payload)
-            elif kind == KIND_CAMPAIGN_COMMAND_V2:
-                validate_command_transition_v2(payload)
-            else:
-                validate_transition(payload)
-        except refusal as exc:
-            out.append(f"lifecycle/control event: {exc}")
-    elif kind == KIND_MAINTENANCE_EXECUTION:
-        if __package__:
-            from .loop.maintenance_execution import MaintenanceExecutionRefused, validate_event
-        else:
-            from autokernel.loop.maintenance_execution import MaintenanceExecutionRefused, validate_event
-        try:
-            validate_event(payload)
-        except MaintenanceExecutionRefused as exc:
-            out.append(f"maintenance execution event: {exc}")
-    elif kind == KIND_RETENTION_CATALOG_INSTALLED:
-        if __package__:
-            from .loop.native_retention_catalog import NativeRetentionCatalogRefused, validate_install_event
-        else:
-            from autokernel.loop.native_retention_catalog import NativeRetentionCatalogRefused, validate_install_event
-        try:
-            validate_install_event(payload)
-        except NativeRetentionCatalogRefused as exc:
-            out.append(f"retention catalog event: {exc}")
-    elif kind == KIND_RETENTION_OWNER_RECORDED:
-        mod = importlib.import_module((__package__ or "autokernel") + ".loop.retention_owner_journal")
-        try:
-            mod.validate(payload)
-        except ValueError as exc:
-            out.append(f"retention owner journal event: {exc}")
-    elif kind == KIND_PLANNED_SERVING_ARM_CAPTURED:
-        capture_schema = payload.get("schema")
-        is_v2 = capture_schema == PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2
-        is_v3 = capture_schema == PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V3
-        expected = {"schema", "measurement_id", "carrier", "artifact"}
-        if set(payload) != expected:
-            out.append("payload: native capture has missing/unknown fields")
-        if capture_schema not in {
-                PLANNED_SERVING_ARM_CAPTURE_SCHEMA,
-                PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2,
-                PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V3}:
-            out.append(
-                "schema: must be a supported planned-serving capture schema")
-        measurement_id = payload.get("measurement_id")
-        if not isinstance(measurement_id, str) or not _SHA256_RE.fullmatch(measurement_id):
-            out.append("measurement_id: required lowercase SHA-256")
-        artifact = payload.get("artifact")
-        if (not isinstance(artifact, Mapping)
-                or set(artifact) != {"locator", "sha256", "verified"}
-                or not isinstance(artifact.get("locator"), str)
-                or not artifact.get("locator")
-                or not isinstance(artifact.get("sha256"), str)
-                or not _SHA256_RE.fullmatch(artifact.get("sha256", ""))
-                or artifact.get("verified") is not True):
-            out.append("artifact: requires exact locator/sha256/verified receipt")
-        carrier = payload.get("carrier")
-        carrier_fields = {
-            "schema", "producer", "measurement_id", "arm", "arm_locator", "plan",
-            "prompt_manifest", "prompt_manifest_digest", "lineage_id",
-            "comparison_identities", "source_identity", "capture_context",
-            "admissible_view", "raw_artifacts", "environment_verdicts", "status",
-            "diagnostic_reason", "measurement", "claim", "category", "phase",
-            "record_class", "intended_use", "protocol_id", "protocol_status",
-            "instrument_id", "interval", "carrier_digest",
-        }
-        if is_v2 or is_v3:
-            carrier_fields |= {"loaded_instrument", "lifecycle_observations"}
-        if is_v3:
-            carrier_fields |= {"original_arm_capture", "parent_final_trial"}
-        if not isinstance(carrier, Mapping) or set(carrier) != carrier_fields:
-            out.append("carrier: native carrier has missing/unknown fields")
-        else:
-            if (carrier.get("schema") != capture_schema
-                    or carrier.get("measurement_id") != measurement_id):
-                out.append("carrier: schema/measurement_id binding mismatch")
-            producer = ("epyc.autokernel.measurement_capture/v3" if is_v3 else
-                        "epyc.autokernel.measurement_capture/v2" if is_v2 else
-                        "epyc.autokernel.measurement_capture/v1")
-            if carrier.get("producer") != producer:
-                out.append("carrier.producer: unsupported producer")
-            final_digest = None
-            original = carrier.get("original_arm_capture")
-            if is_v3:
-                final = carrier.get("parent_final_trial")
-                if (not isinstance(final, Mapping)
-                        or set(final) != {"schema", "artifact", "digest"}
-                        or final.get("schema") != "epyc.autokernel.parent_final_trial_reference.v1"
-                        or not isinstance(final.get("digest"), str)
-                        or not _SHA256_RE.fullmatch(final.get("digest", ""))):
-                    out.append("carrier.parent_final_trial: invalid closed reference")
-                else:
-                    final_digest = final["digest"]
-                if (not isinstance(original, Mapping)
-                        or set(original) != {"measurement_id", "carrier_digest", "artifact"}
-                        or any(not isinstance(original.get(field), str)
-                               or not _SHA256_RE.fullmatch(original.get(field, ""))
-                               for field in ("measurement_id", "carrier_digest"))):
-                    out.append("carrier.original_arm_capture: invalid closed reference")
-                # Shape checks only: the native final owner separately reopens
-                # original issuance/artifact bytes before any new append.
-                for name, reference in (("parent_final_trial", final),
-                                        ("original_arm_capture", original)):
-                    receipt = reference.get("artifact") if isinstance(reference, Mapping) else None
-                    if (not isinstance(receipt, Mapping)
-                            or set(receipt) != {"locator", "sha256", "verified"}
-                            or not isinstance(receipt.get("locator"), str)
-                            or not receipt.get("locator")
-                            or not isinstance(receipt.get("sha256"), str)
-                            or not _SHA256_RE.fullmatch(receipt.get("sha256", ""))
-                            or receipt.get("verified") is not True):
-                        out.append(f"carrier.{name}.artifact: invalid closed receipt")
-            if (not isinstance(carrier.get("arm"), str)
-                    or carrier.get("arm") not in {"anchor", "candidate"}):
-                out.append("carrier.arm: must be anchor or candidate")
-            context = carrier.get("capture_context")
-            plan = carrier.get("plan")
-            if not isinstance(context, Mapping) or not isinstance(plan, Mapping):
-                out.append("carrier: plan and capture_context must be objects")
-            else:
-                context_fields = {
-                    "campaign_id", "config_digest", "supervisor_id",
-                    "supervisor_incarnation", "config_generation", "worker_id",
-                    "worker_incarnation", "grant_id", "container_id", "lineage_id",
-                    "instrument_id", "protocol_id", "protocol_status",
-                    "source_identities",
-                }
-                if set(context) != context_fields:
-                    out.append("carrier.capture_context: missing/unknown fields")
-                campaign_id = context.get("campaign_id")
-                generation = context.get("config_generation")
-                incarnation = context.get("supervisor_incarnation")
-                if (not isinstance(campaign_id, str) or not campaign_id
-                        or plan.get("campaign_id") != campaign_id):
-                    out.append("carrier: plan/capture campaign binding is invalid")
-                if (not isinstance(generation, int) or isinstance(generation, bool)
-                        or generation < 1 or not isinstance(incarnation, int)
-                        or isinstance(incarnation, bool) or incarnation < 1):
-                    out.append("carrier: config/supervisor generation is invalid")
-                arm = carrier.get("arm")
-                lineage = carrier.get("lineage_id")
-                try:
-                    plan_digest = schemas.content_hash(dict(plan))
-                    identity = {"producer": producer,
-                                "plan_digest": plan_digest, "lineage_id": lineage,
-                                "arm": arm}
-                    if is_v2 or is_v3:
-                        loaded = carrier.get("loaded_instrument")
-                        identity |= {"capture_schema": capture_schema,
-                                     "instrument_identity_sha256": (
-                                         loaded.get("identity_sha256")
-                                         if isinstance(loaded, Mapping) else None)}
-                    if is_v3:
-                        original_identity = identity | {
-                            "producer": "epyc.autokernel.measurement_capture/v2",
-                            "capture_schema": PLANNED_SERVING_ARM_CAPTURE_SCHEMA_V2}
-                        if (not isinstance(original, Mapping)
-                                or original.get("measurement_id") != schemas.content_hash(original_identity)):
-                            out.append("carrier.original_arm_capture: original identity binding is invalid")
-                        identity["parent_final_trial_digest"] = final_digest
-                    expected_measurement_id = schemas.content_hash(identity)
-                except Exception:
-                    expected_measurement_id = None
-                    plan_digest = None
-                expected_locator = (f"parent-final-serving:{plan_digest}:{lineage}:{arm}:{final_digest}"
-                                    if is_v3 else f"planned-serving:{plan_digest}:{lineage}:{arm}")
-                if (not isinstance(lineage, str) or not lineage
-                        or context.get("lineage_id") != lineage
-                        or expected_measurement_id != measurement_id
-                        or carrier.get("arm_locator") != expected_locator):
-                    out.append("carrier: measurement/arm locator binding is invalid")
-                manifest = carrier.get("prompt_manifest")
-                manifest_digest = carrier.get("prompt_manifest_digest")
-                if isinstance(manifest, Mapping):
-                    manifest_body = dict(manifest)
-                    declared = manifest_body.pop("digest", None)
-                    try:
-                        actual_manifest_digest = schemas.content_hash(manifest_body)
-                    except Exception:
-                        actual_manifest_digest = None
-                else:
-                    declared = actual_manifest_digest = None
-                if (not isinstance(manifest_digest, str)
-                        or manifest_digest != declared
-                        or manifest_digest != actual_manifest_digest):
-                    out.append("carrier: prompt manifest digest is invalid")
-            if (not isinstance(carrier.get("comparison_identities"), Mapping)
-                    or set(carrier["comparison_identities"]) != {"anchor", "candidate"}
-                    or not isinstance(carrier.get("plan"), Mapping)
-                    or not isinstance(carrier.get("raw_artifacts"), list)
-                    or not carrier["raw_artifacts"]
-                    or not isinstance(carrier.get("admissible_view"), Mapping)
-                    or not isinstance(carrier.get("environment_verdicts"), list)):
-                out.append("carrier: identity/view/raw/environment structure is invalid")
-            elif (carrier["comparison_identities"].get("anchor") !=
-                  carrier["plan"].get("anchor_identity")
-                  or carrier["comparison_identities"].get("candidate") !=
-                  carrier["plan"].get("candidate_identity")):
-                out.append("carrier: comparison identities differ from frozen plan")
-            digest = carrier.get("carrier_digest")
-            body = dict(carrier)
-            body.pop("carrier_digest", None)
-            try:
-                expected_digest = schemas.content_hash(body)
-            except Exception:
-                expected_digest = None
-            if (not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest)
-                    or digest != expected_digest):
-                out.append("carrier_digest: does not bind canonical carrier")
-    elif kind in (KIND_SUPERSEDED, KIND_RETRIEVAL_SUPERSEDED):
-        target = payload.get("target_event_id")
-        if not isinstance(target, str) or not target:
-            out.append("target_event_id: required, must be a non-empty event id")
-        reason = payload.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
-            out.append(
-                "reason: required and non-empty — supersession without a stated "
-                "reason is indistinguishable from a deletion (invariant 8)"
-            )
-        if kind == KIND_SUPERSEDED:
-            replacement = payload.get("superseded_by")
-            if replacement is not None and not isinstance(replacement, str):
-                out.append("superseded_by: must be null or an event id")
-        else:
-            receipt = payload.get("receipt")
-            if not isinstance(receipt, str) or not receipt.strip():
-                out.append(
-                    "receipt: required and non-empty — §19.3 requires a receipt "
-                    "on every suppressing entry, not a confident sentence"
-                )
-    elif kind == KIND_TOMBSTONE:
-        artifact = payload.get("artifact_sha256")
-        if not isinstance(artifact, str) or not _SHA256_RE.match(artifact):
-            out.append("artifact_sha256: required, lowercase hex sha256")
-        storage_class = payload.get("storage_class")
-        if storage_class not in STORAGE_CLASSES:
-            out.append(
-                f"storage_class: required, one of {sorted(STORAGE_CLASSES)}"
-            )
-        elif storage_class not in TOMBSTONABLE_STORAGE_CLASSES:
-            out.append(
-                f"storage_class: {storage_class!r} may not be tombstoned; only "
-                f"{sorted(TOMBSTONABLE_STORAGE_CLASSES)} expires (invariant 7 — "
-                "evidence is never evicted)"
-            )
-        size = payload.get("size_bytes")
-        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
-            out.append("size_bytes: required, a non-negative integer")
-        reason = payload.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
-            out.append("reason: required and non-empty")
-        # REQUIRED, and it was optional. The receipt view is keyed by
-        # (artifact_sha256, path) because the hash alone merges two reclamations
-        # of byte-identical trees into one slot; a tombstone that cannot say
-        # WHICH path was removed cannot be told apart from another one, which is
-        # the same "records that something was removed but not WHAT" failure
-        # `storage.plan_expiry` already refuses. `storage` always supplies it.
-        path = payload.get("path")
-        if not isinstance(path, str) or not path.strip():
-            out.append(
-                "path: required and non-empty — a tombstone that does not name "
-                "the path it reclaimed is indistinguishable from another "
-                "reclamation of byte-identical bytes (see tombstone_view_key)"
-            )
-        elif not path.startswith("/"):
-            out.append(f"path: {path!r} must be absolute")
-    elif kind == KIND_PREFLIGHT_ATTESTATION:
-        # Mirrors `preflight.PreflightResult.__post_init__` deliberately: the
-        # durable record must not be able to say less than the in-memory object
-        # it came from. A FAIL that cannot name what and whose is unactionable,
-        # and a COULD_NOT_CHECK that cannot say why is a soft pass in disguise.
-        verdict = payload.get("verdict")
-        if verdict not in (schemas.PASS, schemas.FAIL, schemas.COULD_NOT_CHECK):
-            out.append(
-                f"verdict: required, one of "
-                f"{sorted((schemas.PASS, schemas.FAIL, schemas.COULD_NOT_CHECK))}"
-            )
-        for key in ("basis", "observed_at"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        scope = payload.get("scope")
-        if not isinstance(scope, Mapping):
-            out.append("scope: required, the mapping the preflight attested over")
-        elif not isinstance(scope.get("label"), str) or not scope["label"].strip():
-            out.append("scope.label: required and non-empty")
-        findings = payload.get("findings")
-        reasons = payload.get("reasons")
-        if findings is not None and not isinstance(findings, list):
-            out.append("findings: must be a list when present")
-        if reasons is not None and not isinstance(reasons, list):
-            out.append("reasons: must be a list when present")
-        if verdict == schemas.FAIL and not findings:
-            out.append(
-                "findings: a FAIL attestation must name at least one finding "
-                "(what is running, and whose)"
-            )
-        if verdict == schemas.COULD_NOT_CHECK and not reasons:
-            out.append(
-                "reasons: a COULD_NOT_CHECK attestation must say why it could "
-                "not check — inability to evaluate is a third outcome, not a pass"
-            )
-    elif kind == KIND_CAMPAIGN_SUPERVISOR_EVENT:
-        required = {"schema", "event", "campaign_id", "config_generation",
-                    "config_digest", "supervisor_incarnation", "stream_epoch",
-                    "control_revision", "data"}
-        missing = sorted(required - set(payload))
-        extra = sorted(set(payload) - required)
-        if missing:
-            out.append(f"missing required field(s) {missing}")
-        if extra:
-            out.append(f"unknown field(s) {extra}")
-        event = payload.get("event")
-        if not isinstance(event, str) or event not in CAMPAIGN_SUPERVISOR_EVENTS:
-            out.append(f"event: must be one of {sorted(CAMPAIGN_SUPERVISOR_EVENTS)}")
-        schema = payload.get("schema")
-        if schema in {CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V2,
-                      CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V3}:
-            if event != "START":
-                out.append("schema: versioned supervisor schema is restricted to START")
-        elif schema != CAMPAIGN_SUPERVISOR_EVENT_SCHEMA:
-            out.append(
-                "schema: must be the v1 supervisor schema or a versioned START schema")
-        for key in ("campaign_id", "config_digest"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        digest_value = payload.get("config_digest")
-        if isinstance(digest_value, str) and not _SHA256_RE.match(digest_value):
-            out.append("config_digest: required lowercase hex sha256")
-        for key in ("config_generation", "supervisor_incarnation", "stream_epoch"):
-            value = payload.get(key)
-            if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-                out.append(f"{key}: required positive integer")
-        revision = payload.get("control_revision")
-        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
-            out.append("control_revision: required non-negative integer")
-        data = payload.get("data")
-        if not isinstance(data, Mapping):
-            out.append("data: required mapping")
-        elif payload.get("event") == "START":
-            expected = {"desired_state", "observed_state", "prerequisite_reason",
-                        "lock_identity"}
-            if set(data) != expected:
-                out.append("data: START requires exactly desired_state, observed_state, "
-                           "prerequisite_reason, lock_identity")
-            desired_state = data.get("desired_state")
-            if not isinstance(desired_state, str) or desired_state not in {
-                    "paused", "running", "drained"}:
-                out.append("data.desired_state: invalid")
-            observed_state = data.get("observed_state")
-            allowed_observed = {
-                "paused", "running", "drained", "waiting_prerequisite"}
-            if schema == CAMPAIGN_SUPERVISOR_EVENT_SCHEMA_V2:
-                allowed_observed |= {"pausing", "draining", "ownership_unresolved"}
-            if not isinstance(observed_state, str) \
-                    or observed_state not in allowed_observed:
-                out.append("data.observed_state: invalid")
-            reason = data.get("prerequisite_reason")
-            if reason is not None and (not isinstance(reason, str) or not reason.strip()):
-                out.append("data.prerequisite_reason: must be null or non-empty string")
-            identity = data.get("lock_identity")
-            identity_fields = {"dev", "ino", "uid", "nlink", "mode", "size"}
-            if not isinstance(identity, Mapping) or set(identity) != identity_fields:
-                out.append("data.lock_identity: malformed object identity")
-            elif any(not isinstance(identity.get(key), int)
-                     or isinstance(identity.get(key), bool) or identity[key] < 0
-                     for key in identity_fields):
-                out.append("data.lock_identity: fields must be non-negative integers")
-        elif payload.get("event") == "CONTROL_ACCEPTED":
-            expected = {"request_id", "command", "desired_state", "observed_state",
-                        "prerequisite_reason", "result"}
-            if set(data) != expected:
-                out.append(f"data: CONTROL_ACCEPTED fields differ from {sorted(expected)}")
-            command = data.get("command")
-            command_fields = {"schema", "campaign_id", "config_generation", "request_id",
-                              "operation", "payload", "payload_digest",
-                              "expected_control_revision"}
-            if not isinstance(command, Mapping) or set(command) != command_fields:
-                out.append("data.command: malformed strict command object")
-            else:
-                if command.get("schema") != "epyc.autokernel.campaign_command.v1":
-                    out.append("data.command.schema: unsupported")
-                operation = command.get("operation")
-                valid_operation = (isinstance(operation, str)
-                                   and operation in {"pause", "resume", "drain"})
-                if not valid_operation:
-                    out.append("data.command.operation: invalid")
-                if not isinstance(command.get("payload"), Mapping) or command.get("payload"):
-                    out.append("data.command.payload: must be empty mapping")
-                for key in ("campaign_id", "request_id", "payload_digest"):
-                    value = command.get(key)
-                    if not isinstance(value, str) or not value.strip():
-                        out.append(f"data.command.{key}: required non-empty string")
-                command_digest = command.get("payload_digest")
-                if isinstance(command_digest, str) and not _SHA256_RE.match(command_digest):
-                    out.append("data.command.payload_digest: required lowercase hex sha256")
-                for key, minimum in (("config_generation", 1),
-                                     ("expected_control_revision", 0)):
-                    value = command.get(key)
-                    if not isinstance(value, int) or isinstance(value, bool) or value < minimum:
-                        out.append(f"data.command.{key}: invalid integer")
-                if valid_operation \
-                        and isinstance(command.get("payload"), Mapping) \
-                        and not command.get("payload") \
-                        and isinstance(command.get("campaign_id"), str) \
-                        and isinstance(command.get("config_generation"), int) \
-                        and not isinstance(command.get("config_generation"), bool):
-                    digest = schemas.content_hash({
-                        "operation": operation, "payload": dict(command.get("payload", {})),
-                        "campaign_id": command["campaign_id"],
-                        "config_generation": command["config_generation"],
-                    })
-                    if command.get("payload_digest") != digest:
-                        out.append("data.command.payload_digest: semantic digest mismatch")
-                if command.get("campaign_id") != payload.get("campaign_id"):
-                    out.append("data.command.campaign_id: does not match event")
-                if command.get("config_generation") != payload.get("config_generation"):
-                    out.append("data.command.config_generation: does not match event")
-            result = data.get("result")
-            result_fields = {"request_id", "operation", "payload_digest", "accepted",
-                             "completed", "control_revision", "desired_state",
-                             "observed_state", "prerequisite_reason"}
-            if not isinstance(result, Mapping) or set(result) != result_fields:
-                out.append("data.result: malformed strict result object")
-            else:
-                for key in ("accepted", "completed"):
-                    if not isinstance(result.get(key), bool):
-                        out.append(f"data.result.{key}: required boolean")
-                if result.get("accepted") is not True:
-                    out.append("data.result.accepted: CONTROL_ACCEPTED must be true")
-                revision = result.get("control_revision")
-                if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
-                    out.append("data.result.control_revision: invalid")
-                for key in ("request_id", "operation", "payload_digest", "desired_state",
-                            "observed_state"):
-                    if result.get(key) != data.get(key) and key in data:
-                        out.append(f"data.result.{key}: does not match transition")
-                if isinstance(command, Mapping):
-                    for key in ("request_id", "operation", "payload_digest"):
-                        if result.get(key) != command.get(key):
-                            out.append(f"data.result.{key}: does not match command")
-                    operation = command.get("operation")
-                    expected_desired = ({"pause": "paused", "resume": "running",
-                                         "drain": "drained"}.get(operation)
-                                        if isinstance(operation, str) else None)
-                    if data.get("desired_state") != expected_desired:
-                        out.append("data.desired_state: does not match operation")
-                    observed = data.get("observed_state")
-                    valid_observed = (
-                        isinstance(observed, str)
-                        and ((operation == "pause" and observed == "paused")
-                             or (operation == "drain" and observed == "drained")
-                             or (operation == "resume"
-                                 and observed in {"running", "waiting_prerequisite"}))
-                    )
-                    if not valid_observed:
-                        out.append("data.observed_state: does not match operation")
-                    expected_completed = (isinstance(operation, str)
-                                          and (operation in {"pause", "drain"}
-                                               or (operation == "resume"
-                                                   and data.get("observed_state") == "running")))
-                    if result.get("completed") is not expected_completed:
-                        out.append("data.result.completed: inconsistent with transition")
-                    reason = data.get("prerequisite_reason")
-                    expects_reason = (operation == "resume"
-                                      and observed == "waiting_prerequisite")
-                    if ((expects_reason and
-                         (not isinstance(reason, str) or not reason.strip()))
-                            or (not expects_reason and reason is not None)):
-                        out.append(
-                            "data.prerequisite_reason: inconsistent with transition")
-                if result.get("prerequisite_reason") != data.get("prerequisite_reason"):
-                    out.append("data.result.prerequisite_reason: does not match transition")
-            if data.get("request_id") != (command.get("request_id")
-                                           if isinstance(command, Mapping) else None):
-                out.append("data.request_id: does not match command")
-            for key in ("desired_state", "observed_state"):
-                state = data.get(key)
-                allowed = ({"paused", "running", "drained"}
-                           if key == "desired_state" else
-                           {"paused", "running", "drained", "waiting_prerequisite"})
-                if not isinstance(state, str) or state not in allowed:
-                    out.append(f"data.{key}: invalid")
-            reason = data.get("prerequisite_reason")
-            if reason is not None and (not isinstance(reason, str) or not reason.strip()):
-                out.append("data.prerequisite_reason: must be null or non-empty string")
-    elif kind == KIND_CANDIDATE_TRANSACTION:
-        required = {"schema", "phase", "campaign_id", "config_generation",
-                    "config_digest", "supervisor_incarnation", "transaction_id",
-                    "operation", "payload_digest", "data"}
-        missing = sorted(required - set(payload))
-        extra = sorted(set(payload) - required)
-        if missing:
-            out.append(f"missing required field(s) {missing}")
-        if extra:
-            out.append(f"unknown field(s) {extra}")
-        if payload.get("schema") != CANDIDATE_TRANSACTION_SCHEMA:
-            out.append(f"schema: must be {CANDIDATE_TRANSACTION_SCHEMA!r}")
-        phase = payload.get("phase")
-        if not isinstance(phase, str) or phase not in CANDIDATE_TRANSACTION_PHASES:
-            out.append(f"phase: must be one of {sorted(CANDIDATE_TRANSACTION_PHASES)}")
-        operation = payload.get("operation")
-        if (not isinstance(operation, str)
-                or operation not in CANDIDATE_TRANSACTION_OPERATIONS):
-            out.append(
-                f"operation: must be one of {sorted(CANDIDATE_TRANSACTION_OPERATIONS)}")
-        for key in ("campaign_id", "transaction_id"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required non-empty string")
-        for key in ("config_digest", "payload_digest"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not _SHA256_RE.match(value):
-                out.append(f"{key}: required lowercase hex sha256")
-        for key in ("config_generation", "supervisor_incarnation"):
-            value = payload.get(key)
-            if not isinstance(value, int) or isinstance(value, bool) or value < 1:
-                out.append(f"{key}: required positive integer")
-        data = payload.get("data")
-        if not isinstance(data, Mapping):
-            out.append("data: required mapping")
-        elif phase == "INTENT":
-            expected = {"expected_state_digest", "operation_payload",
-                        "prepared_objects", "prepared_refs"}
-            if set(data) != expected:
-                out.append(f"data: INTENT fields differ from {sorted(expected)}")
-            expected_state = data.get("expected_state_digest")
-            if (expected_state is not None and
-                    (not isinstance(expected_state, str)
-                     or not _SHA256_RE.match(expected_state))):
-                out.append("data.expected_state_digest: must be null or sha256")
-            operation_payload = data.get("operation_payload")
-            if not isinstance(operation_payload, Mapping):
-                out.append("data.operation_payload: required mapping")
-            elif isinstance(operation, str) \
-                    and operation in CANDIDATE_TRANSACTION_OPERATIONS:
-                operation_fields = {
-                    "init": {"state", "manifest"},
-                    "integrate": {"previous", "candidate", "threshold_signal",
-                                  "integration_request_id"},
-                    "start_batch": {"batch", "row_set", "candidate", "comparator"},
-                    "record_row": {"batch_id", "row_set", "row_state"},
-                    "complete_batch": {"batch"},
-                    "advance_validated": {"verifier_id", "batch", "row_set",
-                                          "candidate", "comparator", "loo_plans",
-                                          "loo_results"},
-                }[operation]
-                if operation == "integrate" and "enrollment" in operation_payload:
-                    # AKU-10i: opt-in versioned enrollment INTENT; legacy shape unchanged.
-                    operation_fields = operation_fields | {"enrollment"}
-                    if __package__:
-                        from .loop import build_enrollment as _enroll
-                    else:
-                        from autokernel.loop import build_enrollment as _enroll
-                    try:
-                        if _enroll.validate_record(
-                                operation_payload["enrollment"])["event"] != "INTENT":
-                            out.append("data.operation_payload.enrollment: must be INTENT")
-                    except _enroll.EnrollmentRefused as exc:
-                        out.append(f"data.operation_payload.enrollment: {exc}")
-                if operation in {"start_batch", "advance_validated"} \
-                        and "composed" in operation_payload:
-                    # AKX-P3a: opt-in composed census evidence; legacy shape unchanged.
-                    operation_fields = operation_fields | {"composed"}
-                if operation == "complete_batch" and "composed" in operation_payload:
-                    operation_fields = operation_fields | {"composed", "row_set", "candidate"}
-                if set(operation_payload) != operation_fields:
-                    out.append(
-                        f"data.operation_payload: {operation} fields differ from "
-                        f"{sorted(operation_fields)}")
-                mapping_fields = operation_fields - {
-                    "threshold_signal", "integration_request_id", "batch_id",
-                    "verifier_id",
-                }
-                for key in mapping_fields:
-                    if not isinstance(operation_payload.get(key), Mapping):
-                        out.append(f"data.operation_payload.{key}: required mapping")
-                for key in operation_fields & {
-                        "integration_request_id", "batch_id", "verifier_id"}:
-                    value = operation_payload.get(key)
-                    if not isinstance(value, str) or not value.strip():
-                        out.append(f"data.operation_payload.{key}: invalid")
-                if operation == "integrate" \
-                        and not isinstance(operation_payload.get("threshold_signal"), bool):
-                    out.append(
-                        "data.operation_payload.threshold_signal: required boolean")
-            objects = data.get("prepared_objects")
-            if not isinstance(objects, list):
-                out.append("data.prepared_objects: required list")
-            else:
-                allowed_object_kinds = {
-                    "manifest", "row-set", "batch", "row-state", "loo-plan",
-                    "loo-result", "state", "enrollment",
-                }
-                for index, item in enumerate(objects):
-                    if (not isinstance(item, Mapping)
-                            or set(item) != {"kind", "digest"}
-                            or not isinstance(item.get("kind"), str)
-                            or item["kind"] not in allowed_object_kinds
-                            or not isinstance(item.get("digest"), str)
-                            or not _SHA256_RE.match(item["digest"])):
-                        out.append(f"data.prepared_objects[{index}]: malformed")
-            refs = data.get("prepared_refs")
-            if not isinstance(refs, list):
-                out.append("data.prepared_refs: required list")
-            else:
-                ref_fields = {"repo_id", "ref", "commit", "tree", "object_format"}
-                for index, ref in enumerate(refs):
-                    if not isinstance(ref, Mapping) or set(ref) != ref_fields:
-                        out.append(f"data.prepared_refs[{index}]: malformed")
-                        continue
-                    for key in ref_fields:
-                        if not isinstance(ref.get(key), str) or not ref[key]:
-                            out.append(f"data.prepared_refs[{index}].{key}: invalid")
-                    ref_name = ref.get("ref")
-                    if isinstance(ref_name, str) \
-                            and not ref_name.startswith("refs/autokernel/candidates/"):
-                        out.append(
-                            f"data.prepared_refs[{index}].ref: outside owned namespace")
-                    object_format = ref.get("object_format")
-                    if object_format not in {"sha1", "sha256"}:
-                        out.append(
-                            f"data.prepared_refs[{index}].object_format: invalid")
-                    elif all(isinstance(ref.get(key), str)
-                             for key in ("commit", "tree")):
-                        oid_length = 40 if object_format == "sha1" else 64
-                        for key in ("commit", "tree"):
-                            oid = ref[key]
-                            if len(oid) != oid_length or any(
-                                    char not in "0123456789abcdef" for char in oid):
-                                out.append(
-                                    f"data.prepared_refs[{index}].{key}: invalid object id")
-                repo_ids = [ref.get("repo_id") for ref in refs
-                            if isinstance(ref, Mapping)
-                            and isinstance(ref.get("repo_id"), str)]
-                if len(repo_ids) != len(set(repo_ids)):
-                    out.append("data.prepared_refs: duplicate repo_id")
-            if (isinstance(operation, str)
-                    and isinstance(operation_payload, Mapping)
-                    and isinstance(refs, list)):
-                try:
-                    expected_digest = schemas.content_hash({
-                        "operation": operation,
-                        "expected_state_digest": expected_state,
-                        "operation_payload": dict(operation_payload),
-                        "prepared_objects": objects,
-                        "prepared_refs": refs,
-                    })
-                except (TypeError, ValueError):
-                    out.append("data: intent is not canonical finite JSON")
-                else:
-                    if payload.get("payload_digest") != expected_digest:
-                        out.append("payload_digest: does not match intent semantics")
-        elif phase == "PREPARED":
-            expected = {"prepared_objects", "prepared_refs"}
-            if set(data) != expected:
-                out.append(f"data: PREPARED fields differ from {sorted(expected)}")
-            objects = data.get("prepared_objects")
-            refs = data.get("prepared_refs")
-            if not isinstance(objects, list):
-                out.append("data.prepared_objects: required list")
-            else:
-                allowed_object_kinds = {
-                    "manifest", "row-set", "batch", "row-state", "loo-plan",
-                    "loo-result", "state", "enrollment",
-                }
-                for index, item in enumerate(objects):
-                    if (not isinstance(item, Mapping)
-                            or set(item) != {"kind", "digest"}
-                            or item.get("kind") not in allowed_object_kinds
-                            or not isinstance(item.get("digest"), str)
-                            or not _SHA256_RE.match(item["digest"])):
-                        out.append(f"data.prepared_objects[{index}]: malformed")
-            if not isinstance(refs, list):
-                out.append("data.prepared_refs: required list")
-            else:
-                ref_fields = {"repo_id", "ref", "commit", "tree", "object_format"}
-                for index, ref in enumerate(refs):
-                    if not isinstance(ref, Mapping) or set(ref) != ref_fields:
-                        out.append(f"data.prepared_refs[{index}]: malformed")
-                        continue
-                    object_format = ref.get("object_format")
-                    if (any(not isinstance(ref.get(key), str) or not ref[key]
-                            for key in ref_fields)
-                            or not ref["ref"].startswith(
-                                "refs/autokernel/candidates/")
-                            or object_format not in {"sha1", "sha256"}):
-                        out.append(f"data.prepared_refs[{index}]: invalid")
-                        continue
-                    oid_length = 40 if object_format == "sha1" else 64
-                    if any(len(ref[key]) != oid_length or any(
-                            char not in "0123456789abcdef" for char in ref[key])
-                           for key in ("commit", "tree")):
-                        out.append(
-                            f"data.prepared_refs[{index}]: invalid object id")
-                repo_ids = [ref.get("repo_id") for ref in refs
-                            if isinstance(ref, Mapping)
-                            and isinstance(ref.get("repo_id"), str)]
-                if len(repo_ids) != len(set(repo_ids)):
-                    out.append("data.prepared_refs: duplicate repo_id")
-            try:
-                schemas.content_hash(dict(data))
-            except (TypeError, ValueError):
-                out.append("data: preparation is not canonical finite JSON")
-        elif phase == "COMMITTED":
-            expected = {"state", "state_digest", "result", "transition_receipt"}
-            if set(data) != expected:
-                out.append(f"data: COMMITTED fields differ from {sorted(expected)}")
-            state_value = data.get("state")
-            if not isinstance(state_value, Mapping):
-                out.append("data.state: required mapping")
-            state_digest = data.get("state_digest")
-            if not isinstance(state_digest, str) or not _SHA256_RE.match(state_digest):
-                out.append("data.state_digest: required lowercase hex sha256")
-            elif isinstance(state_value, Mapping):
-                try:
-                    actual = schemas.content_hash(dict(state_value))
-                except (TypeError, ValueError):
-                    out.append("data.state: must be canonical finite JSON")
-                else:
-                    if actual != state_digest:
-                        out.append("data.state_digest: does not match state")
-            result = data.get("result")
-            result_fields = {"state_digest", "integration_tip", "validated_candidate",
-                             "gate_due", "validation_debt"}
-            if (operation == "integrate" and isinstance(result, Mapping)
-                    and "enrollment" in result):
-                # AKU-10i: opt-in enrollment pointer; legacy result shape unchanged.
-                result_fields = result_fields | {"enrollment"}
-                pointer = result["enrollment"]
-                if (not isinstance(pointer, Mapping)
-                        or set(pointer) != {"enrollment_id", "intent_digest"}
-                        or not isinstance(pointer.get("enrollment_id"), str)
-                        or not pointer["enrollment_id"]
-                        or not isinstance(pointer.get("intent_digest"), str)
-                        or not _SHA256_RE.match(pointer["intent_digest"])):
-                    out.append("data.result.enrollment: invalid pointer")
-            if not isinstance(result, Mapping) or set(result) != result_fields:
-                out.append("data.result: required mapping")
-            else:
-                for key in ("state_digest", "integration_tip"):
-                    value = result.get(key)
-                    if not isinstance(value, str) or not _SHA256_RE.match(value):
-                        out.append(f"data.result.{key}: required sha256")
-                if result.get("state_digest") != state_digest:
-                    out.append("data.result.state_digest: does not match committed state")
-                validated = result.get("validated_candidate")
-                if validated is not None and (
-                        not isinstance(validated, str) or not _SHA256_RE.match(validated)):
-                    out.append("data.result.validated_candidate: must be null or sha256")
-                if not isinstance(result.get("gate_due"), bool):
-                    out.append("data.result.gate_due: required boolean")
-                debt = result.get("validation_debt")
-                if (not isinstance(debt, list)
-                        or any(not isinstance(item, str) or not item for item in debt)
-                        or len(debt) != len(set(debt))):
-                    out.append("data.result.validation_debt: invalid string list")
-            receipt = data.get("transition_receipt")
-            receipt_fields = {
-                "schema", "operation", "payload_digest", "expected_state_digest",
-                "resulting_state_digest", "decision", "verifier_id",
-            }
-            if not isinstance(receipt, Mapping) or set(receipt) != receipt_fields:
-                out.append("data.transition_receipt: required exact mapping")
-            else:
-                if receipt.get("schema") != \
-                        "epyc.autokernel.candidate_transition_receipt.v1":
-                    out.append("data.transition_receipt.schema: invalid")
-                if receipt.get("operation") != operation:
-                    out.append("data.transition_receipt.operation: does not match")
-                if receipt.get("payload_digest") != payload.get("payload_digest"):
-                    out.append("data.transition_receipt.payload_digest: does not match")
-                prior = receipt.get("expected_state_digest")
-                if prior is not None and (
-                        not isinstance(prior, str) or not _SHA256_RE.match(prior)):
-                    out.append("data.transition_receipt.expected_state_digest: invalid")
-                if receipt.get("resulting_state_digest") != state_digest:
-                    out.append("data.transition_receipt.resulting_state_digest: does not match")
-                decision = receipt.get("decision")
-                verifier_id = receipt.get("verifier_id")
-                if operation == "advance_validated":
-                    if decision != "trusted_verifiers_accepted":
-                        out.append("data.transition_receipt.decision: invalid trusted decision")
-                    if not isinstance(verifier_id, str) or not verifier_id.strip():
-                        out.append("data.transition_receipt.verifier_id: required")
-                elif decision != "pure_transition" or verifier_id is not None:
-                    out.append("data.transition_receipt: invalid pure transition receipt")
-    elif kind == KIND_TORN_APPEND_DISCARDED:
-        for key in ("discarded_byte_count", "shard_index"):
-            value = payload.get(key)
-            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-                out.append(f"{key}: required, a non-negative integer")
-        if not isinstance(payload.get("discarded_sha256"), str):
-            out.append("discarded_sha256: required")
-    elif kind == KIND_OPERATOR_CONTROL_ACK:
-        # Invariant 19: an unacked control is a hard failure, so the ack has to
-        # name the control it acknowledges and when it was received.
-        for key in ("control", "control_id", "received_at", "disposition"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-    elif kind == KIND_VIEW_REBASED:
-        reason = payload.get("rebase_reason")
-        if not isinstance(reason, str) or not reason.strip():
-            out.append("rebase_reason: required and non-empty")
-        if not isinstance(payload.get("suppressed_reasons"), list):
-            out.append("suppressed_reasons: required, a list of the checks waived")
-    elif kind == KIND_STOP_STATE:
-        state = payload.get("state")
-        if not isinstance(state, str) or not state.strip():
-            out.append("state: required and non-empty")
-    elif kind == KIND_LOOP_BUNDLE_SAVED:
-        out.extend(validate_loop_bundle_saved_payload(payload))
-    elif kind == KIND_MICROBENCH_RUN_COMPLETED:
-        for key in ("campaign_id", "candidate_id", "run_id", "completed_at"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        run_id = payload.get("run_id")
-        if isinstance(run_id, str) and not _SHA256_RE.match(run_id):
-            out.append("run_id: must be a lowercase hex sha256")
-        attempt = payload.get("attempt")
-        if not isinstance(attempt, int) or isinstance(attempt, bool) or attempt < 0:
-            out.append("attempt: required, a non-negative integer")
-        segment = payload.get("segment")
-        if segment not in ("base", "extension"):
-            out.append("segment: required, one of ['base', 'extension']")
-        extension_round = payload.get("extension_round")
-        if segment == "base" and extension_round is not None:
-            out.append("extension_round: must be null on a base run")
-        if segment == "extension" and (
-                not isinstance(extension_round, int)
-                or isinstance(extension_round, bool)
-                or extension_round < 1):
-            out.append("extension_round: must be a positive integer on an extension run")
-        if not isinstance(payload.get("complete"), bool):
-            out.append("complete: required, a boolean")
-        raw_vector = payload.get("raw_vector")
-        if not isinstance(raw_vector, Mapping):
-            out.append("raw_vector: required, the completed MicrobenchRun record")
-        else:
-            for key in ("candidate_id", "attempt", "segment", "extension_round",
-                        "complete"):
-                if raw_vector.get(key) != payload.get(key):
-                    out.append(f"raw_vector.{key}: must equal the ledger envelope")
-            if raw_vector.get("ended_at") != payload.get("completed_at"):
-                out.append("raw_vector.ended_at: must equal completed_at")
-            try:
-                raw_id = schemas.content_hash(raw_vector)
-            except (TypeError, ValueError) as exc:
-                out.append(f"raw_vector: cannot be content-hashed: {exc}")
-            else:
-                if run_id != raw_id:
-                    out.append("run_id: must be the content hash of raw_vector")
-    elif kind == KIND_T0_REFUSAL:
-        for key, prefix in (("campaign_id", "ak-"), ("candidate_id", "akc-")):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.startswith(prefix):
-                out.append(f"{key}: required and must start with {prefix!r}")
-        for key in ("stage", "error"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        if payload.get("rate_measured") is not False:
-            out.append("rate_measured: must be false on a pre-event T0 refusal")
-    elif kind == KIND_POST_T0_QUIET_BOUNDARY:
-        for key in ("campaign_id", "receipt_id", "completed_at"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        if payload.get("ordinary_load_policy") != "recorded_not_blocking":
-            out.append("ordinary_load_policy: must record non-blocking load policy")
-        if payload.get("required_samples") != 1:
-            out.append("required_samples: must be one immediate ready-boundary sample")
-        teardowns = payload.get("t0_sandbox_teardowns")
-        if not isinstance(teardowns, list) or not teardowns:
-            out.append("t0_sandbox_teardowns: required, non-empty list")
-        else:
-            for index, row in enumerate(teardowns):
-                if not isinstance(row, Mapping):
-                    out.append(f"t0_sandbox_teardowns[{index}]: must be a mapping")
-                    continue
-                ref = row.get("capture_ref")
-                teardown = row.get("teardown")
-                if not isinstance(ref, str) or not ref.startswith("akcap:"):
-                    out.append(f"t0_sandbox_teardowns[{index}].capture_ref: required akcap reference")
-                if (not isinstance(teardown, Mapping)
-                        or teardown.get("verified_empty") is not True
-                        or teardown.get("removed") is not True):
-                    out.append(f"t0_sandbox_teardowns[{index}].teardown: must prove verified_empty and removed")
-        samples = payload.get("samples")
-        if not isinstance(samples, list) or len(samples) != 1:
-            out.append("samples: required list of one immediate ready observation")
-        elif all(isinstance(row, Mapping) for row in samples):
-            for index, row in enumerate(samples, start=1):
-                if row.get("index") != index:
-                    out.append(f"samples[{index - 1}].index: must be {index}")
-                if not isinstance(row.get("host_state"), Mapping):
-                    out.append(f"samples[{index - 1}].host_state: required mapping")
-                attestation = row.get("claim_attestation")
-                if (not isinstance(attestation, Mapping)
-                        or attestation.get("outcome") != schemas.PASS):
-                    out.append(f"samples[{index - 1}].claim_attestation: must be a PASS mapping")
-                if not isinstance(row.get("load"), Mapping):
-                    out.append(f"samples[{index - 1}].load: required mapping")
-                witness = row.get("inference_witness")
-                if not isinstance(witness, Mapping) or witness.get("competing") is not False:
-                    out.append(f"samples[{index - 1}].inference_witness: must prove no competing inference")
-    elif kind == KIND_PROPOSAL_SKIPPED:
-        for key in ("proposal_ref", "reason"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-    elif kind == KIND_COMPOSITION_REQUESTED:
-        for key in ("request_sha256", "combined_candidate_id", "source_tree",
-                    "mode"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        if not isinstance(payload.get("member_candidates"), list) \
-                or not payload.get("member_candidates"):
-            out.append("member_candidates: required non-empty list")
-        if not isinstance(payload.get("anchor"), Mapping):
-            out.append("anchor: required mapping")
-        if not isinstance(payload.get("evaluator"), Mapping):
-            out.append("evaluator: required mapping")
-        if not isinstance(payload.get("required_t2_cells"), list) \
-                or not payload.get("required_t2_cells"):
-            out.append("required_t2_cells: required non-empty list")
-    elif kind == KIND_COMPOSITION_FAILED:
-        for key in ("request_sha256", "request_event_id", "source_tree",
-                    "failure_class", "failure_detail"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-    elif kind == KIND_COMPOSITION_REJECTED:
-        for key in ("attempt_sha256", "source_tree", "anchor_sha256",
-                    "compatibility_sha256"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        candidates = payload.get("candidate_ids")
-        conflicts = payload.get("conflicts")
-        if not isinstance(candidates, list) or not candidates:
-            out.append("candidate_ids: required non-empty list")
-        if not isinstance(conflicts, list) or not conflicts:
-            out.append("conflicts: required non-empty list")
-    elif kind == KIND_OPERATOR_RELEASE_DRY_RUN_REQUESTED:
-        for key in ("request_id", "request_sha256", "source_tree", "requested_by",
-                    "requested_at", "champion_event_id", "combined_candidate_id",
-                    "evidence_class"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        request_id = payload.get("request_id")
-        if isinstance(request_id, str) and not request_id.startswith("akfr-"):
-            out.append("request_id: must start with 'akfr-'")
-        request_sha = payload.get("request_sha256")
-        if isinstance(request_sha, str) and not _SHA256_RE.match(request_sha):
-            out.append("request_sha256: must be a lowercase hex sha256")
-        source_tree = payload.get("source_tree")
-        if isinstance(source_tree, str) and source_tree not in schemas.SOURCE_TREES:
-            out.append(f"source_tree: {source_tree!r} is not a known source tree")
-        candidate_id = payload.get("combined_candidate_id")
-        if isinstance(candidate_id, str) and not candidate_id.startswith("akc-"):
-            out.append("combined_candidate_id: must start with 'akc-'")
-        freeze_request = payload.get("freeze_request")
-        if not isinstance(freeze_request, Mapping):
-            out.append("freeze_request: required mapping")
-        elif freeze_request.get("request_id") != request_id:
-            out.append("freeze_request.request_id: must equal request_id")
-    elif kind == KIND_OPERATOR_RELEASE_DRY_RUN_TERMINATED:
-        for key in ("terminal_sha256", "request_sha256", "request_event_id",
-                    "source_tree", "state", "failure_class", "failure_detail"):
-            value = payload.get(key)
-            if not isinstance(value, str) or not value.strip():
-                out.append(f"{key}: required and non-empty")
-        for key in ("terminal_sha256", "request_sha256"):
-            value = payload.get(key)
-            if isinstance(value, str) and not _SHA256_RE.match(value):
-                out.append(f"{key}: must be a lowercase hex sha256")
-        if payload.get("state") not in {
-                "RESOURCE_PREEMPTED", "TAMPER_REFUSED", "FAILED"}:
-            out.append(
-                "state: must be one of ['FAILED', 'RESOURCE_PREEMPTED', "
-                "'TAMPER_REFUSED']")
-        source_tree = payload.get("source_tree")
-        if isinstance(source_tree, str) and source_tree not in schemas.SOURCE_TREES:
-            out.append(f"source_tree: {source_tree!r} is not a known source tree")
-    elif kind in BOOTSTRAP_KNOWLEDGE_KINDS:
-        if not payload:
-            out.append("payload: must not be empty for a bootstrap-knowledge event")
-    else:  # pragma: no cover - guarded by the KINDS membership test in append()
-        out.append(f"kind: {kind!r} has no payload validator")
-    return out
+    handler = _NATIVE_VALIDATORS.get(kind)
+    if handler is None:  # pragma: no cover - guarded by the KINDS membership test in append()
+        return [f"kind: {kind!r} has no payload validator"]
+    return handler(kind, payload)
 
 
 # =============================================================================
