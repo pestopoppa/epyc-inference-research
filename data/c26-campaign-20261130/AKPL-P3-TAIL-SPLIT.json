@@ -1,0 +1,1192 @@
+{
+  "architecture": {
+    "exclusive_serialization_scope": {
+      "champion_cas": {
+        "invariants": [
+          "rejects stale expected_tip cleanly with STALE_BASE (cas_conflict=True, needs_rebase=True) without mutating state",
+          "enforces zero double-promotions under concurrent multi-thread/multi-lane contention",
+          "enforces no keep lands on a base it was not built from (base_champion_commit == expected_tip and built_commit == candidate_commit)",
+          "requires zero-LLM policy PASS verdict (AKPL-P1 validated)",
+          "refuses frozen production trees/branches (production-consolidated-v*, /mnt/raid0/llm/llama.cpp)"
+        ],
+        "locking": "per-path threading.Lock + fresh-fd fcntl.flock(LOCK_EX) + fsync atomic os.replace + optional git update-ref <ref> <new> <old>",
+        "primitives": [
+          "ChampionCasStore",
+          "advance_champion_cas"
+        ]
+      },
+      "exclusive_stages": [
+        "cas",
+        "timing"
+      ],
+      "non_exclusive_stages": [
+        "build",
+        "draft",
+        "oracle"
+      ],
+      "quiet_timing_mutex": {
+        "locking": "region-lock compatible canonical sorted token locks (threading.Lock + OS fcntl.flock) with JSON lease metadata",
+        "overlap_guarantee": "draft, build (on clean CPU quarters q0/q2/q3), and non-exclusive oracle run concurrently with zero timing-lock wait while timing serializes with max_concurrent_holders <= 1",
+        "primitives": [
+          "QuietTimingMutex",
+          "acquire_quiet_timing_slot",
+          "expand_region_lock_tokens",
+          "regions_conflict"
+        ]
+      }
+    },
+    "legacy_workers_1_path": {
+      "behavior": "runs strictly sequentially on calling thread with zero ThreadPoolExecutor spawning, zero parallel-lane state divergence, and exact numerical parity with monolithic single-worker execution",
+      "trigger": "--workers 1 or --legacy-tail"
+    },
+    "multi_lane_handoff": {
+      "entrypoint": "run_tail_split_lanes(candidates, out_dir=..., workers=N, legacy_tail=False)",
+      "keeper_packing": {
+        "clean_cpu_build_quarters": [
+          "q0",
+          "q2",
+          "q3"
+        ],
+        "mi210_gpu_q1_isolated_from_builds": true,
+        "stage_priority_ranks": {
+          "build": 100,
+          "fold_check": 50,
+          "oracle": 70,
+          "timing": 60
+        }
+      },
+      "owner_publish_gate": "publish_approved=False fail-closed default (never auto-publishes; hands off to AKPL-P2 row_chain_scaffolder)",
+      "schema": "epyc.akpl.p3.lane_handoff.v1"
+    },
+    "optional_coordination_cli_hook_d9_deferred": {
+      "note": "No files under scripts/coordination/ were touched (D9 boundary clean). When operator grants D9-ack and lifts op-ak-hold, a thin optional CLI hook in scripts/coordination/akloop/chain.py and scripts/coordination/akloop/ak_runend.py may invoke `akpl_p3_tail_split.py cas-advance` on fold-check PASS and `akpl_p3_tail_split.py rebase-recheck` on STALE_BASE without altering core rowflow scheduling.",
+      "scripts_coordination_modified": false
+    },
+    "stale_lane_rebase_and_recheck": {
+      "git_mechanism": "private GIT_INDEX_FILE (read-tree + apply --cached --3way + write-tree + commit-tree); never modifies working tree or HEAD",
+      "outcomes": [
+        "REBASED_RECHECK (redraw_required=False, hypothesis preserved, incremental build->oracle->[timing if measured overlap]->fold_check chain with publish_approved=False)",
+        "CONFLICT_ABORT (real merge conflict fallback only, redraw_required=True, no broken chain emitted)",
+        "REJECTED_DS41_C116 (fail-closed refusal if rebase drops mandatory feature tests or bundles V6R-4b commits)"
+      ],
+      "primitives": [
+        "rebase_and_recheck_stale_lane",
+        "git_private_index_rebase",
+        "touches_measured_path"
+      ]
+    }
+  },
+  "box": "AKPL-P3",
+  "consumed_inputs": {
+    "akpl_p0_estimate_table": {
+      "path": "data/c26-campaign-20261130/akpl_p0_estimate_table.json",
+      "schema": "epyc.akpl.p0.estimate_table.v1",
+      "sha256": "e09a3f10f114f61714eaadcc321d1f24189049d0cd7a4b56cba469df2ac94e48"
+    },
+    "akpl_p0_receipt": {
+      "mi210_w7_monolithic_lock_wait_baseline": 0.3862,
+      "path": "data/c26-campaign-20261130/AKPL-P0.json",
+      "run11_device_busy_baseline": 0.158
+    },
+    "akpl_p1_gate_evaluator": {
+      "path": "scripts/kernel_rnd/autokernel/history_replay/akpl_p1_gate_evaluator.py",
+      "schema": "epyc.akpl.verdict.v1"
+    },
+    "akpl_p2_row_chain_scaffolder": {
+      "path": "scripts/kernel_rnd/autokernel/row_chain_scaffolder.py",
+      "schema": "epyc.akpl.owner_publish_manifest.v1"
+    }
+  },
+  "created_files": {
+    "scripts/kernel_rnd/autokernel/akpl_p3_tail_split.py": {
+      "bytes": 119151,
+      "lines": 2793,
+      "sha256": "78d880c6cec4ba2cc814eb92ef28d0220e53db2aac6e87a2f6cfec83ab806b41"
+    },
+    "scripts/kernel_rnd/autokernel/test_akpl_p3_tail_split.py": {
+      "bytes": 38907,
+      "lines": 910,
+      "sha256": "3def31b5cf3cfed36933049fa241a2e81c5e2bc0e75f076538b6256788896e56"
+    }
+  },
+  "d9_boundary_clean": true,
+  "design_ref": "docs/design/autokernel-parallel-loop.md \u00a74",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "frozen_v10_untouched": true,
+  "handoff_anchor": "handoffs/active/churn-pipeline.md:92",
+  "handoff_path": "handoffs/active/churn-pipeline.md",
+  "handoffs_untouched": true,
+  "hygiene_checks": {
+    "digit_runs_12_to_19": 0,
+    "floats_gt_6_decimals": 0,
+    "passed": true,
+    "tmp_substrings": 0
+  },
+  "inference_executed": false,
+  "llm_turns": 0,
+  "loop_dir_loc_delta": 0,
+  "op_ak_hold_respected": true,
+  "recorded_at": "2026-12-01T08:23:06Z",
+  "schema": "epyc.akpl.p3.receipt.v1",
+  "scripts_coordination_untouched": true,
+  "simulation_replay": {
+    "cpu_48t": {
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "generated_at": "2026-12-01T08:23:01Z",
+      "inference_executed": false,
+      "live_concurrent_cas_proof": {
+        "W=4": {
+          "double_promotions": 0,
+          "errors": [],
+          "final_epoch": 1,
+          "history_length": 1,
+          "stale_rejections_count": 3,
+          "winner_candidate_id": "cas-race-lane-2",
+          "winners_count": 1,
+          "workers_contending": 4,
+          "zero_double_promotions_verified": true
+        },
+        "W=7": {
+          "double_promotions": 0,
+          "errors": [],
+          "final_epoch": 1,
+          "history_length": 1,
+          "stale_rejections_count": 6,
+          "winner_candidate_id": "cas-race-lane-4",
+          "winners_count": 1,
+          "workers_contending": 7,
+          "zero_double_promotions_verified": true
+        }
+      },
+      "n_candidates": 28,
+      "op_ak_hold_respected": true,
+      "p0_inputs": {
+        "cas_s": 2.0,
+        "estimate_table_path": "data/c26-campaign-20261130/akpl_p0_estimate_table.json",
+        "estimate_table_sha256": "e09a3f10f114f61714eaadcc321d1f24189049d0cd7a4b56cba469df2ac94e48",
+        "p0_empirical_baseline": {
+          "mi210_w7_lock_wait_share": 0.3862,
+          "mi210_w7_mean_actor_s": 487.466,
+          "mi210_w7_n_iterations": 1440,
+          "mi210_w7_superseded": 171,
+          "mi210_w7_tail_fraction": 0.9037,
+          "run11_device_busy_baseline": 0.158,
+          "source": "data/c26-campaign-20261130/AKPL-P0.json"
+        },
+        "stages": {
+          "build": {
+            "history_n": 3,
+            "overrun_threshold_s": 456,
+            "p50_s": 231.0,
+            "p75_s": 243.0,
+            "recommended_estimate_s": 304,
+            "source": "estimate_table:family:ak-asm-h10-build"
+          },
+          "oracle": {
+            "history_n": 7,
+            "overrun_threshold_s": 4079,
+            "p50_s": 961.0,
+            "p75_s": 2175.0,
+            "recommended_estimate_s": 2719,
+            "source": "estimate_table:family:ak-rsreplay-gate-q38fn-cpu"
+          },
+          "timing": {
+            "history_n": 5,
+            "overrun_threshold_s": 4800,
+            "p50_s": 2455.0,
+            "p75_s": 2560.0,
+            "recommended_estimate_s": 3200,
+            "source": "estimate_table:family:ak-q38fn-draftwin-c22-cpu"
+          }
+        },
+        "surface": "cpu_48t"
+      },
+      "runs": {
+        "W=1": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 0.0,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.699207,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 0.0,
+            "exclusive_slot_wait_share_of_lane": 0.0,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "legacy_w1_parity_exact": true,
+            "makespan_s": 67486.436,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "legacy_sequential_w1",
+            "oracle_s": 22833.36,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "cpu_48t",
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 0.0,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.360867,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 0.0,
+            "exclusive_slot_wait_share_of_lane": 0.0,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "legacy_w1_parity_exact": true,
+            "makespan_s": 67486.436,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "legacy_sequential_w1",
+            "oracle_s": 22833.36,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "cpu_48t",
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.0,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": -38.62,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 0.0,
+            "monolithic_lock_wait_share": 0.0,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.0,
+            "speedup_vs_monolithic_x": 1.0,
+            "speedup_vs_w1_x": 1.0,
+            "worker_lane_lock_wait_collapse_pct": 0.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 13766.036,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.360867,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 67486.436,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 22833.36,
+            "redraws_forced": 0,
+            "surface": "cpu_48t",
+            "tail_held_s": 53720.4,
+            "tail_lock_wait_s": 0.0,
+            "tail_lock_wait_share_of_lane": 0.0,
+            "tail_saturation_fraction": 0.796018,
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "workers": 1
+        },
+        "W=4": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 114.517,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.986196,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 112706.983,
+            "exclusive_slot_wait_share_of_lane": 0.625081,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 47847.439,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_single_mi210_gpu_oracle",
+            "oracle_s": 22833.36,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "cpu_48t",
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 4
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 114.517,
+            "build_s": 7262.64,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.941057,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 20758.946,
+            "exclusive_slot_wait_share_of_lane": 0.225906,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 25878.979,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 3,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_tail_split",
+            "oracle_s": 25620.26,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c06"
+              ],
+              "concurrent_builds": [
+                "aksim-c10",
+                "aksim-c11"
+              ],
+              "timestamp_s": 6598.644
+            },
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 3,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 3,
+            "surface": "cpu_48t",
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 4
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.225906,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": -16.0294,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 65.632,
+            "monolithic_lock_wait_share": 0.657314,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.1786,
+            "speedup_vs_monolithic_x": 2.1791,
+            "speedup_vs_w1_x": 2.6078,
+            "worker_lane_lock_wait_collapse_pct": 100.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 21146.268,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.431865,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 56391.712,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 22833.36,
+            "redraws_forced": 15,
+            "surface": "cpu_48t",
+            "tail_held_s": 53720.4,
+            "tail_lock_wait_s": 143603.36,
+            "tail_lock_wait_share_of_lane": 0.657314,
+            "tail_saturation_fraction": 0.952629,
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 143603.36,
+            "worker_lane_lock_wait_share": 0.657314,
+            "workers": 4
+          },
+          "workers": 4
+        },
+        "W=7": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 845.058,
+            "build_s": 7262.64,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.986956,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 242734.199,
+            "exclusive_slot_wait_share_of_lane": 0.77157,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 50634.339,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_single_mi210_gpu_oracle",
+            "oracle_s": 25620.26,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 3,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 3,
+            "surface": "cpu_48t",
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 7
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 845.058,
+            "build_s": 7262.64,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.946535,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 71299.301,
+            "exclusive_slot_wait_share_of_lane": 0.488973,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 28530.379,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 3,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_tail_split",
+            "oracle_s": 25620.26,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c01"
+              ],
+              "concurrent_builds": [
+                "aksim-c08",
+                "aksim-c10"
+              ],
+              "timestamp_s": 2118.003
+            },
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 2,
+            "rebases_with_retime": 1,
+            "redraws_avoided": 3,
+            "surface": "cpu_48t",
+            "timing_s": 27005.0,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 7
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.488973,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": 10.2773,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 36.2695,
+            "monolithic_lock_wait_share": 0.767251,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.1151,
+            "speedup_vs_monolithic_x": 1.9789,
+            "speedup_vs_w1_x": 2.3654,
+            "worker_lane_lock_wait_collapse_pct": 100.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 28048.788,
+            "build_s": 6523.44,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.431343,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 56459.957,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 22833.36,
+            "redraws_forced": 28,
+            "surface": "cpu_48t",
+            "tail_held_s": 53720.4,
+            "tail_lock_wait_s": 269549.526,
+            "tail_lock_wait_share_of_lane": 0.767251,
+            "tail_saturation_fraction": 0.951478,
+            "timing_s": 24353.6,
+            "worker_lane_lock_wait_s": 269549.526,
+            "worker_lane_lock_wait_share": 0.767251,
+            "workers": 7
+          },
+          "workers": 7
+        }
+      },
+      "schema": "epyc.akpl.p3.simulation.v1",
+      "surface": "cpu_48t"
+    },
+    "mi210_gpu": {
+      "era": "E22-cpu-membw-ddr5-5600-20261129",
+      "generated_at": "2026-12-01T08:23:01Z",
+      "inference_executed": false,
+      "live_concurrent_cas_proof": {
+        "W=4": {
+          "double_promotions": 0,
+          "errors": [],
+          "final_epoch": 1,
+          "history_length": 1,
+          "stale_rejections_count": 3,
+          "winner_candidate_id": "cas-race-lane-0",
+          "winners_count": 1,
+          "workers_contending": 4,
+          "zero_double_promotions_verified": true
+        },
+        "W=7": {
+          "double_promotions": 0,
+          "errors": [],
+          "final_epoch": 1,
+          "history_length": 1,
+          "stale_rejections_count": 6,
+          "winner_candidate_id": "cas-race-lane-6",
+          "winners_count": 1,
+          "workers_contending": 7,
+          "zero_double_promotions_verified": true
+        }
+      },
+      "n_candidates": 28,
+      "op_ak_hold_respected": true,
+      "p0_inputs": {
+        "cas_s": 2.0,
+        "estimate_table_path": "data/c26-campaign-20261130/akpl_p0_estimate_table.json",
+        "estimate_table_sha256": "e09a3f10f114f61714eaadcc321d1f24189049d0cd7a4b56cba469df2ac94e48",
+        "p0_empirical_baseline": {
+          "mi210_w7_lock_wait_share": 0.3862,
+          "mi210_w7_mean_actor_s": 487.466,
+          "mi210_w7_n_iterations": 1440,
+          "mi210_w7_superseded": 171,
+          "mi210_w7_tail_fraction": 0.9037,
+          "run11_device_busy_baseline": 0.158,
+          "source": "data/c26-campaign-20261130/AKPL-P0.json"
+        },
+        "stages": {
+          "build": {
+            "history_n": 5,
+            "overrun_threshold_s": 623,
+            "p50_s": 232.0,
+            "p75_s": 332.0,
+            "recommended_estimate_s": 415,
+            "source": "estimate_table:family:ak-dtree-build-gpu"
+          },
+          "oracle": {
+            "history_n": 5,
+            "overrun_threshold_s": 735,
+            "p50_s": 368.0,
+            "p75_s": 392.0,
+            "recommended_estimate_s": 490,
+            "source": "estimate_table:family:ak-c22-df2-devhandoff-gate-gpu"
+          },
+          "timing": {
+            "history_n": 4,
+            "overrun_threshold_s": 1784,
+            "p50_s": 876.0,
+            "p75_s": 951.0,
+            "recommended_estimate_s": 1189,
+            "source": "estimate_table:family:ak-gdn-fused-served-27b-gpu"
+          }
+        },
+        "surface": "mi210_gpu"
+      },
+      "runs": {
+        "W=1": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 0.0,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.461679,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 0.0,
+            "exclusive_slot_wait_share_of_lane": 0.0,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "legacy_w1_parity_exact": true,
+            "makespan_s": 37761.316,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "legacy_sequential_w1",
+            "oracle_s": 8743.68,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "mi210_gpu",
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 0.0,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.230128,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 0.0,
+            "exclusive_slot_wait_share_of_lane": 0.0,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "legacy_w1_parity_exact": true,
+            "makespan_s": 37761.316,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "legacy_sequential_w1",
+            "oracle_s": 8743.68,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": null,
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "mi210_gpu",
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.0,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": -38.62,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 0.0,
+            "monolithic_lock_wait_share": 0.0,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.0,
+            "speedup_vs_monolithic_x": 1.0,
+            "speedup_vs_w1_x": 1.0,
+            "worker_lane_lock_wait_collapse_pct": 0.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 13766.036,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.230128,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 37761.316,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 8743.68,
+            "redraws_forced": 0,
+            "surface": "mi210_gpu",
+            "tail_held_s": 23995.28,
+            "tail_lock_wait_s": 0.0,
+            "tail_lock_wait_share_of_lane": 0.0,
+            "tail_saturation_fraction": 0.635446,
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 1
+          },
+          "workers": 1
+        },
+        "W=4": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 115.477,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "cas_attempts": 5,
+            "cas_s": 10.0,
+            "cas_stale_conflicts": 0,
+            "cas_succeeded": 5,
+            "champion_epoch": 5,
+            "device_busy_fraction": 0.963446,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 30394.323,
+            "exclusive_slot_wait_share_of_lane": 0.4452,
+            "final_champion_tip": "f6204591c7848186d1b65eb7ebc973a193e5aa0b",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 18095.039,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_single_mi210_gpu_oracle",
+            "oracle_s": 8743.68,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c09"
+              ],
+              "concurrent_builds": [
+                "aksim-c11",
+                "aksim-c12"
+              ],
+              "timestamp_s": 6177.177
+            },
+            "rebases_clean_recheck": 0,
+            "rebases_conflict_abort": 0,
+            "rebases_oracle_only_no_retime": 0,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 0,
+            "surface": "mi210_gpu",
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 4
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 115.477,
+            "build_s": 7294.08,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.763615,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 3273.547,
+            "exclusive_slot_wait_share_of_lane": 0.076189,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 11379.969,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 3,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_tail_split",
+            "oracle_s": 9810.88,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c01"
+              ],
+              "concurrent_builds": [
+                "aksim-c05",
+                "aksim-c06"
+              ],
+              "timestamp_s": 1536.542
+            },
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 3,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 3,
+            "surface": "mi210_gpu",
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 4
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.076189,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": -31.0011,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 86.4461,
+            "monolithic_lock_wait_share": 0.562119,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.4737,
+            "speedup_vs_monolithic_x": 2.3433,
+            "speedup_vs_w1_x": 3.3182,
+            "worker_lane_lock_wait_collapse_pct": 100.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 21146.268,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.325873,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 26666.592,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 8743.68,
+            "redraws_forced": 15,
+            "surface": "mi210_gpu",
+            "tail_held_s": 23995.28,
+            "tail_lock_wait_s": 57949.46,
+            "tail_lock_wait_share_of_lane": 0.562119,
+            "tail_saturation_fraction": 0.899826,
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 57949.46,
+            "worker_lane_lock_wait_share": 0.562119,
+            "workers": 4
+          },
+          "workers": 4
+        },
+        "W=7": {
+          "akpl_p3_single_mi210_gpu_oracle": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 849.898,
+            "build_s": 7294.08,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.965482,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 78959.419,
+            "exclusive_slot_wait_share_of_lane": 0.661378,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 19162.239,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_single_mi210_gpu_oracle",
+            "oracle_s": 9810.88,
+            "oracle_shares_gpu": true,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c06"
+              ],
+              "concurrent_builds": [
+                "aksim-c11",
+                "aksim-c12"
+              ],
+              "timestamp_s": 4162.137
+            },
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 3,
+            "rebases_with_retime": 0,
+            "redraws_avoided": 3,
+            "surface": "mi210_gpu",
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 7
+          },
+          "akpl_p3_tail_split": {
+            "actor_lane_s": 13766.036,
+            "build_quarter_queue_wait_s": 849.898,
+            "build_s": 7294.08,
+            "candidates_total": 28,
+            "cas_attempts": 8,
+            "cas_s": 16.0,
+            "cas_stale_conflicts": 4,
+            "cas_succeeded": 4,
+            "champion_epoch": 4,
+            "device_busy_fraction": 0.906607,
+            "double_promotions": 0,
+            "exclusive_slot_wait_s": 17105.015,
+            "exclusive_slot_wait_share_of_lane": 0.292504,
+            "final_champion_tip": "af4710dfe04754cae453ea64b71bbed1398bb2ef",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06-rb1",
+              "aksim-c12-rb1",
+              "aksim-c19-rb1"
+            ],
+            "keeps_landed_count": 4,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 10628.639,
+            "max_concurrent_builds": 3,
+            "max_concurrent_cas": 1,
+            "max_concurrent_oracles": 3,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "akpl_p3_tail_split",
+            "oracle_s": 9810.88,
+            "oracle_shares_gpu": false,
+            "parallel_witness_2builds_1timing": {
+              "active_quiet_timing": [
+                "aksim-c01"
+              ],
+              "concurrent_builds": [
+                "aksim-c08",
+                "aksim-c09"
+              ],
+              "timestamp_s": 1478.046
+            },
+            "rebases_clean_recheck": 3,
+            "rebases_conflict_abort": 1,
+            "rebases_oracle_only_no_retime": 2,
+            "rebases_with_retime": 1,
+            "redraws_avoided": 3,
+            "surface": "mi210_gpu",
+            "timing_s": 9636.0,
+            "worker_lane_lock_wait_s": 0.0,
+            "worker_lane_lock_wait_share": 0.0,
+            "workers": 7
+          },
+          "comparison": {
+            "akpl_p3_exclusive_slot_wait_share": 0.292504,
+            "akpl_p3_vs_p0_mi210_w7_baseline_38_62pct_delta_pp": -9.3696,
+            "akpl_p3_worker_lane_lock_wait_share": 0.0,
+            "device_busy_above_run11_15_8pct": true,
+            "exclusive_slot_wait_collapse_pct": 57.4896,
+            "monolithic_lock_wait_share": 0.688077,
+            "speedup_single_mi210_caveat_vs_monolithic_x": 1.3952,
+            "speedup_vs_monolithic_x": 2.5154,
+            "speedup_vs_w1_x": 3.5528,
+            "worker_lane_lock_wait_collapse_pct": 100.0,
+            "zero_double_promotions": true,
+            "zero_keeps_on_unbuilt_base": true
+          },
+          "monolithic": {
+            "actor_lane_s": 28048.788,
+            "build_s": 6551.68,
+            "candidates_total": 28,
+            "device_busy_fraction": 0.325041,
+            "double_promotions": 0,
+            "final_champion_tip": "a5fbbf1d9ddf7230ff0a2c808f715fc3cdd69891",
+            "keeps_landed": [
+              "aksim-c01",
+              "aksim-c06",
+              "aksim-c12",
+              "aksim-c19",
+              "aksim-c24"
+            ],
+            "keeps_landed_count": 5,
+            "keeps_on_unbuilt_base": 0,
+            "makespan_s": 26734.837,
+            "max_concurrent_builds": 1,
+            "max_concurrent_cas": 1,
+            "max_concurrent_quiet_timing": 1,
+            "mode": "monolithic_serialized_tail",
+            "oracle_s": 8743.68,
+            "redraws_forced": 28,
+            "surface": "mi210_gpu",
+            "tail_held_s": 23995.28,
+            "tail_lock_wait_s": 114804.786,
+            "tail_lock_wait_share_of_lane": 0.688077,
+            "tail_saturation_fraction": 0.897529,
+            "timing_s": 8689.92,
+            "worker_lane_lock_wait_s": 114804.786,
+            "worker_lane_lock_wait_share": 0.688077,
+            "workers": 7
+          },
+          "workers": 7
+        }
+      },
+      "schema": "epyc.akpl.p3.simulation.v1",
+      "surface": "mi210_gpu"
+    }
+  },
+  "track": "RTG-100",
+  "verdict": "PASS",
+  "verification": {
+    "pytest_akpl_p3": {
+      "command": ".venv/bin/python -m pytest -q scripts/kernel_rnd/autokernel/test_akpl_p3_tail_split.py",
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 18,
+      "summary": "18 passed in 1.33s"
+    },
+    "pytest_combined_p3_and_p2": {
+      "command": ".venv/bin/python -m pytest -q scripts/kernel_rnd/autokernel/test_akpl_p3_tail_split.py scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py",
+      "errors": 0,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 40,
+      "summary": "40 passed in 1.45s"
+    },
+    "ruff": {
+      "command": "ruff check scripts/kernel_rnd/autokernel/akpl_p3_tail_split.py scripts/kernel_rnd/autokernel/test_akpl_p3_tail_split.py scripts/kernel_rnd/autokernel/row_chain_scaffolder.py scripts/kernel_rnd/autokernel/test_akpl_p2_row_chain_scaffolder.py",
+      "errors": 0,
+      "exit_code": 0,
+      "stdout": "All checks passed!"
+    }
+  }
+}
