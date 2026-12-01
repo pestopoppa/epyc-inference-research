@@ -1,0 +1,126 @@
+{
+  "receipt_id": "KPF18-G3-ENTRY-QUALIFICATIONS",
+  "verified_at_utc": "2026-12-01T16:56:05Z",
+  "execution_mode": "model_free_cpu_single_core",
+  "pinned_cpu_affinity": [2],
+  "gpu_used": false,
+  "llm_inference_used": false,
+  "handoff_file": "handoffs/active/kv-cache-program.md",
+  "handoff_lines": "377-379",
+  "packets": [
+    {
+      "packet_id": "kpf18-g3-receipt-entry-compose-20261105",
+      "handoff_box": "KPF-18-G3-RECEIPT-ENTRY-COMPOSITION",
+      "spec_path": "docs/reports/kv-cache/kpf18-g3-receipt-entry-compose-20261105/spec.json",
+      "scratch_dir": "<raid0_llm_tmp>/kvfork/kpf18-g3-receipt-entry-compose-20261105",
+      "sealed_sha256": {
+        "manifest_path": "<raid0_llm_tmp>/kvfork/kpf18-g3-receipt-entry-compose-20261105/SEALED.sha256",
+        "manifest_sha256": "sha256:4fa7a65938ac96572d22eb78a7caab62380ad17c0aa2476a67236688d284e0d6",
+        "launch_sh_pin_matched": true,
+        "all_matched": true,
+        "docs_mirror_all_matched": true,
+        "post_run_all_matched": true,
+        "files": [
+          {"file": "driver.py", "sha256": "sha256:de71697af8c2b529c4ca78fccf76a2b75e29d1f8a72206ca1a85da3a4e85df21", "matched": true},
+          {"file": "preload_integration.py", "sha256": "sha256:a7958fc86664381b287c589e14f21972473336cd3df58b4f3087e375e4a4b88d", "matched": true},
+          {"file": "verify_receipt.py", "sha256": "sha256:2f820a5a215a36aa822dee4fb43cec4eb8fddb57b94b2434a85dfa63857eb506", "matched": true},
+          {"file": "test_driver_integration.py", "sha256": "sha256:ae2092df2afa35c09954e724b5033e15b230511450694f88ba78ac4a33613387", "matched": true},
+          {"file": "test_receipt_entry.py", "sha256": "sha256:5041513187df32067288acfd58a98ba88974f0bd682934560f5ec75d16390c31", "matched": true},
+          {"file": "job.py", "sha256": "sha256:7daa4a4db7d196977f95211b895c7c63d0f8d5cc634ad6367c64cfaa550dbeba", "matched": true},
+          {"file": "complete.py", "sha256": "sha256:8c7d40576eb299885b1d21b1e59de88ea2df4c68b17da6e92596c9581c9a5b2f", "matched": true},
+          {"file": "spec.json", "sha256": "sha256:0b07b59da168cc5816d79386226f65eba9923e3a9813efd20e6ad6249b5a3a50", "matched": true}
+        ]
+      },
+      "existing_result": {
+        "present": true,
+        "path": "<raid0_llm_tmp>/kvfork/kpf18-g3-receipt-entry-compose-20261105/out/full-attempt/RESULT.json",
+        "sha256": "sha256:d848d8c60a25e234b3d6f4476e5261721584eb8af3eca873924b2e1a37832886",
+        "schema": "kpf18.g3.receipt-entry-compose.v1",
+        "status": "PASS",
+        "tests_passed": 7,
+        "tests_total": 7,
+        "recorded_affinity": [72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]
+      },
+      "live_reexecution": {
+        "command": "taskset -c 2 python3 -B job.py && taskset -c 2 python3 -B complete.py",
+        "isolated_result_dir": "<raid0_llm_tmp>/kvu/kpf18-g3-live-reverify-20261201",
+        "sealed_sources_modified": false,
+        "job_exit_code": 0,
+        "complete_exit_code": 0,
+        "job_wall_s": 0.105919,
+        "complete_wall_s": 0.055067,
+        "unittest_wall_s": 0.018,
+        "status": "PASS",
+        "controls_passed": 7,
+        "controls_total": 7,
+        "controls": [
+          "test_changed_receipt_refuses_before_witness",
+          "test_failed_install_never_calls_gate",
+          "test_guard_refusal_precedes_install",
+          "test_manifest_mismatch_refuses_before_witness",
+          "test_normal_entry_installs_after_guards_and_preserves_arguments",
+          "test_stat_drift_refuses_before_witness",
+          "test_valid_receipt_reaches_witness_and_gate"
+        ],
+        "recorded_affinity": [2]
+      },
+      "ready_to_close": true,
+      "scope_boundary": "Fixture-pinned model-free software qualification only: composes copied source-pinned driver.main with real verify_receipt and preload_integration on synthetic files (fixture receipt SHA-256 substituted for historical receipt pin; guard, GPU witness, and gate are fakes). No full driver import, native lifecycle, GPU admission, or group-3 layout verdict."
+    },
+    {
+      "packet_id": "kpf18-g3-preload-entry-qual-20261105",
+      "handoff_box": "KPF-18-G3-PRELOAD-ENTRY-QUAL",
+      "spec_path": "docs/reports/kv-cache/kpf18-g3-preload-entry-qual-20261105/spec.json",
+      "scratch_dir": "<raid0_llm_tmp>/kvfork/kpf18-g3-preload-entry-qual-20261105",
+      "sealed_sha256": {
+        "manifest_path": "<raid0_llm_tmp>/kvfork/kpf18-g3-preload-entry-qual-20261105/SEALED.sha256",
+        "manifest_sha256": "sha256:d7e2614cf0da5b26e541299eacfee7f58e9a137454f967b35da9d9edc277a892",
+        "launch_sh_pin_matched": true,
+        "all_matched": true,
+        "docs_mirror_all_matched": true,
+        "post_run_all_matched": true,
+        "files": [
+          {"file": "complete.py", "sha256": "sha256:5df541c0ae4b0223d7aac37982a903b5b24976878d280aac074df644ef7bc261", "matched": true},
+          {"file": "driver.py", "sha256": "sha256:de71697af8c2b529c4ca78fccf76a2b75e29d1f8a72206ca1a85da3a4e85df21", "matched": true},
+          {"file": "job.py", "sha256": "sha256:8cb50a056a4fd1dc6663c985426490b9719418a74de0ada5f5210065955b04e2", "matched": true},
+          {"file": "test_composed_driver.py", "sha256": "sha256:cb10cf71a7068331c55d11535200b53609029865af128c3a5c5a0d37a7189f10", "matched": true},
+          {"file": "test_driver_integration.py", "sha256": "sha256:ae2092df2afa35c09954e724b5033e15b230511450694f88ba78ac4a33613387", "matched": true}
+        ]
+      },
+      "existing_result": {
+        "present": true,
+        "path": "<raid0_llm_tmp>/kvfork/kpf18-g3-preload-entry-qual-20261105/out/full-attempt/RESULT.json",
+        "sha256": "sha256:fa3a44f8f005155a954d28418f3447a9d61c05d868d70e2310ffd3ade78d0190",
+        "schema": "kpf18.g3.preload-entry.v1",
+        "status": "PASS",
+        "tests_passed": 4,
+        "tests_total": 4,
+        "recorded_affinity": [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]
+      },
+      "live_reexecution": {
+        "command": "taskset -c 2 python3 -B job.py && taskset -c 2 python3 -B complete.py",
+        "isolated_result_dir": "<raid0_llm_tmp>/kvu/kpf18-g3-live-reverify-20261201",
+        "sealed_sources_modified": false,
+        "job_exit_code": 0,
+        "complete_exit_code": 0,
+        "job_wall_s": 0.178791,
+        "complete_wall_s": 0.016079,
+        "unittest_wall_s": 0.009,
+        "status": "PASS",
+        "controls_passed": 4,
+        "controls_total": 4,
+        "controls": [
+          "test_failed_install_never_calls_gate",
+          "test_guard_refusal_precedes_install",
+          "test_normal_entry_installs_after_guards_and_preserves_arguments",
+          "test_preload_failure_aborts_before_gpu_install"
+        ],
+        "recorded_affinity": [2]
+      },
+      "ready_to_close": true,
+      "scope_boundary": "Model-free fake-collaborator entry-ordering qualification only: executes copied source-pinned receipt-backed driver.main with fake guard, fake preload, fake GPU witness, and fake gate. No real receipt verification, full driver import, native lifecycle, GPU admission, or historical-control verdict."
+    }
+  ],
+  "overall_verdict": "PASS",
+  "both_boxes_ready_to_close": true
+}
