@@ -232,20 +232,24 @@ def _runner(fn: Callable[..., dict], *a: Any, **k: Any) -> dict:
 def _live_timing(cand: Mapping[str, Any], anchor_build: Path, cand_build: Path) -> dict:
     """Alternating paired A/B, n >= bench.MIN_PAIRS, on the candidate's served path. A CPU path runs the served host's
     topology (cpu_timing_runner); a GPU path runs llama-bench under the path's OWN A/A floor (effect in PERCENT)."""
-    from . import bench, cpu_timing_runner as ctr
+    from . import bench, cpu_timing_runner as ctr, futility
     pairs = max(int(cand.get("pairs") or bench.MIN_PAIRS), bench.MIN_PAIRS)
     spec = cand["path_spec"]
     if spec["lane"] != "gpu":
         return _runner(ctr.time_path, cand, anchor_build, cand_build, spec, store=Path(cand.get("store") or LOOP_STORE))
     model = Path(spec["gguf"])
-    floor = (bench.floor_rows(spec["surface"], model, Path(cand.get("store") or LOOP_STORE)) or {}).get(pairs)
+    rows = bench.floor_rows(spec["surface"], model, Path(cand.get("store") or LOOP_STORE)) or {}
+    floor = rows.get(pairs)
+    rule = None if cand.get("futility_looks") == "off" else futility.rule_or_none(
+        z=cand.get("futility_z") or futility.Z_BENCH, min_pairs=int(cand.get("futility_min_pairs") or futility.MIN_PAIRS),
+        bar_pct=floor, sigma_pair_pct=futility.sigma_from_single_pair_floor(rows.get(1)), sigma_source="bench_floor_rows_k1")
     c = bench.compare(bench.Arm("anchor", anchor_build / "bin" / "llama-bench"),
                       bench.Arm("candidate", cand_build / "bin" / "llama-bench"), model,
-                      pp=0, tg=128, pairs=pairs, surface=spec["surface"], noise_floor_pct=floor)
-    return {"effect_pct": float(c.effect) * 100.0, "pairs": int(c.pairs), "decisive": c.decisive,
-            "noise_floor_pct": c.noise_floor_pct, "device_seconds": c.device_seconds,
-            "anchor_samples": list(c.anchor_samples), "candidate_samples": list(c.candidate_samples),
-            "model": str(model)}
+                      pp=0, tg=128, pairs=pairs, surface=spec["surface"], noise_floor_pct=floor, futility=rule)
+    return {"effect_pct": float(c.effect) * 100.0, "pairs": int(c.pairs), "pairs_run": len(c.anchor_samples),
+            "decisive": c.decisive, "noise_floor_pct": c.noise_floor_pct, "device_seconds": c.device_seconds,
+            "anchor_samples": list(c.anchor_samples), "candidate_samples": list(c.candidate_samples), "model": str(model),
+            "stop_reason": c.stop_reason, **({"stopping": futility.STOPPING, "futility": c.futility} if c.futility else {})}
 
 
 def _live_op_perf(cand: Mapping[str, Any], anchor_build: Path, cand_build: Path, cells: list) -> dict:
@@ -536,6 +540,9 @@ def stage_timing(cand, prim: Primitives, *, test_mode: bool) -> dict:
              geomean=round(1.0 + eff / 100.0, 6), rule={"geomean_min": gmin}, timing=t)
     win = eff > 0 and bool(t.get("decisive", False)) and not t.get("regressed_cells")
     why = f" [cell {t['picked_cell']}; regressed {t['regressed_cells']}]" if t.get("regressed_cells") else ""
+    if t.get("stop_reason"):
+        r["stop_reason"] = t["stop_reason"]
+        why += f" [{t['stop_reason']} at k={t.get('pairs_run') or len(t.get('anchor_samples') or ())}]"
     if t.get("ungated_cells"):
         r["ungated_cells"] = t["ungated_cells"]   # a cell with no floor: not timed, not borrowed
     r.update(verdict="PASS_FASTER" if win else f"FAIL_NO_GAIN (effect {eff:+.3f}%{why})", polar="PASS" if win else "FAIL")

@@ -209,3 +209,62 @@ def test_cli_does_not_leak_device_env(tmp_path, monkeypatch):
     assert os.environ.get("HIP_VISIBLE_DEVICES") == "-1"   # set during the test ...
     monkeypatch.undo()                                      # ... and removed by teardown
     assert "HIP_VISIBLE_DEVICES" not in os.environ
+
+
+def _setup_live_timing_chain(tmp_path, monkeypatch, *, cand_ts: float, anchor_ts: float = 100.0, **cand_kw):
+    from autokernel.loop import bench
+    c = cand(tmp_path, **cand_kw)
+    run_all(c, tmp_path, ("build",))
+    calls: list[str] = []
+
+    def fake_run_once(binary, model, **kw):
+        is_cand = Path(binary).parent.parent.name != "build-anchor"
+        calls.append("candidate" if is_cand else "anchor")
+        proof = {"resident": True, "peak_vram_bytes": 12 << 30, "peak_kfd_processes": 1,
+                 "sclk_min_mhz": 1700, "sclk_max_mhz": 1700, "clock_stable": True, "host_idle": []}
+        return (cand_ts if is_cand else anchor_ts), proof
+
+    monkeypatch.setattr(bench, "run_once", fake_run_once)
+    monkeypatch.setattr(bench, "floor_rows", lambda surface, model, store: {1: 0.98, 5: 0.638})
+    prim = sb.test_primitives(c)
+    prim.timing = sb._live_timing
+    return c, prim, calls
+
+
+def test_chain_ab_timing_losing_arm_stops_for_futility_at_k2(tmp_path, monkeypatch):
+    """AK-CHAIN-ABT-FUTILITY: losing GPU ab-timing arm stops via AK-EVAL-FUT at k=2 with stop_reason='futility'."""
+    from autokernel.loop import futility
+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=97.0)
+    r = sb.run_stage("ab-timing", c, lane="gpu", prim=prim, test_mode=False, env={}, cpus={0})
+    assert r["stop_reason"] == "futility"
+    assert r["timing"]["stop_reason"] == "futility"
+    assert r["timing"]["pairs"] == 5 and r["timing"]["pairs_run"] == 2
+    assert len(r["timing"]["anchor_samples"]) == 2 and len(r["timing"]["candidate_samples"]) == 2
+    assert len(calls) == 6   # 1 warmup pair (2 calls) + 2 measured pairs (4 calls), not 5 measured pairs (12 calls)
+    assert r["timing"]["stopping"] == futility.STOPPING
+    assert r["timing"]["futility"]["stop_on_answer"] is False
+    assert r["timing"]["futility"]["stopped_at"]["k"] == 2
+    assert r["timing"]["decisive"] is False
+    assert r["polar"] == "FAIL" and "[futility at k=2]" in r["verdict"]
+    assert filed(r, "akc-ak-x-ab-timing-20261121") == ("FAIL", True)
+
+
+def test_chain_ab_timing_winning_arm_completes_all_pairs_no_early_keep(tmp_path, monkeypatch):
+    """AK-CHAIN-ABT-FUTILITY: futility-only rule never stops a winning arm early (runs all 5 pairs)."""
+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=103.0)
+    r = sb.run_stage("ab-timing", c, lane="gpu", prim=prim, test_mode=False, env={}, cpus={0})
+    assert r.get("stop_reason") is None and r["timing"]["stop_reason"] is None
+    assert r["timing"]["pairs_run"] == 5 and len(r["timing"]["anchor_samples"]) == 5
+    assert len(calls) == 12   # 1 warmup pair + 5 measured pairs
+    assert r["timing"]["futility"]["stopped_at"] is None
+    assert r["timing"]["decisive"] is True and r["polar"] == "PASS" and r["verdict"] == "PASS_FASTER"
+
+
+def test_chain_ab_timing_futility_looks_off_runs_fixed_pairs(tmp_path, monkeypatch):
+    """AK-CHAIN-ABT-FUTILITY: futility_looks='off' reverts ab-timing to fixed_pairs."""
+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=97.0, futility_looks="off")
+    r = sb.run_stage("ab-timing", c, lane="gpu", prim=prim, test_mode=False, env={}, cpus={0})
+    assert r.get("stop_reason") is None and r["timing"]["stop_reason"] is None
+    assert "futility" not in r["timing"]
+    assert r["timing"]["pairs_run"] == 5 and len(calls) == 12
+    assert r["polar"] == "FAIL"

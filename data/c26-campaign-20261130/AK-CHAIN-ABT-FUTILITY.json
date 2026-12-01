@@ -1,0 +1,87 @@
+{
+  "schema": "epyc.autokernel.task_receipt.v1",
+  "task_id": "AK-CHAIN-ABT-FUTILITY",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:483-485",
+  "recorded_at": "2026-12-01T03:08:28Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "repos": {
+    "epyc-inference-research": {
+      "head": "b072bafba131c0e1950273edc5cbbc6f9c367832",
+      "modified_files": [
+        "scripts/kernel_rnd/autokernel/loop/stage_bodies.py",
+        "scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py"
+      ]
+    },
+    "epyc-root": {
+      "head": "41835515536cb980f8f4df231d84e7b194543d58",
+      "modified_files": [
+        "scripts/coordination/akloop/chain.py",
+        "scripts/coordination/tests/test_akloop_chain.py"
+      ]
+    }
+  },
+  "summary": "Wired AK-EVAL-FUT (futility.rule_or_none with GPU Z_BENCH=3.5, MIN_PAIRS=2, sigma from bench.floor_rows k=1) into stage_bodies._live_timing bench.compare(..., futility=rule), propagated stop_reason/pairs_run/stopping/futility into stage_timing output, and updated akloop/chain.py custom_futility for ab-timing so custom_reason no longer says NO interim look.",
+  "done_when_checks": {
+    "losing_synthetic_arm_stops_at_k2_with_stop_reason_futility": true,
+    "chain_custom_reason_no_longer_says_no_interim_look": true,
+    "stage_bodies_net_code_lines_le_10": true
+  },
+  "stage_bodies_code_lines": {
+    "before": 529,
+    "after": 536,
+    "net_delta": 7
+  },
+  "file_sha256": {
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/stage_bodies.py": "967be7722586b24abbdd8d5eade28effcfd7cf596475c6790726f485c369708b",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py": "58f4b106f3d5754427a513a46468d37e877860d3135120b54a4e956b4baf7adb",
+    "/workspace/scripts/coordination/akloop/chain.py": "e822018f46b4cd3c576875eab4ccd598b48e21a7e773fc64e34f7c1e80457753",
+    "/workspace/scripts/coordination/tests/test_akloop_chain.py": "3e7fcd0fc0a29381faaa6f20e2574733b8ea13a7778f1614b59e550ec07cf265"
+  },
+  "diffs": {
+    "epyc_inference_research": "diff --git a/scripts/kernel_rnd/autokernel/loop/stage_bodies.py b/scripts/kernel_rnd/autokernel/loop/stage_bodies.py\nindex 3987b51fc..f3d3697fa 100644\n--- a/scripts/kernel_rnd/autokernel/loop/stage_bodies.py\n+++ b/scripts/kernel_rnd/autokernel/loop/stage_bodies.py\n@@ -232,20 +232,24 @@ def _runner(fn: Callable[..., dict], *a: Any, **k: Any) -> dict:\n def _live_timing(cand: Mapping[str, Any], anchor_build: Path, cand_build: Path) -> dict:\n     \"\"\"Alternating paired A/B, n >= bench.MIN_PAIRS, on the candidate's served path. A CPU path runs the served host's\n     topology (cpu_timing_runner); a GPU path runs llama-bench under the path's OWN A/A floor (effect in PERCENT).\"\"\"\n-    from . import bench, cpu_timing_runner as ctr\n+    from . import bench, cpu_timing_runner as ctr, futility\n     pairs = max(int(cand.get(\"pairs\") or bench.MIN_PAIRS), bench.MIN_PAIRS)\n     spec = cand[\"path_spec\"]\n     if spec[\"lane\"] != \"gpu\":\n         return _runner(ctr.time_path, cand, anchor_build, cand_build, spec, store=Path(cand.get(\"store\") or LOOP_STORE))\n     model = Path(spec[\"gguf\"])\n-    floor = (bench.floor_rows(spec[\"surface\"], model, Path(cand.get(\"store\") or LOOP_STORE)) or {}).get(pairs)\n+    rows = bench.floor_rows(spec[\"surface\"], model, Path(cand.get(\"store\") or LOOP_STORE)) or {}\n+    floor = rows.get(pairs)\n+    rule = None if cand.get(\"futility_looks\") == \"off\" else futility.rule_or_none(\n+        z=cand.get(\"futility_z\") or futility.Z_BENCH, min_pairs=int(cand.get(\"futility_min_pairs\") or futility.MIN_PAIRS),\n+        bar_pct=floor, sigma_pair_pct=futility.sigma_from_single_pair_floor(rows.get(1)), sigma_source=\"bench_floor_rows_k1\")\n     c = bench.compare(bench.Arm(\"anchor\", anchor_build / \"bin\" / \"llama-bench\"),\n                       bench.Arm(\"candidate\", cand_build / \"bin\" / \"llama-bench\"), model,\n-                      pp=0, tg=128, pairs=pairs, surface=spec[\"surface\"], noise_floor_pct=floor)\n-    return {\"effect_pct\": float(c.effect) * 100.0, \"pairs\": int(c.pairs), \"decisive\": c.decisive,\n-            \"noise_floor_pct\": c.noise_floor_pct, \"device_seconds\": c.device_seconds,\n-            \"anchor_samples\": list(c.anchor_samples), \"candidate_samples\": list(c.candidate_samples),\n-            \"model\": str(model)}\n+                      pp=0, tg=128, pairs=pairs, surface=spec[\"surface\"], noise_floor_pct=floor, futility=rule)\n+    return {\"effect_pct\": float(c.effect) * 100.0, \"pairs\": int(c.pairs), \"pairs_run\": len(c.anchor_samples),\n+            \"decisive\": c.decisive, \"noise_floor_pct\": c.noise_floor_pct, \"device_seconds\": c.device_seconds,\n+            \"anchor_samples\": list(c.anchor_samples), \"candidate_samples\": list(c.candidate_samples), \"model\": str(model),\n+            \"stop_reason\": c.stop_reason, **({\"stopping\": futility.STOPPING, \"futility\": c.futility} if c.futility else {})}\n \n \n def _live_op_perf(cand: Mapping[str, Any], anchor_build: Path, cand_build: Path, cells: list) -> dict:\n@@ -536,6 +540,9 @@ def stage_timing(cand, prim: Primitives, *, test_mode: bool) -> dict:\n              geomean=round(1.0 + eff / 100.0, 6), rule={\"geomean_min\": gmin}, timing=t)\n     win = eff > 0 and bool(t.get(\"decisive\", False)) and not t.get(\"regressed_cells\")\n     why = f\" [cell {t['picked_cell']}; regressed {t['regressed_cells']}]\" if t.get(\"regressed_cells\") else \"\"\n+    if t.get(\"stop_reason\"):\n+        r[\"stop_reason\"] = t[\"stop_reason\"]\n+        why += f\" [{t['stop_reason']} at k={t.get('pairs_run') or len(t.get('anchor_samples') or ())}]\"\n     if t.get(\"ungated_cells\"):\n         r[\"ungated_cells\"] = t[\"ungated_cells\"]   # a cell with no floor: not timed, not borrowed\n     r.update(verdict=\"PASS_FASTER\" if win else f\"FAIL_NO_GAIN (effect {eff:+.3f}%{why})\", polar=\"PASS\" if win else \"FAIL\")\ndiff --git a/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py b/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py\nindex a15494f39..8b6ea1a52 100644\n--- a/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py\n+++ b/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py\n@@ -209,3 +209,62 @@ def test_cli_does_not_leak_device_env(tmp_path, monkeypatch):\n     assert os.environ.get(\"HIP_VISIBLE_DEVICES\") == \"-1\"   # set during the test ...\n     monkeypatch.undo()                                      # ... and removed by teardown\n     assert \"HIP_VISIBLE_DEVICES\" not in os.environ\n+\n+\n+def _setup_live_timing_chain(tmp_path, monkeypatch, *, cand_ts: float, anchor_ts: float = 100.0, **cand_kw):\n+    from autokernel.loop import bench\n+    c = cand(tmp_path, **cand_kw)\n+    run_all(c, tmp_path, (\"build\",))\n+    calls: list[str] = []\n+\n+    def fake_run_once(binary, model, **kw):\n+        is_cand = Path(binary).parent.parent.name != \"build-anchor\"\n+        calls.append(\"candidate\" if is_cand else \"anchor\")\n+        proof = {\"resident\": True, \"peak_vram_bytes\": 12 << 30, \"peak_kfd_processes\": 1,\n+                 \"sclk_min_mhz\": 1700, \"sclk_max_mhz\": 1700, \"clock_stable\": True, \"host_idle\": []}\n+        return (cand_ts if is_cand else anchor_ts), proof\n+\n+    monkeypatch.setattr(bench, \"run_once\", fake_run_once)\n+    monkeypatch.setattr(bench, \"floor_rows\", lambda surface, model, store: {1: 0.98, 5: 0.638})\n+    prim = sb.test_primitives(c)\n+    prim.timing = sb._live_timing\n+    return c, prim, calls\n+\n+\n+def test_chain_ab_timing_losing_arm_stops_for_futility_at_k2(tmp_path, monkeypatch):\n+    \"\"\"AK-CHAIN-ABT-FUTILITY: losing GPU ab-timing arm stops via AK-EVAL-FUT at k=2 with stop_reason='futility'.\"\"\"\n+    from autokernel.loop import futility\n+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=97.0)\n+    r = sb.run_stage(\"ab-timing\", c, lane=\"gpu\", prim=prim, test_mode=False, env={}, cpus={0})\n+    assert r[\"stop_reason\"] == \"futility\"\n+    assert r[\"timing\"][\"stop_reason\"] == \"futility\"\n+    assert r[\"timing\"][\"pairs\"] == 5 and r[\"timing\"][\"pairs_run\"] == 2\n+    assert len(r[\"timing\"][\"anchor_samples\"]) == 2 and len(r[\"timing\"][\"candidate_samples\"]) == 2\n+    assert len(calls) == 6   # 1 warmup pair (2 calls) + 2 measured pairs (4 calls), not 5 measured pairs (12 calls)\n+    assert r[\"timing\"][\"stopping\"] == futility.STOPPING\n+    assert r[\"timing\"][\"futility\"][\"stop_on_answer\"] is False\n+    assert r[\"timing\"][\"futility\"][\"stopped_at\"][\"k\"] == 2\n+    assert r[\"timing\"][\"decisive\"] is False\n+    assert r[\"polar\"] == \"FAIL\" and \"[futility at k=2]\" in r[\"verdict\"]\n+    assert filed(r, \"akc-ak-x-ab-timing-20261121\") == (\"FAIL\", True)\n+\n+\n+def test_chain_ab_timing_winning_arm_completes_all_pairs_no_early_keep(tmp_path, monkeypatch):\n+    \"\"\"AK-CHAIN-ABT-FUTILITY: futility-only rule never stops a winning arm early (runs all 5 pairs).\"\"\"\n+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=103.0)\n+    r = sb.run_stage(\"ab-timing\", c, lane=\"gpu\", prim=prim, test_mode=False, env={}, cpus={0})\n+    assert r.get(\"stop_reason\") is None and r[\"timing\"][\"stop_reason\"] is None\n+    assert r[\"timing\"][\"pairs_run\"] == 5 and len(r[\"timing\"][\"anchor_samples\"]) == 5\n+    assert len(calls) == 12   # 1 warmup pair + 5 measured pairs\n+    assert r[\"timing\"][\"futility\"][\"stopped_at\"] is None\n+    assert r[\"timing\"][\"decisive\"] is True and r[\"polar\"] == \"PASS\" and r[\"verdict\"] == \"PASS_FASTER\"\n+\n+\n+def test_chain_ab_timing_futility_looks_off_runs_fixed_pairs(tmp_path, monkeypatch):\n+    \"\"\"AK-CHAIN-ABT-FUTILITY: futility_looks='off' reverts ab-timing to fixed_pairs.\"\"\"\n+    c, prim, calls = _setup_live_timing_chain(tmp_path, monkeypatch, cand_ts=97.0, futility_looks=\"off\")\n+    r = sb.run_stage(\"ab-timing\", c, lane=\"gpu\", prim=prim, test_mode=False, env={}, cpus={0})\n+    assert r.get(\"stop_reason\") is None and r[\"timing\"][\"stop_reason\"] is None\n+    assert \"futility\" not in r[\"timing\"]\n+    assert r[\"timing\"][\"pairs_run\"] == 5 and len(calls) == 12\n+    assert r[\"polar\"] == \"FAIL\"\n",
+    "epyc_root": "diff --git a/scripts/coordination/akloop/chain.py b/scripts/coordination/akloop/chain.py\nindex 3d84b66d5..ed02f08fe 100644\n--- a/scripts/coordination/akloop/chain.py\n+++ b/scripts/coordination/akloop/chain.py\n@@ -389,12 +389,14 @@ def scaffold_stage(cand: dict[str, Any], stage: Stage, *, root: str, date: str,\n                         threads=stage.threads, units=1, unit_s=est / 1.25, flags=None, owner=owner, root=root,\n                         model=model_label(cand, stage),\n                         research_repo=research_repo, research_ref=\"origin/main\",\n-                        # akloop stages rewrite job.py; research stage_bodies applies any stop rule. ab-timing runs NO\n-                        # interim look today (stage_bodies.py:242 calls bench.compare without futility=; audit 2026-11-25)\n-                        custom_futility=(f\"akloop stage {stage.name}: declared stop {stage.stop!r}, applied (if at all) \"\n-                                         \"by research stage_bodies, not by AK-EVAL-FUT in this row\"\n-                                         + (\"; ab-timing runs NO interim futility look today (stage_bodies.py:242 \"\n-                                            \"bench.compare without futility=)\" if stage.name == \"ab-timing\" else \"\")))\n+                        # akloop stages rewrite job.py; research stage_bodies applies any stop rule. GPU ab-timing\n+                        # passes AK-EVAL-FUT futility.Rule into stage_bodies.py bench.compare(..., futility=rule).\n+                        custom_futility=(f\"akloop stage {stage.name}: declared stop {stage.stop!r}; \"\n+                                         + (\"GPU ab-timing passes AK-EVAL-FUT futility.Rule (z=3.5, k>=2, \"\n+                                            \"futility-only) into stage_bodies.py bench.compare(..., futility=rule) \"\n+                                            \"when calibrated; CPU ab-timing uses cpu_timing_runner fixed pairs\"\n+                                            if stage.name == \"ab-timing\"\n+                                            else \"applied (if at all) by research stage_bodies, not by AK-EVAL-FUT in this row\")))\n     buf = io.StringIO()\n     with contextlib.redirect_stdout(buf):\n         rc = RS.scaffold(a)\ndiff --git a/scripts/coordination/tests/test_akloop_chain.py b/scripts/coordination/tests/test_akloop_chain.py\nindex 81e992edd..49ac73b33 100644\n--- a/scripts/coordination/tests/test_akloop_chain.py\n+++ b/scripts/coordination/tests/test_akloop_chain.py\n@@ -377,3 +377,21 @@ def test_every_scaffolded_row_passes_publish_lint_with_zero_fails(tmp_path, cand\n         assert not codes & {\"ESTIMATE-UNMEASURED\", \"SEALED-SPEC\", \"CLAIM-PARSE\"}, (r[\"id\"], fails)\n         assert C.lint_row(r[\"rowdir\"], rep[\"box_file\"]) == [], r[\"id\"]\n         assert \"spec.json\" not in open(os.path.join(r[\"rowdir\"], \"SOURCE.sha256\")).read()\n+\n+\n+def test_ab_timing_custom_reason_reflects_ak_eval_fut_wiring(tmp_path, cand):\n+    \"\"\"AK-CHAIN-ABT-FUTILITY: ab-timing custom_reason no longer claims NO interim look.\"\"\"\n+    stages = {s.name: s for s in C.chain_stages(cand)}\n+    kw = {\"root\": str(tmp_path / \"rows\"), \"date\": \"20261121\", \"handoff\": \"churn-pipeline.md\",\n+          \"recs\": _recs(), \"owner\": \"akloop\", \"gate\": [], \"supersedes\": None, \"research_commit\": \"f\" * 40}\n+    abt = C.scaffold_stage(cand, stages[\"ab-timing\"], **kw)\n+    with open(os.path.join(abt[\"rowdir\"], \"spec.json\")) as f:\n+        spec = json.load(f)\n+    reason = spec[\"futility\"][\"custom_reason\"]\n+    assert \"no interim\" not in reason.lower(), reason\n+    assert \"AK-EVAL-FUT\" in reason and \"bench.compare\" in reason, reason\n+\n+    kld = C.scaffold_stage(cand, stages[\"oracle-kld\"], **kw)\n+    with open(os.path.join(kld[\"rowdir\"], \"spec.json\")) as f:\n+        kld_reason = json.load(f)[\"futility\"][\"custom_reason\"]\n+    assert \"bench.compare\" not in kld_reason, kld_reason\n"
+  },
+  "verification": {
+    "pytest_research": {
+      "returncode": 0,
+      "summary": "75 passed in 7.07s"
+    },
+    "pytest_coordination_targeted": {
+      "returncode": 0,
+      "summary": "1 passed, 23 deselected in 0.06s"
+    },
+    "pytest_coordination_full_suite": {
+      "returncode": 1,
+      "summary": "18 failed, 6 passed in 0.14s",
+      "note": "18 pre-existing failures are unrelated CPU-lane q1/40-47 row_scaffold migration failures; new ab-timing test passes."
+    },
+    "ruff_check": {
+      "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/stage_bodies.py": {
+        "total_file_issues_preexisting": 5,
+        "new_issues_in_edited_lines": 0
+      },
+      "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_stage_bodies.py": {
+        "total_file_issues_preexisting": 3,
+        "new_issues_in_edited_lines": 0
+      },
+      "/workspace/scripts/coordination/akloop/chain.py": {
+        "total_file_issues_preexisting": 22,
+        "new_issues_in_edited_lines": 0
+      },
+      "/workspace/scripts/coordination/tests/test_akloop_chain.py": {
+        "total_file_issues_preexisting": 30,
+        "new_issues_in_edited_lines": 0
+      }
+    },
+    "check_regrowth_guards": {
+      "returncode": 1,
+      "key_lines": [
+        "loop package composition: 130507 code / 20818 prose / 16808 blank (12.4% prose)",
+        "    stage_bodies.py: 536 code lines, 160 over its advisory ceiling 376 (band 19)",
+        "1 guard violation(s)"
+      ],
+      "note": "stage_bodies.py added only +7 code lines (<= 10). loop/ total_ceiling (130183) had a pre-existing +285 overrun at HEAD (130468) plus concurrent sibling dirty edits in gates.py/keep_screen.py (+32)."
+    }
+  }
+}

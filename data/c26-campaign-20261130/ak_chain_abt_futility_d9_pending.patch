@@ -1,0 +1,51 @@
+diff --git a/scripts/coordination/akloop/chain.py b/scripts/coordination/akloop/chain.py
+index 3d84b66d5..ed02f08fe 100644
+--- a/scripts/coordination/akloop/chain.py
++++ b/scripts/coordination/akloop/chain.py
+@@ -389,12 +389,14 @@ def scaffold_stage(cand: dict[str, Any], stage: Stage, *, root: str, date: str,
+                         threads=stage.threads, units=1, unit_s=est / 1.25, flags=None, owner=owner, root=root,
+                         model=model_label(cand, stage),
+                         research_repo=research_repo, research_ref="origin/main",
+-                        # akloop stages rewrite job.py; research stage_bodies applies any stop rule. ab-timing runs NO
+-                        # interim look today (stage_bodies.py:242 calls bench.compare without futility=; audit 2026-11-25)
+-                        custom_futility=(f"akloop stage {stage.name}: declared stop {stage.stop!r}, applied (if at all) "
+-                                         "by research stage_bodies, not by AK-EVAL-FUT in this row"
+-                                         + ("; ab-timing runs NO interim futility look today (stage_bodies.py:242 "
+-                                            "bench.compare without futility=)" if stage.name == "ab-timing" else "")))
++                        # akloop stages rewrite job.py; research stage_bodies applies any stop rule. GPU ab-timing
++                        # passes AK-EVAL-FUT futility.Rule into stage_bodies.py bench.compare(..., futility=rule).
++                        custom_futility=(f"akloop stage {stage.name}: declared stop {stage.stop!r}; "
++                                         + ("GPU ab-timing passes AK-EVAL-FUT futility.Rule (z=3.5, k>=2, "
++                                            "futility-only) into stage_bodies.py bench.compare(..., futility=rule) "
++                                            "when calibrated; CPU ab-timing uses cpu_timing_runner fixed pairs"
++                                            if stage.name == "ab-timing"
++                                            else "applied (if at all) by research stage_bodies, not by AK-EVAL-FUT in this row")))
+     buf = io.StringIO()
+     with contextlib.redirect_stdout(buf):
+         rc = RS.scaffold(a)
+diff --git a/scripts/coordination/tests/test_akloop_chain.py b/scripts/coordination/tests/test_akloop_chain.py
+index 81e992edd..49ac73b33 100644
+--- a/scripts/coordination/tests/test_akloop_chain.py
++++ b/scripts/coordination/tests/test_akloop_chain.py
+@@ -377,3 +377,21 @@ def test_every_scaffolded_row_passes_publish_lint_with_zero_fails(tmp_path, cand
+         assert not codes & {"ESTIMATE-UNMEASURED", "SEALED-SPEC", "CLAIM-PARSE"}, (r["id"], fails)
+         assert C.lint_row(r["rowdir"], rep["box_file"]) == [], r["id"]
+         assert "spec.json" not in open(os.path.join(r["rowdir"], "SOURCE.sha256")).read()
++
++
++def test_ab_timing_custom_reason_reflects_ak_eval_fut_wiring(tmp_path, cand):
++    """AK-CHAIN-ABT-FUTILITY: ab-timing custom_reason no longer claims NO interim look."""
++    stages = {s.name: s for s in C.chain_stages(cand)}
++    kw = {"root": str(tmp_path / "rows"), "date": "20261121", "handoff": "churn-pipeline.md",
++          "recs": _recs(), "owner": "akloop", "gate": [], "supersedes": None, "research_commit": "f" * 40}
++    abt = C.scaffold_stage(cand, stages["ab-timing"], **kw)
++    with open(os.path.join(abt["rowdir"], "spec.json")) as f:
++        spec = json.load(f)
++    reason = spec["futility"]["custom_reason"]
++    assert "no interim" not in reason.lower(), reason
++    assert "AK-EVAL-FUT" in reason and "bench.compare" in reason, reason
++
++    kld = C.scaffold_stage(cand, stages["oracle-kld"], **kw)
++    with open(os.path.join(kld["rowdir"], "spec.json")) as f:
++        kld_reason = json.load(f)["futility"]["custom_reason"]
++    assert "bench.compare" not in kld_reason, kld_reason
