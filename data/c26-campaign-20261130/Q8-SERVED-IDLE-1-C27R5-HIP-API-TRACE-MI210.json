@@ -1,0 +1,256 @@
+{
+  "schema": "epyc.q8_served_idle_1.hip_api_trace.c27r5.v1",
+  "timestamp_utc": "2026-12-01T19:13:23Z",
+  "build_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "commit": "0x857d70ad1",
+  "llama_version": 10855,
+  "arms": {
+    "df2_np1": {
+      "n_kernels_total": 121138,
+      "n_kernels_steady": 60569,
+      "steady_span_ms": 1499.569497,
+      "steady_gpu_busy_ms": 1167.450496,
+      "steady_gpu_busy_pct": 77.852377,
+      "steady_idle_pct": 22.147623,
+      "gap_us_p50": 4.8,
+      "gap_us_p95": 1759.847,
+      "gap_us_p99": 10311.13,
+      "gap_gt_500us_count": 88,
+      "gap_gt_500us_max_ms": 22.749635,
+      "gap_gt_500us_sum_ms": 320.750777,
+      "top_hip_apis": {
+        "hipMemcpyAsync": {
+          "calls": 33027,
+          "total_ms": 1870.190893,
+          "mean_us": 56.626121,
+          "max_ms": 43.616897
+        },
+        "hipMalloc": {
+          "calls": 29,
+          "total_ms": 1324.618722,
+          "mean_us": 45676.507655,
+          "max_ms": 1033.3477
+        },
+        "hipStreamSynchronize": {
+          "calls": 3897,
+          "total_ms": 688.459203,
+          "mean_us": 176.663896,
+          "max_ms": 503.746522
+        },
+        "hipMemsetAsync": {
+          "calls": 14,
+          "total_ms": 296.877276,
+          "mean_us": 21205.519714,
+          "max_ms": 296.339208
+        },
+        "hipLaunchKernel": {
+          "calls": 36814,
+          "total_ms": 273.580265,
+          "mean_us": 7.431419,
+          "max_ms": 23.351764
+        },
+        "hipGraphLaunch": {
+          "calls": 114,
+          "total_ms": 150.592667,
+          "mean_us": 1320.988307,
+          "max_ms": 14.735372
+        },
+        "hipEventRecord": {
+          "calls": 29055,
+          "total_ms": 106.761472,
+          "mean_us": 3.674461,
+          "max_ms": 0.035241
+        },
+        "hipHostMalloc": {
+          "calls": 19,
+          "total_ms": 100.024728,
+          "mean_us": 5264.459368,
+          "max_ms": 42.40202
+        },
+        "hipGetDeviceCount": {
+          "calls": 3,
+          "total_ms": 60.131701,
+          "mean_us": 20043.900333,
+          "max_ms": 60.130651
+        },
+        "hipGraphInstantiate": {
+          "calls": 4,
+          "total_ms": 28.696746,
+          "mean_us": 7174.1865,
+          "max_ms": 22.415942
+        },
+        "hipModuleLoadData": {
+          "calls": 3,
+          "total_ms": 27.197374,
+          "mean_us": 9065.791333,
+          "max_ms": 13.908861
+        },
+        "hipEventSynchronize": {
+          "calls": 29263,
+          "total_ms": 15.531128,
+          "mean_us": 0.530743,
+          "max_ms": 0.01541
+        }
+      },
+      "top_kernels": {
+        "void q8wv_mul_mat_mfma8<3, 0>": {
+          "calls": 15946,
+          "total_ms": 1426.560088
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_96_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM15": {
+          "calls": 240,
+          "total_ms": 147.697876
+        },
+        "void mul_mat_q<": {
+          "calls": 2230,
+          "total_ms": 114.731532
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1": {
+          "calls": 64,
+          "total_ms": 107.612436
+        },
+        "void q8sk_mul_mat<true>": {
+          "calls": 4992,
+          "total_ms": 102.093582
+        },
+        "void k_bin_bcast<&": {
+          "calls": 17441,
+          "total_ms": 82.992016
+        },
+        "q8wv_mfma8_pre_i8": {
+          "calls": 15946,
+          "total_ms": 71.854397
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR5_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_16_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2": {
+          "calls": 48,
+          "total_ms": 65.233545
+        }
+      },
+      "sum_slot_tg_tps_under_trace": 45.493787
+    },
+    "df2_np4": {
+      "n_kernels_total": 241610,
+      "n_kernels_steady": 120805,
+      "steady_span_ms": 4260.484827,
+      "steady_gpu_busy_ms": 3078.288525,
+      "steady_gpu_busy_pct": 72.252071,
+      "steady_idle_pct": 27.747929,
+      "gap_us_p50": 10.72,
+      "gap_us_p95": 8401.01,
+      "gap_us_p99": 9388.099,
+      "gap_gt_500us_count": 244,
+      "gap_gt_500us_max_ms": 74.410681,
+      "gap_gt_500us_sum_ms": 1134.286099,
+      "top_hip_apis": {
+        "hipMemcpyAsync": {
+          "calls": 43788,
+          "total_ms": 4649.469563,
+          "mean_us": 106.181364,
+          "max_ms": 99.038226
+        },
+        "hipStreamSynchronize": {
+          "calls": 13194,
+          "total_ms": 2993.508065,
+          "mean_us": 226.884043,
+          "max_ms": 1014.794317
+        },
+        "hipMalloc": {
+          "calls": 32,
+          "total_ms": 1536.095729,
+          "mean_us": 48002.991531,
+          "max_ms": 962.373166
+        },
+        "hipLaunchKernel": {
+          "calls": 121737,
+          "total_ms": 529.231311,
+          "mean_us": 4.347333,
+          "max_ms": 21.417078
+        },
+        "hipMemsetAsync": {
+          "calls": 14,
+          "total_ms": 213.332621,
+          "mean_us": 15238.044357,
+          "max_ms": 212.692642
+        },
+        "hipGraphLaunch": {
+          "calls": 492,
+          "total_ms": 175.918064,
+          "mean_us": 357.557041,
+          "max_ms": 4.882504
+        },
+        "hipHostMalloc": {
+          "calls": 20,
+          "total_ms": 121.74401,
+          "mean_us": 6087.2005,
+          "max_ms": 43.523995
+        },
+        "hipEventRecord": {
+          "calls": 29183,
+          "total_ms": 85.387042,
+          "mean_us": 2.925917,
+          "max_ms": 0.034081
+        },
+        "hipModuleLoadData": {
+          "calls": 3,
+          "total_ms": 56.24575,
+          "mean_us": 18748.583333,
+          "max_ms": 37.044891
+        },
+        "hipGetDeviceCount": {
+          "calls": 3,
+          "total_ms": 47.989013,
+          "mean_us": 15996.337667,
+          "max_ms": 47.988203
+        },
+        "hipGraphInstantiate": {
+          "calls": 56,
+          "total_ms": 40.391986,
+          "mean_us": 721.285464,
+          "max_ms": 10.07151
+        },
+        "hipMemcpy2DAsync": {
+          "calls": 6760,
+          "total_ms": 21.3602,
+          "mean_us": 3.159793,
+          "max_ms": 0.087461
+        }
+      },
+      "top_kernels": {
+        "void mul_mat_q<": {
+          "calls": 28819,
+          "total_ms": 3359.63459
+        },
+        "void q8wv_mul_mat_mfma8<3, 0>": {
+          "calls": 5089,
+          "total_ms": 655.651704
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT128x96x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_96_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG128_2_1_WGM2": {
+          "calls": 288,
+          "total_ms": 616.839332
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT64x64x64_MI32x32x8x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR9_PKA0_SIA3_SLW1_SS0_SU0_SUM0_SUS0_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT1_32_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG64_4_1_WGM1": {
+          "calls": 128,
+          "total_ms": 471.728111
+        },
+        "void mul_mat_q_stream_k_fixup<": {
+          "calls": 28819,
+          "total_ms": 328.876492
+        },
+        "Cijk_Alik_Bljk_HSS_BH_MT64x32x64_MI16x16x16x1_SE_1LDSB1_APM1_ABV0_ACED0_AF0EM8_AF1EM1_AMAS0_ASE_ASGT_ASLT_ASM_ASAE01_ASCE01_ASEM1_AAC0_BL1_BS1_CLR0_DTLA0_DTLB0_DTVA0_DTVB0_DVO0_ETSP_EPS1_ELFLR0_EMLL0_FSSC10_FL0_GLVWA8_GLVWB8_GRCGA1_GRCGB1_GRPM1_GRVW8_GSU1_GSUASB_GLS0_ISA90a_IU1_K1_KLA_LBSPPA128_LBSPPB128_LPA8_LPB8_LDL1_LRVW8_LWPMn1_LDW0_MAC_MIAV0_MDA2_MO40_MMFGLC_MKFGSU256_NTA0_NTB0_NTC0_NTD0_NEPBS0_NLCA1_NLCB1_ONLL1_OPLV0_PK0_PAP0_PGR1_PLR5_PKA0_SIA3_SLW1_SS0_SU32_SUM0_SUS128_SCIUI1_SPO0_SRVW4_SSO0_SVW4_SNLL0_TSGRA0_TSGRB0_TT2_16_TLDS1_UMLDSA1_UMLDSB1_USFGROn1_VAW2_VSn1_VW1_VWB1_VFLRP0_WSGRA1_WSGRB1_WS64_WG32_8_1_WGM2": {
+          "calls": 96,
+          "total_ms": 292.152214
+        },
+        "void k_bin_bcast<&": {
+          "calls": 44001,
+          "total_ms": 269.769689
+        },
+        "void gdn_fused_cuda<128, true, float, 256, true, 4, false>": {
+          "calls": 2016,
+          "total_ms": 216.346025
+        }
+      },
+      "sum_slot_tg_tps_under_trace": 64.551586
+    }
+  },
+  "verdict": "OBSERVED_C27R5_HIP_API_AND_GAP_ATTRIBUTION"
+}

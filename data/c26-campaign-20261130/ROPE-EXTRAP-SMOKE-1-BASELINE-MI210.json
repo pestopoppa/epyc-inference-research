@@ -1,0 +1,190 @@
+{
+  "schema": "epyc.rope_extrap_smoke_1.baseline_mi210.v1",
+  "timestamp_utc": "2026-12-01T18:55:43Z",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "wiki_file": "/mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw",
+  "build_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "commit": "0x857d70ad1",
+  "llama_version": 10855,
+  "wikitext2_32k_ppl": {
+    "native": {
+      "rc": 0,
+      "ppl": 6.8052,
+      "stderr": 0.09702,
+      "delta_pct": 0.0
+    },
+    "yarn_s2": {
+      "rc": 0,
+      "ppl": 6.9141,
+      "stderr": 0.09964,
+      "delta_pct": 1.600247
+    },
+    "yarn_s4": {
+      "rc": 0,
+      "ppl": 7.0439,
+      "stderr": 0.10271,
+      "delta_pct": 3.507612
+    }
+  },
+  "niah_arms": {
+    "native_131k": {
+      "vram_gib": 32.95702,
+      "lengths": {
+        "32768": {
+          "hits": 3,
+          "total": 3,
+          "acc": 1.0,
+          "trials": [
+            {
+              "depth_frac": 0.15,
+              "passkey": "EPYC-32K-1749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1158.17732,
+              "tg_tps": 31.872341,
+              "wall_s": 26.407099,
+              "reply_head": "EPYC-32K-1749"
+            },
+            {
+              "depth_frac": 0.5,
+              "passkey": "EPYC-32K-2749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1146.498982,
+              "tg_tps": 26.032176,
+              "wall_s": 26.943198,
+              "reply_head": "EPYC-32K-2749"
+            },
+            {
+              "depth_frac": 0.85,
+              "passkey": "EPYC-32K-3749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1119.499533,
+              "tg_tps": 29.745306,
+              "wall_s": 27.521674,
+              "reply_head": "EPYC-32K-3749"
+            }
+          ]
+        },
+        "128000": {
+          "hits": 3,
+          "total": 3,
+          "acc": 1.0,
+          "trials": [
+            {
+              "depth_frac": 0.15,
+              "passkey": "EPYC-128K-1749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 861.009078,
+              "tg_tps": 19.625456,
+              "wall_s": 140.348879,
+              "reply_head": "EPYC-128K-1749"
+            },
+            {
+              "depth_frac": 0.5,
+              "passkey": "EPYC-128K-2749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 837.219996,
+              "tg_tps": 17.663547,
+              "wall_s": 145.067883,
+              "reply_head": "EPYC-128K-2749"
+            },
+            {
+              "depth_frac": 0.85,
+              "passkey": "EPYC-128K-3749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 825.279604,
+              "tg_tps": 16.729467,
+              "wall_s": 147.146725,
+              "reply_head": "EPYC-128K-3749"
+            }
+          ]
+        }
+      }
+    },
+    "yarn_s4_131k": {
+      "vram_gib": 32.957016,
+      "lengths": {
+        "32768": {
+          "hits": 3,
+          "total": 3,
+          "acc": 1.0,
+          "trials": [
+            {
+              "depth_frac": 0.15,
+              "passkey": "EPYC-32K-1749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1088.439012,
+              "tg_tps": 23.817747,
+              "wall_s": 28.202933,
+              "reply_head": "EPYC-32K-1749"
+            },
+            {
+              "depth_frac": 0.5,
+              "passkey": "EPYC-32K-2749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1045.473299,
+              "tg_tps": 22.765906,
+              "wall_s": 29.955375,
+              "reply_head": "EPYC-32K-2749"
+            },
+            {
+              "depth_frac": 0.85,
+              "passkey": "EPYC-32K-3749",
+              "hit": true,
+              "prompt_n": 30126,
+              "pp_tps": 1040.906528,
+              "tg_tps": 23.35821,
+              "wall_s": 30.181859,
+              "reply_head": "EPYC-32K-3749"
+            }
+          ]
+        },
+        "128000": {
+          "hits": 3,
+          "total": 3,
+          "acc": 1.0,
+          "trials": [
+            {
+              "depth_frac": 0.15,
+              "passkey": "EPYC-128K-1749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 827.417638,
+              "tg_tps": 16.723312,
+              "wall_s": 146.138993,
+              "reply_head": "EPYC-128K-1749"
+            },
+            {
+              "depth_frac": 0.5,
+              "passkey": "EPYC-128K-2749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 821.217142,
+              "tg_tps": 16.570473,
+              "wall_s": 149.233281,
+              "reply_head": "EPYC-128K-2749"
+            },
+            {
+              "depth_frac": 0.85,
+              "passkey": "EPYC-128K-3749",
+              "hit": true,
+              "prompt_n": 120206,
+              "pp_tps": 819.234938,
+              "tg_tps": 16.324665,
+              "wall_s": 149.868086,
+              "reply_head": "EPYC-128K-3749"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verdict": "OBSERVED_BASELINE_NATIVE_VS_YARN_32K_128K"
+}
