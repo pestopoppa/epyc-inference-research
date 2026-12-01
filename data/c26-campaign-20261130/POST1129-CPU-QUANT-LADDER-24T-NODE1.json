@@ -1,0 +1,328 @@
+{
+  "receipt_id": "POST1129-CPU-QUANT-LADDER-24T-NODE1",
+  "date_utc": "2026-12-01T12:01:46.593009+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build_sha": "dc7f6eb49",
+  "numa_node": 1,
+  "threads": 24,
+  "llama_bench": {
+    "a3b_q8_0": {
+      "status": "OK",
+      "wall_s": 22.7,
+      "model_file": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+      "pp1": {
+        "tps": 24.63,
+        "stddev": 0.03,
+        "cv_pct": 0.12
+      },
+      "pp4": {
+        "tps": 51.45,
+        "stddev": 0.54,
+        "cv_pct": 1.05
+      },
+      "pp8": {
+        "tps": 63.0,
+        "stddev": 19.6,
+        "cv_pct": 31.11
+      },
+      "pp512": {
+        "tps": 480.23,
+        "stddev": 17.96,
+        "cv_pct": 3.74
+      },
+      "tg128": {
+        "tps": 24.97,
+        "stddev": 0.35,
+        "cv_pct": 1.4
+      }
+    },
+    "a3b_q4_k_m": {
+      "status": "OK",
+      "wall_s": 22.1,
+      "model_file": "KnowLine-35B-A3B-Gen1.Q4_K_M.gguf",
+      "pp1": {
+        "tps": 30.0,
+        "stddev": 0.79,
+        "cv_pct": 2.63
+      },
+      "pp4": {
+        "tps": 73.38,
+        "stddev": 1.28,
+        "cv_pct": 1.74
+      },
+      "pp8": {
+        "tps": 97.07,
+        "stddev": 6.36,
+        "cv_pct": 6.55
+      },
+      "pp512": {
+        "tps": 420.4,
+        "stddev": 15.91,
+        "cv_pct": 3.78
+      },
+      "tg128": {
+        "tps": 34.84,
+        "stddev": 0.9,
+        "cv_pct": 2.58
+      }
+    },
+    "q38fn_ud_iq4_xs": {
+      "status": "OK",
+      "wall_s": 50.9,
+      "model_file": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+      "pp1": {
+        "tps": 11.17,
+        "stddev": 0.06,
+        "cv_pct": 0.54
+      },
+      "pp4": {
+        "tps": 30.86,
+        "stddev": 0.61,
+        "cv_pct": 1.98
+      },
+      "pp8": {
+        "tps": 50.79,
+        "stddev": 1.11,
+        "cv_pct": 2.19
+      },
+      "pp512": {
+        "tps": 150.03,
+        "stddev": 2.79,
+        "cv_pct": 1.86
+      },
+      "tg128": {
+        "tps": 11.91,
+        "stddev": 0.03,
+        "cv_pct": 0.25
+      }
+    },
+    "q38fn_iq4_xs": {
+      "status": "ERROR",
+      "rc": 1,
+      "err": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\nllama_bench: cpu iqk flash attention: on\nllama_bench: error: failed to load model '/mnt/raid0/llm/models/bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF/IQ4_XS/ThinkingCap-Qwen3.8-Flash-Next-IQ4_XS-00001-of-00008.gguf'\n"
+    },
+    "q38fn_iq3_xxs": {
+      "status": "OK",
+      "wall_s": 51.3,
+      "model_file": "Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+      "pp1": {
+        "tps": 15.57,
+        "stddev": 0.02,
+        "cv_pct": 0.13
+      },
+      "pp4": {
+        "tps": 37.71,
+        "stddev": 0.43,
+        "cv_pct": 1.14
+      },
+      "pp8": {
+        "tps": 48.68,
+        "stddev": 0.82,
+        "cv_pct": 1.68
+      },
+      "pp512": {
+        "tps": 85.25,
+        "stddev": 0.82,
+        "cv_pct": 0.96
+      },
+      "tg128": {
+        "tps": 16.85,
+        "stddev": 0.14,
+        "cv_pct": 0.83
+      }
+    },
+    "ink2_iq3_s": {
+      "status": "OK",
+      "wall_s": 46.2,
+      "model_file": "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf",
+      "pp1": {
+        "tps": 16.91,
+        "stddev": 0.31,
+        "cv_pct": 1.83
+      },
+      "pp4": {
+        "tps": 41.97,
+        "stddev": 0.75,
+        "cv_pct": 1.79
+      },
+      "pp8": {
+        "tps": 57.36,
+        "stddev": 1.39,
+        "cv_pct": 2.42
+      },
+      "pp512": {
+        "tps": 92.36,
+        "stddev": 0.29,
+        "cv_pct": 0.31
+      },
+      "tg128": {
+        "tps": 18.07,
+        "stddev": 0.11,
+        "cv_pct": 0.61
+      }
+    },
+    "27b_q8_0": {
+      "status": "OK",
+      "wall_s": 136.4,
+      "model_file": "Qwen3.8-27B-Q8_0.gguf",
+      "pp1": {
+        "tps": 3.1,
+        "stddev": 0.51,
+        "cv_pct": 16.45
+      },
+      "pp4": {
+        "tps": 13.83,
+        "stddev": 0.3,
+        "cv_pct": 2.17
+      },
+      "pp8": {
+        "tps": 26.3,
+        "stddev": 1.2,
+        "cv_pct": 4.56
+      },
+      "pp512": {
+        "tps": 140.02,
+        "stddev": 1.56,
+        "cv_pct": 1.11
+      },
+      "tg128": {
+        "tps": 3.32,
+        "stddev": 0.2,
+        "cv_pct": 6.02
+      }
+    },
+    "gemma4_31b_q4_k_m": {
+      "status": "OK",
+      "wall_s": 120.2,
+      "model_file": "gemma-4-31B-it-Q4_K_M.gguf",
+      "pp1": {
+        "tps": 5.13,
+        "stddev": 0.25,
+        "cv_pct": 4.87
+      },
+      "pp4": {
+        "tps": 18.87,
+        "stddev": 0.74,
+        "cv_pct": 3.92
+      },
+      "pp8": {
+        "tps": 24.72,
+        "stddev": 0.64,
+        "cv_pct": 2.59
+      },
+      "pp512": {
+        "tps": 70.96,
+        "stddev": 0.37,
+        "cv_pct": 0.52
+      },
+      "tg128": {
+        "tps": 4.83,
+        "stddev": 1.06,
+        "cv_pct": 21.95
+      }
+    }
+  },
+  "ppl_16c": {
+    "a3b_q8_0": {
+      "status": "OK",
+      "ppl": 6.2589,
+      "stderr": 0.12173,
+      "chunks": 16,
+      "wall_s": 98.2
+    },
+    "a3b_q4_k_m": {
+      "status": "OK",
+      "ppl": 6.2502,
+      "stderr": 0.10558,
+      "chunks": 16,
+      "wall_s": 110.9
+    },
+    "q38fn_ud_iq4_xs": {
+      "status": "OK",
+      "ppl": 3.3725,
+      "stderr": 0.05631,
+      "chunks": 16,
+      "wall_s": 257.6
+    },
+    "q38fn_iq3_xxs": {
+      "status": "OK",
+      "ppl": 3.39,
+      "stderr": 0.05527,
+      "chunks": 16,
+      "wall_s": 407.8
+    }
+  },
+  "served_spec": {
+    "a3b_q8_mtp": {
+      "status": "ERROR",
+      "error": "timed out"
+    },
+    "q38fn_udiq4xs_mtp": {
+      "status": "ERROR",
+      "error": "Remote end closed connection without response"
+    },
+    "q38fn_udiq4xs_df2q8": {
+      "status": "OK",
+      "d1k": {
+        "prompt_n": 1814,
+        "predicted_n": 128,
+        "pp_tps": 173.49,
+        "tg_tps": 22.36,
+        "acc_rate": 0.5652,
+        "wall_s": 16.23,
+        "sha": "2f367e3b24df"
+      },
+      "d8k": {
+        "prompt_n": 14702,
+        "predicted_n": 128,
+        "pp_tps": 160.61,
+        "tg_tps": 15.55,
+        "acc_rate": 0.5145,
+        "wall_s": 101.03,
+        "sha": "c3f02374f338"
+      }
+    },
+    "q38fn_udiq4xs_df2q4": {
+      "status": "OK",
+      "d1k": {
+        "prompt_n": 1814,
+        "predicted_n": 128,
+        "pp_tps": 144.79,
+        "tg_tps": 20.48,
+        "acc_rate": 0.575,
+        "wall_s": 18.82,
+        "sha": "b802e8bdc3b1"
+      },
+      "d8k": {
+        "prompt_n": 14702,
+        "predicted_n": 128,
+        "pp_tps": 129.87,
+        "tg_tps": 15.75,
+        "acc_rate": 0.5143,
+        "wall_s": 122.67,
+        "sha": "3b534af6c31a"
+      }
+    },
+    "q38fn_iq3xxs_mtp": {
+      "status": "OK",
+      "d1k": {
+        "prompt_n": 1814,
+        "predicted_n": 128,
+        "pp_tps": 83.53,
+        "tg_tps": 22.31,
+        "acc_rate": 0.8091,
+        "wall_s": 27.5,
+        "sha": "eb915ba9c310"
+      },
+      "d8k": {
+        "prompt_n": 14702,
+        "predicted_n": 128,
+        "pp_tps": 77.37,
+        "tg_tps": 20.16,
+        "acc_rate": 0.8704,
+        "wall_s": 196.46,
+        "sha": "8821ef73860e"
+      }
+    }
+  }
+}
