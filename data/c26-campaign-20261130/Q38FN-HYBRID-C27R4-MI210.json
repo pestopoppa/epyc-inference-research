@@ -1,0 +1,35 @@
+{
+  "schema": "epyc.q38fn_hybrid_c27r4.mi210.v1",
+  "timestamp_utc": "2026-12-01T16:46:53Z",
+  "build_sha": "e46ef8f8a",
+  "store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/bin",
+  "depths": {
+    "d1k": {
+      "prompt_n": 1302,
+      "predicted_n": 160,
+      "pp_tps": 561.24,
+      "tg_tps": 65.58,
+      "acc": 0.6481,
+      "sha12": "0x43ed18a60de2",
+      "vram_gib": 62.204
+    },
+    "d16k": {
+      "prompt_n": 20949,
+      "predicted_n": 160,
+      "pp_tps": 1139.34,
+      "tg_tps": 56.37,
+      "acc": 0.642,
+      "sha12": "0x7293d54bfea2",
+      "vram_gib": 62.384
+    },
+    "d32k": {
+      "prompt_n": 41891,
+      "predicted_n": 160,
+      "pp_tps": 1128.83,
+      "tg_tps": 53.08,
+      "acc": 0.6903,
+      "sha12": "0xede62ee8d5fb",
+      "vram_gib": 62.386
+    }
+  }
+}

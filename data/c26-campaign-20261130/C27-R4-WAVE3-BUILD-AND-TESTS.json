@@ -1,0 +1,469 @@
+{
+  "schema": "epyc.stage4_wave3_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T16:45:30Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r4-Stage4-Wave3",
+  "base_candidate": {
+    "name": "C27-r4-20261201-unified-stage4",
+    "branch": "experimental/c27r4-unified-stage4-20261201",
+    "commit": "e46ef8f8a1333300919e290b668ed43148514ea9",
+    "short_commit": "e46ef8f8a",
+    "llama_version": 10849,
+    "hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/resources.json"
+  },
+  "wave3_candidate": {
+    "branch": "experimental/c27r4-wave3-iq4nl-h12-kpf-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201",
+    "head_commit": "d1927b812c3470ce650c30d8a745ce075cd16c0d",
+    "short_head_commit": "d1927b812",
+    "llama_version": 10853,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true
+    },
+    "artifact_sha256": {
+      "patch": "04f5666f71f5e295590fe01d776ba3d1e1a4729ce0c44c9a3c0cd6b31ec49abd",
+      "cpu_libggml_cpu_so": "08e35511f284a462de0236ddbb0a9e4ca20668ea404af74cc7aa9a33bd1b2d4f",
+      "cpu_libggml_base_so": "4f2953f987d68c5472d48011f3a2ed0014eb13c26bf15e7a57b7de7a905072a8",
+      "cpu_libllama_so": "a2e1c89449df27ee340de3eeb3fceea4bcca2fcbe0274ca011f6180b48861424",
+      "cpu_libllama_server_impl_so": "b57cbeeb79a974c7e01ae4d0b1ca81ad27ce3845b1ef8b806357edae65fd0506",
+      "cpu_llama_server": "82733eb45a33e5a2cc0a6b184a8cb2e32fc133349b4afc1a1d728bbf41d983c9",
+      "hip_libggml_hip_so": "e500f27cc87e8fb5694f88d775f277ec404cd50a745f9c7fd177648a0f039e9b",
+      "hip_libggml_cpu_so": "deb72acb97fe2acc6e900f533b075da832502fb233365591a199683d6bbc6772",
+      "hip_libllama_so": "432b5d9d4371cd19d9a10f93eb745a224c0778b726aeaeb58413002082db0978",
+      "hip_libllama_server_impl_so": "12e22f2d8f75404b73e9fbcd750236e62c893f48e25b6af7487a69461ff3f6ea",
+      "hip_llama_server": "59dd8f86239bdef7b3ffd20263bee77e98d52a0ba2f8c1cb3acca64284946877",
+      "hip_resources_json": "63331b76ee6cc55430a344040d4b4df0a55ec508bc7ff13ffaaf70cd276d74b0"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "IQ4NL-GEMV-ZMM",
+      "handoff_ref": "cpu-decode-roofline-program.md:415",
+      "intake_ref": "intake-2718",
+      "sha": "0e94e087bf29fc30ca8709e86ee83c32e36a8da1",
+      "short_sha": "0e94e087b",
+      "subject": "ggml-cpu: widen ggml_gemv_iq4_nl_8x8_q8_0 to 512-bit AVX-512 ZMM + VNNI (IQ4NL-GEMV-ZMM)",
+      "travelling_test": "tests/test-iq4nl-gemv-zmm.cpp",
+      "kill_switch": "GGML_CPU_IQ4NL_ZMM=1 (default ON; =0 reverts to 256-bit AVX2 path)"
+    },
+    {
+      "seq": 2,
+      "id": "FOLD-GUARD-H12",
+      "handoff_ref": "kernel-champion-and-promotion.md:154",
+      "intake_ref": "intake-2808#record, intake-2818#record",
+      "sha": "f7276bb8f85618815d9683d2a71b86d92969ef2d",
+      "short_sha": "f7276bb8f",
+      "subject": "ggml,cuda,cpu: move FA op_params n_seq to slot 5 behind shared inline accessor + H12 fold guard (FOLD-GUARD-H12)",
+      "travelling_test": "tests/test-fold-guard-h12.cpp",
+      "op_params_layout": {
+        "slot_4": "reserved clear for upstream #27970 (8e93a9773) n_kv_max / fused TOP_K_MASK",
+        "slot_5": "n_seq hint via ggml_flash_attn_ext_{get,set}_n_seq_inline (GGML_FLASH_ATTN_EXT_OP_PARAM_N_SEQ=5)",
+        "slot_6": "split_kv override via ggml_flash_attn_ext_{get,set}_split_kv (GGML_FLASH_ATTN_EXT_OP_PARAM_SPLIT_KV=6)",
+        "slots_8_10": "rows_key, rows_n_rows, rows_n_slices (unchanged)"
+      }
+    },
+    {
+      "seq": 3,
+      "id": "KPF-RS-1-ZERO-STATE",
+      "handoff_ref": "kv-cache-program.md:418",
+      "intake_ref": "intake-2766#record",
+      "sha": "6537fa323e22a5fb8bed604122b9b0c4554c08c8",
+      "short_sha": "6537fa323",
+      "subject": "tests: add live C++ hybrid zero-state & stale-mutation restore control arms (KPF-RS-1-ZERO-STATE)",
+      "travelling_test": "tests/test-kpf-restore-recovery.cpp"
+    },
+    {
+      "seq": 4,
+      "id": "KPF-RS-1-REFUSED-CTR",
+      "handoff_ref": "kv-cache-program.md:422",
+      "intake_ref": "intake-2752#record",
+      "sha": "d1927b812c3470ce650c30d8a745ce075cd16c0d",
+      "short_sha": "d1927b812",
+      "subject": "server,memory: count refused recurrent-state rollbacks and expose in /slots (KPF-RS-1-REFUSED-CTR)",
+      "travelling_test": "tests/test-kpf-rs-refused-ctr.cpp",
+      "api_and_json_field": "llama_memory_rs_refused_rollbacks(llama_memory_t) -> /slots n_rs_refused_rollbacks"
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r4_wave3_iq4nl_h12_kpf.patch",
+    "format": "git diff e46ef8f8a..d1927b812",
+    "files_changed": 29,
+    "insertions": 2195,
+    "deletions": 174,
+    "lines": 2841,
+    "bytes": 135305,
+    "reverse_apply_check": "PASS",
+    "sha256": "04f5666f71f5e295590fe01d776ba3d1e1a4729ce0c44c9a3c0cd6b31ec49abd"
+  },
+  "symbol_and_binary_proofs": {
+    "iq4nl_gemv_zmm": {
+      "cpu_nm_D": [
+        "T ggml_cpu_get_iq4nl_zmm",
+        "T ggml_cpu_set_iq4nl_zmm",
+        "T ggml_gemv_iq4_nl_8x8_q8_0_zmm"
+      ],
+      "hip_cpu_lib_nm_D": [
+        "T ggml_cpu_get_iq4nl_zmm",
+        "T ggml_cpu_set_iq4nl_zmm",
+        "T ggml_gemv_iq4_nl_8x8_q8_0_zmm"
+      ],
+      "cpu_strings": [
+        "GGML_CPU_IQ4NL_ZMM",
+        "ggml_gemv_iq4_nl_8x8_q8_0_zmm"
+      ]
+    },
+    "fold_guard_h12": {
+      "libggml_base_nm_D": [
+        "T ggml_flash_attn_ext_get_n_seq",
+        "T ggml_flash_attn_ext_set_n_seq",
+        "T ggml_flash_attn_ext_get_split_kv",
+        "T ggml_flash_attn_ext_set_split_kv"
+      ],
+      "libggml_base_disasm_proof": {
+        "ggml_flash_attn_ext_get_n_seq": "mov 0x68(%rdi),%eax (offset 0x54 + 5*4 = op_params[5]; op_params[4] at 0x64 untouched)",
+        "ggml_flash_attn_ext_get_split_kv": "mov 0x6c(%rdi),%eax (offset 0x54 + 6*4 = op_params[6])"
+      },
+      "libggml_hip_strings": [
+        "FOLD-GUARD-H12: %s at %s (op_params[4]=%d, op_params[5]=%d)",
+        "GGML_CUDA_QSA_SPARSE_STRICT"
+      ],
+      "raw_fa_slot4_slot5_access_audit": "CLEAN (0 raw FA op_params[4] or op_params[5] accesses remaining)"
+    },
+    "kpf_rs_refused_ctr": {
+      "cpu_libllama_nm_D": [
+        "T llama_memory_rs_refused_rollbacks"
+      ],
+      "hip_libllama_nm_D": [
+        "T llama_memory_rs_refused_rollbacks"
+      ],
+      "cpu_libllama_server_impl_strings": [
+        "n_rs_refused_rollbacks"
+      ],
+      "hip_libllama_server_impl_strings": [
+        "n_rs_refused_rollbacks"
+      ]
+    }
+  },
+  "cpu_unit_tests": {
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true,
+      "max_abs_diff": 0.0,
+      "env_killswitch_default_on_verified": true,
+      "env_killswitch_zero_revert_verified": true,
+      "shapes_verified": [
+        "MUL_MAT K in {640, 1024, 2560, 4096, 10240} x N in {64, 640, 2560} + [2560, 10240]",
+        "MUL_MAT edge/unaligned N in {8, 16, 24, 40, 56, 72, 120} nr in {1, 2, 3}",
+        "MUL_MAT large-K K=16416 N=24 (>512 block non-stack fallback + 8-col tail)",
+        "MUL_MAT_ID Q38FN K=640 M=2560 experts=32 top=10 n_tok in {1, 4} via CPU_REPACK"
+      ],
+      "smoke_bench_cores_16_23": {
+        "warmup": 6,
+        "iters": 30,
+        "threads_1": [
+          {
+            "shape": "Q38FN_expert_down_640x2560",
+            "k": 640,
+            "n": 2560,
+            "bytes": 921600,
+            "avx2_us": 48.27,
+            "zmm_us": 14.5,
+            "avx2_gbs": 19.09,
+            "zmm_gbs": 63.58,
+            "speedup": 3.33,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_expert_up_2560x640",
+            "k": 2560,
+            "n": 640,
+            "bytes": 921600,
+            "avx2_us": 42.27,
+            "zmm_us": 13.07,
+            "avx2_gbs": 21.81,
+            "zmm_gbs": 70.51,
+            "speedup": 3.234,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_dense_2560x10240",
+            "k": 2560,
+            "n": 10240,
+            "bytes": 14745600,
+            "avx2_us": 715.02,
+            "zmm_us": 230.69,
+            "avx2_gbs": 20.62,
+            "zmm_gbs": 63.92,
+            "speedup": 3.099,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_dense_10240x2560",
+            "k": 10240,
+            "n": 2560,
+            "bytes": 14745600,
+            "avx2_us": 492.65,
+            "zmm_us": 163.26,
+            "avx2_gbs": 29.93,
+            "zmm_gbs": 90.32,
+            "speedup": 3.018,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_square_4096x2560",
+            "k": 4096,
+            "n": 2560,
+            "bytes": 5898240,
+            "avx2_us": 196.19,
+            "zmm_us": 58.13,
+            "avx2_gbs": 30.06,
+            "zmm_gbs": 101.47,
+            "speedup": 3.375,
+            "bit_exact": true
+          }
+        ],
+        "threads_8": [
+          {
+            "shape": "Q38FN_expert_down_640x2560",
+            "k": 640,
+            "n": 2560,
+            "bytes": 921600,
+            "avx2_us": 12.36,
+            "zmm_us": 8.21,
+            "avx2_gbs": 74.56,
+            "zmm_gbs": 112.25,
+            "speedup": 1.505,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_expert_up_2560x640",
+            "k": 2560,
+            "n": 640,
+            "bytes": 921600,
+            "avx2_us": 11.41,
+            "zmm_us": 8.27,
+            "avx2_gbs": 80.77,
+            "zmm_gbs": 111.5,
+            "speedup": 1.38,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_dense_2560x10240",
+            "k": 2560,
+            "n": 10240,
+            "bytes": 14745600,
+            "avx2_us": 81.91,
+            "zmm_us": 32.16,
+            "avx2_gbs": 180.02,
+            "zmm_gbs": 458.51,
+            "speedup": 2.547,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_dense_10240x2560",
+            "k": 10240,
+            "n": 2560,
+            "bytes": 14745600,
+            "avx2_us": 129.23,
+            "zmm_us": 89.97,
+            "avx2_gbs": 114.11,
+            "zmm_gbs": 163.9,
+            "speedup": 1.436,
+            "bit_exact": true
+          },
+          {
+            "shape": "Q38FN_square_4096x2560",
+            "k": 4096,
+            "n": 2560,
+            "bytes": 5898240,
+            "avx2_us": 48.73,
+            "zmm_us": 33.16,
+            "avx2_gbs": 121.05,
+            "zmm_gbs": 177.85,
+            "speedup": 1.469,
+            "bit_exact": true
+          }
+        ]
+      }
+    },
+    "test_fold_guard_h12": {
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "loud_sigabrt_death_guards": 5,
+      "cpu_fa_coexistence_max_abs_diff": 0.000123,
+      "verified_cases": [
+        "SLOT5_ISOLATION (op_params[4]=2051, op_params[5]=12, op_params[6]=2, rows_key=(3,256,4))",
+        "H12_FUSE classic_f16 & classic_q8_0 with n_kv_max=2051 and n_seq=4",
+        "H12_FUSE fused_topk_direct & fused_topk_add with n_kv_max=2051 and n_seq=4",
+        "DEATH_GUARD SIGABRT x5: slot4_clobbered_with_nseq4, slot4_negative_clobber, mask_chain_missing_topk_op, mask_chain_src5_width_mismatch, half_attached_src5_without_src6",
+        "CPU_FA_COEXISTENCE slot4=64 slot5=2 slot6=1 sparse vs dense parity"
+      ]
+    },
+    "test_kpf_restore_recovery": {
+      "status": "PASS",
+      "total_cases": 82,
+      "passed_cases": 82,
+      "failed_cases": 0,
+      "valid_count": 14,
+      "failure_cases_tested": 65,
+      "restore_control_cases": 4,
+      "failed_destination_removed": true,
+      "survivor_hash_equal": true,
+      "deferred_writes_after_failure": 0,
+      "restore_control_honest_ok": true,
+      "restore_control_stale_detected": true,
+      "restore_control_zero_detected": true,
+      "restore_control_arms": {
+        "honest_partial_on_device": {
+          "aa_diff": 0.0,
+          "floor": 0.0001,
+          "max_abs": 0.0,
+          "detected": false,
+          "status": "PASS"
+        },
+        "stale_state_mutation": {
+          "kv_intact": true,
+          "recr_mutated_bytes": 18270,
+          "floor": 0.0001,
+          "max_abs": 0.953,
+          "detected": true,
+          "status": "PASS"
+        },
+        "zero_state_live_tensors": {
+          "kv_intact": true,
+          "recr_zeroed_bytes": 20927,
+          "floor": 0.0001,
+          "max_abs": 0.691,
+          "detected": true,
+          "status": "PASS"
+        },
+        "zero_state_partial_restore": {
+          "ret_bytes": 21068,
+          "kv_intact": true,
+          "recr_all_zero": true,
+          "floor": 0.0001,
+          "max_abs": 0.691,
+          "detected": true,
+          "status": "PASS"
+        }
+      }
+    },
+    "test_kpf_rs_refused_ctr": {
+      "status": "PASS",
+      "passed": 4,
+      "failed": 0,
+      "cases": [
+        "null_and_pure_attention (counter=0)",
+        "hybrid_guards_refused_counter(kv_unified=0) (bound=1, accepted=1, pending=2, shared=3, post-unshare-accepted=3, clear=3)",
+        "hybrid_guards_refused_counter(kv_unified=1) (bound=1, accepted=1, pending=2, shared=3, post-unshare-accepted=3, clear=3)",
+        "hybrid_zero_n_rs_seq_refuses_all (refused=2, full_rm=2)"
+      ]
+    },
+    "companion_tests": {
+      "test_fa_split_kv_override": {
+        "status": "PASS",
+        "max_on_off": 0.000105,
+        "max_default_nearest": 0.0
+      },
+      "test_fa_sparse_topk": {
+        "status": "PASS",
+        "cases_passed": 12,
+        "cases_total": 12
+      },
+      "test_q38fn_iq4nl_dispatch_repack": {
+        "status": "PASS",
+        "buffer": "CPU_REPACK"
+      },
+      "test_p1_fa_vec_kvrows_dispatch": {
+        "status": "PASS",
+        "suites_passed": 4,
+        "suites_total": 4
+      }
+    },
+    "test_backend_ops_cpu_spot_check": {
+      "status": "PASS",
+      "mul_mat_iq4_nl": {
+        "passed": 16,
+        "total": 16
+      },
+      "mul_mat_q8_0": {
+        "passed": 513,
+        "total": 513
+      },
+      "mul_mat_f16": {
+        "passed": 270,
+        "total": 270
+      },
+      "mul_mat_id_iq4_nl": {
+        "passed": 5,
+        "total": 5
+      },
+      "combined_passed": 804,
+      "combined_total": 804
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources": {
+      "status": "PASS",
+      "target": "gfx90a",
+      "baseline_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-hip/resources.json",
+      "unique_kernels": 6762,
+      "total_entries": 7813,
+      "matched": 6762,
+      "baseline_count": 6762,
+      "candidate_count": 6762,
+      "new_kernels": 0,
+      "removed_kernels": 0,
+      "violations": 0,
+      "new_spills": 0,
+      "improvements": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0
+    },
+    "verify_ggml_linkage": {
+      "cpu_llama_server": {
+        "status": "PASS",
+        "libs_resolved_in_tree": 7,
+        "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin"
+      },
+      "cpu_test_iq4nl_gemv_zmm": {
+        "status": "PASS",
+        "libs_resolved_in_tree": 3,
+        "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin"
+      },
+      "hip_llama_server": {
+        "status": "PASS",
+        "libs_resolved_in_tree": 8,
+        "bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-hip/bin"
+      }
+    },
+    "verify_llama_cpp_frozen_v10": {
+      "status": "PASS",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "version": "10303 (ffc1bac82)",
+      "tracked_state_clean": true,
+      "production_cpu_linkage": "PASS (7 libs)",
+      "production_hip_linkage": "PASS (8 libs)"
+    }
+  },
+  "ready_to_run_iq4nl_gemv_zmm_micro_ab": {
+    "preflight_command": "bash /workspace/scripts/session/preflight_membw.sh",
+    "bench_24t_node0_command": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' numactl --cpunodebind=0 --membind=0 /mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin/test-iq4nl-gemv-zmm --bench --threads 24 --warmup 10 --iters 60",
+    "bench_48t_nodes01_command": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' numactl --cpunodebind=0,1 --interleave=0,1 /mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin/test-iq4nl-gemv-zmm --bench --threads 48 --warmup 10 --iters 60",
+    "bench_48t_nodes23_command": "LD_LIBRARY_PATH=/mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' numactl --cpunodebind=2,3 --interleave=2,3 /mnt/raid0/llm/worktrees-cow/worktrees/c27r4-wave3-iq4nl-h12-kpf-20261201/build-cpu/bin/test-iq4nl-gemv-zmm --bench --threads 48 --warmup 10 --iters 60"
+  }
+}

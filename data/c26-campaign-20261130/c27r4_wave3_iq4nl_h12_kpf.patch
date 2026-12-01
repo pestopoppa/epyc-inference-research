@@ -1,0 +1,2841 @@
+diff --git a/ggml/include/ggml-cpu.h b/ggml/include/ggml-cpu.h
+index 782de3e34..b47a74ff3 100644
+--- a/ggml/include/ggml-cpu.h
++++ b/ggml/include/ggml-cpu.h
+@@ -205,6 +205,12 @@ extern "C" {
+     GGML_BACKEND_API void ggml_cpu_fp32_to_bf16(const float *, ggml_bf16_t *, int64_t);
+     GGML_BACKEND_API void ggml_cpu_bf16_to_fp32(const ggml_bf16_t *, float *, int64_t);
+ 
++    // [IQ4NL-GEMV-ZMM] runtime toggle for the 512-bit AVX-512 ZMM ggml_gemv_iq4_nl_8x8_q8_0 kernel.
++    // Env GGML_CPU_IQ4NL_ZMM defaults to 1 (ON); =0 reverts to the 256-bit AVX2 path.
++    // mode < 0 resets to reading env GGML_CPU_IQ4NL_ZMM; 0 forces AVX2; > 0 forces ZMM.
++    GGML_BACKEND_API void ggml_cpu_set_iq4nl_zmm(int mode);
++    GGML_BACKEND_API int  ggml_cpu_get_iq4nl_zmm(void);
++
+     //
+     // gather_rows_e4m3_e8m0 profiling
+     //
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index 3b24c4d74..59a6d57f1 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -2494,11 +2494,36 @@ extern "C" {
+     GGML_API enum ggml_prec ggml_flash_attn_ext_get_prec(
+             const struct ggml_tensor * a);
+ 
++    // [FOLD-GUARD-H12] FLASH_ATTN_EXT op_params slot layout:
++    //   0..2  : scale, max_bias, logit_softcap (float)
++    //   3     : prec (int32_t)
++    //   4     : reserved clear for upstream #27970 (8e93a9773) n_kv_max / fused TOP_K_MASK
++    //   5     : n_seq hint (int32_t; moved from slot 4 by FOLD-GUARD-H12)
++    //   6     : split_kv override (int32_t; moved from slot 5 to stay disjoint from n_seq)
++    //   8..10 : rows_key, rows_n_rows, rows_n_slices (int32_t, UP-FAROWS-HIP side channel)
++    #define GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX 4
++    #define GGML_FLASH_ATTN_EXT_OP_PARAM_N_SEQ    5
++    #define GGML_FLASH_ATTN_EXT_OP_PARAM_SPLIT_KV 6
++
+     // Hint: the number of distinct sequences among the query rows of each ne3 slice (0 = unknown, the default).
+     // With a KV cache shared by several sequences (llama.cpp --kv-unified) the query rows of one ubatch can belong to
+     // different sequences, each seeing only its own cells. Backends may use the hint to give each sequence its own
+     // KV iteration (e.g. one query row per block when every row is a different sequence). It never changes what is
+     // computed: the mask alone defines which cells a query row attends to.
++    static inline void ggml_flash_attn_ext_set_n_seq_inline(
++            struct ggml_tensor * a,
++            int32_t              n_seq) {
++        GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
++        GGML_ASSERT(n_seq >= 0);
++        a->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_SEQ] = n_seq;
++    }
++
++    static inline int32_t ggml_flash_attn_ext_get_n_seq_inline(
++            const struct ggml_tensor * a) {
++        GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
++        return a->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_SEQ];
++    }
++
+     GGML_API void ggml_flash_attn_ext_set_n_seq(
+             struct ggml_tensor * a,
+             int32_t              n_seq);
+@@ -2530,7 +2555,7 @@ extern "C" {
+     // device buffer of `key` on every device of the backend; synchronous (returns once the data is on the device).
+     typedef bool (*ggml_backend_fa_rows_set_t)(int32_t key, const int32_t * rows, int64_t n_rows, int64_t n_slices);
+ 
+-    // [TAG_FA_SPLIT_KV_OVERRIDE] per-node override of the CPU split-across-KV decode path (op_params[5]):
++    // [TAG_FA_SPLIT_KV_OVERRIDE] per-node override of the CPU split-across-KV decode path (op_params[6]):
+     // 0 = follow GGML_FA_SPLIT_KV (default), 1 = force on, 2 = force off. Lets one graph (e.g. an MTP draft
+     // head) choose the path without changing the process-wide env.
+     GGML_API void ggml_flash_attn_ext_set_split_kv(
+diff --git a/ggml/src/ggml-cpu/arch/x86/repack.cpp b/ggml/src/ggml-cpu/arch/x86/repack.cpp
+index af1cebad1..955be3fe4 100644
+--- a/ggml/src/ggml-cpu/arch/x86/repack.cpp
++++ b/ggml/src/ggml-cpu/arch/x86/repack.cpp
+@@ -1684,7 +1684,231 @@ void ggml_gemv_q4_K_8x8_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ #endif
+ }
+ 
++// [IQ4NL-GEMV-ZMM] 512-bit AVX-512 ZMM widened GEMV for repacked block_iq4_nlx8 x block_q8_0.
++// Each block_iq4_nlx8 stores 128 bytes of nibbles (2 x 64B ZMM loads):
++//   raw0 (bytes  0..63): qword j = B_j(0..7)  in low nibbles, B_j(16..23) in high nibbles (j=0..7)
++//   raw1 (bytes 64..127): qword j = B_j(8..15) in low nibbles, B_j(24..31) in high nibbles (j=0..7)
++// Under __AVX512VNNI__, shifting kvalues_iq4nl [-127, 113] by +128 -> [1, 241] (uint8_t) lets
++// _mm512_dpbusd_epi32 run directly with zero abs/mask_sub sign fixup and exact handling of a_k == -128,
++// subtracting 128 * sum(a_k) per block. Two 8-column blocks (16 output cols) share A broadcasts & bias.
++void ggml_gemv_iq4_nl_8x8_q8_0_zmm(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
++#if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512VL__)
++    const int qk = QK8_0;
++    const int nb = n / qk;
++
++    assert(n % qk == 0);
++    assert(nc % 8 == 0);
++
++    const block_iq4_nlx8 * b_ptr_start = (const block_iq4_nlx8 *) vx;
++    const block_q8_0     * a_ptr_start = (const block_q8_0     *) vy;
++    const int64_t b_nb = nb;
++
++    const __m512i m4b = _mm512_set1_epi8(0x0F);
++    const __m512i idx_even = _mm512_setr_epi32(
++         0,  2,  4,  6,  8, 10, 12, 14,
++        16, 18, 20, 22, 24, 26, 28, 30);
++    const __m512i idx_odd = _mm512_setr_epi32(
++         1,  3,  5,  7,  9, 11, 13, 15,
++        17, 19, 21, 23, 25, 27, 29, 31);
++
++#if defined(__AVX512VNNI__)
++    alignas(16) uint8_t lut_u8_arr[16];
++    for (int i = 0; i < 16; ++i) {
++        lut_u8_arr[i] = (uint8_t) ((int) kvalues_iq4nl[i] + 128);
++    }
++    const __m512i lut = _mm512_broadcast_i32x4(_mm_load_si128((const __m128i *) lut_u8_arr));
++    const __m256i c128_u8 = _mm256_set1_epi8((char) 0x80);
++
++    auto compute_a_bias = [&](const block_q8_0 & ab) -> int32_t {
++        const __m256i va = _mm256_loadu_si256((const __m256i *) ab.qs);
++        const __m256i s8 = _mm256_dpbusd_epi32(_mm256_setzero_si256(), c128_u8, va);
++        const __m128i s4 = _mm_add_epi32(_mm256_castsi256_si128(s8), _mm256_extracti128_si256(s8, 1));
++        const __m128i s2 = _mm_add_epi32(s4, _mm_shuffle_epi32(s4, 0x4E));
++        const __m128i s1 = _mm_add_epi32(s2, _mm_shuffle_epi32(s2, 0xB1));
++        return _mm_cvtsi128_si32(s1);
++    };
++#else
++    const __m512i lut = _mm512_broadcast_i32x4(_mm_loadu_si128((const __m128i *) kvalues_iq4nl));
++#endif
++
++    constexpr int MAX_STACK_NB = 512;
++    float   a_scale_buf[MAX_STACK_NB];
++#if defined(__AVX512VNNI__)
++    int32_t a_bias_buf[MAX_STACK_NB];
++#endif
++    const bool use_stack_cache = (nb <= MAX_STACK_NB);
++
++    const int64_t n_col_blocks = nc / 8;
++    const int64_t n_pairs      = n_col_blocks / 2;
++
++    for (int64_t y = 0; y < nr; ++y) {
++        const block_q8_0 * a_ptr = a_ptr_start + y * nb;
++        float * s_row = s + (size_t) y * bs;
++
++        if (use_stack_cache) {
++            for (int64_t b = 0; b < nb; ++b) {
++                a_scale_buf[b] = GGML_CPU_FP16_TO_FP32(a_ptr[b].d);
++#if defined(__AVX512VNNI__)
++                a_bias_buf[b]  = compute_a_bias(a_ptr[b]);
++#endif
++            }
++        }
++
++        // Main loop: 16 output columns (2 x block_iq4_nlx8) per iteration
++        for (int64_t p = 0; p < n_pairs; ++p) {
++            const block_iq4_nlx8 * b_ptr0 = b_ptr_start + (p * 2 + 0) * b_nb;
++            const block_iq4_nlx8 * b_ptr1 = b_ptr_start + (p * 2 + 1) * b_nb;
++
++            __m512 acc_row = _mm512_setzero_ps();
++
++            for (int64_t b = 0; b < nb; ++b) {
++                int64_t q0, q1, q2, q3;
++                memcpy(&q0, a_ptr[b].qs +  0, 8);
++                memcpy(&q1, a_ptr[b].qs +  8, 8);
++                memcpy(&q2, a_ptr[b].qs + 16, 8);
++                memcpy(&q3, a_ptr[b].qs + 24, 8);
++
++                const __m512i a0 = _mm512_set1_epi64(q0);
++                const __m512i a1 = _mm512_set1_epi64(q1);
++                const __m512i a2 = _mm512_set1_epi64(q2);
++                const __m512i a3 = _mm512_set1_epi64(q3);
++
++                // Block 0 (columns 0..7)
++                const __m512i raw0_0 = _mm512_loadu_si512((const __m512i *) (b_ptr0[b].qs));
++                const __m512i raw0_1 = _mm512_loadu_si512((const __m512i *) (b_ptr0[b].qs + 64));
++
++                const __m512i w0_0 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw0_0, m4b));
++                const __m512i w0_1 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw0_1, m4b));
++                const __m512i w0_2 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw0_0, 4), m4b));
++                const __m512i w0_3 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw0_1, 4), m4b));
++
++#if defined(__AVX512VNNI__)
++                __m512i iacc0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0_0, a0);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w0_1, a1);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w0_2, a2);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w0_3, a3);
++#else
++                __m512i iacc0 = _mm512_setzero_si512();
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w0_0, a0);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w0_1, a1);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w0_2, a2);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w0_3, a3);
++#endif
++
++                // Block 1 (columns 8..15)
++                const __m512i raw1_0 = _mm512_loadu_si512((const __m512i *) (b_ptr1[b].qs));
++                const __m512i raw1_1 = _mm512_loadu_si512((const __m512i *) (b_ptr1[b].qs + 64));
++
++                const __m512i w1_0 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw1_0, m4b));
++                const __m512i w1_1 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw1_1, m4b));
++                const __m512i w1_2 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw1_0, 4), m4b));
++                const __m512i w1_3 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw1_1, 4), m4b));
++
++#if defined(__AVX512VNNI__)
++                __m512i iacc1 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w1_0, a0);
++                iacc1 = _mm512_dpbusd_epi32(iacc1, w1_1, a1);
++                iacc1 = _mm512_dpbusd_epi32(iacc1, w1_2, a2);
++                iacc1 = _mm512_dpbusd_epi32(iacc1, w1_3, a3);
++#else
++                __m512i iacc1 = _mm512_setzero_si512();
++                iacc1 = mul_sum_i8_pairs_acc_int32x16(iacc1, w1_0, a0);
++                iacc1 = mul_sum_i8_pairs_acc_int32x16(iacc1, w1_1, a1);
++                iacc1 = mul_sum_i8_pairs_acc_int32x16(iacc1, w1_2, a2);
++                iacc1 = mul_sum_i8_pairs_acc_int32x16(iacc1, w1_3, a3);
++#endif
++
++                const __m512i evens = _mm512_permutex2var_epi32(iacc0, idx_even, iacc1);
++                const __m512i odds  = _mm512_permutex2var_epi32(iacc0, idx_odd,  iacc1);
++                __m512i iacc16 = _mm512_add_epi32(evens, odds);
++#if defined(__AVX512VNNI__)
++                const int32_t a_bias = use_stack_cache ? a_bias_buf[b] : compute_a_bias(a_ptr[b]);
++                iacc16 = _mm512_sub_epi32(iacc16, _mm512_set1_epi32(a_bias));
++#endif
++
++                const __m512 col_scale_f32 = GGML_F32Cx8x2_LOAD(b_ptr0[b].d, b_ptr1[b].d);
++                const float  row_scale     = use_stack_cache ? a_scale_buf[b] : GGML_CPU_FP16_TO_FP32(a_ptr[b].d);
++                const __m512 row_scale_f32 = _mm512_set1_ps(row_scale);
++
++                acc_row = _mm512_fmadd_ps(_mm512_cvtepi32_ps(iacc16), _mm512_mul_ps(col_scale_f32, row_scale_f32), acc_row);
++            }
++
++            _mm512_storeu_ps(s_row + p * 16, acc_row);
++        }
++
++        // Tail: remaining 8 output columns when (nc / 8) is odd
++        if (n_col_blocks & 1) {
++            const int64_t x = n_col_blocks - 1;
++            const block_iq4_nlx8 * b_ptr = b_ptr_start + x * b_nb;
++
++            __m256 acc_row = _mm256_setzero_ps();
++
++            for (int64_t b = 0; b < nb; ++b) {
++                int64_t q0, q1, q2, q3;
++                memcpy(&q0, a_ptr[b].qs +  0, 8);
++                memcpy(&q1, a_ptr[b].qs +  8, 8);
++                memcpy(&q2, a_ptr[b].qs + 16, 8);
++                memcpy(&q3, a_ptr[b].qs + 24, 8);
++
++                const __m512i a0 = _mm512_set1_epi64(q0);
++                const __m512i a1 = _mm512_set1_epi64(q1);
++                const __m512i a2 = _mm512_set1_epi64(q2);
++                const __m512i a3 = _mm512_set1_epi64(q3);
++
++                const __m512i raw0 = _mm512_loadu_si512((const __m512i *) (b_ptr[b].qs));
++                const __m512i raw1 = _mm512_loadu_si512((const __m512i *) (b_ptr[b].qs + 64));
++
++                const __m512i w0 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw0, m4b));
++                const __m512i w1 = _mm512_shuffle_epi8(lut, _mm512_and_si512(raw1, m4b));
++                const __m512i w2 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw0, 4), m4b));
++                const __m512i w3 = _mm512_shuffle_epi8(lut, _mm512_and_si512(_mm512_srli_epi16(raw1, 4), m4b));
++
++#if defined(__AVX512VNNI__)
++                __m512i iacc0 = _mm512_dpbusd_epi32(_mm512_setzero_si512(), w0, a0);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w1, a1);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w2, a2);
++                iacc0 = _mm512_dpbusd_epi32(iacc0, w3, a3);
++#else
++                __m512i iacc0 = _mm512_setzero_si512();
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w0, a0);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w1, a1);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w2, a2);
++                iacc0 = mul_sum_i8_pairs_acc_int32x16(iacc0, w3, a3);
++#endif
++
++                const __m256i evens8 = _mm512_castsi512_si256(_mm512_permutexvar_epi32(idx_even, iacc0));
++                const __m256i odds8  = _mm512_castsi512_si256(_mm512_permutexvar_epi32(idx_odd,  iacc0));
++                __m256i iacc8 = _mm256_add_epi32(evens8, odds8);
++#if defined(__AVX512VNNI__)
++                const int32_t a_bias = use_stack_cache ? a_bias_buf[b] : compute_a_bias(a_ptr[b]);
++                iacc8 = _mm256_sub_epi32(iacc8, _mm256_set1_epi32(a_bias));
++#endif
++
++                const __m256 col_scale_f32 = GGML_F32Cx8_LOAD(b_ptr[b].d);
++                const float  row_scale     = use_stack_cache ? a_scale_buf[b] : GGML_CPU_FP16_TO_FP32(a_ptr[b].d);
++                const __m256 row_scale_f32 = _mm256_set1_ps(row_scale);
++
++                acc_row = _mm256_fmadd_ps(_mm256_cvtepi32_ps(iacc8), _mm256_mul_ps(col_scale_f32, row_scale_f32), acc_row);
++            }
++
++            _mm256_storeu_ps(s_row + x * 8, acc_row);
++        }
++    }
++#elif defined(__AVX2__)
++    __m256i signextendlut = _mm256_castsi128_si256(_mm_loadu_si128((const __m128i *) kvalues_iq4nl));
++    signextendlut = _mm256_permute2f128_si256(signextendlut, signextendlut, 0);
++    gemv_q4_b32_8x8_q8_0_lut_avx<block_iq4_nlx8>(n, s, bs, vx, vy, nr, nc, signextendlut);
++#else
++    ggml_gemv_iq4_nl_8x8_q8_0_generic(n, s, bs, vx, vy, nr, nc);
++#endif
++}
++
+ void ggml_gemv_iq4_nl_8x8_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc) {
++#if defined(__AVX512F__) && defined(__AVX512BW__) && defined(__AVX512VL__)
++    if (ggml_cpu_get_iq4nl_zmm() != 0) {
++        ggml_gemv_iq4_nl_8x8_q8_0_zmm(n, s, bs, vx, vy, nr, nc);
++        return;
++    }
++#endif
+ #if defined(__AVX2__)
+     __m256i signextendlut = _mm256_castsi128_si256(_mm_loadu_si128((const __m128i*)kvalues_iq4nl));
+     signextendlut = _mm256_permute2f128_si256(signextendlut, signextendlut, 0);
+diff --git a/ggml/src/ggml-cpu/ops.cpp b/ggml/src/ggml-cpu/ops.cpp
+index 783a712a9..a5d87c123 100644
+--- a/ggml/src/ggml-cpu/ops.cpp
++++ b/ggml/src/ggml-cpu/ops.cpp
+@@ -11242,7 +11242,8 @@ static bool ggml_iqk_try_flash_attn_ext(const ggml_compute_params * params, ggml
+         scale /= softcap; // same convention as the ggml kernel and ik_llama
+     }
+ 
+-    // op_params[4] in this tree is the kv-unified n_seq hint, not ik_llama's n_swa: pass n_swa = 0
++    // [FOLD-GUARD-H12] op_params[5] in this tree is the kv-unified n_seq hint (op_params[4] is clear for upstream
++    // n_kv_max), neither is ik_llama's n_swa: pass n_swa = 0
+     const bool done = iqk_flash_attn_noalibi(q->type, mask->type, max_bias,
+             (int) q->ne[3], (int) q->ne[2], (long) q->nb[3], (long) q->nb[2],
+             (int) k->ne[3], (int) k->ne[2], (long) k->nb[3], (long) k->nb[2],
+@@ -12051,14 +12052,14 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+ 
+ #ifdef GGML_IQK_FLASH_ATTENTION
+     // AKX-ALL-LB4: iqk CPU flash attention (never under use_ref; falls back for anything it does not cover)
+-    // [TAG_FA_SPLIT_KV_OVERRIDE] a node forced onto the split-KV path (op_params[5] == 1) skips iqk so the path runs
+-    if (ggml_get_op_params_i32(dst, 5) != 1 && ggml_iqk_try_flash_attn_ext(params, dst)) {
++    // [TAG_FA_SPLIT_KV_OVERRIDE] a node forced onto the split-KV path (split_kv == 1) skips iqk so the path runs
++    if (ggml_flash_attn_ext_get_split_kv(dst) != 1 && ggml_iqk_try_flash_attn_ext(params, dst)) {
+         return;
+     }
+ #endif
+ 
+ #if defined(__AVX512F__) && defined(__F16C__)
+-    if (ggml_get_op_params_i32(dst, 5) != 1 && ggml_cpu_try_flash_attn_ext_mqa512_f16(params, dst)) {
++    if (ggml_flash_attn_ext_get_split_kv(dst) != 1 && ggml_cpu_try_flash_attn_ext_mqa512_f16(params, dst)) {
+         return;
+     }
+ #endif
+@@ -12087,8 +12088,8 @@ static void ggml_compute_forward_flash_attn_ext_f16(
+         const char * e = getenv("GGML_CPU_FA_SPLIT_KV");
+         return e ? (atoi(e) != 0) : true; // C16: default ON (=0 disables)
+     }();
+-    // [TAG_FA_SPLIT_KV_OVERRIDE] per-node override (op_params[5]): 1 = force on, 2 = force off, else env
+-    const int32_t split_kv_mode = ggml_get_op_params_i32(dst, 5);
++    // [TAG_FA_SPLIT_KV_OVERRIDE] per-node override (op_params[6]): 1 = force on, 2 = force off, else env
++    const int32_t split_kv_mode = ggml_flash_attn_ext_get_split_kv(dst);
+     const bool split_kv_rows_ok = split_kv_mode == 1
+         ? (neq1 >= 1 && neq1 <= GGML_CPU_FA_SPLIT_KV_MAX_N)
+         : (split_kv_mode == 2
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index dd3cb6906..e8cccf247 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include "arch-fallback.h"
+ 
++#include <atomic>
+ #include <cmath>
+ #include <cstring>
+ #include <cassert>
+@@ -4888,6 +4889,28 @@ class extra_buffer_type : ggml::cpu::extra_buffer_type {
+ };
+ }  // namespace ggml::cpu::repack
+ 
++// [IQ4NL-GEMV-ZMM] runtime kill-switch for the 512-bit AVX-512 ZMM IQ4_NL 8x8 GEMV path.
++// Default ON (=1); set GGML_CPU_IQ4NL_ZMM=0 to revert to the 256-bit AVX2 path for paired A/B.
++static std::atomic<int> g_iq4nl_zmm_mode{-1};
++
++static int ggml_cpu_iq4nl_zmm_read_env(void) {
++    const char * e = std::getenv("GGML_CPU_IQ4NL_ZMM");
++    return (e == nullptr || std::atoi(e) != 0) ? 1 : 0;
++}
++
++void ggml_cpu_set_iq4nl_zmm(int mode) {
++    g_iq4nl_zmm_mode.store(mode < 0 ? -1 : (mode != 0 ? 1 : 0), std::memory_order_relaxed);
++}
++
++int ggml_cpu_get_iq4nl_zmm(void) {
++    int v = g_iq4nl_zmm_mode.load(std::memory_order_relaxed);
++    if (v < 0) {
++        v = ggml_cpu_iq4nl_zmm_read_env();
++        g_iq4nl_zmm_mode.store(v, std::memory_order_relaxed);
++    }
++    return v;
++}
++
+ ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void) {
+     static struct ggml_backend_buffer_type ggml_backend_cpu_buffer_type_repack = {
+         /* .iface    = */ {
+diff --git a/ggml/src/ggml-cpu/repack.h b/ggml/src/ggml-cpu/repack.h
+index cb21edf62..3d4f6c040 100644
+--- a/ggml/src/ggml-cpu/repack.h
++++ b/ggml/src/ggml-cpu/repack.h
+@@ -153,6 +153,7 @@ void ggml_gemv_q6_K_8x4_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const vo
+ void ggml_gemv_q6_K_8x8_q8_K(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+ void ggml_gemv_iq4_nl_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+ void ggml_gemv_iq4_nl_8x8_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
++GGML_BACKEND_API void ggml_gemv_iq4_nl_8x8_q8_0_zmm(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+ void ggml_gemv_mxfp4_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+ void ggml_gemv_mxfp4_8x8_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+ void ggml_gemv_q8_0_4x4_q8_0(int n, float * GGML_RESTRICT s, size_t bs, const void * GGML_RESTRICT vx, const void * GGML_RESTRICT vy, int nr, int nc);
+diff --git a/ggml/src/ggml-cuda/fattn-common.cuh b/ggml/src/ggml-cuda/fattn-common.cuh
+index 101329cbf..47c0cfe6a 100644
+--- a/ggml/src/ggml-cuda/fattn-common.cuh
++++ b/ggml/src/ggml-cuda/fattn-common.cuh
+@@ -1079,7 +1079,7 @@ static bool ggml_cuda_fattn_rows_are_seqs(const ggml_tensor * dst) {
+     const ggml_tensor * K    = dst->src[1];
+     const ggml_tensor * mask = dst->src[3];
+     return ggml_cuda_fattn_seq_layout_enabled() && Q->ne[3] == 1 && Q->ne[1] > 1 &&
+-        ggml_flash_attn_ext_get_n_seq(dst) >= Q->ne[1] && ggml_cuda_fattn_mask_skip_possible(Q, K, mask);
++        ggml_flash_attn_ext_get_n_seq_inline(dst) >= Q->ne[1] && ggml_cuda_fattn_mask_skip_possible(Q, K, mask);
+ }
+ 
+ // Launches the scan; returns the number of KV_live rows (n_seq*ntiles_x).
+diff --git a/ggml/src/ggml-cuda/fattn-gqa-verify.cu b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+index 595d32510..8f4bebf78 100644
+--- a/ggml/src/ggml-cuda/fattn-gqa-verify.cu
++++ b/ggml/src/ggml-cuda/fattn-gqa-verify.cu
+@@ -1752,7 +1752,7 @@ bool ggml_cuda_fattn_gqa_verify_applicable(const int device, const ggml_tensor *
+     const int64_t gqa = Q->ne[2] / K->ne[2];
+     // C8-1-LCATTN: multi-sequence verify batches (n_q > 16 or gqa*n_q > 192) run as row groups
+     const int n_grp_rows = n_q <= gv_multiseq_max_nq() ?
+-        gv_group_rows((int) n_q, (int) gqa, ggml_flash_attn_ext_get_n_seq(dst)) : 0;
++        gv_group_rows((int) n_q, (int) gqa, ggml_flash_attn_ext_get_n_seq_inline(dst)) : 0;
+     if (n_q < gv_min_nq(K->type == GGML_TYPE_Q8_0 && V->type == GGML_TYPE_Q8_0) || n_q < 1 || (n_q > GV_MAX_NQ && n_grp_rows == 0)) {
+         return gv_reject(dst, "n_q outside [MIN_NQ,16] (multiseq off or > MAX_NQ)");
+     }
+@@ -1809,7 +1809,7 @@ static void gv_run(ggml_backend_cuda_context & ctx, ggml_tensor * dst, const int
+     const int gqa       = (int) (Q->ne[2] / K->ne[2]);
+     const int n_seq     = (int) Q->ne[3];
+     const int n_kv      = (int) K->ne[1];
+-    const int G0        = gv_group_rows(n_q, gqa, ggml_flash_attn_ext_get_n_seq(dst));
++    const int G0        = gv_group_rows(n_q, gqa, ggml_flash_attn_ext_get_n_seq_inline(dst));
+     const int G         = G0 > 0 ? G0 : n_q;
+     const int n_grp     = (n_q + G - 1) / G;
+     const int n_vseq    = n_seq * n_grp;
+diff --git a/ggml/src/ggml-cuda/fattn.cu b/ggml/src/ggml-cuda/fattn.cu
+index 8e8cd8d4e..b4dd22aab 100644
+--- a/ggml/src/ggml-cuda/fattn.cu
++++ b/ggml/src/ggml-cuda/fattn.cu
+@@ -1122,7 +1122,7 @@ static void ggml_cuda_fattn_rows_trace(const ggml_tensor * dst, const char * pat
+         mask ? (long long) mask->ne[0] : -1LL, mask ? (long long) mask->ne[1] : -1LL,
+         mask ? (long long) mask->ne[2] : -1LL, mask ? (long long) mask->ne[3] : -1LL, mask ? ggml_type_name(mask->type) : "none",
+         (int) rows_key, (long long) rows_ne0, (long long) rows_ne1,
+-        (int) ggml_flash_attn_ext_get_n_seq(dst), dst->src[5] != nullptr, dst->src[6] != nullptr, dst->src[7] != nullptr);
++        (int) ggml_flash_attn_ext_get_n_seq_inline(dst), dst->src[5] != nullptr, dst->src[6] != nullptr, dst->src[7] != nullptr);
+     fflush(stderr);
+ }
+ 
+@@ -1322,7 +1322,7 @@ static void ggml_cuda_fattn_rows_build_plan(const int device, const ggml_tensor
+     if (S > 1) {
+         // each ne[3] slice of the gathered view is ONE sequence: the dst's n_seq hint (distinct sequences over all
+         // n_tok query rows) would make GQA-verify split each slice's T rows into n_seq row groups (gv_group_rows)
+-        ggml_set_op_params_i32(&p.dst, 4, 1);
++        ggml_flash_attn_ext_set_n_seq_inline(&p.dst, 1);
+     }
+ 
+     p.end = ggml_cuda_fattn_rows_extra_end(device, p);
+diff --git a/ggml/src/ggml-cuda/qsa-sparse-plan.h b/ggml/src/ggml-cuda/qsa-sparse-plan.h
+new file mode 100644
+index 000000000..80b93a244
+--- /dev/null
++++ b/ggml/src/ggml-cuda/qsa-sparse-plan.h
+@@ -0,0 +1,374 @@
++#pragma once
++
++// [FOLD-GUARD-H12] Shared host-side H12 QSA sparse FlashAttention fusion predicate & slot-4 guard.
++// Shared between ggml/src/ggml-cuda/qsa-sparse.cu and CPU-only travelling test tests/test-fold-guard-h12.cpp.
++//
++// Invariants enforced:
++//   1. FA op_params[5] holds our kv-unified n_seq hint (ggml_flash_attn_ext_{get,set}_n_seq_inline),
++//      leaving op_params[4] clear for upstream #27970 (8e93a9773) n_kv_max / fused TOP_K_MASK.
++//   2. A Q38FN QSA node carrying src[5]=top_k and src[6]=base_mask fuses under H12 for BOTH:
++//      (a) classic ADD(VIEW(SET_ROWS(FILL(-inf), FILL(0), top_k)), base_mask) chain, and
++//      (b) a fused top_k_mask op chain carrying (top_k, base_mask),
++//      even when op_params[4] (n_kv_max >= width) and op_params[5] (n_seq) are both populated.
++//   3. Slot-4 clobbering (n_kv_max < 0 or 0 < n_kv_max < width) or mask/src[5..6] mismatch returns
++//      an explicit ERROR status (and aborts loudly via ggml_qsa_h12_assert_fused / strict guard)
++//      instead of silently falling back to dense FlashAttention.
++
++#include "ggml.h"
++#include "ggml-backend.h"
++
++#include <climits>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++
++enum ggml_qsa_h12_status {
++    GGML_QSA_H12_FUSE                = 0,
++    GGML_QSA_H12_SKIP_NOT_QSA        = 1,
++    GGML_QSA_H12_SKIP_DENSE_BETTER   = 2,
++    GGML_QSA_H12_SKIP_UNSUPPORTED    = 3,
++    GGML_QSA_H12_ERROR_SLOT4_CLOBBER = 4,
++    GGML_QSA_H12_ERROR_MASK_MISMATCH = 5,
++};
++
++struct ggml_qsa_h12_match {
++    const ggml_tensor * top_k           = nullptr; // I32 [width, n_tps, n_stream, 1]
++    const ggml_tensor * mask            = nullptr; // F16 [n_kv, >=n_tps, 1, n_stream or 1]
++    bool                fused_topk_mask = false;   // true if matched via fused top_k_mask op
++};
++
++struct ggml_qsa_h12_plan_result {
++    ggml_qsa_h12_status status          = GGML_QSA_H12_SKIP_NOT_QSA;
++    const ggml_tensor * top_k           = nullptr;
++    const ggml_tensor * mask            = nullptr;
++    int32_t             n_kv_max        = 0;
++    int32_t             n_seq           = 0;
++    bool                fused_topk_mask = false;
++    const char *        why             = nullptr;
++};
++
++static inline const ggml_tensor * ggml_qsa_h12_strip_views(const ggml_tensor * t) {
++    while (t && (t->op == GGML_OP_VIEW || t->op == GGML_OP_RESHAPE)) {
++        t = t->src[0];
++    }
++    return t;
++}
++
++static inline const ggml_tensor * ggml_qsa_h12_strip_views_cpy(const ggml_tensor * t) {
++    while (t && (t->op == GGML_OP_VIEW || t->op == GGML_OP_RESHAPE || t->op == GGML_OP_CPY || t->op == GGML_OP_CONT)) {
++        t = t->src[0];
++    }
++    return t;
++}
++
++static inline bool ggml_qsa_h12_is_fill(const ggml_tensor * t, float value) {
++    if (!t || t->op != GGML_OP_FILL) {
++        return false;
++    }
++    float c = 0.0f;
++    std::memcpy(&c, t->op_params, sizeof(float));
++    if (std::isinf(value)) {
++        return std::isinf(c) && ((c < 0.0f) == (value < 0.0f));
++    }
++    return c == value;
++}
++
++static inline bool ggml_qsa_h12_same_tensor_desc(const ggml_tensor * a, const ggml_tensor * b) {
++    return a != nullptr && b != nullptr && a->type == b->type && ggml_are_same_shape(a, b);
++}
++
++static inline bool ggml_qsa_h12_on_device(const ggml_tensor * t) {
++    return t && t->data && t->buffer && !ggml_backend_buffer_is_host(t->buffer);
++}
++
++// Match either:
++//   (a) Classic QSA mask chain:
++//       ADD(VIEW(SET_ROWS(dst=VIEW(FILL(-inf)), values=FILL(0), idx=VIEW(top_k))), base_mask)
++//   (b) Fused top_k_mask op chain (forward-compatible with upstream fused TOP_K_MASK work):
++//       - mask_op (op != NONE) whose src[] contains both a top_k I32 tensor matching fa->src[5]
++//         and a base_mask F16 tensor matching fa->src[6], OR
++//       - ADD(fused_mask_op, base_mask) where fused_mask_op (op != NONE) has a src[] matching
++//         fa->src[5] (I32) and base_mask matches fa->src[6] (F16).
++static inline bool ggml_qsa_h12_match_mask(
++        const ggml_tensor * fa,
++        ggml_qsa_h12_match & m,
++        const char ** why_out) {
++    m = {};
++    const ggml_tensor * mask = fa->src[3];
++    if (!mask) {
++        if (why_out) *why_out = "no mask";
++        return false;
++    }
++    const ggml_tensor * root = ggml_qsa_h12_strip_views_cpy(mask);
++    if (!root) {
++        if (why_out) *why_out = "empty mask chain";
++        return false;
++    }
++
++    // (a) Classic ADD + SET_ROWS(FILL(-inf), FILL(0), top_k) composition
++    const char * why = "mask is not an ADD or fused top_k_mask";
++    if (root->op == GGML_OP_ADD) {
++        why = "no SET_ROWS or fused top_k_mask operand in ADD";
++        for (int side = 0; side < 2; ++side) {
++            const ggml_tensor * sr   = ggml_qsa_h12_strip_views(root->src[side]);
++            const ggml_tensor * base = root->src[1 - side];
++            if (!sr || sr->op != GGML_OP_SET_ROWS || !base) {
++                continue;
++            }
++            if (!ggml_qsa_h12_is_fill(ggml_qsa_h12_strip_views(sr->src[2]), -INFINITY)) {
++                why = "SET_ROWS destination is not FILL(-inf)";
++                continue;
++            }
++            if (!ggml_qsa_h12_is_fill(ggml_qsa_h12_strip_views(sr->src[0]), 0.0f)) {
++                why = "SET_ROWS values are not FILL(0)";
++                continue;
++            }
++            if (sr->ne[0] != 1) {
++                why = "SET_ROWS rows are not of size 1";
++                continue;
++            }
++            m.top_k           = sr->src[1];
++            m.mask            = base;
++            m.fused_topk_mask = false;
++            return true;
++        }
++    }
++
++    // (b) Fused top_k_mask op path (requires explicit QSA side edges src[5]=top_k, src[6]=base_mask)
++    const ggml_tensor * tk_edge   = fa->src[5];
++    const ggml_tensor * mask_edge = fa->src[6];
++    if (tk_edge != nullptr && mask_edge != nullptr && root->op != GGML_OP_NONE) {
++        // Case b1: single fused op taking both (top_k, base_mask) among its src[] inputs
++        const ggml_tensor * found_tk   = nullptr;
++        const ggml_tensor * found_mask = nullptr;
++        for (int i = 0; i < GGML_MAX_SRC; ++i) {
++            const ggml_tensor * s = root->src[i];
++            if (!s) continue;
++            if (!found_tk && s->type == GGML_TYPE_I32 && ggml_qsa_h12_same_tensor_desc(s, tk_edge)) {
++                found_tk = s;
++            } else if (!found_mask && s->type == GGML_TYPE_F16 && ggml_qsa_h12_same_tensor_desc(s, mask_edge)) {
++                found_mask = s;
++            }
++        }
++        if (found_tk && found_mask) {
++            m.top_k           = found_tk;
++            m.mask            = found_mask;
++            m.fused_topk_mask = true;
++            return true;
++        }
++
++        // Case b2: ADD(fused_top_k_mask(top_k), base_mask)
++        if (root->op == GGML_OP_ADD) {
++            for (int side = 0; side < 2; ++side) {
++                const ggml_tensor * lhs  = ggml_qsa_h12_strip_views_cpy(root->src[side]);
++                const ggml_tensor * base = root->src[1 - side];
++                if (!lhs || lhs->op == GGML_OP_NONE || !base) continue;
++                if (!ggml_qsa_h12_same_tensor_desc(base, mask_edge)) continue;
++                for (int i = 0; i < GGML_MAX_SRC; ++i) {
++                    const ggml_tensor * s = lhs->src[i];
++                    if (s && s->type == GGML_TYPE_I32 && ggml_qsa_h12_same_tensor_desc(s, tk_edge)) {
++                        m.top_k           = s;
++                        m.mask            = base;
++                        m.fused_topk_mask = true;
++                        return true;
++                    }
++                }
++            }
++        }
++    }
++
++    if (why_out) *why_out = why;
++    return false;
++}
++
++static inline ggml_qsa_h12_plan_result ggml_qsa_h12_plan(
++        const ggml_tensor * dst,
++        int                 min_kv_ratio,
++        int                 max_tokens,
++        bool                require_device_mem) {
++    ggml_qsa_h12_plan_result res = {};
++
++    if (!dst || dst->op != GGML_OP_FLASH_ATTN_EXT) {
++        res.status = GGML_QSA_H12_SKIP_NOT_QSA;
++        res.why    = "not FLASH_ATTN_EXT";
++        return res;
++    }
++
++    const ggml_tensor * q    = dst->src[0];
++    const ggml_tensor * k    = dst->src[1];
++    const ggml_tensor * v    = dst->src[2];
++    const ggml_tensor * tk   = dst->src[5];
++    const ggml_tensor * mask = dst->src[6];
++
++    // Non-QSA dense FA node (no QSA side edges attached)
++    if (!tk && !mask) {
++        res.status = GGML_QSA_H12_SKIP_NOT_QSA;
++        res.why    = "FA carries no src[5]/src[6] (top_k, base mask) edge";
++        return res;
++    }
++    // Half-attached QSA side edges -> explicit mismatch error
++    if (!tk || !mask) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = "FA carries only one of src[5]/src[6] QSA edges";
++        return res;
++    }
++
++    if (dst->src[4] != nullptr) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "sinks not supported by QSA sparse kernel";
++        return res;
++    }
++
++    float scale = 0.0f, max_bias = 0.0f, softcap = 0.0f;
++    std::memcpy(&scale,    (const float *) dst->op_params + 0, sizeof(float));
++    std::memcpy(&max_bias, (const float *) dst->op_params + 1, sizeof(float));
++    std::memcpy(&softcap,  (const float *) dst->op_params + 2, sizeof(float));
++    (void) scale;
++    if (max_bias != 0.0f || softcap != 0.0f) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "ALiBi or softcap not supported by QSA sparse kernel";
++        return res;
++    }
++
++    // Slot-4 (upstream #27970 n_kv_max) & slot-5 (our n_seq hint) readback + clobber guard
++    const int32_t n_kv_max = dst->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX];
++    const int32_t n_seq    = ggml_flash_attn_ext_get_n_seq_inline(dst);
++    res.n_kv_max = n_kv_max;
++    res.n_seq    = n_seq;
++
++    const int64_t width = tk->ne[0];
++    if (width < 1 || width > INT32_MAX / 2) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = "top_k width out of range";
++        return res;
++    }
++    // [FOLD-GUARD-H12] If op_params[4] (n_kv_max) was clobbered (negative or 0 < n_kv_max < top_k width,
++    // e.g. from an n_seq hint written to slot 4 instead of slot 5), fail loudly instead of silently misrouting.
++    if (n_kv_max < 0 || (n_kv_max > 0 && n_kv_max < width)) {
++        res.status = GGML_QSA_H12_ERROR_SLOT4_CLOBBER;
++        res.why    = "op_params[4] (n_kv_max) clobbered: negative or smaller than top_k width";
++        return res;
++    }
++
++    ggml_qsa_h12_match m;
++    const char * match_why = nullptr;
++    if (!ggml_qsa_h12_match_mask(dst, m, &match_why)) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = match_why ? match_why : "QSA mask chain mismatch";
++        return res;
++    }
++    if (!ggml_qsa_h12_same_tensor_desc(tk, m.top_k) || !ggml_qsa_h12_same_tensor_desc(mask, m.mask)) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = "src[5]/src[6] do not match the mask chain";
++        return res;
++    }
++    for (int i = 7; i < GGML_MAX_SRC; ++i) {
++        if (dst->src[i]) {
++            res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++            res.why    = "unexpected extra FA source";
++            return res;
++        }
++    }
++
++    const int64_t D         = q->ne[0];
++    const int64_t n_tps     = q->ne[1];
++    const int64_t n_head    = q->ne[2];
++    const int64_t n_stream  = q->ne[3];
++    const int64_t n_kv      = k->ne[1];
++    const int64_t n_head_kv = k->ne[2];
++
++    if (q->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 || !ggml_is_contiguous(dst)) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "q/dst type or dst layout";
++        return res;
++    }
++    if (k->type != v->type || (k->type != GGML_TYPE_F16 && k->type != GGML_TYPE_Q8_0)) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "K/V type";
++        return res;
++    }
++    if (D != 256 || k->ne[0] != D || v->ne[0] != D || v->ne[1] != n_kv || v->ne[2] != n_head_kv) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "head size / K-V shape";
++        return res;
++    }
++    if (k->ne[3] != n_stream || v->ne[3] != n_stream || n_head_kv <= 0 || n_head % n_head_kv != 0) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "stream / head split";
++        return res;
++    }
++    if (q->nb[0] != sizeof(float) || k->nb[0] != ggml_type_size(k->type) || v->nb[0] != ggml_type_size(v->type)) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "row strides";
++        return res;
++    }
++    if (require_device_mem && k->type == GGML_TYPE_F16) {
++        if (((uintptr_t) k->data % 16) != 0 || k->nb[1] % 16 != 0 || k->nb[2] % 16 != 0 || k->nb[3] % 16 != 0) {
++            res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++            res.why    = "F16 K alignment";
++            return res;
++        }
++    }
++    if (tk->type != GGML_TYPE_I32 || tk->nb[0] != sizeof(int32_t) || tk->ne[1] != n_tps || tk->ne[2] != n_stream || tk->ne[3] != 1) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = "top_k shape/type";
++        return res;
++    }
++    if (mask->type != GGML_TYPE_F16 || mask->nb[0] != sizeof(ggml_fp16_t) || mask->ne[0] != n_kv || mask->ne[1] < n_tps ||
++            mask->ne[2] != 1 || mask->ne[3] <= 0 || n_stream % mask->ne[3] != 0) {
++        res.status = GGML_QSA_H12_ERROR_MASK_MISMATCH;
++        res.why    = "base mask shape/type";
++        return res;
++    }
++    if (require_device_mem && (!ggml_qsa_h12_on_device(tk) || !ggml_qsa_h12_on_device(mask))) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "top_k or mask not in device memory";
++        return res;
++    }
++    if (width >= n_kv) {
++        res.status = GGML_QSA_H12_SKIP_DENSE_BETTER;
++        res.why    = "width >= n_kv (dense is better)";
++        return res;
++    }
++    if ((int64_t) min_kv_ratio * width > n_kv) {
++        res.status = GGML_QSA_H12_SKIP_DENSE_BETTER;
++        res.why    = "n_kv < GGML_CUDA_QSA_SPARSE_MIN_KV_RATIO * width";
++        return res;
++    }
++    if (max_tokens > 0 && n_tps * n_stream > max_tokens) {
++        res.status = GGML_QSA_H12_SKIP_DENSE_BETTER;
++        res.why    = "GGML_CUDA_QSA_SPARSE_MAX_TOKENS";
++        return res;
++    }
++
++    const int G = (int) (n_head / n_head_kv);
++    if (G != 1 && G != 2 && G != 4 && G != 8 && G != 12 && G != 16) {
++        res.status = GGML_QSA_H12_SKIP_UNSUPPORTED;
++        res.why    = "unsupported GQA group size";
++        return res;
++    }
++
++    res.status          = GGML_QSA_H12_FUSE;
++    res.top_k           = tk;
++    res.mask            = mask;
++    res.fused_topk_mask = m.fused_topk_mask;
++    res.why             = m.fused_topk_mask ? "fused_topk_mask" : "classic_set_rows";
++    return res;
++}
++
++// Loud fold guard: aborts immediately if a Q38FN QSA node fails H12 fusion (slot-4 clobber,
++// mask mismatch, or unexpected fallback) instead of silently falling back to dense FA.
++static inline ggml_qsa_h12_plan_result ggml_qsa_h12_assert_fused(
++        const ggml_tensor * dst,
++        int                 min_kv_ratio,
++        int                 max_tokens,
++        bool                require_device_mem) {
++    const ggml_qsa_h12_plan_result res = ggml_qsa_h12_plan(dst, min_kv_ratio, max_tokens, require_device_mem);
++    if (res.status != GGML_QSA_H12_FUSE) {
++        GGML_ABORT("FOLD-GUARD-H12: QSA node '%s' failed H12 fusion (status=%d, op_params[4]=%d, op_params[5]=%d): %s",
++                   dst ? dst->name : "(null)", (int) res.status, res.n_kv_max, res.n_seq,
++                   res.why ? res.why : "unknown");
++    }
++    return res;
++}
+diff --git a/ggml/src/ggml-cuda/qsa-sparse.cu b/ggml/src/ggml-cuda/qsa-sparse.cu
+index 3512145e5..424f69a35 100644
+--- a/ggml/src/ggml-cuda/qsa-sparse.cu
++++ b/ggml/src/ggml-cuda/qsa-sparse.cu
+@@ -13,6 +13,7 @@
+ // (few query tokens) splits the chunk loop across workgroups and merges partials in a second kernel.
+ 
+ #include "qsa-sparse.cuh"
++#include "qsa-sparse-plan.h"
+ 
+ #include <cmath>
+ #include <cstdlib>
+@@ -50,41 +51,7 @@ static bool qsa_debug() {
+ }
+ 
+ // ---------------------------------------------------------------------------------------------
+-// pattern match
+-
+-static const ggml_tensor * qsa_strip_views(const ggml_tensor * t) {
+-    while (t && (t->op == GGML_OP_VIEW || t->op == GGML_OP_RESHAPE)) {
+-        t = t->src[0];
+-    }
+-    return t;
+-}
+-
+-static const ggml_tensor * qsa_strip_views_cpy(const ggml_tensor * t) {
+-    while (t && (t->op == GGML_OP_VIEW || t->op == GGML_OP_RESHAPE || t->op == GGML_OP_CPY || t->op == GGML_OP_CONT)) {
+-        t = t->src[0];
+-    }
+-    return t;
+-}
+-
+-static bool qsa_is_fill(const ggml_tensor * t, float value) {
+-    if (!t || t->op != GGML_OP_FILL) {
+-        return false;
+-    }
+-    const float c = ggml_get_op_params_f32(t, 0);
+-    if (std::isinf(value)) {
+-        return std::isinf(c) && ((c < 0) == (value < 0));
+-    }
+-    return c == value;
+-}
+-
+-static bool qsa_on_device(const ggml_tensor * t) {
+-    return t && t->data && t->buffer && !ggml_backend_buffer_is_host(t->buffer);
+-}
+-
+-struct qsa_match {
+-    const ggml_tensor * top_k; // I32 [width, n_tps, n_stream, 1] (view)
+-    const ggml_tensor * mask;  // F16 [n_kv, >=n_tps, 1, n_stream or 1]
+-};
++// pattern match (shared with CPU fold-guard unit test via qsa-sparse-plan.h)
+ 
+ // why the last FA node was not fused (GGML_CUDA_QSA_SPARSE_DEBUG=1 prints it)
+ static void qsa_reject(const ggml_tensor * fa, const char * why) {
+@@ -96,40 +63,9 @@ static void qsa_reject(const ggml_tensor * fa, const char * why) {
+     }
+ }
+ 
+-// FA mask = ADD(VIEW(SET_ROWS(dst=VIEW(FILL(-inf)), values=FILL(0), idx=VIEW(top_k))), kq_mask), possibly behind a cast/cont.
+-// ggml_set_rows(a, b, c) stores src[0] = b (values), src[1] = c (indices), src[2] = a (destination).
+-static bool qsa_match_mask(const ggml_tensor * fa, qsa_match & m) {
+-    const ggml_tensor * mask = fa->src[3];
+-    if (!mask) {
+-        qsa_reject(fa, "no mask"); return false;
+-    }
+-    const ggml_tensor * add = qsa_strip_views_cpy(mask);
+-    if (!add || add->op != GGML_OP_ADD) {
+-        qsa_reject(fa, "mask is not an ADD"); return false;
+-    }
+-    const char * why = "no SET_ROWS operand";
+-    for (int side = 0; side < 2; ++side) {
+-        const ggml_tensor * sr   = qsa_strip_views(add->src[side]);
+-        const ggml_tensor * base = add->src[1 - side];
+-        if (!sr || sr->op != GGML_OP_SET_ROWS || !base) {
+-            continue;
+-        }
+-        if (!qsa_is_fill(qsa_strip_views(sr->src[2]), -INFINITY)) {
+-            why = "SET_ROWS destination is not FILL(-inf)"; continue;
+-        }
+-        if (!qsa_is_fill(qsa_strip_views(sr->src[0]), 0.0f)) {
+-            why = "SET_ROWS values are not FILL(0)"; continue;
+-        }
+-        // rows of size 1: [1, n_kv, n_batch, n_stream]
+-        if (sr->ne[0] != 1) {
+-            why = "SET_ROWS rows are not of size 1"; continue;
+-        }
+-        m.top_k = sr->src[1];
+-        m.mask  = base;
+-        return true;
+-    }
+-    qsa_reject(fa, why);
+-    return false;
++static bool qsa_strict_guard() {
++    static const bool v = qsa_env_int("GGML_CUDA_QSA_SPARSE_STRICT", 1) != 0;
++    return v;
+ }
+ 
+ // ---------------------------------------------------------------------------------------------
+@@ -456,97 +392,44 @@ bool ggml_cuda_qsa_sparse_try(ggml_backend_cuda_context & ctx, ggml_tensor * dst
+         return false;
+     }
+ 
+-    const ggml_tensor * q = dst->src[0];
+-    const ggml_tensor * k = dst->src[1];
+-    const ggml_tensor * v = dst->src[2];
+-
+-    if (dst->src[4] != nullptr) { // sinks
+-        return false;
+-    }
+-
+-    float scale, max_bias, softcap;
+-    memcpy(&scale,    (const float *) dst->op_params + 0, sizeof(float));
+-    memcpy(&max_bias, (const float *) dst->op_params + 1, sizeof(float));
+-    memcpy(&softcap,  (const float *) dst->op_params + 2, sizeof(float));
+-    if (max_bias != 0.0f || softcap != 0.0f) {
+-        return false;
++    // [FOLD-GUARD-H12] Shared H12 fusion predicate + loud slot-4 clobber / mask-mismatch guard
++    const ggml_qsa_h12_plan_result plan = ggml_qsa_h12_plan(
++            dst, qsa_min_kv_ratio(), qsa_max_tokens(), /*require_device_mem=*/ true);
++    if (plan.status == GGML_QSA_H12_ERROR_SLOT4_CLOBBER) {
++        GGML_ABORT("FOLD-GUARD-H12: %s at %s (op_params[4]=%d, op_params[5]=%d)",
++                   plan.why, dst->name, plan.n_kv_max, plan.n_seq);
+     }
+-
+-    qsa_match m;
+-    if (!qsa_match_mask(dst, m)) {
++    if (plan.status == GGML_QSA_H12_ERROR_MASK_MISMATCH) {
++        if (qsa_strict_guard()) {
++            GGML_ABORT("FOLD-GUARD-H12: %s at %s (op_params[4]=%d, op_params[5]=%d)",
++                       plan.why, dst->name, plan.n_kv_max, plan.n_seq);
++        }
++        qsa_reject(dst, plan.why);
+         return false;
+     }
+-    // the data come from the FA node's own extra sources (set by the model graph): only they are guaranteed
+-    // to be alive (allocator) and resident on this backend (scheduler copies) when the FA runs. The mask chain
+-    // tensors may already have been overwritten. The chain must name the same tensors (by shape/type/view_src).
+-    const ggml_tensor * tk   = dst->src[5];
+-    const ggml_tensor * mask = dst->src[6];
+-    if (!tk || !mask) {
+-        qsa_reject(dst, "FA carries no src[5]/src[6] (top_k, base mask) edge"); return false;
+-    }
+-    if (!ggml_are_same_shape(tk, m.top_k) || tk->type != m.top_k->type || !ggml_are_same_shape(mask, m.mask) || mask->type != m.mask->type) {
+-        qsa_reject(dst, "src[5]/src[6] do not match the mask chain"); return false;
+-    }
+-    for (int i = 7; i < GGML_MAX_SRC; ++i) {
+-        if (dst->src[i]) {
+-            qsa_reject(dst, "unexpected extra FA source"); return false;
++    if (plan.status != GGML_QSA_H12_FUSE) {
++        if (plan.why) {
++            qsa_reject(dst, plan.why);
+         }
++        return false;
+     }
+ 
++    const ggml_tensor * q    = dst->src[0];
++    const ggml_tensor * k    = dst->src[1];
++    const ggml_tensor * v    = dst->src[2];
++    const ggml_tensor * tk   = plan.top_k;
++    const ggml_tensor * mask = plan.mask;
++
++    float scale = 0.0f;
++    memcpy(&scale, (const float *) dst->op_params + 0, sizeof(float));
++
+     const int64_t D         = q->ne[0];
+     const int64_t n_tps     = q->ne[1];
+     const int64_t n_head    = q->ne[2];
+     const int64_t n_stream  = q->ne[3];
+     const int64_t n_kv      = k->ne[1];
+     const int64_t n_head_kv = k->ne[2];
+-
+-    if (q->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 || !ggml_is_contiguous(dst)) {
+-        qsa_reject(dst, "q/dst type or dst layout"); return false;
+-    }
+-    if (k->type != v->type || (k->type != GGML_TYPE_F16 && k->type != GGML_TYPE_Q8_0)) {
+-        qsa_reject(dst, "K/V type"); return false;
+-    }
+-    if (D != 256 || k->ne[0] != D || v->ne[0] != D || v->ne[1] != n_kv || v->ne[2] != n_head_kv) {
+-        qsa_reject(dst, "head size / K-V shape"); return false;
+-    }
+-    if (k->ne[3] != n_stream || v->ne[3] != n_stream || n_head % n_head_kv != 0) {
+-        qsa_reject(dst, "stream / head split"); return false;
+-    }
+-    if (q->nb[0] != sizeof(float) || k->nb[0] != ggml_type_size(k->type) || v->nb[0] != ggml_type_size(v->type)) {
+-        qsa_reject(dst, "row strides"); return false;
+-    }
+-    if (k->type == GGML_TYPE_F16) {
+-        // 16-byte K row loads
+-        if (((uintptr_t) k->data % 16) != 0 || k->nb[1] % 16 != 0 || k->nb[2] % 16 != 0 || k->nb[3] % 16 != 0) {
+-            qsa_reject(dst, "F16 K alignment"); return false;
+-        }
+-    }
+-    if (tk->type != GGML_TYPE_I32 || tk->nb[0] != sizeof(int32_t) || tk->ne[1] != n_tps || tk->ne[2] != n_stream || tk->ne[3] != 1) {
+-        qsa_reject(dst, "top_k shape/type"); return false;
+-    }
+-    if (mask->type != GGML_TYPE_F16 || mask->nb[0] != sizeof(half) || mask->ne[0] != n_kv || mask->ne[1] < n_tps ||
+-            mask->ne[2] != 1 || n_stream % mask->ne[3] != 0) {
+-        qsa_reject(dst, "base mask shape/type"); return false;
+-    }
+-    if (!qsa_on_device(tk) || !qsa_on_device(mask)) {
+-        qsa_reject(dst, "top_k or mask not in device memory"); return false;
+-    }
+-
+-    const int64_t width = tk->ne[0];
+-    if (width < 1 || width > INT32_MAX/2) {
+-        qsa_reject(dst, "width out of range"); return false;
+-    }
+-    // nothing to skip: every cell is selected, the dense FA is the better kernel
+-    if (width >= n_kv) {
+-        qsa_reject(dst, "width >= n_kv (dense is better)"); return false;
+-    }
+-    if ((int64_t) qsa_min_kv_ratio()*width > n_kv) {
+-        qsa_reject(dst, "n_kv < GGML_CUDA_QSA_SPARSE_MIN_KV_RATIO * width"); return false;
+-    }
+-    const int max_tok = qsa_max_tokens();
+-    if (max_tok > 0 && n_tps*n_stream > max_tok) {
+-        qsa_reject(dst, "GGML_CUDA_QSA_SPARSE_MAX_TOKENS"); return false;
+-    }
++    const int64_t width     = tk->ne[0];
+ 
+     qsa_params p = {};
+     p.q        = (const char *) q->data;
+diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c
+index a8bc2cb81..c8f03f916 100644
+--- a/ggml/src/ggml.c
++++ b/ggml/src/ggml.c
+@@ -5686,17 +5686,13 @@ enum ggml_prec ggml_flash_attn_ext_get_prec(
+ void ggml_flash_attn_ext_set_n_seq(
+         struct ggml_tensor * a,
+         int32_t              n_seq) {
+-    GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+-    GGML_ASSERT(n_seq >= 0);
+-
+-    ggml_set_op_params_i32(a, 4, n_seq); // scale, max_bias, logit_softcap, prec are on positions 0..3
++    // [FOLD-GUARD-H12] slot 5 (slot 4 reserved clear for upstream #27970 n_kv_max)
++    ggml_flash_attn_ext_set_n_seq_inline(a, n_seq);
+ }
+ 
+ int32_t ggml_flash_attn_ext_get_n_seq(
+         const struct ggml_tensor * a) {
+-    GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+-
+-    return ggml_get_op_params_i32(a, 4);
++    return ggml_flash_attn_ext_get_n_seq_inline(a);
+ }
+ 
+ void ggml_flash_attn_ext_set_rows_key(
+@@ -5713,7 +5709,7 @@ void ggml_flash_attn_ext_set_rows_key(
+     }
+     GGML_ASSERT(n_rows > 0 && n_rows <= INT32_MAX && n_slices > 0 && n_slices <= INT32_MAX);
+     GGML_ASSERT(a->src[0]->ne[1] % n_slices == 0);
+-    // positions 0..4: scale, max_bias, logit_softcap, prec, n_seq
++    // positions 0..6: scale, max_bias, logit_softcap, prec, (reserved n_kv_max), n_seq, split_kv
+     ggml_set_op_params_i32(a, 8, key);
+     ggml_set_op_params_i32(a, 9, (int32_t) n_rows);
+     ggml_set_op_params_i32(a, 10, (int32_t) n_slices);
+@@ -5740,14 +5736,15 @@ void ggml_flash_attn_ext_set_split_kv(
+     GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+     GGML_ASSERT(mode >= 0 && mode <= 2);
+ 
+-    ggml_set_op_params_i32(a, 5, mode); // positions 0..4: scale, max_bias, logit_softcap, prec, n_seq
++    // [FOLD-GUARD-H12] slot 6 (slot 4 = reserved n_kv_max, slot 5 = n_seq)
++    ggml_set_op_params_i32(a, GGML_FLASH_ATTN_EXT_OP_PARAM_SPLIT_KV, mode);
+ }
+ 
+ int32_t ggml_flash_attn_ext_get_split_kv(
+         const struct ggml_tensor * a) {
+     GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+ 
+-    return ggml_get_op_params_i32(a, 5);
++    return ggml_get_op_params_i32(a, GGML_FLASH_ATTN_EXT_OP_PARAM_SPLIT_KV);
+ }
+ 
+ void ggml_flash_attn_ext_add_sinks(
+diff --git a/include/llama.h b/include/llama.h
+index 360213495..fb1102186 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -793,6 +793,10 @@ extern "C" {
+             const int32_t * cols,
+                    int32_t n_cols);
+ 
++    // [KPF-RS-1-REFUSED-CTR] number of partial llama_memory_seq_rm rollbacks refused by the recurrent-state
++    // guards (shared cell, rollback bound, pending rollback). 0 for memories without recurrent state
++    LLAMA_API uint64_t llama_memory_rs_refused_rollbacks(llama_memory_t mem);
++
+     // Copy all tokens that belong to the specified sequence to another sequence
+     // p0 < 0 : [0,  p1]
+     // p1 < 0 : [p0, inf)
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index c375aa68d..1d4a15590 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -5262,6 +5262,10 @@ bool llama_memory_tree_accept(
+     return mem->tree_accept(seq_id, cols, n_cols);
+ }
+ 
++uint64_t llama_memory_rs_refused_rollbacks(llama_memory_t mem) {
++    return mem ? mem->rs_refused_rollbacks() : 0;
++}
++
+ void llama_memory_seq_cp(
+         llama_memory_t mem,
+           llama_seq_id seq_id_src,
+diff --git a/src/llama-memory-hybrid-iswa.cpp b/src/llama-memory-hybrid-iswa.cpp
+index 9ea9f6685..702b35f2a 100644
+--- a/src/llama-memory-hybrid-iswa.cpp
++++ b/src/llama-memory-hybrid-iswa.cpp
+@@ -164,6 +164,10 @@ void llama_memory_hybrid_iswa::clear(bool data) {
+     mem_recr->clear(data);
+ }
+ 
++uint64_t llama_memory_hybrid_iswa::rs_refused_rollbacks() const {
++    return mem_recr->rs_refused_rollbacks();
++}
++
+ bool llama_memory_hybrid_iswa::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+     // Try removing from the recurrent cache first since it may fail. If it does
+     // fail, the cache will not have been mutated.
+diff --git a/src/llama-memory-hybrid-iswa.h b/src/llama-memory-hybrid-iswa.h
+index 6ebe56bf0..321d3f250 100644
+--- a/src/llama-memory-hybrid-iswa.h
++++ b/src/llama-memory-hybrid-iswa.h
+@@ -61,6 +61,7 @@ public:
+     void clear(bool data) override;
+ 
+     bool seq_rm  (llama_seq_id seq_id,                              llama_pos p0, llama_pos p1) override;
++    uint64_t rs_refused_rollbacks() const override; // [KPF-RS-1-REFUSED-CTR]
+     void seq_cp  (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) override;
+     void seq_keep(llama_seq_id seq_id)                                                          override;
+     void seq_clear_rollback(llama_seq_id seq_id)                                                override;
+diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
+index bfc5c5abb..6e27a8156 100644
+--- a/src/llama-memory-hybrid.cpp
++++ b/src/llama-memory-hybrid.cpp
+@@ -151,6 +151,10 @@ bool llama_memory_hybrid::tree_accept(llama_seq_id seq_id, const int32_t * cols,
+     return mem_attn->tree_accept(seq_id, cols, n_cols);
+ }
+ 
++uint64_t llama_memory_hybrid::rs_refused_rollbacks() const {
++    return mem_recr->rs_refused_rollbacks();
++}
++
+ bool llama_memory_hybrid::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
+     // Try removing from the recurrent cache first since it may fail. If it does
+     // fail, the cache will not have been mutated.
+diff --git a/src/llama-memory-hybrid.h b/src/llama-memory-hybrid.h
+index 855ac35e9..9a5f3f494 100644
+--- a/src/llama-memory-hybrid.h
++++ b/src/llama-memory-hybrid.h
+@@ -63,6 +63,7 @@ public:
+ 
+     bool seq_rm  (llama_seq_id seq_id,                              llama_pos p0, llama_pos p1) override;
+     bool tree_accept(llama_seq_id seq_id, const int32_t * cols, int32_t n_cols) override; // [AK-DTREE-2]
++    uint64_t rs_refused_rollbacks() const override; // [KPF-RS-1-REFUSED-CTR]
+     void seq_cp  (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) override;
+     void seq_keep(llama_seq_id seq_id)                                                          override;
+     void seq_clear_rollback(llama_seq_id seq_id)                                                override;
+diff --git a/src/llama-memory-recurrent.cpp b/src/llama-memory-recurrent.cpp
+index d27d4c354..e64596aa5 100644
+--- a/src/llama-memory-recurrent.cpp
++++ b/src/llama-memory-recurrent.cpp
+@@ -232,6 +232,7 @@ bool llama_memory_recurrent::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos
+             if (0 < p0 && p0 <= cell.pos && p1 > cell.pos) {
+                 // a cell shared by several sequences cannot move back for only one of them
+                 if (cell.seq_id.size() > 1) {
++                    n_rs_refused++;
+                     return false;
+                 }
+                 // the filter kept no layer (e.g. an MTP draft context), so only the position moves back
+@@ -253,6 +254,7 @@ bool llama_memory_recurrent::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos
+                     cell.pos = p0 - 1;
+                     return true;
+                 }
++                n_rs_refused++;
+                 return false;
+             }
+             // invalidate tails which will be cleared
+diff --git a/src/llama-memory-recurrent.h b/src/llama-memory-recurrent.h
+index 40d0ac777..bfe6f13a3 100644
+--- a/src/llama-memory-recurrent.h
++++ b/src/llama-memory-recurrent.h
+@@ -47,6 +47,7 @@ public:
+ 
+     bool seq_rm  (llama_seq_id seq_id,                              llama_pos p0, llama_pos p1) override;
+     bool tree_accept(llama_seq_id seq_id, const int32_t * cols, int32_t n_cols) override; // [AK-DTREE-2]
++    uint64_t rs_refused_rollbacks() const override { return n_rs_refused; } // [KPF-RS-1-REFUSED-CTR]
+     void seq_cp  (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) override;
+     void seq_keep(llama_seq_id seq_id)                                                          override;
+     void seq_clear_rollback(llama_seq_id seq_id)                                                override;
+@@ -85,6 +86,9 @@ public:
+     // per-seq rollback index
+     std::vector<uint32_t> rs_idx;
+ 
++    // [KPF-RS-1-REFUSED-CTR] partial seq_rm rollbacks refused by the shared-cell / rollback-bound / pending guards
++    uint64_t n_rs_refused = 0;
++
+     // [AK-DTREE-2] per-seq positions of the columns of the last tree ubatch (tree column order)
+     std::unordered_map<llama_seq_id, std::vector<llama_pos>> tree_pos;
+     // deferred commit: keep one state plane plus the inputs of the last ubatch, replay the accepted part in the next ubatch
+diff --git a/src/llama-memory.h b/src/llama-memory.h
+index ac8c86594..2a35e4bae 100644
+--- a/src/llama-memory.h
++++ b/src/llama-memory.h
+@@ -121,6 +121,9 @@ struct llama_memory_i {
+         return false;
+     }
+ 
++    // [KPF-RS-1-REFUSED-CTR] number of partial seq_rm rollbacks refused by the recurrent-state guards
++    virtual uint64_t rs_refused_rollbacks() const { return 0; }
++
+     virtual llama_pos seq_pos_min(llama_seq_id seq_id) const = 0;
+     virtual llama_pos seq_pos_max(llama_seq_id seq_id) const = 0;
+ 
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 06b807f86..43a8f5657 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -229,10 +229,12 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     llama_build_and_test(test-mtp-svd-head.cpp)
+     llama_build_and_test(test-mtp-vocab-head.cpp) # Q38FN-GEMV2 DRAFTVOCAB subset draft head
+     llama_build_and_test(test-q38fn-iq4nl-dispatch.cpp ARGS repack) # Q38FN-GEMV2 F1: server-shaped buffer choice + dispatch
++    llama_build_and_test(test-iq4nl-gemv-zmm.cpp) # IQ4NL-GEMV-ZMM: 512-bit AVX-512 ZMM IQ4_NL 8x8 GEMV parity + --bench
+     llama_build(test-q38fn-mmid-err.cpp) # Q38FN-GEMV2 KLD diagnosis: served-shape MMID error vs f64
+     llama_build_and_test(test-mtp-draft-window.cpp)
+     llama_build_and_test(test-mtp-input-reset.cpp)
+     llama_build_and_test(test-fa-split-kv-override.cpp)
++    llama_build_and_test(test-fold-guard-h12.cpp) # FOLD-GUARD-H12: FA op_params[5] n_seq slot move + H12 fusion guard
+     llama_build_and_test(test-qsa-idxk-cache.cpp)
+     llama_build_and_test(test-topk-exact.cpp)
+     llama_build_and_test(test-fa-sparse-topk.cpp)
+@@ -297,6 +299,8 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     target_include_directories(test-dflash-hc-last-layer PRIVATE ${PROJECT_SOURCE_DIR}/src)
+     llama_build_and_test(test-kpf-restore-recovery.cpp)
+     target_include_directories(test-kpf-restore-recovery PRIVATE ${PROJECT_SOURCE_DIR}/src)
++    llama_build_and_test(test-kpf-rs-refused-ctr.cpp) # KPF-RS-1-REFUSED-CTR: refused recurrent rollback counter API & guards
++    target_include_directories(test-kpf-rs-refused-ctr PRIVATE ${PROJECT_SOURCE_DIR}/src)
+     # Monitor M4 (KVQ-ROT-SPLIT-KV-1): independent LLAMA_ATTN_ROT_K / LLAMA_ATTN_ROT_V switches + DISABLE=1 precedence (runs on CPU)
+     llama_build_and_test(test-m4-kvrot-split.cpp)
+     target_include_directories(test-m4-kvrot-split PRIVATE ${PROJECT_SOURCE_DIR}/src)
+diff --git a/tests/test-fa-split-kv-override.cpp b/tests/test-fa-split-kv-override.cpp
+index ce6c96fb8..f4193ee86 100644
+--- a/tests/test-fa-split-kv-override.cpp
++++ b/tests/test-fa-split-kv-override.cpp
+@@ -1,5 +1,5 @@
+ // [TAG_FA_SPLIT_KV_OVERRIDE] per-node override of the CPU split-KV flash-attention decode path
+-// (Q38FN-DRAFT-SPLITKV). Checks: setter/getter round trip on op_params[5], default 0, and that a
++// (Q38FN-DRAFT-SPLITKV). Checks: setter/getter round trip on op_params[6], default 0, and that a
+ // single-row decode at n_kv >= 512 gives the same result (to f32 reduction-order tolerance) with the
+ // override forced on (1), forced off (2) and unset (0): on vs off differ only by the f16-V accumulation order
+ // (tolerance 2e-3 abs on O(0.1) outputs); unset must equal one of them exactly.
+diff --git a/tests/test-fold-guard-h12.cpp b/tests/test-fold-guard-h12.cpp
+new file mode 100644
+index 000000000..df565a77a
+--- /dev/null
++++ b/tests/test-fold-guard-h12.cpp
+@@ -0,0 +1,371 @@
++// [FOLD-GUARD-H12] Travelling CPU-only unit test for FA op_params slot-5 move & H12 QSA fusion guard.
++// Verifies:
++//   1. ggml_flash_attn_ext_{set,get}_n_seq and inline accessor round-trip n_seq in op_params[5]
++//      without touching op_params[4] (reserved clear for upstream #27970 n_kv_max), op_params[6]
++//      (split_kv override), or op_params[8..10] (rows_key side channel).
++//   2. H12 QSA fusion predicate (ggml_qsa_h12_plan / ggml_qsa_h12_assert_fused) STILL fuses Q38FN
++//      QSA nodes (D=256, 24/2 heads, n_kv=32768, width=2051, F16 and Q8_0 KV) when op_params[4]
++//      (n_kv_max) is set and when a fused top_k_mask op is present (both direct fused op and
++//      ADD(fused_mask, base_mask)).
++//   3. Loud failure guard: slot-4 clobbering (0 < n_kv_max < width, or n_kv_max < 0) and
++//      mask-chain / src[5..6] mismatch return explicit ERROR statuses AND abort loudly (SIGABRT,
++//      verified via fork/waitpid) instead of silently falling back to dense FlashAttention.
++//   4. Live CPU FLASH_ATTN_EXT execution with slots 4, 5, 6 all populated produces exact parity
++//      between dense FA and GGML_CPU_FA_SPARSE_TOPK.
++
++#include "ggml.h"
++#include "ggml-cpu.h"
++#include "../ggml/src/ggml-cuda/qsa-sparse-plan.h"
++
++#include <algorithm>
++#include <cmath>
++#include <csignal>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <random>
++#include <sys/wait.h>
++#include <unistd.h>
++#include <vector>
++
++extern "C" void ggml_cpu_set_fa_sparse_topk(int on);
++
++namespace {
++
++#define CHECK(cond, fmt, ...) do { \
++    if (!(cond)) { \
++        std::fprintf(stderr, "FAIL [%s:%d]: " fmt "\n", __FILE__, __LINE__, ##__VA_ARGS__); \
++        return false; \
++    } \
++} while (0)
++
++struct qsa_graph_nodes {
++    ggml_context * ctx      = nullptr;
++    ggml_tensor  * q        = nullptr;
++    ggml_tensor  * k        = nullptr;
++    ggml_tensor  * v        = nullptr;
++    ggml_tensor  * top_k_3d = nullptr;
++    ggml_tensor  * kq_mask  = nullptr;
++    ggml_tensor  * fa       = nullptr;
++
++    ~qsa_graph_nodes() {
++        if (ctx) ggml_free(ctx);
++    }
++};
++
++static void dummy_custom_cb(struct ggml_tensor *, const struct ggml_tensor *, const struct ggml_tensor *, int, int, void *) {}
++
++enum mask_style {
++    MASK_CLASSIC_SET_ROWS   = 0,
++    MASK_FUSED_TOPK_DIRECT  = 1,
++    MASK_FUSED_TOPK_ADD     = 2,
++    MASK_BROKEN_PLAIN_DENSE = 3,
++    MASK_BROKEN_TK_SHAPE    = 4,
++};
++
++static bool build_q38fn_qsa_graph(
++        qsa_graph_nodes & g,
++        ggml_type kv_type,
++        int64_t n_kv,
++        int64_t width,
++        int64_t n_tps,
++        mask_style style) {
++    ggml_init_params ip = { 256 * ggml_tensor_overhead() + ggml_graph_overhead(), nullptr, true };
++    g.ctx = ggml_init(ip);
++    CHECK(g.ctx != nullptr, "ggml_init failed");
++
++    const int64_t D = 256, n_head = 24, n_head_kv = 2, n_stream = 1;
++    g.q = ggml_new_tensor_4d(g.ctx, GGML_TYPE_F32, D, n_tps, n_head, n_stream);
++    g.k = ggml_new_tensor_4d(g.ctx, kv_type,       D, n_kv,  n_head_kv, n_stream);
++    g.v = ggml_new_tensor_4d(g.ctx, kv_type,       D, n_kv,  n_head_kv, n_stream);
++
++    ggml_tensor * top_k = ggml_new_tensor_4d(g.ctx, GGML_TYPE_I32, width, n_tps, 1, n_stream);
++    g.top_k_3d = ggml_view_4d(g.ctx, top_k, width, n_tps, n_stream, 1,
++                              top_k->nb[1], top_k->nb[2], top_k->ne[3] * top_k->nb[3], 0);
++    g.kq_mask = ggml_new_tensor_4d(g.ctx, GGML_TYPE_F16, n_kv, n_tps, 1, n_stream);
++
++    ggml_tensor * fa_mask = nullptr;
++    if (style == MASK_CLASSIC_SET_ROWS) {
++        ggml_tensor * kq_mask_all = ggml_fill(g.ctx, g.kq_mask, -INFINITY);
++        kq_mask_all = ggml_view_4d(g.ctx, kq_mask_all, 1, kq_mask_all->ne[0], kq_mask_all->ne[1], kq_mask_all->ne[3],
++                                   kq_mask_all->nb[0], kq_mask_all->nb[1], kq_mask_all->nb[2], 0);
++        ggml_tensor * zeros = ggml_new_tensor_4d(g.ctx, GGML_TYPE_F32, 1, g.top_k_3d->ne[0], g.top_k_3d->ne[1], g.top_k_3d->ne[2]);
++        zeros = ggml_fill(g.ctx, zeros, 0.0f);
++        ggml_tensor * kq_mask_top_k = ggml_set_rows(g.ctx, kq_mask_all, zeros, g.top_k_3d);
++        kq_mask_top_k = ggml_view_4d(g.ctx, kq_mask_top_k, kq_mask_top_k->ne[1], kq_mask_top_k->ne[2], 1, kq_mask_top_k->ne[3],
++                                     kq_mask_top_k->nb[2], kq_mask_top_k->nb[3], kq_mask_top_k->nb[3], 0);
++        fa_mask = ggml_add(g.ctx, kq_mask_top_k, g.kq_mask);
++    } else if (style == MASK_FUSED_TOPK_DIRECT) {
++        // Simulates upstream fused TOP_K_MASK op combining (kq_mask, top_k_3d) -> F16 mask
++        fa_mask = ggml_map_custom2(g.ctx, g.kq_mask, g.top_k_3d, dummy_custom_cb, 1, nullptr);
++        ggml_set_name(fa_mask, "fused_top_k_mask");
++    } else if (style == MASK_FUSED_TOPK_ADD) {
++        // Simulates ADD(fused_top_k_mask(top_k_3d), kq_mask)
++        ggml_tensor * sparse_only = ggml_map_custom2(g.ctx, g.kq_mask, g.top_k_3d, dummy_custom_cb, 1, nullptr);
++        ggml_set_name(sparse_only, "fused_top_k_mask_only");
++        fa_mask = ggml_add(g.ctx, sparse_only, g.kq_mask);
++    } else if (style == MASK_BROKEN_PLAIN_DENSE) {
++        // Plain dense leaf mask with no top_k op -> must NOT silently fall back when src[5]/src[6] are attached
++        fa_mask = g.kq_mask;
++    } else if (style == MASK_BROKEN_TK_SHAPE) {
++        // Mask chain uses a different width than src[5] -> mismatch must fail loudly
++        ggml_tensor * wrong_tk = ggml_new_tensor_4d(g.ctx, GGML_TYPE_I32, width - 3, n_tps, n_stream, 1);
++        fa_mask = ggml_map_custom2(g.ctx, g.kq_mask, wrong_tk, dummy_custom_cb, 1, nullptr);
++    }
++
++    g.fa = ggml_flash_attn_ext(g.ctx, g.q, g.k, g.v, fa_mask, 1.0f / std::sqrt((float) D), 0.0f, 0.0f);
++    ggml_flash_attn_ext_set_prec(g.fa, GGML_PREC_F32);
++    g.fa->src[5] = g.top_k_3d;
++    g.fa->src[6] = g.kq_mask;
++    ggml_set_name(g.fa, "q38fn_qsa_fa");
++    return true;
++}
++
++template <typename Fn>
++static bool expect_sigabrt(const char * label, Fn && fn) {
++    std::fflush(stdout);
++    std::fflush(stderr);
++    const pid_t pid = fork();
++    CHECK(pid >= 0, "fork failed for %s", label);
++    if (pid == 0) {
++        // Silence GGML_ABORT banner & backtrace in child stdout/stderr so test log stays clean
++        if (std::freopen("/dev/null", "w", stdout) == nullptr) {
++            // ignore
++        }
++        if (std::freopen("/dev/null", "w", stderr) == nullptr) {
++            // ignore
++        }
++        fn();
++        _exit(0); // should never be reached!
++    }
++    int status = 0;
++    CHECK(waitpid(pid, &status, 0) == pid, "waitpid failed for %s", label);
++    const bool aborted = WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT;
++    CHECK(aborted, "expected SIGABRT for %s, got status=0x%x (exited=%d code=%d sig=%d)",
++          label, status, WIFEXITED(status) ? 1 : 0,
++          WIFEXITED(status) ? WEXITSTATUS(status) : -1,
++          WIFSIGNALED(status) ? WTERMSIG(status) : -1);
++    std::printf("  PASS DEATH_GUARD %-42s -> SIGABRT (loud failure confirmed)\n", label);
++    return true;
++}
++
++static bool test_slot5_accessor_isolation() {
++    ggml_init_params ip = { 64 * ggml_tensor_overhead(), nullptr, true };
++    ggml_context * ctx = ggml_init(ip);
++    ggml_tensor * q = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, 128, 4, 8, 1);
++    ggml_tensor * k = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, 128, 512, 2, 1);
++    ggml_tensor * v = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, 128, 512, 2, 1);
++    ggml_tensor * m = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, 512, 4, 1, 1);
++    ggml_tensor * fa = ggml_flash_attn_ext(ctx, q, k, v, m, 0.125f, 0.0f, 0.0f);
++
++    CHECK(GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX == 4, "N_KV_MAX slot must be 4");
++    CHECK(GGML_FLASH_ATTN_EXT_OP_PARAM_N_SEQ    == 5, "N_SEQ slot must be 5");
++    CHECK(GGML_FLASH_ATTN_EXT_OP_PARAM_SPLIT_KV == 6, "SPLIT_KV slot must be 6");
++
++    // Defaults must all be 0
++    CHECK(fa->op_params[4] == 0, "default op_params[4] != 0");
++    CHECK(fa->op_params[5] == 0, "default op_params[5] != 0");
++    CHECK(fa->op_params[6] == 0, "default op_params[6] != 0");
++    CHECK(ggml_flash_attn_ext_get_n_seq(fa) == 0, "default get_n_seq != 0");
++    CHECK(ggml_flash_attn_ext_get_n_seq_inline(fa) == 0, "default get_n_seq_inline != 0");
++
++    // Round-trip n_seq in op_params[5] without touching op_params[4]
++    ggml_flash_attn_ext_set_n_seq(fa, 7);
++    CHECK(fa->op_params[5] == 7, "set_n_seq did not write op_params[5]");
++    CHECK(fa->op_params[4] == 0, "set_n_seq touched op_params[4]");
++    CHECK(fa->op_params[6] == 0, "set_n_seq touched op_params[6]");
++    CHECK(ggml_flash_attn_ext_get_n_seq(fa) == 7, "get_n_seq mismatch");
++    CHECK(ggml_flash_attn_ext_get_n_seq_inline(fa) == 7, "get_n_seq_inline mismatch");
++
++    // Coexistence with upstream #27970 slot-4 payload (n_kv_max=2051), split_kv in slot 6, rows_key in 8..10
++    fa->op_params[4] = 2051;
++    ggml_flash_attn_ext_set_split_kv(fa, 2);
++    ggml_flash_attn_ext_set_rows_key(fa, 3, 256, 4);
++    ggml_flash_attn_ext_set_n_seq_inline(fa, 12);
++
++    CHECK(fa->op_params[4] == 2051, "slot 4 (n_kv_max) clobbered");
++    CHECK(fa->op_params[5] == 12,   "slot 5 (n_seq) mismatch");
++    CHECK(fa->op_params[6] == 2,    "slot 6 (split_kv) clobbered");
++    CHECK(ggml_flash_attn_ext_get_n_seq(fa) == 12, "API get_n_seq mismatch after inline set");
++    CHECK(ggml_flash_attn_ext_get_split_kv(fa) == 2, "get_split_kv mismatch");
++    int64_t nr = 0, ns = 0;
++    CHECK(ggml_flash_attn_ext_get_rows_key(fa, &nr, &ns) == 3 && nr == 256 && ns == 4, "rows_key clobbered");
++
++    ggml_free(ctx);
++    std::printf("  PASS SLOT5_ISOLATION op_params[4]=2051 op_params[5]=12 op_params[6]=2 rows_key=(3,256,4)\n");
++    return true;
++}
++
++static bool test_h12_fusion_predicate_cases() {
++    // 1. Classic Q38FN QSA node (F16 & Q8_0) with n_kv_max=2051 in slot 4, n_seq=4 in slot 5, split_kv=1 in slot 6
++    for (ggml_type kv_t : { GGML_TYPE_F16, GGML_TYPE_Q8_0 }) {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, kv_t, /*n_kv=*/32768, /*width=*/2051, /*n_tps=*/4, MASK_CLASSIC_SET_ROWS)) {
++            return false;
++        }
++        g.fa->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX] = 2051;
++        ggml_flash_attn_ext_set_n_seq(g.fa, 4);
++        ggml_flash_attn_ext_set_split_kv(g.fa, 1);
++
++        const auto res = ggml_qsa_h12_assert_fused(g.fa, /*min_kv_ratio=*/8, /*max_tokens=*/0, /*require_device_mem=*/false);
++        CHECK(res.status == GGML_QSA_H12_FUSE, "classic QSA did not fuse");
++        CHECK(!res.fused_topk_mask, "classic QSA unexpectedly tagged fused_topk_mask");
++        CHECK(res.n_kv_max == 2051 && res.n_seq == 4, "slot readback mismatch");
++        std::printf("  PASS H12_FUSE classic_%s n_kv=32768 width=2051 n_kv_max=%d n_seq=%d -> FUSE\n",
++                    ggml_type_name(kv_t), res.n_kv_max, res.n_seq);
++    }
++
++    // 2. Fused top_k_mask op (direct & ADD) with n_kv_max=2051 in slot 4 and n_seq=4 in slot 5
++    for (mask_style st : { MASK_FUSED_TOPK_DIRECT, MASK_FUSED_TOPK_ADD }) {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_Q8_0, /*n_kv=*/32768, /*width=*/2051, /*n_tps=*/4, st)) {
++            return false;
++        }
++        g.fa->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX] = 2051;
++        ggml_flash_attn_ext_set_n_seq(g.fa, 4);
++
++        const auto res = ggml_qsa_h12_assert_fused(g.fa, /*min_kv_ratio=*/8, /*max_tokens=*/0, /*require_device_mem=*/false);
++        CHECK(res.status == GGML_QSA_H12_FUSE && res.fused_topk_mask, "fused top_k_mask QSA did not fuse");
++        CHECK(res.n_kv_max == 2051 && res.n_seq == 4, "slot readback mismatch on fused top_k_mask");
++        std::printf("  PASS H12_FUSE %s n_kv=32768 width=2051 n_kv_max=%d n_seq=%d -> FUSE\n",
++                    st == MASK_FUSED_TOPK_DIRECT ? "fused_topk_direct" : "fused_topk_add",
++                    res.n_kv_max, res.n_seq);
++    }
++
++    // 3. Loud failure tests: slot-4 clobbering (positive < width, negative) & mask mismatches
++    {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_F16, 32768, 2051, 4, MASK_CLASSIC_SET_ROWS)) return false;
++        g.fa->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX] = 4; // clobbered with n_seq=4 < width=2051!
++        const auto res = ggml_qsa_h12_plan(g.fa, 8, 0, false);
++        CHECK(res.status == GGML_QSA_H12_ERROR_SLOT4_CLOBBER, "expected ERROR_SLOT4_CLOBBER, got %d", (int) res.status);
++        if (!expect_sigabrt("slot4_clobbered_with_nseq4", [&]() {
++            ggml_qsa_h12_assert_fused(g.fa, 8, 0, false);
++        })) return false;
++    }
++
++    {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_F16, 32768, 2051, 4, MASK_FUSED_TOPK_DIRECT)) return false;
++        g.fa->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX] = -1;
++        const auto res = ggml_qsa_h12_plan(g.fa, 8, 0, false);
++        CHECK(res.status == GGML_QSA_H12_ERROR_SLOT4_CLOBBER, "expected ERROR_SLOT4_CLOBBER for negative slot4");
++        if (!expect_sigabrt("slot4_negative_clobber", [&]() {
++            ggml_qsa_h12_assert_fused(g.fa, 8, 0, false);
++        })) return false;
++    }
++
++    {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_F16, 32768, 2051, 4, MASK_BROKEN_PLAIN_DENSE)) return false;
++        const auto res = ggml_qsa_h12_plan(g.fa, 8, 0, false);
++        CHECK(res.status == GGML_QSA_H12_ERROR_MASK_MISMATCH, "expected ERROR_MASK_MISMATCH for plain dense mask");
++        if (!expect_sigabrt("mask_chain_missing_topk_op", [&]() {
++            ggml_qsa_h12_assert_fused(g.fa, 8, 0, false);
++        })) return false;
++    }
++
++    {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_F16, 32768, 2051, 4, MASK_BROKEN_TK_SHAPE)) return false;
++        const auto res = ggml_qsa_h12_plan(g.fa, 8, 0, false);
++        CHECK(res.status == GGML_QSA_H12_ERROR_MASK_MISMATCH, "expected ERROR_MASK_MISMATCH for width mismatch");
++        if (!expect_sigabrt("mask_chain_src5_width_mismatch", [&]() {
++            ggml_qsa_h12_assert_fused(g.fa, 8, 0, false);
++        })) return false;
++    }
++
++    {
++        qsa_graph_nodes g;
++        if (!build_q38fn_qsa_graph(g, GGML_TYPE_F16, 32768, 2051, 4, MASK_CLASSIC_SET_ROWS)) return false;
++        g.fa->src[6] = nullptr; // half-attached QSA edge
++        const auto res = ggml_qsa_h12_plan(g.fa, 8, 0, false);
++        CHECK(res.status == GGML_QSA_H12_ERROR_MASK_MISMATCH, "expected ERROR_MASK_MISMATCH for half-attached edge");
++        if (!expect_sigabrt("half_attached_src5_without_src6", [&]() {
++            ggml_qsa_h12_assert_fused(g.fa, 8, 0, false);
++        })) return false;
++    }
++
++    return true;
++}
++
++static bool test_cpu_fa_coexistence() {
++    // Run live CPU FLASH_ATTN_EXT with slot 4 (n_kv_max), slot 5 (n_seq), and slot 6 (split_kv) all set
++    const int64_t DK = 256, H = 4, H_KV = 2, N = 2, NKV = 1024, TOPK = 64;
++    ggml_init_params ip = { (size_t) 64 * 1024 * 1024, nullptr, false };
++    ggml_context * ctx = ggml_init(ip);
++
++    ggml_tensor * q  = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, DK, N, H, 1);
++    ggml_tensor * k  = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, DK, NKV, H_KV, 1);
++    ggml_tensor * v  = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, DK, NKV, H_KV, 1);
++    ggml_tensor * bm = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, NKV, N, 1, 1);
++    ggml_tensor * km = ggml_new_tensor_4d(ctx, GGML_TYPE_F16, NKV, N, 1, 1);
++    ggml_tensor * tk = ggml_new_tensor_4d(ctx, GGML_TYPE_I32, TOPK, N, 1, 1);
++
++    std::mt19937 rng(20261201u);
++    std::uniform_real_distribution<float> u(-0.5f, 0.5f);
++    for (int64_t i = 0; i < ggml_nelements(q); ++i) ((float *) q->data)[i] = u(rng);
++    for (int64_t i = 0; i < ggml_nelements(k); ++i) ((ggml_fp16_t *) k->data)[i] = ggml_fp32_to_fp16(u(rng));
++    for (int64_t i = 0; i < ggml_nelements(v); ++i) ((ggml_fp16_t *) v->data)[i] = ggml_fp32_to_fp16(u(rng));
++
++    const ggml_fp16_t h0    = ggml_fp32_to_fp16(0.0f);
++    const ggml_fp16_t hninf = ggml_fp32_to_fp16(-INFINITY);
++    std::vector<int32_t> perm(NKV);
++    std::iota(perm.begin(), perm.end(), 0);
++    for (int64_t r = 0; r < N; ++r) {
++        for (int64_t c = 0; c < NKV; ++c) {
++            ((ggml_fp16_t *) bm->data)[r * NKV + c] = h0;
++            ((ggml_fp16_t *) km->data)[r * NKV + c] = hninf;
++        }
++        std::shuffle(perm.begin(), perm.end(), rng);
++        for (int64_t t = 0; t < TOPK; ++t) {
++            const int32_t ic = perm[t];
++            ((int32_t *) tk->data)[r * TOPK + t] = ic;
++            ((ggml_fp16_t *) km->data)[r * NKV + ic] = h0;
++        }
++    }
++
++    ggml_tensor * out = ggml_flash_attn_ext(ctx, q, k, v, km, 1.0f / std::sqrt((float) DK), 0.0f, 0.0f);
++    ggml_flash_attn_ext_set_prec(out, GGML_PREC_F32);
++    out->op_params[GGML_FLASH_ATTN_EXT_OP_PARAM_N_KV_MAX] = (int32_t) TOPK; // slot 4
++    ggml_flash_attn_ext_set_n_seq(out, (int32_t) N);                        // slot 5
++    ggml_flash_attn_ext_set_split_kv(out, 1);                               // slot 6
++    out->src[5] = tk;
++    out->src[6] = bm;
++
++    ggml_cgraph * gf = ggml_new_graph(ctx);
++    ggml_build_forward_expand(gf, out);
++
++    ggml_cpu_set_fa_sparse_topk(0);
++    CHECK(ggml_graph_compute_with_ctx(ctx, gf, 4) == GGML_STATUS_SUCCESS, "CPU dense FA failed");
++    std::vector<float> ref((float *) out->data, (float *) out->data + ggml_nelements(out));
++
++    std::memset(out->data, 0, ggml_nbytes(out));
++    ggml_cpu_set_fa_sparse_topk(1);
++    CHECK(ggml_graph_compute_with_ctx(ctx, gf, 4) == GGML_STATUS_SUCCESS, "CPU sparse FA failed");
++    std::vector<float> got((float *) out->data, (float *) out->data + ggml_nelements(out));
++    ggml_cpu_set_fa_sparse_topk(0);
++
++    float max_diff = 0.0f;
++    for (size_t i = 0; i < ref.size(); ++i) {
++        CHECK(std::isfinite(ref[i]) && std::isfinite(got[i]), "non-finite output at %zu", i);
++        max_diff = std::max(max_diff, std::fabs(ref[i] - got[i]));
++    }
++    ggml_free(ctx);
++
++    CHECK(max_diff <= 2e-3f, "CPU sparse vs dense mismatch with slots 4/5/6 set: max_diff=%g", max_diff);
++    std::printf("  PASS CPU_FA_COEXISTENCE slot4=64 slot5=2 slot6=1 max_abs_diff=%.3g\n", max_diff);
++    return true;
++}
++
++} // namespace
++
++int main() {
++    if (!test_slot5_accessor_isolation()) return 1;
++    if (!test_h12_fusion_predicate_cases()) return 1;
++    if (!test_cpu_fa_coexistence()) return 1;
++    std::printf("SUMMARY test-fold-guard-h12 passed=11 failed=0 loud_death_guards=5\n");
++    return 0;
++}
+diff --git a/tests/test-iq4nl-gemv-zmm.cpp b/tests/test-iq4nl-gemv-zmm.cpp
+new file mode 100644
+index 000000000..30911936c
+--- /dev/null
++++ b/tests/test-iq4nl-gemv-zmm.cpp
+@@ -0,0 +1,490 @@
++// [IQ4NL-GEMV-ZMM] Travelling CPU unit test + built-in micro-A/B benchmark for the widened
++// 512-bit AVX-512 ZMM ggml_gemv_iq4_nl_8x8_q8_0 kernel (GGML_CPU_IQ4NL_ZMM=1 default ON,
++// =0 reverts to the 256-bit AVX2 LUT path).
++//
++// Verifies:
++//   1. Bit-exact parity (memcmp == 0, max_abs_diff == 0.0) between ZMM (ON) and AVX2 (OFF)
++//      through the CPU_REPACK buffer across Q38FN expert-down shapes (K in {640, 1024, 2560,
++//      4096, 10240}, N in {64, 640, 2560}), non-16-aligned/edge shapes (N in {8, 16, 24, 40,
++//      56, 72, 120}, K in {32, 64, 96, 160}), large-K (K = 16416 > 512 blocks stack threshold),
++//      and Q38FN MoE MUL_MAT_ID (k=640, m=2560, n_used=10).
++//   2. GGML_CPU_IQ4NL_ZMM env kill-switch default (=1) and =0 revert semantics.
++//   3. Built-in --bench mode (paired interleaved ON vs OFF micro-A/B at 1T and --threads N).
++
++#include "ggml.h"
++#include "ggml-backend.h"
++#include "ggml-cpu.h"
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <numeric>
++#include <random>
++#include <string>
++#include <vector>
++
++namespace {
++
++#define CHECK(cond, fmt, ...) do { \
++    if (!(cond)) { \
++        std::fprintf(stderr, "FAIL [%s:%d]: " fmt "\n", __FILE__, __LINE__, ##__VA_ARGS__); \
++        return false; \
++    } \
++} while (0)
++
++struct mat_fixture {
++    int64_t k = 0;
++    int64_t n = 0;
++    ggml_context * wctx = nullptr;
++    ggml_context * gctx = nullptr;
++    ggml_backend_buffer_t wbuf = nullptr;
++    ggml_backend_buffer_t gbuf = nullptr;
++    ggml_tensor * a = nullptr;
++    ggml_tensor * b = nullptr;
++    ggml_tensor * out = nullptr;
++    ggml_cgraph * gf = nullptr;
++    std::string buft_name;
++    size_t weight_bytes = 0;
++
++    ~mat_fixture() {
++        if (gbuf) ggml_backend_buffer_free(gbuf);
++        if (wbuf) ggml_backend_buffer_free(wbuf);
++        if (gctx) ggml_free(gctx);
++        if (wctx) ggml_free(wctx);
++    }
++};
++
++static bool init_mat_fixture(
++        mat_fixture & f,
++        ggml_backend_dev_t dev,
++        ggml_backend_t be,
++        int64_t k,
++        int64_t n,
++        int64_t nr,
++        uint32_t seed) {
++    f.k = k;
++    f.n = n;
++
++    auto get_extra = (ggml_backend_dev_get_extra_bufts_t)
++        ggml_backend_reg_get_proc_address(ggml_backend_dev_backend_reg(dev), "ggml_backend_dev_get_extra_bufts");
++
++    ggml_init_params wp = { 4 * ggml_tensor_overhead(), nullptr, true };
++    f.wctx = ggml_init(wp);
++    f.a    = ggml_new_tensor_2d(f.wctx, GGML_TYPE_IQ4_NL, k, n);
++
++    ggml_init_params gp = { 32 * ggml_tensor_overhead() + ggml_graph_overhead(), nullptr, true };
++    f.gctx = ggml_init(gp);
++    f.b    = ggml_new_tensor_2d(f.gctx, GGML_TYPE_F32, k, nr);
++    f.out  = ggml_mul_mat(f.gctx, f.a, f.b);
++
++    for (ggml_backend_buffer_type_t * e = get_extra ? get_extra(dev) : nullptr; e && *e; ++e) {
++        ggml_backend_buffer_t tb = ggml_backend_alloc_ctx_tensors_from_buft(f.wctx, *e);
++        if (!tb) continue;
++        if (ggml_backend_dev_supports_op(dev, f.out)) {
++            f.wbuf = tb;
++            f.buft_name = ggml_backend_buft_name(*e);
++            break;
++        }
++        ggml_backend_buffer_free(tb);
++        f.a->buffer = nullptr;
++        f.a->data   = nullptr;
++        f.a->extra  = nullptr;
++    }
++    CHECK(f.wbuf != nullptr, "CPU_REPACK did not accept IQ4_NL [%lld, %lld]", (long long) k, (long long) n);
++    CHECK(f.buft_name.find("REPACK") != std::string::npos,
++          "expected REPACK buffer for IQ4_NL [%lld, %lld], got %s",
++          (long long) k, (long long) n, f.buft_name.c_str());
++
++    ggml_backend_buffer_set_usage(f.wbuf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++
++    std::mt19937 rng(seed);
++    std::normal_distribution<float> nd(0.0f, 1.0f);
++
++    const size_t row_bytes = ggml_row_size(GGML_TYPE_IQ4_NL, k);
++    f.weight_bytes = row_bytes * (size_t) n;
++    std::vector<float> wf((size_t) k * (size_t) n);
++    for (float & v : wf) v = nd(rng);
++    std::vector<uint8_t> wq(f.weight_bytes);
++    ggml_quantize_chunk(GGML_TYPE_IQ4_NL, wf.data(), wq.data(), 0, n, k, nullptr);
++    ggml_backend_tensor_set(f.a, wq.data(), 0, wq.size());
++
++    f.gbuf = ggml_backend_alloc_ctx_tensors(f.gctx, be);
++    CHECK(f.gbuf != nullptr, "gbuf alloc failed");
++
++    std::vector<float> bf((size_t) k * (size_t) nr);
++    for (float & v : bf) v = nd(rng);
++    ggml_backend_tensor_set(f.b, bf.data(), 0, bf.size() * sizeof(float));
++
++    f.gf = ggml_new_graph(f.gctx);
++    ggml_build_forward_expand(f.gf, f.out);
++    return true;
++}
++
++static bool compare_exact(
++        const std::vector<float> & ref,
++        const std::vector<float> & got,
++        float & max_abs_diff,
++        bool & bit_exact) {
++    if (ref.size() != got.size() || ref.empty()) {
++        return false;
++    }
++    bit_exact = (std::memcmp(ref.data(), got.data(), ref.size() * sizeof(float)) == 0);
++    max_abs_diff = 0.0f;
++    for (size_t i = 0; i < ref.size(); ++i) {
++        if (!std::isfinite(ref[i]) || !std::isfinite(got[i])) {
++            return false;
++        }
++        max_abs_diff = std::max(max_abs_diff, std::fabs(ref[i] - got[i]));
++    }
++    return true;
++}
++
++static bool test_mul_mat_shape(
++        ggml_backend_dev_t dev,
++        ggml_backend_t be,
++        int64_t k,
++        int64_t n,
++        int64_t nr,
++        uint32_t seed) {
++    mat_fixture f;
++    if (!init_mat_fixture(f, dev, be, k, n, nr, seed)) {
++        return false;
++    }
++
++    std::vector<float> out_avx2((size_t) n * (size_t) nr);
++    std::vector<float> out_zmm((size_t) n * (size_t) nr);
++
++    ggml_cpu_set_iq4nl_zmm(0);
++    CHECK(ggml_cpu_get_iq4nl_zmm() == 0, "failed to disable IQ4NL ZMM");
++    CHECK(ggml_backend_graph_compute(be, f.gf) == GGML_STATUS_SUCCESS, "AVX2 compute failed");
++    ggml_backend_tensor_get(f.out, out_avx2.data(), 0, out_avx2.size() * sizeof(float));
++
++    ggml_cpu_set_iq4nl_zmm(1);
++    CHECK(ggml_cpu_get_iq4nl_zmm() == 1, "failed to enable IQ4NL ZMM");
++    CHECK(ggml_backend_graph_compute(be, f.gf) == GGML_STATUS_SUCCESS, "ZMM compute failed");
++    ggml_backend_tensor_get(f.out, out_zmm.data(), 0, out_zmm.size() * sizeof(float));
++
++    float max_diff = 0.0f;
++    bool bit_exact = false;
++    CHECK(compare_exact(out_avx2, out_zmm, max_diff, bit_exact),
++          "non-finite or size mismatch for [%lld, %lld] nr=%lld", (long long) k, (long long) n, (long long) nr);
++    CHECK(bit_exact && max_diff == 0.0f,
++          "parity mismatch for [%lld, %lld] nr=%lld: max_abs_diff=%.9g bit_exact=%d",
++          (long long) k, (long long) n, (long long) nr, max_diff, bit_exact ? 1 : 0);
++
++    std::printf("  PASS MUL_MAT K=%-5lld N=%-5lld nr=%lld buft=%s bit_exact=%d max_abs_diff=%.1e\n",
++                (long long) k, (long long) n, (long long) nr, f.buft_name.c_str(), bit_exact ? 1 : 0, max_diff);
++    return true;
++}
++
++static bool test_mul_mat_id_q38fn(
++        ggml_backend_dev_t dev,
++        ggml_backend_t be,
++        int64_t k,
++        int64_t m,
++        int64_t n_mats,
++        int64_t n_used,
++        int64_t n_tok,
++        uint32_t seed) {
++    auto get_extra = (ggml_backend_dev_get_extra_bufts_t)
++        ggml_backend_reg_get_proc_address(ggml_backend_dev_backend_reg(dev), "ggml_backend_dev_get_extra_bufts");
++
++    ggml_init_params wp = { 4 * ggml_tensor_overhead(), nullptr, true };
++    ggml_context * wctx = ggml_init(wp);
++    ggml_tensor * as = ggml_new_tensor_3d(wctx, GGML_TYPE_IQ4_NL, k, m, n_mats);
++
++    ggml_init_params gp = { 64 * ggml_tensor_overhead() + ggml_graph_overhead(), nullptr, true };
++    ggml_context * gctx = ggml_init(gp);
++    ggml_tensor * b   = ggml_new_tensor_3d(gctx, GGML_TYPE_F32, k, n_used, n_tok);
++    ggml_tensor * ids = ggml_new_tensor_2d(gctx, GGML_TYPE_I32, n_used, n_tok);
++    ggml_tensor * out = ggml_mul_mat_id(gctx, as, b, ids);
++
++    ggml_backend_buffer_t wbuf = nullptr;
++    std::string chosen;
++    for (ggml_backend_buffer_type_t * e = get_extra ? get_extra(dev) : nullptr; e && *e; ++e) {
++        ggml_backend_buffer_t tb = ggml_backend_alloc_ctx_tensors_from_buft(wctx, *e);
++        if (!tb) continue;
++        if (ggml_backend_dev_supports_op(dev, out)) {
++            wbuf = tb;
++            chosen = ggml_backend_buft_name(*e);
++            break;
++        }
++        ggml_backend_buffer_free(tb);
++        as->buffer = nullptr; as->data = nullptr; as->extra = nullptr;
++    }
++    CHECK(wbuf != nullptr && chosen.find("REPACK") != std::string::npos,
++          "expected REPACK buffer for MUL_MAT_ID, got %s", chosen.c_str());
++
++    ggml_backend_buffer_set_usage(wbuf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
++
++    std::mt19937 rng(seed);
++    std::normal_distribution<float> nd(0.0f, 1.0f);
++    std::vector<float> wf((size_t) k * (size_t) m * (size_t) n_mats);
++    for (float & x : wf) x = nd(rng);
++    std::vector<uint8_t> wq(ggml_row_size(GGML_TYPE_IQ4_NL, k) * (size_t) m * (size_t) n_mats);
++    ggml_quantize_chunk(GGML_TYPE_IQ4_NL, wf.data(), wq.data(), 0, m * n_mats, k, nullptr);
++    ggml_backend_tensor_set(as, wq.data(), 0, wq.size());
++
++    ggml_backend_buffer_t gbuf = ggml_backend_alloc_ctx_tensors(gctx, be);
++    std::vector<float> bf((size_t) k * (size_t) n_used * (size_t) n_tok);
++    for (float & x : bf) x = nd(rng);
++    std::vector<int32_t> idv((size_t) n_used * (size_t) n_tok);
++    for (int64_t t = 0; t < n_tok; ++t) {
++        std::vector<int32_t> p((size_t) n_mats);
++        std::iota(p.begin(), p.end(), 0);
++        std::shuffle(p.begin(), p.end(), rng);
++        for (int64_t j = 0; j < n_used; ++j) {
++            idv[(size_t) (t * n_used + j)] = p[(size_t) j];
++        }
++    }
++    ggml_backend_tensor_set(b, bf.data(), 0, bf.size() * sizeof(float));
++    ggml_backend_tensor_set(ids, idv.data(), 0, idv.size() * sizeof(int32_t));
++
++    ggml_cgraph * gf = ggml_new_graph(gctx);
++    ggml_build_forward_expand(gf, out);
++
++    std::vector<float> out_avx2((size_t) m * (size_t) n_used * (size_t) n_tok);
++    std::vector<float> out_zmm((size_t) m * (size_t) n_used * (size_t) n_tok);
++
++    ggml_cpu_set_iq4nl_zmm(0);
++    CHECK(ggml_backend_graph_compute(be, gf) == GGML_STATUS_SUCCESS, "MMID AVX2 failed");
++    ggml_backend_tensor_get(out, out_avx2.data(), 0, out_avx2.size() * sizeof(float));
++
++    ggml_cpu_set_iq4nl_zmm(1);
++    CHECK(ggml_backend_graph_compute(be, gf) == GGML_STATUS_SUCCESS, "MMID ZMM failed");
++    ggml_backend_tensor_get(out, out_zmm.data(), 0, out_zmm.size() * sizeof(float));
++
++    float max_diff = 0.0f;
++    bool bit_exact = false;
++    const bool cmp_ok = compare_exact(out_avx2, out_zmm, max_diff, bit_exact);
++
++    ggml_backend_buffer_free(gbuf);
++    ggml_backend_buffer_free(wbuf);
++    ggml_free(gctx);
++    ggml_free(wctx);
++
++    CHECK(cmp_ok && bit_exact && max_diff == 0.0f,
++          "MMID parity mismatch [%lld, %lld] n_used=%lld n_tok=%lld: max_abs_diff=%.9g bit_exact=%d",
++          (long long) k, (long long) m, (long long) n_used, (long long) n_tok, max_diff, bit_exact ? 1 : 0);
++
++    std::printf("  PASS MUL_MAT_ID K=%-5lld M=%-5lld experts=%lld top=%lld n_tok=%lld buft=%s bit_exact=%d max_abs_diff=%.1e\n",
++                (long long) k, (long long) m, (long long) n_mats, (long long) n_used, (long long) n_tok,
++                chosen.c_str(), bit_exact ? 1 : 0, max_diff);
++    return true;
++}
++
++static bool test_env_killswitch() {
++    // Reset to env-read mode (-1) and check against current GGML_CPU_IQ4NL_ZMM env var
++    ggml_cpu_set_iq4nl_zmm(-1);
++    const char * env = std::getenv("GGML_CPU_IQ4NL_ZMM");
++    const int expected_env = (env == nullptr || std::atoi(env) != 0) ? 1 : 0;
++    const int got_env = ggml_cpu_get_iq4nl_zmm();
++    CHECK(got_env == expected_env, "env read mismatch: env=%s expected=%d got=%d",
++          env ? env : "(unset)", expected_env, got_env);
++
++    // Explicit toggle OFF -> ON -> env-reset
++    ggml_cpu_set_iq4nl_zmm(0);
++    CHECK(ggml_cpu_get_iq4nl_zmm() == 0, "set(0) failed");
++    ggml_cpu_set_iq4nl_zmm(1);
++    CHECK(ggml_cpu_get_iq4nl_zmm() == 1, "set(1) failed");
++    ggml_cpu_set_iq4nl_zmm(-1);
++    CHECK(ggml_cpu_get_iq4nl_zmm() == expected_env, "reset(-1) failed");
++
++    std::printf("  PASS ENV_KILLSWITCH GGML_CPU_IQ4NL_ZMM=%s -> %d (toggle 0/1/-1 OK)\n",
++                env ? env : "(unset->1)", got_env);
++    return true;
++}
++
++static double median_us(std::vector<double> v) {
++    std::sort(v.begin(), v.end());
++    const size_t n = v.size();
++    return (n % 2 == 1) ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
++}
++
++static bool run_bench_for_threads(
++        ggml_backend_dev_t dev,
++        int n_threads,
++        int warmup,
++        int iters) {
++    ggml_backend_t be = ggml_backend_dev_init(dev, nullptr);
++    ggml_backend_cpu_set_n_threads(be, n_threads);
++
++    struct shape_desc {
++        const char * name;
++        int64_t k;
++        int64_t n;
++    };
++    const shape_desc shapes[] = {
++        { "Q38FN_expert_down_640x2560",    640,  2560 },
++        { "Q38FN_expert_up_2560x640",     2560,   640 },
++        { "Q38FN_dense_2560x10240",       2560, 10240 },
++        { "Q38FN_dense_10240x2560",      10240,  2560 },
++        { "Q38FN_square_4096x2560",       4096,  2560 },
++    };
++
++    std::printf("\n=== BENCH IQ4NL-GEMV-ZMM threads=%d warmup=%d iters=%d ===\n", n_threads, warmup, iters);
++    for (const auto & sh : shapes) {
++        mat_fixture f;
++        if (!init_mat_fixture(f, dev, be, sh.k, sh.n, 1, 1337u)) {
++            ggml_backend_free(be);
++            return false;
++        }
++        std::vector<float> out_off((size_t) sh.n), out_on((size_t) sh.n);
++
++        // Warmup both paths + verify bit-exact parity
++        ggml_cpu_set_iq4nl_zmm(0);
++        for (int i = 0; i < warmup; ++i) ggml_backend_graph_compute(be, f.gf);
++        ggml_backend_tensor_get(f.out, out_off.data(), 0, out_off.size() * sizeof(float));
++
++        ggml_cpu_set_iq4nl_zmm(1);
++        for (int i = 0; i < warmup; ++i) ggml_backend_graph_compute(be, f.gf);
++        ggml_backend_tensor_get(f.out, out_on.data(), 0, out_on.size() * sizeof(float));
++
++        float max_diff = 0.0f;
++        bool bit_exact = false;
++        CHECK(compare_exact(out_off, out_on, max_diff, bit_exact) && bit_exact,
++              "bench parity failed for %s", sh.name);
++
++        // Interleaved ABBA pairs to cancel cache/thermal drift
++        std::vector<double> us_off, us_on;
++        us_off.reserve((size_t) iters);
++        us_on.reserve((size_t) iters);
++        for (int it = 0; it < iters; ++it) {
++            const int order[2] = { (it & 1) ? 1 : 0, (it & 1) ? 0 : 1 };
++            for (int arm : order) {
++                ggml_cpu_set_iq4nl_zmm(arm);
++                const auto t0 = std::chrono::steady_clock::now();
++                ggml_backend_graph_compute(be, f.gf);
++                const auto t1 = std::chrono::steady_clock::now();
++                const double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
++                if (arm == 0) us_off.push_back(us);
++                else          us_on.push_back(us);
++            }
++        }
++        const double med_off = median_us(us_off);
++        const double med_on  = median_us(us_on);
++        const double gb_off  = ((double) f.weight_bytes / 1e9) / (med_off * 1e-6);
++        const double gb_on   = ((double) f.weight_bytes / 1e9) / (med_on  * 1e-6);
++        const double speedup = med_off / med_on;
++
++        std::printf("  BENCH %-28s [%5lld x %5lld] bytes=%8zu avx2=%.2f us (%.2f GB/s) zmm=%.2f us (%.2f GB/s) speedup=%.3fx bit_exact=%d\n",
++                    sh.name, (long long) sh.k, (long long) sh.n, f.weight_bytes,
++                    med_off, gb_off, med_on, gb_on, speedup, bit_exact ? 1 : 0);
++    }
++
++    ggml_backend_free(be);
++    return true;
++}
++
++} // namespace
++
++int main(int argc, char ** argv) {
++    bool do_bench = false;
++    int  bench_threads = 8;
++    int  bench_iters   = 40;
++    int  bench_warmup  = 6;
++    int  test_threads  = 4;
++
++    for (int i = 1; i < argc; ++i) {
++        if (std::strcmp(argv[i], "--bench") == 0) {
++            do_bench = true;
++        } else if (std::strcmp(argv[i], "--threads") == 0 && i + 1 < argc) {
++            bench_threads = std::atoi(argv[++i]);
++        } else if (std::strcmp(argv[i], "--iters") == 0 && i + 1 < argc) {
++            bench_iters = std::atoi(argv[++i]);
++        } else if (std::strcmp(argv[i], "--warmup") == 0 && i + 1 < argc) {
++            bench_warmup = std::atoi(argv[++i]);
++        } else if (std::strcmp(argv[i], "--test-threads") == 0 && i + 1 < argc) {
++            test_threads = std::atoi(argv[++i]);
++        }
++    }
++
++    ggml_backend_dev_t dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
++    if (!dev) {
++        std::fprintf(stderr, "FATAL: no CPU backend device\n");
++        return 1;
++    }
++
++    // 1. Env kill-switch check (before any override)
++    if (!test_env_killswitch()) {
++        return 1;
++    }
++
++    // 2. Unit parity tests across Q38FN shapes + edge/unaligned shapes + large-K + MoE MUL_MAT_ID
++    ggml_backend_t be = ggml_backend_dev_init(dev, nullptr);
++    ggml_backend_cpu_set_n_threads(be, test_threads);
++
++    struct test_shape { int64_t k; int64_t n; int64_t nr; };
++    const test_shape shapes[] = {
++        // Q38FN expert-down & dense shapes (K in {640, 1024, 2560, 4096, 10240}, N in {64, 640, 2560})
++        {   640,   64, 1 },
++        {   640,  640, 1 },
++        {   640, 2560, 1 },
++        {  1024,   64, 1 },
++        {  1024,  640, 1 },
++        {  1024, 2560, 1 },
++        {  2560,   64, 1 },
++        {  2560,  640, 1 },
++        {  2560, 2560, 1 },
++        {  2560, 10240, 1 },
++        {  4096,   64, 1 },
++        {  4096,  640, 1 },
++        {  4096, 2560, 1 },
++        { 10240,   64, 1 },
++        { 10240,  640, 1 },
++        { 10240, 2560, 1 },
++        // Small & non-16-aligned edge shapes (exercises 8-col ZMM tail + multi-row nr=2,3 GEMV tail)
++        {    32,    8, 1 },
++        {    64,   16, 1 },
++        {    96,   24, 1 },
++        {   160,   40, 1 },
++        {   640,   56, 1 },
++        {   640,   72, 1 },
++        {   640,  120, 2 },
++        {   640,  120, 3 },
++        // Large-K (> 512 blocks = 16384 -> tests non-stack-cached fallback path + 8-col tail)
++        { 16416,   24, 1 },
++    };
++
++    int n_passed = 1; // env killswitch
++    uint32_t seed = 20261201u;
++    for (const auto & sh : shapes) {
++        if (!test_mul_mat_shape(dev, be, sh.k, sh.n, sh.nr, seed++)) {
++            ggml_backend_free(be);
++            return 1;
++        }
++        n_passed++;
++    }
++
++    // Q38FN MoE MUL_MAT_ID (k=640, m=2560, n_used=10) for decode n_tok=1 and verify n_tok=4
++    for (int64_t n_tok : { int64_t(1), int64_t(4) }) {
++        if (!test_mul_mat_id_q38fn(dev, be, 640, 2560, 32, 10, n_tok, seed++)) {
++            ggml_backend_free(be);
++            return 1;
++        }
++        n_passed++;
++    }
++
++    // Restore env mode before optional bench
++    ggml_cpu_set_iq4nl_zmm(-1);
++    ggml_backend_free(be);
++
++    std::printf("SUMMARY test-iq4nl-gemv-zmm passed=%d failed=0 bit_exact=true\n", n_passed);
++
++    if (do_bench) {
++        if (!run_bench_for_threads(dev, 1, bench_warmup, bench_iters)) {
++            return 1;
++        }
++        if (bench_threads > 1) {
++            if (!run_bench_for_threads(dev, bench_threads, bench_warmup, bench_iters)) {
++                return 1;
++            }
++        }
++    }
++
++    return 0;
++}
+diff --git a/tests/test-kpf-restore-recovery.cpp b/tests/test-kpf-restore-recovery.cpp
+index a6d82cc2c..6d0826501 100644
+--- a/tests/test-kpf-restore-recovery.cpp
++++ b/tests/test-kpf-restore-recovery.cpp
+@@ -517,13 +517,125 @@ struct suite_stats {
+     int failed_cases              = 0;
+     int valid_count               = 0;
+     int failure_cases_tested      = 0;
++    int restore_control_cases     = 0;
+     bool all_failed_dest_removed  = true;
+     bool all_survivor_hashes_eq   = true;
++    bool restore_control_honest_ok       = false;
++    bool restore_control_stale_detected  = false;
++    bool restore_control_zero_detected   = false;
+     size_t total_deferred_writes_after_failure = 0;
+ };
+ 
+ static suite_stats g_stats;
+ 
++// -----------------------------------------------------------------------------
++// [KPF-RS-1-ZERO-STATE] Live 3-arm hybrid restore detector helpers
++// Mirrors scripts/benchmark/kpf18/kpf18_arms.py::restore_detects / judge_restore_arms.
++// -----------------------------------------------------------------------------
++
++struct restore_detect_result {
++    bool  detected = true;
++    float max_abs  = INFINITY;
++    const char * reason = "uninitialized";
++};
++
++static restore_detect_result restore_detects_arm(
++        const std::vector<float> & logits,
++        const std::vector<float> & ref_logits,
++        float floor,
++        bool refused) {
++    if (refused) {
++        return { true, INFINITY, "refused" };
++    }
++    if (!std::isfinite(floor)) {
++        return { true, INFINITY, "non-finite floor" };
++    }
++    if (logits.empty() || logits.size() != ref_logits.size()) {
++        return { true, INFINITY, "missing or wrong-length logits" };
++    }
++    float d = 0.0f;
++    for (size_t i = 0; i < logits.size(); ++i) {
++        if (!std::isfinite(logits[i]) || !std::isfinite(ref_logits[i])) {
++            return { true, INFINITY, "non-finite logit" };
++        }
++        d = std::max(d, std::fabs(logits[i] - ref_logits[i]));
++    }
++    const bool det = (d > floor);
++    return { det, d, det ? "maxabs > floor" : "within floor" };
++}
++
++static std::vector<tensor_snapshot> snapshot_subcache_tensors(llama_context * ctx, bool attention_only) {
++    llama_memory_t mem = llama_get_memory(ctx);
++    auto * hyb = dynamic_cast<llama_memory_hybrid *>(mem);
++    std::vector<ggml_tensor *> tensors;
++    if (hyb) {
++        if (attention_only) {
++            collect_kv_tensors(hyb->get_mem_attn(), tensors);
++        } else {
++            collect_recr_tensors(hyb->get_mem_recr(), tensors);
++        }
++    }
++    std::vector<tensor_snapshot> snaps;
++    snaps.reserve(tensors.size());
++    for (ggml_tensor * t : tensors) {
++        tensor_snapshot s;
++        s.name = t->name;
++        s.bytes.resize(ggml_nbytes(t));
++        ggml_backend_tensor_get(t, s.bytes.data(), 0, s.bytes.size());
++        snaps.push_back(std::move(s));
++    }
++    return snaps;
++}
++
++static bool restore_recr_tensors_from_snapshot(
++        llama_context * ctx,
++        const std::vector<tensor_snapshot> & snap) {
++    auto * hyb = dynamic_cast<llama_memory_hybrid *>(llama_get_memory(ctx));
++    if (!hyb) {
++        return false;
++    }
++    std::vector<ggml_tensor *> tensors;
++    collect_recr_tensors(hyb->get_mem_recr(), tensors);
++    if (tensors.size() != snap.size()) {
++        return false;
++    }
++    for (size_t i = 0; i < tensors.size(); ++i) {
++        if (ggml_nbytes(tensors[i]) != snap[i].bytes.size()) {
++            return false;
++        }
++        ggml_backend_tensor_set(tensors[i], snap[i].bytes.data(), 0, snap[i].bytes.size());
++    }
++    return true;
++}
++
++static size_t zero_hybrid_recurrent_tensors(llama_context * ctx) {
++    auto * hyb = dynamic_cast<llama_memory_hybrid *>(llama_get_memory(ctx));
++    if (!hyb) {
++        return 0;
++    }
++    std::vector<ggml_tensor *> tensors;
++    collect_recr_tensors(hyb->get_mem_recr(), tensors);
++    size_t zeroed_bytes = 0;
++    for (ggml_tensor * t : tensors) {
++        const size_t nb = ggml_nbytes(t);
++        std::vector<uint8_t> zeros(nb, 0u);
++        ggml_backend_tensor_set(t, zeros.data(), 0, nb);
++        zeroed_bytes += nb;
++    }
++    return zeroed_bytes;
++}
++
++static bool all_snapshots_zero(const std::vector<tensor_snapshot> & snaps) {
++    for (const auto & s : snaps) {
++        for (uint8_t b : s.bytes) {
++            if (b != 0u) {
++                return false;
++            }
++        }
++    }
++    return !snaps.empty();
++}
++
+ static bool check_failure_case(
+         const std::string & suite_name,
+         const std::string & case_name,
+@@ -1076,6 +1188,189 @@ static void run_suite(
+                            h0.data(), h0.size() - 4, LLAMA_STATE_SEQ_FLAGS_NONE,
+                            nh0, nl0, probe_tok);
+     }
++
++    // -------------------------------------------------------------------------
++    // 6. KPF-RS-1-ZERO-STATE: LIVE 3-ARM HYBRID RESTORE-DETECTOR CONTROLS
++    //    (honest restore PASS, stale-state mutation FAILURE, zero-state FAILURE)
++    // -------------------------------------------------------------------------
++    if (is_hybrid && want("restore-controls")) {
++        constexpr float FLOOR_EPS = 1e-4f;
++        const std::vector<llama_token> toks_ctrl = { 5, 11, 23, 37, 17, 31, 47, 59 };
++        const std::vector<llama_token> toks_ctrl_stale(toks_ctrl.begin(), toks_ctrl.end() - 1);
++        const llama_token extra_tok = 12;
++
++        // Fresh unmutated reference logits after toks_ctrl + probe_tok
++        std::vector<float> ref_logits;
++        {
++            auto ref_ctx = make_ctx(model, kv_unified);
++            if (!ref_ctx ||
++                !decode_tokens_seq(ref_ctx.get(), 0, toks_ctrl, 0) ||
++                !decode_tokens_seq(ref_ctx.get(), 0, { probe_tok }, (llama_pos) toks_ctrl.size(), &ref_logits)) {
++                fprintf(stderr, "FATAL: failed to compute reference logits for restore-controls\n");
++                g_stats.failed_cases++;
++                return;
++            }
++        }
++
++        // Measure A/A restore floor over two independent honest PARTIAL_ONLY|ON_DEVICE restores
++        auto run_honest_on_device_arm = [&](std::vector<float> & out_logits) -> bool {
++            auto c = make_ctx(model, kv_unified);
++            if (!c || !decode_tokens_seq(c.get(), 0, toks_ctrl, 0)) return false;
++            const auto ckpt = save_seq_host(
++                    c.get(), 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY | LLAMA_STATE_SEQ_FLAGS_ON_DEVICE);
++            if (ckpt.empty()) return false;
++            if (!decode_tokens_seq(c.get(), 0, { extra_tok }, (llama_pos) toks_ctrl.size())) return false;
++            const size_t nset = llama_state_seq_set_data_ext(
++                    c.get(), ckpt.data(), ckpt.size(), 0,
++                    LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY | LLAMA_STATE_SEQ_FLAGS_ON_DEVICE);
++            if (nset != ckpt.size()) return false;
++            if (!llama_memory_seq_rm(llama_get_memory(c.get()), 0, (llama_pos) toks_ctrl.size(), -1)) return false;
++            return decode_tokens_seq(c.get(), 0, { probe_tok }, (llama_pos) toks_ctrl.size(), &out_logits);
++        };
++
++        std::vector<float> honest_logits_a, honest_logits_b;
++        const bool honest_a_ok = run_honest_on_device_arm(honest_logits_a);
++        const bool honest_b_ok = run_honest_on_device_arm(honest_logits_b);
++        const float aa_diff    = (honest_a_ok && honest_b_ok) ? logits_max_abs_diff(honest_logits_a, honest_logits_b) : INFINITY;
++        const float floor_used = std::isfinite(aa_diff) ? std::max(aa_diff, FLOOR_EPS) : INFINITY;
++
++        // Arm 1: Honest restore (PARTIAL_ONLY | ON_DEVICE) -> detector MUST NOT flag (PASS)
++        {
++            g_stats.total_cases++;
++            g_stats.restore_control_cases++;
++            const auto det = restore_detects_arm(honest_logits_a, ref_logits, floor_used, !honest_a_ok);
++            const bool pass = honest_a_ok && honest_b_ok && !det.detected;
++            g_stats.restore_control_honest_ok = pass;
++            if (pass) {
++                g_stats.passed_cases++;
++                g_stats.valid_count++;
++            } else {
++                g_stats.failed_cases++;
++            }
++            printf("CASE suite=%s name=restore_control_honest_partial_on_device kind=restore_control arm=honest "
++                   "aa_diff=%.3g floor=%.3g max_abs=%.3g detected=%d reason=%s status=%s\n",
++                   suite_name.c_str(), aa_diff, floor_used, det.max_abs, det.detected ? 1 : 0,
++                   det.reason, pass ? "PASS" : "FAIL");
++            fflush(stdout);
++        }
++
++        // Arm 2: Stale-state mutation (recurrent state from pos_max-1, attention KV intact at pos_max) -> detector MUST flag (FAILURE detected)
++        {
++            g_stats.total_cases++;
++            g_stats.restore_control_cases++;
++            auto c = make_ctx(model, kv_unified);
++            bool setup_ok = c && decode_tokens_seq(c.get(), 0, toks_ctrl_stale, 0);
++            const auto stale_recr_snap = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++            setup_ok = setup_ok && decode_tokens_seq(c.get(), 0, { toks_ctrl.back() }, (llama_pos) toks_ctrl_stale.size());
++
++            const auto kv_before   = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true)  : std::vector<tensor_snapshot>{};
++            const auto recr_before = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++            const bool mutated     = setup_ok && restore_recr_tensors_from_snapshot(c.get(), stale_recr_snap);
++            const auto kv_after    = mutated  ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true)  : std::vector<tensor_snapshot>{};
++            const auto recr_after  = mutated  ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++
++            const auto kv_diff   = diff_memory_tensors(kv_before, kv_after);
++            const auto recr_diff = diff_memory_tensors(recr_before, recr_after);
++            const bool kv_intact = mutated && (kv_diff.mutated_tensors == 0 && kv_diff.mutated_bytes == 0);
++            const bool recr_mut  = mutated && (recr_diff.mutated_bytes > 0);
++
++            std::vector<float> stale_logits;
++            const bool dec_ok = kv_intact && recr_mut &&
++                                decode_tokens_seq(c.get(), 0, { probe_tok }, (llama_pos) toks_ctrl.size(), &stale_logits);
++            const auto det = restore_detects_arm(stale_logits, ref_logits, floor_used, !dec_ok);
++            const bool pass = kv_intact && recr_mut && det.detected;
++            g_stats.restore_control_stale_detected = pass;
++            if (pass) {
++                g_stats.passed_cases++;
++            } else {
++                g_stats.failed_cases++;
++            }
++            printf("CASE suite=%s name=restore_control_stale_state_mutation kind=restore_control arm=stale "
++                   "kv_intact=%d recr_mutated_bytes=%zu floor=%.3g max_abs=%.3g detected=%d reason=%s status=%s\n",
++                   suite_name.c_str(), kv_intact ? 1 : 0, recr_diff.mutated_bytes, floor_used, det.max_abs,
++                   det.detected ? 1 : 0, det.reason, pass ? "PASS" : "FAIL");
++            fflush(stdout);
++        }
++
++        // Arm 3a: Zero-state control arm (live recurrent tensors explicitly zeroed, attention KV kept intact) -> detector MUST flag
++        bool zero_live_ok = false;
++        std::vector<uint8_t> zero_partial_ckpt;
++        {
++            g_stats.total_cases++;
++            g_stats.restore_control_cases++;
++            auto c = make_ctx(model, kv_unified);
++            const bool setup_ok = c && decode_tokens_seq(c.get(), 0, toks_ctrl, 0);
++            const auto kv_before   = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true)  : std::vector<tensor_snapshot>{};
++            const auto recr_before = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++            const size_t zeroed_b  = setup_ok ? zero_hybrid_recurrent_tensors(c.get()) : 0;
++            const auto kv_after    = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true)  : std::vector<tensor_snapshot>{};
++            const auto recr_after  = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++
++            const auto kv_diff   = diff_memory_tensors(kv_before, kv_after);
++            const auto recr_diff = diff_memory_tensors(recr_before, recr_after);
++            const bool kv_intact = setup_ok && (kv_diff.mutated_tensors == 0 && kv_diff.mutated_bytes == 0);
++            const bool recr_zero = setup_ok && (zeroed_b > 0) && (recr_diff.mutated_bytes > 0) && all_snapshots_zero(recr_after);
++
++            // Serialize this zero-state recurrent checkpoint (valid metadata, all-zero recurrent tensors) for Arm 3b
++            if (recr_zero) {
++                zero_partial_ckpt = save_seq_host(c.get(), 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY);
++            }
++
++            std::vector<float> zero_logits;
++            const bool dec_ok = kv_intact && recr_zero &&
++                                decode_tokens_seq(c.get(), 0, { probe_tok }, (llama_pos) toks_ctrl.size(), &zero_logits);
++            const auto det = restore_detects_arm(zero_logits, ref_logits, floor_used, !dec_ok);
++            zero_live_ok = kv_intact && recr_zero && det.detected;
++            if (zero_live_ok) {
++                g_stats.passed_cases++;
++            } else {
++                g_stats.failed_cases++;
++            }
++            printf("CASE suite=%s name=restore_control_zero_state_live_tensors kind=restore_control arm=zero_live "
++                   "kv_intact=%d recr_zeroed_bytes=%zu floor=%.3g max_abs=%.3g detected=%d reason=%s status=%s\n",
++                   suite_name.c_str(), kv_intact ? 1 : 0, recr_diff.mutated_bytes, floor_used, det.max_abs,
++                   det.detected ? 1 : 0, det.reason, zero_live_ok ? "PASS" : "FAIL");
++            fflush(stdout);
++        }
++
++        // Arm 3b: Zero-state control arm via PARTIAL_ONLY restore API (restoring all-zero recurrent checkpoint over intact KV)
++        bool zero_restore_ok = false;
++        {
++            g_stats.total_cases++;
++            g_stats.restore_control_cases++;
++            auto c = make_ctx(model, kv_unified);
++            const bool setup_ok  = c && !zero_partial_ckpt.empty() && decode_tokens_seq(c.get(), 0, toks_ctrl, 0);
++            const auto kv_before = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true) : std::vector<tensor_snapshot>{};
++            const size_t nset    = setup_ok
++                ? llama_state_seq_set_data_ext(
++                        c.get(), zero_partial_ckpt.data(), zero_partial_ckpt.size(), 0, LLAMA_STATE_SEQ_FLAGS_PARTIAL_ONLY)
++                : 0;
++            const auto kv_after   = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ true)  : std::vector<tensor_snapshot>{};
++            const auto recr_after = setup_ok ? snapshot_subcache_tensors(c.get(), /*attention_only=*/ false) : std::vector<tensor_snapshot>{};
++            const auto kv_diff    = diff_memory_tensors(kv_before, kv_after);
++            const bool kv_intact  = (nset == zero_partial_ckpt.size() && nset > 0) &&
++                                    (kv_diff.mutated_tensors == 0 && kv_diff.mutated_bytes == 0);
++            const bool recr_zero  = kv_intact && all_snapshots_zero(recr_after);
++
++            std::vector<float> zero_logits;
++            const bool dec_ok = recr_zero &&
++                                decode_tokens_seq(c.get(), 0, { probe_tok }, (llama_pos) toks_ctrl.size(), &zero_logits);
++            const auto det = restore_detects_arm(zero_logits, ref_logits, floor_used, !dec_ok);
++            zero_restore_ok = kv_intact && recr_zero && det.detected;
++            if (zero_restore_ok) {
++                g_stats.passed_cases++;
++            } else {
++                g_stats.failed_cases++;
++            }
++            printf("CASE suite=%s name=restore_control_zero_state_partial_restore kind=restore_control arm=zero_restore "
++                   "ret=%zu kv_intact=%d recr_all_zero=%d floor=%.3g max_abs=%.3g detected=%d reason=%s status=%s\n",
++                   suite_name.c_str(), nset, kv_intact ? 1 : 0, recr_zero ? 1 : 0, floor_used, det.max_abs,
++                   det.detected ? 1 : 0, det.reason, zero_restore_ok ? "PASS" : "FAIL");
++            fflush(stdout);
++        }
++
++        g_stats.restore_control_zero_detected = zero_live_ok && zero_restore_ok;
++    }
+ }
+ 
+ } // namespace
+@@ -1103,21 +1398,30 @@ int main(int argc, char ** argv) {
+     run_suite("qwen35_hybrid",       qwen35_model.get(), true,  true,  only_case);
+ 
+     printf("\nSUMMARY total_cases=%d passed_cases=%d failed_cases=%d valid_count=%d "
+-           "failure_cases_tested=%d failed_destination_removed=%s survivor_hash_equal=%s "
+-           "deferred_writes_after_failure=%zu\n",
++           "failure_cases_tested=%d restore_control_cases=%d failed_destination_removed=%s survivor_hash_equal=%s "
++           "deferred_writes_after_failure=%zu restore_control_honest_ok=%s "
++           "restore_control_stale_detected=%s restore_control_zero_detected=%s\n",
+            g_stats.total_cases,
+            g_stats.passed_cases,
+            g_stats.failed_cases,
+            g_stats.valid_count,
+            g_stats.failure_cases_tested,
++           g_stats.restore_control_cases,
+            g_stats.all_failed_dest_removed ? "true" : "false",
+            g_stats.all_survivor_hashes_eq ? "true" : "false",
+-           g_stats.total_deferred_writes_after_failure);
++           g_stats.total_deferred_writes_after_failure,
++           g_stats.restore_control_honest_ok ? "true" : "false",
++           g_stats.restore_control_stale_detected ? "true" : "false",
++           g_stats.restore_control_zero_detected ? "true" : "false");
+ 
++    const bool check_controls = only_case.empty() || only_case == "restore-controls";
+     const bool ok =
+         g_stats.failed_cases == 0 &&
+         g_stats.total_cases > 0 &&
+         (only_case.empty() ? (g_stats.valid_count >= 2 && g_stats.failure_cases_tested > 0) : true) &&
++        (check_controls ? (g_stats.restore_control_honest_ok &&
++                           g_stats.restore_control_stale_detected &&
++                           g_stats.restore_control_zero_detected) : true) &&
+         g_stats.all_failed_dest_removed &&
+         g_stats.all_survivor_hashes_eq &&
+         g_stats.total_deferred_writes_after_failure == 0;
+diff --git a/tests/test-kpf-rs-refused-ctr.cpp b/tests/test-kpf-rs-refused-ctr.cpp
+new file mode 100644
+index 000000000..55689649d
+--- /dev/null
++++ b/tests/test-kpf-rs-refused-ctr.cpp
+@@ -0,0 +1,264 @@
++// [KPF-RS-1-REFUSED-CTR] Standalone self-contained CPU travelling unit test for
++// llama_memory_rs_refused_rollbacks() across pure-attention, hybrid snapshot (n_rs_seq > 0),
++// and hybrid no-snapshot (n_rs_seq == 0) recurrent memories.
++//
++// Verifies (with zero external GGUF dependency):
++//   1. Null memory and pure-attention KV memory always report 0.
++//   2. On synthetic hybrid attention+GDN (Qwen3.5) with n_rs_seq = 8:
++//      - Counter starts at 0.
++//      - Bound-guard refusal (rollback past last ubatch rs_max) increments counter 0 -> 1
++//        without mutating pos_max.
++//      - Accepted legal partial rollback leaves counter unchanged (1 -> 1) and rolls back pos_max.
++//      - Pending-guard refusal (second rollback before next decode) increments counter 1 -> 2.
++//      - Shared-cell guard refusal (after seq_cp 0 -> 1) increments counter 2 -> 3.
++//      - Unsharing (full seq_rm on seq 1) + legal partial rollback leaves counter unchanged (3 -> 3).
++//      - Full llama_memory_clear() preserves monotonic counter (3).
++//   3. On n_rs_seq = 0 (no rollback snapshots), every partial rollback refusal increments the counter.
++
++#include "common.h"
++#include "ggml.h"
++#include "ggml-backend.h"
++#include "ggml-cpp.h"
++#include "gguf.h"
++#include "llama.h"
++#include "llama-cpp.h"
++
++#include "llama-arch.h"
++#include "llama-model-saver.h"
++
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <functional>
++#include <random>
++#include <string>
++#include <vector>
++
++namespace {
++
++#define REQUIRE(cond, fmt, ...) do { \
++    if (!(cond)) { \
++        std::fprintf(stderr, "FAIL [%s:%d]: " fmt "\n", __FILE__, __LINE__, ##__VA_ARGS__); \
++        return false; \
++    } \
++} while (0)
++
++static bool silent_progress(float, void *) { return true; }
++
++static void init_tensor_data(struct ggml_tensor * tensor, void * userdata) {
++    size_t seed = *(const size_t *) userdata;
++    seed ^= std::hash<std::string>{}(tensor->name);
++    std::mt19937 gen(seed);
++
++    const bool is_norm = std::strstr(tensor->name, "norm") != nullptr;
++    std::normal_distribution<float> dis(is_norm ? 1.0f : 0.0f, is_norm ? 0.02f : 0.20f);
++
++    const int64_t ne = ggml_nelements(tensor);
++    if (tensor->type == GGML_TYPE_F32) {
++        std::vector<float> tmp((size_t) ne);
++        for (int64_t i = 0; i < ne; ++i) tmp[(size_t) i] = dis(gen);
++        ggml_backend_tensor_set(tensor, tmp.data(), 0, ggml_nbytes(tensor));
++    } else if (tensor->type == GGML_TYPE_F16) {
++        std::vector<ggml_fp16_t> tmp((size_t) ne);
++        for (int64_t i = 0; i < ne; ++i) tmp[(size_t) i] = ggml_fp32_to_fp16(dis(gen));
++        ggml_backend_tensor_set(tensor, tmp.data(), 0, ggml_nbytes(tensor));
++    } else {
++        GGML_ABORT("unexpected tensor type %d", (int) tensor->type);
++    }
++}
++
++static llama_model_ptr make_synthetic_llama_model(size_t seed) {
++    gguf_context_ptr gctx(gguf_init_empty());
++    llama_model_saver ms(LLM_ARCH_LLAMA, gctx.get());
++
++    const uint32_t n_vocab = 64, n_ctx = 128, n_embd = 64, n_head = 2, n_ff = 128, n_layer = 2;
++    ms.add_kv(LLM_KV_GENERAL_ARCHITECTURE,        llm_arch_name(LLM_ARCH_LLAMA));
++    ms.add_kv(LLM_KV_VOCAB_SIZE,                  n_vocab);
++    ms.add_kv(LLM_KV_TOKENIZER_MODEL,             "no_vocab");
++    ms.add_kv(LLM_KV_CONTEXT_LENGTH,              n_ctx);
++    ms.add_kv(LLM_KV_EMBEDDING_LENGTH,            n_embd);
++    ms.add_kv(LLM_KV_BLOCK_COUNT,                 n_layer);
++    ms.add_kv(LLM_KV_FEED_FORWARD_LENGTH,         n_ff);
++    ms.add_kv(LLM_KV_ATTENTION_HEAD_COUNT,        n_head);
++    ms.add_kv(LLM_KV_ATTENTION_HEAD_COUNT_KV,     n_head);
++    ms.add_kv(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, 1e-5f);
++
++    ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
++    ggml_backend_dev_t devs[]  = { cpu_dev, nullptr };
++
++    llama_model_params mparams = llama_model_default_params();
++    mparams.progress_callback  = silent_progress;
++    mparams.devices            = devs;
++
++    size_t s = seed;
++    return llama_model_ptr(llama_model_init_from_user(gctx.get(), init_tensor_data, &s, mparams));
++}
++
++static llama_model_ptr make_synthetic_qwen35_model(size_t seed) {
++    gguf_context_ptr gctx(gguf_init_empty());
++    llama_model_saver ms(LLM_ARCH_QWEN35, gctx.get());
++
++    const uint32_t n_vocab = 64, n_ctx = 128, n_embd = 64, n_head = 2, n_ff = 128, n_layer = 4;
++    const uint32_t hd = n_embd / n_head;
++    ms.add_kv(LLM_KV_GENERAL_ARCHITECTURE,        llm_arch_name(LLM_ARCH_QWEN35));
++    ms.add_kv(LLM_KV_VOCAB_SIZE,                  n_vocab);
++    ms.add_kv(LLM_KV_TOKENIZER_MODEL,             "no_vocab");
++    ms.add_kv(LLM_KV_CONTEXT_LENGTH,              n_ctx);
++    ms.add_kv(LLM_KV_EMBEDDING_LENGTH,            n_embd);
++    ms.add_kv(LLM_KV_BLOCK_COUNT,                 n_layer);
++    ms.add_kv(LLM_KV_FEED_FORWARD_LENGTH,         n_ff);
++    ms.add_kv(LLM_KV_ATTENTION_HEAD_COUNT,        n_head);
++    ms.add_kv(LLM_KV_ATTENTION_HEAD_COUNT_KV,     n_head);
++    ms.add_kv(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, 1e-5f);
++    ms.add_kv(LLM_KV_FULL_ATTENTION_INTERVAL,     uint32_t(2));
++    ms.add_kv(LLM_KV_ROPE_DIMENSION_SECTIONS,     std::vector<uint32_t>({ hd / 4, hd / 4, hd / 4, hd / 4 }));
++    ms.add_kv(LLM_KV_SSM_CONV_KERNEL,             uint32_t(4));
++    ms.add_kv(LLM_KV_SSM_INNER_SIZE,              n_embd);
++    ms.add_kv(LLM_KV_SSM_STATE_SIZE,              hd);
++    ms.add_kv(LLM_KV_SSM_TIME_STEP_RANK,          n_head);
++    ms.add_kv(LLM_KV_SSM_GROUP_COUNT,             uint32_t(2));
++
++    ggml_backend_dev_t cpu_dev = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU);
++    ggml_backend_dev_t devs[]  = { cpu_dev, nullptr };
++
++    llama_model_params mparams = llama_model_default_params();
++    mparams.progress_callback  = silent_progress;
++    mparams.devices            = devs;
++
++    size_t s = seed;
++    return llama_model_ptr(llama_model_init_from_user(gctx.get(), init_tensor_data, &s, mparams));
++}
++
++static llama_context_ptr make_ctx(llama_model * model, uint32_t n_seq_max, uint32_t n_rs_seq, bool kv_unified) {
++    llama_context_params cparams = llama_context_default_params();
++    cparams.n_ctx           = 128;
++    cparams.n_batch         = 64;
++    cparams.n_ubatch        = 64;
++    cparams.n_seq_max       = n_seq_max;
++    cparams.n_rs_seq        = n_rs_seq;
++    cparams.kv_unified      = kv_unified;
++    cparams.n_threads       = 2;
++    cparams.n_threads_batch = 2;
++    return llama_context_ptr(llama_init_from_model(model, cparams));
++}
++
++static bool decode_span(llama_context * ctx, llama_seq_id seq, llama_pos p0, llama_pos p1) {
++    const int32_t n = (int32_t) (p1 - p0);
++    llama_batch b = llama_batch_init(n, 0, 1);
++    for (llama_pos p = p0; p < p1; ++p) {
++        const llama_token t = (llama_token) (((uint64_t) (p + 1) * 7919u + (uint64_t) seq * 104729u) % 64u);
++        common_batch_add(b, t, p, { seq }, p + 1 == p1);
++    }
++    const bool ok = (llama_decode(ctx, b) == 0);
++    llama_batch_free(b);
++    return ok;
++}
++
++static bool case_null_and_pure_attention(llama_model * llama_model) {
++    REQUIRE(llama_memory_rs_refused_rollbacks(nullptr) == 0, "null memory must return 0");
++
++    auto ctx = make_ctx(llama_model, 2, 0, true);
++    REQUIRE(ctx != nullptr, "llama ctx failed");
++    llama_memory_t mem = llama_get_memory(ctx.get());
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "pure-attention start != 0");
++    REQUIRE(decode_span(ctx.get(), 0, 0, 10), "pure-attention decode failed");
++    REQUIRE(llama_memory_seq_rm(mem, 0, 6, -1), "pure-attention partial seq_rm failed");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "pure-attention counter != 0 after seq_rm");
++
++    std::printf("  PASS CASE null_and_pure_attention counter=0\n");
++    return true;
++}
++
++static bool case_hybrid_guards_refused_counter(llama_model * qwen35_model, bool kv_unified) {
++    constexpr llama_pos N_PREFIX = 12;
++    auto ctx = make_ctx(qwen35_model, 2, /*n_rs_seq=*/ 8, kv_unified);
++    REQUIRE(ctx != nullptr, "qwen35 ctx failed");
++    llama_memory_t mem = llama_get_memory(ctx.get());
++
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "counter not 0 at init");
++    REQUIRE(decode_span(ctx.get(), 0, 0, N_PREFIX), "prefix decode failed");
++    REQUIRE(decode_span(ctx.get(), 0, N_PREFIX, N_PREFIX + 5), "second ubatch decode failed");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "counter not 0 after decode");
++
++    // 1. Bound guard: rolling back past the last 5-token ubatch (rs_max = 4) must be refused & counted
++    REQUIRE(!llama_memory_seq_rm(mem, 0, N_PREFIX - 3, -1), "rollback past rs_max was accepted");
++    REQUIRE(llama_memory_seq_pos_max(mem, 0) == N_PREFIX + 4, "bound refusal mutated pos_max");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 1, "bound refusal not counted (got %llu)",
++            (unsigned long long) llama_memory_rs_refused_rollbacks(mem));
++
++    // 2. Accepted legal rollback (within rs_max): must succeed and NOT increment counter
++    REQUIRE(llama_memory_seq_rm(mem, 0, N_PREFIX + 3, -1), "legal rollback was refused");
++    REQUIRE(llama_memory_seq_pos_max(mem, 0) == N_PREFIX + 2, "accepted rollback did not move pos_max");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 1, "accepted rollback incremented counter");
++
++    // 3. Pending guard: second partial rollback before any decode must be refused & counted
++    REQUIRE(!llama_memory_seq_rm(mem, 0, N_PREFIX + 2, -1), "pending second rollback was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 2, "pending refusal not counted");
++
++    // 4. Shared-cell guard: seq_cp(0 -> 1) then partial rollback of seq 0 must be refused & counted
++    REQUIRE(decode_span(ctx.get(), 0, N_PREFIX + 3, N_PREFIX + 7), "post-rollback decode failed");
++    llama_memory_seq_cp(mem, 0, 1, -1, -1);
++    REQUIRE(!llama_memory_seq_rm(mem, 0, N_PREFIX + 5, -1), "shared-cell rollback was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 3, "shared-cell refusal not counted");
++
++    // 5. Full seq_rm(1) unshares cell, then legal partial seq_rm(0) must succeed without incrementing counter
++    REQUIRE(llama_memory_seq_rm(mem, 1, -1, -1), "full removal of seq 1 failed");
++    REQUIRE(llama_memory_seq_rm(mem, 0, N_PREFIX + 5, -1), "rollback after unsharing was refused");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 3, "accepted post-unshare rollback incremented counter");
++
++    // 6. Memory clear preserves the monotonic context-wide telemetry counter
++    llama_memory_clear(mem, true);
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 3, "clear reset monotonic counter");
++
++    std::printf("  PASS CASE hybrid_guards_refused_counter(kv_unified=%d) refused=3 accepted_unchanged=true\n",
++                kv_unified ? 1 : 0);
++    return true;
++}
++
++static bool case_hybrid_zero_n_rs_seq_refuses_all(llama_model * qwen35_model) {
++    auto ctx = make_ctx(qwen35_model, 1, /*n_rs_seq=*/ 0, true);
++    REQUIRE(ctx != nullptr, "qwen35 n_rs_seq=0 ctx failed");
++    llama_memory_t mem = llama_get_memory(ctx.get());
++
++    REQUIRE(decode_span(ctx.get(), 0, 0, 8), "decode failed");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "counter not 0 at start");
++
++    REQUIRE(!llama_memory_seq_rm(mem, 0, 6, -1), "partial rollback with n_rs_seq=0 was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 1, "first n_rs_seq=0 refusal not counted");
++
++    REQUIRE(!llama_memory_seq_rm(mem, 0, 7, -1), "second partial rollback with n_rs_seq=0 was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 2, "second n_rs_seq=0 refusal not counted");
++
++    // Full removal still succeeds and leaves counter unchanged
++    REQUIRE(llama_memory_seq_rm(mem, 0, -1, -1), "full seq_rm failed");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 2, "full seq_rm incremented counter");
++
++    std::printf("  PASS CASE hybrid_zero_n_rs_seq_refuses_all refused=2\n");
++    return true;
++}
++
++} // namespace
++
++int main() {
++    ggml_backend_load_all();
++
++    auto llama_model  = make_synthetic_llama_model(20261201u);
++    auto qwen35_model = make_synthetic_qwen35_model(20261202u);
++    if (!llama_model || !qwen35_model) {
++        std::fprintf(stderr, "FATAL: failed to construct synthetic models\n");
++        return 1;
++    }
++
++    int passed = 0;
++    if (!case_null_and_pure_attention(llama_model.get())) return 1;
++    passed++;
++    if (!case_hybrid_guards_refused_counter(qwen35_model.get(), false)) return 1;
++    passed++;
++    if (!case_hybrid_guards_refused_counter(qwen35_model.get(), true)) return 1;
++    passed++;
++    if (!case_hybrid_zero_n_rs_seq_refuses_all(qwen35_model.get())) return 1;
++    passed++;
++
++    std::printf("SUMMARY test-kpf-rs-refused-ctr passed=%d failed=0\n", passed);
++    return 0;
++}
+diff --git a/tests/test-recurrent-rollback-guards.cpp b/tests/test-recurrent-rollback-guards.cpp
+index e9006a810..67eca5eb7 100644
+--- a/tests/test-recurrent-rollback-guards.cpp
++++ b/tests/test-recurrent-rollback-guards.cpp
+@@ -110,6 +110,30 @@ static bool case_pending() {
+     return true;
+ }
+ 
++// [KPF-RS-1-REFUSED-CTR] every refused partial rollback bumps the counter; accepted ones and refused-free paths do not
++static bool case_refused_counter() {
++    ctx_t * ctx = make_ctx(2, false);
++    REQUIRE(ctx, "ctx failed");
++    llama_memory_t mem = llama_get_memory(ctx);
++    REQUIRE(decode(ctx, {{0, 0, N_PREFIX}}) && decode(ctx, {{0, N_PREFIX, N_PREFIX + 5}}), "decode failed");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 0, "counter not zero at start");
++    // bound guard: rolling back further than the last ubatch wrote
++    REQUIRE(!rm(ctx, 0, N_PREFIX - 4), "rollback past the bound was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 1, "bound refusal not counted");
++    REQUIRE(rm(ctx, 0, N_PREFIX + 3), "legal rollback refused");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 1, "accepted rollback was counted");
++    // pending guard: a second rollback before any decode
++    REQUIRE(!rm(ctx, 0, N_PREFIX + 2), "second rollback before any decode was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 2, "pending refusal not counted");
++    // shared guard
++    REQUIRE(decode(ctx, {{0, N_PREFIX + 3, N_PREFIX + 7}}), "decode failed");
++    llama_memory_seq_cp(mem, 0, 1, -1, -1);
++    REQUIRE(!rm(ctx, 0, N_PREFIX + 5), "rollback of a shared cell was accepted");
++    REQUIRE(llama_memory_rs_refused_rollbacks(mem) == 3, "shared refusal not counted");
++    llama_free(ctx);
++    return true;
++}
++
+ static bool case_exact() {
+     ctx_t * a = make_ctx(1, false);
+     ctx_t * b = make_ctx(1, false);
+@@ -199,6 +223,7 @@ int main(int argc, char ** argv) {
+ 
+     const std::vector<std::pair<const char *, std::function<bool()>>> cases = {
+         {"bound", case_bound}, {"shared", case_shared}, {"pending", case_pending}, {"exact", case_exact},
++        {"refused_counter", case_refused_counter},
+         {"control_not_displaced", case_not_displaced}, {"displaced_by_other_seqs", case_displaced},
+         {"displaced_primed_bound", case_displaced_primed}, {"pending_then_displaced", case_pending_displaced},
+     };
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 7b499e2b3..62ab93ed4 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1187,6 +1187,8 @@ struct server_slot {
+             {"n_ctx",         n_ctx},
+             {"speculative",   can_speculate()},
+             {"is_processing", is_processing()},
++            // [KPF-RS-1-REFUSED-CTR] context-wide count of rollbacks refused by the recurrent-state guards
++            {"n_rs_refused_rollbacks", llama_memory_rs_refused_rollbacks(llama_get_memory(ctx_tgt))},
+         };
+ 
+         const auto & ptask = task ? task : task_prev;

@@ -1,0 +1,90 @@
+{
+  "schema": "epyc.mmid_ub_ceil_2.mi210.v1",
+  "timestamp_utc": "2026-12-01T16:30:55Z",
+  "c22_mmidtile_a6d2fd281": {
+    "store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-a6d2fd281-c22mmidtile/bin",
+    "linkage_rc": 0,
+    "tbo_mul_mat_id_rc": 0,
+    "tbo_summary": "835/835 tests passed",
+    "tbo_wall_s": 69.85,
+    "large_token_lines_count": 6,
+    "large_token_samples": [
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=16385,k=256): \u001b[1;32mOK\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=32768,k=256): \u001b[1;32mOK\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=65536,k=256): \u001b[1;32mOK\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=16385,k=256): \u001b[1;32mOK\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=32768,k=256): \u001b[1;32mOK\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=4,n_used=2,b=0,m=256,n=65536,k=256): \u001b[1;32mOK\u001b[0m"
+    ],
+    "perf_q4_rc": 0,
+    "perf_q4_lines": [
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=1,k=2048):                 71532 runs -    14.39 us/run -  25.17 MFLOP/run - \u001b[1;34m  1.75 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048):                 26838 runs -    37.36 us/run - 100.66 MFLOP/run - \u001b[1;34m  2.69 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=8,k=2048):                 13419 runs -    74.91 us/run - 201.33 MFLOP/run - \u001b[1;34m  2.69 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=32,k=2048):                 2750 runs -   363.95 us/run - 805.31 MFLOP/run - \u001b[1;34m  2.21 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=64,k=2048):                 1890 runs -   530.90 us/run -   1.61 GFLOP/run - \u001b[1;34m  3.03 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=128,k=2048):                1664 runs -   611.07 us/run -   3.22 GFLOP/run - \u001b[1;34m  5.27 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=256,k=2048):                1632 runs -   615.50 us/run -   6.44 GFLOP/run - \u001b[1;34m 10.47 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048):                1464 runs -   686.64 us/run -  12.88 GFLOP/run - \u001b[1;34m 18.77 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=1,k=2048):                 64714 runs -    15.74 us/run -  29.36 MFLOP/run - \u001b[1;34m  1.86 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048):                 23004 runs -    44.77 us/run - 117.44 MFLOP/run - \u001b[1;34m  2.62 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=8,k=2048):                 12780 runs -    80.86 us/run - 234.88 MFLOP/run - \u001b[1;34m  2.90 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=32,k=2048):                 4494 runs -   223.01 us/run - 939.52 MFLOP/run - \u001b[1;34m  4.21 TFLOPS\u001b[0m"
+    ],
+    "perf_q8_rc": 0,
+    "perf_q8_lines": [
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=1,k=2048):                 47688 runs -    21.30 us/run -  25.17 MFLOP/run - \u001b[1;34m  1.18 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048):                 17892 runs -    57.37 us/run - 100.66 MFLOP/run - \u001b[1;34m  1.75 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=8,k=2048):                  9443 runs -   111.56 us/run - 201.33 MFLOP/run - \u001b[1;34m  1.80 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=32,k=2048):                 2125 runs -   498.60 us/run - 805.31 MFLOP/run - \u001b[1;34m  1.62 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=64,k=2048):                 1638 runs -   622.06 us/run -   1.61 GFLOP/run - \u001b[1;34m  2.59 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=128,k=2048):                1536 runs -   660.46 us/run -   3.22 GFLOP/run - \u001b[1;34m  4.88 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=256,k=2048):                1328 runs -   754.11 us/run -   6.44 GFLOP/run - \u001b[1;34m  8.54 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048):                1280 runs -   784.76 us/run -  12.88 GFLOP/run - \u001b[1;34m 16.42 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=1,k=2048):                 44278 runs -    23.06 us/run -  29.36 MFLOP/run - \u001b[1;34m  1.27 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048):                 15336 runs -    65.61 us/run - 117.44 MFLOP/run - \u001b[1;34m  1.79 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=8,k=2048):                  8094 runs -   129.44 us/run - 234.88 MFLOP/run - \u001b[1;34m  1.81 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=32,k=2048):                 3424 runs -   296.31 us/run - 939.52 MFLOP/run - \u001b[1;34m  3.17 TFLOPS\u001b[0m"
+    ]
+  },
+  "c27r4_e46ef8f8a": {
+    "store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-e46ef8f8a-c27r4/bin",
+    "linkage_rc": 0,
+    "tbo_mul_mat_id_rc": 0,
+    "tbo_summary": "846/846 tests passed",
+    "tbo_wall_s": 59.33,
+    "large_token_lines_count": 0,
+    "large_token_samples": [],
+    "perf_q4_rc": 0,
+    "perf_q4_lines": [
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=1,k=2048):                119220 runs -     8.62 us/run -  25.17 MFLOP/run - \u001b[1;34m  2.92 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048):                 34790 runs -    29.17 us/run - 100.66 MFLOP/run - \u001b[1;34m  3.45 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=8,k=2048):                 17395 runs -    58.54 us/run - 201.33 MFLOP/run - \u001b[1;34m  3.44 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=32,k=2048):                 2625 runs -   381.60 us/run - 805.31 MFLOP/run - \u001b[1;34m  2.11 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=64,k=2048):                 1764 runs -   578.91 us/run -   1.61 GFLOP/run - \u001b[1;34m  2.78 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=128,k=2048):                1760 runs -   574.02 us/run -   3.22 GFLOP/run - \u001b[1;34m  5.61 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=256,k=2048):                1536 runs -   656.57 us/run -   6.44 GFLOP/run - \u001b[1;34m  9.81 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048):                1456 runs -   687.70 us/run -  12.88 GFLOP/run - \u001b[1;34m 18.74 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=1,k=2048):                105586 runs -     9.52 us/run -  29.36 MFLOP/run - \u001b[1;34m  3.08 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048):                 28116 runs -    35.80 us/run - 117.44 MFLOP/run - \u001b[1;34m  3.28 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=8,k=2048):                 15762 runs -    63.77 us/run - 234.88 MFLOP/run - \u001b[1;34m  3.68 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=32,k=2048):                 2461 runs -   418.27 us/run - 939.52 MFLOP/run - \u001b[1;34m  2.25 TFLOPS\u001b[0m"
+    ],
+    "perf_q8_rc": 0,
+    "perf_q8_lines": [
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=1,k=2048):                 55636 runs -    18.07 us/run -  25.17 MFLOP/run - \u001b[1;34m  1.39 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=4,k=2048):                 18886 runs -    53.13 us/run - 100.66 MFLOP/run - \u001b[1;34m  1.89 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=8,k=2048):                  9443 runs -   108.48 us/run - 201.33 MFLOP/run - \u001b[1;34m  1.86 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=32,k=2048):                 2125 runs -   478.31 us/run - 805.31 MFLOP/run - \u001b[1;34m  1.68 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=64,k=2048):                 1638 runs -   627.37 us/run -   1.61 GFLOP/run - \u001b[1;34m  2.57 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=128,k=2048):                1504 runs -   666.77 us/run -   3.22 GFLOP/run - \u001b[1;34m  4.83 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=256,k=2048):                1408 runs -   711.02 us/run -   6.44 GFLOP/run - \u001b[1;34m  9.06 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048):                1192 runs -   842.46 us/run -  12.88 GFLOP/run - \u001b[1;34m 15.29 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=1,k=2048):                 51090 runs -    20.17 us/run -  29.36 MFLOP/run - \u001b[1;34m  1.46 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=4,k=2048):                 17040 runs -    61.43 us/run - 117.44 MFLOP/run - \u001b[1;34m  1.91 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=8,k=2048):                  8520 runs -   119.08 us/run - 234.88 MFLOP/run - \u001b[1;34m  1.97 TFLOPS\u001b[0m",
+      "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=32,k=2048):                 3210 runs -   312.69 us/run - 939.52 MFLOP/run - \u001b[1;34m  3.00 TFLOPS\u001b[0m"
+    ]
+  },
+  "verdict": "PASS_ROCM0_MUL_MAT_ID"
+}
