@@ -1,0 +1,30 @@
+{
+  "schema": "epyc.fold_guard_h12_rocm0_gate.v1",
+  "commit": "d1927b812",
+  "h12_commit": "f7276bb8f",
+  "device": "MI210 gfx90a ROCm0",
+  "ggml_linkage_h12": true,
+  "ggml_linkage_tbo": true,
+  "test_fold_guard_h12": {
+    "rc": 0,
+    "wall_s": 0.407936,
+    "tail": [
+      "  PASS H12_FUSE fused_topk_add n_kv=32768 width=2051 n_kv_max=2051 n_seq=4 -> FUSE",
+      "  PASS DEATH_GUARD slot4_clobbered_with_nseq4                 -> SIGABRT (loud failure confirmed)",
+      "  PASS DEATH_GUARD slot4_negative_clobber                     -> SIGABRT (loud failure confirmed)",
+      "  PASS DEATH_GUARD mask_chain_missing_topk_op                 -> SIGABRT (loud failure confirmed)",
+      "  PASS DEATH_GUARD mask_chain_src5_width_mismatch             -> SIGABRT (loud failure confirmed)",
+      "  PASS DEATH_GUARD half_attached_src5_without_src6            -> SIGABRT (loud failure confirmed)",
+      "  PASS CPU_FA_COEXISTENCE slot4=64 slot5=2 slot6=1 max_abs_diff=0.000123",
+      "SUMMARY test-fold-guard-h12 passed=11 failed=0 loud_death_guards=5",
+      "[moe-wsum-fold] MOE_WSUM_FOLD enabled",
+      "[GGML_CPU_FA_SPARSE_TOPK] engaged (n_top_k=64 / n_kv=1024, nr=8, splits=1, k_type=1, v_type=1)"
+    ]
+  },
+  "test_backend_ops_rocm0_flash_attn_ext": {
+    "rc": 0,
+    "wall_s": 472.843986,
+    "summary": "3446/3446 tests passed"
+  },
+  "verdict": "PASS_CLOSE_FOLD_GUARD_H12"
+}
