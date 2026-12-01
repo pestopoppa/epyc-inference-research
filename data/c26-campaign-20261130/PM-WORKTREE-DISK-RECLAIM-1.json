@@ -1,0 +1,916 @@
+{
+  "task_id": "PM-WORKTREE-DISK-RECLAIM-1",
+  "campaign": "c26-campaign-20261130",
+  "timestamp_utc": "2026-12-01T12:46:00Z",
+  "filesystem": "/dev/md127",
+  "mount_point": "/mnt/raid0/llm",
+  "pre_cleanup_df": {
+    "df_h": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/md127      3.7T  3.3T  213G  95% /mnt/raid0/llm",
+    "total_bytes": 4031076859904,
+    "used_bytes": 3598391431168,
+    "avail_bytes": 227841388544,
+    "used_pct_df": 95
+  },
+  "post_cleanup_df": {
+    "df_h": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/md127      3.7T  3.3T  236G  94% /mnt/raid0/llm",
+    "total_bytes": 4031076859904,
+    "used_bytes": 3572831096832,
+    "avail_bytes": 253401722880,
+    "used_pct_df": 94
+  },
+  "reclamation_summary": {
+    "used_pct_before": 95,
+    "used_pct_after": 94,
+    "df_used_delta_bytes": 25560334336,
+    "df_used_delta_gib": 23.8,
+    "removed_worktrees_count": 11,
+    "removed_worktrees_mib": 9453,
+    "removed_branches_count": 7,
+    "removed_branches": [
+      "epyc-orchestrator:ak-tocspec-20261121",
+      "epyc-inference-research:lane/autokernel-unified-20260908",
+      "epyc-root:lane/h-h2",
+      "epyc-root:lane/handoff-df2-20261101",
+      "epyc-root:pm/reaper-rules-20261123",
+      "epyc-root:scratch/pm-rehearsal",
+      "epyc-root:ak-c22-ratifier-20261126"
+    ],
+    "skipped_branches_not_direct_ancestor": [
+      "epyc-orchestrator:feat/codemode-reliability",
+      "epyc-root:lane/previous-work-wrapup-20260917"
+    ],
+    "removed_stale_build_dirs_count": 24,
+    "removed_stale_build_dirs_mib": 15429,
+    "skipped_stale_build_dirs": [
+      {
+        "path": "/mnt/raid0/llm/llama.cpp-dflash/build",
+        "size_mib": 217,
+        "reason": "PermissionError: owned by uid 1001"
+      }
+    ],
+    "measured_reclaimed_mib": 24882,
+    "gib_reclaimed": 24.3,
+    "force_removals": 0,
+    "unmerged_commits_lost": 0,
+    "target_100gib_reached": false,
+    "target_90pct_reached": false,
+    "gap_explanation": "Strict Zero-Data-Loss rules forbid removing dirty, unmerged, locked, protected, recent, or unregistered worktrees (384 unique items totaling 227.87 GiB pre-cleanup / 212.80 GiB post-build-cache cleanup). Additionally, /mnt/raid0/llm/tmp (557.10 GiB), /mnt/raid0/llm/cache (61.97 GiB), and /mnt/raid0/llm/.trash (24.84 GiB) sit outside the worktree reclamation scope."
+  },
+  "audit_disposition_counts": {
+    "SAFE_REMOVE": 11,
+    "SKIP_DIRTY": 108,
+    "SKIP_LOCKED": 38,
+    "SKIP_MISSING_PRUNABLE": 5,
+    "SKIP_PROTECTED": 18,
+    "SKIP_RECENT": 1,
+    "SKIP_UNMERGED": 93,
+    "SKIP_UNREGISTERED": 122
+  },
+  "audit_disposition_mib_before": {
+    "SAFE_REMOVE": 9453,
+    "SKIP_DIRTY": 117267,
+    "SKIP_LOCKED": 26185,
+    "SKIP_MISSING_PRUNABLE": 0,
+    "SKIP_PROTECTED": 6972,
+    "SKIP_RECENT": 173,
+    "SKIP_UNMERGED": 55333,
+    "SKIP_UNREGISTERED": 35763
+  },
+  "removed_worktrees": [
+    {
+      "path": "/mnt/raid0/llm/worktrees/orch-codemode-rel",
+      "repo": "epyc-orchestrator",
+      "branch": "feat/codemode-reliability",
+      "head_sha": "5770bd4e9d2f56d8c626a8894d53b91de4783680",
+      "size_mib": 311
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/pm-rehearsal",
+      "repo": "epyc-root",
+      "branch": "scratch/pm-rehearsal",
+      "head_sha": "08eebbd0e4b16486c5b3622e293a6c56a553b1e7",
+      "size_mib": 325
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/pm-stoppark-deploy",
+      "repo": "epyc-root",
+      "branch": "DETACHED",
+      "head_sha": "2b05743f7daea9f46cb38fd2b97f3f48a6769d96",
+      "size_mib": 323
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/autokernel-unified-research-20260908",
+      "repo": "epyc-inference-research",
+      "branch": "lane/autokernel-unified-20260908",
+      "head_sha": "8ca6f796f927186c2d306392499b78d326fb430d",
+      "size_mib": 3922
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/h-h2",
+      "repo": "epyc-root",
+      "branch": "lane/h-h2",
+      "head_sha": "2f5b17729db797de79ab4cd3a7a9904ea86b88d3",
+      "size_mib": 313
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/handoff-df2-20261101",
+      "repo": "epyc-root",
+      "branch": "lane/handoff-df2-20261101",
+      "head_sha": "0faf7cee007d653f9a6122eb80ef27d09fbf43a4",
+      "size_mib": 1002
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/previous_work_wrapup",
+      "repo": "epyc-root",
+      "branch": "lane/previous-work-wrapup-20260917",
+      "head_sha": "0ddb76b239bad32d61f9b33b25412b5811c34d68",
+      "size_mib": 237
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-root/.worktrees/ak-c22-ratifier-20261126",
+      "repo": "epyc-root",
+      "branch": "ak-c22-ratifier-20261126",
+      "head_sha": "bbce8730d6888a874b46aad8262700d3f2c4a386",
+      "size_mib": 1216
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/wt-job2-20261123",
+      "repo": "epyc-root",
+      "branch": "pm/reaper-rules-20261123",
+      "head_sha": "ef1181d431f28eaa85a57056c7386556a557eef3",
+      "size_mib": 1210
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-orchestrator/.worktrees/ak-tocspec-20261121",
+      "repo": "epyc-orchestrator",
+      "branch": "ak-tocspec-20261121",
+      "head_sha": "52df680dbaeb2de93759c40dc17222f7399c44f1",
+      "size_mib": 298
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/delegation-context-preassembly/cf3c-binding/source",
+      "repo": "epyc-orchestrator",
+      "branch": "DETACHED",
+      "head_sha": "12afe2858f9dbd4691447926d6cf1864de64348c",
+      "size_mib": 296
+    }
+  ],
+  "removed_stale_build_dirs": [
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-20261119/build-dtree-gpu",
+      "size_mib": 1846,
+      "age_days": 11.5
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-20261119/build-dtree-cpu",
+      "size_mib": 1679,
+      "age_days": 11.6
+    },
+    {
+      "path": "/mnt/raid0/llm/llama-worktrees/gpuround2a-20261121/build-gpu",
+      "size_mib": 1038,
+      "age_days": 9.6
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-devaccept-20261121/build-gpu",
+      "size_mib": 998,
+      "age_days": 10.3
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-ak-i8gemm-pc-20261122/build-hip",
+      "size_mib": 996,
+      "age_days": 8.8
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-stoch-accept-r3-20261121/build-gpu",
+      "size_mib": 980,
+      "age_days": 9.7
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-treefa2-20261120/build-treefa2-hip",
+      "size_mib": 979,
+      "age_days": 10.8
+    },
+    {
+      "path": "/mnt/raid0/llm/llama-worktrees/dtree-stoch-20261121/build-gpu",
+      "size_mib": 975,
+      "age_days": 9.6
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-experimental-q38fn-20261004/build-cpu",
+      "size_mib": 825,
+      "age_days": 58.3
+    },
+    {
+      "path": "/mnt/raid0/llm/llama-worktrees/rs1-refused-ctr-20261121/build-cpu",
+      "size_mib": 822,
+      "age_days": 9.9
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-cpu-fusion-20260829/build-b12",
+      "size_mib": 816,
+      "age_days": 86.7
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-cpu-fusion-20260829/build-b12-prof",
+      "size_mib": 809,
+      "age_days": 86.7
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-experimental/build-v9-cpu",
+      "size_mib": 797,
+      "age_days": 112.0
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-q8mf3-20261120/build-hip",
+      "size_mib": 686,
+      "age_days": 10.8
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-q8inplace-20261120/build-hip",
+      "size_mib": 238,
+      "age_days": 10.6
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-20261119/build-wvsk-test",
+      "size_mib": 215,
+      "age_days": 11.5
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-deepseek-v4/build",
+      "size_mib": 159,
+      "age_days": 185.5
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-devaccept-20261121/build-cpu",
+      "size_mib": 152,
+      "age_days": 10.3
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-stoch-accept-r3-20261121/build-cpu",
+      "size_mib": 131,
+      "age_days": 9.7
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-dtree-treefa2-20261120/build-treefa2-cpu",
+      "size_mib": 74,
+      "age_days": 10.8
+    },
+    {
+      "path": "/mnt/raid0/llm/llama-worktrees/posinv-20261123/build-cpu",
+      "size_mib": 69,
+      "age_days": 7.8
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-q8wv-split16-20261122/build-cpu",
+      "size_mib": 67,
+      "age_days": 9.2
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-omni-experimental/build-cpu",
+      "size_mib": 56,
+      "age_days": 126.2
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-wt-w1-sparsefa-20261119/build",
+      "size_mib": 22,
+      "age_days": 12.4
+    }
+  ],
+  "retained_for_operator_review_top_40": [
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/autokernel-v27-integration-20260821",
+      "repo": "epyc-inference-research",
+      "branch": "codex/autokernel-v27-descendant-20260823",
+      "size_mib_before": 5703,
+      "size_mib_after": 5703,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 49,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/acceptance",
+      "repo": null,
+      "branch": null,
+      "size_mib_before": 4226,
+      "size_mib_after": 4226,
+      "disposition": "SKIP_UNREGISTERED",
+      "reasons": [
+        "not_a_registered_worktree"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/llama.cpp-experimental",
+      "repo": "llama.cpp",
+      "branch": "experimental-v9-autokernel-t1-integrity-v2",
+      "size_mib_before": 4406,
+      "size_mib_after": 3609,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 4,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/akx-p2c-live-ordering-20260915",
+      "repo": "epyc-inference-research",
+      "branch": "lane/akx-p2c-live-ordering-20260915",
+      "size_mib_before": 3186,
+      "size_mib_after": 3186,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 2,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/f2-aksurf",
+      "repo": "epyc-inference-research",
+      "branch": "f2-aksurf",
+      "size_mib_before": 2148,
+      "size_mib_after": 2148,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-seeds-aku-prep-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "ak-seeds-aku-prep-20261124",
+      "size_mib_before": 2147,
+      "size_mib_after": 2147,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 10,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/pm-dedup-research",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 2132,
+      "size_mib_after": 2132,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/rtg57-fa4b-accounting-20261102",
+      "repo": "epyc-inference-research",
+      "branch": "codex/rtg57-fa4b-accounting-20261102",
+      "size_mib_before": 2119,
+      "size_mib_after": 2119,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked",
+        "dirty_status"
+      ],
+      "dirty_count": 9,
+      "unmerged_count": 0,
+      "locked": true,
+      "lock_reason": "RTG-57 retained GPU evidence and unmerged source"
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-recipe-served-r2-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "ak-recipe-served-r2-20261124",
+      "size_mib_before": 2112,
+      "size_mib_after": 2112,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 2,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/canon-official-sampling-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "ak/canonical-official-sampling-20261124",
+      "size_mib_before": 2111,
+      "size_mib_after": 2111,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 6,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-journal2-20261121",
+      "repo": "epyc-inference-research",
+      "branch": "ak-journal2-20261121",
+      "size_mib_before": 2109,
+      "size_mib_after": 2109,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 4,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-lb11-s2-20261122",
+      "repo": "epyc-inference-research",
+      "branch": "ak-lb11-s2-20261122",
+      "size_mib_before": 2109,
+      "size_mib_after": 2109,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-profile-unit-20261122",
+      "repo": "epyc-inference-research",
+      "branch": "ak-profile-unit-20261122",
+      "size_mib_before": 2109,
+      "size_mib_after": 2109,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/codex-v11-campaign-matrix-20261128",
+      "repo": "epyc-inference-research",
+      "branch": "codex/v11-native-matrix-controller-20261128",
+      "size_mib_before": 2109,
+      "size_mib_after": 2109,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/bwcensus-served-20261125",
+      "repo": "epyc-inference-research",
+      "branch": "pm-bwcensus-served-20261125",
+      "size_mib_before": 2108,
+      "size_mib_after": 2108,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx10-attempt-digest",
+      "repo": "epyc-inference-research",
+      "branch": "cx10-attempt-digest",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx10-lesson",
+      "repo": "epyc-inference-research",
+      "branch": "cx10-lesson",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx10-plateau",
+      "repo": "epyc-inference-research",
+      "branch": "cx10-plateau",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx10-roofline",
+      "repo": "epyc-inference-research",
+      "branch": "cx10-roofline",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx8-research-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "cx8-r-20261124",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_UNMERGED",
+      "reasons": [
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/wt-research-seed25-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "ak-seed25-20261124",
+      "size_mib_before": 2107,
+      "size_mib_after": 2107,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 9,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/sc-official-sampling-20261124",
+      "repo": "epyc-inference-research",
+      "branch": "lane/sc-official-sampling-20261124",
+      "size_mib_before": 2106,
+      "size_mib_after": 2106,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-autotune-cfg-20261122",
+      "repo": "epyc-inference-research",
+      "branch": "ak-autotune-cfg-20261122",
+      "size_mib_before": 2105,
+      "size_mib_after": 2105,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/rtg57-kvu126-matrix-20261102",
+      "repo": "epyc-inference-research",
+      "branch": "codex/rtg57-kvu126-matrix-20261102",
+      "size_mib_before": 2057,
+      "size_mib_after": 2057,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": true,
+      "lock_reason": "RTG-57 pending sampler and unmerged source"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/codex-oab30-gpu-fixture",
+      "repo": null,
+      "branch": null,
+      "size_mib_before": 2048,
+      "size_mib_after": 2048,
+      "disposition": "SKIP_UNREGISTERED",
+      "reasons": [
+        "not_a_registered_worktree"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/prep-01a16fc3-census",
+      "repo": "epyc-inference-research",
+      "branch": "codex/census-np-01a16fc3",
+      "size_mib_before": 2048,
+      "size_mib_after": 2048,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked",
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 2,
+      "locked": true,
+      "lock_reason": "load-bearing: main accepted census ab24d9119; pending INF75 GPU sourcebound PF"
+    },
+    {
+      "path": "/mnt/raid0/llm/tmp/vidya-belief-substrate/kvq-ready/research",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1982,
+      "size_mib_after": 1982,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked",
+        "dirty_status"
+      ],
+      "dirty_count": 1,
+      "unmerged_count": 0,
+      "locked": true,
+      "lock_reason": "load-bearing: vidya KVQ ASLR successor source"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/f8-sec-art-fp-research-0a71fd5d6",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1977,
+      "size_mib_after": 1977,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": true,
+      "lock_reason": "load-bearing: sec-art-fingerprints job pins this research tree at 0a71fd5d6 (workspace-f8, 2026-10-22)"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/llama-jetlong-hip-20261006",
+      "repo": "llama.cpp",
+      "branch": "llama.cpp-experimental-jetlong-hip-20261006",
+      "size_mib_before": 1949,
+      "size_mib_after": 1949,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked",
+        "dirty_status",
+        "unmerged_commits"
+      ],
+      "dirty_count": 2,
+      "unmerged_count": 6,
+      "locked": true,
+      "lock_reason": "load-bearing: workspace-ec jetlong hip lane"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/research-ds41-run10",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1922,
+      "size_mib_after": 1922,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked",
+        "unmerged_commits"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 1,
+      "locked": true,
+      "lock_reason": "load-bearing: DS41 live loop worktree"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/research-q38fn-run1",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1904,
+      "size_mib_after": 1904,
+      "disposition": "SKIP_LOCKED",
+      "reasons": [
+        "locked"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": true,
+      "lock_reason": "load-bearing: Q38FN AK lane run1 code root (relaunch.sh in /mnt/raid0/llm/tmp/q38fn-lane-run1-20261004; ak-ds41-main 2026-10-04)"
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-driver-accept.P8T30rFY",
+      "repo": null,
+      "branch": null,
+      "size_mib_before": 1886,
+      "size_mib_after": 1886,
+      "disposition": "SKIP_UNREGISTERED",
+      "reasons": [
+        "not_a_registered_worktree"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-driver-accept.P8T30rFY/research",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1886,
+      "size_mib_after": 1886,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 6,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-storage-accept.6kSw2nVp",
+      "repo": null,
+      "branch": null,
+      "size_mib_before": 1873,
+      "size_mib_after": 1873,
+      "disposition": "SKIP_UNREGISTERED",
+      "reasons": [
+        "not_a_registered_worktree"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-storage-accept.6kSw2nVp/research",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1873,
+      "size_mib_after": 1873,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 11,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-validation-accept.6CmGHUsR",
+      "repo": null,
+      "branch": null,
+      "size_mib_before": 1869,
+      "size_mib_after": 1869,
+      "disposition": "SKIP_UNREGISTERED",
+      "reasons": [
+        "not_a_registered_worktree"
+      ],
+      "dirty_count": 0,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/mains/aku-validation-accept.6CmGHUsR/research",
+      "repo": "epyc-inference-research",
+      "branch": "DETACHED",
+      "size_mib_before": 1869,
+      "size_mib_after": 1869,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 7,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/index-regen",
+      "repo": "epyc-root",
+      "branch": "index-regen",
+      "size_mib_before": 1528,
+      "size_mib_after": 1528,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 4,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/workspace/.worktrees/rowflow-family-budget-retention-20261129",
+      "repo": "epyc-root",
+      "branch": "codex/rowflow-family-budget-retention-20261129",
+      "size_mib_before": 1525,
+      "size_mib_after": 1525,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 3,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    },
+    {
+      "path": "/mnt/raid0/llm/worktrees/cx73-wt",
+      "repo": "epyc-root",
+      "branch": "cx73",
+      "size_mib_before": 1463,
+      "size_mib_after": 1463,
+      "disposition": "SKIP_DIRTY",
+      "reasons": [
+        "dirty_status"
+      ],
+      "dirty_count": 5,
+      "unmerged_count": 0,
+      "locked": false,
+      "lock_reason": ""
+    }
+  ],
+  "retained_for_operator_review_total_count": 385,
+  "retained_for_operator_review_total_mib_after": 228104,
+  "non_worktree_storage_observations": {
+    "/mnt/raid0/llm/tmp_mib": 570474,
+    "/mnt/raid0/llm/cache_mib": 63462,
+    "/mnt/raid0/llm/.trash_mib": 25436,
+    "/mnt/raid0/llm/worktrees_mib_before": 156030,
+    "/mnt/raid0/llm/worktrees_mib_after": 140822,
+    "/workspace/.worktrees_mib_before": 34443,
+    "/workspace/.worktrees_mib_after": 33227
+  },
+  "tier2_sparse_checkout": {
+    "helper_path": "/workspace/repos/epyc-inference-research/scripts/utils/create_lean_worktree.py",
+    "test_path": "/workspace/repos/epyc-inference-research/tests/test_create_lean_worktree.py",
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q tests/test_create_lean_worktree.py",
+    "pytest_result": "5 passed in 0.96s",
+    "ruff_command": "/usr/local/bin/ruff check scripts/utils/create_lean_worktree.py tests/test_create_lean_worktree.py",
+    "ruff_result": "All checks passed!"
+  },
+  "tier3a_xfs_cow": {
+    "runbook_path": "/workspace/repos/epyc-inference-research/docs/guides/worktree-disk-optimization-runbook.md",
+    "host_prerequisites": {
+      "xfsprogs_installed": false,
+      "git_coworktree_installed": false,
+      "filefrag_path": "/usr/sbin/filefrag",
+      "requires_root_one_time_setup": true
+    }
+  }
+}
