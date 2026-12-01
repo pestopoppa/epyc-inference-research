@@ -1,0 +1,439 @@
+{
+  "schema": "epyc.kv_evict_cost_1_smoke_cpu.v1",
+  "task_id": "KV-EVICT-COST-1",
+  "handoff_ref": "handoffs/active/kv-cache-program.md:322-325",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "timestamp": "2026-12-01T09:11:42Z",
+  "region": "Node 1 24T (numactl --cpunodebind=1 --membind=1)",
+  "build_dir": "/mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin",
+  "model_live_cuts": "/mnt/raid0/llm/models/LFM2.5-1.2B-Instruct-Q8_0.gguf",
+  "model_hybrid_cannot_shift_check": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "linkage": {
+    "binary": "/mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/llama-server",
+    "rc": 0,
+    "output": "binary : /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/llama-server\nexpect : libraries under /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu\n\n  OK   libllama-server-impl.so      -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libllama-server-impl.so\n  OK   libllama-common.so.0         -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libllama-common.so.0\n  OK   libmtmd.so.0                 -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libmtmd.so.0\n  OK   libllama.so.0                -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libllama.so.0\n  OK   libggml.so.0                 -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libggml.so.0\n  OK   libggml-base.so.0            -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libggml-base.so.0\n  OK   libggml-cpu.so.0             -> /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin/libggml-cpu.so.0\n\nLD_LIBRARY_PATH order as the loader sees it:\n         1\t/mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu/bin\n\nPASS: all linked ggml libraries resolve inside /mnt/raid0/llm/worktrees/c27r3-kpf-hybrid-bundle-20261201/build-cpu\nNOTE: ggml backends (ggml-hip, ggml-cpu-<arch>) are dlopened at RUNTIME and\n      are not covered by ldd. Confirm the intended device appears in the\n      program's own startup log (e.g. 'Device 0: AMD Instinct MI210') and\n      do not trust a 'use gpu = 1' flag alone \u2014 that flag reports what was\n      REQUESTED, not what was loaded."
+  },
+  "peak_rss_vmhwm_mib": 1384.6,
+  "t_prime": 2048,
+  "checkpoints": [
+    252,
+    508,
+    768,
+    1024,
+    1280,
+    1536,
+    1792,
+    2047
+  ],
+  "slot_save_receipt": {
+    "id_slot": 0,
+    "filename": "kv_evict_base.bin",
+    "n_saved": 2047,
+    "n_written": 26663756,
+    "timings": {
+      "save_ms": 6.893
+    }
+  },
+  "calibration": {
+    "a_s": 0.07201,
+    "b_s_per_tok": 0.000297
+  },
+  "live_20cut_exact_matches": 20,
+  "live_20cut_total": 20,
+  "pass_threshold": 19,
+  "prefill_time_mae_s": 0.0247,
+  "rows": [
+    {
+      "cut_idx": 1,
+      "cut": 768,
+      "p_star": 768,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 1280,
+      "measured_prompt_n": 1280,
+      "measured_cache_n": 768,
+      "exact_match": true,
+      "predicted_s": 0.452,
+      "measured_prompt_s": 0.4525,
+      "abs_time_err_s": 0.0005
+    },
+    {
+      "cut_idx": 2,
+      "cut": 765,
+      "p_star": 508,
+      "alignment": "misaligned",
+      "gap": 257,
+      "predicted_reprefill_tokens": 1540,
+      "measured_prompt_n": 1540,
+      "measured_cache_n": 508,
+      "exact_match": true,
+      "predicted_s": 0.5291,
+      "measured_prompt_s": 0.5355,
+      "abs_time_err_s": 0.0064
+    },
+    {
+      "cut_idx": 3,
+      "cut": 508,
+      "p_star": 508,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 1540,
+      "measured_prompt_n": 1540,
+      "measured_cache_n": 508,
+      "exact_match": true,
+      "predicted_s": 0.5291,
+      "measured_prompt_s": 0.5349,
+      "abs_time_err_s": 0.0058
+    },
+    {
+      "cut_idx": 4,
+      "cut": 1824,
+      "p_star": 1792,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 256,
+      "measured_prompt_n": 256,
+      "measured_cache_n": 1792,
+      "exact_match": true,
+      "predicted_s": 0.148,
+      "measured_prompt_s": 0.1029,
+      "abs_time_err_s": 0.0451
+    },
+    {
+      "cut_idx": 5,
+      "cut": 1312,
+      "p_star": 1280,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 768,
+      "measured_prompt_n": 768,
+      "measured_cache_n": 1280,
+      "exact_match": true,
+      "predicted_s": 0.3,
+      "measured_prompt_s": 0.2756,
+      "abs_time_err_s": 0.0244
+    },
+    {
+      "cut_idx": 6,
+      "cut": 1056,
+      "p_star": 1024,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 1024,
+      "measured_prompt_n": 1024,
+      "measured_cache_n": 1024,
+      "exact_match": true,
+      "predicted_s": 0.376,
+      "measured_prompt_s": 0.3604,
+      "abs_time_err_s": 0.0156
+    },
+    {
+      "cut_idx": 7,
+      "cut": 1025,
+      "p_star": 1024,
+      "alignment": "aligned",
+      "gap": 1,
+      "predicted_reprefill_tokens": 1024,
+      "measured_prompt_n": 1024,
+      "measured_cache_n": 1024,
+      "exact_match": true,
+      "predicted_s": 0.376,
+      "measured_prompt_s": 0.4322,
+      "abs_time_err_s": 0.0562
+    },
+    {
+      "cut_idx": 8,
+      "cut": 1281,
+      "p_star": 1280,
+      "alignment": "aligned",
+      "gap": 1,
+      "predicted_reprefill_tokens": 768,
+      "measured_prompt_n": 768,
+      "measured_cache_n": 1280,
+      "exact_match": true,
+      "predicted_s": 0.3,
+      "measured_prompt_s": 0.2746,
+      "abs_time_err_s": 0.0254
+    },
+    {
+      "cut_idx": 9,
+      "cut": 1537,
+      "p_star": 1536,
+      "alignment": "aligned",
+      "gap": 1,
+      "predicted_reprefill_tokens": 512,
+      "measured_prompt_n": 512,
+      "measured_cache_n": 1536,
+      "exact_match": true,
+      "predicted_s": 0.224,
+      "measured_prompt_s": 0.1896,
+      "abs_time_err_s": 0.0344
+    },
+    {
+      "cut_idx": 10,
+      "cut": 509,
+      "p_star": 508,
+      "alignment": "aligned",
+      "gap": 1,
+      "predicted_reprefill_tokens": 1540,
+      "measured_prompt_n": 1540,
+      "measured_cache_n": 508,
+      "exact_match": true,
+      "predicted_s": 0.5291,
+      "measured_prompt_s": 0.5317,
+      "abs_time_err_s": 0.0026
+    },
+    {
+      "cut_idx": 11,
+      "cut": 1536,
+      "p_star": 1536,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 512,
+      "measured_prompt_n": 512,
+      "measured_cache_n": 1536,
+      "exact_match": true,
+      "predicted_s": 0.224,
+      "measured_prompt_s": 0.1867,
+      "abs_time_err_s": 0.0373
+    },
+    {
+      "cut_idx": 12,
+      "cut": 1792,
+      "p_star": 1792,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 256,
+      "measured_prompt_n": 256,
+      "measured_cache_n": 1792,
+      "exact_match": true,
+      "predicted_s": 0.148,
+      "measured_prompt_s": 0.1027,
+      "abs_time_err_s": 0.0453
+    },
+    {
+      "cut_idx": 13,
+      "cut": 540,
+      "p_star": 508,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 1540,
+      "measured_prompt_n": 1540,
+      "measured_cache_n": 508,
+      "exact_match": true,
+      "predicted_s": 0.5291,
+      "measured_prompt_s": 0.5261,
+      "abs_time_err_s": 0.003
+    },
+    {
+      "cut_idx": 14,
+      "cut": 1280,
+      "p_star": 1280,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 768,
+      "measured_prompt_n": 768,
+      "measured_cache_n": 1280,
+      "exact_match": true,
+      "predicted_s": 0.3,
+      "measured_prompt_s": 0.2761,
+      "abs_time_err_s": 0.0239
+    },
+    {
+      "cut_idx": 15,
+      "cut": 800,
+      "p_star": 768,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 1280,
+      "measured_prompt_n": 1280,
+      "measured_cache_n": 768,
+      "exact_match": true,
+      "predicted_s": 0.452,
+      "measured_prompt_s": 0.4417,
+      "abs_time_err_s": 0.0103
+    },
+    {
+      "cut_idx": 16,
+      "cut": 284,
+      "p_star": 252,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 1796,
+      "measured_prompt_n": 1796,
+      "measured_cache_n": 252,
+      "exact_match": true,
+      "predicted_s": 0.6051,
+      "measured_prompt_s": 0.63,
+      "abs_time_err_s": 0.0249
+    },
+    {
+      "cut_idx": 17,
+      "cut": 252,
+      "p_star": 252,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 1796,
+      "measured_prompt_n": 1796,
+      "measured_cache_n": 252,
+      "exact_match": true,
+      "predicted_s": 0.6051,
+      "measured_prompt_s": 0.6103,
+      "abs_time_err_s": 0.0052
+    },
+    {
+      "cut_idx": 18,
+      "cut": 1568,
+      "p_star": 1536,
+      "alignment": "aligned",
+      "gap": 32,
+      "predicted_reprefill_tokens": 512,
+      "measured_prompt_n": 512,
+      "measured_cache_n": 1536,
+      "exact_match": true,
+      "predicted_s": 0.224,
+      "measured_prompt_s": 0.1948,
+      "abs_time_err_s": 0.0292
+    },
+    {
+      "cut_idx": 19,
+      "cut": 1793,
+      "p_star": 1792,
+      "alignment": "aligned",
+      "gap": 1,
+      "predicted_reprefill_tokens": 256,
+      "measured_prompt_n": 256,
+      "measured_cache_n": 1792,
+      "exact_match": true,
+      "predicted_s": 0.148,
+      "measured_prompt_s": 0.1046,
+      "abs_time_err_s": 0.0434
+    },
+    {
+      "cut_idx": 20,
+      "cut": 1024,
+      "p_star": 1024,
+      "alignment": "exact",
+      "gap": 0,
+      "predicted_reprefill_tokens": 1024,
+      "measured_prompt_n": 1024,
+      "measured_cache_n": 1024,
+      "exact_match": true,
+      "predicted_s": 0.376,
+      "measured_prompt_s": 0.3201,
+      "abs_time_err_s": 0.0559
+    }
+  ],
+  "hybrid_cannot_shift_smoke": {
+    "k": 20,
+    "n": 20,
+    "pass": true,
+    "t_prime": 2048,
+    "n_checkpoints": 8,
+    "hybrid": true,
+    "rows": [
+      {
+        "cut": 768,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 765,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 508,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1824,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1312,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1056,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1025,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1281,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1537,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 509,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1536,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1792,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 540,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1280,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 800,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 284,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 252,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1568,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1793,
+        "ok": true,
+        "class": "cannot_shift"
+      },
+      {
+        "cut": 1024,
+        "ok": true,
+        "class": "cannot_shift"
+      }
+    ]
+  },
+  "passed": true,
+  "verdict": "PASS"
+}
