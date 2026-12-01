@@ -47,9 +47,8 @@ import unittest
 import unittest.mock
 from datetime import datetime, timedelta, timezone
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import schemas as S  # noqa: E402
-import storage as ST  # noqa: E402
+from . import schemas as S
+from . import storage as ST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NOW = datetime(2026, 8, 3, 12, 0, 0, tzinfo=timezone.utc)
@@ -1099,7 +1098,7 @@ class JournalSinkTest(_ExpiryTest):
 
     def test_payload_satisfies_the_journals_native_tombstone_contract(self):
         """Pinned against the real journal module rather than a remembered shape."""
-        import journal as J  # noqa: PLC0415 — imported here, not at module load
+        from . import journal as J  # noqa: PLC0415 — imported here, not at module load
 
         tree = self.make_tree()
         fake = self.FakeJournal()
@@ -1113,7 +1112,7 @@ class JournalSinkTest(_ExpiryTest):
         self.assertEqual(ST.JournalTombstoneSink.KIND, J.KIND_TOMBSTONE)
 
     def test_end_to_end_through_a_real_on_disk_journal(self):
-        import journal as J  # noqa: PLC0415
+        from . import journal as J  # noqa: PLC0415
 
         tree = self.make_tree()
         root = os.path.join(self.tmp, "journal")

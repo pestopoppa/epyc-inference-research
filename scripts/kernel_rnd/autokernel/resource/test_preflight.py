@@ -33,18 +33,14 @@ from __future__ import annotations
 import io
 import json
 import os
-import sys
 import tempfile
 import token as token_module
 import tokenize
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import preflight as P  # noqa: E402
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import schemas as S  # noqa: E402
+from .. import schemas as S
+from . import preflight as P
 
 
 # ---------------------------------------------------------------------------
