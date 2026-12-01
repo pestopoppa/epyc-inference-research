@@ -1,0 +1,236 @@
+{
+  "schema": "epyc.toc_cmp4_preregistration_receipt.v1",
+  "task_id": "TOC-CMP-4",
+  "handoff_row": "RTG-08",
+  "handoff_anchor": "handoffs/active/context-and-token-economy.md:30",
+  "mode": "offline_preregistration_and_statistical_evaluator",
+  "live_inference_executed": false,
+  "git_committed": false,
+  "deliverables": {
+    "protocol_doc": "/workspace/docs/design/toc-cmp-4-compaction-ab-preregistration.md",
+    "evaluator_module": "/workspace/repos/epyc-inference-research/scripts/eval/toc_cmp4_compaction_ab.py",
+    "unit_tests": "/workspace/repos/epyc-inference-research/tests/test_toc_cmp4_compaction_ab.py",
+    "receipt": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/TOC-CMP-4-PREREGISTRATION.json"
+  },
+  "file_sha256": {
+    "/workspace/docs/design/toc-cmp-4-compaction-ab-preregistration.md": "75dc54355b6bbd820a567b71e808b5d9576afd547dfe58a796448524b7cda5a1",
+    "/workspace/repos/epyc-inference-research/scripts/eval/toc_cmp4_compaction_ab.py": "2e1fb15307e105003cdc6576511e1ceabc442ab6589c539e6e6e1e7faf8652e5",
+    "/workspace/repos/epyc-inference-research/tests/test_toc_cmp4_compaction_ab.py": "543ad5c9785b804d6bbdec7e1802123b3403949e70a13e572bb8ee4d686c59e3"
+  },
+  "preregistered_design": {
+    "primary_endpoint": "blocked_actions_per_step",
+    "primary_direction": "lower_is_better",
+    "mde": 0.1,
+    "alpha": 0.05,
+    "multiplicity_adjustment": "holm_bonferroni_3_contrasts",
+    "min_paired_points_per_model": 30,
+    "repeats_range": [
+      8,
+      12
+    ],
+    "arms": [
+      "raw_tail",
+      "summary",
+      "fifo"
+    ],
+    "strata": [
+      "early",
+      "middle",
+      "late"
+    ],
+    "bootstrap_replicates": 10000,
+    "bootstrap_method": "boundary_stratified_paired_cluster",
+    "co_primary_metrics": [
+      "pass_pow_3",
+      "pass_at_1_accuracy",
+      "non_termination_rate"
+    ]
+  },
+  "mde_power_verification": {
+    "design_30x8": {
+      "protocol_id": "TOC-CMP-4",
+      "n_points": 30,
+      "repeats": 8,
+      "mde": 0.1,
+      "within_sd": 0.25,
+      "between_sd": 0.12,
+      "point_diff_sd": 0.1490385856078888,
+      "se_mean": 0.027210598425368496,
+      "max_allowable_point_diff_sd_alpha_05": 0.18973011807244436,
+      "max_allowable_point_diff_sd_holm_step1": 0.1619269178403281,
+      "alpha": 0.05,
+      "alpha_holm_step1": 0.016666666666666666,
+      "target_power": 0.8,
+      "n_sim": 1000,
+      "seed": 42,
+      "analytic_power_alpha_05": 0.9441803613054426,
+      "analytic_power_holm_step1": 0.8636477781748778,
+      "mc_power_alpha_05": 0.931,
+      "mc_power_holm_step1": 0.841,
+      "mc_mean_observed_delta": -0.099342489337011,
+      "mc_mean_observed_point_sd": 0.14762178899449688,
+      "mc_null_type1_error_alpha_05": 0.047,
+      "mc_null_type1_error_holm_step1": 0.017,
+      "design_compliant": true,
+      "power_meets_target": true
+    },
+    "design_30x12": {
+      "protocol_id": "TOC-CMP-4",
+      "n_points": 30,
+      "repeats": 12,
+      "mde": 0.1,
+      "within_sd": 0.25,
+      "between_sd": 0.12,
+      "point_diff_sd": 0.14002975874196646,
+      "se_mean": 0.025565819194993754,
+      "max_allowable_point_diff_sd_alpha_05": 0.18973011807244436,
+      "max_allowable_point_diff_sd_holm_step1": 0.1619269178403281,
+      "alpha": 0.05,
+      "alpha_holm_step1": 0.016666666666666666,
+      "target_power": 0.8,
+      "n_sim": 1000,
+      "seed": 42,
+      "analytic_power_alpha_05": 0.965542685240742,
+      "analytic_power_holm_step1": 0.9067252206348351,
+      "mc_power_alpha_05": 0.963,
+      "mc_power_holm_step1": 0.888,
+      "mc_mean_observed_delta": -0.09927089276518246,
+      "mc_mean_observed_point_sd": 0.1392228971144766,
+      "mc_null_type1_error_alpha_05": 0.044,
+      "mc_null_type1_error_holm_step1": 0.011,
+      "design_compliant": true,
+      "power_meets_target": true
+    }
+  },
+  "pass_pow_3_calibration": {
+    "s3_r8": {
+      "k": 3.0,
+      "successes": 3.0,
+      "repeats": 8.0,
+      "pass_at_1": 0.375,
+      "unbiased_pass_pow_k": 0.017857142857142856,
+      "biased_p_hat_pow_k": 0.052734375,
+      "bias_difference": 0.034877232142857144
+    },
+    "s8_r8": {
+      "k": 3.0,
+      "successes": 8.0,
+      "repeats": 8.0,
+      "pass_at_1": 1.0,
+      "unbiased_pass_pow_k": 1.0,
+      "biased_p_hat_pow_k": 1.0,
+      "bias_difference": 0.0
+    },
+    "s2_r8": {
+      "k": 3.0,
+      "successes": 2.0,
+      "repeats": 8.0,
+      "pass_at_1": 0.25,
+      "unbiased_pass_pow_k": 0.0,
+      "biased_p_hat_pow_k": 0.015625,
+      "bias_difference": 0.015625
+    }
+  },
+  "synthetic_10k_bootstrap_check": {
+    "model_id": "synthetic_validation_30x8",
+    "overall_verdict": "effect_detected",
+    "arms": {
+      "raw_tail": {
+        "baps_mean": 0.34660180920035644,
+        "pass_at_1_mean": 0.6458333333333334,
+        "pass_pow_3_mean": 0.25476190476190474,
+        "non_termination_rate": 0.0
+      },
+      "summary": {
+        "baps_mean": 0.20365795506723453,
+        "pass_at_1_mean": 0.8291666666666667,
+        "pass_pow_3_mean": 0.5904761904761905,
+        "non_termination_rate": 0.0
+      },
+      "fifo": {
+        "baps_mean": 0.3246386038109504,
+        "pass_at_1_mean": 0.6666666666666666,
+        "pass_pow_3_mean": 0.34226190476190477,
+        "non_termination_rate": 0.0
+      }
+    },
+    "raw_tail_minus_summary": {
+      "arm_a": "raw_tail",
+      "arm_b": "summary",
+      "contrast": "raw_tail - summary",
+      "metric": "blocked_actions_per_step",
+      "delta": 0.14294385413312188,
+      "boot_se": 0.006597906409915507,
+      "paired_diff_sd": 0.036896306772601084,
+      "max_allowable_sd_alpha_05": 0.18973011807244436,
+      "max_allowable_sd_holm_step1": 0.1619269178403281,
+      "underpowered_for_mde": false,
+      "ci_95_bca": [
+        0.12983244249417883,
+        0.15565022458414987
+      ],
+      "ci_95_percentile": [
+        0.13004237106196675,
+        0.15576607942998086
+      ],
+      "ci_bonferroni_familywise": [
+        0.12705893027154347,
+        0.1584250295038601
+      ],
+      "ci_excludes_zero_bca": true,
+      "ci_excludes_zero_percentile": true,
+      "p_value_two_sided": 0.00019998000199980003,
+      "holm_adjusted_p": 0.0005999400059994001,
+      "mde_threshold": 0.1,
+      "clears_mde_magnitude": true,
+      "mde_cleared": true,
+      "verdict": "effect_detected",
+      "n_points": 30,
+      "n_boot": 10000,
+      "seed": 42,
+      "pass_at_1_accuracy": {
+        "delta": -0.18333333333333332,
+        "ci_95_bca": [
+          -0.24583333333333335,
+          -0.09999999999999998
+        ],
+        "ci_95_percentile": [
+          -0.25416666666666665,
+          -0.11249999999999993
+        ],
+        "p_value_two_sided": 0.00019998000199980003
+      },
+      "pass_pow_3": {
+        "delta": -0.3357142857142857,
+        "ci_95_bca": [
+          -0.4565476190476192,
+          -0.1928571428571429
+        ],
+        "ci_95_percentile": [
+          -0.46488095238095234,
+          -0.20119047619047614
+        ],
+        "p_value_two_sided": 0.00019998000199980003
+      },
+      "non_termination_rate": {
+        "delta": 0.0,
+        "ci_95_bca": [
+          0.0,
+          0.0
+        ],
+        "ci_95_percentile": [
+          0.0,
+          0.0
+        ],
+        "p_value_two_sided": 1.0
+      }
+    }
+  },
+  "verification": {
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider tests/test_toc_cmp4_compaction_ab.py",
+    "pytest_passed": 14,
+    "pytest_failed": 0,
+    "ruff_command": "ruff check --select E,F,W,E402 scripts/eval/toc_cmp4_compaction_ab.py tests/test_toc_cmp4_compaction_ab.py",
+    "ruff_errors": 0
+  }
+}
