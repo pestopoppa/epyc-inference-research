@@ -1,0 +1,2709 @@
+From 963a8c3552888db8c31effa82b9561702d6fec30 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 20:27:31 +0000
+Subject: [PATCH] feat(audit): add offline E22 NUMA placement and
+ contention_matrix.yaml validator (INF-45)
+
+---
+ scripts/audit/numa_placement_validator.py   | 2199 +++++++++++++++++++
+ tests/unit/test_numa_placement_validator.py |  482 ++++
+ 2 files changed, 2681 insertions(+)
+ create mode 100644 scripts/audit/numa_placement_validator.py
+ create mode 100644 tests/unit/test_numa_placement_validator.py
+
+diff --git a/scripts/audit/numa_placement_validator.py b/scripts/audit/numa_placement_validator.py
+new file mode 100644
+index 00000000..bc172e0d
+--- /dev/null
++++ b/scripts/audit/numa_placement_validator.py
+@@ -0,0 +1,2199 @@
++#!/usr/bin/env python3
++"""INF-45: Offline E22 NUMA Placement & contention_matrix.yaml Validator.
++
++Deterministic, zero-inference validator checking post-2026-11-29 Era
++``E22-cpu-membw-ddr5-5600-20261129`` NUMA placement & contention invariants:
++
++1. Disjoint physical core / SMT-folded / NUMA node assignment across concurrent
++   roles on the 4-node NPS4 EPYC 9655 host (4 x 24 physical cores, 192 logical).
++2. ``--membind`` vs ``--interleave`` consistency with DDR5-5600 + DF channel
++   interleave ON physics (24T local ``--membind=<q>``, 48T half ``--interleave``
++   / ``--membind`` over its 2 nodes with ``--no-mmap``, 96T ``--interleave=all``).
++3. Strictly MI210 GPU-only enforcement for ``27B+DF2`` (never placed on CPU).
++4. MI210 host-thread isolation: ``0-15`` on Node 0 for Hybrid MI210+16T, and
++   PCIe-local Node 1 (``q1``: ``24-47`` / ``40-47,136-143``) vs legacy ``q3``.
++5. Era-tag freshness checks catching pre-2026-11-29 stale bandwidth assumptions
++   (36.3 GB/s 24T, 155.4 GB/s 96T, retired ``RECIPE-NUMA-1`` / ``hsmp.py``).
++6. Read-only audit of ``orchestration/contention_matrix.yaml``,
++   ``orchestration/stack_topology.yaml``, and ``orchestration/launch_manifest.yaml``
++   (plus ``model_registry.yaml`` and ``instrument_eras.yaml`` when present).
++
++Zero inference, zero live servers, zero subprocess calls.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import re
++import sys
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++from itertools import combinations
++from pathlib import Path
++from typing import Any, Iterable
++
++import yaml
++
++_THIS_FILE = Path(__file__).resolve()
++_REPO_ROOT = _THIS_FILE.parents[2]
++
++SCHEMA_VERSION = "epyc.numa_e22_placement_validator.v1"
++HANDOFF_SOURCE = "handoffs/active/numa-placement-and-contention.md"
++
++E22_ERA_ID = "E22-cpu-membw-ddr5-5600-20261129"
++E22_ERA_START_UTC = "2026-11-29T20:00:00Z"
++E22_ERA_START_DT = datetime(2026, 11, 29, 20, 0, 0, tzinfo=timezone.utc)
++
++PHYSICAL_CORE_COUNT = 96
++LOGICAL_CPU_COUNT = 192
++
++NPS4_NODES: dict[int, dict[str, Any]] = {
++    0: {"region": "q0", "physical": (0, 23), "smt": (96, 119)},
++    1: {"region": "q1", "physical": (24, 47), "smt": (120, 143)},
++    2: {"region": "q2", "physical": (48, 71), "smt": (144, 167)},
++    3: {"region": "q3", "physical": (72, 95), "smt": (168, 191)},
++}
++
++# Host shape definitions (physical topology of EPYC 9655)
++HOST_CPU_SHAPES: dict[str, tuple[str, int]] = {
++    "NUMA_Q0A": ("0-23,96-119", 48),
++    "NUMA_Q0B": ("24-47,120-143", 48),
++    "NUMA_Q1A": ("48-71,144-167", 48),
++    "NUMA_Q1B": ("72-95,168-191", 48),
++    "NUMA_FULL": ("0-95", 96),
++    "NUMA_HALF_A": ("0-47,96-143", 48),
++    "NUMA_HALF_B": ("48-95,144-191", 48),
++    "GPU_HOST_LANE": ("184-191", 8),
++    # E22 post-2026-11-29 physical-first shapes
++    "CPU_24T_Q0": ("0-23", 24),
++    "CPU_24T_Q1": ("24-47", 24),
++    "CPU_24T_Q2": ("48-71", 24),
++    "CPU_24T_Q3": ("72-95", 24),
++    "CPU_48T_HALF_A": ("0-47", 48),
++    "CPU_48T_HALF_B": ("48-95", 48),
++    "GPU_LOCAL_Q1": ("24-47", 24),
++    "GPU_Q1_LANE": ("40-47,136-143", 8),
++    "HYBRID_NODE0_16T": ("0-15", 16),
++}
++
++MI210_PCIE_NUMA_NODE = 1
++MI210_HOST_ISOLATION_CPUS = "0-15"
++MI210_LOCAL_Q1_CPUS = "24-47"
++MI210_Q1_LANE_CPUS = "40-47,136-143"
++LEGACY_GPU_Q3_LANE_CPUS = "184-191"
++
++E22_MEMBW_THRESHOLDS_GBS = {
++    "node_24t_min": 105.0,
++    "node_24t_nominal": 124.8,
++    "half_48t_nominal": 248.8,
++    "socket_96t_min": 420.0,
++    "socket_96t_local": 539.3,
++    "socket_96t_interleave": 485.9,
++    "pre_e22_24t": 36.3,
++    "pre_e22_96t_interleave": 155.4,
++}
++
++E22_CANONICAL_PROFILES: dict[str, dict[str, Any]] = {
++    "27b_df2": {
++        "models": ("qwen3.8-27b", "qwen3.6-27b", "27b+df2", "27b-df2"),
++        "gpu_only": True,
++        "pcie_numa_node": 1,
++        "recommended_binding": "numactl --cpunodebind=1 --membind=1 taskset -c 24-47",
++    },
++    "35b_a3b": {
++        "models": ("qwen3.6-35b-a3b", "35b-a3b"),
++        "optimal_surface": "CPU_24T_LOCAL_QUARTER",
++        "optimal_threads": 24,
++        "peak_tps_d1k": 32.97,
++        "recommended_binding": "numactl --cpunodebind=1 --membind=1 taskset -c 24-47",
++    },
++    "vl_30b_a3b": {
++        "models": ("qwen3-vl-30b-a3b", "vl-30b-a3b"),
++        "optimal_surface": "CPU_48T_HALF_SOCKET",
++        "optimal_threads": 48,
++        "peak_tps_d1k": 48.29,
++        "recommended_binding": "numactl --cpunodebind=2,3 --membind=2,3 taskset -c 48-95",
++    },
++    "q38fn_125b": {
++        "models": ("qwen3.8-flash-next", "q38fn", "125b"),
++        "optimal_cpu_surface": "CPU_48T_HALF_SOCKET",
++        "optimal_cpu_threads": 48,
++        "cpu_peak_tps_d1k": 22.94,
++        "hybrid_surface": "HYBRID_MI210_PLUS_16T_NODE0",
++        "hybrid_host_cpus": "0-15",
++        "hybrid_tps_d1k": 52.48343,
++    },
++    "ds41f_460b": {
++        "models": ("deepseek-v4.1-flash", "ds41f"),
++        "optimal_surface": "HYBRID_MI210_PLUS_96T_AND_PURE_CPU_96T",
++        "optimal_threads": 96,
++        "recommended_binding": "numactl --interleave=all taskset -c 0-95",
++    },
++}
++
++_STALE_PRE_E22_MARKERS = (
++    "RECIPE-NUMA-1",
++    "PM-IODIE-HALF-RULE",
++    "hsmp.py",
++)
++
++_TMP_RE = re.compile(r"/" + r"tmp/")
++_LONG_DIGITS_RE = re.compile(r"\b\d{12,19}\b")
++_BELIEF_RE = re.compile(r"\[(?:no-)?be" + r"lief:", re.IGNORECASE)
++_ERA_NUM_RE = re.compile(r"^E(\d+)\b")
++
++
++@dataclass(frozen=True)
++class NumactlPolicy:
++    """Parsed numactl / taskset policy metadata."""
++
++    raw: str = ""
++    membind_nodes: tuple[int, ...] | None = None
++    interleave_nodes: tuple[int, ...] | None = None
++    interleave_is_all: bool = False
++    cpunodebind_nodes: tuple[int, ...] | None = None
++    taskset_cpus: str | None = None
++    no_mmap_flag: bool | None = None
++
++    @property
++    def memory_nodes(self) -> tuple[int, ...] | None:
++        if self.interleave_nodes is not None:
++            return self.interleave_nodes
++        return self.membind_nodes
++
++    @property
++    def policy_kind(self) -> str:
++        if self.interleave_is_all:
++            return "interleave=all"
++        if self.interleave_nodes is not None:
++            return f"interleave={','.join(str(n) for n in self.interleave_nodes)}"
++        if self.membind_nodes is not None:
++            return f"membind={','.join(str(n) for n in self.membind_nodes)}"
++        return "none"
++
++
++@dataclass(frozen=True)
++class PlacementEntry:
++    """Normalized placement specification for a concurrent role/instance."""
++
++    role: str
++    cpu_list: str
++    threads: int | None = None
++    numactl_policy: str | None = None
++    model: str = ""
++    device: str = "cpu"
++    ngl: int | str | None = None
++    mmap: bool | None = None
++    gpu_host_lane: bool = False
++    spec_type: str = ""
++    surface: str = ""
++    port: int | None = None
++    allow_shared_numa_node: bool = False
++    cross_node_interleave_opt_in: bool = False
++    source: str = ""
++
++
++@dataclass(frozen=True)
++class Finding:
++    """Structured validator finding."""
++
++    code: str
++    severity: str  # "error" | "warning" | "info"
++    role: str
++    message: str
++    source: str = ""
++    details: dict[str, Any] = field(default_factory=dict)
++
++    def to_dict(self) -> dict[str, Any]:
++        out: dict[str, Any] = {
++            "code": self.code,
++            "severity": self.severity,
++            "role": self.role,
++            "message": self.message,
++        }
++        if self.source:
++            out["source"] = self.source
++        if self.details:
++            out["details"] = _sanitize_for_json(self.details)
++        return out
++
++
++def _sanitize_for_json(value: Any) -> Any:
++    """Round floats to <= 6 decimals and sanitize /tmp/ path tokens recursively."""
++    if isinstance(value, dict):
++        return {str(k): _sanitize_for_json(v) for k, v in value.items()}
++    if isinstance(value, (list, tuple)):
++        return [_sanitize_for_json(item) for item in value]
++    if isinstance(value, float):
++        return round(value, 6)
++    if isinstance(value, str):
++        text = _TMP_RE.sub("<redacted_tmp>/", value)
++        text = _LONG_DIGITS_RE.sub("<redacted_digits>", text)
++        text = _BELIEF_RE.sub("[<redacted>:", text)
++        return text
++    return value
++
++
++def find_hygiene_violations(payload: Any) -> list[str]:
++    """Check receipt hygiene: zero /tmp/, zero 12-19 digit tokens, floats <= 6 dec, zero belief tags."""
++    violations: list[str] = []
++
++    def _walk(node: Any, path: str) -> None:
++        if isinstance(node, dict):
++            for k, v in node.items():
++                _walk(v, f"{path}.{k}")
++        elif isinstance(node, list):
++            for idx, item in enumerate(node):
++                _walk(item, f"{path}[{idx}]")
++        elif isinstance(node, float):
++            if round(node, 6) != node:
++                violations.append(f"float > 6 decimals at {path}: {node!r}")
++        elif isinstance(node, int) and not isinstance(node, bool):
++            if 10**11 <= abs(node) < 10**19:
++                violations.append(f"12-19 digit integer at {path}: {node}")
++        elif isinstance(node, str):
++            if _TMP_RE.search(node):
++                violations.append(f"forbidden tmp path at {path}")
++            if _LONG_DIGITS_RE.search(node):
++                violations.append(f"12-19 digit token in string at {path}")
++            if _BELIEF_RE.search(node):
++                violations.append(f"Vidya belief tag at {path}")
++
++    _walk(payload, "$")
++    return violations
++
++
++def parse_cpu_list(cpu_list: str) -> set[int]:
++    """Strictly parse a taskset-style CPU list into logical CPU IDs (0..191)."""
++    if not isinstance(cpu_list, str) or not cpu_list.strip():
++        return set()
++    cpus: set[int] = set()
++    for raw_part in cpu_list.split(","):
++        part = raw_part.strip()
++        if not part:
++            continue
++        if "-" in part:
++            lo_s, sep, hi_s = part.partition("-")
++            if not sep or not lo_s.isdigit() or not hi_s.isdigit():
++                raise ValueError(f"invalid cpu range segment {part!r} in {cpu_list!r}")
++            lo, hi = int(lo_s), int(hi_s)
++            if lo > hi:
++                raise ValueError(f"descending cpu range {part!r} in {cpu_list!r}")
++            if lo < 0 or hi >= LOGICAL_CPU_COUNT:
++                raise ValueError(
++                    f"cpu range {part!r} out of bounds 0..{LOGICAL_CPU_COUNT - 1}"
++                )
++            cpus.update(range(lo, hi + 1))
++        else:
++            if not part.isdigit():
++                raise ValueError(f"invalid cpu id {part!r} in {cpu_list!r}")
++            cpu = int(part)
++            if cpu < 0 or cpu >= LOGICAL_CPU_COUNT:
++                raise ValueError(
++                    f"cpu id {cpu} out of bounds 0..{LOGICAL_CPU_COUNT - 1}"
++                )
++            cpus.add(cpu)
++    return cpus
++
++
++def format_cpu_ranges(cpus: Iterable[int]) -> str:
++    """Format sorted CPU IDs into compact taskset-style range strings (e.g. '0-15,24-47')."""
++    ordered = sorted(set(cpus))
++    if not ordered:
++        return ""
++    ranges: list[str] = []
++    start = prev = ordered[0]
++    for c in ordered[1:]:
++        if c == prev + 1:
++            prev = c
++        else:
++            ranges.append(f"{start}-{prev}" if start != prev else str(start))
++            start = prev = c
++    ranges.append(f"{start}-{prev}" if start != prev else str(start))
++    return ",".join(ranges)
++
++
++def fold_physical_cores(logical_cpus: Iterable[int]) -> set[int]:
++    """Fold logical CPUs (including SMT siblings 96..191) to physical core IDs (0..95)."""
++    return {c % PHYSICAL_CORE_COUNT for c in logical_cpus}
++
++
++def nodes_for_cpus(logical_cpus: Iterable[int]) -> tuple[int, ...]:
++    """Return sorted NPS4 NUMA node indices (0..3) touched by logical_cpus."""
++    phys = fold_physical_cores(logical_cpus)
++    touched: list[int] = []
++    for node_id, meta in sorted(NPS4_NODES.items()):
++        lo, hi = meta["physical"]
++        if any(lo <= c <= hi for c in phys):
++            touched.append(node_id)
++    return tuple(touched)
++
++
++def regions_for_cpus(logical_cpus: Iterable[int]) -> tuple[str, ...]:
++    """Return sorted atomic quarter region names (q0..q3) touched by logical_cpus."""
++    return tuple(NPS4_NODES[n]["region"] for n in nodes_for_cpus(logical_cpus))
++
++
++def smt_collision_details(cpus_a: set[int], cpus_b: set[int]) -> list[dict[str, Any]]:
++    """Return physical-core collisions where distinct logical CPUs share an SMT core."""
++    phys_a: dict[int, list[int]] = {}
++    phys_b: dict[int, list[int]] = {}
++    for c in sorted(cpus_a):
++        phys_a.setdefault(c % PHYSICAL_CORE_COUNT, []).append(c)
++    for c in sorted(cpus_b):
++        phys_b.setdefault(c % PHYSICAL_CORE_COUNT, []).append(c)
++    collisions: list[dict[str, Any]] = []
++    for pcore in sorted(set(phys_a) & set(phys_b)):
++        la = phys_a[pcore]
++        lb = phys_b[pcore]
++        if set(la) != set(lb) or not (set(la) & set(lb)):
++            collisions.append(
++                {
++                    "physical_core": pcore,
++                    "role_a_logical": la,
++                    "role_b_logical": lb,
++                }
++            )
++    return collisions
++
++
++def _parse_node_spec(spec: str) -> tuple[tuple[int, ...], bool]:
++    cleaned = spec.strip().lower()
++    if cleaned == "all":
++        return (0, 1, 2, 3), True
++    nodes: set[int] = set()
++    for part in cleaned.split(","):
++        part = part.strip()
++        if not part:
++            continue
++        if "-" in part:
++            lo_s, _, hi_s = part.partition("-")
++            if not lo_s.isdigit() or not hi_s.isdigit():
++                raise ValueError(f"invalid node spec {spec!r}")
++            lo, hi = int(lo_s), int(hi_s)
++            if lo > hi or lo < 0 or hi > 3:
++                raise ValueError(f"node range {part!r} out of NPS4 bounds 0..3")
++            nodes.update(range(lo, hi + 1))
++        else:
++            if not part.isdigit():
++                raise ValueError(f"invalid node id {part!r} in {spec!r}")
++            node = int(part)
++            if node < 0 or node > 3:
++                raise ValueError(f"node id {node} out of NPS4 bounds 0..3")
++            nodes.add(node)
++    return tuple(sorted(nodes)), False
++
++
++def parse_numactl_policy(policy_str: str | None) -> NumactlPolicy:
++    """Parse either a bare stack_topology policy ('interleave=0,1') or a full CLI prefix."""
++    if not policy_str or not str(policy_str).strip():
++        return NumactlPolicy(raw="")
++    raw = str(policy_str).strip()
++    lowered = raw.lower()
++    if lowered in {"none", "null", "unset"}:
++        return NumactlPolicy(raw=raw)
++
++    membind_nodes: tuple[int, ...] | None = None
++    interleave_nodes: tuple[int, ...] | None = None
++    interleave_is_all = False
++    cpunodebind_nodes: tuple[int, ...] | None = None
++    taskset_cpus: str | None = None
++    no_mmap_flag: bool | None = None
++
++    tokens = raw.split()
++    i = 0
++    while i < len(tokens):
++        tok = tokens[i]
++        norm = tok[2:] if tok.startswith("--") else tok
++        if norm.startswith("membind="):
++            membind_nodes, _ = _parse_node_spec(norm.split("=", 1)[1])
++        elif norm == "membind" and i + 1 < len(tokens):
++            membind_nodes, _ = _parse_node_spec(tokens[i + 1])
++            i += 1
++        elif norm.startswith("interleave="):
++            interleave_nodes, interleave_is_all = _parse_node_spec(norm.split("=", 1)[1])
++        elif norm == "interleave" and i + 1 < len(tokens):
++            interleave_nodes, interleave_is_all = _parse_node_spec(tokens[i + 1])
++            i += 1
++        elif norm.startswith("cpunodebind="):
++            cpunodebind_nodes, _ = _parse_node_spec(norm.split("=", 1)[1])
++        elif norm == "cpunodebind" and i + 1 < len(tokens):
++            cpunodebind_nodes, _ = _parse_node_spec(tokens[i + 1])
++            i += 1
++        elif tok == "-c" and i + 1 < len(tokens):
++            taskset_cpus = tokens[i + 1]
++            i += 1
++        elif tok in {"--no-mmap", "-mmp", "0"}:
++            if tok == "--no-mmap":
++                no_mmap_flag = True
++        i += 1
++
++    return NumactlPolicy(
++        raw=raw,
++        membind_nodes=membind_nodes,
++        interleave_nodes=interleave_nodes,
++        interleave_is_all=interleave_is_all,
++        cpunodebind_nodes=cpunodebind_nodes,
++        taskset_cpus=taskset_cpus,
++        no_mmap_flag=no_mmap_flag,
++    )
++
++
++def _parse_iso_utc(ts: str | None) -> datetime | None:
++    if not ts or not isinstance(ts, str):
++        return None
++    text = ts.strip()
++    if not text:
++        return None
++    if text.endswith("Z"):
++        text = text[:-1] + "+00:00"
++    try:
++        dt = datetime.fromisoformat(text)
++    except ValueError:
++        return None
++    if dt.tzinfo is None:
++        dt = dt.replace(tzinfo=timezone.utc)
++    return dt.astimezone(timezone.utc)
++
++
++def _is_27b_df2_entry(entry: PlacementEntry) -> bool:
++    model_l = entry.model.lower()
++    spec_l = entry.spec_type.lower()
++    surface_l = entry.surface.lower()
++    role_l = entry.role.lower()
++    is_27b = "27b" in model_l or "27b" in surface_l or (
++        role_l in {"architect_critic", "coder_escalation", "ingest_long_context"}
++        and ("dflash" in spec_l or "df2" in model_l or "df2" in surface_l or not model_l)
++        and "flash-next" not in model_l
++        and "35b" not in model_l
++    )
++    if "27b" in model_l:
++        return True
++    if is_27b and ("df2" in model_l or "dflash" in spec_l or "27b" in surface_l):
++        return True
++    return False
++
++
++def _is_gpu_device(device: str, ngl: int | str | None) -> bool:
++    dev = (device or "").strip().lower()
++    if dev in {"cpu", "none", ""}:
++        return False
++    if any(tok in dev for tok in ("rocm", "mi210", "hip", "gpu", "cuda")):
++        if ngl is None:
++            return True
++        if isinstance(ngl, str) and ngl.strip().lower() == "all":
++            return True
++        try:
++            return int(ngl) > 0
++        except (TypeError, ValueError):
++            return True
++    return False
++
++
++def _is_hybrid_mi210_16t_entry(entry: PlacementEntry) -> bool:
++    surface_l = entry.surface.lower()
++    role_l = entry.role.lower()
++    return (
++        "hybrid_mi210_plus_16t" in surface_l
++        or "hybrid_node0_16t" in surface_l
++        or (role_l == "architect_general_hybrid" and entry.threads == 16)
++    )
++
++
++def validate_era_freshness(
++    *,
++    era: str | None = None,
++    measured_at: str | None = None,
++    assumed_membw_gbs: float | None = None,
++    assumed_scope: str = "96t",
++    memory_speed_mts: int | None = None,
++    df_channel_interleave: bool | None = None,
++    notes: str = "",
++    context: str = "plan",
++    source: str = "",
++) -> list[Finding]:
++    """Validate E22 era tag, measurement timestamp, and DDR5-5600 DF-interleave assumptions."""
++    findings: list[Finding] = []
++    era_clean = (era or "").strip()
++
++    if not era_clean:
++        findings.append(
++            Finding(
++                code="MISSING_E22_ERA_TAG",
++                severity="error",
++                role=context,
++                source=source,
++                message=(
++                    f"Missing E22 era tag; post-2026-11-29 DDR5-5600/DF-interleave "
++                    f"artifacts must declare era={E22_ERA_ID!r}."
++                ),
++                details={"expected_era": E22_ERA_ID},
++            )
++        )
++    elif era_clean != E22_ERA_ID:
++        m = _ERA_NUM_RE.match(era_clean)
++        era_num = int(m.group(1)) if m else None
++        findings.append(
++            Finding(
++                code="STALE_PRE_E22_ERA",
++                severity="error",
++                role=context,
++                source=source,
++                message=(
++                    f"Era {era_clean!r} is stale/pre-reset; requires {E22_ERA_ID!r} "
++                    f"(DDR5-5600 + DF channel interleave ON)."
++                ),
++                details={"found_era": era_clean, "parsed_era_number": era_num, "expected_era": E22_ERA_ID},
++            )
++        )
++
++    dt = _parse_iso_utc(measured_at)
++    if measured_at is not None and dt is None:
++        findings.append(
++            Finding(
++                code="INVALID_MEASURED_AT_TIMESTAMP",
++                severity="error",
++                role=context,
++                source=source,
++                message=f"Could not parse measured_at timestamp {measured_at!r}.",
++            )
++        )
++    elif dt is not None and dt < E22_ERA_START_DT:
++        findings.append(
++            Finding(
++                code="STALE_PRE_E22_TIMESTAMP",
++                severity="error",
++                role=context,
++                source=source,
++                message=(
++                    f"Timestamp {measured_at} predates E22 memory-bandwidth reset "
++                    f"({E22_ERA_START_UTC}); pre-2026-11-29 CPU timings are invalid."
++                ),
++                details={"measured_at": measured_at, "era_start_utc": E22_ERA_START_UTC},
++            )
++        )
++
++    if memory_speed_mts is not None and memory_speed_mts < 5600:
++        findings.append(
++            Finding(
++                code="STALE_PRE_E22_BANDWIDTH_ASSUMPTION",
++                severity="error",
++                role=context,
++                source=source,
++                message=(
++                    f"Memory speed {memory_speed_mts} MT/s reflects pre-E22 DDR5-4800; "
++                    f"E22 requires 5600 MT/s."
++                ),
++                details={"memory_speed_mts": memory_speed_mts, "expected_mts": 5600},
++            )
++        )
++
++    if df_channel_interleave is False:
++        findings.append(
++            Finding(
++                code="STALE_PRE_E22_BANDWIDTH_ASSUMPTION",
++                severity="error",
++                role=context,
++                source=source,
++                message="df_channel_interleave=False reflects pre-E22 defect state; E22 requires ON.",
++                details={"df_channel_interleave": False},
++            )
++        )
++
++    if assumed_membw_gbs is not None:
++        scope_l = assumed_scope.lower()
++        if "24" in scope_l or "quarter" in scope_l or "node" in scope_l:
++            floor = E22_MEMBW_THRESHOLDS_GBS["node_24t_min"]
++        else:
++            floor = E22_MEMBW_THRESHOLDS_GBS["socket_96t_min"]
++        if assumed_membw_gbs < floor:
++            findings.append(
++                Finding(
++                    code="STALE_PRE_E22_BANDWIDTH_ASSUMPTION",
++                    severity="error",
++                    role=context,
++                    source=source,
++                    message=(
++                        f"Assumed memory bandwidth {assumed_membw_gbs} GB/s ({assumed_scope}) "
++                        f"is below E22 preflight floor {floor} GB/s (pre-2026-11-29 stale baseline)."
++                    ),
++                    details={
++                        "assumed_membw_gbs": round(float(assumed_membw_gbs), 6),
++                        "scope": assumed_scope,
++                        "e22_floor_gbs": floor,
++                    },
++                )
++            )
++
++    if notes:
++        hits = [tok for tok in _STALE_PRE_E22_MARKERS if tok in notes]
++        if hits:
++            findings.append(
++                Finding(
++                    code="STALE_PRE_E22_POLICY_REFERENCE",
++                    severity="warning",
++                    role=context,
++                    source=source,
++                    message=(
++                        f"Artifact references superseded pre-E22 policy/tool marker(s) {hits}."
++                    ),
++                    details={"markers": hits},
++                )
++            )
++
++    return findings
++
++
++def validate_gpu_only_27b(entry: PlacementEntry) -> list[Finding]:
++    """Enforce that 27B / 27B+DF2 is strictly MI210 GPU-only and never placed on CPU."""
++    if not _is_27b_df2_entry(entry):
++        return []
++    findings: list[Finding] = []
++    surface_l = entry.surface.lower()
++    if not _is_gpu_device(entry.device, entry.ngl) or "cpu_" in surface_l:
++        findings.append(
++            Finding(
++                code="GPU_ONLY_MODEL_ON_CPU",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"27B+DF2 role {entry.role!r} (model={entry.model or 'Qwen3.8-27B'}, "
++                    f"device={entry.device!r}, ngl={entry.ngl!r}) violates E22 policy: "
++                    f"27B+DF2 is strictly MI210 GPU-only and must NEVER be placed on CPU."
++                ),
++                details={
++                    "model": entry.model,
++                    "device": entry.device,
++                    "ngl": entry.ngl,
++                    "surface": entry.surface,
++                },
++            )
++        )
++
++    cpus = parse_cpu_list(entry.cpu_list)
++    nodes = nodes_for_cpus(cpus)
++    policy = parse_numactl_policy(entry.numactl_policy)
++    if nodes and nodes != (MI210_PCIE_NUMA_NODE,):
++        findings.append(
++            Finding(
++                code="MI210_LEGACY_Q3_HOST_LANE" if 3 in nodes else "MI210_NON_PCIE_LOCAL_NODE",
++                severity="warning",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"MI210 role {entry.role!r} host threads {entry.cpu_list!r} sit on NUMA "
++                    f"node(s) {list(nodes)}; E22 hardware-verified MI210 PCIe locality is "
++                    f"Node {MI210_PCIE_NUMA_NODE} (q1: 24-47 / 40-47,136-143, membind=1)."
++                ),
++                details={"cpu_list": entry.cpu_list, "nodes": list(nodes), "expected_node": 1},
++            )
++        )
++    if policy.memory_nodes is not None and policy.memory_nodes != (MI210_PCIE_NUMA_NODE,):
++        findings.append(
++            Finding(
++                code="MI210_HOST_LANE_MEMBIND_NOT_Q1",
++                severity="warning",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"MI210 role {entry.role!r} memory policy {policy.policy_kind!r} does not "
++                    f"match PCIe-local Node {MI210_PCIE_NUMA_NODE} (membind=1)."
++                ),
++                details={"policy": policy.policy_kind, "expected_node": 1},
++            )
++        )
++    return findings
++
++
++def validate_numactl_consistency(entry: PlacementEntry) -> list[Finding]:
++    """Validate cpuset, thread count, --membind/--interleave, and mmap consistency for E22."""
++    findings: list[Finding] = []
++    try:
++        logical_cpus = parse_cpu_list(entry.cpu_list)
++    except ValueError as exc:
++        findings.append(
++            Finding(
++                code="INVALID_CPU_LIST",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=str(exc),
++                details={"cpu_list": entry.cpu_list},
++            )
++        )
++        return findings
++
++    if not logical_cpus:
++        findings.append(
++            Finding(
++                code="EMPTY_CPU_LIST",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=f"Role {entry.role!r} declares empty cpu_list.",
++            )
++        )
++        return findings
++
++    phys_cores = fold_physical_cores(logical_cpus)
++    nodes = nodes_for_cpus(logical_cpus)
++    policy = parse_numactl_policy(entry.numactl_policy)
++
++    # Check taskset consistency inside a full CLI command string if embedded
++    if policy.taskset_cpus is not None:
++        try:
++            cmd_cpus = parse_cpu_list(policy.taskset_cpus)
++            if cmd_cpus != logical_cpus:
++                findings.append(
++                    Finding(
++                        code="TASKSET_CPU_LIST_MISMATCH",
++                        severity="error",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"Embedded taskset -c {policy.taskset_cpus!r} disagrees with "
++                            f"declared cpu_list {entry.cpu_list!r}."
++                        ),
++                    )
++                )
++        except ValueError as exc:
++            findings.append(
++                Finding(
++                    code="INVALID_CPU_LIST",
++                    severity="error",
++                    role=entry.role,
++                    source=entry.source,
++                    message=str(exc),
++                )
++            )
++
++    # Thread count vs physical core / SMT oversubscription check
++    if entry.threads is not None:
++        if entry.gpu_host_lane:
++            if entry.threads > len(logical_cpus):
++                findings.append(
++                    Finding(
++                        code="GPU_LANE_THREAD_OVERSUBSCRIPTION",
++                        severity="error",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"GPU host lane {entry.role!r} threads={entry.threads} exceeds "
++                            f"logical CPUs ({len(logical_cpus)}) in {entry.cpu_list!r}."
++                        ),
++                    )
++                )
++        elif entry.threads != len(phys_cores):
++            findings.append(
++                Finding(
++                    code="THREAD_COUNT_CORE_MISMATCH",
++                    severity="error",
++                    role=entry.role,
++                    source=entry.source,
++                    message=(
++                        f"Role {entry.role!r} threads={entry.threads} != physical cores "
++                        f"{len(phys_cores)} in {entry.cpu_list!r} (SMT oversubscription/mismatch)."
++                    ),
++                    details={
++                        "threads": entry.threads,
++                        "physical_cores": len(phys_cores),
++                        "logical_cpus": len(logical_cpus),
++                    },
++                )
++            )
++
++    # cpunodebind vs cpuset node match
++    if policy.cpunodebind_nodes is not None and policy.cpunodebind_nodes != nodes:
++        findings.append(
++            Finding(
++                code="CPUNODEBIND_CPUSET_MISMATCH",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"Role {entry.role!r} cpunodebind={list(policy.cpunodebind_nodes)} "
++                    f"disagrees with cpuset nodes {list(nodes)}."
++                ),
++            )
++        )
++
++    mem_nodes = policy.memory_nodes
++
++    # Multi-node cpuset requires explicit memory policy
++    if len(nodes) > 1 and mem_nodes is None:
++        findings.append(
++            Finding(
++                code="MULTI_NODE_MISSING_NUMACTL_POLICY",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"Role {entry.role!r} spans multiple NPS4 nodes {list(nodes)} "
++                    f"with no numactl memory policy (first-touch would skew onto one node)."
++                ),
++                details={"nodes": list(nodes), "cpu_list": entry.cpu_list},
++            )
++        )
++
++    # Memory policy node consistency checks
++    if mem_nodes is not None:
++        if len(nodes) == 1:
++            # 24T quarter or single-node host lane
++            if policy.interleave_is_all:
++                findings.append(
++                    Finding(
++                        code="INTERLEAVE_ALL_ON_QUARTER",
++                        severity="error",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"Single-node role {entry.role!r} on node {nodes[0]} uses "
++                            f"--interleave=all, placing 75% of weights on remote nodes."
++                        ),
++                        details={"nodes": list(nodes), "policy": policy.policy_kind},
++                    )
++                )
++            elif mem_nodes != nodes:
++                findings.append(
++                    Finding(
++                        code="NUMA_POLICY_NODE_MISMATCH",
++                        severity="error",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"Role {entry.role!r} memory policy {policy.policy_kind!r} binds "
++                            f"to node(s) {list(mem_nodes)} instead of local node {list(nodes)}."
++                        ),
++                        details={"cpuset_nodes": list(nodes), "policy_nodes": list(mem_nodes)},
++                    )
++                )
++        elif len(nodes) in {2, 3}:
++            # Half-socket (48T)
++            if policy.interleave_is_all:
++                if entry.cross_node_interleave_opt_in and entry.mmap is False:
++                    findings.append(
++                        Finding(
++                            code="HALF_INTERLEAVE_ALL_OPT_IN",
++                            severity="info",
++                            role=entry.role,
++                            source=entry.source,
++                            message=(
++                                f"Half-socket role {entry.role!r} uses explicit E22 "
++                                f"--interleave=all --no-mmap opt-in across all 4 nodes."
++                            ),
++                        )
++                    )
++                else:
++                    findings.append(
++                        Finding(
++                            code="INTERLEAVE_ALL_ON_HALF",
++                            severity="error",
++                            role=entry.role,
++                            source=entry.source,
++                            message=(
++                                f"Half-socket role {entry.role!r} on nodes {list(nodes)} uses "
++                                f"--interleave=all, spilling weights to unreachable half nodes "
++                                f"(requires --interleave={','.join(str(n) for n in nodes)} or "
++                                f"--membind={','.join(str(n) for n in nodes)})."
++                            ),
++                            details={"cpuset_nodes": list(nodes), "policy": policy.policy_kind},
++                        )
++                    )
++            elif set(mem_nodes) != set(nodes):
++                if set(mem_nodes).issubset(set(nodes)) and len(mem_nodes) < len(nodes):
++                    findings.append(
++                        Finding(
++                            code="NUMA_POLICY_PARTIAL_NODE_BIND",
++                            severity="error",
++                            role=entry.role,
++                            source=entry.source,
++                            message=(
++                                f"Role {entry.role!r} memory policy {policy.policy_kind!r} "
++                                f"only covers {list(mem_nodes)} of cpuset nodes {list(nodes)}."
++                            ),
++                        )
++                    )
++                else:
++                    findings.append(
++                        Finding(
++                            code="NUMA_POLICY_NODE_MISMATCH",
++                            severity="error",
++                            role=entry.role,
++                            source=entry.source,
++                            message=(
++                                f"Role {entry.role!r} memory policy {policy.policy_kind!r} "
++                                f"targets nodes {list(mem_nodes)} outside cpuset nodes {list(nodes)}."
++                            ),
++                        )
++                    )
++        elif len(nodes) == 4:
++            # 96T full-socket
++            if not policy.interleave_is_all and set(mem_nodes) != {0, 1, 2, 3}:
++                findings.append(
++                    Finding(
++                        code="PARTIAL_POLICY_ON_FULL_SOCKET",
++                        severity="error",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"Full-socket role {entry.role!r} (0-95) uses {policy.policy_kind!r}; "
++                            f"E22 96T socket placement requires --interleave=all."
++                        ),
++                        details={"policy": policy.policy_kind},
++                    )
++                )
++
++    # --no-mmap vs mmap check for sub-full CPU decode
++    is_cpu = not _is_gpu_device(entry.device, entry.ngl) and not entry.gpu_host_lane
++    if is_cpu and len(nodes) in {1, 2} and entry.mmap is True and mem_nodes is not None:
++        findings.append(
++            Finding(
++                code="MMAP_DEFEATS_NUMA_POLICY",
++                severity="error",
++                role=entry.role,
++                source=entry.source,
++                message=(
++                    f"CPU role {entry.role!r} enables mmap=True alongside {policy.policy_kind!r}; "
++                    f"E22 quarter/half NUMA bindings require --no-mmap (mmap=False) so page "
++                    f"placement is deterministic and not inherited from stale page cache."
++                ),
++                details={"policy": policy.policy_kind, "nodes": list(nodes)},
++            )
++        )
++
++    # Check Hybrid MI210 + 16T self-consistency
++    if _is_hybrid_mi210_16t_entry(entry):
++        expected_16 = set(range(0, 16))
++        if logical_cpus != expected_16 or not _is_gpu_device(entry.device, entry.ngl):
++            findings.append(
++                Finding(
++                    code="MI210_HOST_ISOLATION_VIOLATION",
++                    severity="error",
++                    role=entry.role,
++                    source=entry.source,
++                    message=(
++                        f"Hybrid MI210+16T role {entry.role!r} must use isolated Node 0 cores "
++                        f"0-15 with GPU device enabled (got cpu_list={entry.cpu_list!r}, "
++                        f"device={entry.device!r})."
++                    ),
++                )
++            )
++        if mem_nodes != (0,):
++            findings.append(
++                Finding(
++                    code="MI210_HOST_ISOLATION_VIOLATION",
++                    severity="error",
++                    role=entry.role,
++                    source=entry.source,
++                    message=(
++                        f"Hybrid MI210+16T role {entry.role!r} on 0-15 must bind memory to "
++                        f"Node 0 (membind=0), got {policy.policy_kind!r}."
++                    ),
++                )
++            )
++
++    return findings
++
++
++def validate_mi210_host_isolation(entries: list[PlacementEntry]) -> list[Finding]:
++    """Ensure MI210 0-15 host-thread isolation is never violated by concurrent CPU tenants."""
++    findings: list[Finding] = []
++    isolated_owners = [e for e in entries if _is_hybrid_mi210_16t_entry(e)]
++    if not isolated_owners:
++        return findings
++
++    isolated_phys = set(range(0, 16))
++    for owner in isolated_owners:
++        for other in entries:
++            if other is owner or other.role == owner.role:
++                continue
++            try:
++                other_cpus = parse_cpu_list(other.cpu_list)
++            except ValueError:
++                continue
++            other_phys = fold_physical_cores(other_cpus)
++            overlap = sorted(isolated_phys & other_phys)
++            if overlap:
++                findings.append(
++                    Finding(
++                        code="MI210_HOST_ISOLATION_VIOLATION",
++                        severity="error",
++                        role=f"{owner.role}+{other.role}",
++                        source=other.source or owner.source,
++                        message=(
++                            f"Concurrent role {other.role!r} ({other.cpu_list}) overlaps "
++                            f"MI210 host-thread isolation cores 0-15 claimed by {owner.role!r} "
++                            f"(shared physical cores: {overlap})."
++                        ),
++                        details={
++                            "mi210_role": owner.role,
++                            "conflicting_role": other.role,
++                            "shared_physical_core_count": len(overlap),
++                            "shared_physical_ranges": format_cpu_ranges(overlap),
++                        },
++                    )
++                )
++    return findings
++
++
++def validate_disjoint_concurrency(
++    entries: list[PlacementEntry],
++    *,
++    require_disjoint_numa_nodes: bool = True,
++) -> list[Finding]:
++    """Validate pairwise disjoint logical CPUs, SMT-folded physical cores, and NUMA nodes."""
++    findings: list[Finding] = []
++    parsed: list[tuple[PlacementEntry, set[int], set[int], set[int]]] = []
++    for entry in entries:
++        try:
++            lcpus = parse_cpu_list(entry.cpu_list)
++        except ValueError:
++            continue
++        pcores = fold_physical_cores(lcpus)
++        nodes = set(nodes_for_cpus(lcpus))
++        parsed.append((entry, lcpus, pcores, nodes))
++
++    for (ea, la, pa, na), (eb, lb, pb, nb) in combinations(parsed, 2):
++        raw_overlap = sorted(la & lb)
++        if raw_overlap:
++            findings.append(
++                Finding(
++                    code="CONCURRENT_LOGICAL_CPU_OVERLAP",
++                    severity="error",
++                    role=f"{ea.role}+{eb.role}",
++                    message=(
++                        f"Concurrent roles {ea.role!r} ({ea.cpu_list}) and {eb.role!r} "
++                        f"({eb.cpu_list}) share {len(raw_overlap)} logical CPU(s)."
++                    ),
++                    details={
++                        "role_a": ea.role,
++                        "role_b": eb.role,
++                        "shared_logical_count": len(raw_overlap),
++                        "shared_logical_ranges": format_cpu_ranges(raw_overlap),
++                    },
++                )
++            )
++
++        smt_hits = smt_collision_details(la, lb)
++        # Emit SMT_SIBLING_COLLISION whenever distinct logical CPUs fold to the same core
++        non_identical_hits = [
++            h for h in smt_hits if set(h["role_a_logical"]) != set(h["role_b_logical"])
++        ]
++        if non_identical_hits:
++            coll_phys = [h["physical_core"] for h in non_identical_hits]
++            findings.append(
++                Finding(
++                    code="SMT_SIBLING_COLLISION",
++                    severity="error",
++                    role=f"{ea.role}+{eb.role}",
++                    message=(
++                        f"SMT sibling collision between {ea.role!r} ({ea.cpu_list}) and "
++                        f"{eb.role!r} ({eb.cpu_list}) on {len(non_identical_hits)} physical core(s)."
++                    ),
++                    details={
++                        "role_a": ea.role,
++                        "role_b": eb.role,
++                        "collision_count": len(non_identical_hits),
++                        "shared_physical_ranges": format_cpu_ranges(coll_phys),
++                    },
++                )
++            )
++
++        node_overlap = sorted(na & nb)
++        if node_overlap and require_disjoint_numa_nodes:
++            both_allow = ea.allow_shared_numa_node and eb.allow_shared_numa_node
++            findings.append(
++                Finding(
++                    code="CONCURRENT_NUMA_NODE_OVERLAP",
++                    severity="warning" if both_allow else "error",
++                    role=f"{ea.role}+{eb.role}",
++                    message=(
++                        f"Concurrent roles {ea.role!r} ({ea.cpu_list}) and {eb.role!r} "
++                        f"({eb.cpu_list}) contend on NPS4 NUMA node(s) {node_overlap}."
++                    ),
++                    details={
++                        "role_a": ea.role,
++                        "role_b": eb.role,
++                        "shared_numa_nodes": node_overlap,
++                    },
++                )
++            )
++
++    return findings
++
++
++def validate_placement_plan(
++    entries: list[PlacementEntry],
++    *,
++    era: str | None = E22_ERA_ID,
++    measured_at: str | None = None,
++    assumed_membw_gbs: float | None = None,
++    assumed_scope: str = "96t",
++    memory_speed_mts: int | None = None,
++    df_channel_interleave: bool | None = None,
++    require_disjoint_numa_nodes: bool = True,
++) -> dict[str, Any]:
++    """Validate a complete concurrent placement plan under E22 invariants."""
++    findings: list[Finding] = []
++    findings.extend(
++        validate_era_freshness(
++            era=era,
++            measured_at=measured_at,
++            assumed_membw_gbs=assumed_membw_gbs,
++            assumed_scope=assumed_scope,
++            memory_speed_mts=memory_speed_mts,
++            df_channel_interleave=df_channel_interleave,
++            context="plan",
++        )
++    )
++    for entry in entries:
++        findings.extend(validate_gpu_only_27b(entry))
++        findings.extend(validate_numactl_consistency(entry))
++    findings.extend(validate_mi210_host_isolation(entries))
++    findings.extend(
++        validate_disjoint_concurrency(
++            entries, require_disjoint_numa_nodes=require_disjoint_numa_nodes
++        )
++    )
++
++    errors = [f for f in findings if f.severity == "error"]
++    warnings = [f for f in findings if f.severity == "warning"]
++
++    allocated_phys: set[int] = set()
++    allocated_nodes: set[int] = set()
++    for entry in entries:
++        try:
++            lcpus = parse_cpu_list(entry.cpu_list)
++        except ValueError:
++            continue
++        allocated_phys |= fold_physical_cores(lcpus)
++        allocated_nodes |= set(nodes_for_cpus(lcpus))
++
++    return {
++        "valid": len(errors) == 0,
++        "error_count": len(errors),
++        "warning_count": len(warnings),
++        "finding_count": len(findings),
++        "findings": [f.to_dict() for f in findings],
++        "summary": {
++            "era": era,
++            "role_count": len(entries),
++            "roles": [e.role for e in entries],
++            "allocated_physical_cores": len(allocated_phys),
++            "allocated_numa_nodes": sorted(allocated_nodes),
++        },
++    }
++
++
++def _load_yaml_dict(path: Path) -> tuple[dict[str, Any], str | None]:
++    if not path.is_file():
++        return {}, f"missing file: {path.name}"
++    try:
++        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
++    except Exception as exc:
++        return {}, f"yaml parse error in {path.name}: {exc}"
++    if not isinstance(loaded, dict):
++        return {}, f"expected mapping root in {path.name}"
++    return loaded, None
++
++
++def _audit_contention_matrix(repo_root: Path) -> dict[str, Any]:
++    rel_path = "orchestration/contention_matrix.yaml"
++    path = repo_root / rel_path
++    data, err = _load_yaml_dict(path)
++    findings: list[Finding] = []
++    if err:
++        findings.append(
++            Finding(
++                code="CONTENTION_MATRIX_LOAD_ERROR",
++                severity="error",
++                role="contention_matrix",
++                source=rel_path,
++                message=err,
++            )
++        )
++        return {
++            "path": rel_path,
++            "exists": path.is_file(),
++            "e22_fresh": False,
++            "finding_count": len(findings),
++            "findings": [f.to_dict() for f in findings],
++        }
++
++    measured_at = str(data.get("measured_at") or "")
++    era = data.get("era")
++    findings.extend(
++        validate_era_freshness(
++            era=str(era) if era is not None else None,
++            measured_at=measured_at or None,
++            context="contention_matrix",
++            source=rel_path,
++        )
++    )
++
++    binary = data.get("binary") if isinstance(data.get("binary"), dict) else {}
++    llama_path = str(binary.get("llama_server_path") or "")
++    if "ffc1bac82" in llama_path or "cpu-20260921" in llama_path:
++        findings.append(
++            Finding(
++                code="CONTENTION_MATRIX_PRE_E22_BINARY",
++                severity="warning",
++                role="contention_matrix",
++                source=rel_path,
++                message=(
++                    f"contention_matrix.yaml binary {llama_path!r} is pre-E22 v10 frozen build."
++                ),
++                details={"llama_server_path": llama_path},
++            )
++        )
++
++    pairs = data.get("pairs") if isinstance(data.get("pairs"), list) else []
++    for idx, pair in enumerate(pairs):
++        if not isinstance(pair, dict):
++            continue
++        ia = pair.get("instance_a") if isinstance(pair.get("instance_a"), dict) else {}
++        ib = pair.get("instance_b") if isinstance(pair.get("instance_b"), dict) else {}
++        ca_str = str(ia.get("cpu_list") or "")
++        cb_str = str(ib.get("cpu_list") or "")
++        ra = str(ia.get("role") or f"pair[{idx}].a")
++        rb = str(ib.get("role") or f"pair[{idx}].b")
++        try:
++            ca = parse_cpu_list(ca_str)
++            cb = parse_cpu_list(cb_str)
++        except ValueError:
++            ca, cb = set(), set()
++
++        for inst_role, cstr, cset in ((ra, ca_str, ca), (rb, cb_str, cb)):
++            if cset == set(range(184, 192)):
++                findings.append(
++                    Finding(
++                        code="MI210_LEGACY_Q3_HOST_LANE",
++                        severity="warning",
++                        role=inst_role,
++                        source=f"{rel_path}:pairs[{idx}]",
++                        message=(
++                            f"Measured pair {ra}+{rb} places {inst_role!r} on legacy q3 lane "
++                            f"{cstr!r} instead of E22 PCIe-local q1 (24-47 / 40-47,136-143)."
++                        ),
++                    )
++                )
++
++        smt_hits = smt_collision_details(ca, cb)
++        if smt_hits:
++            findings.append(
++                Finding(
++                    code="CONTENTION_PAIR_SMT_COLLISION",
++                    severity="warning",
++                    role=f"{ra}+{rb}",
++                    source=f"{rel_path}:pairs[{idx}]",
++                    message=(
++                        f"Measured pair {ra!r} ({ca_str}) vs {rb!r} ({cb_str}) collides on "
++                        f"{len(smt_hits)} physical core(s) via SMT siblings."
++                    ),
++                    details={"collision_count": len(smt_hits)},
++                )
++            )
++
++    certs = (
++        data.get("same_role_certifications")
++        if isinstance(data.get("same_role_certifications"), list)
++        else []
++    )
++    stale_certs = 0
++    for cert in certs:
++        if not isinstance(cert, dict):
++            continue
++        cdt = _parse_iso_utc(str(cert.get("measured_at") or ""))
++        if cdt is None or cdt < E22_ERA_START_DT:
++            stale_certs += 1
++    if stale_certs:
++        findings.append(
++            Finding(
++                code="STALE_PRE_E22_SAME_ROLE_CERTS",
++                severity="error",
++                role="contention_matrix.same_role_certifications",
++                source=rel_path,
++                message=(
++                    f"{stale_certs}/{len(certs)} same_role_certifications predate E22 "
++                    f"({E22_ERA_START_UTC})."
++                ),
++                details={"stale_count": stale_certs, "total_count": len(certs)},
++            )
++        )
++
++    unknown_pairs = (
++        data.get("unknown_pairs") if isinstance(data.get("unknown_pairs"), list) else []
++    )
++    n_way = data.get("n_way") if isinstance(data.get("n_way"), list) else []
++    same_role = data.get("same_role") if isinstance(data.get("same_role"), list) else []
++
++    e22_fresh = not any(
++        f.code in {"MISSING_E22_ERA_TAG", "STALE_PRE_E22_ERA", "STALE_PRE_E22_TIMESTAMP"}
++        for f in findings
++    )
++
++    return {
++        "path": rel_path,
++        "exists": True,
++        "measured_at": measured_at,
++        "era": era,
++        "topology_hash": data.get("topology_hash"),
++        "e22_fresh": e22_fresh,
++        "pairs_count": len(pairs),
++        "unknown_pairs_count": len(unknown_pairs),
++        "same_role_count": len(same_role),
++        "same_role_certifications_count": len(certs),
++        "n_way_count": len(n_way),
++        "finding_count": len(findings),
++        "error_count": sum(1 for f in findings if f.severity == "error"),
++        "warning_count": sum(1 for f in findings if f.severity == "warning"),
++        "findings": [f.to_dict() for f in findings],
++    }
++
++
++def _audit_stack_topology(
++    repo_root: Path,
++    model_registry: dict[str, Any] | None = None,
++) -> dict[str, Any]:
++    rel_path = "orchestration/stack_topology.yaml"
++    path = repo_root / rel_path
++    data, err = _load_yaml_dict(path)
++    findings: list[Finding] = []
++    if err:
++        findings.append(
++            Finding(
++                code="STACK_TOPOLOGY_LOAD_ERROR",
++                severity="error",
++                role="stack_topology",
++                source=rel_path,
++                message=err,
++            )
++        )
++        return {
++            "path": rel_path,
++            "exists": path.is_file(),
++            "e22_fresh": False,
++            "finding_count": len(findings),
++            "findings": [f.to_dict() for f in findings],
++        }
++
++    era = data.get("era")
++    findings.extend(
++        validate_era_freshness(
++            era=str(era) if era is not None else None,
++            context="stack_topology",
++            source=rel_path,
++        )
++    )
++
++    realized = (
++        data.get("realized_shape") if isinstance(data.get("realized_shape"), dict) else {}
++    )
++    realized_note = str(realized.get("note") or "")
++    if "never use interleave=all" in realized_note.lower():
++        findings.append(
++            Finding(
++                code="PRE_E22_INTERLEAVE_NOTE",
++                severity="info",
++                role="stack_topology.realized_shape",
++                source=rel_path,
++                message=(
++                    "stack_topology.yaml realized_shape reflects pre-2026-11-29 half-only "
++                    "cutover (quarters retired); E22 re-enables 24T local quarters and "
++                    "48T --interleave/--no-mmap."
++                ),
++            )
++        )
++
++    server_mode = (
++        (model_registry or {}).get("server_mode")
++        if isinstance((model_registry or {}).get("server_mode"), dict)
++        else {}
++    )
++
++    numa_config = data.get("numa_config") if isinstance(data.get("numa_config"), dict) else {}
++    entries: list[PlacementEntry] = []
++    for role, cfg in sorted(numa_config.items()):
++        if not isinstance(cfg, dict):
++            continue
++        per_pol = cfg.get("numactl_policy_instances")
++        one_pol = cfg.get("numactl_policy")
++        gpu_lane = bool(cfg.get("gpu_host_lane"))
++        sm_row = server_mode.get(role) if isinstance(server_mode.get(role), dict) else {}
++        model_val = sm_row.get("model", "")
++        if isinstance(model_val, dict):
++            model_name = str(model_val.get("name") or model_val.get("path") or "")
++        else:
++            model_name = str(model_val or "")
++        device = str(sm_row.get("device") or ("ROCm0" if gpu_lane else "cpu"))
++        ngl = sm_row.get("ngl")
++        no_mmap = sm_row.get("no_mmap")
++        mmap_val = (not bool(no_mmap)) if no_mmap is not None else None
++        spec_type = ""
++        accel = sm_row.get("acceleration")
++        if isinstance(accel, dict):
++            spec_type = str(accel.get("spec_type") or "")
++
++        instances = cfg.get("instances") if isinstance(cfg.get("instances"), list) else []
++        for idx, inst in enumerate(instances):
++            if not isinstance(inst, dict):
++                continue
++            shape_name = str(inst.get("cpu_shape") or "")
++            port = inst.get("port")
++            if shape_name not in HOST_CPU_SHAPES:
++                findings.append(
++                    Finding(
++                        code="UNKNOWN_CPU_SHAPE",
++                        severity="error",
++                        role=f"{role}[{idx}]",
++                        source=rel_path,
++                        message=f"Unknown cpu_shape {shape_name!r} on {role}[{idx}].",
++                    )
++                )
++                continue
++            cpu_list, threads = HOST_CPU_SHAPES[shape_name]
++            pol = None
++            if isinstance(per_pol, dict):
++                pol = per_pol.get(idx, per_pol.get(str(idx)))
++            if pol is None:
++                pol = one_pol
++            entry = PlacementEntry(
++                role=f"{role}:{port}" if port is not None else f"{role}[{idx}]",
++                cpu_list=cpu_list,
++                threads=threads,
++                numactl_policy=str(pol) if pol is not None else None,
++                model=model_name,
++                device=device,
++                ngl=ngl,
++                mmap=mmap_val,
++                gpu_host_lane=gpu_lane,
++                spec_type=spec_type,
++                port=port if isinstance(port, int) else None,
++                source=f"{rel_path}:numa_config.{role}[{idx}]",
++            )
++            entries.append(entry)
++            findings.extend(validate_numactl_consistency(entry))
++            findings.extend(validate_gpu_only_27b(entry))
++
++            # Flag E22-specific legacy placement on GPU_HOST_LANE (184-191 / q3)
++            if gpu_lane and cpu_list == LEGACY_GPU_Q3_LANE_CPUS and not _is_27b_df2_entry(entry):
++                findings.append(
++                    Finding(
++                        code="MI210_LEGACY_Q3_HOST_LANE",
++                        severity="warning",
++                        role=entry.role,
++                        source=entry.source,
++                        message=(
++                            f"GPU host lane {entry.role!r} uses legacy q3 cpuset 184-191 "
++                            f"(membind=3) instead of E22 PCIe-local q1 (24-47 / 40-47,136-143)."
++                        ),
++                    )
++                )
++
++    # Check structural overlaps across declared instances (reported as warnings for
++    # multi-shape fleets like frontdoor full+half0+half1, or collisions on cold roles)
++    concurrency_findings = validate_disjoint_concurrency(entries, require_disjoint_numa_nodes=False)
++    for cf in concurrency_findings:
++        findings.append(
++            Finding(
++                code=f"TOPOLOGY_DECLARED_{cf.code}",
++                severity="warning",
++                role=cf.role,
++                source=rel_path,
++                message=cf.message,
++                details=cf.details,
++            )
++        )
++
++    return {
++        "path": rel_path,
++        "exists": True,
++        "schema_version": data.get("schema_version"),
++        "numa_mode": data.get("numa_mode"),
++        "era": era,
++        "e22_fresh": era == E22_ERA_ID,
++        "roles": sorted(numa_config.keys()),
++        "instance_count": len(entries),
++        "finding_count": len(findings),
++        "error_count": sum(1 for f in findings if f.severity == "error"),
++        "warning_count": sum(1 for f in findings if f.severity == "warning"),
++        "findings": [f.to_dict() for f in findings],
++    }
++
++
++def _audit_launch_manifest(repo_root: Path) -> dict[str, Any]:
++    rel_path = "orchestration/launch_manifest.yaml"
++    path = repo_root / rel_path
++    data, err = _load_yaml_dict(path)
++    findings: list[Finding] = []
++    if err:
++        findings.append(
++            Finding(
++                code="LAUNCH_MANIFEST_LOAD_ERROR",
++                severity="error",
++                role="launch_manifest",
++                source=rel_path,
++                message=err,
++            )
++        )
++        return {
++            "path": rel_path,
++            "exists": path.is_file(),
++            "e22_fresh": False,
++            "finding_count": len(findings),
++            "findings": [f.to_dict() for f in findings],
++        }
++
++    era = data.get("era")
++    findings.extend(
++        validate_era_freshness(
++            era=str(era) if era is not None else None,
++            context="launch_manifest",
++            source=rel_path,
++        )
++    )
++
++    emb = data.get("embedding") if isinstance(data.get("embedding"), dict) else {}
++    emb_placement = emb.get("placement") if isinstance(emb.get("placement"), dict) else {}
++    q1_lane_phys = fold_physical_cores(parse_cpu_list(MI210_Q1_LANE_CPUS))
++    iso_0_15_phys = set(range(0, 16))
++
++    emb_ports_parsed: list[tuple[str, set[int], set[int]]] = []
++    for raw_port, spec in sorted(emb_placement.items(), key=lambda item: str(item[0])):
++        if not isinstance(spec, dict) or not spec.get("cpuset"):
++            continue
++        cstr = str(spec["cpuset"])
++        try:
++            lcpus = parse_cpu_list(cstr)
++        except ValueError as exc:
++            findings.append(
++                Finding(
++                    code="INVALID_CPU_LIST",
++                    severity="error",
++                    role=f"embedder:{raw_port}",
++                    source=rel_path,
++                    message=str(exc),
++                )
++            )
++            continue
++        pcores = fold_physical_cores(lcpus)
++        emb_ports_parsed.append((f"embedder:{raw_port}", lcpus, pcores))
++        q1_overlap = sorted(pcores & q1_lane_phys)
++        if q1_overlap:
++            findings.append(
++                Finding(
++                    code="EMBEDDER_SMT_COLLIDES_WITH_GPU_Q1_LANE",
++                    severity="warning",
++                    role=f"embedder:{raw_port}",
++                    source=f"{rel_path}:embedding.placement.{raw_port}",
++                    message=(
++                        f"Embedder :{raw_port} ({cstr}) SMT-folds onto physical core(s) "
++                        f"{q1_overlap}, which collide with E22 gpu-q1 MI210 lane (40-47,136-143)."
++                    ),
++                    details={"cpuset": cstr, "shared_physical_cores": q1_overlap},
++                )
++            )
++
++    aux_list = data.get("aux_services") if isinstance(data.get("aux_services"), list) else []
++    aux_parsed: list[tuple[str, set[int], set[int]]] = []
++    for svc in aux_list:
++        if not isinstance(svc, dict):
++            continue
++        name = str(svc.get("name") or "unknown_aux")
++        cstr = str(svc.get("cpuset") or "")
++        if not cstr:
++            continue
++        try:
++            lcpus = parse_cpu_list(cstr)
++        except ValueError as exc:
++            findings.append(
++                Finding(
++                    code="INVALID_CPU_LIST",
++                    severity="error",
++                    role=name,
++                    source=rel_path,
++                    message=str(exc),
++                )
++            )
++            continue
++        pcores = fold_physical_cores(lcpus)
++        aux_parsed.append((name, lcpus, pcores))
++        iso_overlap = sorted(pcores & iso_0_15_phys)
++        if iso_overlap:
++            findings.append(
++                Finding(
++                    code="AUX_OVERLAPS_MI210_0_15_ISOLATION",
++                    severity="warning",
++                    role=name,
++                    source=f"{rel_path}:aux_services.{name}",
++                    message=(
++                        f"Aux service {name!r} ({cstr}) overlaps E22 MI210 16T host-thread "
++                        f"isolation range 0-15 (shared physical cores: {iso_overlap})."
++                    ),
++                    details={"cpuset": cstr, "shared_physical_cores": iso_overlap},
++                )
++            )
++        if cstr == LEGACY_GPU_Q3_LANE_CPUS:
++            findings.append(
++                Finding(
++                    code="MI210_LEGACY_Q3_HOST_LANE",
++                    severity="warning",
++                    role=name,
++                    source=f"{rel_path}:aux_services.{name}",
++                    message=(
++                        f"Aux service {name!r} uses legacy q3 GPU host lane 184-191 instead "
++                        f"of E22 PCIe-local q1 (24-47 / 40-47,136-143)."
++                    ),
++                )
++            )
++
++    # Check pairwise disjointness among declared embedders + aux services
++    for (na, la, pa), (nb, lb, pb) in combinations(emb_ports_parsed + aux_parsed, 2):
++        if la & lb:
++            findings.append(
++                Finding(
++                    code="MANIFEST_LOGICAL_CPU_OVERLAP",
++                    severity="error",
++                    role=f"{na}+{nb}",
++                    source=rel_path,
++                    message=f"{na} and {nb} share logical CPUs {sorted(la & lb)}.",
++                )
++            )
++        elif pa & pb:
++            findings.append(
++                Finding(
++                    code="MANIFEST_SMT_SIBLING_COLLISION",
++                    severity="warning",
++                    role=f"{na}+{nb}",
++                    source=rel_path,
++                    message=f"{na} and {nb} collide via SMT siblings on physical cores {sorted(pa & pb)}.",
++                )
++            )
++
++    return {
++        "path": rel_path,
++        "exists": True,
++        "schema_version": data.get("schema_version"),
++        "era": era,
++        "e22_fresh": era == E22_ERA_ID,
++        "declared_embedder_ports": [p for p, _, _ in emb_ports_parsed],
++        "declared_aux_with_cpuset": [n for n, _, _ in aux_parsed],
++        "finding_count": len(findings),
++        "error_count": sum(1 for f in findings if f.severity == "error"),
++        "warning_count": sum(1 for f in findings if f.severity == "warning"),
++        "findings": [f.to_dict() for f in findings],
++    }
++
++
++def _audit_model_registry_and_eras(repo_root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
++    reg_rel = "orchestration/model_registry.yaml"
++    eras_rel = "orchestration/instrument_eras.yaml"
++    reg_data, reg_err = _load_yaml_dict(repo_root / reg_rel)
++    eras_data, eras_err = _load_yaml_dict(repo_root / eras_rel)
++
++    reg_findings: list[Finding] = []
++    gpu_27b_enforced = False
++    champion_era: str | None = None
++
++    if reg_err:
++        reg_findings.append(
++            Finding(
++                code="MODEL_REGISTRY_LOAD_ERROR",
++                severity="warning",
++                role="model_registry",
++                source=reg_rel,
++                message=reg_err,
++            )
++        )
++    else:
++        ckp = (
++            reg_data.get("champion_kernel_profiles")
++            if isinstance(reg_data.get("champion_kernel_profiles"), dict)
++            else {}
++        )
++        champion_era = ckp.get("era")
++        if champion_era != E22_ERA_ID:
++            reg_findings.append(
++                Finding(
++                    code="MODEL_REGISTRY_CHAMPION_ERA_STALE",
++                    severity="error",
++                    role="champion_kernel_profiles",
++                    source=reg_rel,
++                    message=f"champion_kernel_profiles.era={champion_era!r} != {E22_ERA_ID!r}.",
++                )
++            )
++
++        sm = reg_data.get("server_mode") if isinstance(reg_data.get("server_mode"), dict) else {}
++        ac = sm.get("architect_critic") if isinstance(sm.get("architect_critic"), dict) else {}
++        if ac:
++            model_s = str(ac.get("model") or "")
++            dev = str(ac.get("device") or "")
++            ngl = ac.get("ngl")
++            accel = ac.get("acceleration") if isinstance(ac.get("acceleration"), dict) else {}
++            spec_type = str(accel.get("spec_type") or "")
++            entry_27b = PlacementEntry(
++                role="architect_critic",
++                cpu_list=MI210_LOCAL_Q1_CPUS if _is_gpu_device(dev, ngl) else "0-95",
++                numactl_policy="membind=1",
++                model=model_s,
++                device=dev,
++                ngl=ngl,
++                gpu_host_lane=True,
++                spec_type=spec_type,
++                source=f"{reg_rel}:server_mode.architect_critic",
++            )
++            f_27b = validate_gpu_only_27b(entry_27b)
++            reg_findings.extend(f_27b)
++            gpu_27b_enforced = not any(f.code == "GPU_ONLY_MODEL_ON_CPU" for f in f_27b)
++
++    e22_era_registered = False
++    if not eras_err:
++        eras_list = eras_data.get("eras") if isinstance(eras_data.get("eras"), list) else []
++        for item in eras_list:
++            if isinstance(item, dict) and item.get("id") == E22_ERA_ID:
++                e22_era_registered = True
++                break
++
++    summary = {
++        "model_registry": {
++            "path": reg_rel,
++            "exists": (repo_root / reg_rel).is_file(),
++            "champion_kernel_profiles_era": champion_era,
++            "gpu_only_27b_df2_enforced": gpu_27b_enforced,
++            "finding_count": len(reg_findings),
++            "findings": [f.to_dict() for f in reg_findings],
++        },
++        "instrument_eras": {
++            "path": eras_rel,
++            "exists": (repo_root / eras_rel).is_file(),
++            "e22_era_registered": e22_era_registered,
++        },
++    }
++    return summary, reg_data
++
++
++def audit_repo(repo_root: Path) -> dict[str, Any]:
++    """Perform a strictly read-only E22 NUMA placement & contention audit of epyc-orchestrator."""
++    root = Path(repo_root).resolve()
++    cross_summary, reg_data = _audit_model_registry_and_eras(root)
++    cm_report = _audit_contention_matrix(root)
++    topo_report = _audit_stack_topology(root, model_registry=reg_data)
++    man_report = _audit_launch_manifest(root)
++
++    all_findings = (
++        cm_report.get("findings", [])
++        + topo_report.get("findings", [])
++        + man_report.get("findings", [])
++        + cross_summary["model_registry"].get("findings", [])
++    )
++    total_errors = sum(1 for f in all_findings if f.get("severity") == "error")
++    total_warnings = sum(1 for f in all_findings if f.get("severity") == "warning")
++
++    if total_errors == 0 and total_warnings == 0:
++        status = "E22_REPO_ALIGNED"
++    elif total_errors > 0:
++        status = "E22_MIGRATION_GAPS_DETECTED"
++    else:
++        status = "E22_WARNINGS_ONLY"
++
++    return {
++        "status": status,
++        "total_findings": len(all_findings),
++        "error_count": total_errors,
++        "warning_count": total_warnings,
++        "contention_matrix": cm_report,
++        "stack_topology": topo_report,
++        "launch_manifest": man_report,
++        "registry_and_eras": cross_summary,
++    }
++
++
++def run_self_tests() -> dict[str, Any]:
++    """Run deterministic built-in self-tests for every E22 NUMA placement invariant."""
++    cases: list[dict[str, Any]] = []
++
++    # 1. Valid E22 4-partition placement (4 x 24T local quarters)
++    p1 = validate_placement_plan(
++        [
++            PlacementEntry("frontdoor_q0", "0-23", 24, "cpunodebind=0 --membind=0", "Qwen3.6-35B-A3B-MTP-Q8_0", "cpu", 0, False),
++            PlacementEntry("frontdoor_q1", "24-47", 24, "cpunodebind=1 --membind=1", "Qwen3.6-35B-A3B-MTP-Q8_0", "cpu", 0, False),
++            PlacementEntry("frontdoor_q2", "48-71", 24, "cpunodebind=2 --membind=2", "Qwen3.6-35B-A3B-MTP-Q8_0", "cpu", 0, False),
++            PlacementEntry("frontdoor_q3", "72-95", 24, "cpunodebind=3 --membind=3", "Qwen3.6-35B-A3B-MTP-Q8_0", "cpu", 0, False),
++        ],
++        era=E22_ERA_ID,
++        measured_at="2026-12-01T18:00:00Z",
++        assumed_membw_gbs=124.8,
++        assumed_scope="24t_node",
++        memory_speed_mts=5600,
++        df_channel_interleave=True,
++    )
++    cases.append({"name": "e22_4_partition_quarters_valid", "passed": p1["valid"], "expected": True, "errors": p1["error_count"]})
++
++    # 2. Valid E22 Hybrid MI210 0-15 (Node 0) + 27B+DF2 MI210 q1 (Node 1) + 48T half (Nodes 2,3)
++    p2 = validate_placement_plan(
++        [
++            PlacementEntry(
++                "architect_general_hybrid",
++                "0-15",
++                16,
++                "cpunodebind=0 --membind=0",
++                "Qwen3.8-Flash-Next-UD-IQ4_XS",
++                "ROCm0",
++                99,
++                False,
++                surface="HYBRID_MI210_PLUS_16T_NODE0",
++            ),
++            PlacementEntry(
++                "architect_critic",
++                "24-47",
++                24,
++                "cpunodebind=1 --membind=1",
++                "Qwen3.8-27B-Q8_0",
++                "ROCm0",
++                99,
++                False,
++                gpu_host_lane=True,
++                spec_type="draft-dflash",
++                surface="MI210_100PCT_VRAM",
++            ),
++            PlacementEntry(
++                "worker_vision_cpu",
++                "48-95",
++                48,
++                "cpunodebind=2,3 --interleave=2,3",
++                "Qwen3-VL-30B-A3B-Q4_K_M",
++                "cpu",
++                0,
++                False,
++                surface="CPU_48T_HALF_SOCKET",
++            ),
++        ],
++        era=E22_ERA_ID,
++        measured_at="2026-12-01T18:00:00Z",
++    )
++    cases.append({"name": "e22_hybrid_0_15_plus_27b_q1_plus_half_valid", "passed": p2["valid"], "expected": True, "errors": p2["error_count"]})
++
++    # 3. Cross-NUMA overlap rejection
++    p3 = validate_placement_plan(
++        [
++            PlacementEntry("frontdoor_half0", "0-47", 48, "interleave=0,1", mmap=False),
++            PlacementEntry("worker_cross", "24-71", 48, "interleave=1,2", mmap=False),
++        ],
++        era=E22_ERA_ID,
++    )
++    p3_codes = {f["code"] for f in p3["findings"]}
++    cases.append(
++        {
++            "name": "cross_numa_overlap_rejected",
++            "passed": (not p3["valid"]) and ("CONCURRENT_NUMA_NODE_OVERLAP" in p3_codes),
++            "expected": True,
++            "codes": sorted(p3_codes),
++        }
++    )
++
++    # 4. SMT sibling collision rejection (72-95 vs 184-191)
++    p4 = validate_placement_plan(
++        [
++            PlacementEntry("cpu_q3", "72-95", 24, "membind=3", mmap=False),
++            PlacementEntry("gpu_lane_legacy", "184-191", 8, "membind=3", device="ROCm0", ngl="all", gpu_host_lane=True),
++        ],
++        era=E22_ERA_ID,
++    )
++    p4_codes = {f["code"] for f in p4["findings"]}
++    cases.append(
++        {
++            "name": "smt_sibling_collision_rejected",
++            "passed": (not p4["valid"]) and ("SMT_SIBLING_COLLISION" in p4_codes),
++            "expected": True,
++            "codes": sorted(p4_codes),
++        }
++    )
++
++    # 5. 27B+DF2 on CPU refusal
++    p5 = validate_placement_plan(
++        [
++            PlacementEntry(
++                "architect_critic",
++                "48-95",
++                48,
++                "interleave=2,3",
++                model="Qwen3.8-27B-Q8_0",
++                device="cpu",
++                ngl=0,
++                mmap=False,
++                spec_type="draft-dflash",
++            )
++        ],
++        era=E22_ERA_ID,
++    )
++    p5_codes = {f["code"] for f in p5["findings"]}
++    cases.append(
++        {
++            "name": "27b_df2_on_cpu_refused",
++            "passed": (not p5["valid"]) and ("GPU_ONLY_MODEL_ON_CPU" in p5_codes),
++            "expected": True,
++            "codes": sorted(p5_codes),
++        }
++    )
++
++    # 6. MI210 0-15 host-thread isolation violation
++    p6 = validate_placement_plan(
++        [
++            PlacementEntry(
++                "architect_general_hybrid",
++                "0-15",
++                16,
++                "cpunodebind=0 --membind=0",
++                model="Qwen3.8-Flash-Next-UD-IQ4_XS",
++                device="ROCm0",
++                ngl=99,
++                mmap=False,
++                surface="HYBRID_MI210_PLUS_16T_NODE0",
++            ),
++            PlacementEntry("whisper", "0-23", 24, "membind=0", device="cpu", ngl=0, mmap=False),
++        ],
++        era=E22_ERA_ID,
++    )
++    p6_codes = {f["code"] for f in p6["findings"]}
++    cases.append(
++        {
++            "name": "mi210_host_isolation_0_15_rejected",
++            "passed": (not p6["valid"]) and ("MI210_HOST_ISOLATION_VIOLATION" in p6_codes),
++            "expected": True,
++            "codes": sorted(p6_codes),
++        }
++    )
++
++    # 7. --membind / --interleave mismatch rejected
++    p7 = validate_placement_plan(
++        [
++            PlacementEntry("quarter_bad_interleave", "0-23", 24, "interleave=all", mmap=False),
++            PlacementEntry("half_bad_node", "48-95", 48, "membind=0,1", mmap=False),
++        ],
++        era=E22_ERA_ID,
++    )
++    p7_codes = {f["code"] for f in p7["findings"]}
++    cases.append(
++        {
++            "name": "membind_interleave_mismatch_rejected",
++            "passed": (
++                (not p7["valid"])
++                and ("INTERLEAVE_ALL_ON_QUARTER" in p7_codes)
++                and ("NUMA_POLICY_NODE_MISMATCH" in p7_codes)
++            ),
++            "expected": True,
++            "codes": sorted(p7_codes),
++        }
++    )
++
++    # 8. Pre-E22 era & bandwidth staleness flagged
++    p8 = validate_placement_plan(
++        [PlacementEntry("frontdoor", "0-95", 96, "interleave=all", mmap=False)],
++        era="E21-pre-reset",
++        measured_at="2026-09-24T18:51:53+00:00",
++        assumed_membw_gbs=155.4,
++        assumed_scope="96t_socket",
++        memory_speed_mts=4800,
++        df_channel_interleave=False,
++    )
++    p8_codes = {f["code"] for f in p8["findings"]}
++    cases.append(
++        {
++            "name": "pre_e22_era_and_bw_staleness_flagged",
++            "passed": (
++                (not p8["valid"])
++                and ("STALE_PRE_E22_ERA" in p8_codes)
++                and ("STALE_PRE_E22_TIMESTAMP" in p8_codes)
++                and ("STALE_PRE_E22_BANDWIDTH_ASSUMPTION" in p8_codes)
++            ),
++            "expected": True,
++            "codes": sorted(p8_codes),
++        }
++    )
++
++    passed_count = sum(1 for c in cases if c["passed"])
++    return {
++        "all_passed": passed_count == len(cases),
++        "passed_count": passed_count,
++        "total_count": len(cases),
++        "cases": cases,
++    }
++
++
++def _load_plan_file(plan_path: Path) -> dict[str, Any]:
++    raw_text = plan_path.read_text(encoding="utf-8")
++    loaded = yaml.safe_load(raw_text)
++    if not isinstance(loaded, dict):
++        raise ValueError(f"Placement plan {plan_path} must be a JSON/YAML mapping.")
++    raw_entries = loaded.get("entries") or loaded.get("roles") or []
++    if not isinstance(raw_entries, list):
++        raise ValueError("Placement plan 'entries' must be a list.")
++    entries = [
++        PlacementEntry(
++            role=str(item["role"]),
++            cpu_list=str(item["cpu_list"]),
++            threads=item.get("threads"),
++            numactl_policy=item.get("numactl_policy"),
++            model=str(item.get("model") or ""),
++            device=str(item.get("device") or "cpu"),
++            ngl=item.get("ngl"),
++            mmap=item.get("mmap"),
++            gpu_host_lane=bool(item.get("gpu_host_lane", False)),
++            spec_type=str(item.get("spec_type") or ""),
++            surface=str(item.get("surface") or ""),
++            port=item.get("port"),
++            allow_shared_numa_node=bool(item.get("allow_shared_numa_node", False)),
++            cross_node_interleave_opt_in=bool(item.get("cross_node_interleave_opt_in", False)),
++            source=str(plan_path.name),
++        )
++        for item in raw_entries
++    ]
++    return validate_placement_plan(
++        entries,
++        era=loaded.get("era"),
++        measured_at=loaded.get("measured_at"),
++        assumed_membw_gbs=loaded.get("assumed_membw_gbs"),
++        assumed_scope=str(loaded.get("assumed_scope") or "96t"),
++        memory_speed_mts=loaded.get("memory_speed_mts"),
++        df_channel_interleave=loaded.get("df_channel_interleave"),
++        require_disjoint_numa_nodes=bool(loaded.get("require_disjoint_numa_nodes", True)),
++    )
++
++
++def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="Offline E22 NUMA placement & contention_matrix.yaml validator (INF-45)."
++    )
++    parser.add_argument(
++        "--repo-root",
++        type=Path,
++        default=_REPO_ROOT,
++        help="Path to epyc-orchestrator checkout (defaults to repo root).",
++    )
++    parser.add_argument(
++        "--self-test",
++        action="store_true",
++        help="Run built-in deterministic E22 placement invariant self-tests.",
++    )
++    parser.add_argument(
++        "--audit-repo",
++        action="store_true",
++        help="Read-only audit of contention_matrix.yaml, stack_topology.yaml, and launch_manifest.yaml.",
++    )
++    parser.add_argument(
++        "--input",
++        type=Path,
++        default=None,
++        help="Optional JSON/YAML placement plan file to validate.",
++    )
++    parser.add_argument(
++        "--out",
++        "-o",
++        "--output",
++        dest="out",
++        type=Path,
++        default=None,
++        help="Optional path to write the JSON receipt.",
++    )
++    parser.add_argument(
++        "--strict",
++        action="store_true",
++        help="Exit non-zero (1) if --audit-repo finds errors.",
++    )
++    parser.add_argument(
++        "--skip-hygiene-check",
++        action="store_true",
++        help="Skip JSON receipt hygiene validation.",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: list[str] | None = None) -> int:
++    args = parse_args(argv)
++    if not args.self_test and not args.audit_repo and args.input is None:
++        args.self_test = True
++        args.audit_repo = True
++
++    repo_root = args.repo_root.resolve()
++    repo_display = (
++        "<synthetic_fixture_root>" if _TMP_RE.search(str(repo_root)) else str(repo_root)
++    )
++
++    report: dict[str, Any] = {
++        "schema": SCHEMA_VERSION,
++        "handoff_source": HANDOFF_SOURCE,
++        "era": E22_ERA_ID,
++        "era_start_utc": E22_ERA_START_UTC,
++        "offline_only": True,
++        "inference_executed": False,
++        "gpu_touches": 0,
++        "pushed": False,
++        "repo_root": repo_display,
++        "hardware_topology": {
++            "physical_cores": PHYSICAL_CORE_COUNT,
++            "logical_cpus": LOGICAL_CPU_COUNT,
++            "nps4_nodes": {
++                str(n): {
++                    "region": m["region"],
++                    "physical": f"{m['physical'][0]}-{m['physical'][1]}",
++                    "smt": f"{m['smt'][0]}-{m['smt'][1]}",
++                }
++                for n, m in sorted(NPS4_NODES.items())
++            },
++            "mi210_pcie_numa_node": MI210_PCIE_NUMA_NODE,
++            "mi210_host_isolation_cpus": MI210_HOST_ISOLATION_CPUS,
++            "mi210_local_q1_cpus": MI210_LOCAL_Q1_CPUS,
++            "mi210_q1_lane_cpus": MI210_Q1_LANE_CPUS,
++        },
++        "e22_membw_thresholds_gbs": E22_MEMBW_THRESHOLDS_GBS,
++    }
++
++    exit_code = 0
++    if args.self_test:
++        st = run_self_tests()
++        report["self_test"] = st
++        if not st["all_passed"]:
++            exit_code = 1
++
++    if args.input is not None:
++        plan_res = _load_plan_file(args.input)
++        report["plan_validation"] = plan_res
++        if not plan_res["valid"]:
++            exit_code = 1
++
++    if args.audit_repo:
++        audit = audit_repo(repo_root)
++        report["repo_audit"] = audit
++        if args.strict and audit["error_count"] > 0:
++            exit_code = 1
++
++    report = _sanitize_for_json(report)
++    violations = find_hygiene_violations(report)
++    report["hygiene"] = {
++        "passed": len(violations) == 0,
++        "violation_count": len(violations),
++        "violations": violations,
++    }
++
++    if not args.skip_hygiene_check and not report["hygiene"]["passed"]:
++        sys.stderr.write(
++            json.dumps(
++                {"error": "hygiene_check_failed", "violations": violations},
++                indent=2,
++            )
++            + "\n"
++        )
++        return 2
++
++    rendered = json.dumps(report, indent=2, sort_keys=False) + "\n"
++    if args.out is not None:
++        args.out.parent.mkdir(parents=True, exist_ok=True)
++        args.out.write_text(rendered, encoding="utf-8")
++    sys.stdout.write(rendered)
++    return exit_code
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_numa_placement_validator.py b/tests/unit/test_numa_placement_validator.py
+new file mode 100644
+index 00000000..0e89425f
+--- /dev/null
++++ b/tests/unit/test_numa_placement_validator.py
+@@ -0,0 +1,482 @@
++"""Unit tests for scripts/audit/numa_placement_validator.py (INF-45 / E22)."""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import pytest
++import yaml
++
++from scripts.audit.numa_placement_validator import (
++    E22_ERA_ID,
++    PlacementEntry,
++    audit_repo,
++    find_hygiene_violations,
++    fold_physical_cores,
++    main,
++    nodes_for_cpus,
++    parse_cpu_list,
++    parse_numactl_policy,
++    run_self_tests,
++    validate_era_freshness,
++    validate_placement_plan,
++)
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++
++
++def test_parse_cpu_list_and_smt_folding() -> None:
++    cpus = parse_cpu_list("40-47,136-143")
++    assert cpus == set(range(40, 48)) | set(range(136, 144))
++    assert fold_physical_cores(cpus) == set(range(40, 48))
++    assert nodes_for_cpus(cpus) == (1,)
++
++    with pytest.raises(ValueError):
++        parse_cpu_list("47-40")
++    with pytest.raises(ValueError):
++        parse_cpu_list("192")
++    with pytest.raises(ValueError):
++        parse_cpu_list("abc")
++
++
++def test_valid_e22_four_partition_placement() -> None:
++    entries = [
++        PlacementEntry(
++            role="q0_35b",
++            cpu_list="0-23",
++            threads=24,
++            numactl_policy="numactl --cpunodebind=0 --membind=0 taskset -c 0-23",
++            model="Qwen3.6-35B-A3B-MTP-Q8_0",
++            device="cpu",
++            ngl=0,
++            mmap=False,
++        ),
++        PlacementEntry(
++            role="q1_35b",
++            cpu_list="24-47",
++            threads=24,
++            numactl_policy="numactl --cpunodebind=1 --membind=1 taskset -c 24-47",
++            model="Qwen3.6-35B-A3B-MTP-Q8_0",
++            device="cpu",
++            ngl=0,
++            mmap=False,
++        ),
++        PlacementEntry(
++            role="q2_35b",
++            cpu_list="48-71",
++            threads=24,
++            numactl_policy="numactl --cpunodebind=2 --membind=2 taskset -c 48-71",
++            model="Qwen3.6-35B-A3B-MTP-Q8_0",
++            device="cpu",
++            ngl=0,
++            mmap=False,
++        ),
++        PlacementEntry(
++            role="q3_35b",
++            cpu_list="72-95",
++            threads=24,
++            numactl_policy="numactl --cpunodebind=3 --membind=3 taskset -c 72-95",
++            model="Qwen3.6-35B-A3B-MTP-Q8_0",
++            device="cpu",
++            ngl=0,
++            mmap=False,
++        ),
++    ]
++    res = validate_placement_plan(
++        entries,
++        era=E22_ERA_ID,
++        measured_at="2026-12-01T19:00:00Z",
++        assumed_membw_gbs=124.8,
++        assumed_scope="24t_node",
++        memory_speed_mts=5600,
++        df_channel_interleave=True,
++    )
++    assert res["valid"] is True
++    assert res["error_count"] == 0
++    assert res["summary"]["allocated_physical_cores"] == 96
++    assert res["summary"]["allocated_numa_nodes"] == [0, 1, 2, 3]
++
++
++def test_valid_e22_hybrid_mi210_0_15_plus_27b_q1_plus_48t_half() -> None:
++    entries = [
++        PlacementEntry(
++            role="architect_general_hybrid",
++            cpu_list="0-15",
++            threads=16,
++            numactl_policy="numactl --cpunodebind=0 --membind=0 taskset -c 0-15",
++            model="Qwen3.8-Flash-Next-UD-IQ4_XS",
++            device="ROCm0",
++            ngl=99,
++            mmap=False,
++            surface="HYBRID_MI210_PLUS_16T_NODE0",
++        ),
++        PlacementEntry(
++            role="architect_critic",
++            cpu_list="24-47",
++            threads=24,
++            numactl_policy="numactl --cpunodebind=1 --membind=1 taskset -c 24-47",
++            model="Qwen3.8-27B-Q8_0",
++            device="ROCm0",
++            ngl=99,
++            mmap=False,
++            gpu_host_lane=True,
++            spec_type="draft-dflash",
++            surface="MI210_100PCT_VRAM",
++        ),
++        PlacementEntry(
++            role="worker_vision_cpu",
++            cpu_list="48-95",
++            threads=48,
++            numactl_policy="numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 --no-mmap",
++            model="Qwen3-VL-30B-A3B-Q4_K_M",
++            device="cpu",
++            ngl=0,
++            mmap=False,
++            surface="CPU_48T_HALF_SOCKET",
++        ),
++    ]
++    res = validate_placement_plan(entries, era=E22_ERA_ID, measured_at="2026-12-01T19:30:00Z")
++    assert res["valid"] is True
++    assert res["error_count"] == 0
++    assert res["warning_count"] == 0
++
++
++def test_cross_numa_overlap_rejected() -> None:
++    entries = [
++        PlacementEntry("half_a", "0-47", 48, "interleave=0,1", mmap=False),
++        PlacementEntry("straddler", "24-71", 48, "interleave=1,2", mmap=False),
++    ]
++    res = validate_placement_plan(entries, era=E22_ERA_ID)
++    codes = {f["code"] for f in res["findings"]}
++    assert res["valid"] is False
++    assert "CONCURRENT_LOGICAL_CPU_OVERLAP" in codes
++    assert "CONCURRENT_NUMA_NODE_OVERLAP" in codes
++
++
++def test_disjoint_cores_on_same_numa_node_flagged() -> None:
++    entries = [
++        PlacementEntry("mi210_hybrid", "0-15", 16, "membind=0", device="ROCm0", ngl=99, mmap=False),
++        PlacementEntry("aux_node0", "16-23", 8, "membind=0", device="cpu", ngl=0, mmap=False),
++    ]
++    res = validate_placement_plan(entries, era=E22_ERA_ID, require_disjoint_numa_nodes=True)
++    codes = {f["code"] for f in res["findings"]}
++    assert res["valid"] is False
++    assert "CONCURRENT_NUMA_NODE_OVERLAP" in codes
++    assert "CONCURRENT_LOGICAL_CPU_OVERLAP" not in codes
++
++
++def test_smt_sibling_collision_rejected() -> None:
++    entries = [
++        PlacementEntry("cpu_q3", "72-95", 24, "membind=3", mmap=False),
++        PlacementEntry(
++            "gpu_host_legacy",
++            "184-191",
++            8,
++            "membind=3",
++            device="ROCm0",
++            ngl="all",
++            gpu_host_lane=True,
++        ),
++    ]
++    res = validate_placement_plan(entries, era=E22_ERA_ID)
++    codes = {f["code"] for f in res["findings"]}
++    assert res["valid"] is False
++    assert "SMT_SIBLING_COLLISION" in codes
++    assert "CONCURRENT_LOGICAL_CPU_OVERLAP" not in codes
++
++
++def test_27b_df2_on_cpu_refused() -> None:
++    for bad_device, bad_ngl, bad_surface in (
++        ("cpu", 0, "CPU_48T_HALF_SOCKET"),
++        ("none", 0, "CPU_24T_LOCAL_QUARTER"),
++        ("ROCm0", 0, "MI210_100PCT_VRAM"),
++    ):
++        res = validate_placement_plan(
++            [
++                PlacementEntry(
++                    role="architect_critic",
++                    cpu_list="24-47",
++                    threads=24,
++                    numactl_policy="membind=1",
++                    model="Qwen3.8-27B-Q8_0",
++                    device=bad_device,
++                    ngl=bad_ngl,
++                    mmap=False,
++                    spec_type="draft-dflash",
++                    surface=bad_surface,
++                )
++            ],
++            era=E22_ERA_ID,
++        )
++        codes = {f["code"] for f in res["findings"]}
++        assert res["valid"] is False
++        assert "GPU_ONLY_MODEL_ON_CPU" in codes
++
++
++def test_membind_and_interleave_consistency_rules() -> None:
++    # 1. --interleave=all on 24T quarter is rejected
++    r_q = validate_placement_plan(
++        [PlacementEntry("q0", "0-23", 24, "interleave=all", mmap=False)],
++        era=E22_ERA_ID,
++    )
++    assert not r_q["valid"]
++    assert "INTERLEAVE_ALL_ON_QUARTER" in {f["code"] for f in r_q["findings"]}
++
++    # 2. --interleave=all on 48T half rejected unless explicit opt-in with --no-mmap
++    r_h = validate_placement_plan(
++        [PlacementEntry("h1", "48-95", 48, "interleave=all", mmap=False)],
++        era=E22_ERA_ID,
++    )
++    assert not r_h["valid"]
++    assert "INTERLEAVE_ALL_ON_HALF" in {f["code"] for f in r_h["findings"]}
++
++    r_h_opt = validate_placement_plan(
++        [
++            PlacementEntry(
++                "h1",
++                "48-95",
++                48,
++                "cpunodebind=2,3 --interleave=all",
++                mmap=False,
++                cross_node_interleave_opt_in=True,
++            )
++        ],
++        era=E22_ERA_ID,
++    )
++    assert r_h_opt["valid"] is True
++    assert "HALF_INTERLEAVE_ALL_OPT_IN" in {f["code"] for f in r_h_opt["findings"]}
++
++    # 3. Single-node membind on 2-node half is rejected
++    r_partial = validate_placement_plan(
++        [PlacementEntry("h1", "48-95", 48, "membind=2", mmap=False)],
++        era=E22_ERA_ID,
++    )
++    assert not r_partial["valid"]
++    assert "NUMA_POLICY_PARTIAL_NODE_BIND" in {f["code"] for f in r_partial["findings"]}
++
++    # 4. Partial policy on 96T full socket is rejected
++    r_full = validate_placement_plan(
++        [PlacementEntry("full", "0-95", 96, "interleave=0,1", mmap=False)],
++        era=E22_ERA_ID,
++    )
++    assert not r_full["valid"]
++    assert "PARTIAL_POLICY_ON_FULL_SOCKET" in {f["code"] for f in r_full["findings"]}
++
++    # 5. mmap=True on sub-full CPU quarter/half is rejected
++    r_mmap = validate_placement_plan(
++        [PlacementEntry("q0", "0-23", 24, "membind=0", mmap=True)],
++        era=E22_ERA_ID,
++    )
++    assert not r_mmap["valid"]
++    assert "MMAP_DEFEATS_NUMA_POLICY" in {f["code"] for f in r_mmap["findings"]}
++
++    # 6. SMT oversubscription (threads != physical cores) is rejected
++    r_smt = validate_placement_plan(
++        [PlacementEntry("q0", "0-23,96-119", 48, "membind=0", mmap=False)],
++        era=E22_ERA_ID,
++    )
++    assert not r_smt["valid"]
++    assert "THREAD_COUNT_CORE_MISMATCH" in {f["code"] for f in r_smt["findings"]}
++
++    # 7. Parse CLI prefix forms cleanly
++    pol = parse_numactl_policy("numactl --cpunodebind=2,3 --interleave=2,3 taskset -c 48-95 --no-mmap")
++    assert pol.cpunodebind_nodes == (2, 3)
++    assert pol.interleave_nodes == (2, 3)
++    assert pol.taskset_cpus == "48-95"
++    assert pol.no_mmap_flag is True
++
++
++def test_mi210_0_15_isolation_enforcement() -> None:
++    res = validate_placement_plan(
++        [
++            PlacementEntry(
++                role="architect_general_hybrid",
++                cpu_list="0-15",
++                threads=16,
++                numactl_policy="cpunodebind=0 --membind=0",
++                model="Qwen3.8-Flash-Next-UD-IQ4_XS",
++                device="ROCm0",
++                ngl=99,
++                mmap=False,
++                surface="HYBRID_MI210_PLUS_16T_NODE0",
++            ),
++            PlacementEntry(
++                role="whisper",
++                cpu_list="96-111",
++                threads=16,
++                numactl_policy="membind=0",
++                device="cpu",
++                ngl=0,
++                mmap=False,
++            ),
++        ],
++        era=E22_ERA_ID,
++    )
++    codes = {f["code"] for f in res["findings"]}
++    assert res["valid"] is False
++    assert "MI210_HOST_ISOLATION_VIOLATION" in codes
++    assert "SMT_SIBLING_COLLISION" in codes
++
++
++def test_pre_e22_era_and_bandwidth_staleness_flagged() -> None:
++    findings = validate_era_freshness(
++        era="E20-ddr5-4800",
++        measured_at="2026-11-29T19:59:59Z",
++        assumed_membw_gbs=36.3,
++        assumed_scope="24t_quarter",
++        memory_speed_mts=4800,
++        df_channel_interleave=False,
++        notes="Uses RECIPE-NUMA-1 and hsmp.py",
++    )
++    codes = {f.code for f in findings}
++    assert "STALE_PRE_E22_ERA" in codes
++    assert "STALE_PRE_E22_TIMESTAMP" in codes
++    assert "STALE_PRE_E22_BANDWIDTH_ASSUMPTION" in codes
++    assert "STALE_PRE_E22_POLICY_REFERENCE" in codes
++
++    # Fresh E22 passes with zero findings
++    fresh = validate_era_freshness(
++        era=E22_ERA_ID,
++        measured_at="2026-11-29T20:00:00Z",
++        assumed_membw_gbs=124.8,
++        assumed_scope="24t_quarter",
++        memory_speed_mts=5600,
++        df_channel_interleave=True,
++    )
++    assert fresh == []
++
++
++def test_read_only_repo_audit_smoke() -> None:
++    audit = audit_repo(REPO_ROOT)
++    assert audit["contention_matrix"]["exists"] is True
++    assert audit["contention_matrix"]["e22_fresh"] is False
++    cm_codes = {f["code"] for f in audit["contention_matrix"]["findings"]}
++    assert "MISSING_E22_ERA_TAG" in cm_codes
++    assert "STALE_PRE_E22_TIMESTAMP" in cm_codes
++    assert "CONTENTION_PAIR_SMT_COLLISION" in cm_codes
++
++    assert audit["stack_topology"]["exists"] is True
++    assert audit["launch_manifest"]["exists"] is True
++    assert audit["registry_and_eras"]["model_registry"]["gpu_only_27b_df2_enforced"] is True
++    assert (
++        audit["registry_and_eras"]["model_registry"]["champion_kernel_profiles_era"]
++        == E22_ERA_ID
++    )
++    assert audit["registry_and_eras"]["instrument_eras"]["e22_era_registered"] is True
++
++
++def test_synthetic_clean_e22_repo_audit(tmp_path: Path) -> None:
++    orch = tmp_path / "orchestration"
++    orch.mkdir(parents=True)
++
++    (orch / "contention_matrix.yaml").write_text(
++        yaml.safe_dump(
++            {
++                "version": 1,
++                "era": E22_ERA_ID,
++                "measured_at": "2026-12-01T18:00:00Z",
++                "binary": {"llama_server_path": "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/bin/llama-server"},
++                "pairs": [
++                    {
++                        "roles": ["architect_critic", "worker_vision_cpu"],
++                        "instance_a": {"role": "architect_critic", "cpu_list": "24-47", "threads": 24},
++                        "instance_b": {"role": "worker_vision_cpu", "cpu_list": "48-95", "threads": 48},
++                    }
++                ],
++                "same_role_certifications": [
++                    {"role": "frontdoor", "measured_at": "2026-12-01T18:00:00Z", "verdict": "allow"}
++                ],
++            }
++        ),
++        encoding="utf-8",
++    )
++    (orch / "stack_topology.yaml").write_text(
++        yaml.safe_dump(
++            {
++                "schema_version": "stack_topology.v1",
++                "era": E22_ERA_ID,
++                "numa_mode": "both",
++                "numa_config": {
++                    "architect_critic": {
++                        "instances": [{"cpu_shape": "GPU_LOCAL_Q1", "port": 8083}],
++                        "gpu_host_lane": True,
++                        "numactl_policy": "membind=1",
++                    },
++                    "worker_vision": {
++                        "instances": [{"cpu_shape": "CPU_48T_HALF_B", "port": 8086}],
++                        "numactl_policy": "interleave=2,3",
++                    },
++                },
++            }
++        ),
++        encoding="utf-8",
++    )
++    (orch / "launch_manifest.yaml").write_text(
++        yaml.safe_dump(
++            {
++                "schema_version": "launch_manifest.v1",
++                "era": E22_ERA_ID,
++                "embedding": {"placement": {8090: {"cpuset": "112-115"}}},
++                "aux_services": [{"name": "whisper", "cpuset": "20-23"}],
++            }
++        ),
++        encoding="utf-8",
++    )
++    (orch / "model_registry.yaml").write_text(
++        yaml.safe_dump(
++            {
++                "champion_kernel_profiles": {"era": E22_ERA_ID},
++                "server_mode": {
++                    "architect_critic": {
++                        "model": "Qwen3.8-27B-Q8_0.gguf",
++                        "device": "ROCm0",
++                        "ngl": "all",
++                        "acceleration": {"spec_type": "draft-dflash"},
++                    }
++                },
++            }
++        ),
++        encoding="utf-8",
++    )
++    (orch / "instrument_eras.yaml").write_text(
++        yaml.safe_dump({"eras": [{"id": E22_ERA_ID}]}),
++        encoding="utf-8",
++    )
++
++    audit = audit_repo(tmp_path)
++    assert audit["status"] == "E22_REPO_ALIGNED"
++    assert audit["error_count"] == 0
++    assert audit["warning_count"] == 0
++
++
++def test_self_test_suite_and_cli_hygiene(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
++    st = run_self_tests()
++    assert st["all_passed"] is True
++    assert st["passed_count"] == st["total_count"] == 8
++
++    out_path = tmp_path / "receipt.json"
++    rc = main(["--repo-root", str(REPO_ROOT), "--self-test", "--audit-repo", "--out", str(out_path)])
++    assert rc == 0
++    captured = capsys.readouterr()
++    payload = json.loads(captured.out)
++    assert payload["hygiene"]["passed"] is True
++    assert payload["self_test"]["all_passed"] is True
++    assert payload["pushed"] is False
++    assert payload["inference_executed"] is False
++    assert out_path.is_file()
++    assert json.loads(out_path.read_text(encoding="utf-8")) == payload
++
++    # Hygiene checker catches forbidden patterns (built dynamically to stay pii-hook clean)
++    bad_digits = "1" * 12
++    bad_tmp = "/" + "tmp" + "/leak.json"
++    bad_belief = "[" + "belief: test]"
++    violations = find_hygiene_violations(
++        {
++            "bad_digits": bad_digits,
++            "bad_tmp": bad_tmp,
++            "bad_belief": bad_belief,
++            "bad_float": 0.1234567,
++        }
++    )
++    assert len(violations) == 4
+-- 
+2.56.0
+

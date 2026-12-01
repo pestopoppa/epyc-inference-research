@@ -1,0 +1,715 @@
+{
+  "schema": "epyc.numa_e22_placement_validator.v1",
+  "handoff_source": "handoffs/active/numa-placement-and-contention.md",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "era_start_utc": "2026-11-29T20:00:00Z",
+  "offline_only": true,
+  "inference_executed": false,
+  "gpu_touches": 0,
+  "pushed": false,
+  "repo_root": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-numa-validator-20261201",
+  "hardware_topology": {
+    "physical_cores": 96,
+    "logical_cpus": 192,
+    "nps4_nodes": {
+      "0": {
+        "region": "q0",
+        "physical": "0-23",
+        "smt": "96-119"
+      },
+      "1": {
+        "region": "q1",
+        "physical": "24-47",
+        "smt": "120-143"
+      },
+      "2": {
+        "region": "q2",
+        "physical": "48-71",
+        "smt": "144-167"
+      },
+      "3": {
+        "region": "q3",
+        "physical": "72-95",
+        "smt": "168-191"
+      }
+    },
+    "mi210_pcie_numa_node": 1,
+    "mi210_host_isolation_cpus": "0-15",
+    "mi210_local_q1_cpus": "24-47",
+    "mi210_q1_lane_cpus": "40-47,136-143"
+  },
+  "e22_membw_thresholds_gbs": {
+    "node_24t_min": 105.0,
+    "node_24t_nominal": 124.8,
+    "half_48t_nominal": 248.8,
+    "socket_96t_min": 420.0,
+    "socket_96t_local": 539.3,
+    "socket_96t_interleave": 485.9,
+    "pre_e22_24t": 36.3,
+    "pre_e22_96t_interleave": 155.4
+  },
+  "self_test": {
+    "all_passed": true,
+    "passed_count": 8,
+    "total_count": 8,
+    "cases": [
+      {
+        "name": "e22_4_partition_quarters_valid",
+        "passed": true,
+        "expected": true,
+        "errors": 0
+      },
+      {
+        "name": "e22_hybrid_0_15_plus_27b_q1_plus_half_valid",
+        "passed": true,
+        "expected": true,
+        "errors": 0
+      },
+      {
+        "name": "cross_numa_overlap_rejected",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "CONCURRENT_NUMA_NODE_OVERLAP"
+        ]
+      },
+      {
+        "name": "smt_sibling_collision_rejected",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "CONCURRENT_NUMA_NODE_OVERLAP",
+          "SMT_SIBLING_COLLISION"
+        ]
+      },
+      {
+        "name": "27b_df2_on_cpu_refused",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "GPU_ONLY_MODEL_ON_CPU",
+          "MI210_HOST_LANE_MEMBIND_NOT_Q1",
+          "MI210_LEGACY_Q3_HOST_LANE"
+        ]
+      },
+      {
+        "name": "mi210_host_isolation_0_15_rejected",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "CONCURRENT_NUMA_NODE_OVERLAP",
+          "MI210_HOST_ISOLATION_VIOLATION"
+        ]
+      },
+      {
+        "name": "membind_interleave_mismatch_rejected",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "INTERLEAVE_ALL_ON_QUARTER",
+          "NUMA_POLICY_NODE_MISMATCH"
+        ]
+      },
+      {
+        "name": "pre_e22_era_and_bw_staleness_flagged",
+        "passed": true,
+        "expected": true,
+        "codes": [
+          "STALE_PRE_E22_BANDWIDTH_ASSUMPTION",
+          "STALE_PRE_E22_ERA",
+          "STALE_PRE_E22_TIMESTAMP"
+        ]
+      }
+    ]
+  },
+  "repo_audit": {
+    "status": "E22_MIGRATION_GAPS_DETECTED",
+    "total_findings": 40,
+    "error_count": 5,
+    "warning_count": 34,
+    "contention_matrix": {
+      "path": "orchestration/contention_matrix.yaml",
+      "exists": true,
+      "measured_at": "2026-09-24T18:51:53.131277+00:00",
+      "era": null,
+      "topology_hash": "560d489bb6df16b9",
+      "e22_fresh": false,
+      "pairs_count": 2,
+      "unknown_pairs_count": 4,
+      "same_role_count": 6,
+      "same_role_certifications_count": 2,
+      "n_way_count": 17,
+      "finding_count": 7,
+      "error_count": 3,
+      "warning_count": 4,
+      "findings": [
+        {
+          "code": "MISSING_E22_ERA_TAG",
+          "severity": "error",
+          "role": "contention_matrix",
+          "message": "Missing E22 era tag; post-2026-11-29 DDR5-5600/DF-interleave artifacts must declare era='E22-cpu-membw-ddr5-5600-20261129'.",
+          "source": "orchestration/contention_matrix.yaml",
+          "details": {
+            "expected_era": "E22-cpu-membw-ddr5-5600-20261129"
+          }
+        },
+        {
+          "code": "STALE_PRE_E22_TIMESTAMP",
+          "severity": "error",
+          "role": "contention_matrix",
+          "message": "Timestamp 2026-09-24T18:51:53.131277+00:00 predates E22 memory-bandwidth reset (2026-11-29T20:00:00Z); pre-2026-11-29 CPU timings are invalid.",
+          "source": "orchestration/contention_matrix.yaml",
+          "details": {
+            "measured_at": "2026-09-24T18:51:53.131277+00:00",
+            "era_start_utc": "2026-11-29T20:00:00Z"
+          }
+        },
+        {
+          "code": "CONTENTION_MATRIX_PRE_E22_BINARY",
+          "severity": "warning",
+          "role": "contention_matrix",
+          "message": "contention_matrix.yaml binary '/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin/llama-server' is pre-E22 v10 frozen build.",
+          "source": "orchestration/contention_matrix.yaml",
+          "details": {
+            "llama_server_path": "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/bin/llama-server"
+          }
+        },
+        {
+          "code": "MI210_LEGACY_Q3_HOST_LANE",
+          "severity": "warning",
+          "role": "architect_critic",
+          "message": "Measured pair architect_critic+frontdoor places 'architect_critic' on legacy q3 lane '184-191' instead of E22 PCIe-local q1 (24-47 / 40-47,136-143).",
+          "source": "orchestration/contention_matrix.yaml:pairs[0]"
+        },
+        {
+          "code": "MI210_LEGACY_Q3_HOST_LANE",
+          "severity": "warning",
+          "role": "architect_critic",
+          "message": "Measured pair architect_general+architect_critic places 'architect_critic' on legacy q3 lane '184-191' instead of E22 PCIe-local q1 (24-47 / 40-47,136-143).",
+          "source": "orchestration/contention_matrix.yaml:pairs[1]"
+        },
+        {
+          "code": "CONTENTION_PAIR_SMT_COLLISION",
+          "severity": "warning",
+          "role": "architect_general+architect_critic",
+          "message": "Measured pair 'architect_general' (0-95) vs 'architect_critic' (184-191) collides on 8 physical core(s) via SMT siblings.",
+          "source": "orchestration/contention_matrix.yaml:pairs[1]",
+          "details": {
+            "collision_count": 8
+          }
+        },
+        {
+          "code": "STALE_PRE_E22_SAME_ROLE_CERTS",
+          "severity": "error",
+          "role": "contention_matrix.same_role_certifications",
+          "message": "2/2 same_role_certifications predate E22 (2026-11-29T20:00:00Z).",
+          "source": "orchestration/contention_matrix.yaml",
+          "details": {
+            "stale_count": 2,
+            "total_count": 2
+          }
+        }
+      ]
+    },
+    "stack_topology": {
+      "path": "orchestration/stack_topology.yaml",
+      "exists": true,
+      "schema_version": "stack_topology.v1",
+      "numa_mode": "both",
+      "era": null,
+      "e22_fresh": false,
+      "roles": [
+        "architect_critic",
+        "architect_general",
+        "eval_batch_frontdoor",
+        "frontdoor",
+        "worker_vision"
+      ],
+      "instance_count": 7,
+      "finding_count": 28,
+      "error_count": 1,
+      "warning_count": 26,
+      "findings": [
+        {
+          "code": "MISSING_E22_ERA_TAG",
+          "severity": "error",
+          "role": "stack_topology",
+          "message": "Missing E22 era tag; post-2026-11-29 DDR5-5600/DF-interleave artifacts must declare era='E22-cpu-membw-ddr5-5600-20261129'.",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "expected_era": "E22-cpu-membw-ddr5-5600-20261129"
+          }
+        },
+        {
+          "code": "PRE_E22_INTERLEAVE_NOTE",
+          "severity": "info",
+          "role": "stack_topology.realized_shape",
+          "message": "stack_topology.yaml realized_shape reflects pre-2026-11-29 half-only cutover (quarters retired); E22 re-enables 24T local quarters and 48T --interleave/--no-mmap.",
+          "source": "orchestration/stack_topology.yaml"
+        },
+        {
+          "code": "MI210_LEGACY_Q3_HOST_LANE",
+          "severity": "warning",
+          "role": "architect_critic:8083",
+          "message": "MI210 role 'architect_critic:8083' host threads '184-191' sit on NUMA node(s) [3]; E22 hardware-verified MI210 PCIe locality is Node 1 (q1: 24-47 / 40-47,136-143, membind=1).",
+          "source": "orchestration/stack_topology.yaml:numa_config.architect_critic[0]",
+          "details": {
+            "cpu_list": "184-191",
+            "nodes": [
+              3
+            ],
+            "expected_node": 1
+          }
+        },
+        {
+          "code": "MI210_HOST_LANE_MEMBIND_NOT_Q1",
+          "severity": "warning",
+          "role": "architect_critic:8083",
+          "message": "MI210 role 'architect_critic:8083' memory policy 'membind=3' does not match PCIe-local Node 1 (membind=1).",
+          "source": "orchestration/stack_topology.yaml:numa_config.architect_critic[0]",
+          "details": {
+            "policy": "membind=3",
+            "expected_node": 1
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_critic:8083+architect_general:8074",
+          "message": "SMT sibling collision between 'architect_critic:8083' (184-191) and 'architect_general:8074' (0-95) on 8 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_critic:8083",
+            "role_b": "architect_general:8074",
+            "collision_count": 8,
+            "shared_physical_ranges": "88-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_critic:8083+frontdoor:8070",
+          "message": "SMT sibling collision between 'architect_critic:8083' (184-191) and 'frontdoor:8070' (0-95) on 8 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_critic:8083",
+            "role_b": "frontdoor:8070",
+            "collision_count": 8,
+            "shared_physical_ranges": "88-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_critic:8083+frontdoor:8180",
+          "message": "Concurrent roles 'architect_critic:8083' (184-191) and 'frontdoor:8180' (48-95,144-191) share 8 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_critic:8083",
+            "role_b": "frontdoor:8180",
+            "shared_logical_count": 8,
+            "shared_logical_ranges": "184-191"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_critic:8083+frontdoor:8180",
+          "message": "SMT sibling collision between 'architect_critic:8083' (184-191) and 'frontdoor:8180' (48-95,144-191) on 8 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_critic:8083",
+            "role_b": "frontdoor:8180",
+            "collision_count": 8,
+            "shared_physical_ranges": "88-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_general:8074+eval_batch_frontdoor:18070",
+          "message": "Concurrent roles 'architect_general:8074' (0-95) and 'eval_batch_frontdoor:18070' (0-47,96-143) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "eval_batch_frontdoor:18070",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_general:8074+eval_batch_frontdoor:18070",
+          "message": "SMT sibling collision between 'architect_general:8074' (0-95) and 'eval_batch_frontdoor:18070' (0-47,96-143) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "eval_batch_frontdoor:18070",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_general:8074+frontdoor:8070",
+          "message": "Concurrent roles 'architect_general:8074' (0-95) and 'frontdoor:8070' (0-95) share 96 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "frontdoor:8070",
+            "shared_logical_count": 96,
+            "shared_logical_ranges": "0-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_general:8074+frontdoor:8080",
+          "message": "Concurrent roles 'architect_general:8074' (0-95) and 'frontdoor:8080' (0-47,96-143) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "frontdoor:8080",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_general:8074+frontdoor:8080",
+          "message": "SMT sibling collision between 'architect_general:8074' (0-95) and 'frontdoor:8080' (0-47,96-143) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "frontdoor:8080",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_general:8074+frontdoor:8180",
+          "message": "Concurrent roles 'architect_general:8074' (0-95) and 'frontdoor:8180' (48-95,144-191) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "frontdoor:8180",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "48-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_general:8074+frontdoor:8180",
+          "message": "SMT sibling collision between 'architect_general:8074' (0-95) and 'frontdoor:8180' (48-95,144-191) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "frontdoor:8180",
+            "collision_count": 48,
+            "shared_physical_ranges": "48-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "architect_general:8074+worker_vision:8086",
+          "message": "Concurrent roles 'architect_general:8074' (0-95) and 'worker_vision:8086' (0-47,96-143) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "worker_vision:8086",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "architect_general:8074+worker_vision:8086",
+          "message": "SMT sibling collision between 'architect_general:8074' (0-95) and 'worker_vision:8086' (0-47,96-143) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "architect_general:8074",
+            "role_b": "worker_vision:8086",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "eval_batch_frontdoor:18070+frontdoor:8070",
+          "message": "Concurrent roles 'eval_batch_frontdoor:18070' (0-47,96-143) and 'frontdoor:8070' (0-95) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "eval_batch_frontdoor:18070",
+            "role_b": "frontdoor:8070",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "eval_batch_frontdoor:18070+frontdoor:8070",
+          "message": "SMT sibling collision between 'eval_batch_frontdoor:18070' (0-47,96-143) and 'frontdoor:8070' (0-95) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "eval_batch_frontdoor:18070",
+            "role_b": "frontdoor:8070",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "eval_batch_frontdoor:18070+frontdoor:8080",
+          "message": "Concurrent roles 'eval_batch_frontdoor:18070' (0-47,96-143) and 'frontdoor:8080' (0-47,96-143) share 96 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "eval_batch_frontdoor:18070",
+            "role_b": "frontdoor:8080",
+            "shared_logical_count": 96,
+            "shared_logical_ranges": "0-47,96-143"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "eval_batch_frontdoor:18070+worker_vision:8086",
+          "message": "Concurrent roles 'eval_batch_frontdoor:18070' (0-47,96-143) and 'worker_vision:8086' (0-47,96-143) share 96 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "eval_batch_frontdoor:18070",
+            "role_b": "worker_vision:8086",
+            "shared_logical_count": 96,
+            "shared_logical_ranges": "0-47,96-143"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "frontdoor:8070+frontdoor:8080",
+          "message": "Concurrent roles 'frontdoor:8070' (0-95) and 'frontdoor:8080' (0-47,96-143) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "frontdoor:8080",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "frontdoor:8070+frontdoor:8080",
+          "message": "SMT sibling collision between 'frontdoor:8070' (0-95) and 'frontdoor:8080' (0-47,96-143) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "frontdoor:8080",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "frontdoor:8070+frontdoor:8180",
+          "message": "Concurrent roles 'frontdoor:8070' (0-95) and 'frontdoor:8180' (48-95,144-191) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "frontdoor:8180",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "48-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "frontdoor:8070+frontdoor:8180",
+          "message": "SMT sibling collision between 'frontdoor:8070' (0-95) and 'frontdoor:8180' (48-95,144-191) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "frontdoor:8180",
+            "collision_count": 48,
+            "shared_physical_ranges": "48-95"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "frontdoor:8070+worker_vision:8086",
+          "message": "Concurrent roles 'frontdoor:8070' (0-95) and 'worker_vision:8086' (0-47,96-143) share 48 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "worker_vision:8086",
+            "shared_logical_count": 48,
+            "shared_logical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_SMT_SIBLING_COLLISION",
+          "severity": "warning",
+          "role": "frontdoor:8070+worker_vision:8086",
+          "message": "SMT sibling collision between 'frontdoor:8070' (0-95) and 'worker_vision:8086' (0-47,96-143) on 48 physical core(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8070",
+            "role_b": "worker_vision:8086",
+            "collision_count": 48,
+            "shared_physical_ranges": "0-47"
+          }
+        },
+        {
+          "code": "TOPOLOGY_DECLARED_CONCURRENT_LOGICAL_CPU_OVERLAP",
+          "severity": "warning",
+          "role": "frontdoor:8080+worker_vision:8086",
+          "message": "Concurrent roles 'frontdoor:8080' (0-47,96-143) and 'worker_vision:8086' (0-47,96-143) share 96 logical CPU(s).",
+          "source": "orchestration/stack_topology.yaml",
+          "details": {
+            "role_a": "frontdoor:8080",
+            "role_b": "worker_vision:8086",
+            "shared_logical_count": 96,
+            "shared_logical_ranges": "0-47,96-143"
+          }
+        }
+      ]
+    },
+    "launch_manifest": {
+      "path": "orchestration/launch_manifest.yaml",
+      "exists": true,
+      "schema_version": "launch_manifest.v1",
+      "era": null,
+      "e22_fresh": false,
+      "declared_embedder_ports": [
+        "embedder:8090",
+        "embedder:8091",
+        "embedder:8092",
+        "embedder:8093",
+        "embedder:8094",
+        "embedder:8095",
+        "embedder:8096"
+      ],
+      "declared_aux_with_cpuset": [
+        "whisper",
+        "tts",
+        "embedder_gpu"
+      ],
+      "finding_count": 5,
+      "error_count": 1,
+      "warning_count": 4,
+      "findings": [
+        {
+          "code": "MISSING_E22_ERA_TAG",
+          "severity": "error",
+          "role": "launch_manifest",
+          "message": "Missing E22 era tag; post-2026-11-29 DDR5-5600/DF-interleave artifacts must declare era='E22-cpu-membw-ddr5-5600-20261129'.",
+          "source": "orchestration/launch_manifest.yaml",
+          "details": {
+            "expected_era": "E22-cpu-membw-ddr5-5600-20261129"
+          }
+        },
+        {
+          "code": "EMBEDDER_SMT_COLLIDES_WITH_GPU_Q1_LANE",
+          "severity": "warning",
+          "role": "embedder:8090",
+          "message": "Embedder :8090 (136-139) SMT-folds onto physical core(s) [40, 41, 42, 43], which collide with E22 gpu-q1 MI210 lane (40-47,136-143).",
+          "source": "orchestration/launch_manifest.yaml:embedding.placement.8090",
+          "details": {
+            "cpuset": "136-139",
+            "shared_physical_cores": [
+              40,
+              41,
+              42,
+              43
+            ]
+          }
+        },
+        {
+          "code": "EMBEDDER_SMT_COLLIDES_WITH_GPU_Q1_LANE",
+          "severity": "warning",
+          "role": "embedder:8091",
+          "message": "Embedder :8091 (140-143) SMT-folds onto physical core(s) [44, 45, 46, 47], which collide with E22 gpu-q1 MI210 lane (40-47,136-143).",
+          "source": "orchestration/launch_manifest.yaml:embedding.placement.8091",
+          "details": {
+            "cpuset": "140-143",
+            "shared_physical_cores": [
+              44,
+              45,
+              46,
+              47
+            ]
+          }
+        },
+        {
+          "code": "AUX_OVERLAPS_MI210_0_15_ISOLATION",
+          "severity": "warning",
+          "role": "whisper",
+          "message": "Aux service 'whisper' (0-23) overlaps E22 MI210 16T host-thread isolation range 0-15 (shared physical cores: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]).",
+          "source": "orchestration/launch_manifest.yaml:aux_services.whisper",
+          "details": {
+            "cpuset": "0-23",
+            "shared_physical_cores": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ]
+          }
+        },
+        {
+          "code": "MI210_LEGACY_Q3_HOST_LANE",
+          "severity": "warning",
+          "role": "embedder_gpu",
+          "message": "Aux service 'embedder_gpu' uses legacy q3 GPU host lane 184-191 instead of E22 PCIe-local q1 (24-47 / 40-47,136-143).",
+          "source": "orchestration/launch_manifest.yaml:aux_services.embedder_gpu"
+        }
+      ]
+    },
+    "registry_and_eras": {
+      "model_registry": {
+        "path": "orchestration/model_registry.yaml",
+        "exists": true,
+        "champion_kernel_profiles_era": "E22-cpu-membw-ddr5-5600-20261129",
+        "gpu_only_27b_df2_enforced": true,
+        "finding_count": 0,
+        "findings": []
+      },
+      "instrument_eras": {
+        "path": "orchestration/instrument_eras.yaml",
+        "exists": true,
+        "e22_era_registered": true
+      }
+    }
+  },
+  "hygiene": {
+    "passed": true,
+    "violation_count": 0,
+    "violations": []
+  }
+}
