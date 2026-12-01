@@ -1,0 +1,44 @@
+{
+  "schema": "epyc.wave7.mi210_full_model_gate.v1",
+  "timestamp_utc": "2026-12-01T21:16:26Z",
+  "commit": "0x8cf8f289b",
+  "a3b_mtp": {
+    "np1": {
+      "agg_tps": 105.518762,
+      "sum_tps": 155.641834,
+      "per_slot_tps": 155.641834,
+      "pp_tps": 2149.414882,
+      "draft_acc": 0.74359,
+      "vram_gib": 36.788338,
+      "sha12": "0x5c3a17b689a7"
+    },
+    "np4": {
+      "agg_tps": 153.038455,
+      "sum_tps": 284.497285,
+      "per_slot_tps": 71.124321,
+      "pp_tps": 760.887164,
+      "draft_acc": 0.725037,
+      "vram_gib": 37.644821,
+      "sha12": "0x8ada19aaadb8"
+    }
+  },
+  "q38fn_hybrid": {
+    "d1k": {
+      "prompt_n": 1232,
+      "tg_tps": 61.048518,
+      "pp_tps": 508.439392,
+      "draft_acc": 0.737288,
+      "vram_gib": 60.417778,
+      "sha12": "0xbfc22d8dafda"
+    },
+    "d16k": {
+      "prompt_n": 15461,
+      "tg_tps": 57.24677,
+      "pp_tps": 653.310666,
+      "draft_acc": 0.780702,
+      "vram_gib": 60.438934,
+      "sha12": "0x42c45c19c75e"
+    }
+  },
+  "verdict": "PASS_WAVE7_MI210_FULL_MODEL_GATE"
+}
