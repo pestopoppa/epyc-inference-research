@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "HG-5-SERVER-ESCALATION-SURFACING",
+  "created_at_utc": "2026-12-01T10:38:30Z",
+  "campaign": "c26-campaign-20261130",
+  "source_handoff": "handoffs/active/reviewer-control-plane.md",
+  "source_box": {
+    "id": "HG-5",
+    "lines": "121-125",
+    "class": "non-inference",
+    "title": "Server-side surfacing: /v1 response fields + x_* override to force/suppress escalation"
+  },
+  "repo": {
+    "name": "epyc-orchestrator",
+    "base_head_sha": "16220699dfedf9cebfcf1fe7088963778036f520",
+    "committed": false,
+    "inference_executed": false,
+    "feature_flag_added": false,
+    "feature_flag_rationale": "Preserved default-off v1_escalation flag and opt-in request-key semantics; absent override/safety keys keep all existing OpenAI-compatible /v1 golden JSON/SSE responses byte-identical."
+  },
+  "baseline_76624a91_audit": {
+    "commit": "76624a91d72aefce9778d64701ed0f687585eb0a",
+    "commit_subject": "fix(api): release owned request traces and pin current streaming fixtures",
+    "prior_child_gate": "VB-HG5-FORCE-SOURCE-CONFORMANCE",
+    "already_implemented": [
+      "src/api/models/openai.py::OpenAIChatRequest.x_escalation (auto|off|architect_general|force_architect_general)",
+      "src/api/routes/v1_escalation.py::plan_v1_escalation, escalate_answer, record_escalation",
+      "src/api/routes/openai_compat.py::_clear_request_trace_keys request-owned trace key cleanup across non-stream and stream replay/cleanup paths",
+      "Strict public62 golden fixtures (tests/unit/test_openai_compat_default_golden.py and tests/unit/test_v1_escalation_off_golden.py)"
+    ],
+    "remaining_gaps_closed": [
+      "Harness-agnostic x_escalation_override (auto|force|suppress), x_force_escalation, and x_suppress_escalation request fields with fail-closed HTTP 422 conflict rejection",
+      "Structured 10-field H3 escalation metadata surfacing (x_escalation on OpenAIChatResponse & final SSE chunk, plus x_orchestrator_metadata.escalation when x_show_routing=true)",
+      "Fail-closed suppression refusal against all 5 HG-3 canonical protected-action classes and HG-2 conclusive verifier disagreements (surfacing override_refused_reason and URE-2-aligned approval_boundary)",
+      "Shared proactive_delegation H3 override evaluator (src/proactive_delegation/escalation_override.py) and opt-in ArchitectReviewService.shadow_decide integration",
+      "Confirmed /v1/responses is explicitly excluded from orchestrated /v1 per tests/unit/test_passthrough_route.py::test_responses_not_grafted (only /v1/passthrough/{role}/responses exists)"
+    ]
+  },
+  "runtime_h3_override_and_surfacing_contract": {
+    "request_fields": {
+      "x_escalation_override": "Literal['auto', 'force', 'suppress'] | None",
+      "x_force_escalation": "bool | None",
+      "x_suppress_escalation": "bool | None",
+      "x_action_context": "dict[str, Any] | str | None (evaluated against canonical HG-3 protected-action registry)",
+      "x_verifier_disagreement": "dict[str, Any] | None (evaluated against HG-2 conclusive vs inconclusive rule)"
+    },
+    "conflict_validation": {
+      "status_code": 422,
+      "rejected_combinations": [
+        "x_force_escalation=True + x_suppress_escalation=True",
+        "x_escalation_override='force' + x_suppress_escalation=True",
+        "x_escalation_override='suppress' + x_force_escalation=True",
+        "x_escalation_override='auto' + (x_force_escalation=True | x_suppress_escalation=True)",
+        "x_escalation='force_architect_general' + (x_escalation_override='suppress' | x_suppress_escalation=True)",
+        "x_escalation='off' + (x_escalation_override='force' | x_force_escalation=True)"
+      ]
+    },
+    "response_surfacing": {
+      "field": "x_escalation (top-level on OpenAIChatResponse & SSE finish_reason chunk, omitted when None/unused; mirrored in x_orchestrator_metadata.escalation when x_show_routing=true)",
+      "h3_fields": [
+        "escalated",
+        "override_requested",
+        "override_applied",
+        "override_refused_reason",
+        "trigger_reason",
+        "from_role",
+        "to_role",
+        "approval_boundary",
+        "protected_action_class",
+        "request_id"
+      ],
+      "default_off_compatibility": "When override/safety/escalation keys are absent (or legacy x_escalation='off' without H3 overrides), x_escalation is None and omitted from serialized JSON and SSE chunks."
+    },
+    "trace_key_isolation": {
+      "request_key_fields_added": [
+        "x_escalation_override",
+        "x_force_escalation",
+        "x_suppress_escalation"
+      ],
+      "cleanup_mechanism": "_clear_request_trace_keys releases only matching request-owned keys across non-stream, stream replay, 503 early return, and error paths; unrelated trace keys remain untouched."
+    }
+  },
+  "fail_closed_safety_proof": {
+    "hg3_protected_actions": {
+      "canonical_registry": "src/autopilot_core/protected_actions.py::classify_protected_action",
+      "classes_enforced": [
+        "deploy",
+        "baseline_change",
+        "measurement_adjacent_edits",
+        "protected_branch_merges",
+        "db_migrations"
+      ],
+      "client_human_approved_spoof_blocked": true,
+      "flag_off_still_refuses_suppress": true,
+      "refusal_reason_prefix": "hg3_protected_action_cannot_be_suppressed",
+      "trigger_reason": "PROTECTED_ACTION_GATE",
+      "override_applied": false,
+      "escalated": true
+    },
+    "hg2_conclusive_verifier_disagreement": {
+      "rule_function": "src/proactive_delegation/policy_reducer.py::evaluate_verifier_disagreement",
+      "conclusive_conflict_refuses_suppress": true,
+      "refusal_reason": "hg2_conclusive_verifier_disagreement_cannot_be_suppressed",
+      "trigger_reason": "VERIFIER_DISAGREEMENT_CONCLUSIVE",
+      "inconclusive_conflict_honors_suppress": true,
+      "override_applied_on_conclusive": false,
+      "escalated_on_conclusive": true
+    }
+  },
+  "files_touched_or_created": {
+    "epyc_orchestrator": {
+      "created": [
+        "src/proactive_delegation/escalation_override.py",
+        "tests/unit/test_hg5_server_escalation_surfacing.py"
+      ],
+      "modified": [
+        "src/proactive_delegation/__init__.py",
+        "src/proactive_delegation/review_service.py",
+        "src/api/models/openai.py",
+        "src/api/routes/v1_escalation.py",
+        "src/api/routes/openai_compat.py"
+      ]
+    },
+    "epyc_inference_research": {
+      "created": [
+        "data/c26-campaign-20261130/HG-5-SERVER-ESCALATION-SURFACING.json"
+      ]
+    }
+  },
+  "verification": {
+    "ruff": {
+      "command": ".venv/bin/ruff check src/proactive_delegation/escalation_override.py src/proactive_delegation/__init__.py src/proactive_delegation/review_service.py src/api/models/openai.py src/api/routes/v1_escalation.py src/api/routes/openai_compat.py tests/unit/test_hg5_server_escalation_surfacing.py",
+      "errors": 0,
+      "status": "PASS"
+    },
+    "pytest": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_hg5_server_escalation_surfacing.py tests/unit/test_v1_escalation.py tests/unit/test_v1_escalation_off_golden.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_openai_compat_backend_failure_status.py tests/unit/test_openai_compat_bare_name_final.py tests/unit/test_openai_compat_compression_fallback.py tests/unit/test_openai_compat_roles.py tests/unit/test_openai_client_tool_mode.py tests/unit/test_openai_direct_prompt_contract.py tests/unit/test_openai_role_override_contract.py tests/unit/test_openai_semantic_field_refusal.py tests/unit/test_api_models_openai.py tests/unit/test_hg2_hg3_reviewer_policy.py tests/unit/test_ure2_escalation_trace_state.py tests/unit/test_lb3_sampling_policies.py tests/native/test_hg5_request_event_native.py",
+      "selected": 740,
+      "passed": 740,
+      "failed": 0,
+      "deselected": 1,
+      "new_hg5_tests_passed": 37,
+      "new_hg5_tests_total": 37,
+      "status": "PASS"
+    }
+  },
+  "verdict": "PASS"
+}
