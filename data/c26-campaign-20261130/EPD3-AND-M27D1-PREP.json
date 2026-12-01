@@ -1,0 +1,266 @@
+{
+  "changed_files": [
+    "orchestration/repl_memory/episodic_store.py",
+    "orchestration/repl_memory/memory_record.py",
+    "orchestration/repl_memory/retriever.py",
+    "orchestration/repl_memory/source_filter.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/analysis/m27d1_source_composition_probe.py",
+    "scripts/graph_router/reembed_episodic_store.py",
+    "scripts/maintenance/repair_episodic_embeddings.py",
+    "scripts/migration/reembed_stores_eg2.py",
+    "src/features.py",
+    "src/flag_env.py",
+    "tests/unit/test_epd3_and_m27d1.py",
+    "tests/unit/test_reembed_stores_eg2.py"
+  ],
+  "deployment_constraints": {
+    "epd3_canonical_embedding_text_default": false,
+    "epd3_env_var": "ORCHESTRATOR_EPD3_CANONICAL_EMBEDDING_TEXT",
+    "episodic_source_filter_default": false,
+    "live_bge_writes_unchanged_when_off": true,
+    "live_episodic_db_modified": false,
+    "live_retrieval_unchanged_when_off": true,
+    "m27d1_filter_env_var": "ORCHESTRATOR_EPISODIC_SOURCE_FILTER",
+    "runtime_flags_spec_synced": true
+  },
+  "generated_utc": "2026-12-01T16:45:00Z",
+  "readonly_episodic_db_audit": {
+    "advisory_only": true,
+    "anchor_row_ids": {
+      "answer a factual question quickly": "64a591e8-5897-431e-81a4-5eabfad28197",
+      "debug a failing unit test": "56a2e1ef-1c69-476f-bcdf-ce209a771a30",
+      "escalate after repeated failure": "9315055e-28c2-45a9-82f2-9be8c1aa4fbc",
+      "extract fields from a csv file": "ca082c8d-f620-4d6b-a5f5-b99317155eca",
+      "plan a multi-step refactor": "73ae4227-2e4f-4a6e-955b-b1936ec27be3",
+      "review a pull request for security issues": "3f69ce3c-f35e-41cf-8ae0-df4c4ebde9e8",
+      "route a code generation task": "973a4adb-e28c-4a7e-ad94-480231d4240f",
+      "which role handles long-context summarisation": "afcb82e8-87b6-4b46-a1b1-568181b29ccc"
+    },
+    "census": {
+      "by_action_type": {
+        "escalation": 7,
+        "exploration": 784,
+        "persona": 294,
+        "plan_review": 757,
+        "quarantined_invalid_route": 5,
+        "routing": 62668
+      },
+      "canonical_epd3_projection": {
+        "checked": 64515,
+        "convention_violations": 0,
+        "objective_only": 1078,
+        "ok": true,
+        "priority_leakage": 0,
+        "with_type": 63437
+      },
+      "context_source_counts": {
+        "external": 28162,
+        "legacy": 30736,
+        "progress_log": 4301,
+        "seed": 1316
+      },
+      "db_path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/repl_memory/sessions/episodic.db",
+      "extra_request_source_counts": {
+        "<absent>": 64515
+      },
+      "labelled_request_source_rows": 0,
+      "labelled_request_source_share": 0.0,
+      "legacy_convention_census": {
+        "key=objective|type=absent|priority=absent|source=seed": 1078,
+        "key=objective|type=present|priority=absent|source=external": 28162,
+        "key=objective|type=present|priority=absent|source=legacy": 17,
+        "key=objective|type=present|priority=absent|source=progress_log": 1,
+        "key=objective|type=present|priority=absent|source=seed": 238,
+        "key=objective|type=present|priority=present|source=legacy": 30719,
+        "key=objective|type=present|priority=present|source=progress_log": 4300
+      },
+      "legacy_priority_bearing_rows": 35019,
+      "legacy_priority_free_rows": 29496,
+      "record_version_counts": {
+        "1": 64515
+      },
+      "routing_context_source_counts": {
+        "external": 27399,
+        "legacy": 30735,
+        "progress_log": 4296,
+        "seed": 238
+      },
+      "routing_extra_request_source_counts": {
+        "<absent>": 62668
+      },
+      "source_class_composition_all": {
+        "counts": {
+          "autopilot": 4301,
+          "eval_or_external": 28162,
+          "pre_label_legacy": 30736,
+          "seed": 1316
+        },
+        "interactive_label_available": false,
+        "n": 64515
+      },
+      "source_class_composition_routing": {
+        "counts": {
+          "autopilot": 4296,
+          "eval_or_external": 27399,
+          "pre_label_legacy": 30735,
+          "seed": 238
+        },
+        "interactive_label_available": false,
+        "n": 62668
+      },
+      "total_rows": 64515
+    },
+    "probe_8_query": {
+      "delta": {
+        "eval_or_external_hits": -41,
+        "eval_or_external_share": -0.5125,
+        "queries_with_eval_or_external": -6,
+        "total_hits": -26
+      },
+      "excluded_sources": [
+        "external"
+      ],
+      "filtered": {
+        "interactive_label_available": false,
+        "k": 10,
+        "per_query": {
+          "answer a factual question quickly": {
+            "seed": 10
+          },
+          "debug a failing unit test": {},
+          "escalate after repeated failure": {
+            "autopilot": 1,
+            "pre_label_legacy": 2,
+            "seed": 7
+          },
+          "extract fields from a csv file": {
+            "autopilot": 1,
+            "pre_label_legacy": 5
+          },
+          "plan a multi-step refactor": {},
+          "review a pull request for security issues": {
+            "seed": 10
+          },
+          "route a code generation task": {
+            "autopilot": 1,
+            "pre_label_legacy": 7
+          },
+          "which role handles long-context summarisation": {
+            "pre_label_legacy": 10
+          }
+        },
+        "pooled": {
+          "autopilot": 3,
+          "pre_label_legacy": 24,
+          "seed": 27
+        },
+        "summary": {
+          "class_shares": {
+            "autopilot": 0.055556,
+            "pre_label_legacy": 0.444444,
+            "seed": 0.5
+          },
+          "eval_or_external_hits": 0,
+          "eval_or_external_share": 0.0,
+          "mean_hits_per_query": 6.75,
+          "min_hits_per_query": 0,
+          "queries_with_eval_or_external": 0,
+          "total_hits": 54
+        }
+      },
+      "k": 10,
+      "query_count": 8,
+      "unfiltered": {
+        "interactive_label_available": false,
+        "k": 10,
+        "per_query": {
+          "answer a factual question quickly": {
+            "seed": 10
+          },
+          "debug a failing unit test": {
+            "eval_or_external": 10
+          },
+          "escalate after repeated failure": {
+            "autopilot": 1,
+            "eval_or_external": 5,
+            "pre_label_legacy": 2,
+            "seed": 2
+          },
+          "extract fields from a csv file": {
+            "autopilot": 1,
+            "eval_or_external": 7,
+            "pre_label_legacy": 2
+          },
+          "plan a multi-step refactor": {
+            "eval_or_external": 10
+          },
+          "review a pull request for security issues": {
+            "seed": 10
+          },
+          "route a code generation task": {
+            "autopilot": 1,
+            "eval_or_external": 3,
+            "pre_label_legacy": 6
+          },
+          "which role handles long-context summarisation": {
+            "eval_or_external": 6,
+            "pre_label_legacy": 4
+          }
+        },
+        "pooled": {
+          "autopilot": 3,
+          "eval_or_external": 41,
+          "pre_label_legacy": 14,
+          "seed": 22
+        },
+        "summary": {
+          "class_shares": {
+            "autopilot": 0.0375,
+            "eval_or_external": 0.5125,
+            "pre_label_legacy": 0.175,
+            "seed": 0.275
+          },
+          "eval_or_external_hits": 41,
+          "eval_or_external_share": 0.5125,
+          "mean_hits_per_query": 10.0,
+          "min_hits_per_query": 10,
+          "queries_with_eval_or_external": 6,
+          "total_hits": 80
+        }
+      }
+    },
+    "read_only": true,
+    "retrieval_mode": "readonly_faiss_lexical_anchor"
+  },
+  "schema": "epd3-and-m27d1-prep/v1",
+  "status": "READY_FOR_MERGE_AND_EG2_WINDOW",
+  "tasks": [
+    "EPD-3",
+    "M-27d.1"
+  ],
+  "verification": {
+    "pytest_serial": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_epd3_and_m27d1.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_m27d1_source_label.py tests/unit/test_m27d1_source_label_flag.py tests/unit/test_memory_record.py tests/unit/test_one_embedding_convention_writers.py tests/unit/test_epd3_r5_r6_r8.py tests/unit/test_reembed_episodic_store.py tests/unit/test_repair_episodic_embeddings.py tests/unit/test_reembed_stores_eg2.py tests/unit/test_reembed_stores_eg2_acceptance.py tests/unit/test_memory_probes.py tests/unit/test_episodic_integrity_check.py",
+      "elapsed_s": 151.01,
+      "exit_code": 0,
+      "failed": 0,
+      "passed": 282,
+      "skipped": 0
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check <12 python files>",
+      "exit_code": 0,
+      "result": "All checks passed!"
+    }
+  },
+  "worktree": {
+    "base_commit": "37d06dddfca4aad7b35055ab549ee8bc641db564",
+    "branch": "feat/dec01-epd3-m27d1",
+    "commit_sha": "e7f7f54c353f5794dd7b8bc77ec9273838aba6b2",
+    "patch_bytes": 421587,
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_epd3_m27d1.patch",
+    "patch_sha256": "b38a15338a984cc23c65975f863ff19dde0e7d191d99bb67a7c737179ff23616",
+    "path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-epd3-m27d1-20261201"
+  }
+}
