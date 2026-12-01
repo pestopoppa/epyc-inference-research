@@ -1,0 +1,141 @@
+{
+  "schema": "epyc.cs14_token_streaming.receipt.v1",
+  "task_id": "CS-14",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "66-71",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T07:45:23Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "5b196460da185d8bf2df0af122640d328aaebb56",
+  "preexisting_foundation": {
+    "commits": [
+      "9f2a2f977109700fa2286cfa64eabbfebf23fe64",
+      "76624a91d72aefce9778d64701ed0f687585eb0a"
+    ],
+    "gaps_and_defects_closed": [
+      "Added ContextVar chunk sink (_chunk_sink_ctx, get_chunk_sink(), chunk_sink(), and optional request_context(on_chunk=...)) alongside explicit on_chunk forwarding across the full call chain so callers/wrappers remain backward-compatible.",
+      "Upgraded voice._thread_chunks and openai_compat._iter_thread_call_chunks to asyncio.Queue + loop.call_soon_threadsafe (with direct queue.put_nowait on event-loop thread), Condition-bounded backpressure (maxsize=16), immediate cancel wake-up via cond.notify_all(), and closed-loop teardown safety.",
+      "Fixed real production lease-leak on mid-stream client disconnect in both voice.py and openai_compat.py: shielded lease release task against Starlette CancelScope and ensured StreamingResponse BackgroundTask closes the async generator (draining worker thread) before releasing the session lease.",
+      "Fixed voice.py missing inband_error_text(full_answer) check so real LLMPrimitives '[ERROR: ...]' returns emit event: error rather than speaking error text as answer.delta and persisting to SQLite.",
+      "Fixed openai_compat.py client_mode streaming + inline <think>...</think> mismatch by calling _split_leading_reasoning(response_text) after _LeadingReasoningChunkFilter strips leading reasoning during live streaming.",
+      "Added deterministic unit + unbuffered ASGI integration suite proving end-to-end TTFT < 50 ms and strict pre-completion arrival through real LlamaServerBackend -> CachingBackend -> LLMPrimitives -> FastAPI StreamingResponse."
+    ]
+  },
+  "threaded_call_chain": {
+    "sink_mechanism": "ContextVar (_chunk_sink_ctx) + explicit on_chunk parameter forwarding (explicit argument takes precedence; None resolves via get_chunk_sink() / _resolve_chunk_sink())",
+    "hops": [
+      "src/llm_primitives/primitives.py:517 get_chunk_sink() & :522 chunk_sink() & :704 request_context(..., on_chunk=...)",
+      "src/llm_primitives/primitives.py:998 LLMPrimitives.llm_call(..., on_chunk=...)",
+      "src/llm_primitives/primitives.py:1099 LLMPrimitives.chat_completion_call(..., on_chunk=...)",
+      "src/llm_primitives/primitives.py:1209 LLMPrimitives._llm_call_impl(..., on_chunk=...) -> _capped_chunk",
+      "src/llm_primitives/inference.py:650 InferenceMixin._resolve_chunk_sink() & :659 _real_call(..., on_chunk=...)",
+      "src/llm_primitives/inference.py:814 InferenceMixin._real_call_impl(..., on_chunk=...) -> _forward_chunk",
+      "src/llm_primitives/inference.py:1148 InferenceMixin._real_call_single(..., on_chunk=...)",
+      "src/llm_primitives/inference.py:1357 InferenceMixin._call_caching_backend(..., on_chunk=...)",
+      "src/llm_primitives/inference.py:1854 _on_chunk_guarded / :1888 _on_chunk_tap / :1929 _cancel_only",
+      "src/inference/prefix_cache.py:1067 CachingBackend.infer_stream_text(..., on_chunk=...)",
+      "src/backends/llama_server.py:1440 LlamaServerBackend.infer_stream_text(..., on_chunk=...) & :2090 _infer_stream_text_chat_completions"
+    ]
+  },
+  "async_bridge_design": {
+    "voice_route": {
+      "file": "src/api/routes/voice.py",
+      "bridge_function": "_thread_chunks (line 73)",
+      "endpoint": "POST /v1/voice/turn (line 197)",
+      "transport": "asyncio.Queue + loop.call_soon_threadsafe(queue.put_nowait, item) from asyncio.to_thread worker; direct queue.put_nowait when invoked on loop thread; threading.Condition bounded window (maxsize=16); fast queue.get_nowait() drain path; BackgroundTask(close_and_release) + shielded release_lease() guaranteeing worker quiescence before lease release on client disconnect.",
+      "inband_error_guard": "inband_error_text(full_answer) converts real LLMPrimitives '[ERROR: ...]' responses into SSE event: error without emitting answer.delta or persisting assistant row."
+    },
+    "openai_compat_v1_route": {
+      "file": "src/api/routes/openai_compat.py",
+      "bridge_function": "_iter_thread_call_chunks (line 90, preserves local on_chunk qualname for golden compatibility)",
+      "stream_wrapper": "stream_call (line 1829, binds primitives.request_context + primitives.chunk_sink + explicit on_chunk forwarding)",
+      "active_streaming_paths": [
+        "x_disable_repl=True (direct LLM call via primitives.llm_call)",
+        "x_tool_mode='client' (direct chat_completion_call)"
+      ],
+      "post_hoc_character_replay_removed": true,
+      "zero_chunk_fallback": "Emits one single content_delta(response_text) when backend yields zero chunks; never replays character-by-character on any real-mode path.",
+      "repl_rule": "REPL branch sets can_stream_model_text=False, never binds chunk_sink or passes on_chunk, and emits only the single FINAL answer delta after REPL execution completes.",
+      "disconnect_cleanup": "BackgroundTask(_cleanup_replay) closes replay_stream() (draining worker thread), clears request trace keys, and awaits shielded _release_v1_lease()."
+    }
+  },
+  "ttft_measurements": {
+    "acceptance_budget_ms": 50.0,
+    "harness": "Full in-process production stack (LlamaServerBackend via httpx.MockTransport chunked SyncByteStream -> CachingBackend -> LLMPrimitives -> FastAPI StreamingResponse -> unbuffered ASGI send() capture) with 120 ms inter-chunk delay (chunk 1 -> chunk 2), 80 ms delay (chunk 2 -> chunk 3), and deterministic barrier requiring client receipt of chunk 1 before chunk 2 is emitted.",
+    "voice_turn": {
+      "trials": 5,
+      "ttft_delta_ms_samples": [0.4488, 0.2551, 0.2049, 0.1987, 0.1679],
+      "ttft_delta_ms_min": 0.1679,
+      "ttft_delta_ms_median": 0.2049,
+      "ttft_delta_ms_max": 0.4488,
+      "lead_before_chunk2_ms_median": 120.1145,
+      "lead_before_backend_done_ms_median": 200.3805,
+      "all_under_50ms": true,
+      "all_before_chunk2": true
+    },
+    "v1_disable_repl": {
+      "trials": 5,
+      "ttft_delta_ms_samples": [0.4132, 0.4681, 0.4054, 0.3636, 0.2905],
+      "ttft_delta_ms_min": 0.2905,
+      "ttft_delta_ms_median": 0.4054,
+      "ttft_delta_ms_max": 0.4681,
+      "lead_before_chunk2_ms_median": 120.0885,
+      "lead_before_backend_done_ms_median": 200.4406,
+      "all_under_50ms": true,
+      "all_before_chunk2": true
+    },
+    "v1_client_mode": {
+      "trials": 5,
+      "ttft_delta_ms_samples": [0.4497, 0.3003, 0.2711, 0.2535, 0.3101],
+      "ttft_delta_ms_min": 0.2535,
+      "ttft_delta_ms_median": 0.3003,
+      "ttft_delta_ms_max": 0.4497,
+      "lead_before_chunk2_ms_median": 120.0823,
+      "lead_before_backend_done_ms_median": 200.3261,
+      "all_under_50ms": true,
+      "all_before_chunk2": true
+    }
+  },
+  "files_changed": {
+    "modified": [
+      "src/llm_primitives/primitives.py",
+      "src/llm_primitives/inference.py",
+      "src/api/routes/voice.py",
+      "src/api/routes/openai_compat.py"
+    ],
+    "created": [
+      "tests/unit/test_cs14_token_streaming.py"
+    ],
+    "forbidden_files_untouched": [
+      "scripts/autopilot/",
+      "src/autopilot_core/",
+      "src/llm_primitives/stat_tests.py",
+      "src/typed_decisions/gguf_graft.py",
+      "src/features.py",
+      "handoffs/active/"
+    ]
+  },
+  "verification": {
+    "cs14_dedicated_suite": {
+      "command": ".venv/bin/python -m pytest tests/unit/test_cs14_token_streaming.py -v",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regression_suite_26_modules": {
+      "command": ".venv/bin/python -m pytest -n 4 -q tests/unit/test_cs14_token_streaming.py tests/unit/test_cs15_conversation_store.py tests/unit/test_voice_route_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_http_clients.py tests/unit/test_inference_mixin.py tests/unit/test_llm_primitives.py tests/unit/test_primitives_extended.py tests/unit/test_openai_client_tool_mode.py tests/unit/test_openai_direct_prompt_contract.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_openai_compat_backend_failure_status.py tests/unit/test_openai_compat_bare_name_final.py tests/unit/test_openai_compat_compression_fallback.py tests/unit/test_openai_models_route.py tests/unit/test_openai_role_override_contract.py tests/unit/test_openai_semantic_field_refusal.py tests/unit/test_v1_escalation.py tests/unit/test_v1_escalation_off_golden.py tests/unit/test_v1_subagent_link.py tests/unit/test_chat_stream_timings.py tests/unit/test_chat_finish_reason.py tests/unit/test_chat_routing.py tests/unit/test_chat_completions_roles.py tests/unit/test_chat_utils.py",
+      "modules": 26,
+      "passed": 777,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Pre-existing environment notes observed outside CS-14 scope: pytest-asyncio is not installed in .venv (affecting @pytest.mark.asyncio tests in test_chat_routes.py, test_chat_endpoints.py, test_chat_pipeline_stages.py, and 1 vision test in test_openai_compat_roles.py), and 2 unrelated logit_probe payload tests in test_llama_server.py fail on untouched src/backends/llama_server.py."
+    },
+    "ruff": {
+      "command": ".venv/bin/ruff check src/llm_primitives/primitives.py src/llm_primitives/inference.py src/api/routes/voice.py src/api/routes/openai_compat.py tests/unit/test_cs14_token_streaming.py",
+      "files_checked": 5,
+      "errors": 0
+    }
+  }
+}
