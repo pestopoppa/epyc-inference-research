@@ -3024,7 +3024,7 @@ roles:
     - worker
     acceleration:
       type: speculative_decoding
-      draft_role: draft_qwen3_coder_0_75b
+      draft_model: Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf
       k: 24
       lookup: true
     performance:
@@ -3087,8 +3087,8 @@ roles:
     - general
     acceleration:
       type: speculative_decoding
-      draft_role: draft_qwen2_5_coder_0_5b
-      k: 24
+      draft_model: Qwen2.5-Coder-0.5B-Instruct-Q8_0.gguf
+      k: 32
       lookup: true  # Prompt n-gram lookup fallback (production-consolidated 8e35dbc01)
     performance:
       baseline_tps: 7.28  # No spec, no lookup
@@ -3728,13 +3728,14 @@ roles:
     - coder
     acceleration:
       type: speculative_decoding
-      draft_role: draft_qwen3_coder_0_75b
-      k: 16
+      draft_model: Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf
+      k: 24
       notes: >
         jukofyork vocab transplant draft VERIFIED (2026-02-13).
         BOS matched (both comma token 11). 74-82% acceptance.
         Full experts + spec = recommended (quality over speed for architect role).
         MoE3+spec was 12.74 t/s but full+spec at 9.00 preserves full quality.
+        (k aligned to 24 and draft_model aligned to server_mode 2026-03-21 sweep.)
       benchmarked: 2026-02-13
     constraints:
       notes: >
@@ -6704,9 +6705,13 @@ roles:
     - worker
     - thinking
     acceleration:
-      type: speculative_decoding
-      draft_role: draft_qwen25
-      k: 8
+      type: none
+      inherits_spec_from: frontdoor
+      spec_type: draft-mtp
+      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+      draft_max: 4
+      draft_p_min: 0.75
+      k: 4
     performance:
       baseline_tps: 12.44
       optimized_tps: 48.5
@@ -7076,11 +7081,14 @@ roles:
     - worker
     - general
     acceleration:
-      type: speculative_decoding
-      draft_role: draft_qwen3_coder_0_75b
-      k: 8
-      p_split: 0
-      lookup: true
+      type: none
+      inherits_spec_from: frontdoor
+      spec_type: draft-mtp
+      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+      draft_max: 4
+      draft_p_min: 0.75
+      k: 4
+      lookup: false
     performance:
       baseline_tps: 43.4
       optimized_tps: 43.4

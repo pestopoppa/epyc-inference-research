@@ -1,0 +1,139 @@
+{
+  "schema": "epyc.autokernel.pm_cx8_specpit_unblocked_receipt.v1",
+  "task_ids": [
+    "AK-LOOP-BLOAT-TRIM-2",
+    "PM-CX8-SPECPIT-PUSH"
+  ],
+  "handoff_anchor": "handoffs/active/coordination-and-churn-pipeline.md:37",
+  "recorded_at": "2026-12-01T15:32:00Z",
+  "status": "DONE",
+  "inference_executed": false,
+  "gpu_touched": false,
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-cx8-unblock-20261201",
+  "branch": "feat/dec01-cx8-trim-unblock",
+  "base_commit": "b571edf020b076d11294b14476ad5db9c80b5d76",
+  "commits": [
+    {
+      "order": 1,
+      "sha": "0e900b4005e01af488321e85ad5f575327a4b0dd",
+      "subject": "autokernel: trim >=1100 dead/duplicate LOC under regrowth ceiling",
+      "files_changed": 26,
+      "insertions": 711,
+      "deletions": 1938,
+      "net_code_lines_delta": -1206
+    },
+    {
+      "order": 2,
+      "sha": "34ccb4f30fdc19d1520c8c4d8e78cb3231406c4b",
+      "subject": "autokernel: run SPEC-PIT.1 on sampled arm records",
+      "cherry_picked_from": "bfd15695bafeba455b5d5b513c5769a529b85108",
+      "files_changed": 3,
+      "insertions": 99,
+      "deletions": 42,
+      "net_code_lines_delta": 26
+    }
+  ],
+  "patch_artifact": {
+    "path": "data/c26-campaign-20261130/pm_cx8_specpit_unblocked.patch",
+    "bytes": 298068,
+    "sha256": "37bd1ccc252fc987083de42eaff1c5d18f7df7c6d2b722c46ecf7e4e2f518e74"
+  },
+  "regrowth_guard": {
+    "script": "scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ceiling_unchanged": true,
+    "ceiling_ratification": "RATIFY-AK-LOOP-CODE-BUDGET-TOTAL-RAISE-20261124",
+    "ceiling_code_lines": 130183,
+    "baseline": {
+      "commit": "b571edf020b076d11294b14476ad5db9c80b5d76",
+      "exit_code": 1,
+      "code_lines": 131137,
+      "prose_lines": 20885,
+      "blank_lines": 16786,
+      "total_loc_informational": 168808,
+      "headroom_lines": -954,
+      "guard_violations": 1
+    },
+    "post_trim_before_specpit": {
+      "commit": "0e900b4005e01af488321e85ad5f575327a4b0dd",
+      "exit_code": 0,
+      "code_lines": 129931,
+      "prose_lines": 20870,
+      "blank_lines": 16780,
+      "headroom_lines": 252,
+      "guard_violations": 0
+    },
+    "final_with_specpit": {
+      "commit": "34ccb4f30fdc19d1520c8c4d8e78cb3231406c4b",
+      "exit_code": 0,
+      "code_lines": 129957,
+      "prose_lines": 20870,
+      "blank_lines": 16781,
+      "total_loc_informational": 167608,
+      "headroom_lines": 226,
+      "guard_violations": 0
+    },
+    "net_code_lines_trimmed_commit1": 1206,
+    "net_code_lines_delta_combined": -1180
+  },
+  "verification": {
+    "ruff_check_modified_py": {
+      "exit_code": 0,
+      "errors": 0,
+      "scope": "28 modified .py files across b571edf02..HEAD"
+    },
+    "required_pytest_suite": {
+      "targets": [
+        "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_3.py",
+        "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py",
+        "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_5.py",
+        "scripts/kernel_rnd/autokernel/test_stage_runner_wiring.py",
+        "scripts/kernel_rnd/dist_gate/test_spec_dist_gate.py"
+      ],
+      "baseline_on_main": "79 passed in 61.86s",
+      "final_on_head": "81 passed in 86.16s"
+    },
+    "module_test_suites_post_trim": {
+      "batch_27_suites": "538 passed, 1 skipped in 331.97s (0 failed)",
+      "gates_and_surfaces_5_suites": "281 passed, 10 skipped, 21 failed (all 21 confirmed pre-existing on main: 21 failed, 165 passed, 10 skipped)",
+      "scratch_and_serial_run_2_suites": "115 passed, 11 failed (all 11 confirmed pre-existing on main)",
+      "run_args_read_text_7_suites": "142 passed, 8 skipped, 4 failed (4 + 2 resume_carry failures confirmed pre-existing on main: 6 failed)"
+    }
+  },
+  "safety_boundaries": {
+    "regrowth_guard_or_ceiling_untouched": true,
+    "custody_fenced_ak_rsm_1_sha256_pinned_files_untouched": true,
+    "tests_deleted": 0,
+    "epyc_root_untouched": true,
+    "epyc_inference_research_main_untouched": true
+  },
+  "touched_files": [
+    "scripts/kernel_rnd/autokernel/loop/actor_lifecycle.py",
+    "scripts/kernel_rnd/autokernel/loop/bestof.py",
+    "scripts/kernel_rnd/autokernel/loop/calibrate_served_shapes.py",
+    "scripts/kernel_rnd/autokernel/loop/campaign_control_records.py",
+    "scripts/kernel_rnd/autokernel/loop/campaign_service.py",
+    "scripts/kernel_rnd/autokernel/loop/cpu_repack_cases.py",
+    "scripts/kernel_rnd/autokernel/loop/cross_lane_gate.py",
+    "scripts/kernel_rnd/autokernel/loop/driver_execution_receipt.py",
+    "scripts/kernel_rnd/autokernel/loop/figure_lint.py",
+    "scripts/kernel_rnd/autokernel/loop/gates.py",
+    "scripts/kernel_rnd/autokernel/loop/inbox_freshness.py",
+    "scripts/kernel_rnd/autokernel/loop/integrity_pack.py",
+    "scripts/kernel_rnd/autokernel/loop/loop.py",
+    "scripts/kernel_rnd/autokernel/loop/native_scientific_witness.py",
+    "scripts/kernel_rnd/autokernel/loop/op_perf_runner.py",
+    "scripts/kernel_rnd/autokernel/loop/paired_loadgen.py",
+    "scripts/kernel_rnd/autokernel/loop/reflexion.py",
+    "scripts/kernel_rnd/autokernel/loop/resume.py",
+    "scripts/kernel_rnd/autokernel/loop/run.py",
+    "scripts/kernel_rnd/autokernel/loop/run_args.py",
+    "scripts/kernel_rnd/autokernel/loop/same_state_stop.py",
+    "scripts/kernel_rnd/autokernel/loop/scratch.py",
+    "scripts/kernel_rnd/autokernel/loop/serial_run.py",
+    "scripts/kernel_rnd/autokernel/loop/spec_temperature_gate.py",
+    "scripts/kernel_rnd/autokernel/loop/surface_fold.py",
+    "scripts/kernel_rnd/autokernel/loop/test_temperature_axis_4.py",
+    "scripts/kernel_rnd/autokernel/loop/two_instance_floor.py",
+    "scripts/kernel_rnd/autokernel/loop/validation_claim_receipt.py"
+  ]
+}

@@ -1,0 +1,861 @@
+{
+  "schema": "epyc.ap_hold_release_review.v1",
+  "task_id": "AP-HOLD-RELEASE-REVIEW",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/autopilot-program.md:44",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "inference_executed": false,
+  "gpu_touches": 0,
+  "repo_heads": {
+    "epyc_root": "cd8796841",
+    "epyc_orchestrator": "fa0e1b77",
+    "epyc_inference_research": "4e83bccf7"
+  },
+  "overall_ready_to_lift_hold": false,
+  "summary_counts": {
+    "restart_preconditions": {
+      "BLOCKED_CODE": 0,
+      "BLOCKED_EXTERNAL": 5,
+      "NEEDS_OPERATOR_DECISION": 4,
+      "PASS": 4
+    },
+    "todays_orchestrator_items": {
+      "BLOCKED_CODE": 0,
+      "BLOCKED_EXTERNAL": 0,
+      "NEEDS_OPERATOR_DECISION": 0,
+      "PASS": 17
+    },
+    "todays_research_items": {
+      "BLOCKED_CODE": 0,
+      "BLOCKED_EXTERNAL": 0,
+      "NEEDS_OPERATOR_DECISION": 0,
+      "PASS": 7
+    }
+  },
+  "restart_preconditions": [
+    {
+      "id": "W-11",
+      "title": "Operator explicitly lifts HOLD after v11 promotion + stack reorg",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": {
+        "autopilot_loop_hold_active": true,
+        "rowprefix_v11_hold_active": true
+      },
+      "remediation": "Complete v11 kernel promotion and stack reorg, then lift holds via operator sign-off."
+    },
+    {
+      "id": "W-12",
+      "title": "verify_llama_cpp.sh + verify_kernel_store.sh + linkage + live GPU VRAM sample",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": {
+        "verify_llama_cpp": {
+          "present": true,
+          "passed": true,
+          "exit_code": 0
+        },
+        "verify_kernel_store": {
+          "present": true,
+          "passed": true,
+          "exit_code": 0
+        },
+        "verify_ggml_linkage_present": true,
+        "live_gpu_vram_sampled": false
+      },
+      "remediation": "Re-verify store/linkage after v11 promotion and sample non-zero GPU VRAM during live GPU roles at stack bring-up."
+    },
+    {
+      "id": "W-13",
+      "title": "PaddleOCR-VL stack entry (PIP02-PADDLE-STACK-ENTRY) post-v11 pre-relaunch",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": {
+        "w13_pointer_ticked_as_duplicate": true,
+        "canonical_pip02_open": true
+      },
+      "remediation": "Execute PIP02-PADDLE-STACK-ENTRY in knowledge-pipelines.md after v11 promotion via stack-change before relaunch."
+    },
+    {
+      "id": "W-14",
+      "title": "Lineup/W-24, DRAFT-SEL-2 conflicts, kernel-store paths & ik_llama text resolved",
+      "status": "NEEDS_OPERATOR_DECISION",
+      "evidence": {
+        "draft_sel_2_research_conflicts_before": 11,
+        "draft_sel_2_research_conflicts_after": 0,
+        "draft_sel_2_orchestrator_conflicts": 0,
+        "w24_launch_manifest_declarations_present": {
+          "worker_fast": true,
+          "eval_batch_frontdoor": true,
+          "embedder_extra_recipes": true
+        },
+        "literal_llama_build_bin_present": {
+          "orchestrator_model_registry": true,
+          "research_model_registry": true
+        },
+        "ik_llama_text_in_launch_manifest": true,
+        "stack_ready_patch_package_present": true
+      },
+      "remediation": "Inside post-v11 stack-change: decide W-24 (worker_fast, eval_batch_frontdoor, embedder extra_recipes), apply kernel-store/ik_llama patch package, migrate architect_general & frontdoor/worker to drafters:, and recompile stack_priors.yaml."
+    },
+    {
+      "id": "W-15",
+      "title": "Journal readers shard-aware across preflight/phase/readiness/seq/archive",
+      "status": "PASS",
+      "evidence": {
+        "journal_shards.py": true,
+        "preflight_audit.py": true,
+        "phase_status.py": true,
+        "restart_readiness_report.py": true,
+        "seq_readiness_report.py": true,
+        "archive_authority_report.py": true
+      },
+      "remediation": "None required; all audited readers use journal_shards/resolve_journal_paths/iter_journal_rows."
+    },
+    {
+      "id": "ERA-RESEAT",
+      "title": "New autopilot_speed era ratified and baseline/state reseated under E22 + v11",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": {
+        "ratifier_script_present": true,
+        "latest_autopilot_speed_era": "E16-autopilot-history-scoped-quiescence-v10-speed",
+        "autopilot_state_speed_era": "E16-autopilot-history-scoped-quiescence-v10-speed",
+        "autopilot_baseline_yaml_present": true
+      },
+      "remediation": "Run ratify_autopilot_relaunch_era_20261109.sh after v11 + stack reorg, then reseat T1/T2/T3 baselines."
+    },
+    {
+      "id": "W-16",
+      "title": "SEQ gate (SEQ_VERDICT, SEQ_P0_2_BRIDGE) & AP-55 shadow->enforce decided",
+      "status": "NEEDS_OPERATOR_DECISION",
+      "evidence": {
+        "AUTOPILOT_SEQ_VERDICT": "0",
+        "AUTOPILOT_SEQ_P0_2_BRIDGE": "1",
+        "AUTOPILOT_AP55_PROMOTION_GATE": "shadow",
+        "AUTOPILOT_AP55_SEED_RERUN": "0"
+      },
+      "remediation": "Confirm SEQ_VERDICT/SEQ_P0_2_BRIDGE policy under MEASUREMENT.md; keep AP-55 in shadow for first relaunch run."
+    },
+    {
+      "id": "W-17",
+      "title": "Planner roster policy re-decided (temporary two-Codex roster)",
+      "status": "NEEDS_OPERATOR_DECISION",
+      "evidence": {
+        "AUTOPILOT_PLANNER_ROSTER_POLICY_ACTIVE": "1",
+        "pins_codex2_no_claude_roster": true
+      },
+      "remediation": "Operator re-decides whether temporary two-Codex roster remains active or reverts at hold-lift."
+    },
+    {
+      "id": "W-18",
+      "title": "Launch exclusively via start_authority_daemon.py with single-instance guard",
+      "status": "PASS",
+      "evidence": {
+        "start_authority_daemon_present": true,
+        "has_running_refusal_guard": true,
+        "authority_env_key_count": 16
+      },
+      "remediation": "Launch via start_authority_daemon.py only and verify no competing llama-server/autopilot processes at start."
+    },
+    {
+      "id": "W-19",
+      "title": "Belief ingest canary vs vidya-belief-quarantine + AP-DGM-PROV write-side capture",
+      "status": "NEEDS_OPERATOR_DECISION",
+      "evidence": {
+        "vidya_belief_quarantine_active": true,
+        "ap_dgm_prov_write_side_shipped": true
+      },
+      "remediation": "Operator confirms W-19 Vidya belief-ingest requirement is waived under 2026-11-29 vidya-belief-quarantine; AP-DGM-PROV capture is already shipped."
+    },
+    {
+      "id": "W-20",
+      "title": "Orchestrator reload ownership + main current + loop-safety C1-C3 in",
+      "status": "PASS",
+      "evidence": {
+        "orchestrator_head": "fa0e1b77",
+        "loop_safety_c1_present": true,
+        "loop_safety_c2_present": true,
+        "loop_safety_c3_present": true
+      },
+      "remediation": "Clean/commit any local orchestrator edits and fast-forward/reload API cleanly at relaunch."
+    },
+    {
+      "id": "W-21",
+      "title": "Release launcher flags wired (default-off while held; values set at launch)",
+      "status": "BLOCKED_EXTERNAL",
+      "evidence": {
+        "all_w21_env_vars_wired": true,
+        "none_forced_in_authority_env_while_held": true,
+        "flags_detail": {
+          "AUTOPILOT_SELECTOR_MENU_CAPTURE": true,
+          "AUTOPILOT_SELECTOR_HOLDOUT_ID": true,
+          "AUTOPILOT_SELECTOR_HOLDOUT_DECLARED_AT": true,
+          "AUTOPILOT_SELECTOR_PLANNER_PROPOSAL_MENU": true,
+          "AUTOPILOT_MUTATION_REQUIRE_SCREEN": true,
+          "AUTOPILOT_SPEED_PHYSICAL_CEILING_TPS": true,
+          "AUTOPILOT_PLANNER_NUMERIC_TELL": true
+        }
+      },
+      "remediation": "At hold-lift, declare AUTOPILOT_SELECTOR_HOLDOUT_ID (+ DECLARED_AT), compute post-E22/post-v11 AUTOPILOT_SPEED_PHYSICAL_CEILING_TPS, set all W-21 env vars, and verify in trial 1 journal row."
+    },
+    {
+      "id": "W-22",
+      "title": "Stale journal tail row 1505 (killed) & autopilot_state.json trial counter verified",
+      "status": "PASS",
+      "evidence": {
+        "journal_1_tail_trial_id": 1505,
+        "journal_1_tail_bug_corrupted_by": "autopilot_killed_mid_trial",
+        "state_in_flight_trial": null,
+        "state_trial_counter": 1506
+      },
+      "remediation": "Row 1505 is cleanly marked autopilot_killed_mid_trial and in_flight_trial is null; advance era fields via ERA-RESEAT."
+    }
+  ],
+  "waiting_boxes_review": {
+    "RTG-02": {
+      "count": 24,
+      "open_count": 24,
+      "items": [
+        {
+          "box": "AP-27",
+          "matched_key": "AP-27",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "BSV-2",
+          "matched_key": "BSV-2",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "BSV-3",
+          "matched_key": "BSV-3",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-19b",
+          "matched_key": "AP-19b",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-29",
+          "matched_key": "AP-29",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-48",
+          "matched_key": "AP-48",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-WM-1b",
+          "matched_key": "AP-WM-1b",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-CH-2",
+          "matched_key": "AP-CH-2",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "BT-5b",
+          "matched_key": "BT-5b",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-54b",
+          "matched_key": "AP-54b",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-56",
+          "matched_key": "AP-56",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-70",
+          "matched_key": "AP-70",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-DGM-PROV",
+          "matched_key": "AP-DGM-PROV",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-DGM-SEL",
+          "matched_key": "AP-DGM-SEL",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "SEQ-SHINKA-1",
+          "matched_key": "SEQ-SHINKA-1",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "AP-55-ARM",
+          "matched_key": "AP-55-ARM",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "BEP-2",
+          "matched_key": "BEP-2",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "DCP-6-AP",
+          "matched_key": "DCP-6-AP",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "W8",
+          "matched_key": "W8",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "W8b",
+          "matched_key": "W8b",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "real_suite_v1",
+          "matched_key": "real_suite_v1",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "W6f",
+          "matched_key": "W6f",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "W5",
+          "matched_key": "W5",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "SEQ-3",
+          "matched_key": "SEQ-3c",
+          "open_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        }
+      ]
+    },
+    "RTG-09": {
+      "count": 9,
+      "open_count": 9,
+      "items": [
+        {
+          "box": "DAR-LAT-1",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "DAR-LAT-2",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "DAR-LAT-3",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "DAR-LAT-3i",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "P3-3",
+          "open_in_handoff": true,
+          "frozen_in_handoff": false,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "P3-4",
+          "open_in_handoff": true,
+          "frozen_in_handoff": false,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "LRC-1",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "TD-28",
+          "open_in_handoff": true,
+          "frozen_in_handoff": true,
+          "status": "BLOCKED_EXTERNAL"
+        },
+        {
+          "box": "P4-2",
+          "open_in_handoff": true,
+          "frozen_in_handoff": false,
+          "status": "BLOCKED_EXTERNAL"
+        }
+      ]
+    },
+    "EVL-47": {
+      "count": 7,
+      "vidya_quarantined": true,
+      "items": [
+        {
+          "box": "VB-AP-FIRST-CYCLE",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "VB-AP-SPINUP-AP3-SCOPED",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "VB-CANARY-B-FRONTIER",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "SC14-B",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "VB-AP70-ROTATION-READ",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "P1-PHASE2",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        },
+        {
+          "box": "VB-REFOCUS-NONEMPTY-READ-PROOF",
+          "archived_to_pre_reset": true,
+          "vidya_quarantined": true,
+          "status": "NEEDS_OPERATOR_DECISION"
+        }
+      ]
+    }
+  },
+  "todays_commits_and_receipts_audit": {
+    "orchestrator_items": [
+      {
+        "id": "SCG-TEST-ORDER",
+        "commit_hint": "2f5c0501",
+        "in_orchestrator_head": true,
+        "receipt_file": "SCG-TEST-ORDER-VERIFICATION.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "HS-OD-4",
+        "commit_hint": "54a68e5a",
+        "in_orchestrator_head": true,
+        "receipt_file": "HS-OD-4-AND-EV13-REVIEW-F1.json",
+        "receipt_present": true,
+        "flags": {
+          "explicit_repl_max_tokens_contract": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "HS-OD-9",
+        "commit_hint": "d08811e4",
+        "in_orchestrator_head": true,
+        "receipt_file": "HS-OD-9-TD-1.json",
+        "receipt_present": true,
+        "flags": {
+          "dynamic_queue_backpressure": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "HS-TD-1",
+        "commit_hint": "d08811e4",
+        "in_orchestrator_head": true,
+        "receipt_file": "HS-OD-9-TD-1.json",
+        "receipt_present": true,
+        "flags": {
+          "predispatch_risk_classifier": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "HS-TD-2",
+        "commit_hint": "1617f50b",
+        "in_orchestrator_head": true,
+        "receipt_file": "HS-TD-2-AND-HS-19-DECISION-PACKAGE.json",
+        "receipt_present": true,
+        "flags": {
+          "per_turn_self_check_noul": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "AP-27",
+        "commit_hint": "ddf571b2",
+        "in_orchestrator_head": true,
+        "receipt_file": "AP27-AND-AP-ME-1.json",
+        "receipt_present": true,
+        "flags": {
+          "autopilot_rlvr_verifiers": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "AP-ME-1",
+        "commit_hint": "ddf571b2",
+        "in_orchestrator_head": true,
+        "receipt_file": "AP27-AND-AP-ME-1.json",
+        "receipt_present": true,
+        "flags": {
+          "autopilot_per_operator_context_budgets": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "SCG-PRIORS-WARM",
+        "commit_hint": "75c2c8bf",
+        "in_orchestrator_head": true,
+        "receipt_file": "SCG-PRIORS-WARM-AND-DRAFT-SEL-2.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "SCG-PRIORS-WARM-b",
+        "commit_hint": "75c2c8bf",
+        "in_orchestrator_head": true,
+        "receipt_file": "SCG-PRIORS-WARM-AND-DRAFT-SEL-2.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "DRAFT-SEL-2",
+        "commit_hint": "75c2c8bf",
+        "in_orchestrator_head": true,
+        "receipt_file": "SCG-PRIORS-WARM-AND-DRAFT-SEL-2.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "URE-1",
+        "commit_hint": "b0e5d8d1",
+        "in_orchestrator_head": true,
+        "receipt_file": "URE-1-UNCERTAINTY-ESCALATION.json",
+        "receipt_present": true,
+        "flags": {
+          "ure_uncertainty_shadow_log": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          },
+          "ure_uncertainty_escalation": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "DAR-4",
+        "commit_hint": "68b1f742",
+        "in_orchestrator_head": true,
+        "receipt_file": "DAR-4-BILINEAR-PREDICTOR.json",
+        "receipt_present": true,
+        "flags": {
+          "dar4_bilinear_predictor": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "NIB2-102",
+        "commit_hint": "a026c610",
+        "in_orchestrator_head": true,
+        "receipt_file": "NIB2-102-ORIGIN-ROUTING.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "SSU-F10/F16",
+        "commit_hint": "9333bd00",
+        "in_orchestrator_head": true,
+        "receipt_file": "SSU-F10-AND-F16-CRITIC-SUITE.json",
+        "receipt_present": true,
+        "flags": {},
+        "status": "PASS"
+      },
+      {
+        "id": "DATAFILTER-8B-PREP",
+        "commit_hint": "be18bda0",
+        "in_orchestrator_head": true,
+        "receipt_file": "DATAFILTER-8B-PREP.json",
+        "receipt_present": true,
+        "flags": {
+          "datafilter_tool_sanitizer": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "D-g",
+        "commit_hint": "ce91de32",
+        "in_orchestrator_head": true,
+        "receipt_file": "DG-SIDE-EFFECT-JOURNAL.json",
+        "receipt_present": true,
+        "flags": {
+          "side_effect_journal": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      },
+      {
+        "id": "D-h/D-i",
+        "commit_hint": "198b24a6",
+        "in_orchestrator_head": true,
+        "receipt_file": "DH-DI-NAMESPACE-SHAPE-EGRESS.json",
+        "receipt_present": true,
+        "flags": {
+          "repl_bounded_preview": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          },
+          "repl_explicit_egress_bounds": {
+            "found": true,
+            "default_test": false,
+            "default_prod": false
+          }
+        },
+        "status": "PASS"
+      }
+    ],
+    "research_items": [
+      {
+        "id": "EV-14a/b",
+        "receipt_file": "EV-14A-14B-RESOLUTION-BAND.json",
+        "receipt_present": true,
+        "verdict": null,
+        "note": "",
+        "status": "PASS"
+      },
+      {
+        "id": "EV-29/30",
+        "receipt_file": "EV-29-30-JUDGE-VALIDITY-HARNESS.json",
+        "receipt_present": true,
+        "verdict": "PASS",
+        "note": "",
+        "status": "PASS"
+      },
+      {
+        "id": "RI-10",
+        "receipt_file": "RI10-AND-HG4-DECISION-PACKETS.json",
+        "receipt_present": true,
+        "verdict": null,
+        "note": "",
+        "status": "PASS"
+      },
+      {
+        "id": "TOC-CMP-14",
+        "receipt_file": "TOC-CMP-14-ENABLE-DECISION.json",
+        "receipt_present": true,
+        "verdict": null,
+        "note": "",
+        "status": "PASS"
+      },
+      {
+        "id": "TD-19",
+        "receipt_file": "TD-19-ABSTENTION-F1-SYNTHESIS.json",
+        "receipt_present": true,
+        "verdict": null,
+        "note": "",
+        "status": "PASS"
+      },
+      {
+        "id": "TD-32",
+        "receipt_file": "TD-32-POST-E18-OMEGA-SWEEP.json",
+        "receipt_present": true,
+        "verdict": "STOP_FUTILITY_INSUFFICIENT_POST_E18_ROWS",
+        "note": "STOP_FUTILITY_INSUFFICIENT_POST_E18_ROWS",
+        "status": "PASS"
+      },
+      {
+        "id": "RTG-RETRAIN-1",
+        "receipt_file": "RTG-RETRAIN-1-AUDIT.json",
+        "receipt_present": true,
+        "verdict": null,
+        "note": "retrain_ready_now=False (4 gaps incl. 0 post-E22 routing rows)",
+        "status": "PASS"
+      }
+    ]
+  },
+  "draft_sel_2_master_audit": {
+    "research_master_registry": "epyc-inference-research/orchestration/model_registry.yaml",
+    "orchestrator_lean_registry": "epyc-orchestrator/orchestration/model_registry.yaml",
+    "conflicts_before": 11,
+    "research_conflicts_after": 0,
+    "research_conflicts": [],
+    "research_audit_summary": {
+      "server_mode_count": 19,
+      "roles_count": 189,
+      "modern_drafters_models": 1,
+      "projected_servers": 0,
+      "legacy_hand_carried_servers": 6,
+      "legacy_hand_carried_roles": 21,
+      "deprecated_legacy_roles": 24,
+      "clean_roles": 143,
+      "conflicts_count": 0
+    },
+    "orchestrator_conflicts": [],
+    "orchestrator_audit_summary": {
+      "server_mode_count": 7,
+      "roles_count": 16,
+      "modern_drafters_models": 1,
+      "projected_servers": 3,
+      "legacy_hand_carried_servers": 3,
+      "legacy_hand_carried_roles": 7,
+      "deprecated_legacy_roles": 0,
+      "clean_roles": 5,
+      "conflicts_count": 0
+    },
+    "ratification_pin_check": {
+      "research_master_sha256_ratification_pinned": false,
+      "note": "stack_priors.yaml pins epyc-orchestrator/orchestration/model_registry.yaml; model_descriptors.yaml records historical origin/main sha at compile time only."
+    },
+    "resolved_roles_in_research_master": [
+      {
+        "role": "architect_coding",
+        "status": "deprecated",
+        "fix": "Aligned roles.architect_coding.acceleration to draft_model=Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf and k=24 matching server_mode.architect_coding."
+      },
+      {
+        "role": "qwen25_coder_32b_q4km",
+        "status": "deprecated",
+        "fix": "Aligned roles.qwen25_coder_32b_q4km.acceleration to draft_model=Qwen2.5-Coder-0.5B-Instruct-Q8_0.gguf and k=32 matching server_mode.qwen25_coder_32b_q4km."
+      },
+      {
+        "role": "reap_25b",
+        "status": "deprecated",
+        "fix": "Aligned roles.reap_25b.acceleration from draft_role=draft_qwen3_coder_0_75b to draft_model=Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf matching server_mode.reap_25b."
+      },
+      {
+        "role": "toolrunner",
+        "status": "active_alias_on_frontdoor",
+        "fix": "Aligned roles.toolrunner.acceleration to inherits_spec_from=frontdoor, spec_type=draft-mtp, draft_model=Qwen3.6-35B-A3B-MTP-Q8_0.gguf, draft_max=4, draft_p_min=0.75, k=4, lookup=false."
+      },
+      {
+        "role": "worker_math",
+        "status": "active_alias_on_frontdoor",
+        "fix": "Aligned roles.worker_math.acceleration to inherits_spec_from=frontdoor, spec_type=draft-mtp, draft_model=Qwen3.6-35B-A3B-MTP-Q8_0.gguf, draft_max=4, draft_p_min=0.75, k=4."
+      }
+    ],
+    "remaining_legacy_drafter_servers_in_orchestrator": [
+      "architect_general",
+      "frontdoor",
+      "worker"
+    ],
+    "remaining_drafters_migration_plan": {
+      "requires_stack_change": true,
+      "why_deferred": "Once roles.<model_role>.drafters is declared, drafter_selection.resolve() rejects hand-carried drafter fields on server_mode/roles/aliases and requires stack_topology.yaml drafter_selection + lean registry + model_descriptors + stack_priors recompilation under operator stack-change sign-off.",
+      "targets": [
+        {
+          "server_group": [
+            "architect_general"
+          ],
+          "model_role": "qwen38_flash_next_ud_iq4xs_local",
+          "master_edits": [
+            "Add roles.qwen38_flash_next_ud_iq4xs_local.drafters.mtp = {spec_type: draft-mtp, draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf, draft_max: 4, draft_p_min: 0.5}.",
+            "Remove hand-carried draft_model / acceleration drafter fields from server_mode.architect_general and roles.architect_general."
+          ],
+          "topology_edit": "Add drafter_selection.architect_general: mtp in epyc-orchestrator/orchestration/stack_topology.yaml."
+        },
+        {
+          "server_group": [
+            "frontdoor",
+            "worker"
+          ],
+          "model_role": "qwen36_35b_a3b_mtp_q8_local",
+          "master_edits": [
+            "Add roles.qwen36_35b_a3b_mtp_q8_local.drafters.mtp = {spec_type: draft-mtp, draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf, draft_max: 4, draft_p_min: 0.75}.",
+            "Remove hand-carried draft_model / acceleration drafter fields from server_mode.frontdoor, server_mode.worker, roles.frontdoor, and shared_with aliases (worker_general, worker_math, toolrunner, worker_summarize)."
+          ],
+          "topology_edit": "Add drafter_selection.frontdoor: mtp in epyc-orchestrator/orchestration/stack_topology.yaml (never worker, since worker is an alias on frontdoor)."
+        }
+      ],
+      "compile_and_verify": [
+        "Run registry_compiler.compile_lean + compile_descriptors + stack_priors recompile inside stack-change worktree.",
+        "Verify audit_legacy_drafter_fields() reports legacy_hand_carried_servers == 0 and conflicts_count == 0."
+      ]
+    }
+  }
+}

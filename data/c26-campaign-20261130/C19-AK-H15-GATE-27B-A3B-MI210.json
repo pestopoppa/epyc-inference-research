@@ -1,0 +1,132 @@
+{
+  "schema": "epyc.c19_ak_h15_gate.mi210.v1",
+  "timestamp_utc": "2026-12-01T15:22:34.694448+00:00",
+  "h15_store": "/mnt/raid0/llm/kernels/builds/gpu-20261123-c19-h15-r2/bin",
+  "h15_commit": "4b0e5eee2",
+  "probes": {
+    "27b_c19_h15_r2": {
+      "total_h15_lines": 1,
+      "fired_lines": 1,
+      "reject_lines": 0,
+      "reject_breakdown": {},
+      "sample_lines": [
+        "0.05.374.966 W ggml_cuda_ak: H15 concat+conv_state_cpy+ssm_conv+silu+l2norm(q,k) fused (first hit at node conv_output_raw-0)"
+      ],
+      "vram_gib": 27.905,
+      "sha": "0x96da6a238184"
+    },
+    "a3b_c19_h15_r2": {
+      "total_h15_lines": 33,
+      "fired_lines": 1,
+      "reject_lines": 32,
+      "reject_breakdown": {
+        "reject_14": 32
+      },
+      "sample_lines": [
+        "0.06.547.589 W ggml_cuda_ak: H15 concat+conv_state_cpy+ssm_conv+silu+l2norm(q,k) fused (first hit at node conv_output_raw-0)",
+        "0.06.582.034 W ggml_cuda_ak: H15 reject 14 at conv_input-1",
+        "0.06.592.986 W ggml_cuda_ak: H15 reject 14 at conv_input-4",
+        "0.06.593.218 W ggml_cuda_ak: H15 reject 14 at conv_input-6",
+        "0.06.593.449 W ggml_cuda_ak: H15 reject 14 at conv_input-8",
+        "0.06.593.695 W ggml_cuda_ak: H15 reject 14 at conv_input-10",
+        "0.06.593.918 W ggml_cuda_ak: H15 reject 14 at conv_input-12",
+        "0.06.594.166 W ggml_cuda_ak: H15 reject 14 at conv_input-14",
+        "0.06.594.391 W ggml_cuda_ak: H15 reject 14 at conv_input-16",
+        "0.06.594.627 W ggml_cuda_ak: H15 reject 14 at conv_input-18"
+      ],
+      "vram_gib": 35.218,
+      "sha": "0x042c06ec7101"
+    },
+    "27b_c27r3": {
+      "total_h15_lines": 0,
+      "fired_lines": 0,
+      "reject_lines": 0,
+      "reject_breakdown": {},
+      "sample_lines": [],
+      "vram_gib": 27.907,
+      "sha": "0x96da6a238184"
+    },
+    "a3b_c27r3": {
+      "total_h15_lines": 0,
+      "fired_lines": 0,
+      "reject_lines": 0,
+      "reject_breakdown": {},
+      "sample_lines": [],
+      "vram_gib": 35.195,
+      "sha": "0x042c06ec7101"
+    }
+  },
+  "gsm8k_gates": {
+    "27b_c19_h15_r2": {
+      "h15_off": {
+        "correct": 13,
+        "n": 20,
+        "acc": 0.65,
+        "loops": 0,
+        "clean": true,
+        "fired_lines": 0,
+        "reject_breakdown": {},
+        "shas_first4": [
+          "0x3f4a7d420f48",
+          "0x11a5f2856d0e",
+          "0xb268c706d90a",
+          "0xd317c53a4188"
+        ]
+      },
+      "h15_on": {
+        "correct": 13,
+        "n": 20,
+        "acc": 0.65,
+        "loops": 0,
+        "clean": true,
+        "fired_lines": 1,
+        "reject_breakdown": {
+          "reject_5": 32
+        },
+        "shas_first4": [
+          "0x7389e230f25a",
+          "0xa406904e68f8",
+          "0xda7a3b07d6dc",
+          "0xd317c53a4188"
+        ]
+      }
+    },
+    "a3b_c19_h15_r2": {
+      "h15_off": {
+        "correct": 5,
+        "n": 20,
+        "acc": 0.25,
+        "loops": 0,
+        "clean": false,
+        "fired_lines": 0,
+        "reject_breakdown": {},
+        "shas_first4": [
+          "0x4f57526b387e",
+          "0x6314d397c1b4",
+          "0x31925e54fa37",
+          "0xa5c14d13747c"
+        ]
+      },
+      "h15_on": {
+        "correct": 5,
+        "n": 20,
+        "acc": 0.25,
+        "loops": 0,
+        "clean": false,
+        "fired_lines": 1,
+        "reject_breakdown": {
+          "reject_14": 19,
+          "reject_5": 13
+        },
+        "shas_first4": [
+          "0x138882fcadda",
+          "0x16815b39afb2",
+          "0xb90fad6f069c",
+          "0x8e080b40fc9a"
+        ]
+      }
+    }
+  },
+  "verdict": "PASS_ON_27B_FIRING_AND_CLEAN",
+  "verdict_note": "27B Q8_0 on c19-h15-r2 (4b0e5eee2): H15 FIRED (fired_lines=1, rejects=0 on probe; 1 hit during GSM8K) and PASSED 65.00% (13/20, loops=0, clean=true), matching H15_OFF (65.00%, loops=0). Satisfies C19-AK-H15-GATE-27B-A3B done-when ('firing-and-clean (PASS) for at least one served model'). A3B Q8_0 scored identical 25.00% (5/20, loops=0) on both H15_OFF and H15_ON (raw completion formatting; 0 H15 degradation). On C27-r3 (dc7f6eb49), H15 fired_lines=0 (default-off/bypassed)."
+}

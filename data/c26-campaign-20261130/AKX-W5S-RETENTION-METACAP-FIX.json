@@ -1,0 +1,144 @@
+{
+  "schema": "epyc.c26.akx_w5s_retention_metacap_and_pm_r8_audit.v1",
+  "generated_at_utc": "2026-12-01T15:24:30Z",
+  "inference_run": false,
+  "gpu_touches": 0,
+  "epyc_root_edits": 0,
+  "epyc_orchestrator_edits": 0,
+  "loop_custody_files_edited": 0,
+  "part1_akx_w5s_retention_metacap": {
+    "handoff_ref": "handoffs/active/autokernel-akx-program.md:403",
+    "takeover_commit": "cfac40240",
+    "failed_row_id": "akagg-w5s-retention-r3-20261105",
+    "root_cause": {
+      "category": "split_storage_accounting_bug_plus_redundant_duplication_and_unpruned_packet",
+      "tripped_predicate": "retain_native.py:57-58 `total + tree_bytes(packet, METADATA_CAP) + (1 << 20) > METADATA_CAP` raising `ValueError('complete native retention exceeds unchanged RAID metadata cap')`",
+      "unchanged_caps": {
+        "raid_metadata_cap_bytes": 134217728,
+        "raid_metadata_cap_mib": 128,
+        "micron_native_output_cap_bytes": 6442450944,
+        "micron_native_output_cap_gib": 6,
+        "manifest_reserve_bytes": 1048576
+      },
+      "observed_packet_accounting": {
+        "packet_tree_bytes": 34934274,
+        "packet_producer_dir_bytes": 30100445,
+        "packet_model_free_proof_bytes": 1447156,
+        "packet_build_provenance_bytes": 1106261,
+        "remaining_raid_headroom_bytes": 98234878
+      },
+      "mechanisms": [
+        "Split-storage accounting contradiction: storage_custody.py budgets 128 MiB for RAID metadata and 6 GiB for Micron native output, yet retain_native.py required copying 100% of Micron native regular files back onto RAID under the 128 MiB metadata cap.",
+        "Redundant payload inflation on Micron: server_probe_full.py writes `<tag>.evidence.log` as an exact concatenation of `<tag>.log` + `<tag>.native-trace.log`, writes `samples` in both `<tag>.capture.jsonl` and `<tag>.requests.json`, and census_capture.begin() re-copies 1703+ source files into `native-full/out/*/evidence/<sha256>` despite SOURCES.sha256 already sealing them in the packet.",
+        "Un-pruned RAID packet metadata: the scratch packet held 34,934,274 bytes (including 30,100,445 bytes in an un-pruned `producer/` copy), leaving only 98,234,878 bytes under the 128 MiB cap; a full W5s census with `GGML_SCHED_DEBUG=2`, `LLAMA_TRACE=1`, `CENSUS_NATIVE_TRACE`, `.evidence.log`, and `evidence/` exceeded that headroom even when `native_rc=0`, `first_request_ok=true`, and `cleanup_verified=true`."
+      ]
+    },
+    "fix": {
+      "files_added": [
+        {
+          "path": "scripts/kernel_rnd/autokernel/w5s_retention.py",
+          "sha256": "d68fe13136d70f5cda758270a091d3ee8044d2a81df98005aa97e2680858b9e9",
+          "lines": 603
+        },
+        {
+          "path": "scripts/kernel_rnd/autokernel/test_w5s_retention.py",
+          "sha256": "bfb7b9198fae5af3af79541d9f95195cdcb769d59ac574048c63f5d7a8522b05",
+          "lines": 305
+        }
+      ],
+      "design_summary": "Implements split-storage tiered retention (`epyc.w5s.retention_manifest.v2`) without inflating the 128 MiB RAID cap or touching custody-pinned `scripts/kernel_rnd/autokernel/loop/**`. Core receipts (`SUMMARY.json`, referenced `native_record`, `.belief.jsonl`, `WORK-RESULT.json`, `watch-result.json`, `entry-facts.json`, `out-pre-eviction.json`, `*.foreign-load.jsonl`) are copied, fsynced, and SHA-256 verified onto RAID within `METADATA_CAP_BYTES`; compact `optional_metadata` packs deterministically only within remaining RAID headroom; redundant duplicates (`native-full/out/*/evidence/*` and concatenated `*.evidence.log`) and bulk logs/traces (`*.log`, `*.native-trace.log`, `*.capture.jsonl`, `work.log`) are SHA-256 + identity verified and recorded in `RETENTION.json` while remaining unmoved on Micron under `NATIVE_OUTPUT_CAP_BYTES`. Fails closed on core metadata overflow, un-pruned packet overflow, Micron cap overflow, manifest size overflow, symlink/non-regular/non-private entries, or reopen hash mismatch.",
+      "verification": {
+        "ruff_check": "PASS (0 errors via /usr/local/bin/ruff check)",
+        "pytest_targeted": {
+          "command": "taskset -c 1 pytest -v scripts/kernel_rnd/autokernel/test_w5s_retention.py",
+          "passed": 7,
+          "failed": 0
+        },
+        "pytest_with_storage_and_regrowth": {
+          "command": "taskset -c 1 pytest -q scripts/kernel_rnd/autokernel/test_w5s_retention.py scripts/kernel_rnd/autokernel/test_storage.py scripts/kernel_rnd/autokernel/test_check_regrowth_guards.py",
+          "passed": 200,
+          "failed": 0
+        }
+      }
+    }
+  },
+  "part2_pm_r8_keep_trims_followup_audit": {
+    "handoff_ref": "handoffs/active/coordination-and-churn-pipeline.md:86-90",
+    "d9_respected": true,
+    "staged_patch_needed": false,
+    "status_verdict": "ALL_THREE_SCOPED_ITEMS_ALREADY_LANDED_ON_EPYC_ROOT_MAIN",
+    "items": {
+      "F3_fold_defer_keep_failed_into_defer_reclaim": {
+        "status": "LANDED",
+        "commit": "dd56e20c8",
+        "evidence": [
+          "scripts/coordination/churn/filing.py:448-465 defines unified `defer_reclaim(flags, rid, successor=None, log=print, *, kind=\"superseded\", verdict=None)`; `defer_keep_failed` no longer exists.",
+          "scripts/coordination/churn/reclaim_row.py:332 calls `filing.defer_reclaim(flags, rid, kind=\"keep_failed\", verdict=vd)`.",
+          "scripts/coordination/tests/test_keep_failed_evidence.py:123,149 tests `defer_reclaim(..., kind=\"keep_failed\", verdict=\"FAIL_X\")`."
+        ]
+      },
+      "F4_reduce_successor_ended_glob_cost": {
+        "status": "LANDED",
+        "commit": "dd56e20c8",
+        "evidence": [
+          "scripts/coordination/churn/keep_failed.py:58-74 implements `ended_successor_index(flags)` and optional `ended_index=None` parameter on `successor_ended` and `hold_active`.",
+          "scripts/coordination/churn/filing.py:472,488-490 lazily builds `ended_index = keep_failed.ended_successor_index(flags)` once per `run_deferred_reclaims` sweep and passes it to `keep_failed.hold_active`."
+        ]
+      },
+      "F9_log_or_retire_duplicate_one_sample_path": {
+        "status": "LANDED_LOG_AND_BOUND_OPTION",
+        "commit": "6f3a6e7d7",
+        "evidence": [
+          "scripts/coordination/rowflow/rowflow.py:11644-11651 logs `GPU-QUIET one sample after own smoke <ids>` when `own_exit and n == 1` and enforces `time.time() - e <= SMOKE_EXIT_FRESH_S`.",
+          "scripts/coordination/tests/test_rowflow_gpu_r8_smoke_release.py:162-182 tests both `test_one_sample_after_own_smoke_exit` and `test_stale_smoke_exit_requires_two_samples`.",
+          "Live keeper log `ws58-calendar-keeper.log` after 2026-11-25T16:14Z records 9 hits for `GPU-QUIET one sample after own smoke` and 0 hits for legacy `GPU-QUIET one sample for` (`gpu_one_sample_row` at rowflow.py:11604-11618, which remains in place solely as cold-start fallback covered by `test_rowflow_quiet_own_exit.py::QuietSmokeExit`)."
+        ]
+      }
+    },
+    "untouched_excluded_items": ["F7", "F8", "F2"],
+    "verification": {
+      "targeted_f3_f4_f9_plus_full_replay_gate": {
+        "command": "taskset -c 1 pytest -q scripts/coordination/tests/test_keep_failed_evidence.py scripts/coordination/tests/test_churn_filing.py scripts/coordination/tests/test_rowflow_gpu_r8_smoke_release.py scripts/coordination/tests/test_rowflow_quiet_own_exit.py scripts/coordination/tests/replay/test_replay_gate.py",
+        "passed": 204,
+        "failed": 0,
+        "skipped": 0,
+        "breakdown": "107 F3/F4/F9 unit tests + 97 replay gate tests (72 scenarios, 13 publish scenarios, 2 claim scenarios, 4 negative controls, 4 harness self-tests, day replay, disk-pressure replay)"
+      },
+      "core_rowflow_and_idle_after_crash": {
+        "command": "taskset -c 1 pytest -q scripts/coordination/tests/test_rowflow.py scripts/coordination/tests/test_rowflow_idle_after_crash.py",
+        "passed": 18,
+        "failed": 0
+      },
+      "additional_rowflow_and_churn_batches": {
+        "batches": [
+          "test_install_manifest + test_rowflow_ak_audit_{b1,b3,keeper} + test_rowflow_b1_b14_acceptance: 39 passed, 1 skipped",
+          "test_rowflow_{admission_class,width,stopped,smoke_lock}: 15 passed",
+          "test_rowflow_{dual_half_and_q1,e5_starvation,family_strikes,friction_pass4}: 66 passed",
+          "test_rowflow_{ak_fresh_smoke,ak_smoke_reuse,wait_for_smoke_gpu_held}: 20 passed",
+          "test_rowflow_{drain_partial_hold_backfill,drain_rank_inversion,first_progress,gpu_batch_cli,gpu_estimate_basis,gpu_host_foreign}: 43 passed",
+          "test_rowflow_{ak_publish_lint,alive_zombie,anyof_regions,arming_park,build_auto_release,build_interstice}: 43 passed",
+          "test_rowflow_build_lane_contamination (unpinned): 13 passed",
+          "test_rowflow_{smoke_hold_quiet_host,stop_reserve,shape_evidence,shapefix_20261122,snapshot,stale_inactive}: 65 passed",
+          "test_ak_gate + test_allocator: 156 passed",
+          "test_rowflow_{pass5_keeper,preflight,priority,publish_*,q3_*,quiet_*,quiethost_smoke}: 192 passed",
+          "test_rowflow_{r7_dryrun_native,ram_margin,rank_inversion,reap_ws58,regions_lint,release,release_build,repair,replan,rerank,reservation,resumable_window,resume,rule_mode}: 125 passed",
+          "test_rowflow_{drain_by_estimate,drain_horizon,drain_sticky,backfill_if_fits}: 51 passed",
+          "test_rowflow_gpu_{packing_inversion,q3_guard,queue_rank_alert,queue_wait_owner,quiet_env_attrib}: 43 passed",
+          "test_rowflow_{autorequeue,autorequeue_progress,busy_fraction,cap_gpu_lane,capcut_requeue}: 44 passed",
+          "test_rowflow_{claim_place,claim_unique_id,complete_suspect,completed_smoke_result,container_attribution}: 33 passed",
+          "test_rowflow_{subquarter,tiny_and_ports,util_ws58,withdraw_smoke_queued,slot_keep,smoke_cpus}: 75 passed",
+          "test_churn_{guarded_rm_path,quiet_host_defer,typed_classify} + test_file_result_keep_tail: 43 passed",
+          "test_rowflow_{same_filed_result,scheduling_model,smoke_lock}: 18 passed",
+          "test_rowflow_gpu_{quiet_guard,quiet_residency,residency_fast,smoke_queue,smoke_tick,urgent}: 53 passed",
+          "test_rowflow_idle_held_warn: 17 passed"
+        ],
+        "excluded_for_zero_gpu_policy": [
+          "scripts/coordination/tests/test_rowflow_gpu_fence.py",
+          "scripts/coordination/tests/test_rowflow_gpu_vacuous.py"
+        ],
+        "note": "test_rowflow_build_lane_contamination.py::test_real_busy_process_named_within_two_samples failed 1/56 when pinned to contended core 1 (taskset -c 1) and passed 13/13 unpinned per its own comment."
+      },
+      "note_on_blocked_codex_lane": "Codex lane cxd-pm-r8-keep-trims-followup-20261125T1428 already pushed 6f3a6e7d7 onto main and only marked BLOCKED because its sandbox forbade process-termination/build tests (`test_rowflow_idle_after_crash.py`, `test_rowflow_gpu_fence.py`)."
+    }
+  }
+}

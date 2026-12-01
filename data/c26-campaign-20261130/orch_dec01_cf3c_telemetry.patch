@@ -1,0 +1,1242 @@
+From 35c6df9a0f8898e2ad64e9d30696393cb8b3015c Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:41:09 +0000
+Subject: [PATCH] feat(CF-3c,TOC-CMP-14): durable CompactionQualityMonitor
+ JSONL sink and validate() guards
+
+---
+ src/features.py                              |  22 +
+ src/graph/compaction_telemetry.py            | 662 +++++++++++++++++++
+ src/graph/decision_gates.py                  |  10 +
+ src/graph/session_log.py                     |   7 +
+ src/graph/session_summary.py                 |  35 +
+ tests/unit/test_cf3c_compaction_telemetry.py | 416 ++++++++++++
+ 6 files changed, 1152 insertions(+)
+ create mode 100644 src/graph/compaction_telemetry.py
+ create mode 100644 tests/unit/test_cf3c_compaction_telemetry.py
+
+diff --git a/src/features.py b/src/features.py
+index 512a04ce..c3722013 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -1257,6 +1257,28 @@ class Features:
+         if self.dcp_for_consult and not self.dcp_pre_assembly:
+             errors.append("dcp_for_consult feature requires dcp_pre_assembly feature")
+ 
++        # Compaction quality flag-set consistency guards (TOC-CMP-14 / CF-3c)
++        if self.compaction_shadow and not self.two_level_condensation:
++            errors.append(
++                "compaction_shadow feature requires two_level_condensation feature "
++                "(otherwise _refresh_two_level_summary is never reached)"
++            )
++        if self.two_level_condensation and self.context_arm_ab:
++            errors.append(
++                "two_level_condensation feature conflicts with context_arm_ab feature "
++                "(confounder in TOC-CMP-4 3-arm runs)"
++            )
++        if self.two_level_condensation and not self.session_log:
++            errors.append(
++                "two_level_condensation feature requires session_log feature "
++                "(_init_session_log is disabled when session_log=False)"
++            )
++        if self.compaction_shadow and not self.session_log:
++            errors.append(
++                "compaction_shadow feature requires session_log feature "
++                "(_init_session_log is disabled when session_log=False)"
++            )
++
+         # RestrictedPython requires the library
+         if self.restricted_python:
+             try:
+diff --git a/src/graph/compaction_telemetry.py b/src/graph/compaction_telemetry.py
+new file mode 100644
+index 00000000..72aa3731
+--- /dev/null
++++ b/src/graph/compaction_telemetry.py
+@@ -0,0 +1,662 @@
++"""CF-3c durable CompactionQualityMonitor JSONL telemetry sink and calibration reader.
++
++Provides:
++- ``CompactionTelemetrySink`` / ``emit_compaction_quality_record(...)``:
++  append-only, fail-open JSONL telemetry recording ``CompactionQualityMonitor``
++  counters, compression ratio, factual-token retention, entity retention,
++  shadow-vs-live mode, session/task IDs, degradation flags, and monotonic
++  timestamps whenever ``compaction_shadow`` or ``two_level_condensation`` is
++  enabled. Executes ZERO writes when both flags are False.
++- ``summarize_compaction_telemetry(jsonl_path)``:
++  read-only summary and threshold-calibration helper for CF-3c validation.
++"""
++
++from __future__ import annotations
++
++import json
++import logging
++import math
++import os
++import re
++import threading
++import time
++from collections import Counter
++from collections.abc import Mapping, Sequence
++from dataclasses import dataclass
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any
++
++log = logging.getLogger(__name__)
++
++SCHEMA = "epyc.orchestrator.compaction_quality.v1"
++SUMMARY_SCHEMA = "epyc.orchestrator.compaction_telemetry_summary.v1"
++TELEMETRY_LOG_ENV = "ORCHESTRATOR_COMPACTION_TELEMETRY_LOG"
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++_DISABLED_ENV_VALUES = frozenset({"off", "0", "false", "none"})
++
++_FILE_EXTS = r"(?:py|md|json|jsonl|yaml|yml|toml|sh|txt|gguf|cfg|ini|csv|sqlite)"
++_FACTUAL_PATTERNS = (
++    re.compile(r"/[\w./-]+\.[\w]+"),
++    re.compile(rf"(?<![\w/.:\-])[\w.-]+\.{_FILE_EXTS}\b"),
++    re.compile(r"\b\d+(?:\.\d+)*%?\b"),
++    re.compile(r"\b(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{7,64}\b"),
++    re.compile(r"\b[A-Z][A-Z0-9]{1,}(?:-[A-Za-z0-9]+)+\b"),
++    re.compile(r"\b[A-Z][A-Z0-9_]{2,}\b"),
++)
++
++
++@dataclass(frozen=True)
++class DegradationThresholds:
++    """Thresholds governing CF-3c compaction degradation flag emission."""
++
++    max_miss_rate: float = 0.25
++    min_entity_retention: float = 0.50
++    min_factual_token_retention: float = 0.50
++    min_compression_ratio: float = 0.05
++    max_compression_ratio: float = 0.95
++
++    def to_dict(self) -> dict[str, float]:
++        return {
++            "max_miss_rate": self.max_miss_rate,
++            "min_entity_retention": self.min_entity_retention,
++            "min_factual_token_retention": self.min_factual_token_retention,
++            "min_compression_ratio": self.min_compression_ratio,
++            "max_compression_ratio": self.max_compression_ratio,
++        }
++
++
++DEFAULT_THRESHOLDS = DegradationThresholds()
++
++
++def default_telemetry_path() -> Path:
++    """Return the default JSONL path for compaction quality telemetry."""
++    env_override = os.environ.get(TELEMETRY_LOG_ENV, "").strip()
++    if env_override and env_override.lower() not in _DISABLED_ENV_VALUES:
++        return Path(env_override)
++    log_dir = Path(os.environ.get("ORCHESTRATOR_PATHS_LOG_DIR") or (_REPO_ROOT / "logs"))
++    return log_dir / "compaction_quality" / "compaction_quality.jsonl"
++
++
++def _extract_entities(text: str) -> set[str]:
++    """Extract code/entity identifiers using session_log.extract_identifiers."""
++    if not text:
++        return set()
++    from src.graph.session_log import extract_identifiers
++
++    return extract_identifiers(text)
++
++
++def extract_factual_tokens(text: str) -> set[str]:
++    """Extract concrete factual tokens (paths, numbers, hashes, IDs, constants)."""
++    if not text:
++        return set()
++    tokens: set[str] = set(_extract_entities(text))
++    for pattern in _FACTUAL_PATTERNS:
++        tokens.update(pattern.findall(text))
++    return tokens
++
++
++def compute_retention_metrics(pre_text: str, post_text: str) -> dict[str, Any]:
++    """Compute compression ratio, entity retention, and factual-token retention."""
++    pre = pre_text or ""
++    post = post_text or ""
++    pre_chars = len(pre)
++    post_chars = len(post)
++    compression_ratio = round(post_chars / pre_chars, 6) if pre_chars > 0 else 1.0
++
++    pre_entities = _extract_entities(pre)
++    post_entities = _extract_entities(post)
++    preserved_entities = pre_entities & post_entities
++    entity_retention = (
++        round(len(preserved_entities) / len(pre_entities), 6) if pre_entities else 1.0
++    )
++
++    pre_factual = extract_factual_tokens(pre)
++    post_factual = extract_factual_tokens(post)
++    preserved_factual = pre_factual & post_factual
++    factual_token_retention = (
++        round(len(preserved_factual) / len(pre_factual), 6) if pre_factual else 1.0
++    )
++
++    return {
++        "compression_ratio": compression_ratio,
++        "factual_token_retention": factual_token_retention,
++        "entity_retention": entity_retention,
++        "pre_compaction_chars": pre_chars,
++        "compacted_chars": post_chars,
++        "pre_entity_count": len(pre_entities),
++        "preserved_entity_count": len(preserved_entities),
++        "pre_factual_token_count": len(pre_factual),
++        "preserved_factual_token_count": len(preserved_factual),
++    }
++
++
++def _coerce_int(value: Any, default: int = 0) -> int:
++    if isinstance(value, bool):
++        return int(value)
++    if isinstance(value, (int, float)) and math.isfinite(value):
++        return int(value)
++    return default
++
++
++def _coerce_float(value: Any, default: float = 0.0) -> float:
++    if isinstance(value, bool):
++        return float(value)
++    if isinstance(value, (int, float)) and math.isfinite(value):
++        return float(value)
++    return default
++
++
++def _monitor_snapshot(monitor: Any) -> dict[str, Any]:
++    """Safely extract counter & rate fields from a CompactionQualityMonitor or mapping."""
++    defaults = {
++        "compactions_performed": 0,
++        "segments_compacted": 0,
++        "post_compaction_references": 0,
++        "quality_checks": 0,
++        "task_outcomes": 0,
++        "give_up_outcomes": 0,
++        "repl_task_outcomes": 0,
++        "repl_max_turns_outcomes": 0,
++    }
++    if monitor is None:
++        raw: Mapping[str, Any] = {}
++    elif isinstance(monitor, Mapping):
++        raw = monitor
++    elif hasattr(monitor, "to_dict") and callable(monitor.to_dict):
++        candidate = monitor.to_dict()
++        raw = candidate if isinstance(candidate, Mapping) else {}
++    else:
++        raw = {}
++
++    snap = {
++        k: _coerce_int(raw.get(k, getattr(monitor, k, default) if monitor is not None else default))
++        for k, default in defaults.items()
++    }
++    segs = snap["segments_compacted"]
++    miss_rate = (snap["post_compaction_references"] / segs) if segs > 0 else 0.0
++    tasks = snap["task_outcomes"]
++    give_up_rate = (snap["give_up_outcomes"] / tasks) if tasks > 0 else 0.0
++    repl_tasks = snap["repl_task_outcomes"]
++    repl_max_rate = (snap["repl_max_turns_outcomes"] / repl_tasks) if repl_tasks > 0 else 0.0
++    if monitor is not None and not isinstance(monitor, Mapping):
++        miss_rate = _coerce_float(getattr(monitor, "miss_rate", miss_rate), miss_rate)
++        give_up_rate = _coerce_float(getattr(monitor, "give_up_rate", give_up_rate), give_up_rate)
++        repl_max_rate = _coerce_float(
++            getattr(monitor, "repl_max_turns_rate", repl_max_rate), repl_max_rate
++        )
++    snap["miss_rate"] = round(miss_rate, 6)
++    snap["give_up_rate"] = round(give_up_rate, 6)
++    snap["repl_max_turns_rate"] = round(repl_max_rate, 6)
++    return snap
++
++
++def evaluate_degradation_flags(
++    *,
++    monitor_snap: Mapping[str, Any],
++    retention: Mapping[str, Any],
++    thresholds: DegradationThresholds = DEFAULT_THRESHOLDS,
++) -> list[str]:
++    """Compute sorted degradation flag labels for one compaction observation."""
++    flags: list[str] = []
++    if (
++        _coerce_int(monitor_snap.get("segments_compacted", 0)) > 0
++        and _coerce_float(monitor_snap.get("miss_rate", 0.0)) > thresholds.max_miss_rate
++    ):
++        flags.append("high_miss_rate")
++    if (
++        _coerce_int(retention.get("pre_entity_count", 0)) > 0
++        and _coerce_float(retention.get("entity_retention", 1.0), 1.0)
++        < thresholds.min_entity_retention
++    ):
++        flags.append("low_entity_retention")
++    if (
++        _coerce_int(retention.get("pre_factual_token_count", 0)) > 0
++        and _coerce_float(retention.get("factual_token_retention", 1.0), 1.0)
++        < thresholds.min_factual_token_retention
++    ):
++        flags.append("low_factual_token_retention")
++    if _coerce_int(retention.get("pre_compaction_chars", 0)) > 0:
++        ratio = _coerce_float(retention.get("compression_ratio", 1.0), 1.0)
++        if ratio < thresholds.min_compression_ratio:
++            flags.append("extreme_compression")
++        elif (
++            _coerce_int(monitor_snap.get("segments_compacted", 0)) > 0
++            and ratio > thresholds.max_compression_ratio
++        ):
++            flags.append("ineffective_compression")
++    if _coerce_int(monitor_snap.get("give_up_outcomes", 0)) > 0:
++        flags.append("give_up_outcome")
++    if _coerce_int(monitor_snap.get("repl_max_turns_outcomes", 0)) > 0:
++        flags.append("repl_max_turns_outcome")
++    return sorted(flags)
++
++
++def _current_flags(flags: Any = None) -> Any:
++    if flags is not None:
++        return flags
++    from src.features import features as _get_features
++
++    return _get_features()
++
++
++def is_compaction_telemetry_enabled(flags: Any = None) -> bool:
++    """Return True iff compaction_shadow or two_level_condensation is enabled."""
++    try:
++        resolved = _current_flags(flags)
++        return bool(resolved.compaction_shadow or resolved.two_level_condensation)
++    except Exception:
++        return False
++
++
++class CompactionTelemetrySink:
++    """Fail-open, append-only JSONL sink for CompactionQualityMonitor telemetry."""
++
++    def __init__(
++        self,
++        path: Path | str | None = None,
++        *,
++        thresholds: DegradationThresholds | None = None,
++    ) -> None:
++        self._explicit_path = Path(path) if path is not None else None
++        self._thresholds = thresholds or DEFAULT_THRESHOLDS
++        self._lock = threading.Lock()
++
++    def resolve_path(self) -> Path | None:
++        """Resolve destination JSONL path, or None if suppressed/disabled."""
++        if self._explicit_path is not None:
++            return self._explicit_path
++        env_override = os.environ.get(TELEMETRY_LOG_ENV, "").strip()
++        if env_override:
++            if env_override.lower() in _DISABLED_ENV_VALUES:
++                return None
++            return Path(env_override)
++        if (
++            os.environ.get("PYTEST_CURRENT_TEST")
++            and not os.environ.get("ORCHESTRATOR_PATHS_LOG_DIR", "").strip()
++        ):
++            return None
++        return default_telemetry_path()
++
++    def build_record(
++        self,
++        monitor: Any,
++        *,
++        event: str = "compaction",
++        mode: str | None = None,
++        session_id: str = "",
++        task_id: str = "",
++        turn: int = 0,
++        role: str = "",
++        trigger: str = "",
++        pre_text: str = "",
++        post_text: str = "",
++        segments_evaluated: int = 0,
++        segments_targeted: int = 0,
++        monotonic_ts: float | None = None,
++        ts_utc: str | None = None,
++        flags: Any = None,
++    ) -> dict[str, Any]:
++        """Build a schema-stable telemetry record dictionary."""
++        resolved_mode = mode
++        if not resolved_mode:
++            try:
++                resolved_flags = _current_flags(flags)
++                resolved_mode = "shadow" if resolved_flags.compaction_shadow else "live"
++            except Exception:
++                resolved_mode = "live"
++
++        mon_snap = _monitor_snapshot(monitor)
++        retention = compute_retention_metrics(pre_text, post_text)
++        deg_flags = evaluate_degradation_flags(
++            monitor_snap=mon_snap,
++            retention=retention,
++            thresholds=self._thresholds,
++        )
++        resolved_task_id = str(task_id or "")
++        resolved_session_id = str(session_id or resolved_task_id)
++        return {
++            "schema": SCHEMA,
++            "event": str(event or "compaction"),
++            "mode": str(resolved_mode),
++            "task_id": resolved_task_id,
++            "session_id": resolved_session_id,
++            "turn": int(turn),
++            "role": str(role or ""),
++            "trigger": str(trigger or ""),
++            "monotonic_ts": float(
++                monotonic_ts if monotonic_ts is not None else time.monotonic()
++            ),
++            "ts_utc": ts_utc or datetime.now(timezone.utc).isoformat(),
++            "segments_evaluated": int(segments_evaluated),
++            "segments_targeted": int(segments_targeted),
++            **retention,
++            **mon_snap,
++            "degradation_flags": deg_flags,
++            "degraded": bool(deg_flags),
++        }
++
++    def emit(
++        self,
++        monitor: Any,
++        *,
++        event: str = "compaction",
++        mode: str | None = None,
++        session_id: str = "",
++        task_id: str = "",
++        turn: int = 0,
++        role: str = "",
++        trigger: str = "",
++        pre_text: str = "",
++        post_text: str = "",
++        segments_evaluated: int = 0,
++        segments_targeted: int = 0,
++        monotonic_ts: float | None = None,
++        ts_utc: str | None = None,
++        flags: Any = None,
++    ) -> dict[str, Any] | None:
++        """Append one JSONL record when compaction telemetry flags are enabled.
++
++        Executes ZERO writes when both ``compaction_shadow`` and
++        ``two_level_condensation`` are False. Never raises on disk/I/O errors.
++        """
++        if not is_compaction_telemetry_enabled(flags):
++            return None
++        try:
++            target = self.resolve_path()
++            if target is None:
++                return None
++            record = self.build_record(
++                monitor,
++                event=event,
++                mode=mode,
++                session_id=session_id,
++                task_id=task_id,
++                turn=turn,
++                role=role,
++                trigger=trigger,
++                pre_text=pre_text,
++                post_text=post_text,
++                segments_evaluated=segments_evaluated,
++                segments_targeted=segments_targeted,
++                monotonic_ts=monotonic_ts,
++                ts_utc=ts_utc,
++                flags=flags,
++            )
++            line = json.dumps(record, sort_keys=True) + "\n"
++            with self._lock:
++                target.parent.mkdir(parents=True, exist_ok=True)
++                with target.open("a", encoding="utf-8") as fh:
++                    fh.write(line)
++                    fh.flush()
++            return record
++        except Exception as exc:
++            log.debug("Compaction telemetry write failed (non-fatal): %s", exc)
++            return None
++
++
++_DEFAULT_SINK = CompactionTelemetrySink()
++
++
++def emit_compaction_quality_record(
++    monitor: Any,
++    *,
++    event: str = "compaction",
++    mode: str | None = None,
++    session_id: str = "",
++    task_id: str = "",
++    turn: int = 0,
++    role: str = "",
++    trigger: str = "",
++    pre_text: str = "",
++    post_text: str = "",
++    segments_evaluated: int = 0,
++    segments_targeted: int = 0,
++    monotonic_ts: float | None = None,
++    ts_utc: str | None = None,
++    path: Path | str | None = None,
++    sink: CompactionTelemetrySink | None = None,
++    flags: Any = None,
++) -> dict[str, Any] | None:
++    """Fail-open helper to emit a CompactionQualityMonitor JSONL record."""
++    try:
++        active_sink = sink or (
++            CompactionTelemetrySink(path=path) if path is not None else _DEFAULT_SINK
++        )
++        return active_sink.emit(
++            monitor,
++            event=event,
++            mode=mode,
++            session_id=session_id,
++            task_id=task_id,
++            turn=turn,
++            role=role,
++            trigger=trigger,
++            pre_text=pre_text,
++            post_text=post_text,
++            segments_evaluated=segments_evaluated,
++            segments_targeted=segments_targeted,
++            monotonic_ts=monotonic_ts,
++            ts_utc=ts_utc,
++            flags=flags,
++        )
++    except Exception as exc:
++        log.debug("emit_compaction_quality_record failed (non-fatal): %s", exc)
++        return None
++
++
++def _quantile(sorted_vals: Sequence[float], q: float) -> float | None:
++    if not sorted_vals:
++        return None
++    if len(sorted_vals) == 1:
++        return round(sorted_vals[0], 6)
++    idx = q * (len(sorted_vals) - 1)
++    lo = math.floor(idx)
++    hi = math.ceil(idx)
++    if lo == hi:
++        return round(sorted_vals[lo], 6)
++    frac = idx - lo
++    return round(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac, 6)
++
++
++def _metric_distribution(values: Sequence[float]) -> dict[str, float | int | None]:
++    if not values:
++        return {"count": 0, "min": None, "mean": None, "p50": None, "p95": None, "max": None}
++    ordered = sorted(float(v) for v in values)
++    return {
++        "count": len(ordered),
++        "min": round(ordered[0], 6),
++        "mean": round(sum(ordered) / len(ordered), 6),
++        "p50": _quantile(ordered, 0.50),
++        "p95": _quantile(ordered, 0.95),
++        "max": round(ordered[-1], 6),
++    }
++
++
++def summarize_compaction_telemetry(
++    jsonl_path: Path | str,
++    *,
++    thresholds: DegradationThresholds | None = None,
++) -> dict[str, Any]:
++    """Read-only summary and CF-3c threshold-calibration report over JSONL telemetry."""
++    active_thresholds = thresholds or DEFAULT_THRESHOLDS
++    p = Path(jsonl_path)
++    if not p.exists():
++        return {
++            "schema": SUMMARY_SCHEMA,
++            "path": str(p),
++            "exists": False,
++            "record_count": 0,
++            "malformed_lines": 0,
++            "unique_tasks": 0,
++            "unique_sessions": 0,
++            "mode_counts": {},
++            "event_counts": {},
++            "degraded_records": 0,
++            "degraded_rate": 0.0,
++            "degradation_flag_counts": {},
++            "metrics": {
++                "compression_ratio": _metric_distribution([]),
++                "factual_token_retention": _metric_distribution([]),
++                "entity_retention": _metric_distribution([]),
++                "miss_rate": _metric_distribution([]),
++            },
++            "totals": {
++                "compactions_performed": 0,
++                "segments_compacted": 0,
++                "post_compaction_references": 0,
++                "task_outcomes": 0,
++                "give_up_outcomes": 0,
++                "repl_max_turns_outcomes": 0,
++                "observed_miss_rate": 0.0,
++            },
++            "calibration_recommendations": {
++                "thresholds": active_thresholds.to_dict(),
++                "empirical_quantiles": {
++                    "p10_compression_ratio": None,
++                    "p90_compression_ratio": None,
++                    "p10_entity_retention": None,
++                    "p10_factual_token_retention": None,
++                    "p90_miss_rate": None,
++                },
++                "ready_for_calibration": False,
++                "sample_sufficiency_note": "telemetry file does not exist",
++            },
++        }
++
++    records: list[dict[str, Any]] = []
++    malformed_lines = 0
++    for raw_line in p.read_text(encoding="utf-8", errors="replace").splitlines():
++        line = raw_line.strip()
++        if not line:
++            continue
++        try:
++            parsed = json.loads(line)
++        except json.JSONDecodeError:
++            malformed_lines += 1
++            continue
++        if isinstance(parsed, dict):
++            records.append(parsed)
++        else:
++            malformed_lines += 1
++
++    mode_counts: Counter[str] = Counter()
++    event_counts: Counter[str] = Counter()
++    deg_flag_counts: Counter[str] = Counter()
++    tasks: set[str] = set()
++    sessions: set[str] = set()
++    degraded_records = 0
++
++    compression_ratios: list[float] = []
++    factual_retentions: list[float] = []
++    entity_retentions: list[float] = []
++    miss_rates: list[float] = []
++
++    per_task_max: dict[str, dict[str, int]] = {}
++
++    for idx, rec in enumerate(records):
++        mode_counts[str(rec.get("mode") or "unknown")] += 1
++        event_counts[str(rec.get("event") or "unknown")] += 1
++        tid = str(rec.get("task_id") or "")
++        sid = str(rec.get("session_id") or "")
++        if tid:
++            tasks.add(tid)
++        if sid:
++            sessions.add(sid)
++
++        flags_list = rec.get("degradation_flags")
++        if isinstance(flags_list, list):
++            for fl in flags_list:
++                deg_flag_counts[str(fl)] += 1
++        if rec.get("degraded") or (isinstance(flags_list, list) and len(flags_list) > 0):
++            degraded_records += 1
++
++        if _coerce_int(rec.get("pre_compaction_chars", 0)) > 0:
++            compression_ratios.append(_coerce_float(rec.get("compression_ratio", 1.0), 1.0))
++        if _coerce_int(rec.get("pre_factual_token_count", 0)) > 0:
++            factual_retentions.append(
++                _coerce_float(rec.get("factual_token_retention", 1.0), 1.0)
++            )
++        if _coerce_int(rec.get("pre_entity_count", 0)) > 0:
++            entity_retentions.append(_coerce_float(rec.get("entity_retention", 1.0), 1.0))
++        if _coerce_int(rec.get("segments_compacted", 0)) > 0:
++            miss_rates.append(_coerce_float(rec.get("miss_rate", 0.0)))
++
++        agg_key = tid or sid or f"__anon_{idx}"
++        bucket = per_task_max.setdefault(
++            agg_key,
++            {
++                "compactions_performed": 0,
++                "segments_compacted": 0,
++                "post_compaction_references": 0,
++                "task_outcomes": 0,
++                "give_up_outcomes": 0,
++                "repl_max_turns_outcomes": 0,
++            },
++        )
++        for counter_key in bucket:
++            bucket[counter_key] = max(
++                bucket[counter_key], _coerce_int(rec.get(counter_key, 0))
++            )
++
++    totals = {
++        key: sum(bucket[key] for bucket in per_task_max.values())
++        for key in (
++            "compactions_performed",
++            "segments_compacted",
++            "post_compaction_references",
++            "task_outcomes",
++            "give_up_outcomes",
++            "repl_max_turns_outcomes",
++        )
++    }
++    segs_total = totals["segments_compacted"]
++    totals["observed_miss_rate"] = (
++        round(totals["post_compaction_references"] / segs_total, 6)
++        if segs_total > 0
++        else 0.0
++    )
++
++    n = len(records)
++    ready = len(tasks) >= 10 or n >= 20
++    note = (
++        "sufficient samples for empirical CF-3c threshold calibration"
++        if ready
++        else f"insufficient samples for calibration (tasks={len(tasks)}<10, records={n}<20)"
++    )
++
++    return {
++        "schema": SUMMARY_SCHEMA,
++        "path": str(p),
++        "exists": True,
++        "record_count": n,
++        "malformed_lines": malformed_lines,
++        "unique_tasks": len(tasks),
++        "unique_sessions": len(sessions),
++        "mode_counts": dict(sorted(mode_counts.items())),
++        "event_counts": dict(sorted(event_counts.items())),
++        "degraded_records": degraded_records,
++        "degraded_rate": round(degraded_records / n, 6) if n > 0 else 0.0,
++        "degradation_flag_counts": dict(sorted(deg_flag_counts.items())),
++        "metrics": {
++            "compression_ratio": _metric_distribution(compression_ratios),
++            "factual_token_retention": _metric_distribution(factual_retentions),
++            "entity_retention": _metric_distribution(entity_retentions),
++            "miss_rate": _metric_distribution(miss_rates),
++        },
++        "totals": totals,
++        "calibration_recommendations": {
++            "thresholds": active_thresholds.to_dict(),
++            "empirical_quantiles": {
++                "p10_compression_ratio": _quantile(sorted(compression_ratios), 0.10),
++                "p90_compression_ratio": _quantile(sorted(compression_ratios), 0.90),
++                "p10_entity_retention": _quantile(sorted(entity_retentions), 0.10),
++                "p10_factual_token_retention": _quantile(sorted(factual_retentions), 0.10),
++                "p90_miss_rate": _quantile(sorted(miss_rates), 0.90),
++            },
++            "ready_for_calibration": ready,
++            "sample_sufficiency_note": note,
++        },
++    }
+diff --git a/src/graph/decision_gates.py b/src/graph/decision_gates.py
+index e4696e9b..59eb0850 100644
+--- a/src/graph/decision_gates.py
++++ b/src/graph/decision_gates.py
+@@ -421,6 +421,16 @@ def _make_end_result(ctx: Ctx, answer: str, success: bool) -> End[TaskResult]:
+             answer,
+             repl_mode=ctx.state.repl_executions > 0,
+         )
++        from src.graph.compaction_telemetry import emit_compaction_quality_record
++
++        emit_compaction_quality_record(
++            quality_monitor,
++            event="task_outcome",
++            task_id=ctx.state.task_id,
++            session_id=getattr(ctx.state, "session_id", "") or ctx.state.task_id,
++            turn=ctx.state.turns,
++            role=getattr(ctx.state, "current_role", "") or "",
++        )
+ 
+     try:  # TOC-SP-6 trajectory artifact finalize (default off; no-op and never raises)
+         from src.graph import trajectory_artifact
+diff --git a/src/graph/session_log.py b/src/graph/session_log.py
+index 41b42f05..0ebe17ee 100644
+--- a/src/graph/session_log.py
++++ b/src/graph/session_log.py
+@@ -1178,3 +1178,10 @@ async def summarize_session_with_worker(
+ 
+     fallback = build_session_summary_deterministic(records)
+     return (fallback, []) if extract_scratchpad else fallback
++
++
++from src.graph.compaction_telemetry import (  # noqa: E402, F401
++    CompactionTelemetrySink,
++    emit_compaction_quality_record,
++    summarize_compaction_telemetry,
++)
+diff --git a/src/graph/session_summary.py b/src/graph/session_summary.py
+index eb63b720..b0464cb2 100644
+--- a/src/graph/session_summary.py
++++ b/src/graph/session_summary.py
+@@ -366,9 +366,13 @@ async def _refresh_two_level_summary(state: TaskState, deps: TaskDeps) -> None:
+                     ]
+ 
+                 if to_compact:
++                    pre_texts: list[str] = []
++                    post_texts: list[str] = []
+                     for seg in to_compact:
++                        pre_texts.append(seg.consolidated or " ".join(seg.granular_blocks))
+                         first_sentence = seg.consolidated.split(". ")[0] + "."
+                         stub = f"[Compacted] {first_sentence}"
++                        post_texts.append(stub)
+                         if shadow:
+                             state.compaction_shadow_stubs[f"{seg.turn_range[0]}-{seg.turn_range[1]}"] = stub
+                         else:
+@@ -377,6 +381,22 @@ async def _refresh_two_level_summary(state: TaskState, deps: TaskDeps) -> None:
+                     if state.compaction_quality_monitor is None:
+                         state.compaction_quality_monitor = CompactionQualityMonitor()
+                     state.compaction_quality_monitor.record_compaction(len(to_compact))
++                    from src.graph.compaction_telemetry import emit_compaction_quality_record
++
++                    emit_compaction_quality_record(
++                        state.compaction_quality_monitor,
++                        event="compaction",
++                        mode="shadow" if shadow else "live",
++                        task_id=state.task_id,
++                        session_id=getattr(state, "session_id", "") or state.task_id,
++                        turn=state.turns,
++                        role=role_str,
++                        trigger=trigger or "",
++                        pre_text="\n".join(pre_texts),
++                        post_text="\n".join(post_texts),
++                        segments_evaluated=len(compactable),
++                        segments_targeted=len(to_compact),
++                    )
+ 
+     # CF Phase 3c: Check if any compacted segment's identifiers appear in
+     # the current turn's content (reference miss = compacted content was needed)
+@@ -410,6 +430,21 @@ async def _refresh_two_level_summary(state: TaskState, deps: TaskDeps) -> None:
+                 overlap = current_ids & lost_ids
+                 if overlap:
+                     state.compaction_quality_monitor.record_reference_miss()
++                    from src.graph.compaction_telemetry import emit_compaction_quality_record
++
++                    emit_compaction_quality_record(
++                        state.compaction_quality_monitor,
++                        event="reference_miss",
++                        mode="shadow" if _get_features().compaction_shadow else "live",
++                        task_id=state.task_id,
++                        session_id=getattr(state, "session_id", "") or state.task_id,
++                        turn=state.turns,
++                        role=getattr(state, "current_role", "") or "",
++                        pre_text=" ".join(seg.granular_blocks) or seg.consolidated,
++                        post_text=surviving,
++                        segments_evaluated=len(state.consolidated_segments),
++                        segments_targeted=1,
++                    )
+                     log.info(
+                         "CF-3c quality monitor: compacted segment referenced "
+                         "(turn_range=%s, overlap=%s, miss_rate=%.1f%%)",
+diff --git a/tests/unit/test_cf3c_compaction_telemetry.py b/tests/unit/test_cf3c_compaction_telemetry.py
+new file mode 100644
+index 00000000..8cc2f625
+--- /dev/null
++++ b/tests/unit/test_cf3c_compaction_telemetry.py
+@@ -0,0 +1,416 @@
++"""Unit tests for CF-3c durable CompactionQualityMonitor JSONL telemetry & TOC-CMP-14 guards."""
++
++from __future__ import annotations
++
++import asyncio
++import json
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from src.features import Features, reset_features, set_features
++from src.graph.compaction_telemetry import (
++    SCHEMA,
++    SUMMARY_SCHEMA,
++    TELEMETRY_LOG_ENV,
++    CompactionTelemetrySink,
++    DegradationThresholds,
++    compute_retention_metrics,
++    emit_compaction_quality_record,
++    summarize_compaction_telemetry,
++)
++from src.graph.decision_gates import _make_end_result
++from src.graph.session_log import CompactionQualityMonitor, ConsolidatedSegment, TurnRecord
++from src.graph.session_summary import _maybe_refresh_session_summary, _refresh_two_level_summary
++from src.graph.state import GraphConfig, TaskDeps, TaskState
++
++
++def _record(turn: int, role: str, output: str = "done") -> TurnRecord:
++    return TurnRecord(turn=turn, role=role, output_preview=output, outcome="ok")
++
++
++def _make_shadow_state(tmp_path: Path, *, task_id: str = "task-cf3c-1") -> TaskState:
++    return TaskState(
++        task_id=task_id,
++        turns=9,
++        current_role="architect",
++        session_log_path=str(tmp_path / "session-cf3c.md"),
++        session_log_records=[_record(1, "worker"), _record(2, "architect")],
++        consolidated_segments=[
++            ConsolidatedSegment(
++                (1, 1),
++                ["loaded /src/helper.py and called ParseWidget() with id 4242"],
++                "Loaded /src/helper.py and called ParseWidget() with token 4242. Extra trailing prose.",
++                "boundary",
++            ),
++            ConsolidatedSegment(
++                (2, 2),
++                ["checked config.yaml"],
++                "Checked config.yaml settings. Extra details omitted.",
++                "boundary",
++            ),
++            ConsolidatedSegment((3, 3), ["c"], "Keep three. extra", "boundary"),
++            ConsolidatedSegment((4, 4), ["d"], "Keep four. extra", "boundary"),
++            ConsolidatedSegment((5, 5), ["e"], "Free zone. extra", "boundary"),
++        ],
++        pending_granular_blocks=["recent one", "recent two"],
++        pending_granular_start_turn=1,
++    )
++
++
++# ---------------------------------------------------------------------------
++# 1. Flag-OFF zero-write invariance
++# ---------------------------------------------------------------------------
++
++
++def test_flag_off_zero_write_invariance_direct(tmp_path):
++    target = tmp_path / "nested" / "compaction_quality.jsonl"
++    mon = CompactionQualityMonitor()
++    mon.record_compaction(2)
++
++    set_features(Features())  # compaction_shadow=False, two_level_condensation=False
++    try:
++        res = emit_compaction_quality_record(
++            mon,
++            task_id="t-off",
++            pre_text="Loaded /src/app.py and WidgetRunner()",
++            post_text="[Compacted] Loaded.",
++            path=target,
++        )
++        assert res is None
++        assert not target.exists()
++        assert not target.parent.exists()
++
++        sink = CompactionTelemetrySink(path=target)
++        assert sink.emit(mon, task_id="t-off") is None
++        assert not target.exists()
++    finally:
++        reset_features()
++
++
++def test_flag_off_zero_write_invariance_graph_paths(tmp_path, monkeypatch):
++    target = tmp_path / "compaction_quality.jsonl"
++    monkeypatch.setenv(TELEMETRY_LOG_ENV, str(target))
++
++    set_features(Features(session_log=True))
++    try:
++        state = TaskState(
++            task_id="t-legacy",
++            turns=4,
++            session_log_path=str(tmp_path / "session-legacy.md"),
++            session_log_records=[_record(1, "worker")],
++        )
++        deps = TaskDeps(primitives=None, config=GraphConfig())
++        asyncio.run(_maybe_refresh_session_summary(state, deps))
++        assert not target.exists()
++
++        # Even if a monitor were somehow attached, flag-OFF _make_end_result performs zero writes.
++        state.compaction_quality_monitor = CompactionQualityMonitor()
++        ctx = SimpleNamespace(state=state, deps=deps)
++        _make_end_result(ctx, "done", True)
++        assert not target.exists()
++    finally:
++        reset_features()
++
++
++# ---------------------------------------------------------------------------
++# 2. Shadow-mode emission, schema stability, retention & fail-open I/O
++# ---------------------------------------------------------------------------
++
++
++def test_shadow_mode_emits_durable_jsonl_and_reference_miss(tmp_path, monkeypatch):
++    target = tmp_path / "compaction_quality.jsonl"
++    monkeypatch.setenv(TELEMETRY_LOG_ENV, str(target))
++
++    set_features(Features(two_level_condensation=True, compaction_shadow=True, session_log=True))
++    try:
++        state = _make_shadow_state(tmp_path, task_id="task-shadow-durable")
++        deps = TaskDeps(primitives=None, config=GraphConfig())
++        fake_profile = SimpleNamespace(free_zone_ratio=0.2, preserve_threshold=0.5)
++
++        with (
++            patch("src.graph.session_log.build_granular_summary", return_value="newest granular"),
++            patch("src.graph.session_log.should_consolidate", return_value="boundary"),
++            patch("src.graph.session_log.get_compaction_profile", return_value=fake_profile),
++            patch(
++                "src.graph.session_log.segment_helpfulness",
++                side_effect=lambda seg, turns, text: (
++                    0.1 if seg.turn_range[0] <= 2 else 0.9
++                ),
++            ),
++        ):
++            asyncio.run(_refresh_two_level_summary(state, deps))
++
++        # Shadow mode must never mutate seg.consolidated.
++        assert state.consolidated_segments[0].consolidated.endswith("Extra trailing prose.")
++        assert target.exists()
++        lines = [json.loads(line) for line in target.read_text(encoding="utf-8").splitlines()]
++        assert len(lines) == 1
++
++        rec = lines[0]
++        assert rec["schema"] == SCHEMA
++        assert rec["event"] == "compaction"
++        assert rec["mode"] == "shadow"
++        assert rec["task_id"] == "task-shadow-durable"
++        assert rec["session_id"] == "task-shadow-durable"
++        assert rec["turn"] == 9
++        assert rec["role"] == "architect"
++        assert rec["compactions_performed"] == 1
++        assert rec["segments_compacted"] == 2
++        assert isinstance(rec["monotonic_ts"], float) and rec["monotonic_ts"] > 0.0
++        assert isinstance(rec["ts_utc"], str) and "T" in rec["ts_utc"]
++        assert 0.0 < rec["compression_ratio"] <= 1.0
++        assert 0.0 <= rec["entity_retention"] <= 1.0
++        assert 0.0 <= rec["factual_token_retention"] <= 1.0
++        assert isinstance(rec["degradation_flags"], list)
++
++        # Turn 10: reference an identifier from segment 1 that stub dropped -> reference_miss event.
++        state.turns = 10
++        state.pending_granular_blocks = ["now debugging ParseWidget() failure"]
++        state.consolidated_segments[0] = ConsolidatedSegment(
++            (1, 1),
++            ["called ParseWidget() in /src/helper.py"],
++            "Called ParseWidget() in /src/helper.py. Extra text.",
++            "boundary",
++        )
++        state.compaction_shadow_stubs["1-1"] = "[Compacted] summary without identifiers."
++        with (
++            patch("src.graph.session_log.build_granular_summary", return_value="now debugging ParseWidget()"),
++            patch("src.graph.session_log.should_consolidate", return_value=None),
++        ):
++            asyncio.run(_refresh_two_level_summary(state, deps))
++
++        # Turn 11: task_outcome emitted via _make_end_result.
++        ctx = SimpleNamespace(state=state, deps=deps)
++        _make_end_result(ctx, "[Max turns reached without FINAL()]", False)
++
++        lines = [json.loads(line) for line in target.read_text(encoding="utf-8").splitlines()]
++        assert [r["event"] for r in lines] == ["compaction", "reference_miss", "task_outcome"]
++        assert lines[1]["post_compaction_references"] == 1
++        assert lines[1]["miss_rate"] == 0.5
++        assert "high_miss_rate" in lines[1]["degradation_flags"]
++        assert lines[1]["degraded"] is True
++        assert lines[0]["monotonic_ts"] <= lines[1]["monotonic_ts"] <= lines[2]["monotonic_ts"]
++        assert lines[2]["task_outcomes"] == 1
++    finally:
++        reset_features()
++
++
++def test_live_mode_emits_mode_live(tmp_path, monkeypatch):
++    target = tmp_path / "live_compaction.jsonl"
++    monkeypatch.setenv(TELEMETRY_LOG_ENV, str(target))
++
++    set_features(
++        Features(
++            two_level_condensation=True,
++            role_aware_compaction=True,
++            helpfulness_scoring=True,
++            session_log=True,
++        )
++    )
++    try:
++        state = _make_shadow_state(tmp_path, task_id="task-live")
++        deps = TaskDeps(primitives=None, config=GraphConfig())
++        fake_profile = SimpleNamespace(free_zone_ratio=0.2, preserve_threshold=0.5)
++        with (
++            patch("src.graph.session_log.build_granular_summary", return_value="newest granular"),
++            patch("src.graph.session_log.should_consolidate", return_value="boundary"),
++            patch("src.graph.session_log.get_compaction_profile", return_value=fake_profile),
++            patch(
++                "src.graph.session_log.segment_helpfulness",
++                side_effect=lambda seg, turns, text: 0.1 if seg.turn_range[0] <= 2 else 0.9,
++            ),
++        ):
++            asyncio.run(_refresh_two_level_summary(state, deps))
++
++        rec = json.loads(target.read_text(encoding="utf-8").splitlines()[0])
++        assert rec["mode"] == "live"
++        assert state.consolidated_segments[0].consolidated.startswith("[Compacted] ")
++    finally:
++        reset_features()
++
++
++def test_retention_metrics_and_degradation_flags(tmp_path):
++    pre = (
++        "Edited /workspace/src/graph/session_summary.py via ParseWidget() "
++        "with commit deadbeef and threshold 0.85 for TOC-CMP-14."
++    )
++    post = "[Compacted] Edited /workspace/src/graph/session_summary.py."
++    metrics = compute_retention_metrics(pre, post)
++    assert metrics["pre_compaction_chars"] == len(pre)
++    assert metrics["compacted_chars"] == len(post)
++    assert 0.0 < metrics["compression_ratio"] < 1.0
++    assert 0.0 < metrics["entity_retention"] < 1.0
++    assert 0.0 < metrics["factual_token_retention"] < 1.0
++
++    target = tmp_path / "deg.jsonl"
++    mon = CompactionQualityMonitor()
++    mon.record_compaction(2)
++    mon.record_reference_miss()
++    set_features(Features(two_level_condensation=True, compaction_shadow=True))
++    try:
++        sink = CompactionTelemetrySink(
++            path=target,
++            thresholds=DegradationThresholds(
++                max_miss_rate=0.25,
++                min_entity_retention=0.80,
++                min_factual_token_retention=0.80,
++                min_compression_ratio=0.05,
++                max_compression_ratio=0.95,
++            ),
++        )
++        rec = sink.emit(
++            mon,
++            task_id="t-deg",
++            session_id="s-deg",
++            pre_text=pre,
++            post_text="[Compacted] summary.",
++        )
++        assert rec is not None
++        assert rec["degraded"] is True
++        assert set(rec["degradation_flags"]) >= {
++            "high_miss_rate",
++            "low_entity_retention",
++            "low_factual_token_retention",
++        }
++    finally:
++        reset_features()
++
++
++def test_sink_is_fail_open_on_io_errors(tmp_path):
++    # Point at a path whose parent is a regular file (mkdir / open will raise OSError).
++    blocker = tmp_path / "not_a_dir"
++    blocker.write_text("file", encoding="utf-8")
++    bad_target = blocker / "telemetry.jsonl"
++
++    mon = CompactionQualityMonitor()
++    mon.record_compaction(1)
++    set_features(Features(two_level_condensation=True, compaction_shadow=True))
++    try:
++        sink = CompactionTelemetrySink(path=bad_target)
++        assert sink.emit(mon, task_id="t-fail-open") is None
++
++        # Also test explicit open() PermissionError failure via monkeypatch.
++        good_target = tmp_path / "good.jsonl"
++        with patch.object(Path, "open", side_effect=PermissionError("read-only fs")):
++            assert emit_compaction_quality_record(mon, task_id="t-perm", path=good_target) is None
++    finally:
++        reset_features()
++
++
++# ---------------------------------------------------------------------------
++# 3. summarize_compaction_telemetry(jsonl_path) read-only calibration helper
++# ---------------------------------------------------------------------------
++
++
++def test_summarize_compaction_telemetry_missing_and_populated(tmp_path):
++    missing = tmp_path / "does_not_exist.jsonl"
++    empty_summary = summarize_compaction_telemetry(missing)
++    assert empty_summary["schema"] == SUMMARY_SCHEMA
++    assert empty_summary["exists"] is False
++    assert empty_summary["record_count"] == 0
++    assert empty_summary["calibration_recommendations"]["ready_for_calibration"] is False
++
++    jsonl_path = tmp_path / "telemetry.jsonl"
++    mon = CompactionQualityMonitor()
++    set_features(Features(two_level_condensation=True, compaction_shadow=True))
++    try:
++        for i in range(10):
++            task_mon = CompactionQualityMonitor()
++            task_mon.record_compaction(2)
++            if i % 5 == 0:
++                task_mon.record_reference_miss()
++            emit_compaction_quality_record(
++                task_mon,
++                event="compaction",
++                task_id=f"task-{i}",
++                session_id=f"sess-{i % 4}",
++                turn=5 + i,
++                role="architect",
++                pre_text=f"Edited /src/mod_{i}.py and called HelperFn() v1.{i} with 1234",
++                post_text=f"[Compacted] Edited /src/mod_{i}.py.",
++                path=jsonl_path,
++            )
++            emit_compaction_quality_record(
++                task_mon,
++                event="task_outcome",
++                task_id=f"task-{i}",
++                session_id=f"sess-{i % 4}",
++                turn=6 + i,
++                role="architect",
++                path=jsonl_path,
++            )
++        assert mon.compactions_performed == 0
++    finally:
++        reset_features()
++
++    # Inject a blank line and a malformed JSON line to test resilience.
++    with jsonl_path.open("a", encoding="utf-8") as fh:
++        fh.write("\n{corrupt_json_line\n")
++
++    raw_before = jsonl_path.read_text(encoding="utf-8")
++    summary = summarize_compaction_telemetry(jsonl_path)
++    assert jsonl_path.read_text(encoding="utf-8") == raw_before  # strictly read-only
++
++    assert summary["schema"] == SUMMARY_SCHEMA
++    assert summary["exists"] is True
++    assert summary["record_count"] == 20
++    assert summary["malformed_lines"] == 1
++    assert summary["unique_tasks"] == 10
++    assert summary["unique_sessions"] == 4
++    assert summary["mode_counts"] == {"shadow": 20}
++    assert summary["event_counts"] == {"compaction": 10, "task_outcome": 10}
++    assert summary["totals"]["compactions_performed"] == 10
++    assert summary["totals"]["segments_compacted"] == 20
++    assert summary["totals"]["post_compaction_references"] == 2
++    assert summary["totals"]["observed_miss_rate"] == 0.1
++    assert summary["metrics"]["compression_ratio"]["count"] == 10
++    assert summary["metrics"]["entity_retention"]["count"] == 10
++    assert summary["metrics"]["factual_token_retention"]["count"] == 10
++    assert summary["calibration_recommendations"]["ready_for_calibration"] is True
++    quantiles = summary["calibration_recommendations"]["empirical_quantiles"]
++    assert quantiles["p10_entity_retention"] is not None
++    assert quantiles["p90_miss_rate"] is not None
++
++
++# ---------------------------------------------------------------------------
++# 4. Features.validate() compaction flag-set consistency guards
++# ---------------------------------------------------------------------------
++
++
++def test_features_validate_compaction_consistency_guards():
++    # Defaults remain strictly False and valid.
++    default_f = Features()
++    assert default_f.two_level_condensation is False
++    assert default_f.compaction_shadow is False
++    assert default_f.context_arm_ab is False
++    assert default_f.validate() == []
++
++    # Guard 1: compaction_shadow=True without two_level_condensation=True.
++    f1 = Features(compaction_shadow=True, two_level_condensation=False, session_log=True)
++    e1 = f1.validate()
++    assert any("compaction_shadow" in err and "two_level_condensation" in err for err in e1)
++
++    # Guard 2: two_level_condensation=True with context_arm_ab=True.
++    f2 = Features(two_level_condensation=True, context_arm_ab=True, session_log=True)
++    e2 = f2.validate()
++    assert any("two_level_condensation" in err and "context_arm_ab" in err for err in e2)
++
++    # Guard 3: compaction_shadow=True or two_level_condensation=True while session_log=False.
++    f3a = Features(two_level_condensation=True, compaction_shadow=True, session_log=False)
++    e3a = f3a.validate()
++    assert any("two_level_condensation" in err and "session_log" in err for err in e3a)
++    assert any("compaction_shadow" in err and "session_log" in err for err in e3a)
++
++    f3b = Features(two_level_condensation=True, compaction_shadow=False, session_log=False)
++    e3b = f3b.validate()
++    assert any("two_level_condensation" in err and "session_log" in err for err in e3b)
++
++    # Valid Option C canary configuration passes compaction guards cleanly.
++    f_ok = Features(
++        two_level_condensation=True,
++        compaction_shadow=True,
++        session_log=True,
++        context_arm_ab=False,
++    )
++    assert f_ok.validate() == []
+-- 
+2.56.0
+

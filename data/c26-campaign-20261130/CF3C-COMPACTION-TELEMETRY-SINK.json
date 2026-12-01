@@ -1,0 +1,76 @@
+{
+  "schema": "epyc.cf3c_compaction_telemetry_sink_receipt.v1",
+  "task_ids": [
+    "CF-3c",
+    "TOC-CMP-14"
+  ],
+  "generated_at_utc": "2026-12-01T15:41:24Z",
+  "mode": "offline_implementation_and_unit_verification",
+  "live_inference_executed": false,
+  "gpu_touched": false,
+  "orchestrator_main_head": "fa0e1b777f2b768d30637b8c1bf4462942d7d9e1",
+  "orchestrator_worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-cf3c-telemetry-20261201",
+  "branch": "feat/dec01-cf3c-telemetry",
+  "commit_sha": "35c6df9a0f8898e2ad64e9d30696393cb8b3015c",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_cf3c_telemetry.patch",
+  "patch_sha256": "f30b287b9cda6b546a1b263928fb8b7e9480fcb1e6881bb4a393f2ac69b96603",
+  "files_changed": [
+    "src/graph/compaction_telemetry.py",
+    "src/features.py",
+    "src/graph/session_summary.py",
+    "src/graph/decision_gates.py",
+    "src/graph/session_log.py",
+    "tests/unit/test_cf3c_compaction_telemetry.py"
+  ],
+  "implemented_gaps": {
+    "durable_compaction_telemetry_sink": {
+      "module": "src/graph/compaction_telemetry.py",
+      "exports": [
+        "CompactionTelemetrySink",
+        "DegradationThresholds",
+        "emit_compaction_quality_record",
+        "summarize_compaction_telemetry",
+        "compute_retention_metrics",
+        "evaluate_degradation_flags"
+      ],
+      "reexported_in": "src/graph/session_log.py",
+      "wired_call_sites": [
+        "src/graph/session_summary.py::_refresh_two_level_summary (compaction, reference_miss)",
+        "src/graph/decision_gates.py::_make_end_result (task_outcome)"
+      ],
+      "env_override": "ORCHESTRATOR_COMPACTION_TELEMETRY_LOG",
+      "record_schema": "epyc.orchestrator.compaction_quality.v1",
+      "summary_schema": "epyc.orchestrator.compaction_telemetry_summary.v1",
+      "flag_off_zero_write_invariant": true,
+      "fail_open_on_io_error": true
+    },
+    "features_validate_compaction_guards": {
+      "method": "src/features.py::Features.validate",
+      "guards": [
+        "compaction_shadow=True requires two_level_condensation=True",
+        "two_level_condensation=True conflicts with context_arm_ab=True",
+        "compaction_shadow=True or two_level_condensation=True requires session_log=True"
+      ],
+      "all_compaction_quality_defaults_false": true
+    }
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/graph/compaction_telemetry.py src/features.py src/graph/session_summary.py src/graph/decision_gates.py tests/unit/test_cf3c_compaction_telemetry.py",
+      "exit_code": 0,
+      "new_errors": 0,
+      "note": "src/graph/session_log.py has 3 pre-existing F401 unused imports on untouched lines"
+    },
+    "pytest_serial": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_cf3c_compaction_telemetry.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_session_log.py tests/unit/test_compaction_failed_action_ledger.py tests/unit/test_verbatim_with_compaction.py tests/unit/test_toc_mp2i_context_arms.py tests/unit/test_toc_cmp_arm_prose_frozen.py tests/unit/test_toc_cmp4_runner.py",
+      "passed": 228,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "test_session_summary_async_verification": {
+      "passed": 11,
+      "failed": 0,
+      "note": "Executed all 11 async def tests in tests/unit/test_session_summary.py via asyncio.run because pytest-asyncio is not installed in .venv"
+    }
+  }
+}
