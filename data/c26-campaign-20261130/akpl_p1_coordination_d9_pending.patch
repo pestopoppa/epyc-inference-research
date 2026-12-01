@@ -1,0 +1,118 @@
+diff --git a/.claude/skills/row-owner-loop/scripts/runend.py b/.claude/skills/row-owner-loop/scripts/runend.py
+--- a/.claude/skills/row-owner-loop/scripts/runend.py
++++ b/.claude/skills/row-owner-loop/scripts/runend.py
+@@ -172,11 +172,26 @@
+         return None
+ 
+ 
++def _manifest_path(row: str, flags: str = FLAGS) -> str | None:
++    for sub in ("ready", os.path.join("ready", ".withdrawn")):
++        p = os.path.join(flags, sub, f"{row}.json")
++        if os.path.isfile(p):
++            return p
++    return None
++
++
+ def gate_eval_draft(row: str, kernel_rnd: str = RESEARCH_KERNEL_RND) -> dict:
+-    """verdict.json draft from autokernel.loop.gate_eval (pure, deterministic). Raises on evaluator failure."""
++    """verdict.json draft from akpl_p1_gate_evaluator (or loop.gate_eval fallback), 0 LLM turns."""
+     res = os.path.join(row_dir(row), "out", "RESULT.json")
+     ep = os.path.join(FLAGS, "grants", f"{row}.ended")
+-    cmd = [sys.executable, "-m", "autokernel.loop.gate_eval", res, "--row", row]
++    p1_mod = os.path.join(kernel_rnd, "autokernel", "history_replay", "akpl_p1_gate_evaluator.py")
++    mp = _manifest_path(row)
++    if os.path.isfile(p1_mod):
++        cmd = [sys.executable, "-m", "autokernel.history_replay.akpl_p1_gate_evaluator", "--result", res, "--row", row]
++        if mp:
++            cmd += ["--manifest", mp]
++    else:
++        cmd = [sys.executable, "-m", "autokernel.loop.gate_eval", res, "--row", row]
+     if os.path.exists(ep) and not complete_result(row):   # complete RESULT: rc is not evidence of "no result"
+         cmd += ["--ended", ep]
+     succ = successor(row)
+@@ -186,7 +201,7 @@
+     g = json.loads(out)
+     return {"verdict": g["filed_verdict"], "rationale": f"gate_eval {g['gate_id']} ({g['verdict']}): {g['rationale']}",
+             "native_verdict": g.get("native_verdict") or "", "answer": g["verdict"], "gate_eval": g,
+-            "drafted_by": "gate_eval", "policy_decided": bool(g.get("policy_decided")),
++            "drafted_by": "gate_eval", "policy_decided": bool(g.get("policy_decided")), "llm_turns": 0,
+             "superseded_by": g.get("successor"), "filed_by": "runend --gate-eval (policy-decided, 0 LLM turns)"}
+ 
+ 
+diff --git a/.claude/skills/row-owner-loop/scripts/watch_rows.sh b/.claude/skills/row-owner-loop/scripts/watch_rows.sh
+--- a/.claude/skills/row-owner-loop/scripts/watch_rows.sh
++++ b/.claude/skills/row-owner-loop/scripts/watch_rows.sh
+@@ -19,12 +19,12 @@
+ #   watch_rows.sh --owner autokernel --ack 'ENDED <id>'
+ set -euo pipefail
+ FLAGS=/mnt/raid0/llm/tmp/compute-flags
+-OWNER="" INTERVAL=60 QMAX=600 IDLE_PCT=5 IDLE_N=3 ONCE=0 ACK="" SINCE="" GATE_EVAL=0
++OWNER="" INTERVAL=60 QMAX=600 IDLE_PCT=5 IDLE_N=3 ONCE=0 ACK="" SINCE="" GATE_EVAL=0 AUTO_FILE=0
+ while [ $# -gt 0 ]; do
+   case "$1" in
+     --owner) OWNER=$2; shift 2;; --interval) INTERVAL=$2; shift 2;; --queued-max) QMAX=$2; shift 2;;
+     --idle-pct) IDLE_PCT=$2; shift 2;; --idle-n) IDLE_N=$2; shift 2;; --once) ONCE=1; shift;;
+-    --ack) ACK=$2; shift 2;; --gate-eval) GATE_EVAL=1; shift;; --flags) FLAGS=$2; shift 2;; --since) SINCE=$2; shift 2;;
++    --ack) ACK=$2; shift 2;; --gate-eval) GATE_EVAL=1; shift;; --auto-file) GATE_EVAL=1; AUTO_FILE=1; shift;; --flags) FLAGS=$2; shift 2;; --since) SINCE=$2; shift 2;;
+     *) echo "unknown arg $1" >&2; exit 2;;
+   esac
+ done
+@@ -132,12 +132,20 @@
+           ak=$(python3 "$AKLOOP/ak_runend.py" "$id" --flags "$FLAGS" 2>&1 | tail -n 1 | cut -c1-240 || true)
+           reason="$reason ak=[$ak]"
+           if [ "$GATE_EVAL" = 1 ]; then
+-            gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval 2>&1 | tail -n 1 | cut -c1-160 || true)
++            if [ "$AUTO_FILE" = 1 ]; then
++              gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval --file 2>&1 | tail -n 1 | cut -c1-160 || true)
++            else
++              gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval 2>&1 | tail -n 1 | cut -c1-160 || true)
++            fi
+             reason="$reason gate=[$gv]"
+           fi;;
+         *)
+           if [ "$GATE_EVAL" = 1 ]; then
+-            gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval 2>&1 | tail -n 1 | cut -c1-160 || true)
++            if [ "$AUTO_FILE" = 1 ]; then
++              gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval --file 2>&1 | tail -n 1 | cut -c1-160 || true)
++            else
++              gv=$(python3 "$(dirname "$0")/runend.py" "$id" --gate-eval 2>&1 | tail -n 1 | cut -c1-160 || true)
++            fi
+             reason="$reason gate=[$gv]"
+           fi;;
+       esac
+diff --git a/scripts/coordination/akloop/ak_runend.py b/scripts/coordination/akloop/ak_runend.py
+--- a/scripts/coordination/akloop/ak_runend.py
++++ b/scripts/coordination/akloop/ak_runend.py
+@@ -319,15 +319,16 @@
+ 
+ def handle(rid: str, flags: str = FLAGS, *, dry_run: bool = False, runend_run=subprocess.run,
+            lineage=lineage_generate, notify_mod=None, census=census_update, inbox=None, state: str | None = None,
+-           gates=None) -> dict:
++           gates=None, auto_file_gated: bool = False) -> dict:
+     man = manifest(flags, rid)
+     rep: dict = {"row": rid}
+     hs = harness_strike_check(flags, rid, man, dry_run=dry_run, notify_mod=notify_mod)
+     if hs:
+         rep["harness_strike"] = hs
+-    if rid.startswith("akc-") and hs:
++    eligible_auto_file = rid.startswith("akc-") or (auto_file_gated and rid.startswith(("ak-", "akx-")))
++    if eligible_auto_file and hs:
+         rep["filed"] = f"held: harness strike ({hs}) - not filed as a result"
+-    elif rid.startswith("akc-"):
++    elif eligible_auto_file:
+         argv = [sys.executable, RUNEND, rid, "--gate-eval", "--file"]
+         if dry_run:
+             rep["filed"] = "dry-run: " + " ".join(argv[1:])
+@@ -437,8 +438,11 @@
+     ap.add_argument("--flags", default=FLAGS)
+     ap.add_argument("--dry-run", action="store_true")
+     ap.add_argument("--json", action="store_true")
++    ap.add_argument("--auto-file-gated", action="store_true",
++                    default=os.environ.get("AK_AUTO_FILE_GATED") == "1",
++                    help="AKPL-P1: also attempt 0-LLM runend --gate-eval --file on policy-decided ak-*/akx-* rows")
+     a = ap.parse_args(argv)
+-    rep = handle(a.row, a.flags, dry_run=a.dry_run)
++    rep = handle(a.row, a.flags, dry_run=a.dry_run, auto_file_gated=a.auto_file_gated)
+     print(json.dumps(rep, indent=1) if a.json else line(rep))
+     return 0
+ 
