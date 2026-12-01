@@ -1,0 +1,778 @@
+{
+  "schema": "epyc.akx_wave64_reduce_codegen.v1",
+  "task_id": "AKX-WAVE64-REDUCE-CODEGEN",
+  "packet_id": "P9",
+  "handoff_row": "INF-82",
+  "handoff_anchor": "handoffs/active/autokernel-akx-program.md:96-99",
+  "brief_path": "handoffs/active/briefs/AKX-WAVE64-REDUCE-CODEGEN.md",
+  "audited_at_utc": "2026-12-01T01:07:28Z",
+  "audit_mode": "offline_read_only_source_artifact_elf_isa_and_preprocessor_audit_zero_gpu_zero_cpu_inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "pinned_incumbent": {
+    "hardware_target": {
+      "device": "AMD Instinct MI210",
+      "gcn_arch": "gfx90a",
+      "gcn_arch_full": "gfx90a:sramecc+:xnack-",
+      "architecture_family": "CDNA2",
+      "wavefront_size": 64,
+      "lds_bytes_per_cu": 65536,
+      "compute_units": 104,
+      "matrix_unit": "MFMA (f16/bf16_1k/f32/i8 16x16x16; NO hardware FP8 MFMA, NO hardware FP4)"
+    },
+    "host_toolchains": {
+      "primary_production_and_candidate_toolchain": {
+        "prefix": "/opt/rocm",
+        "rocm_version_file": "/opt/rocm/.info/version",
+        "rocm_version": "6.2.0-66",
+        "hip_version_header": "/opt/rocm/include/hip/hip_version.h",
+        "hip_version_int": 60241133,
+        "hip_version_githash": "dd7f95766",
+        "clang_binary": "/opt/rocm/lib/llvm/bin/clang++",
+        "clang_version": "AMD clang version 18.0.0git (https://github.com/RadeonOpenCompute/llvm-project roc-6.2.0 24292 26466ce804ac523b398608f17388eb6d605a3f09)",
+        "verified_preprocessor_probes_nogpuinc": {
+          "gfx90a": {
+            "has_builtin_amdgcn_wavefrontsize": 0,
+            "macro_AMDGCN_WAVEFRONT_SIZE": 64
+          },
+          "gfx1100": {
+            "has_builtin_amdgcn_wavefrontsize": 0,
+            "macro_AMDGCN_WAVEFRONT_SIZE": 32
+          }
+        },
+        "verified_header_capabilities": {
+          "amd_hip_fp8_h_path": "/opt/rocm/include/hip/amd_detail/amd_hip_fp8.h",
+          "amd_hip_fp8_h_sha256": "c1cd65e3bd43f8106ba0b328575b84b0f5d3a7ecd08d2a6afa317c6ea78d657f",
+          "fp8_types_present": [
+            "__HIP_E4M3_FNUZ (L69)",
+            "__HIP_E5M2_FNUZ (L70)",
+            "__hip_fp8_e4m3_fnuz (L636)",
+            "__hip_fp8x2_e4m3_fnuz (L883)",
+            "__hip_fp8x4_e4m3_fnuz (L931)",
+            "__hip_fp8_e5m2_fnuz (L1015)",
+            "__hip_fp8x2_e5m2_fnuz (L1263)",
+            "__hip_fp8x4_e5m2_fnuz (L1311)"
+          ],
+          "ocp_fp8_types_present": false,
+          "e8m0_or_fp4_headers_present": false,
+          "amd_warp_functions_h_path": "/opt/rocm/include/hip/amd_detail/amd_warp_functions.h",
+          "amd_warp_functions_h_sha256": "fae272fe10704b1440f60cc6a78504677728f03fd41d536832bfd1bf1d7daa29",
+          "warpSize_definition_line": "amd_warp_functions.h:76 -> static constexpr int warpSize = __AMDGCN_WAVEFRONT_SIZE;"
+        }
+      },
+      "side_by_side_diagnostic_toolchain": {
+        "prefix": "/mnt/raid0/llm/rocm-10.1.0-q38p/install",
+        "clang_binary": "/mnt/raid0/llm/rocm-10.1.0-q38p/install/lib/llvm/bin/clang++",
+        "clang_version": "AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)",
+        "verified_preprocessor_probes_nogpuinc": {
+          "gfx90a": {
+            "has_builtin_amdgcn_wavefrontsize": 1,
+            "macro_AMDGCN_WAVEFRONT_SIZE": "UNDEF"
+          },
+          "gfx1100": {
+            "has_builtin_amdgcn_wavefrontsize": 1,
+            "macro_AMDGCN_WAVEFRONT_SIZE": "UNDEF"
+          }
+        },
+        "verified_header_capabilities": {
+          "amd_hip_fp8_h_path": "/mnt/raid0/llm/rocm-10.1.0-q38p/install/include/hip/amd_detail/amd_hip_fp8.h",
+          "amd_hip_fp8_h_sha256": "c3ad0b9eaad2c8256d288352b38fe8f184492fa3801bde0e69a8e91cbb2b5dc0",
+          "ocp_fp8_types_present": true,
+          "e8m0_struct_present": "amd_hip_fp8.h:1146 (struct __hip_fp8_e8m0)",
+          "hip_fp4_h_present": "/mnt/raid0/llm/rocm-10.1.0-q38p/install/include/hip/hip_fp4.h"
+        },
+        "governance_status": "OPERATOR_NOGO_FOR_PRODUCTION_AND_CHAMPION_BUILDS (2026-11-05 Q38P-3/3a/3b: -21% to -25% long-context FA regression, decode 0.975x; retained strictly as Option B profiling-only prefix per /mnt/raid0/llm/tmp/rocm72-decision-20261120.md)"
+      }
+    },
+    "production_v10_frozen": {
+      "source_tree": "/mnt/raid0/llm/llama.cpp",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "short_commit": "ffc1bac82",
+      "llama_version": 10303,
+      "kernel_store_link": "/mnt/raid0/llm/kernels/production/gpu",
+      "kernel_store_dir": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82",
+      "libggml_hip_path": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/bin/libggml-hip.so.0.16.0",
+      "libggml_hip_sha256": "f26a166b8ea3089d19a395ae00afa22e917df8eba71ca6ef4be5235d65ea8079",
+      "provenance_doc": "/mnt/raid0/llm/kernels/builds/gpu-20260921-ffc1bac82/PROVENANCE.md",
+      "provenance_sha256": "a0e1870be9b043ac7cf0e3ca74b3835a5757c8641d5714321b512f942a9381ee"
+    },
+    "c26_unified_candidate": {
+      "source_tree": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129",
+      "branch": "llama.cpp-experimental-c24-tier1-20261129",
+      "commit": "ce91b69d29330832656eed11601d61fab54f571a",
+      "short_commit": "ce91b69d2",
+      "llama_version": 10817,
+      "parent_candidate": "C25 e2248eb2119f69f5536262d8559fba473d33dc90",
+      "kernel_store_dir": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26",
+      "libggml_hip_path": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/bin/libggml-hip.so.0.16.0",
+      "libggml_hip_sha256": "d3ed601554c51213b826cd6cdf0073ba38fd1814c77f38202434e3a32244557c",
+      "build_identity_path": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/BUILD-IDENTITY.json",
+      "build_identity_sha256": "fe5347e3c0fd945ebc01d4c423ccd8edcbdffa837db485e2e60cf3b510eb8e0e",
+      "resources_json_path": "/mnt/raid0/llm/kernels/builds/gpu-20261130-ce91b69d2-c26/resources.json",
+      "resources_json_sha256": "5b35d6e2f62b2fee47580227cf5d5f8c8942fb568f89b126bc52c4cc502ec745",
+      "elf_kernel_count": 6477,
+      "resource_gate_violations": 0
+    },
+    "governance_repos": {
+      "epyc_root_head": "fa4fd7b0732a621b6157cf0bbbf824aeca0f9db0",
+      "epyc_root_brief_grounded_commit": "1f30474acedff83f1154b6248aba99dcb348f4cb",
+      "epyc_inference_research_head": "7657dd23f4b790135b9751582c6621b43d50baf2"
+    }
+  },
+  "inputs": {
+    "task_and_intake_docs": [
+      {
+        "role": "handoff_box",
+        "path": "/workspace/handoffs/active/autokernel-akx-program.md",
+        "lines": "96-99",
+        "sha256": "b40611140523c382d5a6127b00de1266b029fc762e14af2feabb3e97d03d9516"
+      },
+      {
+        "role": "worker_brief",
+        "path": "/workspace/handoffs/active/briefs/AKX-WAVE64-REDUCE-CODEGEN.md",
+        "sha256": "0b6999d96ef85cf66c76093cba2b0bf86c5d7805192150bab2b1464c0316605d"
+      },
+      {
+        "role": "intake_release_record",
+        "intake_id": "intake-3040#record",
+        "source_url": "https://github.com/tile-ai/tilelang/releases/tag/v0.1.16",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3040.md",
+        "sha256": "a986e65bc0ba624f3ccdb299b6d4df17d42baaf209db0d5c39ef3cebd41d87e9",
+        "vidya_raw_snapshot_id_in_index": "sha256:363c5e65244719aecd1cb4768388ee70d440b6b7d65ccdbee41c678aa4b715ee"
+      },
+      {
+        "role": "intake_direct_pr_record",
+        "intake_id": "intake-3047#record",
+        "source_url": "https://github.com/tile-ai/tilelang/pull/3959",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3047.md",
+        "sha256": "16bfd8a460042f56f5741d464c7fea345357c2b2bec12d4379af03b43756c117",
+        "vidya_raw_snapshot_id_in_index": "sha256:dc406b733e2fd2ff4cd756f8515d0ddb46a87802cd759ff57d2c5bc246fdc68b"
+      },
+      {
+        "role": "stage3_plan",
+        "path": "/workspace/research/deep-dives/intake-nov28-gdn-serving/stage3-plan.md",
+        "lines": "206-227",
+        "sha256": "29bb4dc8fb7be277c8ded9b1a4d7b1ed9bb605fea595a77b1d08b948f2252130"
+      },
+      {
+        "role": "completed_akx_all_28_record",
+        "path": "/workspace/handoffs/completed/autokernel-akx-program-completed-through-2026-11-20.md",
+        "lines": "551-557",
+        "sha256": "2cb8ce6ee6bb838885d279e672288ed8b69765acb68985e66665298bb90cd749"
+      }
+    ],
+    "retained_akx_all_28_durable_artifacts": {
+      "durable_repo_dir": "/workspace/artifacts/gpu-queue-20261020/akx-all-28",
+      "scratch_mirror_dir": "/mnt/raid0/llm/tmp/gpu-queue-20261020/akx-all-28",
+      "mirror_parity_note": "All shared files between durable repo dir and /mnt/raid0/llm/tmp mirror are byte-identical (diff -rq verified). Durable repo archive additionally preserves kernel_{64x64x32,128x128x32,128x64x64}.hip and residency_timeline.jsonl; tmp mirror additionally has chain.sh.",
+      "files": [
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/probe.py",
+          "sha256": "9bb00cb2256b7873213ba64d7292cf185231ffe3b87f31299638a6c065124650"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/freeze.txt",
+          "sha256": "3f45a2425c10c1894092297288e3d22f8b7de1388016d6588610251d078a3ce6"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/setup_env.sh",
+          "sha256": "2c04cd8a27e20d3da33ed8d6cacca4b64dabfd96a0be004873cc14f9742a3e7f"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/setup_env.log",
+          "sha256": "0a132d54e9e989372987ca0fb418528f9be0615dbfa4db27376e88962ac793c6"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/tilelang_read_note.md",
+          "pinned_upstream_tilelang_commit": "876a59e6eb8091ea608c14a84d5300190c3735ce",
+          "pinned_upstream_tilelang_version": "0.1.15",
+          "sha256": "f43dc48221436bd6c000afcc9e12f3a9abcdf77cfd7d1781491b174079f50c60"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results/probe_result.json",
+          "variant": "A_unpatched_v0.1.15_predeclared_FAIL",
+          "sha256": "c8d7d25f888414f9c6d340aa3faeb6e7fd9b433f2a12307b6f264c5c8cbe40a3"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantB_fp8_header_patched/probe_result.json",
+          "variant": "B_fp8_header_shimmed_FAIL_scan_h",
+          "sha256": "c10dff295e682abb744965fb542b93fb1a6d00429283d64f105ff2c8579099fa"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantC_fp8_and_wavesize_patched/probe_result.json",
+          "variant": "C_fp8_and_scan_h_shimmed_FAIL_reduce_h",
+          "sha256": "b1002f8a158523ee52a6c9d723b0da59bac70e918849ffc9f95d23ae16e3bf13"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/probe_result.json",
+          "variant": "D_fp8_and_wavesize_shimmed_all_diagnostic_PASS_gemm_only",
+          "sha256": "bfdb56ac9ea11ea6943b4fddeb9fe95ff52df905159354dae71b8d13436888cf"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_64x64x32.hip",
+          "sha256": "1e83c493b16dedf8b148a8af3b29c5b34fbabd597b37f9d4a07deaa7efc0049d"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_128x128x32.hip",
+          "sha256": "000e3bbf3d6ba560136ca446fda96f07c803857e5d85f508afde1cd4e3a9e754"
+        },
+        {
+          "path": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_128x64x64.hip",
+          "sha256": "849d682264d6c3d7872e9021293e3de7d7142bb948a98862b8ec02540080f5df"
+        }
+      ]
+    },
+    "incumbent_reduction_sources_and_profiles": [
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/common.cuh",
+        "sha256": "f2e64c425c4048a53aa26a632cc8d0c7c2b1c595fe7399001f337cc64c12503f"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/vendors/hip.h",
+        "sha256": "4f44d819bebb394a22e2b0069e38bfdadd187c7825b056f9238f3655b77fc72d"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/softmax.cu",
+        "sha256": "e69084852f9437401c0b446be25905f99b46f25670f29cc253c6561ed6b6fb89"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/reduce_rows.cuh",
+        "sha256": "a1dc91cbd1b321bd06e1a87cd2a9e1f49ecae4a12dd528da34e3b60f925bd09a"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/sumrows.cu",
+        "sha256": "ad4dd1986b0c9446d9b472baa68b29c1638af80a3c11ac47f45a2ae209c5dff9"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/norm.cu",
+        "sha256": "4af0183a02401acb933ac2e109f0046b09cfd7201c693033a500002442abb404"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-mma-f16.cuh",
+        "sha256": "b2a519107bc48a2630dd2c24711f0b077e581c0d7f69da4a26ad315f558416b5"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-tile.cuh",
+        "sha256": "da72425c3e46ab8fd5590762f835521c930974af554a433f3e1462b98e903e3d"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-vec.cuh",
+        "sha256": "217649c3ede54f55890a9431c02ed3007dfb319cfbcfd420ac4339dac4d0ad07"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-common.cuh",
+        "sha256": "aa149a16bb829ea758a19a237454e9986a2bed2e6e37dbba9439a0b0e2066087"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/gated_delta_net.cu",
+        "sha256": "cd8348d0699caf91e4619397f4b12e1f709ef67941ecbe7d036599de9f3df464"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/mmvq.cu",
+        "sha256": "14090e5fd377857c3ba37517c4068239bc1fc5ccd6c1c5852c3416b04ec84fc2"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/quantize.cu",
+        "sha256": "b4b392c60ac707a81e61d7389d6af538529c006e6171c4a283270b63eafdb425"
+      },
+      {
+        "path": "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/moe-weighted-reduction.cu",
+        "sha256": "a5bdbcb36bc8de5f866c62f8dbc1f0ee78f0e863b482d8d6988c05d332f26164"
+      },
+      {
+        "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3_gfx90a/kernels.hip",
+        "sha256": "e822fd0be94b19e99c22198639290bda8b416b87c64ae8b48d84c7670e69c8a9"
+      },
+      {
+        "path": "/workspace/repos/epyc-inference-research/scripts/benchmark/autokernel_lds_probe.cpp",
+        "sha256": "a561c9d0ee77019f3b8a34c5fe7d677a05d95e32666e929a5bfc86f96e579671"
+      },
+      {
+        "role": "served_mi210_27b_verify_kernel_profile",
+        "path": "/mnt/raid0/llm/autokernel/campaigns/ak-27b-gpu-verify-20261004/store/gpu-serving-profiles/4bca25e9d5dd230d60d43497a40faa4478541702e251cd1ac18fb494213a19a9/run/trace/serving_kernel_stats.csv",
+        "sha256": "36dffa740344c4c645924f9a256aba69aa57501b216998b0d5f8fad364f087aa"
+      },
+      {
+        "role": "served_mi210_16k_prefill_rocm_comparison",
+        "path": "/mnt/raid0/llm/tmp/rocm-value-20261105/PORTABLE-WINS.md",
+        "sha256": "819d8da1d97988fbde5cce97a4fdb2b56b99bea1df1e16e780f0716b4ad47215"
+      },
+      {
+        "role": "rocm_toolchain_decision_package",
+        "path": "/mnt/raid0/llm/tmp/rocm72-decision-20261120.md",
+        "sha256": "3c0f5d6aa6046f33647a1b264afc3d4f2e4e51e9a0f700d5b86d3d6e3bf7e4e1"
+      }
+    ]
+  },
+  "upstream_evidence_separation": {
+    "release_level_evidence_intake_3040": {
+      "intake_id": "intake-3040#record",
+      "tag": "v0.1.16",
+      "url": "https://github.com/tile-ai/tilelang/releases/tag/v0.1.16",
+      "anchored_claims": [
+        "ROCm / reductions: 'skip LDS workspaces for single-wavefront reductions'",
+        "CPU backend: 'support opt-in OpenMP grid-loop parallelization' (tracked separately under monitor M10 / intake-3048#record)"
+      ],
+      "unrelated_or_non_portable_release_items_kept_separate": [
+        "gfx1200 FP16/BF16 WMMA linear shared layouts — RDNA4 WMMA only, NOT portable to CDNA2 gfx90a MFMA",
+        "ROCm 10 pip SDK — targets ROCm 10, NOT host ROCm 6.2.0",
+        "HIP E8M0/FP4 casts — host ROCm 6.2.0 lacks hip_fp4.h and __hip_fp8_e8m0 (verified absent under /opt/rocm/include/hip/)",
+        "Ascend 950 PTO backend and CuTeDSL/NVRTC — non-AMD backends"
+      ],
+      "release_throughput_result": null
+    },
+    "direct_pr_evidence_intake_3047": {
+      "intake_id": "intake-3047#record",
+      "pr": "tile-ai/tilelang#3959",
+      "title": "[ROCm] Skip the reduce workspace when all reducing threads share a wavefront",
+      "url": "https://github.com/tile-ai/tilelang/pull/3959",
+      "inspected_file_named_in_brief": "src/op/reduce.cc",
+      "tagged_single_wave_workspace_predicate": "Replaces a fixed 32-lane threshold in TileLang's reduction lowering (reduce.cc) with the target wavefront size (32 on CUDA/RDNA wave32; 64 on CDNA wave64 such as gfx90a), skipping LDS reduction workspace allocation and cross-wave barriers when all reducing threads fit within a single target wavefront.",
+      "upstream_author_validation": {
+        "hardware": "MI250X (gfx90a)",
+        "rocm_version": "6.2.4",
+        "commit_basis": "pre-rebase base plus PR #3959 patch (NOT stock v0.1.16)",
+        "tests_passed": 3,
+        "generated_codegen_observation": "In one generated flash-attention K step, barrier count dropped from 4 to 2 ('the K step went from 4 barriers to 2')",
+        "throughput_measured": false,
+        "local_rocm_6_2_0_qualification": false
+      },
+      "local_source_tree_retention_status": "NOT_CHECKED_OUT_ON_DISK (see missing_cases MC-1; comparison uses intake-3040/3047 verified dive records plus retained AKX-ALL-28 v0.1.15 compile/read records and incumbent C26/v10 binaries)"
+    }
+  },
+  "retained_mi210_tilelang_build_failures": {
+    "probe_provenance": {
+      "handoff_task": "AKX-ALL-28 (completed 2026-10-20; predeclared FAIL on unpatched wheel)",
+      "environment": {
+        "python": "3.12.14 (via uv; host Python 3.13 has no ROCm-6.2 torch wheel)",
+        "torch": "2.5.1+rocm6.2",
+        "torch_hip_version": "6.2.41133-dd7f95766",
+        "tilelang": "0.1.15 (PyPI cp39-abi3-manylinux_2_28_x86_64 wheel; matches source tree 876a59e6eb8091ea608c14a84d5300190c3735ce)",
+        "apache_tvm_ffi": "0.1.12",
+        "pytorch_triton_rocm": "3.1.0",
+        "z3_solver": "4.15.4.0"
+      },
+      "target_auto_resolution": "{\"kind\":\"hip\",\"tag\":\"\",\"keys\":[\"hip\",\"gpu\"],\"thread_warp_size\":64,\"mtriple\":\"amdgcn-amd-amdhsa-hcc\",\"mcpu\":\"gfx90a\"}",
+      "exact_hipcc_clang_invocation": "/opt/rocm/lib/llvm/bin/clang++ --offload-arch=gfx90a -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -I<venv>/site-packages/tilelang/3rdparty/../src -Rpass-analysis=kernel-resource-usage -o \"<tmp>/my_kernel.hsaco\" -x hip <tmp>/my_kernel.cc",
+      "unconditional_generated_header_includes": [
+        "#include <hip/hip_runtime.h>",
+        "#include <tl_templates/hip/gemm.h>",
+        "#include <tl_templates/hip/copy.h>",
+        "#include <tl_templates/hip/reduce.h>",
+        "#include <tl_templates/hip/scan.h>",
+        "#include <tl_templates/hip/ldsm.h>",
+        "#include <tl_templates/hip/threadblock_swizzle.h>",
+        "#include <tl_templates/hip/debug.h>"
+      ],
+      "key_structural_finding": "TileLang unconditionally injects #include <tl_templates/hip/reduce.h> and #include <tl_templates/hip/scan.h> (and transitively hip_fp8.h) into EVERY generated HIP kernel TU, even a plain f16 T.gemm kernel with zero reductions or FP8 operands. Consequently, host ROCm 6.2.0 header/builtin mismatches abort compilation of ALL TileLang HIP kernels before any reduction lowering predicate (such as PR #3959) can even run."
+    },
+    "variants": [
+      {
+        "variant_id": "A_unpatched_v0_1_15",
+        "artifact": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results/probe_result.json",
+        "verdict": "PREDECLARED_FAIL_COMPILE_TIME",
+        "configs_attempted": [[64, 64, 32], [128, 128, 32], [128, 64, 64]],
+        "configs_passed": 0,
+        "hipcc_s": [1.414, 1.332, 1.354],
+        "compile_wall_s": [2.679, 1.658, 1.698],
+        "failing_file_and_lines": "src/tl_templates/hip/hip_fp8.h:32,41,42,43,53,61,65 (20 errors; -ferror-limit= hit)",
+        "verbatim_error_signatures": [
+          "error: unknown type name '__hip_fp8x4_e4m3'",
+          "error: unknown type name '__hip_fp8_e5m2'",
+          "error: unknown type name '__hip_fp8x2_e5m2'",
+          "error: unknown type name '__hip_fp8x4_e5m2'",
+          "error: unknown type name 'hip_fp8_e4_t'",
+          "error: use of undeclared identifier '__HIP_E4M3'"
+        ],
+        "root_cause": "TileLang hip_fp8.h selects FNUZ types only for gfx940/941/942 and falls through to OCP FP8 types for all other arches including gfx90a. Host ROCm 6.2.0-66 /opt/rocm/include/hip/amd_detail/amd_hip_fp8.h defines ONLY FNUZ types (__HIP_E4M3_FNUZ, __HIP_E5M2_FNUZ, __hip_fp8*_fnuz); OCP FP8 arrived in HIP >= 6.3 (compare llama.cpp ggml/src/ggml-cuda/vendors/hip.h:256 #if HIP_VERSION >= 60300000).",
+        "secondary_probe_defect": "probe.py:51 initially imported tilelang.utils.target.determine_target (ModuleNotFoundError); fixed in variants B/C/D to tilelang.backend.target.determine_target."
+      },
+      {
+        "variant_id": "B_fp8_header_shimmed",
+        "artifact": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantB_fp8_header_patched/probe_result.json",
+        "verdict": "DIAGNOSTIC_FAIL_COMPILE_TIME",
+        "shim_applied": "Force FNUZ fp8 typedefs in installed venv tl_templates/hip/hip_fp8.h",
+        "configs_attempted": [[64, 64, 32], [128, 128, 32], [128, 64, 64]],
+        "configs_passed": 0,
+        "hipcc_s": [1.429, 1.472, 1.445],
+        "compile_wall_s": [2.885, 1.802, 1.784],
+        "failing_file_and_lines": "src/tl_templates/hip/scan.h:103,149 (10 errors) with clang note referencing src/tl_templates/hip/reduce.h:51",
+        "verbatim_error_signatures": [
+          "scan.h:103:32: error: use of undeclared identifier '__builtin_amdgcn_wavefrontsize'; did you mean '__builtin_amdgcn_wave_barrier'?",
+          "scan.h:103:15: error: cannot initialize a variable of type 'const int' with an rvalue of type 'void'",
+          "scan.h:149:32: error: use of undeclared identifier '__builtin_amdgcn_wavefrontsize'; did you mean '__builtin_amdgcn_wave_barrier'?",
+          "reduce.h:51:27: note: '__builtin_amdgcn_wave_barrier' declared here -> const int kWarpSize = __builtin_amdgcn_wavefrontsize();"
+        ],
+        "root_cause": "Host ROCm 6.2.0 clang-18 (26466ce804ac) does not implement __builtin_amdgcn_wavefrontsize() (verified __has_builtin == 0). It instead predefines __AMDGCN_WAVEFRONT_SIZE (64 on gfx90a, 32 on gfx1100)."
+      },
+      {
+        "variant_id": "C_fp8_and_scan_h_shimmed",
+        "artifact": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantC_fp8_and_wavesize_patched/probe_result.json",
+        "verdict": "DIAGNOSTIC_FAIL_COMPILE_TIME_IN_REDUCE_H",
+        "shim_applied": "FP8 FNUZ shim + replace __builtin_amdgcn_wavefrontsize() with 64 in scan.h only",
+        "configs_attempted": [[64, 64, 32], [128, 128, 32], [128, 64, 64]],
+        "configs_passed": 0,
+        "hipcc_s": [1.387, 1.45, 1.375],
+        "compile_wall_s": [2.878, 1.811, 1.727],
+        "failing_file_and_lines": "src/tl_templates/hip/reduce.h:51,100,122 (6 errors)",
+        "verbatim_error_signatures": [
+          "reduce.h:51:15: const int kWarpSize = __builtin_amdgcn_wavefrontsize();",
+          "reduce.h:100:26: const int warpSize = __builtin_amdgcn_wavefrontsize();",
+          "reduce.h:122:26: const int warpSize = __builtin_amdgcn_wavefrontsize();"
+        ],
+        "root_cause": "TileLang's HIP reduction template header tl_templates/hip/reduce.h itself calls __builtin_amdgcn_wavefrontsize() at three sites (lines 51, 100, 122), failing hard on ROCm 6.2.0 clang-18. Furthermore, lines 100 and 122 declare local 'const int warpSize = ...', which shadows HIP's built-in warpSize (amd_warp_functions.h:76) if naively replaced with 'warpSize'."
+      },
+      {
+        "variant_id": "D_fp8_and_wavesize_shimmed_all",
+        "artifact": "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/probe_result.json",
+        "verdict": "DIAGNOSTIC_PASS_GEMM_ONLY_NOT_STOCK_PASS",
+        "shim_applied": "FP8 FNUZ shim + replace __builtin_amdgcn_wavefrontsize() with 64 everywhere in tl_templates/hip (breaks wave32 if reused for RDNA)",
+        "configs_attempted": [[64, 64, 32], [128, 128, 32], [128, 64, 64]],
+        "configs_passed": 3,
+        "hipcc_s": [1.407, 1.454, 1.55],
+        "compile_wall_s": [1.837, 1.982, 2.009],
+        "nmse_primary_1024_cube": [4.320994761997099e-08, 4.320994761997099e-08, 4.320994761997099e-08],
+        "nmse_second_shape_2048x1024x512": [4.27727506746578e-08, 4.27727506746578e-08, 4.27727506746578e-08],
+        "repeat_bitwise_identical": true,
+        "kernel_source_has_mfma": true,
+        "emitted_hip_kernels_verified": [
+          "kernel_64x64x32.hip: __builtin_amdgcn_mfma_f32_16x16x16f16, 2 __syncthreads() per K tile (A/B shared staging), 0 reduce calls",
+          "kernel_128x128x32.hip: __builtin_amdgcn_mfma_f32_16x16x16f16, 2 __syncthreads() per K tile (A/B shared staging), 0 reduce calls",
+          "kernel_128x64x64.hip: __builtin_amdgcn_mfma_f32_16x16x16f16, 2 __syncthreads() per K tile (A/B shared staging), 0 reduce calls"
+        ],
+        "critical_limitation": "Zero T.reduce_* operators were compiled, emitted, or executed in Variant D; reduce.h was syntax-parsed only. Additionally, TileLang's pipeline_planning.cc:1155 stripped num_stages=2 on gfx90a (non-gfx950), emitting a sequential K-loop."
+      }
+    ]
+  },
+  "per_item_outcomes": [
+    {
+      "item_id": "TL-BUILD-01",
+      "category": "retained_tilelang_build_failure",
+      "subject": "Unpatched tilelang==0.1.15 PyPI wheel on MI210 / ROCm 6.2.0-66 (AKX-ALL-28 Variant A)",
+      "source_locations": [
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results/probe_result.json",
+        "/opt/rocm/include/hip/amd_detail/amd_hip_fp8.h:68-70,636,883,931,1015,1263,1311",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/vendors/hip.h:256-260"
+      ],
+      "predicate_comparison": "Fails in hip_fp8.h before reduction codegen can compile; PR #3959 touches reduce.cc workspace predicate only and does NOT fix hip_fp8.h on ROCm 6.2.0.",
+      "served_mi210_share": "N/A (authoring toolchain candidate, not in serving stack)",
+      "outcome": "FAIL_COMPILE_ROCM62_OCP_FP8",
+      "compatibility_requirement": "Gate OCP FP8 types in tl_templates/hip/hip_fp8.h on HIP_VERSION >= 60300000 (matching llama.cpp vendors/hip.h:256) or guard inclusion on non-FP8 kernels."
+    },
+    {
+      "item_id": "TL-BUILD-02",
+      "category": "retained_tilelang_build_failure",
+      "subject": "FP8-shimmed tilelang==0.1.15 on MI210 / ROCm 6.2.0-66 (AKX-ALL-28 Variant B — scan.h)",
+      "source_locations": [
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantB_fp8_header_patched/probe_result.json",
+        "/opt/rocm/include/hip/amd_detail/amd_warp_functions.h:76"
+      ],
+      "predicate_comparison": "Blocks compilation in tl_templates/hip/scan.h:103,149 due to missing __builtin_amdgcn_wavefrontsize() in host clang-18 (verified __has_builtin == 0 on ROCm 6.2.0 vs == 1 on ROCm 10.1.0 clang-24).",
+      "served_mi210_share": "N/A",
+      "outcome": "FAIL_COMPILE_ROCM62_SCAN_H_WAVEFRONTSIZE",
+      "compatibility_requirement": "Use portable #if __has_builtin(__builtin_amdgcn_wavefrontsize) / #elif defined(__AMDGCN_WAVEFRONT_SIZE) / #else warpSize helper across both scan.h and reduce.h."
+    },
+    {
+      "item_id": "TL-BUILD-03",
+      "category": "retained_tilelang_build_failure",
+      "subject": "FP8 + scan.h shimmed tilelang==0.1.15 on MI210 / ROCm 6.2.0-66 (AKX-ALL-28 Variant C — reduce.h)",
+      "source_locations": [
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantC_fp8_and_wavesize_patched/probe_result.json"
+      ],
+      "predicate_comparison": "Directly hits TileLang's HIP reduction template tl_templates/hip/reduce.h:51,100,122 (__builtin_amdgcn_wavefrontsize undeclared). Even with PR #3959's C++ reduce.cc single-wave workspace predicate enabled, emitted HIP code still includes tl_templates/hip/reduce.h and fails to compile on ROCm 6.2.0 unless reduce.h's wavefront-size query is shimmed cleanly for both 32- and 64-lane targets without self-shadowing HIP's warpSize.",
+      "served_mi210_share": "N/A",
+      "outcome": "FAIL_COMPILE_ROCM62_REDUCE_H_WAVEFRONTSIZE",
+      "compatibility_requirement": "Replace direct __builtin_amdgcn_wavefrontsize() calls in reduce.h:51,100,122 with a target-portable helper (never hardcode 64, which breaks wave32 target testing; avoid 'const int warpSize = warpSize;' self-shadowing)."
+    },
+    {
+      "item_id": "TL-BUILD-04",
+      "category": "retained_tilelang_diagnostic",
+      "subject": "All-header-shimmed tilelang==0.1.15 on MI210 / ROCm 6.2.0-66 (AKX-ALL-28 Variant D + tilelang_read_note.md)",
+      "source_locations": [
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/probe_result.json",
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_64x64x32.hip",
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_128x128x32.hip",
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/results_variantD_fp8_wavesize_patched_all/kernel_128x64x64.hip",
+        "/workspace/artifacts/gpu-queue-20261020/akx-all-28/tilelang_read_note.md:17-48,71,129-146"
+      ],
+      "predicate_comparison": "Proves gfx90a MFMA f16 T.gemm executes cleanly once shimmed (NMSE 4.32e-8, hipcc 1.41-1.55 s/config), but exercises ZERO T.reduce_* ops. Tree read at 876a59e6 additionally documents structural gfx90a gaps: software pipelining (num_stages) stripped off-gfx950 (pipeline_planning.cc:1155), int8 MFMA hardcoded to gfx940+ 16x16x32_i8 (mfma_macro_generator.py:141-143,190-191), gfx942-only CI (README.md:124), and no ggml-hip ABI bridge.",
+      "served_mi210_share": "N/A",
+      "outcome": "DIAGNOSTIC_PASS_GEMM_ONLY_REDUCE_UNEXERCISED",
+      "compatibility_requirement": "Preserve Variant D status strictly as diagnostic-only; any reduction trial must compile and validate actual T.reduce_* kernels (one-wave, multi-wave, tail sizes) against PyTorch FP32 reference."
+    },
+    {
+      "item_id": "TL-V0116-05",
+      "category": "upstream_release_vs_local_host",
+      "subject": "TileLang v0.1.16 release + PR #3959 single-wave workspace predicate vs host ROCm 6.2.0-66",
+      "source_locations": [
+        "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3040.md",
+        "/workspace/research/deep-dives/intake-nov28-gdn-serving/intake-3047.md",
+        "/mnt/raid0/llm/rocm-10.1.0-q38p/install/include/hip/hip_fp4.h",
+        "/mnt/raid0/llm/rocm-10.1.0-q38p/install/include/hip/amd_detail/amd_hip_fp8.h:1146"
+      ],
+      "predicate_comparison": "PR #3959's single-wave predicate replaces a fixed 32-lane threshold with target wavefront size (64 on gfx90a), cutting a generated flash-attention K-step from 4 barriers to 2 on MI250X/ROCm 6.2.4 (pre-rebase commit). However, stock v0.1.16 is unqualified on local ROCm 6.2.0-66 AND adds HIP E8M0/FP4 casts + ROCm 10 pip SDK assumptions; neither hip_fp4.h nor __hip_fp8_e8m0 exists in /opt/rocm 6.2.0-66 (confirmed present only in /mnt/raid0/llm/rocm-10.1.0-q38p).",
+      "served_mi210_share": "N/A",
+      "outcome": "UNQUALIFIED_ON_ROCM62_NEW_E8M0_FP4_HEADER_RISK",
+      "compatibility_requirement": "Before any MI210 trial of v0.1.16, inspect stock v0.1.16 src/op/reduce.cc and src/tl_templates/hip/{hip_fp8,hip_fp4,scan,reduce}.h offline against ROCm 6.2.0-66 headers and record all compile errors verbatim."
+    },
+    {
+      "item_id": "GGML-REDUCE-01",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 ggml-cuda warp_reduce_sum_impl (PR #32215 port, commit 473d55fa7) vs v10 ffc1bac82",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/common.cuh:366-372,435-498",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/vendors/hip.h:312-349",
+        "/mnt/raid0/llm/llama.cpp/ggml/src/ggml-cuda/common.cuh:433-463"
+      ],
+      "binary_or_artifact_evidence": "v10 ffc1bac82 used __shfl_xor_sync (ds_bpermute); C26 473d55fa7 uses width <= ggml_cuda_get_physical_warp_size() (64 on __GFX9__) with pure register-level DPP (quad_perm 1032/2301, row_half_mirror, row_ror:8, row_bcast:15/31, wave_ror:1 or readlane<63>) plus gfx90a ROCm 6.2 VOP3P-to-DPP silicon hazard fix (asm volatile('s_nop 2') at common.cuh:443).",
+      "predicate_comparison": "STRICTLY STRONGER than TileLang PR #3959 for single-wave sum reductions: zero LDS workspace, zero barriers, zero ds_bpermute LDS datapath traffic for width=64, and carries the gfx90a ROCm 6.2 s_nop 2 hazard fix.",
+      "served_mi210_share": "Shared primitive across gated_delta_net, mmvq, quantize, norm, softmax, lightning-indexer",
+      "outcome": "ALREADY_WAVE64_REGISTER_ONLY_ZERO_LDS_AND_ZERO_BARRIER",
+      "compatibility_requirement": "Any future TileLang single-wave reduction on ROCm 6.2 / gfx90a using DPP must also verify VOP3P-to-DPP wait-state safety (3 wait states / s_nop 2 on ROCm 6.2 clang-18)."
+    },
+    {
+      "item_id": "GGML-REDUCE-02",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 ggml-cuda warp_reduce_max",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/common.cuh:47,541-548"
+      ],
+      "binary_or_artifact_evidence": "ISA of C26 soft_max_f32<true,32,32> shows ds_bpermute=5 (for 32-lane warp_reduce_max) and soft_max_f32<true,64,64> shows ds_bpermute=10 (two 32-lane passes).",
+      "predicate_comparison": "Register-level (no LDS workspace), but defaults width=WARP_SIZE (32, not 64) and lowers via __shfl_xor_sync -> ds_bpermute rather than DPP.",
+      "served_mi210_share": "Used by soft_max_f32 (0.00% served), fattn-tile (bypassed by MFMA on D=128/256/512), fattn-vec (0.09% 27B verify), quantize_q8_1 fallback (gfx90a uses custom inline DPP in quantize.cu:80-108,296-310).",
+      "outcome": "PARTIAL_WAVE32_DEFAULT_DS_BPERMUTE_NO_LDS_WORKSPACE",
+      "compatibility_requirement": "If block_reduce is ever widened to wave64 in ggml-cuda, block_reduce_policy<MAX> must pass width=ggml_cuda_get_physical_warp_size() (64) to warp_reduce_max."
+    },
+    {
+      "item_id": "GGML-REDUCE-03",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 & v10 block_reduce (common.cuh:655-675) + soft_max_f32<true, 64, 64> (softmax.cu:80-121,327-363)",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/common.cuh:47,655-675",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/softmax.cu:80-121,272-300,327-363"
+      ],
+      "binary_or_artifact_evidence": {
+        "c26_elf_metadata": "soft_max_f32<true,64,64,float>: vgpr=21, agpr=0, sgpr=34, static_lds=0 (dynamic shared buf_iw+vals passed at launch), scratch=0, wave=64, waves/simd=8",
+        "c26_isa_disassembly_verified": {
+          "soft_max_f32<true,32,32,float>": "lines=699, s_barrier=0, ds_write_b32=1, ds_read_b32=1, ds_bpermute=5, ds_swizzle=1, dpp/readlane=4",
+          "soft_max_f32<true,64,64,float>": "lines=771, s_barrier=2, ds_write_b32=4, ds_read_b32=4, ds_bpermute=10, ds_swizzle=2, dpp/readlane=8",
+          "soft_max_f32<true,128,128,float>": "lines=771, s_barrier=2, ds_write_b32=4, ds_read_b32=4, ds_bpermute=10, ds_swizzle=2, dpp/readlane=8"
+        },
+        "v10_isa_disassembly_verified": {
+          "soft_max_f32<true,32,32,float>": "lines=699, s_barrier=0, ds_write_b32=1, ds_read_b32=0, ds_bpermute=10, ds_swizzle=0, dpp/readlane=0",
+          "soft_max_f32<true,64,64,float>": "lines=777, s_barrier=2, ds_write_b32=4, ds_read_b32=4, ds_bpermute=20, ds_swizzle=0, dpp/readlane=0"
+        }
+      },
+      "predicate_comparison": "EXACT NATIVE HIP ANALOGUE OF TILELANG PR #3959 CONFIRMED IN MACHINE CODE: common.cuh:659 tests 'if (block_size > WARP_SIZE)' with WARP_SIZE=32 (common.cuh:47) instead of ggml_cuda_get_physical_warp_size() (64). Thus a single-wavefront 64-thread launch (soft_max_f32<true,64,64>, ncols 33..64) allocates buf_iw in dynamic LDS (softmax.cu:333), writes/reads buf_iw twice, and executes 2 s_barrier instructions identically to multi-wave block_size=128.",
+      "served_mi210_share": "0.00% on retained MI210 27B verify trace (serving_kernel_stats.csv: 0/57 kernels) and 0.00% on 16k prefill traces (rocm-value-20261105 P.txt/K2.txt) because attention runs fused flash_attn_ext_f16/flash_attn_ext_vec.",
+      "outcome": "EXACT_NATIVE_ANALOGUE_CONFIRMED_IN_ISA_ZERO_SERVED_SHARE",
+      "compatibility_requirement": "No TileLang trial warranted; if SHORT-REDUCE-DISPATCH (P5) or a future served MoE/router trace shows material soft_max_f32 share at ncols 33..64, patch common.cuh:655-675 directly in native HIP (zero TileLang dependency)."
+    },
+    {
+      "item_id": "GGML-REDUCE-04",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 & v10 reduce_rows_f32 + sum_rows_f32_cuda",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/reduce_rows.cuh:5-43",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/sumrows.cu:4-47"
+      ],
+      "binary_or_artifact_evidence": {
+        "c26_elf_metadata": "reduce_rows_f32<false/true>: vgpr=22, agpr=0, sgpr=27, lds_bytes=128 (static __shared__ float shared_vals[32]), scratch=0, wave=64, waves/simd=8",
+        "c26_isa_disassembly": "lines=225, s_barrier=1, ds_write_b32=1, ds_read_b32=1, ds_bpermute=0, ds_swizzle=2, dpp/readlane=8 (v10 had ds_bpermute=10, dpp=0)"
+      },
+      "predicate_comparison": "Reserves 128 B static LDS unconditionally and runs dynamic blockDim.x > 32 check, but sumrows.cu:9,13,38,43 only launches block_dims of 32 (half-wave), 128 (2 waves), or 512 (8 waves) — never 64.",
+      "served_mi210_share": "0.00% on retained MI210 27B verify and 16k prefill traces (0/57 kernels).",
+      "outcome": "STATIC_128B_LDS_NON_64_LAUNCHES_ZERO_SERVED_SHARE",
+      "compatibility_requirement": "Covered separately by SHORT-REDUCE-DISPATCH (P5); not a TileLang trial target."
+    },
+    {
+      "item_id": "GGML-REDUCE-05",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 norm.cu kernels (rms_norm_f32, norm_f32, group_norm_f32, l2_norm_f32)",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/norm.cu:8-78,80-202,291-512"
+      ],
+      "binary_or_artifact_evidence": "C26 resources.json: rms_norm_f32<256/1024> vgpr=9-21, static_lds=0 (dynamic 32*4 B when block_dims.x > 32), waves/simd=8; l2_norm_f32<32> vgpr=7, lds=0, waves/simd=8.",
+      "predicate_comparison": "rms_norm_f32 launches block_size = 256 (4 waves), 384 (6 waves), or 1024 (16 waves) — ALL multi-wave on gfx90a, so a single-wavefront workspace skip predicate does NOT fire (cross-wave LDS reduction is genuinely required). l2_norm_f32<32> (ncols < 1024) already skips LDS and barriers (block_size == 32 <= WARP_SIZE), though it underutilizes 32 of 64 wave64 lanes.",
+      "served_mi210_share": "27B verify: rms_norm_f32<1024> 1.18% + rms_norm_f32<256> 0.58% = 1.76%, l2_norm_f32<32> 0.54%. 16k prefill (P.txt): rms_norm_f32 295.9 ms (~1.26%), l2_norm_f32<32> 68.3 ms (~0.29%).",
+      "outcome": "INELIGIBLE_MULTI_WAVE_OR_ALREADY_ZERO_BARRIER",
+      "compatibility_requirement": "Multi-wave rms_norm_f32<256/1024> serves as an appropriate unchanged multi-wave negative control class for any reduction benchmark."
+    },
+    {
+      "item_id": "GGML-REDUCE-06",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 primary CDNA2 MFMA FlashAttention (flash_attn_ext_f16 in fattn-mma-f16.cuh, incl. cfaaa871f D=512)",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-mma-f16.cuh:560,615,671,811-828,1488-1565"
+      ],
+      "binary_or_artifact_evidence": "C26 resources.json: flash_attn_ext_f16<256,256,16,1/2> and <512,512,16,2/4> run wave=64; 3542/3542 ROCm0 FLASH_ATTN_EXT+LIGHTNING_INDEXER TBO PASS.",
+      "predicate_comparison": "DIRECT COMPARISON TO PR #3959's FLASH-ATTENTION K-STEP CLAIM: In C26's native CDNA2 MFMA FlashAttention, warp_size = ggml_cuda_get_physical_warp_size() = 64 (fattn-mma-f16.cuh:560), and the per-K-step softmax max reduction across the 4 threads per Q column (offsets 32 and 16, lines 811-828) ALREADY executes purely via wave64 register shuffles (__shfl_xor_sync(..., 64)) with ZERO LDS reduction workspace and ZERO reduction barriers. The __syncthreads() calls in the K-step (:615, :671, :940, :967, :1014) synchronize K/V tile staging in shared memory, NOT a single-wave softmax reduction workspace. Inter-warp shared-memory combine runs only when np > 1 (:1516-1565).",
+      "served_mi210_share": "27B short-ctx verify: 1.61% (1.48% D=256 + 0.13% D=128); 16k prefill (P.txt): 12.7% (2,968 / 23,400 ms); 80k verify (AKX-ALL-30a): 18.1% (28.7 / 158.7 ms).",
+      "outcome": "ALREADY_WAVE64_REGISTER_REDUCE_IN_K_STEP",
+      "compatibility_requirement": "PR #3959's 4->2 barrier reduction in TileLang's generated FA K-step merely closes a TileLang-specific codegen overhead that C26's native HIP MFMA FA does not suffer. Any TileLang FA trial must beat C26 flash_attn_ext_f16 wall time end-to-end, not merely reduce TileLang's own barrier count."
+    },
+    {
+      "item_id": "GGML-REDUCE-07",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 secondary FA paths: fattn-tile.cuh, fattn-vec.cuh, flash_attn_mask_to_KV_max, flash_attn_combine_results",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-tile.cuh:647-661,852,1003-1070",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-vec.cuh:434-529",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/fattn-common.cuh:10,683-740,1302-1355"
+      ],
+      "binary_or_artifact_evidence": "C26 resources.json: flash_attn_ext_vec<128,1,...> lds=1280-4356 B; flash_attn_combine_results<256> vgpr=59, lds=0 (dynamic meta[]), waves/simd=8.",
+      "predicate_comparison": "fattn-tile.cuh:852 hardcodes warp_size=32 (uses KQ_max_new_shared for np>1), but C26 cfaaa871f routes all served CDNA2 D=128/256/512 shapes to fattn-mma-f16 instead of fattn-tile. fattn-vec.cuh reduces across multi-warp threadIdx.y. flash_attn_mask_to_KV_max runs FATTN_KQ_STRIDE/2 = 128 threads (2 waves on gfx90a; tracked by RKA-TRACE-SHARES-1). flash_attn_combine_results merges split-K partials across parallel_blocks via meta[].",
+      "served_mi210_share": "27B verify: flash_attn_ext_vec 0.090%, flash_attn_combine_results 0.038%; 16k prefill (P.txt): flash_attn_combine_results 0.26% (59.8 ms).",
+      "outcome": "FALLBACK_OR_MULTI_WAVE_NOT_SINGLE_WAVE_PREDICATE_TARGET",
+      "compatibility_requirement": "None for TileLang; RKA-TRACE-SHARES-1 independently audits flash_attn_mask_to_KV_max."
+    },
+    {
+      "item_id": "GGML-REDUCE-08",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 Gated DeltaNet wave64 DPP reductions (gated_delta_net_cuda & gdn_rows_sum16)",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/gated_delta_net.cu:1216,1263-1416,1501-1511"
+      ],
+      "binary_or_artifact_evidence": "C26 resources.json: gated_delta_net_cuda<128,false,true,float,false>: vgpr=26, agpr=0, sgpr=60, lds_bytes=0, scratch=0, wave=64, max_wg=256, waves/simd=8.",
+      "predicate_comparison": "Uses constexpr int warp_size = min(ggml_cuda_get_physical_warp_size(), S_v) = 64 (L1263) and pure wave64 DPP warp_reduce_sum<64> (L1297,1372,1386,1400,1415) with ZERO LDS and ZERO barriers. Few-row verify path gdn_rows_sum16 uses 4-op 16-lane DPP butterfly (L1501-1511).",
+      "served_mi210_share": "27B verify: 3.30%; 16k prefill (P.txt): 11.9% (2,783.6 / 23,400 ms).",
+      "outcome": "ALREADY_WAVE64_ZERO_LDS_ZERO_BARRIER_DPP",
+      "compatibility_requirement": "Zero single-wave LDS workspace remains to remove."
+    },
+    {
+      "item_id": "GGML-REDUCE-09",
+      "category": "incumbent_archived_reduction_code",
+      "subject": "C26 zero-barrier wave64 MMVQ WPR (7382f7276), pure-DPP quantize_q8_1_vec4 (2d3e7210b), MoE weighted reduction (2d3e7210b)",
+      "source_locations": [
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/mmvq.cu:1780-1934",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/quantize.cu:80-112,177-225,259-310",
+        "/mnt/raid0/llm/tmp/c24-tier1-src-20261129/ggml/src/ggml-cuda/moe-weighted-reduction.cu:30-85"
+      ],
+      "binary_or_artifact_evidence": "C26 resources.json: mul_mat_vec_q_lowquant_wpr vgpr=60, lds=0 (non-IQ3_S), waves/simd=8; quantize_q8_1_vec4 vgpr=14-16, lds=0, max_wg=64, waves/simd=8; moe_weighted_reduction_f32_vec4 vgpr=14, lds=0, waves/simd=8.",
+      "predicate_comparison": "All three C26 GPU kernels ALREADY eliminate cross-warp reduction LDS and reduction __syncthreads() natively on gfx90a using wave64 pure-DPP / per-lane register accumulation.",
+      "served_mi210_share": "27B verify: mul_mat_vec_q 6.16% (2+4+1), quantize_q8_1 0.38% (quantize_mmq_q8_1 2.77%); MoE weighted reduction active on A3B/Q38FN/DS41F.",
+      "outcome": "ALREADY_WAVE64_ZERO_BARRIER_PURE_DPP",
+      "compatibility_requirement": "Establishes the native HIP performance bar that any TileLang reduction/dequant-GEMV kernel must beat."
+    },
+    {
+      "item_id": "RESEARCH-HIP-10",
+      "category": "archived_research_rocm_kernel_trees",
+      "subject": "epyc-inference-research standalone gfx90a HIP kernels (exl3_gfx90a/kernels.hip, autokernel_lds_probe.cpp)",
+      "source_locations": [
+        "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3_gfx90a/kernels.hip:6,100,254",
+        "/workspace/repos/epyc-inference-research/scripts/benchmark/autokernel_lds_probe.cpp:71-73"
+      ],
+      "predicate_comparison": "Standalone research HIP kernels explicitly assert gcnArchName == gfx90a and warpSize == 64 at compile/runtime; zero TileLang dependency and no 32-lane workspace over-allocation.",
+      "served_mi210_share": "N/A (offline / research microbench harnesses)",
+      "outcome": "ALREADY_NATIVE_WAVE64_EXPLICIT_GFX90A_GUARD",
+      "compatibility_requirement": "None."
+    }
+  ],
+  "exact_compatibility_requirements_before_native_trial": {
+    "toolchain_and_header_gates": [
+      {
+        "req_id": "COMPAT-1",
+        "area": "ROCm 6.2.0 FP8 / E8M0 / FP4 headers",
+        "requirement": "In TileLang src/tl_templates/hip/hip_fp8.h (and any v0.1.16 hip_fp4/e8m0 cast headers), gate OCP FP8 types (__HIP_E4M3, __hip_fp8_e4m3, __hip_fp8_e5m2) on HIP_VERSION >= 60300000 (matching llama.cpp vendors/hip.h:256-260) and gate E8M0/FP4 casts on __has_include(<hip/hip_fp4.h>) / HIP_VERSION >= 70000000 (or omit unconditional inclusion on non-FP8/FP4 kernels). Host /opt/rocm 6.2.0-66 has FNUZ-only amd_hip_fp8.h and zero hip_fp4.h/e8m0 support."
+      },
+      {
+        "req_id": "COMPAT-2",
+        "area": "Portable wavefront-size query across ROCm 6.2.0, ROCm 10.1.0, wave32, and wave64",
+        "requirement": "Replace bare __builtin_amdgcn_wavefrontsize() in src/tl_templates/hip/scan.h (L103,149) and src/tl_templates/hip/reduce.h (L51,100,122) with a preprocessor-guarded helper: '#if defined(__has_builtin) && __has_builtin(__builtin_amdgcn_wavefrontsize)' -> __builtin_amdgcn_wavefrontsize(), '#elif defined(__AMDGCN_WAVEFRONT_SIZE)' -> (__AMDGCN_WAVEFRONT_SIZE), '#else' -> (warpSize). Verified experimentally: ROCm 6.2.0 clang-18 has builtin=0 / macro=64(gfx90a),32(gfx1100), whereas ROCm 10.1.0 clang-24 has builtin=1 / macro=UNDEF. Never hardcode 64 (breaks wave32) and never write 'const int warpSize = warpSize;' (self-shadowing bug)."
+      },
+      {
+        "req_id": "COMPAT-3",
+        "area": "gfx90a ROCm 6.2 VOP3P-to-DPP wait-state hazard",
+        "requirement": "If any TileLang single-wave reduction emits AMDGPU DPP instructions on gfx90a under ROCm 6.2 clang-18, audit disassembled ISA around VOP3P instructions (e.g., v_dot2_f32_f16) for >= 3 wait states (s_nop 2, per C26 common.cuh:441-444) before DPP consumption, because ROCm 6.2 LLVM GCNHazardRecognizer inserts only 2 wait states (s_nop 1)."
+      },
+      {
+        "req_id": "COMPAT-4",
+        "area": "Isolated Python/ROCm venv and toolchain boundary",
+        "requirement": "Use isolated scratch venv (Python 3.12 via uv, torch==2.5.1+rocm6.2, TILELANG_CACHE_DIR under scratch, never host Python 3.13 or production tree). Do NOT migrate champion/production builds to ROCm 7.x/10.x to satisfy TileLang headers (closed NO-GO 2026-11-05; -21% to -25% long-ctx FA regression)."
+      },
+      {
+        "req_id": "COMPAT-5",
+        "area": "gfx90a codegen bounds (avoid conflation)",
+        "requirement": "Do not conflate PR #3959 with gfx1200 WMMA layouts or ROCm 10 pip SDK. Account for gfx90a-specific TileLang constraints already verified in tilelang_read_note.md: num_stages software pipelining stripped off-gfx950 (pipeline_planning.cc:1155), int8 MFMA invalid on gfx90a (hardcodes gfx940+ 16x16x32_i8), and TileLang Issue #3791 Z3 thread_storage_sync.cc proof failures at thread_warp_size=64 on non-multiple-of-64 partitions (e.g., 96 threads)."
+      }
+    ],
+    "pre_trial_freeze_and_validation_protocol": {
+      "frozen_reduction_matrix": {
+        "one_wave_reference_cases": ["reduce_threads=32 (single-wave on wave32 and sub-wave on wave64)", "reduce_threads=64 (cross-wave on wave32, single-wave on wave64 — primary PR #3959 discriminator)"],
+        "cross_wave_unchanged_controls": ["reduce_threads=128 (2 waves on gfx90a, 4 waves on wave32)", "reduce_threads=256 (4 waves on gfx90a)", "reduce_threads=512 (8 waves on gfx90a)"],
+        "held_out_tail_sizes": ["non-power-of-two / partial-wave / ragged widths: 33, 48, 63, 65, 96, 127, 192 (explicitly tests Issue #3791 boundary at 96 and predicate boundary at 63/64/65)"],
+        "reduction_ops": ["sum", "max", "softmax-style max+sum"],
+        "targets_frozen": [
+          {"target": "wave32 (gfx1100 / RDNA compile-only codegen control)", "expected_single_wave_threshold": 32},
+          {"target": "wave64 (gfx90a / MI210 compile + native run)", "expected_single_wave_threshold": 64}
+        ],
+        "compiler_and_flags_frozen": "/opt/rocm/lib/llvm/bin/clang++ (18.0.0git roc-6.2.0 24292 26466ce804ac523b398608f17388eb6d605a3f09) --offload-arch=<target> -O3 -c -gline-tables-only --cuda-device-only -std=c++17 -Rpass-analysis=kernel-resource-usage"
+      },
+      "mandatory_preserved_artifacts": [
+        "All rejected unpatched build logs and tracebacks verbatim (never hidden behind shims; stock vs shimmed kept as separate variants A/B/C/D)",
+        "Emitted HIP kernel source (.hip) and disassembled gfx90a ISA counts (s_barrier, ds_write_*, ds_read_*, ds_bpermute, ds_swizzle, *_dpp, readlane)",
+        "ELF NT_AMDGPU_METADATA resource table via scripts/utils/check_hip_kernel_resources.py (lds_bytes, vgpr_count, agpr_count, sgpr_count, scratch_size, max_waves_per_simd_gfx90a)",
+        "PyTorch FP32 scalar reference accuracy across all sizes (NMSE <= 1e-4, repeat bitwise identity, NaN/Inf/signed-zero propagation)"
+      ],
+      "live_operator_speed_gate": "Four-to-two barrier reduction alone NEVER constitutes a speed result (intake-3040.md:24, intake-3047.md:24). A native MI210 trial is only admissible if a later isolated build proves the SAME live served operator saves real wall time on MI210 against incumbent C26 HIP (clearing the workload serving floor, e.g., W1 27B 2.46% or W2 VL-30B 0.84%, under quiet MI210 residency proof)."
+    }
+  },
+  "missing_cases": [
+    {
+      "id": "MC-1",
+      "item": "Local source checkout or wheel of TileLang v0.1.16 and PR #3959 (src/op/reduce.cc, testing/python/amd/*, src/tl_templates/hip/{reduce,scan,hip_fp8,hip_fp4}.h)",
+      "reason_absent": "The AKX-ALL-28 venv and /mnt/raid0/llm/tmp/dive-w3-tilelang/repo (v0.1.15 @ 876a59e6) were removed at close-out, and EPYC_VIDYA_RAW_ANCHOR_ROOT raw HTML snapshots for intake-3040/3047 are not retained in this workspace.",
+      "impact": "Exact C++ line numbers of PR #3959's reduce.cc predicate and whether v0.1.16 altered hip_fp8.h / scan.h / reduce.h / hip_fp4.h compatibility on ROCm 6.2.0 cannot be line-verified offline without fetching v0.1.16."
+    },
+    {
+      "id": "MC-2",
+      "item": "Retained MI210 TileLang T.reduce_* generated .hip source, ISA, or numerical output",
+      "reason_absent": "AKX-ALL-28 Variant D compiled and ran only plain f16 T.gemm (kernel_{64x64x32,128x128x32,128x64x64}.hip contain zero calls to tl_templates/hip/reduce.h).",
+      "impact": "TileLang's HIP reduction template has never been functionally instantiated or verified against a PyTorch FP32 reference on MI210."
+    },
+    {
+      "id": "MC-3",
+      "item": "ROCm 6.2.4 compiler/header installation on host",
+      "reason_absent": "Host provides ROCm 6.2.0-66 (clang-18) and side-by-side ROCm 10.1.0 (clang-24); upstream PR #3959 author tested MI250X on ROCm 6.2.4 on a pre-rebase base.",
+      "impact": "Any header/builtin differences between ROCm 6.2.0 and ROCm 6.2.4 cannot be tested locally."
+    },
+    {
+      "id": "MC-4",
+      "item": "TileLang v0.1.16 wave32 vs wave64 differential and held-out non-power-of-two tail codegen checks (including 96-thread Issue #3791 Z3 warp-uniformity boundary)",
+      "reason_absent": "No local v0.1.16 compiler build.",
+      "impact": "Must be executed as the first offline CPU-only codegen gate before any MI210 execution if a trial is ever re-triggered."
+    },
+    {
+      "id": "MC-5",
+      "item": "Served MI210 rocprof traces for MoE/DS41F/Q38FN/Inkling-2-Mini quantifying soft_max_f32 (ncols 33..64) and reduce_rows_f32 device-time share",
+      "reason_absent": "Retained served MI210 kernel profiles on disk (ak-27b-gpu-verify-20261004 serving_kernel_stats.csv and rocm-value-20261105 P.txt/K2.txt/K3.txt) cover Qwen3.8-27B (where both kernels are 0.00%).",
+      "impact": "Cross-workload soft_max/sum_rows eligibility is delegated to SHORT-REDUCE-DISPATCH (P5)."
+    },
+    {
+      "id": "MC-6",
+      "item": "Live MI210 end-to-end wall-time comparison or ggml-hip ABI bridge for a TileLang-emitted reduction kernel",
+      "reason_absent": "Zero GPU/CPU inference permitted under this non-inference audit; no ggml-hip TileLang bridge exists.",
+      "impact": "No throughput claim is made or implied."
+    }
+  ],
+  "disposition": {
+    "verdict": "DEFER_NATIVE_TRIAL_COMPAT_AND_ELIGIBILITY_GATED",
+    "native_trial_authorized_now": false,
+    "summary": "Do NOT book a native MI210 TileLang v0.1.16 reduction trial on host ROCm 6.2.0-66. Two independent evidence-backed blockers hold: (1) Hard local toolchain incompatibility — unpatched TileLang v0.1.15 already fails on ROCm 6.2.0-66 in hip_fp8.h (OCP FP8 absent before HIP 6.3), scan.h:103,149, and directly in reduce.h:51,100,122 (__builtin_amdgcn_wavefrontsize absent from host clang-18; verified inverted vs ROCm 10.1.0 clang-24 where the builtin exists and __AMDGCN_WAVEFRONT_SIZE is UNDEF), while v0.1.16 adds HIP E8M0/FP4 casts whose headers do not exist in ROCm 6.2.0-66, and switching the build toolchain to ROCm 7.x/10.x is closed NO-GO due to -21% to -25% long-ctx FA regression; (2) Zero served MI210 hot-path eligibility — every hot MI210 reduction path in incumbent C26 (flash_attn_ext_f16 MFMA K-step softmax, gated_delta_net_cuda, mul_mat_vec_q_lowquant_wpr, quantize_q8_1_vec4, moe_weighted_reduction_f32_vec4) ALREADY executes wave64 register-only/DPP reductions with zero reduction LDS and zero reduction barriers (plus the gfx90a ROCm 6.2 s_nop 2 VOP3P-to-DPP hazard fix). The one native ggml-cuda kernel proven in C26 ISA to mirror PR #3959's 32-vs-64 single-wave LDS+barrier trap (soft_max_f32<true,64,64> via common.cuh:659 block_size > WARP_SIZE, emitting s_barrier=2 / ds_write_b32=4 / ds_read_b32=4 identically to block_size=128) has 0.00% device time on retained MI210 served traces.",
+    "retrigger_conditions": [
+      {
+        "track": "tilelang_native_wave64_trial",
+        "trigger": "Reopen ONLY if (a) a live served MI210 operator with material GPU time (>= workload serving floor) is targeted for TileLang authoring OR a second MI210 / verified ROCm >= 7 toolchain without the FA regression lands, AND (b) stock v0.1.16+ src/op/reduce.cc and tl_templates/hip/{hip_fp8,hip_fp4,scan,reduce}.h are audited offline against COMPAT-1..COMPAT-5, AND (c) the frozen pre-trial matrix (one-wave 32/64, multi-wave 128/256/512, held-out tails incl. 63/64/65/96, targets 32 & 64, rejected builds preserved, PyTorch FP32 reference) is staged first."
+      },
+      {
+        "track": "native_ggml_cuda_block_reduce_wave64_cleanup",
+        "trigger": "Independent of TileLang: if SHORT-REDUCE-DISPATCH (P5) or a future served MI210 trace observes material device time in soft_max_f32 at ncols 33..64 (or another 64-thread caller of common.cuh:656 block_reduce), widen block_reduce to compare block_size > ggml_cuda_get_physical_warp_size() with wave64 warp_reduce_max<64> directly in native HIP."
+      }
+    ],
+    "explicit_separations": [
+      "gfx1200 FP16/BF16 WMMA linear shared layouts (intake-3040): RDNA4-only, not applicable to CDNA2 gfx90a MFMA.",
+      "ROCm 10 pip SDK (intake-3040): not applicable to ROCm 6.2.0-66 production toolchain.",
+      "CPU OpenMP grid-loop parallelization (intake-3040, intake-3048, PR #3109): tracked separately under monitor M10 for Zen 5 NPS4 CPU only."
+    ]
+  }
+}
