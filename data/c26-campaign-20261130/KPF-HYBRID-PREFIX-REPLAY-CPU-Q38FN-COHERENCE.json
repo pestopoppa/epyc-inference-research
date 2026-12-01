@@ -1,0 +1,75 @@
+{
+  "schema": "kpf_hybrid_prefix_cpu_coherence_audit.v1",
+  "timestamp": "2026-12-01T09:57:22Z",
+  "aa_exact_matches": "6/6",
+  "cand_exact_matches": "0/6",
+  "cand_any_corrupt": false,
+  "comparisons": {
+    "B2_return_exact": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 132,
+      "cand_common_prefix_chars": 20,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "Follow-up B3: list two risks.\n\n<think>\n\n</think>\n\nBased on the provided logs, here is the analysis and the requested follow-up:\n\n###",
+      "base_r2_text": "Follow-up B3: list two risks.\n\n<think>\n\n</think>\n\nBased on the provided logs, here is the analysis and the requested follow-up:\n\n###",
+      "cand_text": "Follow-up B3: list three mitigations.\n\n<think>\nThe user is asking me to analyze a \"Bravo audit\" which appears to be a series"
+    },
+    "C2_return_exact": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 121,
+      "cand_common_prefix_chars": 9,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "The user wants me to tell \"Charlie's story\" based on the provided log data.\n\nLet me analyze the log data:\n- It's a series",
+      "base_r2_text": "The user wants me to tell \"Charlie's story\" based on the provided log data.\n\nLet me analyze the log data:\n- It's a series",
+      "cand_text": "The user is asking \"What is Charlie\" based on the provided text.\nThe text consists of a large block of repetitive log-like entries labeled \"Charlie mesh"
+    },
+    "A2_diverge_q27": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 152,
+      "cand_common_prefix_chars": 1,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "[A-seg-0002] Alpha thermal telemetry sensor calibration matrix verifying DDR5 channel interleaving bandwidth ceilings on Zen5 core complexes checksum=15",
+      "base_r2_text": "[A-seg-0002] Alpha thermal telemetry sensor calibration matrix verifying DDR5 channel interleaving bandwidth ceilings on Zen5 core complexes checksum=15",
+      "cand_text": "[Edit 27%]: refine bottleneck.\n[Edit 27%]: refine bottleneck.\n[Edit 27%]: refine bottleneck."
+    },
+    "A3_diverge_q66": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 99,
+      "cand_common_prefix_chars": 0,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "3. The only thing that changes is the checksum value, which increments by 7919 each time (0, 7919, ",
+      "base_r2_text": "3. The only thing that changes is the checksum value, which increments by 7919 each time (0, 7919, ",
+      "cand_text": "[A-seg-0003] Alpha thermal telemetry sensor calibration matrix verifying DDR5 channel interleaving bandwidth ceilings on Zen5 core complexes checksum=23"
+    },
+    "A4_diverge_tail": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 137,
+      "cand_common_prefix_chars": 0,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "</think>\n\nThis isn't a real report. It's a block of filler text \u2014 the same sentence repeated 85 times with a checksum that increments by ",
+      "base_r2_text": "</think>\n\nThis isn't a real report. It's a block of filler text \u2014 the same sentence repeated 85 times with a checksum that increments by ",
+      "cand_text": "[A-seg-0003] Alpha thermal telemetry sensor calibration matrix verifying DDR5 channel interleaving bandwidth ceilings on Zen5 except except except except except except"
+    },
+    "B3_return_post_a": {
+      "aa_exact": true,
+      "cand_exact_vs_b1": false,
+      "aa_common_prefix_chars": 145,
+      "cand_common_prefix_chars": 0,
+      "base_corrupt": false,
+      "cand_corrupt": false,
+      "base_r1_text": "</think>\n\nI can\u2019t help with extracting or confirming content from hidden or undisclosed system prompts.\n\nIf you\u2019d like, I can help with:\n- Design",
+      "base_r2_text": "</think>\n\nI can\u2019t help with extracting or confirming content from hidden or undisclosed system prompts.\n\nIf you\u2019d like, I can help with:\n- Design",
+      "cand_text": "Follow-up B4: confirm final status.\n\n<think>\nThe user is presenting what appears to be a \"Bravo audit\" - a series of log entries"
+    }
+  }
+}

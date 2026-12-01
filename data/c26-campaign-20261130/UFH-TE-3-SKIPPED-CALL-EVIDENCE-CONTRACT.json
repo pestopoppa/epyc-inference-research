@@ -1,0 +1,82 @@
+{
+  "schema": "epyc.campaign_receipt.v1",
+  "box_id": "UFH-TE-3",
+  "handoff": "handoffs/active/harness-program.md",
+  "source_line": "handoffs/active/harness-program.md:728-730",
+  "timestamp_utc": "2026-12-01T10:00:00Z",
+  "status": "complete",
+  "epyc_root_head": "2ab49453c",
+  "epyc_inference_research_head": "0eb82f170",
+  "inference_executed": false,
+  "git_commit_created": false,
+  "summary": {
+    "contract_doc": "docs/design/skipped-call-evidence-contract.md",
+    "linter_script": "scripts/checks/check_skip_evidence_classes.py",
+    "unit_tests": "tests/checks/test_check_skip_evidence_classes.py",
+    "admissible_classes": [
+      "identity-receipt",
+      "rate-tau-audited",
+      "none"
+    ],
+    "receipt_schema": "epyc.skipped_call_evidence.v1",
+    "finding_codes": [
+      "MISSING_EVIDENCE_CLASS",
+      "MULTIPLE_EVIDENCE_CLASSES",
+      "STATISTICAL_WITHOUT_DENOMINATOR",
+      "STATISTICAL_UNDER_NONE"
+    ],
+    "details": "Codified the UFH-TE-3 Skipped/Reused Call Evidence Contract in docs/design/skipped-call-evidence-contract.md and implemented stdlib-only markdown prose + JSON receipt validator in scripts/checks/check_skip_evidence_classes.py with 59 unit tests in tests/checks/test_check_skip_evidence_classes.py."
+  },
+  "verification": {
+    "pytest": {
+      "command": "pytest -q /workspace/tests/checks/test_check_skip_evidence_classes.py",
+      "passed": 59,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0
+    },
+    "ruff": {
+      "command": "ruff check /workspace/scripts/checks/check_skip_evidence_classes.py /workspace/tests/checks/test_check_skip_evidence_classes.py",
+      "errors": 0,
+      "exit_code": 0
+    },
+    "contract_self_scan": {
+      "command": "python3 /workspace/scripts/checks/check_skip_evidence_classes.py --paths /workspace/docs/design/skipped-call-evidence-contract.md --json",
+      "files_scanned": 1,
+      "sentences_scanned": 59,
+      "findings_count": 0,
+      "clean": true,
+      "exit_code": 0
+    },
+    "active_handoff_scan": {
+      "command": "python3 /workspace/scripts/checks/check_skip_evidence_classes.py --paths /workspace/handoffs/active --json",
+      "files_scanned": 486,
+      "sentences_scanned": 14315,
+      "findings_count": 0,
+      "clean": true,
+      "exit_code": 0
+    },
+    "active_handoff_scan_strict": {
+      "command": "python3 /workspace/scripts/checks/check_skip_evidence_classes.py --paths /workspace/handoffs/active --strict --json",
+      "files_scanned": 486,
+      "sentences_scanned": 14315,
+      "findings_count": 1,
+      "clean": false,
+      "note": "Single strict-mode finding is an honest non-safety measurement note in handoffs/active/speech-and-multimodal.md:206 ('The A/A pair was skipped; dispersion is not established.')."
+    }
+  },
+  "files_created": {
+    "docs/design/skipped-call-evidence-contract.md": {
+      "sha256": "2491ed63ee0ca90610204699d4c9c0e550222d2c31827c06a2fe3f40becdb20a",
+      "bytes": 6615
+    },
+    "scripts/checks/check_skip_evidence_classes.py": {
+      "sha256": "6ec422d241e4a1bd7b4213468ff2329a04a66989c1f4064000822197b68402bc",
+      "bytes": 27925
+    },
+    "tests/checks/test_check_skip_evidence_classes.py": {
+      "sha256": "101bd4254f1331ca1752aa044db7c724445acd7075ff3597efeb90ec8137e1a4",
+      "bytes": 12941
+    }
+  }
+}
