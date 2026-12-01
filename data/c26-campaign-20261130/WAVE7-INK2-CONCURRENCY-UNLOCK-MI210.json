@@ -1,0 +1,181 @@
+{
+  "schema": "epyc.wave7.ink2_concurrency_unlock.mi210.v1",
+  "timestamp_utc": "2026-12-01T21:00:33Z",
+  "commit": "0x8cf8f289b",
+  "arms": {
+    "Ink2_plain_kvq8": {
+      "np1": {
+        "np": 1,
+        "agg_tps": 47.505176,
+        "sum_tps": 67.872499,
+        "per_slot_tps": 67.872499,
+        "pp_tps": 968.284608,
+        "draft_acc": 0.0,
+        "vram_gib": 13.895355,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 2.694443
+      },
+      "np4": {
+        "np": 4,
+        "agg_tps": 74.209623,
+        "sum_tps": 139.751925,
+        "per_slot_tps": 34.937981,
+        "pp_tps": 361.597103,
+        "draft_acc": 0.0,
+        "vram_gib": 15.665504,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 6.899375
+      },
+      "np8": {
+        "np": 8,
+        "agg_tps": 72.555757,
+        "sum_tps": 144.517779,
+        "per_slot_tps": 18.064722,
+        "pp_tps": 192.211937,
+        "draft_acc": 0.0,
+        "vram_gib": 18.641277,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 14.113284
+      },
+      "np16": {
+        "np": 16,
+        "agg_tps": 63.727061,
+        "sum_tps": 116.433918,
+        "per_slot_tps": 7.27712,
+        "pp_tps": 135.174619,
+        "draft_acc": 0.0,
+        "vram_gib": 24.319035,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 32.137054
+      }
+    },
+    "Ink2_plain_kvf16": {
+      "np1": {
+        "np": 1,
+        "agg_tps": 49.181171,
+        "sum_tps": 76.262017,
+        "per_slot_tps": 76.262017,
+        "pp_tps": 849.62701,
+        "draft_acc": 0.0,
+        "vram_gib": 14.168877,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 2.602622
+      },
+      "np4": {
+        "np": 4,
+        "agg_tps": 72.989242,
+        "sum_tps": 147.986399,
+        "per_slot_tps": 36.9966,
+        "pp_tps": 336.243719,
+        "draft_acc": 0.0,
+        "vram_gib": 16.192856,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 7.014732
+      },
+      "np8": {
+        "np": 8,
+        "agg_tps": 70.984973,
+        "sum_tps": 148.034187,
+        "per_slot_tps": 18.504273,
+        "pp_tps": 183.444347,
+        "draft_acc": 0.0,
+        "vram_gib": 19.5508,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 14.425588
+      },
+      "np16": {
+        "np": 16,
+        "agg_tps": 62.772808,
+        "sum_tps": 118.074479,
+        "per_slot_tps": 7.379655,
+        "pp_tps": 133.294903,
+        "draft_acc": 0.0,
+        "vram_gib": 25.991997,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 32.625592
+      }
+    },
+    "Ink2_dspark_kvq8_batch0": {
+      "np1": {
+        "np": 1,
+        "agg_tps": 69.506463,
+        "sum_tps": 142.751513,
+        "per_slot_tps": 142.751513,
+        "pp_tps": 829.499714,
+        "draft_acc": 0.925926,
+        "vram_gib": 17.574451,
+        "sha12": "0xbc2496121fdf",
+        "wall_s": 1.841555
+      },
+      "np4": {
+        "np": 4,
+        "agg_tps": 70.845551,
+        "sum_tps": 161.588405,
+        "per_slot_tps": 40.397101,
+        "pp_tps": 316.819478,
+        "draft_acc": 0.751117,
+        "vram_gib": 19.39991,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 7.226989
+      },
+      "np8": {
+        "np": 8,
+        "agg_tps": 59.419877,
+        "sum_tps": 126.413239,
+        "per_slot_tps": 15.801655,
+        "pp_tps": 166.837179,
+        "draft_acc": 0.625378,
+        "vram_gib": 22.612942,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 17.23329
+      },
+      "np16": {
+        "np": 16,
+        "agg_tps": 53.619041,
+        "sum_tps": 111.238509,
+        "per_slot_tps": 6.952407,
+        "pp_tps": 119.599849,
+        "draft_acc": 0.652236,
+        "vram_gib": 28.589752,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 38.195387
+      }
+    },
+    "Ink2_dspark_kvq8_batch1": {
+      "np4": {
+        "np": 4,
+        "agg_tps": 70.179631,
+        "sum_tps": 161.83786,
+        "per_slot_tps": 40.459465,
+        "pp_tps": 313.862078,
+        "draft_acc": 0.751117,
+        "vram_gib": 19.401855,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 7.295564
+      },
+      "np8": {
+        "np": 8,
+        "agg_tps": 59.075478,
+        "sum_tps": 128.950164,
+        "per_slot_tps": 16.118771,
+        "pp_tps": 166.113599,
+        "draft_acc": 0.625378,
+        "vram_gib": 22.607105,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 17.333757
+      },
+      "np16": {
+        "np": 16,
+        "agg_tps": 54.822152,
+        "sum_tps": 114.111961,
+        "per_slot_tps": 7.131998,
+        "pp_tps": 120.832402,
+        "draft_acc": 0.650918,
+        "vram_gib": 28.583874,
+        "sha12": "0xe4e2287373bb",
+        "wall_s": 37.357162
+      }
+    }
+  },
+  "verdict": "PASS_WAVE7_INK2_CONCURRENCY_UNLOCK_MI210"
+}
