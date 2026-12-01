@@ -1,0 +1,430 @@
+From ace45ffeab60b76e7d518315e5fc5e80467cfedc Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:36:21 +0000
+Subject: [PATCH] feat(sec-art-4,speech): wire serving flags into warm builders
+ and add speech OMP audit helpers
+
+---
+ scripts/server/orchestrator_stack.py       |   2 +
+ scripts/server/stack_env.py                |  87 ++++++++++
+ tests/unit/test_sec_art_4_warm_builders.py | 182 +++++++++++++++++++++
+ tests/unit/test_speech_omp_audit.py        |  91 +++++++++++
+ 4 files changed, 362 insertions(+)
+ create mode 100644 tests/unit/test_sec_art_4_warm_builders.py
+ create mode 100644 tests/unit/test_speech_omp_audit.py
+
+diff --git a/scripts/server/orchestrator_stack.py b/scripts/server/orchestrator_stack.py
+index adab42e6..a8318292 100644
+--- a/scripts/server/orchestrator_stack.py
++++ b/scripts/server/orchestrator_stack.py
+@@ -1259,6 +1259,7 @@ def _build_worker_general_command(
+             *(["--flash-attn", "on"] if flags.get("flash_attn", True) is True else []),
+         ]
+     )
++    _append_runtime_serving_flags(cmd, flags)
+     return cmd
+ 
+ 
+@@ -1356,6 +1357,7 @@ def _build_eval_batch_frontdoor_command(port: int, numa_instance: int = 0) -> li
+         cmd.append("--mlock")
+     if cache.get("no_mmap", False) is True:
+         cmd.append("--no-mmap")
++    _append_runtime_serving_flags(cmd, flags)
+     _append_runtime_spec_args(cmd, runtime, model_path)
+     reasoning = flags.get("reasoning")
+     if isinstance(reasoning, str) and reasoning:
+diff --git a/scripts/server/stack_env.py b/scripts/server/stack_env.py
+index c7d135dd..cfe32931 100644
+--- a/scripts/server/stack_env.py
++++ b/scripts/server/stack_env.py
+@@ -11,8 +11,10 @@ from __future__ import annotations
+ 
+ import json
+ import os
++import subprocess
+ from collections.abc import Iterable, MutableMapping
+ from pathlib import Path
++from typing import Any
+ 
+ from src.roles import Role
+ 
+@@ -273,6 +275,91 @@ def build_service_env(spec: "object", base_env: dict[str, str] | None = None) ->
+     return env
+ 
+ 
++_OMP_AUDIT_KEYS: tuple[str, ...] = (
++    "OMP_WAIT_POLICY",
++    "KMP_BLOCKTIME",
++    "OMP_DYNAMIC",
++    "OMP_PROC_BIND",
++    "OMP_PLACES",
++    "KMP_LIBRARY",
++)
++
++_OPENMP_RUNTIME_PASSIVE_ENV: dict[str, dict[str, str]] = {
++    "libgomp": {"OMP_WAIT_POLICY": "passive"},
++    "libomp": {"OMP_WAIT_POLICY": "passive", "KMP_BLOCKTIME": "0"},
++}
++
++
++def detect_openmp_runtime(
++    binary: str | Path,
++    *,
++    env: dict[str, str] | None = None,
++    runner: Any = subprocess.run,
++) -> str | None:
++    """Inspect ``ldd <binary>`` and return ``'libgomp'``, ``'libomp'``, or ``None``.
++
++    Read-only diagnostic helper for ``SCG-SPEECH-OMP-PASSIVE``: proves whether an
++    ELF binary dynamically links GNU ``libgomp``, LLVM ``libomp``/``libiomp5``, or
++    no OpenMP runtime at all (e.g. ``GGML_OPENMP_ENABLED=OFF``).
++    """
++    proc = runner(
++        ["ldd", str(binary)],
++        env=env,
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    if proc.returncode != 0:
++        raise RuntimeError(f"ldd failed for {binary}: {(proc.stderr or proc.stdout).strip()}")
++    for line in proc.stdout.splitlines():
++        soname = line.strip().split("=>", 1)[0].strip()
++        if "libgomp" in soname:
++            return "libgomp"
++        if "libomp" in soname or "libiomp5" in soname:
++            return "libomp"
++    return None
++
++
++def passive_omp_env_for_runtime(runtime: str | None) -> dict[str, str]:
++    """Return the passive OpenMP env vars consumed by ``runtime`` (or ``{}`` if none)."""
++    if runtime is None:
++        return {}
++    if runtime not in _OPENMP_RUNTIME_PASSIVE_ENV:
++        raise ValueError(
++            f"unknown OpenMP runtime {runtime!r}; valid: {sorted(_OPENMP_RUNTIME_PASSIVE_ENV)}"
++        )
++    return dict(_OPENMP_RUNTIME_PASSIVE_ENV[runtime])
++
++
++def audit_aux_omp_env(
++    spec: "object",
++    base_env: dict[str, str] | None = None,
++    *,
++    openmp_runtime: str | None = None,
++) -> dict[str, Any]:
++    """Audit an aux service's declared vs inherited OpenMP env without mutating it.
++
++    ``build_service_env`` starts from ``base_env`` and strips ``LLAMA_ARG_*``,
++    ``LD_PRELOAD``, ``SHIM_NPROCS``, and ambient ``GGML_*`` — it does NOT strip
++    ambient ``OMP_*`` / ``KMP_*``. This helper surfaces inherited ambient OMP
++    keys alongside the minimal passive env recommended for ``openmp_runtime``.
++    """
++    base = dict(base_env or {})
++    declared_raw = {k: str(v) for k, v in (getattr(spec, "env", None) or {}).items()}
++    composed = build_service_env(spec, base)
++    declared_omp = {k: declared_raw[k] for k in _OMP_AUDIT_KEYS if k in declared_raw}
++    ambient_inherited = [k for k in _OMP_AUDIT_KEYS if k in base and k not in declared_raw]
++    effective_omp = {k: composed[k] for k in _OMP_AUDIT_KEYS if k in composed}
++    return {
++        "service": getattr(spec, "name", None),
++        "declared_omp_env": declared_omp,
++        "ambient_inherited_omp_keys": ambient_inherited,
++        "effective_omp_env": effective_omp,
++        "openmp_runtime": openmp_runtime,
++        "recommended_manifest_env": passive_omp_env_for_runtime(openmp_runtime),
++    }
++
++
+ def _role_env_overrides(role: str) -> dict[str, str]:
+     """Return per-role env block for a given role. Empty dict if role not registered.
+     Falls back through arch-class aliases (e.g. coder_escalation → worker)."""
+diff --git a/tests/unit/test_sec_art_4_warm_builders.py b/tests/unit/test_sec_art_4_warm_builders.py
+new file mode 100644
+index 00000000..8dce9369
+--- /dev/null
++++ b/tests/unit/test_sec_art_4_warm_builders.py
+@@ -0,0 +1,182 @@
++"""SEC-ART-4 warm-lane builders: eval_batch_frontdoor and worker_pool(explore)."""
++from __future__ import annotations
++
++import subprocess
++from pathlib import Path
++
++import pytest
++import yaml
++
++from scripts.server import orchestrator_stack as oss
++from src.registry import artifact_integrity as ai
++from tests.unit.test_artifact_integrity import TEMPLATE, make_gguf, sha
++
++
++def _setup_warm_env(
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    *,
++    role_key: str,
++    pin_template: str | None,
++    template_pins_strict: bool,
++    include_chat_template_flag: bool = True,
++) -> tuple[Path, Path, list[tuple]]:
++    gguf = make_gguf(tmp_path / "warm.gguf")
++    tfile = tmp_path / "warm_template.jinja"
++    tfile.write_bytes(TEMPLATE)
++
++    reg = tmp_path / "reg.yaml"
++    reg.write_text(
++        yaml.safe_dump(
++            {
++                "runtime_defaults": {
++                    "artifact_integrity": {
++                        "pins_strict": True,
++                        "template_pins_strict": template_pins_strict,
++                    }
++                },
++                "roles": {
++                    role_key: {
++                        "model": {"path": str(gguf), "sha256": sha(gguf)},
++                    }
++                },
++            }
++        ),
++        encoding="utf-8",
++    )
++    led = tmp_path / "ledger.json"
++    ai.register_gguf(gguf, pin_sha256=sha(gguf), ledger=led)
++
++    monkeypatch.setenv("ARTIFACT_INTEGRITY_ENFORCE_IN_TESTS", "1")
++    monkeypatch.setenv(ai.REGISTRY_ENV, str(reg))
++    monkeypatch.setenv(ai.LEDGER_ENV, str(led))
++    monkeypatch.delenv(ai.TEMPLATE_PINS_STRICT[0], raising=False)
++    monkeypatch.delenv(ai.PINS_STRICT[0], raising=False)
++    ai._REG_CACHE.clear()
++
++    flags: dict[str, object] = {
++        "flash_attn": True,
++        "jinja": True,
++        "reasoning": "off",
++        "cache_ram": 32768,
++        "ctx_checkpoints": 32,
++        "spec": {"enabled": False},
++    }
++    if include_chat_template_flag:
++        flags["chat_template_file"] = str(tfile)
++    if pin_template is not None:
++        flags["served_template_sha256"] = pin_template
++
++    runtime = {
++        "binary_path": "/opt/llama/bin/llama-server",
++        "cache": {
++            "context_tokens": 32768,
++            "slots": 2,
++            "ubatch": 2048,
++            "kv_type_k": "q8_0",
++            "kv_type_v": "q8_0",
++            "mlock": True,
++            "no_mmap": True,
++        },
++        "flags": flags,
++    }
++    requirements = {"model_path": str(gguf), "draft_model_path": str(gguf)}
++
++    monkeypatch.setattr(oss, "_stack_prior_launch", lambda _role: (requirements, runtime))
++    monkeypatch.setattr(oss, "_resolve_thread_count", lambda _role, _inst=0: "48")
++    monkeypatch.setattr(oss, "_resolve_parallel_slots", lambda *a, **k: "2")
++    monkeypatch.setattr(oss, "WORKER_POOL_MODELS", {"explore": str(gguf), "fast": str(gguf)})
++
++    popen_calls: list[tuple] = []
++
++    def _boom(*args, **kwargs):
++        popen_calls.append(args)
++        raise AssertionError("Popen must not be reached when template pin fails")
++
++    monkeypatch.setattr(subprocess, "Popen", _boom)
++    return gguf, tfile, popen_calls
++
++
++@pytest.mark.parametrize(
++    ("mode_kwargs", "role_key"),
++    [
++        ({"eval_batch_frontdoor_mode": True}, "frontdoor"),
++        ({"worker_pool_mode": True, "worker_type": "explore"}, "worker_general"),
++    ],
++)
++def test_warm_builders_emit_serving_flags_and_pass_strict_pin(
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    mode_kwargs: dict[str, object],
++    role_key: str,
++) -> None:
++    _gguf, tfile, _popen = _setup_warm_env(
++        tmp_path,
++        monkeypatch,
++        role_key=role_key,
++        pin_template=ai.template_sha256(TEMPLATE),
++        template_pins_strict=True,
++    )
++    cmd = oss.build_server_command(None, 18070, prepare_runtime_dirs=False, **mode_kwargs)
++    assert ai.argv_value(cmd, "--chat-template-file") == str(tfile)
++    assert ai.argv_value(cmd, "--cache-ram") == "32768"
++    assert ai.argv_value(cmd, "--ctx-checkpoints") == "32"
++    assert "--jinja" in cmd
++    assert "--flash-attn" in cmd
++
++
++@pytest.mark.parametrize(
++    ("mode_kwargs", "role_key"),
++    [
++        ({"eval_batch_frontdoor_mode": True}, "frontdoor"),
++        ({"worker_pool_mode": True, "worker_type": "explore"}, "worker_general"),
++    ],
++)
++def test_warm_builders_refuse_1byte_modified_template_before_popen(
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    mode_kwargs: dict[str, object],
++    role_key: str,
++) -> None:
++    _gguf, tfile, popen_calls = _setup_warm_env(
++        tmp_path,
++        monkeypatch,
++        role_key=role_key,
++        pin_template=ai.template_sha256(TEMPLATE),
++        template_pins_strict=True,
++    )
++    mutated = bytearray(TEMPLATE)
++    mutated[5] ^= 0x01
++    tfile.write_bytes(bytes(mutated))
++
++    with pytest.raises(ai.TemplatePinError) as exc_info:
++        oss.build_server_command(None, 18070, prepare_runtime_dirs=False, **mode_kwargs)
++
++    assert popen_calls == []
++    msg = str(exc_info.value)
++    assert ai.template_sha256(TEMPLATE) in msg
++    assert ai.template_sha256(bytes(mutated)) in msg
++
++
++@pytest.mark.parametrize(
++    ("mode_kwargs", "role_key"),
++    [
++        ({"eval_batch_frontdoor_mode": True}, "frontdoor"),
++        ({"worker_pool_mode": True, "worker_type": "explore"}, "worker_general"),
++    ],
++)
++def test_warm_builders_preserve_default_non_strict_missing_pin_behavior(
++    tmp_path: Path,
++    monkeypatch: pytest.MonkeyPatch,
++    mode_kwargs: dict[str, object],
++    role_key: str,
++) -> None:
++    _gguf, tfile, _popen = _setup_warm_env(
++        tmp_path,
++        monkeypatch,
++        role_key=role_key,
++        pin_template=None,
++        template_pins_strict=False,
++    )
++    cmd = oss.build_server_command(None, 18070, prepare_runtime_dirs=False, **mode_kwargs)
++    assert ai.argv_value(cmd, "--chat-template-file") == str(tfile)
+diff --git a/tests/unit/test_speech_omp_audit.py b/tests/unit/test_speech_omp_audit.py
+new file mode 100644
+index 00000000..53a72dc8
+--- /dev/null
++++ b/tests/unit/test_speech_omp_audit.py
+@@ -0,0 +1,91 @@
++"""SCG-SPEECH-OMP-PASSIVE: OpenMP linkage inspection and aux-service env audit."""
++from __future__ import annotations
++
++from types import SimpleNamespace
++
++import pytest
++
++from scripts.server.stack_env import (
++    audit_aux_omp_env,
++    build_service_env,
++    detect_openmp_runtime,
++    passive_omp_env_for_runtime,
++)
++from scripts.server.stack_manifest import AUX_SERVICES
++from src.registry.kernel_paths import aux_service_ld_library_path, server_binary
++
++
++def _fake_runner(stdout: str, returncode: int = 0, stderr: str = ""):
++    def _run(*_args, **_kwargs):
++        return SimpleNamespace(returncode=returncode, stdout=stdout, stderr=stderr)
++
++    return _run
++
++
++def test_detect_openmp_runtime_distinguishes_libgomp_libomp_and_none() -> None:
++    gomp_out = "\tlibgomp.so.1 => /lib/x86_64-linux-gnu/libgomp.so.1 (0x0)\n"
++    llvm_out = "\tlibomp.so.5 => /usr/lib/llvm-20/lib/libomp.so.5 (0x0)\n"
++    intel_out = "\tlibiomp5.so => /opt/intel/lib/libiomp5.so (0x0)\n"
++    none_out = "\tlibggml-cpu.so.0 => /mnt/raid0/llm/whisper.cpp/build/bin/libggml-cpu.so.0 (0x0)\n"
++
++    assert detect_openmp_runtime("/bin/a", runner=_fake_runner(gomp_out)) == "libgomp"
++    assert detect_openmp_runtime("/bin/b", runner=_fake_runner(llvm_out)) == "libomp"
++    assert detect_openmp_runtime("/bin/c", runner=_fake_runner(intel_out)) == "libomp"
++    assert detect_openmp_runtime("/bin/d", runner=_fake_runner(none_out)) is None
++
++    with pytest.raises(RuntimeError, match="ldd failed"):
++        detect_openmp_runtime("/bin/bad", runner=_fake_runner("", returncode=1, stderr="not a dynamic executable"))
++
++
++def test_passive_omp_env_for_runtime_maps_known_runtimes() -> None:
++    assert passive_omp_env_for_runtime(None) == {}
++    assert passive_omp_env_for_runtime("libgomp") == {"OMP_WAIT_POLICY": "passive"}
++    assert passive_omp_env_for_runtime("libomp") == {
++        "OMP_WAIT_POLICY": "passive",
++        "KMP_BLOCKTIME": "0",
++    }
++    with pytest.raises(ValueError, match="unknown OpenMP runtime"):
++        passive_omp_env_for_runtime("aocc")
++
++
++def test_speech_manifest_currently_omits_omp_knobs_and_inherits_ambient() -> None:
++    for name in ("whisper", "tts"):
++        spec = AUX_SERVICES[name]
++        assert "OMP_WAIT_POLICY" not in spec.env
++        assert "KMP_BLOCKTIME" not in spec.env
++
++        clean_audit = audit_aux_omp_env(spec, base_env={"PATH": "/usr/bin"})
++        assert clean_audit["declared_omp_env"] == {}
++        assert clean_audit["ambient_inherited_omp_keys"] == []
++        assert clean_audit["effective_omp_env"] == {}
++
++        ambient = {"OMP_WAIT_POLICY": "active", "KMP_BLOCKTIME": "10"}
++        inherited_audit = audit_aux_omp_env(spec, base_env=ambient)
++        assert inherited_audit["ambient_inherited_omp_keys"] == [
++            "OMP_WAIT_POLICY",
++            "KMP_BLOCKTIME",
++        ]
++        assert inherited_audit["effective_omp_env"] == ambient
++
++
++def test_declared_passive_omp_env_overrides_ambient_inheritance() -> None:
++    spec = AUX_SERVICES["tts"]._replace(
++        env={**AUX_SERVICES["tts"].env, "OMP_WAIT_POLICY": "passive", "KMP_BLOCKTIME": "0"}
++    )
++    ambient = {"OMP_WAIT_POLICY": "active", "KMP_BLOCKTIME": "10"}
++    composed = build_service_env(spec, ambient)
++    assert composed["OMP_WAIT_POLICY"] == "passive"
++    assert composed["KMP_BLOCKTIME"] == "0"
++
++    audit = audit_aux_omp_env(spec, base_env=ambient, openmp_runtime="libomp")
++    assert audit["ambient_inherited_omp_keys"] == []
++    assert audit["declared_omp_env"] == {"OMP_WAIT_POLICY": "passive", "KMP_BLOCKTIME": "0"}
++    assert audit["recommended_manifest_env"] == {"OMP_WAIT_POLICY": "passive", "KMP_BLOCKTIME": "0"}
++
++
++@pytest.mark.parametrize("name", ["whisper", "tts"])
++def test_frozen_speech_binaries_link_no_openmp_runtime(name: str) -> None:
++    svc = AUX_SERVICES[name]
++    binary = server_binary(svc.backend)
++    ld_env = {"LD_LIBRARY_PATH": ":".join(aux_service_ld_library_path(svc.backend))}
++    assert detect_openmp_runtime(binary, env=ld_env) is None
+-- 
+2.56.0
+

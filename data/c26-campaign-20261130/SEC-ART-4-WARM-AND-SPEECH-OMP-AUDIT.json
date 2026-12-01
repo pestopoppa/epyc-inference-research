@@ -1,0 +1,134 @@
+{
+  "task": "SEC-ART-4-WARM-AND-SPEECH-OMP-AUDIT",
+  "generated_at": "2026-12-01T13:36:30Z",
+  "worktree": {
+    "path": "/mnt/raid0/llm/worktrees/orch-dec01-secart4-speech-20261201",
+    "branch": "feat/dec01-secart4-speech",
+    "base_commit_sha": "907040b27c9b98f34f907aba3131b8095d572278",
+    "commit_sha": "ace45ffeab60b76e7d518315e5fc5e80467cfedc",
+    "pushed": false,
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_secart4_speech.patch"
+  },
+  "task_1_sec_art_4_warm_builders": {
+    "status": "PASS",
+    "modified_files": [
+      "scripts/server/orchestrator_stack.py",
+      "tests/unit/test_sec_art_4_warm_builders.py"
+    ],
+    "changes": {
+      "_build_worker_general_command": "Wired _append_runtime_serving_flags(cmd, flags) before return cmd so worker_pool_mode=True emits declared runtime.flags (including --chat-template-file, --cache-ram, --ctx-checkpoints) consistently with _build_role_command.",
+      "_build_eval_batch_frontdoor_command": "Wired _append_runtime_serving_flags(cmd, flags) before _append_runtime_spec_args(cmd, runtime, model_path) so eval_batch_frontdoor_mode=True emits declared frontdoor runtime.flags (including --chat-template-file) consistently with _build_role_command."
+    },
+    "live_dry_build_verification": {
+      "eval_batch_frontdoor_mode": {
+        "chat_template_file": "/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "verify_launch_argv": "PASS"
+      },
+      "worker_pool_explore_mode": {
+        "chat_template_file": "/mnt/raid0/llm/models/chat-templates/sha256/1443ea9ab4bb0a2663b1002a5d4baad970e9f0b2f42ca4ec12b4683838284551.jinja",
+        "verify_launch_argv": "PASS"
+      }
+    },
+    "unit_test_coverage": "6/6 parametrized tests in tests/unit/test_sec_art_4_warm_builders.py proving serving flag emission, strict=True pass, 1-byte-modified template TemplatePinError refusal before Popen, and default template_pins_strict=False preservation."
+  },
+  "task_2_scg_speech_omp_passive": {
+    "status": "AUDIT_AND_HELPER_COMPLETE",
+    "modified_files": [
+      "scripts/server/stack_env.py",
+      "tests/unit/test_speech_omp_audit.py"
+    ],
+    "frozen_binary_openmp_linkage_audit": {
+      "whisper": {
+        "kernel_store_target": "/mnt/raid0/llm/whisper.cpp/build/bin",
+        "binary": "/mnt/raid0/llm/whisper.cpp/build/bin/whisper-server",
+        "ggml_cpu_lib": "/mnt/raid0/llm/whisper.cpp/build/bin/libggml-cpu.so.0.18.0",
+        "cmake_compiler": "/opt/rocm/llvm/bin/clang++",
+        "cmake_ggml_openmp_option": "ON",
+        "cmake_ggml_openmp_enabled": "OFF",
+        "ldd_openmp_libs": [],
+        "readelf_needed_openmp": [],
+        "nm_dynamic_openmp_symbols": 0,
+        "detected_openmp_runtime": null
+      },
+      "tts": {
+        "kernel_store_target": "/mnt/raid0/llm/qwentts.cpp/build",
+        "binary": "/mnt/raid0/llm/qwentts.cpp/build/tts-server",
+        "ggml_cpu_lib": "/mnt/raid0/llm/qwentts.cpp/build/libggml-cpu.so.0.17.0",
+        "cmake_compiler": "/opt/rocm/llvm/bin/clang++",
+        "cmake_ggml_openmp_option": "ON",
+        "cmake_ggml_openmp_enabled": "OFF",
+        "ldd_openmp_libs": [],
+        "readelf_needed_openmp": [],
+        "nm_dynamic_openmp_symbols": 0,
+        "detected_openmp_runtime": null
+      },
+      "conclusion": "Neither frozen production-speech-v1 binary links GNU libgomp or LLVM libomp (both built with GGML_OPENMP_ENABLED=OFF because ROCm clang OpenMP CMake probes returned FALSE). Frozen speech servers use ggml native pthread threadpools rather than an OpenMP runtime, so OMP_WAIT_POLICY / KMP_BLOCKTIME are inert on the current frozen binaries."
+    },
+    "manifest_and_env_composer_audit": {
+      "launch_manifest_path": "orchestration/launch_manifest.yaml",
+      "launch_manifest_modified": false,
+      "whisper_declared_env": {
+        "HIP_VISIBLE_DEVICES": "-1"
+      },
+      "tts_declared_env": {
+        "GGML_BACKEND": "CPU",
+        "HIP_VISIBLE_DEVICES": "-1",
+        "SHIM_NPROCS": "32",
+        "LD_PRELOAD": "/mnt/raid0/llm/cache/shims/nprocs_shim.so"
+      },
+      "omp_wait_policy_declared": false,
+      "kmp_blocktime_declared": false,
+      "build_service_env_inherits_ambient_omp": true,
+      "build_service_env_note": "stack_env.build_service_env copies base_env (os.environ.copy() from _build_aux_env), strips LLAMA_ARG_*, LD_PRELOAD, SHIM_NPROCS, and ambient GGML_*, and inherits ambient OMP_* / KMP_* verbatim when undeclared."
+    },
+    "added_helpers": [
+      "scripts.server.stack_env.detect_openmp_runtime",
+      "scripts.server.stack_env.passive_omp_env_for_runtime",
+      "scripts.server.stack_env.audit_aux_omp_env"
+    ],
+    "launch_manifest_candidate_patch_if_openmp_rebuilt": {
+      "requires_operator_stack_change_and_live_speech_rtf_check": true,
+      "note": "Only effective if speech binaries are rebuilt with OpenMP enabled (or as defensive ambient-override hygiene). Current frozen production-speech-v1 binaries have GGML_OPENMP_ENABLED=OFF.",
+      "whisper_env_additions": {
+        "OMP_WAIT_POLICY": "passive"
+      },
+      "tts_env_additions": {
+        "OMP_WAIT_POLICY": "passive",
+        "KMP_BLOCKTIME": "0"
+      }
+    }
+  },
+  "checks": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check scripts/server/orchestrator_stack.py scripts/server/stack_env.py tests/unit/test_sec_art_4_warm_builders.py tests/unit/test_speech_omp_audit.py",
+      "exit_code": 0,
+      "output": "All checks passed!"
+    },
+    "serial_pytest_suites": [
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_artifact_integrity.py tests/unit/test_launcher_artifact_integrity.py tests/unit/test_sec_art_4_warm_builders.py tests/unit/test_stack_env.py tests/unit/test_aux_service_env.py tests/unit/test_speech_omp_audit.py tests/unit/test_stack_change_guard.py",
+        "passed": 274,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_scg_inert_flags.py",
+        "passed": 31,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_build_server_command_helpers.py tests/unit/test_k4_ubatch_not_inert.py tests/unit/test_orchestrator_stack_reload.py tests/unit/test_launcher_artifact_integrity.py",
+        "passed": 176,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_ev5_launcher_guard_parity.py tests/unit/test_launch_env_every_branch.py tests/unit/test_stack_manifest_imports.py",
+        "passed": 94,
+        "failed": 0,
+        "skipped": 0
+      }
+    ]
+  }
+}
