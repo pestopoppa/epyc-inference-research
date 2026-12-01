@@ -1,0 +1,145 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "LSA-QUALITY-32K-HARNESS-PREP",
+  "date_utc": "2026-12-01T18:51:30Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/long-context-program.md",
+  "box_id": "LSA-QUALITY-32K-REHAB",
+  "gates_boxes": [
+    "LSA-CPU-SPARSE-REHAB",
+    "LSA-QUALITY-128K"
+  ],
+  "task_class": "non-inference",
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-lsa-quality-32k-harness-20261201",
+  "branch": "feat/dec01-lsa-quality-32k-harness",
+  "base_commit_sha": "7a3415a60",
+  "commit_sha": "ca3a5b42b052a0d5ff7a405ef078e3703eaeb3b8",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_lsa_quality_32k_harness.patch",
+  "patch_sha256": "78bced3d3ec9fb0d5105a1cf33db0cf4010926aad1a867775dc78560ddef5d22",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/lsa_quality_32k_harness.py",
+      "sha256": "90eba9f182480adef41fea9737925b6105284cbc22e21a4141e0581f84760d1b"
+    },
+    {
+      "path": "tests/test_lsa_quality_32k_harness.py",
+      "sha256": "a4c117414913cced51e7d394cc4abb866af98b7d1c119d0e9ccfb976af72ab5a"
+    }
+  ],
+  "disjointness_untouched": [
+    "scripts/analysis/**",
+    "scripts/kernel_rnd/**"
+  ],
+  "canonical_cohort_and_thresholds": {
+    "canonical_manifest_sha256": "e5fdb0ff8c64b7891c1ce6c861f099bff613962e1cb7fd24b5f3b66f2d9660dc",
+    "canonical_cohort_sha256": "6cef5f1f94a600be02e9da337772683b7694dde654b9fbed92761b3348e26522",
+    "canonical_32k_rows": 64,
+    "canonical_32k_splits": {
+      "dev": 32,
+      "heldout": 32
+    },
+    "canonical_32k_groups": [
+      "code",
+      "multihop",
+      "document_qa",
+      "agent_history"
+    ],
+    "builtin_cohort_task_types": [
+      "ruler_needle",
+      "kv_retrieval",
+      "multidoc_qa",
+      "summarization_citation"
+    ],
+    "keep_quality_rule": {
+      "min_acc_delta_pts": -1.0,
+      "max_mean_kld": 0.01,
+      "max_p99_kld": 0.05
+    },
+    "interim_50pct_futility_rule": {
+      "gate_class": "futility-only",
+      "drop_if_acc_delta_pts_lt": -3.0,
+      "otherwise_verdict": "CONTINUE"
+    },
+    "non_gating_diagnostics": [
+      "top1_agreement_rate",
+      "first_divergence_pos",
+      "greedy_identical_rate"
+    ]
+  },
+  "harness_capabilities": {
+    "modes": [
+      "--dry-run",
+      "--replay-json",
+      "--live-dense-url + --live-lsa-url"
+    ],
+    "stats": [
+      "dense_acc",
+      "lsa_acc",
+      "acc_delta_pts",
+      "exact_mcnemar_b_c_p_two_sided",
+      "wilson_ci95",
+      "paired_bootstrap_ci95",
+      "forward_kld_mean_p95_p99_max",
+      "symmetric_kld_mean_p95_p99_max"
+    ],
+    "checkpointing": "Incremental JSONL checkpointing with fsync and manifest_sha256 resume verification"
+  },
+  "commit_3dd113132_git_reachability_audit": {
+    "repos_checked": [
+      "/mnt/raid0/llm/llama.cpp",
+      "/workspace/repos/epyc-llama"
+    ],
+    "same_underlying_git_repo": true,
+    "commit_exists": true,
+    "full_commit_sha": "3dd113132e356fa11b6e27edf6e9597d6c757e7b",
+    "subject": "lsa-cpu: runtime-dispatched AVX-512 scorer (libllama is not built -march=native)",
+    "author": "pestopoppa <daniele.pinna@gmail.com>",
+    "commit_date": "2026-11-21T00:06:37Z",
+    "reachable_branches": [
+      "llama.cpp-experimental-lsa-cpu-sparse-20261120",
+      "remotes/fork/llama.cpp-experimental-lsa-cpu-sparse-20261120"
+    ],
+    "reachable_tags": [],
+    "in_head_production_v10": false,
+    "head_sha": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+    "in_c23_5b1b1b733": false,
+    "c23_sha": "5b1b1b733334e7ec703672b38d0ee085cd6f21b0",
+    "base_commit_sha": "13d6fc1500dd5d09d91e91fc0a119346cd3e0150",
+    "base_branch": "llama.cpp-experimental-c16-composite-20261118",
+    "stack_commits_oldest_to_newest": [
+      "483d6f5855eda86cfb0497884976b9d73f7add49",
+      "fefb8a16e51a24e8413d9d56fbae54dcd6e7d4e8",
+      "853b39dec5bb10031040d4bb910935b58aae68e6",
+      "03fc9faca9d9b759a15249e9e038d340a494ffc9",
+      "83d7363f0dd5729f3b1c5c12cc848100638be650",
+      "3dd113132e356fa11b6e27edf6e9597d6c757e7b"
+    ],
+    "files_in_3dd113132": [
+      "src/llama-lsa-cpu.cpp"
+    ],
+    "files_in_full_lsa_stack_13d6fc150_to_3dd113132": [
+      "src/CMakeLists.txt",
+      "src/llama-graph.cpp",
+      "src/llama-kv-cache.cpp",
+      "src/llama-kv-cache.h",
+      "src/llama-lsa-cpu.cpp",
+      "src/llama-lsa-cpu.h",
+      "tests/CMakeLists.txt",
+      "tests/test-lsa-cpu.cpp"
+    ]
+  },
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors across 2 files)",
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_lsa_quality_32k_harness.py",
+    "pytest_passed": 8,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "pytest_duration_s": 0.68,
+    "check_regrowth_guards": "0 guard violation(s)",
+    "dry_run_32k_verdict": "KEEP-QUALITY"
+  }
+}
