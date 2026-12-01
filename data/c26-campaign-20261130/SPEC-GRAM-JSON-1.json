@@ -1,0 +1,808 @@
+{
+  "aggregate_retained": {
+    "forced_run_lengths": {
+      "count": 12611,
+      "histogram": {
+        "1": 6568,
+        "2": 2982,
+        "3": 1605,
+        "4": 1069,
+        "5": 339,
+        "6": 48
+      },
+      "max": 6,
+      "mean": 1.8718579018317343,
+      "p50": 1.0,
+      "p95": 4.0
+    },
+    "forced_token_share": 0.2197501442907412,
+    "forced_tokens": 23606,
+    "n_samples": 603,
+    "n_starts": 692,
+    "non_ff_single_allowed_tokens": 0,
+    "order_recovered": 482,
+    "rejected": 19,
+    "replayed_ok": 572,
+    "retained_outputs_present": true,
+    "serving_token_share": 0.08139753271291916,
+    "serving_tokens": 129152,
+    "single_allowed_token_share": 0.2197501442907412,
+    "single_allowed_tokens": 23606,
+    "total_tokens": 107422,
+    "unresolved_schema": 12
+  },
+  "classes": {
+    "consultation": {
+      "disclosure": "0 retained response texts in tap or serving_calls logs for interaction_skills.yaml critique_plan / review_before_commit (logs/progress/2026-07-07.jsonl records task_started metadata only).",
+      "forced_run_lengths": {
+        "count": 0,
+        "histogram": {},
+        "max": null,
+        "mean": null,
+        "p50": null,
+        "p95": null
+      },
+      "forced_token_share": null,
+      "forced_tokens": 0,
+      "n_samples": 0,
+      "n_starts": 0,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 0,
+      "retained_outputs_present": false,
+      "serving_token_share": 0.0,
+      "serving_tokens": 0,
+      "single_allowed_token_share": null,
+      "single_allowed_tokens": 0,
+      "total_tokens": 0,
+      "unresolved_schema": 0
+    },
+    "plan_steps": {
+      "disclosure": "0 retained outputs in tap or serving_calls logs for proactive_stage._PLAN_STEPS_SCHEMA or review_service.TASKIR_STEPS_SCHEMA.",
+      "forced_run_lengths": {
+        "count": 0,
+        "histogram": {},
+        "max": null,
+        "mean": null,
+        "p50": null,
+        "p95": null
+      },
+      "forced_token_share": null,
+      "forced_tokens": 0,
+      "n_samples": 0,
+      "n_starts": 0,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 0,
+      "retained_outputs_present": false,
+      "serving_token_share": 0.0,
+      "serving_tokens": 0,
+      "single_allowed_token_share": null,
+      "single_allowed_tokens": 0,
+      "total_tokens": 0,
+      "unresolved_schema": 0
+    },
+    "repl_routing": {
+      "disclosure": "0 retained json_schema outputs in tap or serving_calls logs (src/repl_environment/{routing,combined_ops}.py and repl_executor.py forward dynamic caller-supplied output_schema; 129 REPL prompts in tap are unconstrained FINAL(...) text).",
+      "forced_run_lengths": {
+        "count": 0,
+        "histogram": {},
+        "max": null,
+        "mean": null,
+        "p50": null,
+        "p95": null
+      },
+      "forced_token_share": null,
+      "forced_tokens": 0,
+      "n_samples": 0,
+      "n_starts": 0,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 0,
+      "retained_outputs_present": false,
+      "serving_token_share": 0.0,
+      "serving_tokens": 0,
+      "single_allowed_token_share": null,
+      "single_allowed_tokens": 0,
+      "total_tokens": 0,
+      "unresolved_schema": 0
+    },
+    "review_schemas": {
+      "forced_run_lengths": {
+        "count": 86,
+        "histogram": {
+          "1": 86
+        },
+        "max": 1,
+        "mean": 1.0,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "forced_token_share": 0.06398809523809523,
+      "forced_tokens": 86,
+      "n_samples": 23,
+      "n_starts": 75,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 23,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0014684732038303832,
+      "serving_tokens": 2330,
+      "single_allowed_token_share": 0.06398809523809523,
+      "single_allowed_tokens": 86,
+      "total_tokens": 1344,
+      "unresolved_schema": 0,
+      "whitespace_flexible_false_sensitivity": {
+        "forced_run_lengths": {
+          "count": 109,
+          "histogram": {
+            "1": 86,
+            "2": 23
+          },
+          "max": 2,
+          "mean": 1.2110091743119267,
+          "p50": 1.0,
+          "p95": 2.0
+        },
+        "forced_token_share": 0.09821428571428571,
+        "forced_tokens": 132,
+        "replayed_ok": 23,
+        "single_allowed_token_share": 0.09821428571428571,
+        "single_allowed_tokens": 132,
+        "total_tokens": 1344
+      }
+    },
+    "structured_output_repair": {
+      "forced_run_lengths": {
+        "count": 5,
+        "histogram": {
+          "1": 3,
+          "2": 1,
+          "4": 1
+        },
+        "max": 4,
+        "mean": 1.8,
+        "p50": 1.0,
+        "p95": 3.5999999999999996
+      },
+      "forced_token_share": 0.019230769230769232,
+      "forced_tokens": 9,
+      "n_samples": 11,
+      "n_starts": 11,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 11,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0006107083839105757,
+      "serving_tokens": 969,
+      "single_allowed_token_share": 0.019230769230769232,
+      "single_allowed_tokens": 9,
+      "total_tokens": 468,
+      "unresolved_schema": 0,
+      "whitespace_flexible_false_sensitivity": {
+        "forced_run_lengths": {
+          "count": 0,
+          "histogram": {},
+          "max": null,
+          "mean": null,
+          "p50": null,
+          "p95": null
+        },
+        "forced_token_share": 0.0,
+        "forced_tokens": 0,
+        "replayed_ok": 4,
+        "single_allowed_token_share": 0.0,
+        "single_allowed_tokens": 0,
+        "total_tokens": 282
+      }
+    },
+    "typed_decisions": {
+      "forced_run_lengths": {
+        "count": 12520,
+        "histogram": {
+          "1": 6479,
+          "2": 2981,
+          "3": 1605,
+          "4": 1068,
+          "5": 339,
+          "6": 48
+        },
+        "max": 6,
+        "mean": 1.8778753993610224,
+        "p50": 1.0,
+        "p95": 4.0
+      },
+      "forced_token_share": 0.22262096392387085,
+      "forced_tokens": 23511,
+      "n_samples": 569,
+      "n_starts": 606,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 482,
+      "rejected": 19,
+      "replayed_ok": 538,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0793183511251782,
+      "serving_tokens": 125853,
+      "single_allowed_token_share": 0.22262096392387085,
+      "single_allowed_tokens": 23511,
+      "total_tokens": 105610,
+      "unresolved_schema": 12,
+      "whitespace_flexible_false_sensitivity": {
+        "forced_run_lengths": {
+          "count": 986,
+          "histogram": {
+            "1": 114,
+            "11": 6,
+            "2": 449,
+            "3": 67,
+            "4": 38,
+            "5": 48,
+            "6": 217,
+            "7": 3,
+            "8": 41,
+            "9": 3
+          },
+          "max": 11,
+          "mean": 3.396551724137931,
+          "p50": 2.0,
+          "p95": 7.75
+        },
+        "forced_token_share": 0.49431734317343173,
+        "forced_tokens": 3349,
+        "replayed_ok": 25,
+        "single_allowed_token_share": 0.49431734317343173,
+        "single_allowed_tokens": 3349,
+        "total_tokens": 6775
+      }
+    }
+  },
+  "engine": {
+    "fallback_used": false,
+    "llguidance_available": true,
+    "name": "llguidance==1.0.1",
+    "tokenizer": {
+      "path": "/mnt/raid0/llm/models/turboderp/Qwen3.8-27B-exl3-4.00bpw/tokenizer.json",
+      "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3",
+      "vocab_size": 248077
+    },
+    "whitespace_flexible_default": true
+  },
+  "gpu_touched": false,
+  "inference_executed": false,
+  "inputs": {
+    "retained_tap_corpus": {
+      "date_range_utc": [
+        "2026-08-24T06:35:02.844+00:00",
+        "2026-10-05T08:02:57.286+00:00"
+      ],
+      "logical_source": "epyc_orchestrator_inference_tap_events_jsonl",
+      "sha256": "976cdd811228daa5634378e8c4cdacf040f8197c1d07ac1a77557c1d599e59aa",
+      "size_bytes": 158683899,
+      "total_starts": 3105,
+      "total_tap_tokens": 1586682,
+      "total_timings_events": 3048
+    },
+    "serving_calls_audit": {
+      "disclosure": "serving_calls.jsonl carries metadata only (serving_calls_json_schema_capture default OFF: 0 json_schema_capture rows); per-class output replay uses retained inference_tap_events.jsonl for populated classes.",
+      "json_schema_capture_rows": 0,
+      "json_schema_predicted_tokens": 1678,
+      "json_schema_rows": 16,
+      "json_schema_rows_by_role": {
+        "architect_critic": 1,
+        "architect_general": 1,
+        "frontdoor": 14
+      },
+      "json_schema_serving_token_share": 0.12478619766490667,
+      "json_schema_tokens_by_role": {
+        "architect_critic": 0,
+        "architect_general": 0,
+        "frontdoor": 1678
+      },
+      "present": true,
+      "sha256": "0b910f758683215dac43470ebc566fbfe78d879d96da1f18cc66053a28412844",
+      "total_predicted_tokens": 13447,
+      "total_rows": 216
+    }
+  },
+  "schema": "epyc.spec_gram_json_1.v1",
+  "schema_structural_probes": {
+    "consultation.critique_plan": {
+      "class": "consultation",
+      "probe": "critique_plan",
+      "whitespace_flexible_false": {
+        "forced": 25,
+        "forced_token_share": 0.5102040816326531,
+        "ok": true,
+        "single_allowed": 25,
+        "single_allowed_token_share": 0.5102040816326531,
+        "tokens": 49
+      },
+      "whitespace_flexible_true": {
+        "forced": 20,
+        "forced_run_lengths": {
+          "count": 8,
+          "histogram": {
+            "1": 3,
+            "2": 1,
+            "3": 2,
+            "4": 1,
+            "5": 1
+          },
+          "max": 5,
+          "mean": 2.5,
+          "p50": 2.5,
+          "p95": 4.6499999999999995
+        },
+        "forced_token_share": 0.40816326530612246,
+        "ok": true,
+        "single_allowed": 20,
+        "single_allowed_token_share": 0.40816326530612246,
+        "tokens": 49
+      }
+    },
+    "consultation.review_before_commit": {
+      "class": "consultation",
+      "probe": "review_before_commit",
+      "whitespace_flexible_false": {
+        "forced": 14,
+        "forced_token_share": 0.2978723404255319,
+        "ok": true,
+        "single_allowed": 14,
+        "single_allowed_token_share": 0.2978723404255319,
+        "tokens": 47
+      },
+      "whitespace_flexible_true": {
+        "forced": 11,
+        "forced_run_lengths": {
+          "count": 6,
+          "histogram": {
+            "1": 1,
+            "2": 5
+          },
+          "max": 2,
+          "mean": 1.8333333333333333,
+          "p50": 2.0,
+          "p95": 2.0
+        },
+        "forced_token_share": 0.23404255319148937,
+        "ok": true,
+        "single_allowed": 11,
+        "single_allowed_token_share": 0.23404255319148937,
+        "tokens": 47
+      }
+    },
+    "plan_steps.proactive_plan_steps": {
+      "class": "plan_steps",
+      "probe": "proactive_plan_steps",
+      "whitespace_flexible_false": {
+        "forced": 8,
+        "forced_token_share": 0.13559322033898305,
+        "ok": true,
+        "single_allowed": 8,
+        "single_allowed_token_share": 0.13559322033898305,
+        "tokens": 59
+      },
+      "whitespace_flexible_true": {
+        "forced": 8,
+        "forced_run_lengths": {
+          "count": 8,
+          "histogram": {
+            "1": 8
+          },
+          "max": 1,
+          "mean": 1.0,
+          "p50": 1.0,
+          "p95": 1.0
+        },
+        "forced_token_share": 0.13559322033898305,
+        "ok": true,
+        "single_allowed": 8,
+        "single_allowed_token_share": 0.13559322033898305,
+        "tokens": 59
+      }
+    },
+    "plan_steps.taskir_steps": {
+      "class": "plan_steps",
+      "probe": "taskir_steps",
+      "whitespace_flexible_false": {
+        "forced": 2,
+        "forced_token_share": 0.06896551724137931,
+        "ok": true,
+        "single_allowed": 2,
+        "single_allowed_token_share": 0.06896551724137931,
+        "tokens": 29
+      },
+      "whitespace_flexible_true": {
+        "forced": 1,
+        "forced_run_lengths": {
+          "count": 1,
+          "histogram": {
+            "1": 1
+          },
+          "max": 1,
+          "mean": 1.0,
+          "p50": 1.0,
+          "p95": 1.0
+        },
+        "forced_token_share": 0.034482758620689655,
+        "ok": true,
+        "single_allowed": 1,
+        "single_allowed_token_share": 0.034482758620689655,
+        "tokens": 29
+      }
+    },
+    "repl_routing.delegate_output_schema_probe": {
+      "class": "repl_routing",
+      "probe": "delegate_output_schema_probe",
+      "whitespace_flexible_false": {
+        "forced": 6,
+        "forced_token_share": 0.3157894736842105,
+        "ok": true,
+        "single_allowed": 6,
+        "single_allowed_token_share": 0.3157894736842105,
+        "tokens": 19
+      },
+      "whitespace_flexible_true": {
+        "forced": 4,
+        "forced_run_lengths": {
+          "count": 3,
+          "histogram": {
+            "1": 2,
+            "2": 1
+          },
+          "max": 2,
+          "mean": 1.3333333333333333,
+          "p50": 1.0,
+          "p95": 1.9
+        },
+        "forced_token_share": 0.21052631578947367,
+        "ok": true,
+        "single_allowed": 4,
+        "single_allowed_token_share": 0.21052631578947367,
+        "tokens": 19
+      }
+    },
+    "review_schemas.plan_rubric": {
+      "class": "review_schemas",
+      "probe": "plan_rubric",
+      "whitespace_flexible_false": {
+        "forced": 11,
+        "forced_token_share": 0.25,
+        "ok": true,
+        "single_allowed": 11,
+        "single_allowed_token_share": 0.25,
+        "tokens": 44
+      },
+      "whitespace_flexible_true": {
+        "forced": 7,
+        "forced_run_lengths": {
+          "count": 5,
+          "histogram": {
+            "1": 4,
+            "3": 1
+          },
+          "max": 3,
+          "mean": 1.4,
+          "p50": 1.0,
+          "p95": 2.5999999999999996
+        },
+        "forced_token_share": 0.1590909090909091,
+        "ok": true,
+        "single_allowed": 7,
+        "single_allowed_token_share": 0.1590909090909091,
+        "tokens": 44
+      }
+    },
+    "review_schemas.review_abbrev": {
+      "class": "review_schemas",
+      "probe": "review_abbrev",
+      "whitespace_flexible_false": {
+        "forced": 4,
+        "forced_token_share": 0.16,
+        "ok": true,
+        "single_allowed": 4,
+        "single_allowed_token_share": 0.16,
+        "tokens": 25
+      },
+      "whitespace_flexible_true": {
+        "forced": 2,
+        "forced_run_lengths": {
+          "count": 2,
+          "histogram": {
+            "1": 2
+          },
+          "max": 1,
+          "mean": 1.0,
+          "p50": 1.0,
+          "p95": 1.0
+        },
+        "forced_token_share": 0.08,
+        "ok": true,
+        "single_allowed": 2,
+        "single_allowed_token_share": 0.08,
+        "tokens": 25
+      }
+    },
+    "review_schemas.review_decision_compact": {
+      "class": "review_schemas",
+      "probe": "review_decision_compact",
+      "whitespace_flexible_false": {
+        "forced": 17,
+        "forced_token_share": 0.4146341463414634,
+        "ok": true,
+        "single_allowed": 17,
+        "single_allowed_token_share": 0.4146341463414634,
+        "tokens": 41
+      },
+      "whitespace_flexible_true": {
+        "forced": 11,
+        "forced_run_lengths": {
+          "count": 7,
+          "histogram": {
+            "1": 4,
+            "2": 2,
+            "3": 1
+          },
+          "max": 3,
+          "mean": 1.5714285714285714,
+          "p50": 1.0,
+          "p95": 2.6999999999999993
+        },
+        "forced_token_share": 0.2682926829268293,
+        "ok": true,
+        "single_allowed": 11,
+        "single_allowed_token_share": 0.2682926829268293,
+        "tokens": 41
+      }
+    },
+    "review_schemas.review_plan_abbrev": {
+      "class": "review_schemas",
+      "probe": "review_plan_abbrev",
+      "whitespace_flexible_false": {
+        "forced": 5,
+        "forced_token_share": 0.13513513513513514,
+        "ok": true,
+        "single_allowed": 5,
+        "single_allowed_token_share": 0.13513513513513514,
+        "tokens": 37
+      },
+      "whitespace_flexible_true": {
+        "forced": 3,
+        "forced_run_lengths": {
+          "count": 3,
+          "histogram": {
+            "1": 3
+          },
+          "max": 1,
+          "mean": 1.0,
+          "p50": 1.0,
+          "p95": 1.0
+        },
+        "forced_token_share": 0.08108108108108109,
+        "ok": true,
+        "single_allowed": 3,
+        "single_allowed_token_share": 0.08108108108108109,
+        "tokens": 37
+      }
+    },
+    "structured_output_repair.actor_claim_repair_probe": {
+      "class": "structured_output_repair",
+      "probe": "actor_claim_repair_probe",
+      "whitespace_flexible_false": {
+        "forced": 2,
+        "forced_token_share": 0.08333333333333333,
+        "ok": true,
+        "single_allowed": 2,
+        "single_allowed_token_share": 0.08333333333333333,
+        "tokens": 24
+      },
+      "whitespace_flexible_true": {
+        "forced": 2,
+        "forced_run_lengths": {
+          "count": 1,
+          "histogram": {
+            "2": 1
+          },
+          "max": 2,
+          "mean": 2.0,
+          "p50": 2.0,
+          "p95": 2.0
+        },
+        "forced_token_share": 0.08333333333333333,
+        "ok": true,
+        "single_allowed": 2,
+        "single_allowed_token_share": 0.08333333333333333,
+        "tokens": 24
+      }
+    }
+  },
+  "subclasses": {
+    "review_schemas.review_plan_abbrev": {
+      "forced_run_lengths": {
+        "count": 86,
+        "histogram": {
+          "1": 86
+        },
+        "max": 1,
+        "mean": 1.0,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "forced_token_share": 0.06398809523809523,
+      "forced_tokens": 86,
+      "n_samples": 23,
+      "n_starts": 23,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 23,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0014684732038303832,
+      "serving_tokens": 2330,
+      "single_allowed_token_share": 0.06398809523809523,
+      "single_allowed_tokens": 86,
+      "total_tokens": 1344,
+      "unresolved_schema": 0
+    },
+    "structured_output_repair.actor_claim": {
+      "forced_run_lengths": {
+        "count": 2,
+        "histogram": {
+          "2": 1,
+          "4": 1
+        },
+        "max": 4,
+        "mean": 3.0,
+        "p50": 3.0,
+        "p95": 3.9
+      },
+      "forced_token_share": 0.013422818791946308,
+      "forced_tokens": 6,
+      "n_samples": 8,
+      "n_starts": 8,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 8,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0005918010036037467,
+      "serving_tokens": 939,
+      "single_allowed_token_share": 0.013422818791946308,
+      "single_allowed_tokens": 6,
+      "total_tokens": 447,
+      "unresolved_schema": 0
+    },
+    "structured_output_repair.api_result": {
+      "forced_run_lengths": {
+        "count": 3,
+        "histogram": {
+          "1": 3
+        },
+        "max": 1,
+        "mean": 1.0,
+        "p50": 1.0,
+        "p95": 1.0
+      },
+      "forced_token_share": 0.14285714285714285,
+      "forced_tokens": 3,
+      "n_samples": 3,
+      "n_starts": 3,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 0,
+      "replayed_ok": 3,
+      "retained_outputs_present": true,
+      "serving_token_share": 1.8907380306828967e-05,
+      "serving_tokens": 30,
+      "single_allowed_token_share": 0.14285714285714285,
+      "single_allowed_tokens": 3,
+      "total_tokens": 21,
+      "unresolved_schema": 0
+    },
+    "typed_decisions.judge_redundancy": {
+      "forced_run_lengths": {
+        "count": 3,
+        "histogram": {
+          "3": 3
+        },
+        "max": 3,
+        "mean": 3.0,
+        "p50": 3.0,
+        "p95": 3.0
+      },
+      "forced_token_share": 0.25,
+      "forced_tokens": 9,
+      "n_samples": 4,
+      "n_starts": 4,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 0,
+      "rejected": 1,
+      "replayed_ok": 3,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.00034726555163542536,
+      "serving_tokens": 551,
+      "single_allowed_token_share": 0.25,
+      "single_allowed_tokens": 9,
+      "total_tokens": 36,
+      "unresolved_schema": 0
+    },
+    "typed_decisions.runner": {
+      "forced_run_lengths": {
+        "count": 12414,
+        "histogram": {
+          "1": 6424,
+          "2": 2943,
+          "3": 1592,
+          "4": 1068,
+          "5": 339,
+          "6": 48
+        },
+        "max": 6,
+        "mean": 1.8802158852908006,
+        "p50": 1.0,
+        "p95": 4.0
+      },
+      "forced_token_share": 0.2226175034335419,
+      "forced_tokens": 23341,
+      "n_samples": 541,
+      "n_starts": 541,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 461,
+      "rejected": 18,
+      "replayed_ok": 511,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.07828096619234352,
+      "serving_tokens": 124207,
+      "single_allowed_token_share": 0.2226175034335419,
+      "single_allowed_tokens": 23341,
+      "total_tokens": 104848,
+      "unresolved_schema": 12
+    },
+    "typed_decisions.tool_args": {
+      "forced_run_lengths": {
+        "count": 103,
+        "histogram": {
+          "1": 55,
+          "2": 38,
+          "3": 10
+        },
+        "max": 3,
+        "mean": 1.5631067961165048,
+        "p50": 1.0,
+        "p95": 3.0
+      },
+      "forced_token_share": 0.22176308539944903,
+      "forced_tokens": 161,
+      "n_samples": 24,
+      "n_starts": 24,
+      "non_ff_single_allowed_tokens": 0,
+      "order_recovered": 21,
+      "rejected": 0,
+      "replayed_ok": 24,
+      "retained_outputs_present": true,
+      "serving_token_share": 0.0006699515088719731,
+      "serving_tokens": 1063,
+      "single_allowed_token_share": 0.22176308539944903,
+      "single_allowed_tokens": 161,
+      "total_tokens": 726,
+      "unresolved_schema": 0
+    }
+  },
+  "task": "SPEC-GRAM-JSON-1",
+  "verdict": {
+    "classes_ge_10pct_forced": [
+      "typed_decisions"
+    ],
+    "classes_ge_10pct_single_allowed": [
+      "typed_decisions"
+    ],
+    "decision": "OPEN_CHAIN_PATH_DESIGN_CANDIDATE",
+    "rationale": "Retained classes >= 10% forced_token_share under whitespace_flexible=True: ['typed_decisions']; lossless single_allowed >= 10%: ['typed_decisions'].",
+    "threshold_forced_share": 0.1
+  }
+}

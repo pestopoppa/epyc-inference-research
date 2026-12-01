@@ -1,0 +1,4522 @@
+{
+  "catalogue_roles": {
+    "architect_hermes_4_70b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "architect_meta_llama_3_1_70b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_model": "PARD-Llama-3.2-1B-Instruct-Q4_0",
+          "k": 24
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_model', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "architect_meta_llama_3_70b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_pard_llama_3_2_1b_q8_0",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "architect_qwen2_5_72b": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "architect_qwen2_5_72b_q4_k_m": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "bonsai_27b_q1_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "bonsai_8b_local_orphan": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "coder_escalation_f16": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen2_5_coder_0_5b",
+          "k": 32,
+          "p_split": 0.05
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k', 'p_split'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "coder_escalation_q8": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen2_5_coder_0_5b",
+          "k": 16,
+          "p_split": 0
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k', 'p_split'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "coder_qwen3_coder_30b_a3b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "deepseek_v4_flash_local_q4kexperts": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "dflash_qwen36_27b_f16_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "separate drafter-artifact role row (acc_type='dflash_pending', compatible_targets=['qwen3.6-27b']); fold into target model's `drafters:` if gated/active or retire"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_co_rewarding_ii_qwen3_1_7b_base_math_q8_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_deepseek_r1_distill_qwen_1_5b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_deepseek_r1_distill_qwen_1_5b_q80": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_gemma3": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_gemma4_26b_a4b_assistant_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_gemma4_26b_a4b_assistant_v6_f16_local": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_gemma4_31b_assistant_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_llama_3_2_1b_instruct_f16": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_pard_deepseek_r1_distill_qwen_1_5b_q5_k_s": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_pard_deepseek_r1_distill_qwen_1_5b_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_pard_llama_3_2_1b_q4_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_pard_llama_3_2_1b_q8_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_pard_qwen3_0_6b_q4_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen25": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": true,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen25_coder": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_0_5b_q2_k": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_0_5b_instruct_f16": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_coder_0_5b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_coder_1_5b_q2_k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_coder_1_5b_q4_k_m": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_math_1_5b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen2_5_math_1_5b_q6k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen35_0_8b_q4_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen35_0_8b_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen35_0_8b_q8_0_frontdoor_mtp_specials": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_0_6b": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_0_6b_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_1_7b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_1_7b_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_coder_0_75b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": true,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_embedding_0_6b": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "draft_qwen3_vl_1b_merged_q8_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "eagle3_qwen36_27b_prism_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "embedder_bge_large_en_v1_5": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "embedder_bge_m3_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "embedder_granite_97m_r2_q4km_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "embedder_granite_97m_r2_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "embedder_multilingual_e5_base_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "external_claude_opus": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "external_claude_sonnet": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "external_gpt4o": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "external_gpt4o_mini": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "formalizer": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "formalizer_q4": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_orig_bf16_local": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_orig_q4km_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_max": 2,
+          "draft_p_min": 0.0,
+          "draft_role": "draft_gemma4_26b_a4b_assistant_q8",
+          "spec_type": "draft-mtp",
+          "threads_draft": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_max', 'draft_p_min', 'draft_role', 'spec_type', 'threads_draft'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_orig_q8_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_gemma4_26b_a4b_assistant_q8"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding_candidate', fields=['draft_role'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_q4km_current_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_gemma4_26b_a4b_assistant_q8"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding_candidate', fields=['draft_role'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_q4km_mtp": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_max": 2,
+          "draft_p_min": 0.0,
+          "draft_role": "draft_gemma4_26b_a4b_assistant_q8",
+          "spec_type": "draft-mtp",
+          "threads_draft": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_max', 'draft_p_min', 'draft_role', 'spec_type', 'threads_draft'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_26b_a4b_ud_iq4xs_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_gemma4_26b_a4b_assistant_q8"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding_candidate', fields=['draft_role'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_31b_q4km_mtp": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_max": 2,
+          "draft_p_min": 0.0,
+          "draft_role": "draft_gemma4_31b_assistant_q8",
+          "spec_type": "draft-mtp",
+          "threads_draft": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_max', 'draft_p_min', 'draft_role', 'spec_type', 'threads_draft'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_31b_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_e2b_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "gemma4_e4b_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_deepseek_r1_0528_qwen3_8b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_gemma_3_12b_it": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_gemma3",
+          "k": 8
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_gemma_3_27b_it_qat": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_gemma3",
+          "k": 8
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_glm_4_6": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_meta_llama_3_1_8b_q4_k_s": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_meta_llama_3_8b_instruct_fp16": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_qwen2_5_7b_q4_k_s": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "general_qwen3_32b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen3_0_6b_q8_0",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "glm_47_flash": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "glm_47_reap": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "glm_52_ud_iq2m": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "goedel_code_prover_8b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "hy3_angelslim_iq1m_mtp": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "draft-mtp"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_glm_4_6": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_hermes_4_70b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_llama_3_1_70b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_model": "PARD-Llama-3.2-1B-Instruct-Q4_0",
+          "k": 24
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_model', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_qwen2_5_72b": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_qwen2_5_coder_32b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25_coder",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_qwen3_30b_thinking": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_qwen3_32b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen3_0_6b_q8_0",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ingest_qwen3_coder_30b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "lfm25_12b_instruct_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "lfm25_12b_instruct_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "lfm25_26b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "lfm25_26b_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "math_qwen2_5_math_72b": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "math_qwen2_5_math_72b_2": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 24
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "minicpm_o_45_local_multimodal": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "minimax_m21_q4": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "minimax_m21_q6": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "minimax_m27_q4_kxl": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "minimax_m27_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "nemotron_cascade_2": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "nemotron_labs_diffusion_14b_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "nemotron_nano_9b_bf16": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "nemotron_nano_9b_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "paddleocr_vl_16_gguf": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwable_v1_iq4xs": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwable_v1_q8_0": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen25_coder_14b_local_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_122b_iq2m": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_122b_q4km": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_27b_mtp_q4km_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_27b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_27b_q6k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_2b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_2b_q6k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_2b_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_397b_q4kxl": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_4b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_4b_q6k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_4b_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_9b_mtp_local_q4km": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_9b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_9b_q6k": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_9b_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_q4ks": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_q5ks": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_q6k": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen35_q8_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_27b_mtp_f16_upcast_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_27b_mtp_q4km_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_27b_mtp_q8_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_27b_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_27b_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_35b_a3b_mtp_q8_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": true,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_q4km": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen36_q8_0": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_max": 4,
+          "spec_type": "draft-mtp"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['draft_max', 'spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen38_27b_q8_local": {
+      "classification": "dual_defined_conflict",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "master_acc": {
+          "spec_type": "native_mtp_candidate"
+        },
+        "top": {}
+      },
+      "has_model_drafters": true,
+      "in_lean": true,
+      "in_master": true,
+      "reasons": [
+        "declares `drafters` (['dflash2', 'mtp']) while acceleration also retains legacy keys ['spec_type']"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen38_27b_uncensored_q8_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen38_flash_next_ud_iq4xs_local": {
+      "classification": "legacy_field_present",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {
+          "spec_type": "draft-mtp"
+        },
+        "master_acc": {
+          "spec_type": "draft-mtp"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": true,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=False, acc_type='speculative_decoding', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_4b_2507_bf16": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_4b_2507_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_4b_fable5_glint_local_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_4b_thinking_2507_local_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_next_80b_a3b_instruct_iq2m_local": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_next_80b_a3b_instruct_q4km_local": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "spec_type": "none"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='none', fields=['spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "qwen3_vl_8b_local_q4km": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "reap_246b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_qwen3_coder_0_75b",
+          "k": 32,
+          "p_split": 0
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k', 'p_split'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ring_mini_linear_bf16": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ring_mini_linear_q4km": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "strand_rust_coder_14b_q4km_local": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "supergemma4_26b_mm_q8": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "supergemma4_26b_q4km": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "supergemma4_31b_q4km": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_max": 128,
+          "spec_type": "ngram-simple"
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='ngram_lookup', fields=['draft_max', 'spec_type'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ternary_bonsai_27b_q2_0": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "ternary_bonsai_27b_q2_g64": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_llama_70b": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_llama_8b": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_qwen_14b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_deepseek_r1_distill_qwen_1_5b_q80",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_qwen_14b_q6kl": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_role": "draft_deepseek_r1_distill_qwen_1_5b_q80",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_role', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_qwen_32b": {
+      "classification": "legacy_field_present",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {
+          "draft_model": "DeepSeek-R1-Distill-Qwen-1.5B",
+          "k": 16
+        },
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "carries legacy drafter fields without `drafters:` (deprecated=True, acc_type='speculative_decoding', fields=['draft_model', 'k'])"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_deepseek_r1_distill_qwen_7b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_phi_4_reasoning_plus": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_phi_4_reasoning_plus_q8": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_qwen3_30b_a3b_thinking_2507": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_qwen3_30b_a3b_thinking_2507_q4ks": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_qwen3_4b_thinking_2507": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "thinking_reasoning": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "tool_formalizer_nexusraven": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "tool_formalizer_xlam1": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "tool_formalizer_xlam2": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_235b": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_235b_a22b_thinking": {
+      "classification": "clean",
+      "deprecated": true,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_4b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_4b_q80": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_8b": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    },
+    "vision_qwen3_vl_8b_q80": {
+      "classification": "clean",
+      "deprecated": false,
+      "fields": {
+        "lean_acc": {},
+        "master_acc": {},
+        "top": {}
+      },
+      "has_model_drafters": false,
+      "in_lean": false,
+      "in_master": true,
+      "reasons": [
+        "no legacy drafter fields"
+      ],
+      "scope": "catalogue_role"
+    }
+  },
+  "code_readers": {
+    "by_category": {
+      "canonical_drafter_selection": 3,
+      "dual_writer_runtime": 2,
+      "legacy_or_orphan_reader": 5,
+      "orphan_reader": 2,
+      "other_reader": 15,
+      "runtime_priors_and_launcher": 3
+    },
+    "files": [
+      {
+        "category": "other_reader",
+        "file": "src/config/stack_templates.py",
+        "hit_count": 2,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          71,
+          279
+        ],
+        "tokens": [
+          "spec_overrides"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "src/inference/model_server.py",
+        "hit_count": 3,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          282,
+          291,
+          387
+        ],
+        "tokens": [
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "legacy_or_orphan_reader",
+        "file": "src/orchestration/dispatcher.py",
+        "hit_count": 4,
+        "note": "Reads legacy draft_role / k / draft_model / speculative_decoding fields",
+        "sample_lines": [
+          363,
+          364,
+          365,
+          366
+        ],
+        "tokens": [
+          "draft_role",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "canonical_drafter_selection",
+        "file": "src/registry/drafter_selection.py",
+        "hit_count": 86,
+        "note": "Owns or enforces DRAFT-SEL-1/2b contract",
+        "sample_lines": [
+          6,
+          7,
+          14,
+          16,
+          21,
+          24,
+          40,
+          48,
+          49,
+          50,
+          51,
+          53,
+          54,
+          55,
+          56
+        ],
+        "tokens": [
+          "dflash_drafters",
+          "draft_max",
+          "draft_min",
+          "draft_model",
+          "draft_model_path",
+          "draft_p_min",
+          "draft_p_split",
+          "drafter_selection",
+          "drafters",
+          "inherits_spec_from",
+          "n_gpu_layers_draft",
+          "ngram_mod_n_match",
+          "ngram_mod_n_max",
+          "ngram_mod_n_min",
+          "spec_type",
+          "speculative_decoding",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "legacy_or_orphan_reader",
+        "file": "src/registry/model_descriptors.py",
+        "hit_count": 7,
+        "note": "Reads legacy draft_role / k / draft_model / speculative_decoding fields",
+        "sample_lines": [
+          754,
+          755,
+          756,
+          757,
+          760,
+          820,
+          826
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_model",
+          "draft_p_min",
+          "draft_role",
+          "spec_type",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "canonical_drafter_selection",
+        "file": "src/registry/registry_compiler.py",
+        "hit_count": 9,
+        "note": "Owns or enforces DRAFT-SEL-1/2b contract",
+        "sample_lines": [
+          40,
+          177,
+          187,
+          195,
+          196,
+          214,
+          296,
+          297,
+          488
+        ],
+        "tokens": [
+          "draft_role",
+          "drafter_selection",
+          "drafters"
+        ]
+      },
+      {
+        "category": "orphan_reader",
+        "file": "src/registry/registry_loader.py",
+        "hit_count": 10,
+        "note": "Reads legacy acceleration.speculative_decoding sub-dict (0 roles carry it) and draft_role/k",
+        "sample_lines": [
+          67,
+          68,
+          428,
+          430,
+          432,
+          444,
+          567,
+          568,
+          569,
+          774
+        ],
+        "tokens": [
+          "draft_role",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "canonical_drafter_selection",
+        "file": "src/registry/registry_validator.py",
+        "hit_count": 6,
+        "note": "Owns or enforces DRAFT-SEL-1/2b contract",
+        "sample_lines": [
+          19,
+          20,
+          138,
+          419,
+          427,
+          436
+        ],
+        "tokens": [
+          "draft_model",
+          "drafter_selection",
+          "drafters"
+        ]
+      },
+      {
+        "category": "runtime_priors_and_launcher",
+        "file": "src/registry/stack_priors.py",
+        "hit_count": 79,
+        "note": "Consumes compiled lean acceleration / stack_priors / runtime flags",
+        "sample_lines": [
+          900,
+          901,
+          990,
+          1438,
+          1439,
+          1441,
+          1451,
+          1453,
+          1464,
+          1465,
+          1466,
+          1468,
+          1471,
+          1872,
+          1873
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_min",
+          "draft_model",
+          "draft_model_path",
+          "draft_p_min",
+          "draft_p_split",
+          "draft_role",
+          "drafters",
+          "n_gpu_layers_draft",
+          "ngram_mod_n_match",
+          "ngram_mod_n_max",
+          "ngram_mod_n_min",
+          "spec_type",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/analysis/confidence_probe.py",
+        "hit_count": 1,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          463
+        ],
+        "tokens": [
+          "draft_role"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/attest/generate_attestation.py",
+        "hit_count": 7,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          268,
+          276,
+          277,
+          1033,
+          1041,
+          1042,
+          1334
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_model_path",
+          "spec_type"
+        ]
+      },
+      {
+        "category": "orphan_reader",
+        "file": "scripts/autopilot/config_applicator.py",
+        "hit_count": 25,
+        "note": "Targets server_mode.architect_critic.acceleration.* directly, bypassing drafter_selection",
+        "sample_lines": [
+          505,
+          512,
+          520,
+          528,
+          536,
+          544,
+          552,
+          560,
+          575,
+          582,
+          590,
+          598,
+          606,
+          614,
+          622
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_min",
+          "draft_p_min",
+          "draft_p_split",
+          "ngram_mod_n_match",
+          "ngram_mod_n_max",
+          "ngram_mod_n_min",
+          "spec_type",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/autopilot/planner_providers.py",
+        "hit_count": 5,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          729,
+          742,
+          821,
+          1056,
+          1062
+        ],
+        "tokens": [
+          "draft_role"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/benchmark/md_self_draft_ab.py",
+        "hit_count": 5,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          128,
+          129,
+          130,
+          422,
+          423
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_p_min",
+          "spec_type",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/benchmark/mtp_acceptance_report.py",
+        "hit_count": 15,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          32,
+          40,
+          41,
+          43,
+          54,
+          55,
+          61,
+          81,
+          139,
+          142,
+          227,
+          312,
+          313,
+          384,
+          387
+        ],
+        "tokens": [
+          "draft_model_path",
+          "spec_type"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/benchmark/mtp_alpha_from_logs.py",
+        "hit_count": 4,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          111,
+          191,
+          221,
+          225
+        ],
+        "tokens": [
+          "spec_type"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/benchmark/run_e8_quality_baseline_reseed.py",
+        "hit_count": 3,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          1594,
+          1596,
+          1611
+        ],
+        "tokens": [
+          "draft_model"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/benchmark/serving_gate.py",
+        "hit_count": 1,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          45
+        ],
+        "tokens": [
+          "draft_max"
+        ]
+      },
+      {
+        "category": "legacy_or_orphan_reader",
+        "file": "scripts/lib/executor.py",
+        "hit_count": 33,
+        "note": "Reads legacy draft_role / k / draft_model / speculative_decoding fields",
+        "sample_lines": [
+          167,
+          168,
+          170,
+          172,
+          175,
+          176,
+          177,
+          196,
+          215,
+          216,
+          228,
+          229,
+          236,
+          272,
+          273
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_model_path",
+          "draft_role",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "legacy_or_orphan_reader",
+        "file": "scripts/lib/onboard.py",
+        "hit_count": 7,
+        "note": "Reads legacy draft_role / k / draft_model / speculative_decoding fields",
+        "sample_lines": [
+          445,
+          446,
+          458,
+          757,
+          827,
+          828,
+          831
+        ],
+        "tokens": [
+          "draft_role",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "legacy_or_orphan_reader",
+        "file": "scripts/lib/registry.py",
+        "hit_count": 10,
+        "note": "Reads legacy draft_role / k / draft_model / speculative_decoding fields",
+        "sample_lines": [
+          189,
+          192,
+          312,
+          329,
+          330,
+          345,
+          350,
+          356,
+          361,
+          387
+        ],
+        "tokens": [
+          "draft_role",
+          "speculative_decoding"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/registry/render_stack_summary.py",
+        "hit_count": 6,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          104,
+          111,
+          112,
+          113,
+          114,
+          129
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_model_path",
+          "spec_type"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/registry/stack_change_pipeline.py",
+        "hit_count": 1,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          748
+        ],
+        "tokens": [
+          "drafter_selection"
+        ]
+      },
+      {
+        "category": "dual_writer_runtime",
+        "file": "scripts/server/orchestrator_stack.py",
+        "hit_count": 109,
+        "note": "Reads topology spec_overrides as post-compile second argv writer",
+        "sample_lines": [
+          181,
+          182,
+          183,
+          184,
+          521,
+          522,
+          523,
+          524,
+          525,
+          526,
+          527,
+          528,
+          529,
+          530,
+          531
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_min",
+          "draft_model_path",
+          "draft_p_min",
+          "draft_p_split",
+          "draft_role",
+          "n_gpu_layers_draft",
+          "ngram_mod_n_match",
+          "ngram_mod_n_max",
+          "ngram_mod_n_min",
+          "spec_overrides",
+          "spec_type",
+          "speculative_decoding",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "runtime_priors_and_launcher",
+        "file": "scripts/server/stack_commands.py",
+        "hit_count": 24,
+        "note": "Consumes compiled lean acceleration / stack_priors / runtime flags",
+        "sample_lines": [
+          537,
+          640,
+          641,
+          642,
+          643,
+          647,
+          652,
+          653,
+          654,
+          655,
+          660,
+          662,
+          677,
+          696,
+          697
+        ],
+        "tokens": [
+          "draft_max",
+          "draft_min",
+          "draft_model_path",
+          "draft_p_min",
+          "draft_p_split",
+          "n_gpu_layers_draft",
+          "ngram_mod_n_match",
+          "ngram_mod_n_max",
+          "ngram_mod_n_min",
+          "threads_draft"
+        ]
+      },
+      {
+        "category": "runtime_priors_and_launcher",
+        "file": "scripts/server/stack_manifest.py",
+        "hit_count": 1,
+        "note": "Consumes compiled lean acceleration / stack_priors / runtime flags",
+        "sample_lines": [
+          2039
+        ],
+        "tokens": [
+          "draft_model_path"
+        ]
+      },
+      {
+        "category": "dual_writer_runtime",
+        "file": "scripts/server/stack_numa.py",
+        "hit_count": 1,
+        "note": "Reads topology spec_overrides as post-compile second argv writer",
+        "sample_lines": [
+          376
+        ],
+        "tokens": [
+          "spec_overrides"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/validate/default_template_topology_parity.py",
+        "hit_count": 1,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          74
+        ],
+        "tokens": [
+          "spec_overrides"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/validate/kernel_freeze_scope.py",
+        "hit_count": 2,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          106,
+          138
+        ],
+        "tokens": [
+          "spec_type"
+        ]
+      },
+      {
+        "category": "other_reader",
+        "file": "scripts/validate/stack_change_guard.py",
+        "hit_count": 1,
+        "note": "Reads or validates drafter / spec flags",
+        "sample_lines": [
+          1545
+        ],
+        "tokens": [
+          "draft_model_path"
+        ]
+      }
+    ],
+    "total_reader_files": 30
+  },
+  "draft_sel_2_items": {
+    "1_qwen36_27b_and_dflash_row": {
+      "dflash_qwen36_27b_f16_local_has_drafters_on_target": false,
+      "dflash_qwen36_27b_f16_local_present": true,
+      "qwen36_27b_mtp_q8_deprecated": true,
+      "status": "PARTIAL_WITHDRAWN_BUT_RESIDUAL_ROWS_UNMIGRATED",
+      "variants": {
+        "dflash_qwen36_27b_f16_local": {
+          "acceleration": {},
+          "deprecated": false,
+          "has_drafters": false
+        },
+        "qwen36_27b_mtp_f16_upcast_local": {
+          "acceleration": {
+            "spec_type": "native_mtp_candidate"
+          },
+          "deprecated": false,
+          "has_drafters": false
+        },
+        "qwen36_27b_mtp_q4km_local": {
+          "acceleration": {
+            "spec_type": "native_mtp_candidate"
+          },
+          "deprecated": false,
+          "has_drafters": false
+        },
+        "qwen36_27b_mtp_q8_local": {
+          "acceleration": {
+            "spec_type": "native_mtp_candidate"
+          },
+          "deprecated": true,
+          "has_drafters": false
+        }
+      }
+    },
+    "2_architect_general_and_spec_overrides": {
+      "master_server_mode_fields": {
+        "draft_max": 4,
+        "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+        "draft_p_min": 0.5,
+        "spec_type": "draft-mtp"
+      },
+      "model_role": "qwen38_flash_next_ud_iq4xs_local",
+      "model_role_has_drafters": false,
+      "spec_overrides": {
+        "draft_max": 4,
+        "p_split": 0
+      },
+      "status": "OPEN_LEGACY_WARNING_AND_DUAL_WRITER"
+    },
+    "3_frontdoor_and_aliases_35b_mtp": {
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "model_role_has_drafters": false,
+      "shared_with_aliases": [
+        "worker_summarize",
+        "worker_general",
+        "worker_explore",
+        "worker_math",
+        "toolrunner",
+        "worker"
+      ],
+      "status": "OPEN_LEGACY_WARNING_AND_ALIAS_CONFLICT",
+      "toolrunner_role_acc": {
+        "draft_role": "draft_qwen3_coder_0_75b",
+        "k": 8,
+        "p_split": 0
+      },
+      "worker_alias_still_carries_acc": {
+        "draft_max": 4,
+        "draft_p_min": 0.75,
+        "spec_type": "draft-mtp"
+      },
+      "worker_math_role_acc": {
+        "draft_role": "draft_qwen25",
+        "k": 8
+      }
+    },
+    "4_top_level_dflash_drafters": {
+      "present_in_master_or_lean": false,
+      "status": "CLOSED_BY_DRAFT_SEL_2B"
+    },
+    "5_qwen38_27b_q8_gpu_mtp_recipe": {
+      "self_draft_aligned_with_master": true,
+      "spec_decode": {
+        "draft_n_max": 4,
+        "type": "draft-mtp"
+      },
+      "status": "CLOSED_BY_DRAFT_SEL_2B"
+    }
+  },
+  "gpu_touched": false,
+  "inference_executed": false,
+  "inputs": {
+    "lean_registry": {
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/model_registry.yaml",
+      "sha256": "3f0952ea3e8f125384ecb3fea68fbde42152234d97b9dbc77181c77f2ab0a947"
+    },
+    "master_registry": {
+      "path": "/workspace/repos/epyc-inference-research/orchestration/model_registry.yaml",
+      "sha256": "7374df8656bba12b5163593f2d959af638626ed0544a9583fb285046ad542798"
+    },
+    "stack_priors": {
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/derived/stack_priors.yaml",
+      "sha256": "1edbbf440485aef119477dd82a7e88ef3e4a75f9b2234611dcd644f8253f0301"
+    },
+    "stack_topology": {
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/stack_topology.yaml",
+      "sha256": "17798233b89efd1ed966a0245d647413f8994ce98829525381a0e84b39962b65"
+    }
+  },
+  "migration_plan": [
+    {
+      "classification": "dual_defined_conflict",
+      "id": "MIG-1-architect_general",
+      "proposed_yaml_snippet": {
+        "master_roles_qwen38_flash_next_ud_iq4xs_local_drafters": {
+          "mtp": {
+            "draft_max": 4,
+            "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+            "draft_p_min": 0.5,
+            "spec_type": "draft-mtp"
+          }
+        },
+        "stack_topology_drafter_selection_add": {
+          "architect_general": "mtp"
+        },
+        "stack_topology_numa_config_architect_general_remove": "spec_overrides"
+      },
+      "steps": [
+        "Add `drafters.mtp` to master `roles.qwen38_flash_next_ud_iq4xs_local` (`spec_type: draft-mtp`, `draft_model: /mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf`, `draft_max: 4`, `draft_p_min: 0.5`).",
+        "Add `architect_general: mtp` to `stack_topology.yaml -> drafter_selection`.",
+        "Delete hand-carried `draft_model` and `acceleration.{spec_type,draft_model,draft_max,draft_p_min}` from `master.server_mode.architect_general` (and `roles.architect_general`).",
+        "Retire `stack_topology.yaml -> numa_config.architect_general.spec_overrides` (`{draft_max: 4, p_split: 0}`) and update stale pre-ARCHSWAP critic comment."
+      ],
+      "target": "qwen38_flash_next_ud_iq4xs_local + server_mode.architect_general + stack_topology"
+    },
+    {
+      "classification": "dual_defined_conflict",
+      "id": "MIG-2-frontdoor-and-aliases",
+      "proposed_yaml_snippet": {
+        "master_roles_qwen36_35b_a3b_mtp_q8_local_drafters": {
+          "mtp": {
+            "draft_max": 4,
+            "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+            "draft_p_min": 0.75,
+            "spec_type": "draft-mtp"
+          }
+        },
+        "stack_topology_drafter_selection_add": {
+          "frontdoor": "mtp"
+        }
+      },
+      "steps": [
+        "Add `drafters.mtp` to master `roles.qwen36_35b_a3b_mtp_q8_local` (`spec_type: draft-mtp`, `draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf`, `draft_max: 4`, `draft_p_min: 0.75`).",
+        "Add `frontdoor: mtp` to `stack_topology.yaml -> drafter_selection`.",
+        "Delete hand-carried `draft_model` and `acceleration.{spec_type,draft_max,draft_p_min}` from `master.server_mode.frontdoor` and `master.server_mode.worker.acceleration`.",
+        "Delete stale conflicting `k`/`draft_role`/`spec_type`/`draft_model` from `master.roles.{frontdoor,worker_general,worker_math,toolrunner}` so `drafter_selection.project()` is the sole writer into lean."
+      ],
+      "target": "qwen36_35b_a3b_mtp_q8_local + server_mode.frontdoor + shared_with aliases"
+    },
+    {
+      "classification": "legacy_field_present",
+      "id": "MIG-3-qwen36-27b-and-dflash-row",
+      "steps": [
+        "Mark `dflash_qwen36_27b_f16_local` deprecated/archived or attach gated entry under `qwen36_27b_mtp_q4km_local.drafters` (`status: gated_below_floor`) with `drafters.mtp` on active non-deprecated Qwen3.6-27B rows.",
+        "Note `qwen36_27b_mtp_q8_local` is already `deprecated: true` (GGUF deleted 2026-10-20; rollback anchor withdrawn)."
+      ],
+      "target": "qwen36_27b_mtp_* + dflash_qwen36_27b_f16_local"
+    },
+    {
+      "classification": "orphan_reader",
+      "id": "MIG-4-orphan-readers-and-dual-writers",
+      "steps": [
+        "Update `scripts/autopilot/config_applicator.py:697-723` to target `drafter_selection` / `roles.<model_role>.drafters` or mark read-only until migrated, instead of mutating `server_mode.architect_critic.acceleration.*` directly.",
+        "Retire dead `accel_data.get('speculative_decoding')` sub-dict reader in `src/registry/registry_loader.py:430` (0 roles in master/lean use it).",
+        "After MIG-1 + MIG-2 compile cleanly with 0 `LEGACY drafter` warnings, remove the legacy fallback branch in `src/registry/drafter_selection.py:237-243` and `_apply_numa_spec_overrides` in `scripts/server/orchestrator_stack.py:1601`."
+      ],
+      "target": "epyc-orchestrator code readers"
+    },
+    {
+      "classification": "dual_defined_conflict",
+      "id": "MIG-CAT-qwen38_27b_q8_local",
+      "steps": [
+        "Remove residual `acceleration` drafter keys ['spec_type'] from `master.roles.qwen38_27b_q8_local` now that `drafters` is populated."
+      ],
+      "target": "master.roles.qwen38_27b_q8_local.acceleration"
+    }
+  ],
+  "read_only_audit": true,
+  "schema": "epyc.draft_sel_2_audit.v1",
+  "server_and_alias_roles": {
+    "architect_coding": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {
+          "draft_role": "draft_qwen3_coder_0_75b",
+          "k": 16
+        },
+        "master_server_mode_acc": {
+          "draft_max": 24,
+          "p_split": 0
+        },
+        "master_server_mode_top": {
+          "draft_model": "Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf"
+        },
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "architect_coding",
+      "reasons": [
+        "roles.architect_coding.draft_role='draft_qwen3_coder_0_75b' conflicts with server_mode.architect_coding.draft_model"
+      ],
+      "scope": "server_mode"
+    },
+    "architect_critic": {
+      "classification": "clean",
+      "drafter_selection_stamp": {
+        "drafter": "dflash2",
+        "model_role": "qwen38_27b_q8_local",
+        "recipe": "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json",
+        "server": "architect_critic",
+        "source": "stack_topology.drafter_selection"
+      },
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "p_split": 0,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_top": {
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf"
+        },
+        "master_role_acc": {
+          "p_split": 0
+        },
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": true,
+      "host": null,
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "qwen38_27b_q8_local",
+      "reasons": [
+        "migrated via DRAFT-SEL-1 (model_role=qwen38_27b_q8_local, selected=dflash2)"
+      ],
+      "scope": "server_mode"
+    },
+    "architect_general": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 4,
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+          "draft_p_min": 0.5,
+          "k": 4,
+          "p_split": 0,
+          "spec_type": "draft-mtp"
+        },
+        "lean_server_mode_acc": {
+          "draft_max": 4,
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+          "draft_p_min": 0.5,
+          "spec_type": "draft-mtp"
+        },
+        "lean_server_mode_top": {
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+        },
+        "master_role_acc": {
+          "draft_max": 4,
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+          "draft_p_min": 0.5,
+          "k": 4,
+          "p_split": 0,
+          "spec_type": "draft-mtp"
+        },
+        "master_server_mode_acc": {
+          "draft_max": 4,
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+          "draft_p_min": 0.5,
+          "spec_type": "draft-mtp"
+        },
+        "master_server_mode_top": {
+          "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+        },
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": {
+          "draft_max": 4,
+          "p_split": 0
+        }
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "qwen38_flash_next_ud_iq4xs_local",
+      "reasons": [
+        "stack_topology.numa_config.architect_general.spec_overrides={'draft_max': 4, 'p_split': 0} acts as a second argv writer after compile"
+      ],
+      "scope": "server_mode"
+    },
+    "coder_escalation": {
+      "classification": "clean",
+      "drafter_selection_stamp": {
+        "drafter": "dflash2",
+        "inherited_by": "coder_escalation",
+        "model_role": "qwen38_27b_q8_local",
+        "recipe": "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json",
+        "server": "architect_critic",
+        "source": "stack_topology.drafter_selection"
+      },
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": true,
+      "host": "architect_critic",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen38_27b_q8_local",
+      "reasons": [
+        "migrated via DRAFT-SEL-1 (model_role=qwen38_27b_q8_local, selected=dflash2)"
+      ],
+      "scope": "server_mode"
+    },
+    "dev": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "dev",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "document_formalizer": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "document_preprocessing",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "frontdoor": {
+      "classification": "legacy_field_present",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 4,
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "lean_server_mode_acc": {
+          "draft_max": 4,
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "lean_server_mode_top": {
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+        },
+        "master_role_acc": {
+          "draft_max": 4,
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "master_server_mode_acc": {
+          "draft_max": 4,
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "master_server_mode_top": {
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+        },
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "LEGACY drafter without roles.qwen36_35b_a3b_mtp_q8_local.drafters: master_top={'draft_model': 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf'}, master_acc={'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75}, roles_acc={'spec_type': 'draft-mtp', 'draft_model': 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf', 'draft_max': 4, 'draft_p_min': 0.75}"
+      ],
+      "scope": "server_mode"
+    },
+    "image_worker": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "image_worker",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "ingest_long_context": {
+      "classification": "clean",
+      "drafter_selection_stamp": {
+        "drafter": "dflash2",
+        "inherited_by": "ingest_long_context",
+        "model_role": "qwen38_27b_q8_local",
+        "recipe": "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json",
+        "server": "architect_critic",
+        "source": "stack_topology.drafter_selection"
+      },
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_acc": {
+          "draft_max": 7,
+          "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+          "k": 7,
+          "n_gpu_layers_draft": 99,
+          "spec_type": "draft-dflash"
+        },
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": true,
+      "host": "architect_critic",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen38_27b_q8_local",
+      "reasons": [
+        "migrated via DRAFT-SEL-1 (model_role=qwen38_27b_q8_local, selected=dflash2)"
+      ],
+      "scope": "server_mode"
+    },
+    "nextplaid_code": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "code_retrieval",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "nextplaid_docs": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "doc_retrieval",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "ocr_pdf_lighton": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "ocr_pdf_lighton",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "qwen25_coder_32b_q4km": {
+      "classification": "orphan_reader",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {
+          "draft_role": "draft_qwen2_5_coder_0_5b",
+          "k": 24
+        },
+        "master_server_mode_acc": {
+          "draft_max": 32,
+          "p_split": 0.05
+        },
+        "master_server_mode_top": {
+          "draft_model": "Qwen2.5-Coder-0.5B-Instruct-Q8_0.gguf"
+        },
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "qwen25_coder_32b_q4km",
+      "reasons": [
+        "roles.qwen25_coder_32b_q4km.draft_role='draft_qwen2_5_coder_0_5b' conflicts with server_mode.qwen25_coder_32b_q4km.draft_model",
+        "draft_role='draft_qwen2_5_coder_0_5b' not present in lean roles"
+      ],
+      "scope": "server_mode"
+    },
+    "reap_25b": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {
+          "draft_role": "draft_qwen3_coder_0_75b",
+          "k": 24
+        },
+        "master_server_mode_acc": {
+          "draft_max": 24,
+          "p_split": 0
+        },
+        "master_server_mode_top": {
+          "draft_model": "Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf",
+          "draft_model_path": "/mnt/raid0/llm/models/Qwen3-Coder-Instruct-DRAFT-0.75B-32k-Q4_0.gguf"
+        },
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "reap_25b_frontdoor",
+      "reasons": [
+        "roles.reap_25b.draft_role='draft_qwen3_coder_0_75b' conflicts with server_mode.reap_25b.draft_model"
+      ],
+      "scope": "server_mode"
+    },
+    "sd_server": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "image_generation",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "toolrunner": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {
+          "draft_role": "draft_qwen3_coder_0_75b",
+          "k": 8,
+          "p_split": 0
+        },
+        "master_role_acc": {
+          "draft_role": "draft_qwen3_coder_0_75b",
+          "k": 8,
+          "p_split": 0
+        }
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "shared_with alias of 'frontdoor' carries divergent role acceleration fields (master={'k': 8, 'p_split': 0, 'draft_role': 'draft_qwen3_coder_0_75b'}, lean={'k': 8, 'p_split': 0, 'draft_role': 'draft_qwen3_coder_0_75b'}) vs host ({'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75})"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "tts_server": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "voice_synthesis",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "vision_escalation": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "master_role_acc": {}
+      },
+      "has_model_drafters": false,
+      "host": "worker_vision",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "worker_vision",
+      "reasons": [
+        "shared_with alias of 'worker_vision' with zero drafter fields"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "voice_server": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": false,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "voice_transcription",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    },
+    "worker": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {
+          "draft_max": 4,
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {
+          "draft_max": 4,
+          "draft_p_min": 0.75,
+          "spec_type": "draft-mtp"
+        },
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "alias of host 'frontdoor' carries hand-written drafter fields (master_top={}, master_acc={'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75}, lean_acc={'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75})"
+      ],
+      "scope": "server_mode"
+    },
+    "worker_explore": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "master_role_acc": {}
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": false,
+      "in_master": false,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "shared_with alias of 'frontdoor' with zero drafter fields"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "worker_general": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {
+          "draft_max": 4,
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "spec_type": "draft-mtp"
+        },
+        "master_role_acc": {
+          "draft_max": 4,
+          "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+          "spec_type": "draft-mtp"
+        }
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "shared_with alias of 'frontdoor' carries divergent role acceleration fields (master={'spec_type': 'draft-mtp', 'draft_model': 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf', 'draft_max': 4}, lean={'spec_type': 'draft-mtp', 'draft_model': 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf', 'draft_max': 4}) vs host ({'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75})"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "worker_math": {
+      "classification": "dual_defined_conflict",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 8
+        },
+        "master_role_acc": {
+          "draft_role": "draft_qwen25",
+          "k": 8
+        }
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "shared_with alias of 'frontdoor' carries divergent role acceleration fields (master={'k': 8, 'draft_role': 'draft_qwen25'}, lean={'k': 8, 'draft_role': 'draft_qwen25'}) vs host ({'spec_type': 'draft-mtp', 'draft_max': 4, 'draft_p_min': 0.75})"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "worker_summarize": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "master_role_acc": {}
+      },
+      "has_model_drafters": false,
+      "host": "frontdoor",
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": true,
+      "model_role": "qwen36_35b_a3b_mtp_q8_local",
+      "reasons": [
+        "shared_with alias of 'frontdoor' with zero drafter fields"
+      ],
+      "scope": "shared_with_alias"
+    },
+    "worker_vision": {
+      "classification": "clean",
+      "drafter_selection_stamp": null,
+      "fields": {
+        "lean_role_acc": {},
+        "lean_server_mode_acc": {},
+        "lean_server_mode_top": {},
+        "master_role_acc": {},
+        "master_server_mode_acc": {},
+        "master_server_mode_top": {},
+        "stack_priors_draft_model_path": null,
+        "stack_priors_spec": null,
+        "topology_spec_overrides": null
+      },
+      "has_model_drafters": false,
+      "host": null,
+      "in_lean": true,
+      "in_master": true,
+      "is_alias": false,
+      "model_role": "worker_vision",
+      "reasons": [
+        "non-speculative or baseline role with zero drafter fields"
+      ],
+      "scope": "server_mode"
+    }
+  },
+  "summary": {
+    "active_servers_emitting_legacy_drafter_warning": [
+      "architect_general",
+      "frontdoor"
+    ],
+    "catalogue_roles_count": 175,
+    "classification_counts_all": {
+      "clean": 153,
+      "dual_defined_conflict": 8,
+      "legacy_field_present": 38,
+      "orphan_reader": 1
+    },
+    "classification_counts_catalogue": {
+      "clean": 137,
+      "dual_defined_conflict": 1,
+      "legacy_field_present": 37,
+      "orphan_reader": 0
+    },
+    "classification_counts_server_and_alias": {
+      "clean": 16,
+      "dual_defined_conflict": 7,
+      "legacy_field_present": 1,
+      "orphan_reader": 1
+    },
+    "done_when_met": false,
+    "server_and_alias_roles_count": 25,
+    "total_roles_audited": 200
+  },
+  "task": "DRAFT-SEL-2"
+}
