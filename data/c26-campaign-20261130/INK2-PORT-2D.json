@@ -1,0 +1,882 @@
+{
+  "schema": "epyc.ink2_port_2d_receipt.v1",
+  "task_id": "INK2-PORT-2d",
+  "track": "EVL-02",
+  "generated_utc": "2026-12-01T05:20:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "status": "PASS",
+  "constraints_respected": {
+    "zero_gpu_execution": true,
+    "cpu_pinning": "taskset -c 16-23 (Node 0 free cores, -j 8 / -t 8)",
+    "isolated_worktree_branch": "c27r2-ink2-dspark",
+    "frozen_production_untouched": true,
+    "research_repo_uncommitted": true
+  },
+  "git_provenance": {
+    "base_candidate": "C27-r2",
+    "base_sha": "16ba80e29e7f9c2298c3d1125436f425940a94ea",
+    "base_short_sha": "16ba80e29",
+    "branch": "c27r2-ink2-dspark",
+    "commit_sha": "d764952460e0a4a201a2a80857c122ec64d52e17",
+    "short_sha": "d76495246",
+    "llama_version": "10825",
+    "commit_subject": "dspark: add Inkling-2-Mini Markov RNN drafter, 48-visit taps & rollback tests (INK2-PORT-2d)",
+    "files_changed": 20,
+    "insertions": 1797,
+    "deletions": 38,
+    "patch_file": "data/c26-campaign-20261130/c27r2_ink2_dspark.patch",
+    "patch_sha256": "70f897cf1a1965d5b14276524ebed63485178fb011ce82c40b9abba1c0be0b39",
+    "patch_lines": 2272,
+    "git_apply_reverse_check": "PASS",
+    "changed_files": [
+      "common/speculative.cpp",
+      "src/llama-arch.cpp",
+      "src/llama-arch.h",
+      "src/llama-context.cpp",
+      "src/llama-ext.h",
+      "src/llama-graph.cpp",
+      "src/llama-graph.h",
+      "src/llama-hparams.h",
+      "src/llama-kv-cache.cpp",
+      "src/llama-kv-cache.h",
+      "src/llama-model.cpp",
+      "src/llama-model.h",
+      "src/models/dflash-inkling2.cpp",
+      "src/models/dflash.cpp",
+      "src/models/inkling2-loop.cpp",
+      "src/models/inkling2.cpp",
+      "src/models/models.h",
+      "tests/CMakeLists.txt",
+      "tests/test-inkling2-dspark.cpp",
+      "tools/server/server-context.cpp"
+    ]
+  },
+  "drafter_gguf_audit": {
+    "file": "dspark-Inkling-2-Mini-Q8_0.gguf",
+    "model_dir": "/mnt/raid0/llm/models/alesha-pro/Inkling-2-Mini-GSQ-RCO-Uncensored-GGUF",
+    "size_mib": 385.41,
+    "gguf_version": 3,
+    "tensor_count": 58,
+    "kv_count": 42,
+    "tensor_type_counts": {
+      "F32": 27,
+      "Q8_0": 31
+    },
+    "checkpoint_variant": "projected_markov_w2 (pre-softmaxed ctx_mix & markov_ctx_mix, n_swa=1025 includes anchor, Q8_0 mask_embd [2304, 7])",
+    "key_metadata": {
+      "general.architecture": "dflash",
+      "general.type": "model",
+      "general.sampling.temp": 1.0,
+      "general.name": "Inkling 2 Mini",
+      "general.size_label": "368M",
+      "general.license": "apache-2.0",
+      "general.license.link": "https://www.apache.org/licenses/LICENSE-2.0",
+      "general.tags": [
+        "conversational",
+        "image-text-to-text",
+        "moe"
+      ],
+      "dflash.block_count": 3,
+      "dflash.context_length": 1048576,
+      "dflash.embedding_length": 2304,
+      "dflash.feed_forward_length": 9216,
+      "dflash.attention.head_count": 24,
+      "dflash.attention.head_count_kv": 8,
+      "dflash.attention.key_length": 128,
+      "dflash.attention.value_length": 128,
+      "dflash.rope.dimension_count": 128,
+      "dflash.rope.freq_base": 1000000.0,
+      "dflash.attention.layer_norm_rms_epsilon": 1e-06,
+      "dflash.attention.sliding_window": 1025,
+      "dflash.attention.sliding_window_pattern": [
+        true,
+        false,
+        true
+      ],
+      "dflash.final_logit_softcapping": 30.0,
+      "dflash.block_size": 8,
+      "dflash.target_layers": [
+        5,
+        23,
+        41,
+        48
+      ],
+      "dflash.sample_from_anchor": false,
+      "dflash.has_confidence_head": false,
+      "dflash.has_markov_context": true,
+      "general.file_type": 7,
+      "general.quantization_version": 2,
+      "tokenizer.ggml.model": "gpt2",
+      "tokenizer.ggml.pre": "inkling2",
+      "tokenizer.ggml.eos_token_id": 200006,
+      "tokenizer.ggml.padding_token_id": 199999,
+      "tokenizer.ggml.eot_token_id": 200006,
+      "tokenizer.ggml.add_bos_token": false,
+      "tokenizer.ggml.add_eos_token": false,
+      "tokenizer.chat_template": "{%- set effort_map = {\"none\": 0.0, \"minimal\": 0.1, \"low\": 0.2, \"medium\": 0.7, \"high\": 0.9, \"xhigh\": 0.99, \"max\": 0.99} -%}\n{%- set role_token = {\"user\": \"<|message_user|>\", \"assistant\": \"<|message_model|>\", \"system\": \"<|message_system|>\", \"tool\": \"<|message_tool|>\"} -%}\n\n{%- macro emit_thinking_effort() -%}\n    {%- set eff = reasoning_effort if reasoning_effort is defined and reasoning_effort is not none else 0.9 -%}\n    {%- if eff is string -%}\n        {%- set key = eff | trim -%}\n        {%- if key not in effort_map -%}\n            {{- raise_exception(\"Unknown reasoning_effort: \" ~ eff) -}}\n        {%- endif -%}\n        {%- set num = effort_map[key] -%}\n    {%- else -%}\n        {%- set num = eff | float -%}\n    {%- endif -%}\n    {%- if num < 0.0 or num > 0.99 -%}\n        {{- raise_exception(\"reasoning_effort must be in [0.0, 0.99]\") -}}\n    {%- endif -%}\n    {{- \"<|message_system|><|content_text|>Thinking effort level: \" -}}\n    {%- if num == 0.0 -%}0{%- else -%}{{ num }}{%- endif -%}\n    {{- \"<|end_message|>\" -}}\n{%- endmacro -%}\n\n{%- if tools -%}\n    {%- set tool_state = namespace(specs=[]) -%}\n    {%- for tool in tools -%}\n        {%- set fn = tool.function if tool.function is defined else tool -%}\n        {%- set spec = {\n            \"description\": (fn.description if fn.description is defined and fn.description else \"\"),\n            \"name\": fn.name,\n            \"parameters\": (fn.parameters if fn.parameters is defined and fn.parameters else {}),\n            \"type\": (tool.type if tool.type is defined and tool.type else \"function\"),\n        } -%}\n        {%- set tool_state.specs = tool_state.specs + [spec] -%}\n    {%- endfor -%}\n    {{- \"<|message_system|>tool_declare<|content_xml|>\" -}}\n    {{- tool_state.specs | tojson(sort_keys=true, separators=(\",\", \":\")) -}}\n    {{- \"<|end_message|>\" -}}\n{%- endif -%}\n\n{%- set state = namespace(effort_emitted=false) -%}\n{%- for message in messages -%}\n    {%- if message.role not in role_token -%}\n        {{- raise_exception(\"Unknown message role: \" ~ message.role) -}}\n    {%- endif -%}\n    {%- if not state.effort_emitted and message.role != \"system\" -%}\n        {{- emit_thinking_effort() -}}\n        {%- set state.effort_emitted = true -%}\n    {%- endif -%}\n\n    {%- set header = namespace(text=role_token[message.role]) -%}\n    {%- if message.role == \"tool\" -%}\n        {%- if message.name is defined and message.name -%}\n            {%- set header.text = header.text ~ message.name -%}\n        {%- elif message.tool_call_id is defined and message.tool_call_id -%}\n            {%- for prev in messages -%}\n                {%- if prev.role == \"assistant\" and prev.tool_calls -%}\n                    {%- for tc in prev.tool_calls -%}\n                        {%- if tc.id is defined and tc.id == message.tool_call_id and tc.function.name is defined -%}\n                            {%- set header.text = header.text ~ tc.function.name -%}\n                        {%- endif -%}\n                    {%- endfor -%}\n                {%- endif -%}\n            {%- endfor -%}\n        {%- endif -%}\n    {%- elif message.role == \"assistant\" and message.name is defined and message.name -%}\n        {%- set header.text = header.text ~ message.name -%}\n    {%- endif -%}\n    {%- set rtok = header.text -%}\n    {%- set rendered -%}\n\n    {%- if message.role == \"assistant\" and message.reasoning_content is defined and message.reasoning_content -%}\n        {{- rtok ~ \"<|content_thinking|>\" ~ message.reasoning_content ~ \"<|end_message|>\" -}}\n    {%- endif -%}\n\n    {%- if message.content is string and (message.content or not (message.role == \"assistant\" and (message.tool_calls or message.reasoning_content))) -%}\n        {{- rtok ~ \"<|content_text|>\" ~ message.content ~ \"<|end_message|>\" -}}\n    {%- elif message.content -%}\n        {%- for part in message.content -%}\n            {%- if part is string -%}\n                {{- rtok ~ \"<|content_text|>\" ~ part ~ \"<|end_message|>\" -}}\n            {%- elif part.type is not defined or part.type in (\"text\", \"input_text\") -%}\n                {%- set text_part = (part.text if part.text is defined and part.text is string else \"\") -%}\n                {{- rtok ~ \"<|content_text|>\" ~ text_part ~ \"<|end_message|>\" -}}\n            {%- elif part.type in (\"image\", \"input_image\", \"image_url\") -%}\n                {%- if message.role not in (\"user\", \"tool\") -%}\n                    {{- raise_exception(\"Image content is only supported for user and tool messages\") -}}\n                {%- endif -%}\n                {{- rtok ~ \"<|content_image|><|unused_200054|><|end_message|>\" -}}\n            {%- elif part.type in (\"audio\", \"input_audio\", \"audio_url\") -%}\n                {{- raise_exception(\"Inkling 2 does not accept audio input\") -}}\n            {%- else -%}\n                {{- raise_exception(\"Unsupported content part type: \" ~ part.type) -}}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- endif -%}\n\n    {%- if message.role == \"assistant\" and message.tool_calls -%}\n        {%- for tc in message.tool_calls -%}\n            {%- set fn = tc.function -%}\n            {%- if fn.name is not defined or fn.name is not string -%}\n                {{- raise_exception(\"tool call function name must be a string\") -}}\n            {%- endif -%}\n            {%- if message.name is defined and message.name and message.name != fn.name -%}\n                {{- raise_exception(\"assistant name \" ~ message.name ~ \" does not match its tool call \" ~ fn.name) -}}\n            {%- endif -%}\n            {%- set args = fn.arguments if fn.arguments is defined and fn.arguments else {} -%}\n            {%- if args is string -%}\n                {{- raise_exception(\"tool call arguments must be a parsed object, not a JSON string; canonicalize upstream\") -}}\n            {%- endif -%}\n            {%- if args is not mapping -%}\n                {{- raise_exception(\"tool call arguments must be an object\") -}}\n            {%- endif -%}\n            {{- \"<|message_model|>\" ~ fn.name ~ \"<|content_invoke_tool_json|>\" -}}\n            {{- '{\"name\":' ~ (fn.name | tojson(sort_keys=true, separators=(\",\", \":\"))) ~ ',\"args\":' -}}\n            {{- \"{\" -}}\n            {%- for key, value in args | dictsort(case_sensitive=true) -%}\n                {{- (key | tojson) ~ \":\" ~ (value | tojson(separators=(\",\", \":\"))) -}}\n                {%- if not loop.last -%},{%- endif -%}\n            {%- endfor -%}\n            {{- \"}}<|end_message|>\" -}}\n        {%- endfor -%}\n    {%- endif -%}\n\n    {%- if message.role == \"assistant\" -%}\n        {{- \"<|content_model_end_sampling|>\" -}}\n    {%- endif -%}\n    {%- endset -%}\n    {%- if message.role == \"assistant\" -%}\n        {%- generation -%}{{- rendered -}}{%- endgeneration -%}\n    {%- else -%}\n        {{- rendered -}}\n    {%- endif -%}\n{%- endfor -%}\n\n{%- if not state.effort_emitted -%}\n    {{- emit_thinking_effort() -}}\n{%- endif -%}\n",
+      "tokenizer.ggml.clean_spaces": false,
+      "tokenizer.ggml.mask_token_id": 0
+    },
+    "tensors": [
+      {
+        "name": "blk.0.ctx_mix.weight",
+        "dims": [
+          4
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.ctx_mix.weight",
+        "dims": [
+          4
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.ctx_mix.weight",
+        "dims": [
+          4
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "markov_ctx_mix.weight",
+        "dims": [
+          4
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.ctx_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.attn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.ffn_down.weight",
+        "dims": [
+          9216,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.ffn_gate.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.ffn_up.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.ffn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.attn_k_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.attn_k_ctx_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.attn_k.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.attn_k_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.attn_output.weight",
+        "dims": [
+          3072,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.attn_q_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.0.attn_q.weight",
+        "dims": [
+          2304,
+          3072
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.attn_v.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.0.attn_v_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.ctx_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.attn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.ffn_down.weight",
+        "dims": [
+          9216,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.ffn_gate.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.ffn_up.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.ffn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.attn_k_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.attn_k_ctx_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.attn_k.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.attn_k_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.attn_output.weight",
+        "dims": [
+          3072,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.attn_q_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.1.attn_q.weight",
+        "dims": [
+          2304,
+          3072
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.attn_v.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.1.attn_v_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.ctx_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.attn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.ffn_down.weight",
+        "dims": [
+          9216,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.ffn_gate.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.ffn_up.weight",
+        "dims": [
+          2304,
+          9216
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.ffn_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.attn_k_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.attn_k_ctx_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.attn_k.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.attn_k_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.attn_output.weight",
+        "dims": [
+          3072,
+          2304
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.attn_q_norm.weight",
+        "dims": [
+          128
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "blk.2.attn_q.weight",
+        "dims": [
+          2304,
+          3072
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.attn_v.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "blk.2.attn_v_ctx.weight",
+        "dims": [
+          2304,
+          1024
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "markov_ctx_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "markov_w1.weight",
+        "dims": [
+          256,
+          200058
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "joint_proj.bias",
+        "dims": [
+          768
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "joint_proj.weight",
+        "dims": [
+          5120,
+          768
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "mask_embd.weight",
+        "dims": [
+          2304,
+          7
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "output_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "token_embd_norm.weight",
+        "dims": [
+          2304
+        ],
+        "type": "F32"
+      },
+      {
+        "name": "markov_w2.weight",
+        "dims": [
+          256,
+          200058
+        ],
+        "type": "Q8_0"
+      },
+      {
+        "name": "markov_w2.bias",
+        "dims": [
+          200058
+        ],
+        "type": "F32"
+      }
+    ]
+  },
+  "builds_and_static_gates": {
+    "cpu_build": {
+      "build_label": "c27r2-ink2-dspark-build-cpu",
+      "compiler": "GNU 15.2.0 (/usr/bin/gcc-15, /usr/bin/g++-15)",
+      "flags_matched_to": "cpu-20261201-16ba80e29-c27r2 (GGML_HIP=OFF, GGML_IQK_FLASH_ATTENTION=ON, GGML_NATIVE=ON, -march=native/znver5)",
+      "llama_server_version": "10825 (d76495246)",
+      "verify_ggml_linkage": "PASS (7/7 libs in-tree)",
+      "symbol_proof": "_Z30llama_model_dspark_is_inkling2PK11llama_model exported in libllama.so"
+    },
+    "hip_compile_only_build": {
+      "build_label": "c27r2-ink2-dspark-build-gpu",
+      "gpu_executed": false,
+      "compiler": "GNU 15.2.0 host + ROCm Clang 18.0.0 HIP (AMDGPU_TARGETS=gfx90a)",
+      "flags_matched_to": "gpu-20261201-16ba80e29-c27r2 (GGML_HIP=ON, AMDGPU_TARGETS=gfx90a, CK FMHA HD256, FA/TopK ASM, MMQ MFMA)",
+      "llama_server_version": "10825 (d76495246)",
+      "verify_ggml_linkage": "PASS (8/8 libs in-tree incl. libggml-hip.so.0)",
+      "symbol_proof": "_Z30llama_model_dspark_is_inkling2PK11llama_model exported in libllama.so",
+      "hip_kernel_resource_gate": {
+        "baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-16ba80e29-c27r2/resources.json",
+        "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+        "passed": true,
+        "matched_kernels": 6489,
+        "baseline_kernels": 6489,
+        "candidate_kernels": 6489,
+        "new_kernels": 0,
+        "removed_kernels": 0,
+        "violations": 0,
+        "improvements": 0,
+        "summary": {
+          "total_kernels": 6489,
+          "nonzero_agpr": 665,
+          "nonzero_scratch": 2333,
+          "nonzero_vgpr_spill": 179,
+          "nonzero_sgpr_spill": 839,
+          "dynamic_stack": 0,
+          "max_total_vgpr": 512,
+          "max_scratch_size": 5600,
+          "max_lds_bytes": 65536,
+          "min_waves_per_simd_gfx90a": 1
+        }
+      }
+    },
+    "verify_llama_cpp_sh": "PASS (production-consolidated-v10 ffc1bac82 clean and intact)"
+  },
+  "ctest_results": {
+    "targeted_suite": {
+      "filter": "test-inkling2|test-dsv41-dspark|test-hybrid-iswa-rs-split|test-dflash-hc-last-layer",
+      "passed": 7,
+      "failed": 0,
+      "total": 7,
+      "tests": [
+        {
+          "name": "test-dsv41-dspark-rollback",
+          "status": "PASS"
+        },
+        {
+          "name": "test-dsv41-dspark-mask",
+          "status": "PASS"
+        },
+        {
+          "name": "test-dsv41-dspark-width",
+          "status": "PASS"
+        },
+        {
+          "name": "test-inkling2-schema",
+          "status": "PASS"
+        },
+        {
+          "name": "test-inkling2-dspark",
+          "status": "PASS",
+          "highlights": {
+            "gguf_load_and_guards": "PASS (projected markov_w2, Q8_0 mask_embd, n_swa=17 preserved, bad block_size/target_layers/p_min>0 fail closed)",
+            "target_48_visit_taps": "PASS (visits 5, 23, 41, 48 finite, non-zero, pairwise distinct)",
+            "block_uniform_swa_mask": "PASS (rows 1..7 bit-identical to anchor row 0 past n_swa; non-uniform foil differs on 7 keys)",
+            "e2e_48state_rollback_r1_to_r7": "PASS (all rollback depths r=1..7 < 1e-4 vs clean token-by-token ref; r=7 max_abs_diff=5.90e-06 vs no-rollback foil=0.5084)"
+          }
+        },
+        {
+          "name": "test-hybrid-iswa-rs-split",
+          "status": "PASS"
+        },
+        {
+          "name": "test-dflash-hc-last-layer",
+          "status": "PASS"
+        }
+      ]
+    },
+    "full_cpu_non_model_suite": {
+      "command_filter": "-LE model -E 'test-backend-ops|test-thread-safety'",
+      "passed": 129,
+      "failed": 3,
+      "total": 132,
+      "preexisting_untouched_failures": [
+        {
+          "name": "test-jinja-py",
+          "reason": "environment lacks python module jinja2 (untouched)"
+        },
+        {
+          "name": "test-dtree-ops",
+          "reason": "pre-existing ggml-cpu SSM_CONV tree op failure (0 files touched in ggml/)"
+        },
+        {
+          "name": "test-alloc",
+          "reason": "pre-existing ggml-alloc test_fill_leftover_space failure (0 files touched in ggml/)"
+        }
+      ]
+    }
+  },
+  "live_cpu_verification_8core": {
+    "execution_env": "taskset -c 16-23, -ngl 0 -t 8 -tb 8 -np 1 -c 4096 -fa on",
+    "target_model": "Inkling-2-Mini-GSQ-RCO-IQ3_S-hip100.gguf (100% HIP-native lossless twin)",
+    "drafter_model": "dspark-Inkling-2-Mini-Q8_0.gguf",
+    "sampling": {
+      "temperature": 0.0,
+      "top_k": 1,
+      "n_predict": 64,
+      "n_probs": 5,
+      "cache_prompt": false
+    },
+    "clean_load_zero_nan_zero_crash": true,
+    "full_block_nmax7_run": {
+      "flags": "--spec-type draft-dspark --spec-draft-n-max 7 --draft-p-min 0 -ngld 0",
+      "per_prompt": [
+        {
+          "prompt_id": "p1_systems",
+          "baseline_off": {
+            "predicted_n": 64,
+            "decode_tok_s": 8.529,
+            "prompt_n": 41,
+            "prompt_tok_s": 22.268
+          },
+          "dspark_on_nmax7": {
+            "predicted_n": 64,
+            "decode_tok_s": 4.773,
+            "prompt_n": 41,
+            "draft_n": 179,
+            "draft_n_accepted": 36,
+            "acceptance_rate": 0.201117,
+            "mean_accepted_length_tau": 2.2857,
+            "verif_steps": 28
+          },
+          "parity": {
+            "prompt_id": "p1_systems",
+            "n_tokens_base": 64,
+            "n_tokens_spec": 64,
+            "exact_match": false,
+            "matched_prefix_tokens": 32,
+            "max_logprob_diff_matched_prefix": 0.086208,
+            "first_divergence": {
+              "token_index": 32,
+              "base_id": 11,
+              "base_token": ",",
+              "spec_id": 13,
+              "spec_token": ".",
+              "base_top2": [
+                {
+                  "id": 11,
+                  "token": ",",
+                  "bytes": [
+                    44
+                  ],
+                  "logprob": -0.95095819
+                },
+                {
+                  "id": 13,
+                  "token": ".",
+                  "bytes": [
+                    46
+                  ],
+                  "logprob": -1.0781306
+                }
+              ],
+              "spec_top2": [
+                {
+                  "id": 13,
+                  "token": ".",
+                  "bytes": [
+                    46
+                  ],
+                  "logprob": -1.00146556
+                },
+                {
+                  "id": 11,
+                  "token": ",",
+                  "bytes": [
+                    44
+                  ],
+                  "logprob": -1.01895976
+                }
+              ],
+              "base_top1_top2_logit_gap": 0.127172,
+              "spec_top1_top2_logit_gap": 0.017494,
+              "top2_swap": true
+            }
+          }
+        },
+        {
+          "prompt_id": "p2_python_code",
+          "baseline_off": {
+            "predicted_n": 64,
+            "decode_tok_s": 7.634,
+            "prompt_n": 59,
+            "prompt_tok_s": 24.274
+          },
+          "dspark_on_nmax7": {
+            "predicted_n": 64,
+            "decode_tok_s": 8.285,
+            "prompt_n": 59,
+            "draft_n": 96,
+            "draft_n_accepted": 48,
+            "acceptance_rate": 0.5,
+            "mean_accepted_length_tau": 4.0,
+            "verif_steps": 16
+          },
+          "parity": {
+            "prompt_id": "p2_python_code",
+            "n_tokens_base": 64,
+            "n_tokens_spec": 64,
+            "exact_match": true,
+            "matched_prefix_tokens": 64,
+            "max_logprob_diff_matched_prefix": 0.135176,
+            "first_divergence": null
+          }
+        },
+        {
+          "prompt_id": "p3_math_analysis",
+          "baseline_off": {
+            "predicted_n": 64,
+            "decode_tok_s": 7.592,
+            "prompt_n": 57,
+            "prompt_tok_s": 24.201
+          },
+          "dspark_on_nmax7": {
+            "predicted_n": 64,
+            "decode_tok_s": 6.355,
+            "prompt_n": 57,
+            "draft_n": 137,
+            "draft_n_accepted": 43,
+            "acceptance_rate": 0.313869,
+            "mean_accepted_length_tau": 3.0476,
+            "verif_steps": 21
+          },
+          "parity": {
+            "prompt_id": "p3_math_analysis",
+            "n_tokens_base": 64,
+            "n_tokens_spec": 64,
+            "exact_match": true,
+            "matched_prefix_tokens": 64,
+            "max_logprob_diff_matched_prefix": 0.094321,
+            "first_divergence": null
+          }
+        }
+      ],
+      "aggregate": {
+        "total_draft_n": 412,
+        "total_draft_n_accepted": 127,
+        "acceptance_rate": 0.308252,
+        "mean_accepted_length_tau": 2.9538,
+        "mean_baseline_decode_tok_s": 7.919,
+        "mean_dspark_decode_tok_s": 6.471,
+        "speedup_ratio": 0.8172
+      }
+    },
+    "serial_verify_control_p1_systems": {
+      "env": "LLAMA_SPEC_EXACT=serial",
+      "prompt_id": "p1_systems",
+      "exact_match": true,
+      "matched_prefix_tokens": 64,
+      "max_logprob_diff": 0.0,
+      "draft_n": 168,
+      "draft_n_accepted": 38,
+      "decode_tok_s": 6.698,
+      "conclusion": "Confirms p1_systems token-32 divergence under batched verify is purely IQ3_S n=8 vs n=1 GEMM reduction order at a top-2 near-tie (',' vs '.', base gap=0.127172, spec gap=0.017494), with zero 48-state rollback corruption."
+    },
+    "default_nmax3_comparison_run": {
+      "flags": "--spec-type draft-dspark --draft-p-min 0 -ngld 0 (default n_max=3 prefix-stop)",
+      "per_prompt": [
+        {
+          "prompt_id": "p1_systems",
+          "base_tok_s": 8.49,
+          "spec_tok_s": 6.88,
+          "draft_n": 82,
+          "draft_n_accepted": 34,
+          "acceptance_rate": 0.414634,
+          "tau": 2.1333,
+          "exact_match": false,
+          "first_divergence_token": 32
+        },
+        {
+          "prompt_id": "p2_python_code",
+          "base_tok_s": 8.6,
+          "spec_tok_s": 10.05,
+          "draft_n": 59,
+          "draft_n_accepted": 43,
+          "acceptance_rate": 0.728814,
+          "tau": 3.0476,
+          "exact_match": true,
+          "first_divergence_token": null
+        },
+        {
+          "prompt_id": "p3_math_analysis",
+          "base_tok_s": 8.51,
+          "spec_tok_s": 8.63,
+          "draft_n": 75,
+          "draft_n_accepted": 37,
+          "acceptance_rate": 0.493333,
+          "tau": 2.3704,
+          "exact_match": true,
+          "first_divergence_token": null
+        }
+      ],
+      "aggregate": {
+        "total_draft_n": 216,
+        "total_draft_n_accepted": 114,
+        "acceptance_rate": 0.527778,
+        "mean_accepted_length_tau": 2.4615,
+        "mean_baseline_decode_tok_s": 8.533,
+        "mean_dspark_decode_tok_s": 8.521,
+        "speedup_ratio": 0.9985
+      }
+    }
+  }
+}
