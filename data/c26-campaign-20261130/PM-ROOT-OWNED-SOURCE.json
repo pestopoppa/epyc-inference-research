@@ -1,0 +1,401 @@
+{
+  "schema": "epyc.audit.pm_root_owned_source.v1",
+  "task_id": "PM-ROOT-OWNED-SOURCE",
+  "row_id": "RTG-34",
+  "handoff": "handoffs/active/coordination-and-churn-pipeline.md:87",
+  "audited_at_utc": "2026-12-01T01:36:00Z",
+  "audit_host": "epyc-root container (uid=1000(node) gid=1000(node) groups=1000(node),984(docker),992) on host Beelzebub",
+  "inference_run": false,
+  "commands_and_measurements": {
+    "maxdepth4_counts_by_topdir": {
+      "/mnt/raid0/llm/tmp": 280,
+      "/mnt/raid0/llm/archives": 148,
+      "/mnt/raid0/llm/rocm-6.2.0-archives": 14,
+      "/mnt/raid0/llm/epyc-inference-research": 9,
+      "/mnt/raid0/llm/epyc-orchestrator": 5,
+      "/mnt/raid0/llm/.trash": 5,
+      "/mnt/raid0/llm/opencode": 2,
+      "/mnt/raid0/llm/aocl-linux-aocc-5.0.0": 2,
+      "/mnt/raid0/llm/LM-Studio": 2,
+      "/mnt/raid0/llm/opencode-db": 1,
+      "/mnt/raid0/llm/llama.cpp": 1,
+      "/mnt/raid0/llm/claude-backups": 1,
+      "/mnt/raid0/llm/claude": 1
+    },
+    "tmp_maxdepth3_date_distribution": {
+      "2026-11-04": 141,
+      "2026-10-30": 42,
+      "2026-10-07": 22,
+      "2026-07-02": 20,
+      "2026-11-02": 19,
+      "2026-11-05": 15,
+      "2026-10-28": 7,
+      "2026-11-19": 6,
+      "2026-11-29": 3,
+      "2026-11-01": 3,
+      "2026-10-31": 2
+    },
+    "owner_check_summary": {
+      "command": "python3 /workspace/scripts/system/owner_check.py --json",
+      "roots": [
+        "/mnt/raid0/llm/tmp",
+        "/mnt/raid0/llm/.trash",
+        "/mnt/raid0/llm/.trash-reap",
+        "/mnt/raid0/llm/worktrees"
+      ],
+      "flagged": 230,
+      "foreign_uid": 230,
+      "bytes_foreign": 254896012,
+      "fixed": 0
+    },
+    "container_cron_and_systemd_check": {
+      "etc_cron_entries": [
+        "/etc/cron.d/e2scrub_all",
+        "/etc/cron.daily/{apt-compat,dpkg,man-db}",
+        "/etc/cron.weekly/man-db"
+      ],
+      "docker_containers": [
+        "epyc-root (Up 29 hours)",
+        "nextplaid-docs (ghcr.io/lightonai/next-plaid:cpu-1.0.4, Exited 255 3 weeks ago, User=nextplaid)",
+        "nextplaid-code (ghcr.io/lightonai/next-plaid:cpu-1.0.4, Exited 255 3 weeks ago, User=nextplaid)",
+        "crawl4ai (unclecode/crawl4ai:latest, Exited 255 6 weeks ago)"
+      ]
+    }
+  },
+  "writers": [
+    {
+      "id": "host-nightly-claude-backup",
+      "status": "ACTIVE_DAILY_HOST_SERVICE",
+      "creating_process": "/home/daniele/filesystem-agent/scripts/backup-claude-sessions.sh (host cron at 04:00 local / 03:00Z running tar with root privileges)",
+      "evidence_files": [
+        "/workspace/scripts/system/backup_coverage.py:4-8",
+        "/workspace/scripts/system/host_hygiene_tick.py:448",
+        "/workspace/scripts/backup/README-retention.txt:5",
+        "/mnt/raid0/llm/claude-backups/backup.log"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/claude-backups/ai-sessions-20261130-040001.tar.gz",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 2654733963,
+          "mtime": "2026-11-30T03:03:27Z",
+          "lsattr": "--------------e-------"
+        }
+      ],
+      "notes": "Only actively recurring non-custody writer still producing root-owned files daily. Self-prunes previous archive via backup.log verified retention."
+    },
+    {
+      "id": "intentional-operator-and-custody-locks",
+      "status": "INTENTIONAL_SECURITY_CONTROL",
+      "creating_process": "Operator ratification / host filesystem agent / INF-75 sudo custody sealing (scripts/operator/ratify_v11_candidate_decisions_20261129.py, prepare_inputs.py, host opencode-readonly sync)",
+      "evidence_files": [
+        "/workspace/scripts/operator/ratify_v11_candidate_decisions_20261129.py:20",
+        "/workspace/progress/2026-11/2026-11-18-pipeline-mgmt.md:33",
+        "/workspace/wiki/autonomous-research.md:189",
+        "/workspace/scripts/system/backup_coverage.py:10-12",
+        "/mnt/raid0/llm/opencode/readonly/README.md",
+        "/mnt/raid0/llm/tmp/autokernel-cross-workload-keep-gate/p1b-v9-hip-build/prepare_inputs.py:23-30",
+        "/workspace/scripts/coordination/inf75/quantizer_build/prepare.py:55-58"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/tmp/compute-flags/operator-ratify",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "mtime": "2026-11-29T12:49:16Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/compute-flags/operator-ratify/n10-c22-v6-c23-5b1-20261129.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 3297,
+          "mtime": "2026-11-29T12:49:16Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/epyc-orchestrator/orchestration/authority_consent.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0444",
+          "bytes": 771,
+          "mtime": "2026-07-15T21:50:30Z",
+          "lsattr": "----i---------e-------"
+        },
+        {
+          "path": "/mnt/raid0/llm/opencode/readonly/README.md",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0444",
+          "bytes": 2126,
+          "mtime": "2026-10-22T12:47:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/opencode-db",
+          "type": "symlink",
+          "target": "/mnt/raid0/llm/opencode/readonly",
+          "uid_gid": "root:root",
+          "mode": "0777",
+          "mtime": "2026-11-15T18:17:30Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/autokernel-cross-workload-keep-gate/p1b-v9-hip-build/INPUT-SEAL.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0444",
+          "bytes": 9713,
+          "mtime": "2026-11-04T19:22:00Z"
+        }
+      ],
+      "notes": "Intentional root custody to prevent same-uid container tampering. Keep-gate/INF-75 sealed dirs under tmp/ accounted for 136/230 flagged owner_check.py items (131.6 MB) and historically caused the 42 GB build-e5efhhdt trash-sweep failure when left uncleaned."
+    },
+    {
+      "id": "docker-rocm-containers-without-user-flag",
+      "status": "CODE_PATTERN_GAP_IN_PACKET_JOBS",
+      "creating_process": "docker run vllm/vllm-openai-rocm without --user $(id -u):$(id -g) in AutoKernel/AITER packet job.py scripts",
+      "evidence_files": [
+        "/mnt/raid0/llm/tmp/ak-ck-hd256-vs-c6-fa-20261105/job.py:141-144",
+        "/mnt/raid0/llm/tmp/rock-aiter-gfx90a-20261105/rock-aiter-prebuild-20261105/job.py:135-138",
+        "/workspace/scripts/coordination/rowflow/filler_run15.sh:400-414"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/tmp/rock-aiter-gfx90a-20261105/rock-aiter-prebuild-20261105/pydeps",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "bytes_subtree": 253308,
+          "mtime": "2026-11-05T15:30:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/rock-aiter-gfx90a-20261105/rock-aiter-prebuild-20261105/src-gfx90a/aiter/jit/mha_fwd_bf16_nbias_nmask_nlse_ndropout_nqscale.so",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "bytes": 10131376,
+          "mtime": "2026-11-09T14:11:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/ak-ck-hd256-vs-c6-fa-20261105/out/ck-time-20261105T182410Z.jsonl",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 3077,
+          "mtime": "2026-11-05T18:24:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/ak-asm-h5-fa-retarget-20261105/out/harness-full-20261105T164543Z.jsonl",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 12271,
+          "mtime": "2026-11-05T16:45:00Z"
+        }
+      ],
+      "notes": "Containers defaulted to uid 0 inside the image and wrote directly to bind-mounted /aiter, /pydeps, and /pkt/out. filler_run15.sh's install_docker_shim() adds --label epyc.filler.row=<ID> but does not enforce --user; filler_run15.sh is frozen at 9218dffd1 (commit 4978ae38d)."
+    },
+    {
+      "id": "docker-bind-mount-auto-mkdir-nextplaid",
+      "status": "CONTAINER_MOUNT_GAP_IN_STACK_DOCKER",
+      "creating_process": "epyc-orchestrator/scripts/server/stack_docker.py:start_docker_container() invoking `docker run -d -v <host>:<container>` before host directory exists",
+      "evidence_files": [
+        "/workspace/repos/epyc-orchestrator/scripts/server/stack_docker.py:55-65",
+        "/workspace/repos/epyc-orchestrator/orchestration/launch_manifest.yaml:725-750"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/epyc-orchestrator/cache/next-plaid",
+          "type": "dir",
+          "uid_gid": "root:node",
+          "mode": "0775",
+          "mtime": "2026-03-04T17:36:27Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/epyc-orchestrator/cache/next-plaid/code-indices",
+          "type": "dir",
+          "uid_gid": "root:node",
+          "mode": "0777",
+          "mtime": "2026-03-05T20:33:16Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/epyc-orchestrator/cache/next-plaid/docs-indices",
+          "type": "dir",
+          "uid_gid": "root:node",
+          "mode": "0777",
+          "mtime": "2026-03-05T20:33:16Z"
+        }
+      ],
+      "notes": "Docker daemon (root) auto-created missing host bind-mount target directories as root before launching nextplaid-code/nextplaid-docs."
+    },
+    {
+      "id": "privileged-perf-and-mount-namespace-probes",
+      "status": "HISTORICAL_SUDO_DIAGNOSTIC",
+      "creating_process": "CH-26 perf/sched_switch ring-buffer probes (root/CAP_PERFMON) and `sudo -n /usr/bin/unshare --mount probe-namespace.sh`",
+      "evidence_files": [
+        "/mnt/raid0/llm/tmp/akagg/ch26-mmap-probe-r2/RESULT.json",
+        "/mnt/raid0/llm/tmp/codex3-r22-ci-harness-repair-review-20261101/REVIEW.md",
+        "/mnt/raid0/llm/tmp/codex3-r22-ci-harness-repair-review-20261101/probe-namespace.sh:19-20"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/tmp/akagg/ch26-observer-next/live-fixture/two-root.perf.data",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0600",
+          "bytes": 149931,
+          "mtime": "2026-11-02T10:54:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/akagg/ch26-mmap-probe-r2/RESULT.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 4145,
+          "mtime": "2026-11-02T11:33:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/compute-flags/dryrun/ch26-compact-observer-overhead-r3-20261104/native-attempts/attempt-ctsn_9ji/native-result.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 2665,
+          "mtime": "2026-11-04T23:16:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/codex3-r22-ci-harness-repair-review-20261101/root-tmp",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "1777",
+          "mtime": "2026-11-01T15:37:17Z"
+        }
+      ]
+    },
+    {
+      "id": "historical-root-uid-agent-and-operator-sessions",
+      "status": "HISTORICAL_RETIRED",
+      "creating_process": "Pre-hardening root-UID container/host agent sessions (Oct 7, Oct 28, Oct 30-Nov 1), sudo worktree retirement (`scripts/system/autokernel_dirty_retire.py`, Sep 16), Aug 11 root sandbox test, and legacy 2024-2026 host tool/archive installs",
+      "evidence_files": [
+        "/workspace/progress/2026-11/2026-11-07-disk-reclaim.md:17",
+        "/workspace/scripts/system/autokernel_dirty_retire.py:31-34",
+        "/mnt/raid0/llm/tmp/ak-codex-handover-20261007/capacity-retry/HOST_RAID_SAMPLE1.json"
+      ],
+      "sample": [
+        {
+          "path": "/mnt/raid0/llm/tmp/nemo-prof-reseg-review-20261030/REAL-GPU-FRONTDOOR-BINDING.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 44994,
+          "mtime": "2026-10-30T05:10:34Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/hil15-s0-t1-repair-20261030/READY-PUBLISHED.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 1522,
+          "mtime": "2026-10-30T14:40:42Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/compute-flags/ready/codex-hil15-s0-micron-v10-20261030.row.md",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 2121,
+          "mtime": "2026-10-30T14:40:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/.trash/20261130-100928-92b73393-evl31-mathsmith-hc-prep-20261029/__pycache__",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "bytes_subtree": 19655,
+          "mtime": "2026-10-30T17:52:13Z",
+          "notes": "Trashed 2026-11-30; root __pycache__ explains why pre-cx76 trash-sweep aborted on unremovable trash entries."
+        },
+        {
+          "path": "/mnt/raid0/llm/llama.cpp/.git/worktrees/llama.cpp-experimental2",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "mtime": "2026-11-01T11:59:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/disk-audit-20261028/worktrees_root.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 253813,
+          "mtime": "2026-10-28T13:48:27Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/ak-codex-handover-20261007/capacity-retry/HOST_RAID_SAMPLE1.json",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "0644",
+          "bytes": 890,
+          "mtime": "2026-10-07T11:54:00Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/archives/autokernel/dirty-worktree-retirement-receipts",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "mtime": "2026-09-16T09:27:35Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/epyc-inference-research/data/autokernel_controls_3pct_20260811_v9_hardened_root_sandbox_refused",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0775",
+          "mtime": "2026-08-11T08:21:25Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/tmp/gitnexus-global-backup-1.6.1-20260702T200219Z",
+          "type": "dir",
+          "uid_gid": "root:root",
+          "mode": "0755",
+          "bytes_subtree": 118616766,
+          "mtime": "2026-07-02T19:55:36Z"
+        },
+        {
+          "path": "/mnt/raid0/llm/LM-Studio/chrome-sandbox",
+          "type": "file",
+          "uid_gid": "root:root",
+          "mode": "4755",
+          "bytes": 48256,
+          "mtime": "2025-10-29T16:49:33Z"
+        }
+      ]
+    }
+  ],
+  "fix_and_guard_assessment": {
+    "repo_files_modified": [],
+    "existing_guards_verified": [
+      "scripts/safety/trash-sweep.sh (commit 89b6efdc4, cx76): skips and logs unremovable root-owned trash entries instead of aborting.",
+      "scripts/system/owner_check.py: runs via disk_janitor.sh daily LIFECYCLE pass and flags all foreign-uid entries with exact `sudo chown -R 1000 <path>` commands.",
+      "scripts/coordination/rowflow/filler_run15.sh:293-297: logs OWNER-RESIDUE at row end with exact `sudo chown -R` command."
+    ],
+    "why_no_blind_engine_patch_applied": "filler_run15.sh is frozen at 9218dffd1 (commit 4978ae38d; requires operator --emergency), and blindly forcing --user 1000:1000 in its docker shim can break images that run internal package setup as container root. Most recent root-owned entries are host cron backups (outside workspace) or intentional operator/custody locks.",
+    "recommended_fixes_and_guards": [
+      {
+        "target": "Containerized row packets & launcher lint (qualify_launcher / template_lint)",
+        "action": "Require `--user \"$(id -u):$(id -g)\"` (or explicit container-exit `chown -R` on writable bind-mounted `/mnt/raid0/llm/tmp/...` paths) for any `docker run` mounting RAID scratch."
+      },
+      {
+        "target": "epyc-orchestrator/scripts/server/stack_docker.py:start_docker_container()",
+        "action": "Pre-create missing host directory sides of bind mounts as `node` (`os.makedirs(host_path, exist_ok=True)`) before `docker run` so Docker daemon does not auto-create root-owned host directories (e.g. `cache/next-plaid/*`)."
+      },
+      {
+        "target": "Host backup script (/home/daniele/filesystem-agent/scripts/backup-claude-sessions.sh)",
+        "action": "Optional operator guard: `chown node:node` (uid 1000) on created `ai-sessions-*.tar.gz` if node ownership is desired; retention/cleanup already runs host-side after mirror verification."
+      },
+      {
+        "target": "Operator one-time cleanup of historical non-custody residue",
+        "action": "Run `sudo chown -R 1000:1000` (or `sudo rm -rf` after verification) on stale Oct 7-Nov 5 non-custody dirs in `/mnt/raid0/llm/tmp` (including `gitnexus-global-backup-1.6.1-20260702T200219Z` = 118.6 MB and `rock-aiter-gfx90a-20261105`) and `/mnt/raid0/llm/.trash/20261130-100928-92b73393-evl31-mathsmith-hc-prep-20261029`; preserve `operator-ratify/`, `authority_consent.json`, `opencode/readonly/`, and any still-retained INF-75 custody artifacts."
+      }
+    ]
+  }
+}
