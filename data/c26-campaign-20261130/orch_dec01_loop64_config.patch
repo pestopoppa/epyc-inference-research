@@ -1,0 +1,1840 @@
+diff --git a/docs/chapters/01-runtime-environment.md b/docs/chapters/01-runtime-environment.md
+index 424aeb26..0c7892cb 100644
+--- a/docs/chapters/01-runtime-environment.md
++++ b/docs/chapters/01-runtime-environment.md
+@@ -20,7 +20,7 @@ Independent feature flags let us turn orchestration modules on and off without t
+ | `scripts` | `ORCHESTRATOR_SCRIPTS` | SCRIPT() function for prepared scripts | `tools` |
+ | `streaming` | `ORCHESTRATOR_STREAMING` | SSE /chat/stream endpoint | None |
+ | `openai_compat` | `ORCHESTRATOR_OPENAI_COMPAT` | OpenAI-compatible /v1/* endpoints | None |
+-| `repl` | `ORCHESTRATOR_REPL` | Python REPL execution environment | None |
++| `repl` | `ORCHESTRATOR_FEATURE_REPL` | Python REPL execution environment | None |
+ | `caching` | `ORCHESTRATOR_CACHING` | LLM response caching | None |
+ | `restricted_python` | `ORCHESTRATOR_RESTRICTED_PYTHON` | Use RestrictedPython sandbox | RestrictedPython>=7.0 |
+ | `generation_monitor` | `ORCHESTRATOR_GENERATION_MONITOR` | Early failure detection (Phase 6) | None |
+diff --git a/src/api/routes/chat_delegation_decision.py b/src/api/routes/chat_delegation_decision.py
+index 1a875fec..226405e3 100644
+--- a/src/api/routes/chat_delegation_decision.py
++++ b/src/api/routes/chat_delegation_decision.py
+@@ -457,7 +457,6 @@ _DEFAULT_ARCHITECT_DECISION_N_TOKENS = 512
+ _DEFAULT_NON_ARCHITECT_COMPUTE_N_TOKENS = 512
+ _DEFAULT_NON_ARCHITECT_DECISION_N_TOKENS = 256
+ _DEGRADED_ARCHITECT_BUDGET_ROLES = frozenset({"architect_general"})
+-_STACK_PRIOR_ARCHITECT_BUDGET_ROLES_CACHE: frozenset[str] | None = None
+ 
+ 
+ def _architect_budget_roles_from_stack_priors(
+@@ -480,15 +479,7 @@ def _architect_budget_roles(
+     stack_priors_path: Path = DEFAULT_STACK_PRIORS,
+ ) -> frozenset[str]:
+     """Return roles that receive architect delegation budgets."""
+-    global _STACK_PRIOR_ARCHITECT_BUDGET_ROLES_CACHE
+-    if stack_priors_path == DEFAULT_STACK_PRIORS:
+-        if _STACK_PRIOR_ARCHITECT_BUDGET_ROLES_CACHE is None:
+-            _STACK_PRIOR_ARCHITECT_BUDGET_ROLES_CACHE = _architect_budget_roles_from_stack_priors(
+-                stack_priors_path
+-            )
+-        derived = _STACK_PRIOR_ARCHITECT_BUDGET_ROLES_CACHE
+-    else:
+-        derived = _architect_budget_roles_from_stack_priors(stack_priors_path)
++    derived = _architect_budget_roles_from_stack_priors(stack_priors_path)
+     return derived if derived is not None else _DEGRADED_ARCHITECT_BUDGET_ROLES
+ 
+ 
+diff --git a/src/chat_completions_roles.py b/src/chat_completions_roles.py
+index 3b9b0935..8a296d9c 100644
+--- a/src/chat_completions_roles.py
++++ b/src/chat_completions_roles.py
+@@ -30,7 +30,6 @@ from __future__ import annotations
+ import contextlib
+ import contextvars
+ import os
+-from pathlib import Path
+ from typing import Any, Iterator
+ 
+ from src.registry.stack_priors import live_stack_role_records
+@@ -147,8 +146,6 @@ def chat_completions_roles() -> set[str]:
+ 
+ THINKING_OFF_KWARGS: dict[str, Any] = {"enable_thinking": False}
+ 
+-_thinking_roles_cache: tuple[tuple[str, float | None], frozenset[str]] | None = None
+-
+ 
+ def thinking_roles_chat_lane_enabled() -> bool:
+     """Live read of the ``thinking_roles_chat_lane`` feature flag (fail-closed: off)."""
+@@ -160,24 +157,17 @@ def thinking_roles_chat_lane_enabled() -> bool:
+         return False
+ 
+ 
+-def _priors_cache_key() -> tuple[str, float | None]:
+-    try:
+-        from src.registry.stack_priors import DEFAULT_OUTPUT
+-
+-        path = Path(DEFAULT_OUTPUT)
+-        try:
+-            return str(path), path.stat().st_mtime
+-        except OSError:
+-            return str(path), None
+-    except Exception:
+-        return "", None
+-
++def thinking_chat_lane_roles() -> set[str]:
++    """Live thinking-on roles: ``--jinja`` AND ``acceleration.enable_thinking is True``.
+ 
+-def _derive_thinking_chat_lane_roles() -> frozenset[str]:
++    Independent of the flag (callers gate). A role without ``--jinja`` (worker_vision:
++    Qwen3-VL Instruct, no thinking toggle) never qualifies — chat_template_kwargs would be
++    inert on it. Runs per request; the priors loader caches the parse.
++    """
+     try:
+         records = live_stack_role_records()
+     except Exception:
+-        return frozenset()
++        return set()
+ 
+     roles: set[str] = set()
+     for role, record in records.items():
+@@ -192,24 +182,7 @@ def _derive_thinking_chat_lane_roles() -> frozenset[str]:
+             and acceleration.get("enable_thinking") is True
+         ):
+             roles.add(role)
+-    return frozenset(roles)
+-
+-
+-def thinking_chat_lane_roles() -> set[str]:
+-    """Live thinking-on roles: ``--jinja`` AND ``acceleration.enable_thinking is True``.
+-
+-    Independent of the flag (callers gate). A role without ``--jinja`` (worker_vision:
+-    Qwen3-VL Instruct, no thinking toggle) never qualifies — chat_template_kwargs would be
+-    inert on it. Cached on the priors artifact's mtime: this runs per request.
+-    """
+-    global _thinking_roles_cache
+-    key = _priors_cache_key()
+-    cached = _thinking_roles_cache
+-    if cached is not None and cached[0] == key and key[1] is not None:
+-        return set(cached[1])
+-    roles = _derive_thinking_chat_lane_roles()
+-    _thinking_roles_cache = (key, roles)
+-    return set(roles)
++    return roles
+ 
+ 
+ def thinking_chat_lane_role(role: str | None) -> bool:
+diff --git a/src/config/__init__.py b/src/config/__init__.py
+index 8e61d34b..04938b0b 100644
+--- a/src/config/__init__.py
++++ b/src/config/__init__.py
+@@ -30,6 +30,8 @@ from __future__ import annotations
+ 
+ import dataclasses
+ import importlib
++import json
++import logging
+ import os
+ from functools import lru_cache
+ 
+@@ -41,6 +43,7 @@ from ..env_parsing import env_int as _env_int
+ # Try to use pydantic-settings if available, fall back to basic dataclass
+ try:
+     from pydantic import Field as PydanticField
++    from pydantic import field_validator
+     from pydantic_settings import BaseSettings, SettingsConfigDict
+ 
+     PYDANTIC_SETTINGS_AVAILABLE = True
+@@ -80,7 +83,7 @@ from .validation import (
+     _env_str,
+     _registry_runtime_value,
+     _registry_timeout,
+-    reset_runtime_defaults_cache,
++    reset_validation_caches,
+ )
+ 
+ # ============================================================================
+@@ -98,11 +101,17 @@ if PYDANTIC_SETTINGS_AVAILABLE:
+         default_prompt_rate: float = 0.50
+         default_completion_rate: float = 1.50
+         qwen_stop_token: str = "<|im_end|>"
+-        depth_role_overrides: str = str(
+-            _registry_runtime_value(("llm", "depth_role_overrides"), "1:worker_general")
++        # Registry-derived defaults are factories so each get_config() (and so
++        # reset_config()) re-reads them; a class-body value froze at import (A3-07).
++        depth_role_overrides: str = PydanticField(
++            default_factory=lambda: str(
++                _registry_runtime_value(("llm", "depth_role_overrides"), "1:worker_general")
++            )
+         )
+-        depth_override_max_depth: int = int(
+-            _registry_runtime_value(("llm", "depth_override_max_depth"), 3)
++        depth_override_max_depth: int = PydanticField(
++            default_factory=lambda: int(
++                _registry_runtime_value(("llm", "depth_override_max_depth"), 3)
++            )
+         )
+ 
+         model_config = SettingsConfigDict(
+@@ -217,34 +226,37 @@ if PYDANTIC_SETTINGS_AVAILABLE:
+             extra="ignore",
+         )
+ 
++    def _timeout_default(name: str):
++        return PydanticField(default_factory=lambda: getattr(TimeoutsConfig(), name))
++
+     class TimeoutsSettings(BaseSettings):
+-        _timeout_defaults = TimeoutsConfig()
+-        worker_explore: int = _timeout_defaults.worker_general
+-        worker_math: int = _timeout_defaults.worker_math
+-        worker_vision: int = _timeout_defaults.worker_vision
+-        worker_summarize: int = _timeout_defaults.worker_summarize
+-        worker_general: int = _timeout_defaults.worker_general
+-        worker_coder: int = _timeout_defaults.worker_coder
+-        worker_code: int = _timeout_defaults.worker_code
+-        worker_fast: int = _timeout_defaults.worker_fast
+-        frontdoor: int = _timeout_defaults.frontdoor
+-        coder_escalation: int = _timeout_defaults.coder_escalation
+-        vision_escalation: int = _timeout_defaults.vision_escalation
+-        ingest_long_context: int = _timeout_defaults.ingest_long_context
+-        architect_general: int = _timeout_defaults.architect_general
+-        default_request: int = _timeout_defaults.default_request
+-        server_request: int = _timeout_defaults.server_request
+-        server_connect: int = _timeout_defaults.server_connect
+-        ocr_single_page: float = _timeout_defaults.ocr_single_page
+-        ocr_pdf: float = _timeout_defaults.ocr_pdf
+-        health_check: float = _timeout_defaults.health_check
+-        vision_inference: int = _timeout_defaults.vision_inference
+-        vision_figure: float = _timeout_defaults.vision_figure
+-        ffmpeg_version: int = _timeout_defaults.ffmpeg_version
+-        ffmpeg_probe: int = _timeout_defaults.ffmpeg_probe
+-        ffmpeg_extract: int = _timeout_defaults.ffmpeg_extract
+-        exiftool: int = _timeout_defaults.exiftool
+-        gradio_client: float = _timeout_defaults.gradio_client
++        worker_explore: int = _timeout_default("worker_explore")
++        worker_math: int = _timeout_default("worker_math")
++        worker_vision: int = _timeout_default("worker_vision")
++        worker_summarize: int = _timeout_default("worker_summarize")
++        worker_general: int = _timeout_default("worker_general")
++        worker_coder: int = _timeout_default("worker_coder")
++        worker_code: int = _timeout_default("worker_code")
++        worker_fast: int = _timeout_default("worker_fast")
++        frontdoor: int = _timeout_default("frontdoor")
++        coder_escalation: int = _timeout_default("coder_escalation")
++        vision_escalation: int = _timeout_default("vision_escalation")
++        ingest_long_context: int = _timeout_default("ingest_long_context")
++        architect_general: int = _timeout_default("architect_general")
++        architect_critic: int = _timeout_default("architect_critic")
++        default_request: int = _timeout_default("default_request")
++        server_request: int = _timeout_default("server_request")
++        server_connect: int = _timeout_default("server_connect")
++        ocr_single_page: float = _timeout_default("ocr_single_page")
++        ocr_pdf: float = _timeout_default("ocr_pdf")
++        health_check: float = _timeout_default("health_check")
++        vision_inference: int = _timeout_default("vision_inference")
++        vision_figure: float = _timeout_default("vision_figure")
++        ffmpeg_version: int = _timeout_default("ffmpeg_version")
++        ffmpeg_probe: int = _timeout_default("ffmpeg_probe")
++        ffmpeg_extract: int = _timeout_default("ffmpeg_extract")
++        exiftool: int = _timeout_default("exiftool")
++        gradio_client: float = _timeout_default("gradio_client")
+ 
+         model_config = SettingsConfigDict(
+             env_prefix="ORCHESTRATOR_TIMEOUTS_",
+@@ -460,7 +472,27 @@ if PYDANTIC_SETTINGS_AVAILABLE:
+         model_config = SettingsConfigDict(
+             env_prefix="ORCHESTRATOR_",
+             extra="ignore",
+-        )
++            enable_decoding=False,
++        )
++
++        @field_validator("*", mode="before")
++        @classmethod
++        def _section_env_must_be_object(cls, value, info):
++            # A3-M1: ORCHESTRATOR_<SECTION> (e.g. the ORCHESTRATOR_REPL=1 feature flag)
++            # is read as the whole nested section; only a JSON object overrides it.
++            field = cls.model_fields[info.field_name]
++            if field.default_factory is None or not isinstance(value, str):
++                return value
++            try:
++                parsed = json.loads(value)
++            except ValueError:
++                parsed = None
++            if isinstance(parsed, dict):
++                return parsed
++            logging.getLogger(__name__).warning(
++                "Ignoring ORCHESTRATOR_%s=%r: it names a config section", info.field_name.upper(), value
++            )
++            return field.default_factory()
+ 
+ 
+ # ============================================================================
+@@ -525,73 +557,7 @@ def _load_from_env() -> OrchestratorConfigData:
+         # ServerURLsConfig defaults are the single source of truth.
+         # Env vars (ORCHESTRATOR_SERVER_URLS_<FIELD>) override individual fields.
+         server_urls=_build_server_urls(P),
+-        timeouts=TimeoutsConfig(
+-            # All defaults come from registry; env vars can override
+-            worker_explore=_env_int(
+-                f"{P}TIMEOUTS_WORKER_EXPLORE",
+-                int(_registry_timeout("roles", "worker_general", 60)),
+-            ),
+-            worker_math=_env_int(
+-                f"{P}TIMEOUTS_WORKER_MATH",
+-                int(_registry_timeout("roles", "worker_math", 60)),
+-            ),
+-            worker_vision=_env_int(
+-                f"{P}TIMEOUTS_WORKER_VISION",
+-                int(_registry_timeout("roles", "worker_vision", 60)),
+-            ),
+-            worker_summarize=_env_int(
+-                f"{P}TIMEOUTS_WORKER_SUMMARIZE",
+-                int(_registry_timeout("roles", "worker_summarize", 120)),
+-            ),
+-            worker_general=_env_int(
+-                f"{P}TIMEOUTS_WORKER_GENERAL",
+-                int(_registry_timeout("roles", "worker_general", 60)),
+-            ),
+-            worker_coder=_env_int(
+-                f"{P}TIMEOUTS_WORKER_CODER",
+-                int(_registry_timeout("roles", "worker_coder", 30)),
+-            ),
+-            worker_code=_env_int(
+-                f"{P}TIMEOUTS_WORKER_CODE",
+-                int(_registry_timeout("roles", "worker_coder", 30)),
+-            ),
+-            worker_fast=_env_int(
+-                f"{P}TIMEOUTS_WORKER_FAST",
+-                int(_registry_timeout("roles", "worker_fast", 30)),
+-            ),
+-            frontdoor=_env_int(
+-                f"{P}TIMEOUTS_FRONTDOOR",
+-                int(_registry_timeout("roles", "frontdoor", 90)),
+-            ),
+-            coder_escalation=_env_int(
+-                f"{P}TIMEOUTS_CODER_ESCALATION",
+-                int(_registry_timeout("roles", "coder_escalation", 120)),
+-            ),
+-            vision_escalation=_env_int(
+-                f"{P}TIMEOUTS_VISION_ESCALATION",
+-                int(_registry_timeout("roles", "vision_escalation", 120)),
+-            ),
+-            ingest_long_context=_env_int(
+-                f"{P}TIMEOUTS_INGEST_LONG_CONTEXT",
+-                int(_registry_timeout("roles", "ingest_long_context", 300)),
+-            ),
+-            architect_general=_env_int(
+-                f"{P}TIMEOUTS_ARCHITECT_GENERAL",
+-                int(_registry_timeout("roles", "architect_general", 600)),
+-            ),
+-            default_request=_env_int(
+-                f"{P}TIMEOUTS_DEFAULT_REQUEST",
+-                int(_registry_timeout("roles", "default_request", 120)),
+-            ),
+-            server_request=_env_int(
+-                f"{P}TIMEOUTS_SERVER_REQUEST",
+-                int(_registry_timeout("server", "request", 600)),
+-            ),
+-            server_connect=_env_int(
+-                f"{P}TIMEOUTS_SERVER_CONNECT",
+-                int(_registry_timeout("server", "connect", 5)),
+-            ),
+-        ),
++        timeouts=_build_timeouts(P),
+         chat=ChatPipelineConfig(
+             summarization_threshold_tokens=_env_int(
+                 f"{P}CHAT_SUMMARIZATION_THRESHOLD_TOKENS", 5000
+@@ -747,6 +713,17 @@ def _build_server_urls(prefix: str) -> ServerURLsConfig:
+     return dataclasses.replace(defaults, **overrides) if overrides else defaults
+ 
+ 
++def _build_timeouts(prefix: str) -> TimeoutsConfig:
++    """TimeoutsConfig defaults (registry-backed) with ORCHESTRATOR_TIMEOUTS_<FIELD> overrides."""
++    defaults = TimeoutsConfig()
++    overrides = {}
++    for f in dataclasses.fields(defaults):
++        value = getattr(defaults, f.name)
++        parse = _env_float if isinstance(value, float) else _env_int
++        overrides[f.name] = parse(f"{prefix}TIMEOUTS_{f.name.upper()}", value)
++    return dataclasses.replace(defaults, **overrides)
++
++
+ @lru_cache(maxsize=1)
+ def get_config() -> OrchestratorConfigData:
+     """Get the global configuration.
+@@ -838,31 +815,7 @@ def get_config() -> OrchestratorConfigData:
+                    if hasattr(settings.server_urls, f.name)}
+             ),
+             timeouts=TimeoutsConfig(
+-                worker_explore=settings.timeouts.worker_explore,
+-                worker_math=settings.timeouts.worker_math,
+-                worker_vision=settings.timeouts.worker_vision,
+-                worker_summarize=settings.timeouts.worker_summarize,
+-                worker_general=settings.timeouts.worker_general,
+-                worker_code=settings.timeouts.worker_code,
+-                worker_fast=settings.timeouts.worker_fast,
+-                frontdoor=settings.timeouts.frontdoor,
+-                coder_escalation=settings.timeouts.coder_escalation,
+-                vision_escalation=settings.timeouts.vision_escalation,
+-                ingest_long_context=settings.timeouts.ingest_long_context,
+-                architect_general=settings.timeouts.architect_general,
+-                default_request=settings.timeouts.default_request,
+-                server_request=settings.timeouts.server_request,
+-                server_connect=settings.timeouts.server_connect,
+-                ocr_single_page=settings.timeouts.ocr_single_page,
+-                ocr_pdf=settings.timeouts.ocr_pdf,
+-                health_check=settings.timeouts.health_check,
+-                vision_inference=settings.timeouts.vision_inference,
+-                vision_figure=settings.timeouts.vision_figure,
+-                ffmpeg_version=settings.timeouts.ffmpeg_version,
+-                ffmpeg_probe=settings.timeouts.ffmpeg_probe,
+-                ffmpeg_extract=settings.timeouts.ffmpeg_extract,
+-                exiftool=settings.timeouts.exiftool,
+-                gradio_client=settings.timeouts.gradio_client,
++                **{f.name: getattr(settings.timeouts, f.name) for f in dataclasses.fields(TimeoutsConfig)}
+             ),
+             chat=ChatPipelineConfig(
+                 summarization_threshold_tokens=settings.chat.summarization_threshold_tokens,
+@@ -990,7 +943,7 @@ def reset_config() -> None:
+ 
+     Call this if environment variables change during runtime.
+     """
+-    reset_runtime_defaults_cache()
++    reset_validation_caches()
+     reset_stack_prior_server_url_cache()
+     _get_config_cached.cache_clear()
+ 
+diff --git a/src/config/models.py b/src/config/models.py
+index a4eb34a3..f47426e3 100644
+--- a/src/config/models.py
++++ b/src/config/models.py
+@@ -8,6 +8,7 @@ import os
+ import socket
+ from collections.abc import Callable
+ from dataclasses import asdict, dataclass, field
++from functools import lru_cache
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -270,7 +271,20 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
+ 
+ def _get_default_project_root() -> str:
+     """Get project root from environment, else the checkout this module lives in."""
+-    return os.environ.get("ORCHESTRATOR_PATHS_PROJECT_ROOT", str(_REPO_ROOT))
++    root = os.environ.get("ORCHESTRATOR_PATHS_PROJECT_ROOT")
++    if root is None:
++        return str(_REPO_ROOT)
++    _warn_if_no_registry(root)
++    return root
++
++
++@lru_cache(maxsize=None)
++def _warn_if_no_registry(root: str) -> None:
++    # A3-M2: e.g. inherited from epyc-root's env.sh, which exports this name for itself.
++    if not (Path(root) / "orchestration/model_registry.yaml").is_file():
++        _LOGGER.warning(
++            "ORCHESTRATOR_PATHS_PROJECT_ROOT=%s has no orchestration/model_registry.yaml", root
++        )
+ 
+ 
+ def _get_default_stack_priors_path() -> str:
+diff --git a/src/config/validation.py b/src/config/validation.py
+index 64f122cf..eab4945f 100644
+--- a/src/config/validation.py
++++ b/src/config/validation.py
+@@ -2,12 +2,18 @@
+ 
+ from __future__ import annotations
+ 
++import copy
+ import logging
+ import os
++import threading
+ import time
+ from pathlib import Path
+ from typing import Any
+ 
++import yaml
++
++from src.registry.model_descriptors import DEFAULT_LEAN_REGISTRY
++
+ logger = logging.getLogger(__name__)
+ 
+ 
+@@ -30,8 +36,12 @@ def _env_str(name: str, default: str) -> str:
+ # Registry timeout cache (avoids repeated YAML parsing)
+ _REGISTRY_TIMEOUTS_CACHE: dict[str, int | float] | None = None
+ _REGISTRY_RUNTIME_DEFAULTS_CACHE: dict[str, Any] | None = None
+-_LOADING_REGISTRY_TIMEOUTS = False
+-_LOADING_RUNTIME_DEFAULTS = False
++# Parsed runtime_defaults keyed on (path, mtime_ns, size). Content-keyed, so it
++# survives reset_validation_caches() and a reset_config() costs no re-parse.
++_PARSED_RUNTIME_DEFAULTS: tuple[tuple[str, int, int], dict[str, Any]] | None = None
++# Serializes first loads so a concurrent caller waits instead of caching a fallback
++# (A3-05); re-entrant because the timeouts load reads the runtime defaults.
++_REGISTRY_LOAD_LOCK = threading.RLock()
+ _REGISTRY_DIAGNOSTICS: dict[str, Any] = {
+     "runtime_defaults": {},
+     "timeouts": {},
+@@ -60,19 +70,16 @@ def _load_registry_timeouts() -> dict[str, int | float]:
+         "roles.architect_general", "server.request", "services.ocr_pdf"
+     """
+     global _REGISTRY_TIMEOUTS_CACHE
+-    global _LOADING_REGISTRY_TIMEOUTS
+     if _REGISTRY_TIMEOUTS_CACHE is not None:
+         return _REGISTRY_TIMEOUTS_CACHE
+-    if _LOADING_REGISTRY_TIMEOUTS:
+-        # Avoid recursive config->registry->config loops during bootstrap.
+-        _record_registry_diag(
+-            "timeouts",
+-            {"status": "recursive_guard", "failure_reason": "recursive_load", "failure_detail": ""},
+-        )
+-        return {}
++    with _REGISTRY_LOAD_LOCK:
++        if _REGISTRY_TIMEOUTS_CACHE is None:
++            _REGISTRY_TIMEOUTS_CACHE = _read_registry_timeouts()
++        return _REGISTRY_TIMEOUTS_CACHE
+ 
++
++def _read_registry_timeouts() -> dict[str, int | float]:
+     try:
+-        _LOADING_REGISTRY_TIMEOUTS = True
+         runtime_defaults = _load_registry_runtime_defaults()
+         raw_timeouts = runtime_defaults.get("timeouts", {}) if isinstance(runtime_defaults, dict) else {}
+         runtime_diag = _REGISTRY_DIAGNOSTICS.get("runtime_defaults", {})
+@@ -89,7 +96,6 @@ def _load_registry_timeouts() -> dict[str, int | float]:
+             for key, value in cat_data.items():
+                 flat[f"{category}.{key}"] = value
+ 
+-        _REGISTRY_TIMEOUTS_CACHE = flat
+         if runtime_diag.get("status") and runtime_diag.get("status") != "loaded":
+             _record_registry_diag(
+                 "timeouts",
+@@ -113,7 +119,6 @@ def _load_registry_timeouts() -> dict[str, int | float]:
+         return flat
+     except Exception as e:
+         logger.warning("Registry timeouts unavailable, using hardcoded fallbacks: %s", e)
+-        _REGISTRY_TIMEOUTS_CACHE = {}
+         _record_registry_diag(
+             "timeouts",
+             {
+@@ -124,8 +129,6 @@ def _load_registry_timeouts() -> dict[str, int | float]:
+             },
+         )
+         return {}
+-    finally:
+-        _LOADING_REGISTRY_TIMEOUTS = False
+ 
+ 
+ def _registry_timeout(category: str, key: str, fallback: int | float) -> int | float:
+@@ -153,25 +156,22 @@ def _registry_timeout(category: str, key: str, fallback: int | float) -> int | f
+ def _load_registry_runtime_defaults() -> dict[str, Any]:
+     """Load runtime_defaults block from registry (cached)."""
+     global _REGISTRY_RUNTIME_DEFAULTS_CACHE
+-    global _LOADING_RUNTIME_DEFAULTS
+     if _REGISTRY_RUNTIME_DEFAULTS_CACHE is not None:
+         return _REGISTRY_RUNTIME_DEFAULTS_CACHE
+-    if _LOADING_RUNTIME_DEFAULTS:
+-        _record_registry_diag(
+-            "runtime_defaults",
+-            {"status": "recursive_guard", "failure_reason": "recursive_load", "failure_detail": ""},
+-        )
+-        return {}
++    with _REGISTRY_LOAD_LOCK:
++        if _REGISTRY_RUNTIME_DEFAULTS_CACHE is None:
++            _REGISTRY_RUNTIME_DEFAULTS_CACHE = _read_registry_runtime_defaults()
++        return _REGISTRY_RUNTIME_DEFAULTS_CACHE
++
++
++def _read_registry_runtime_defaults() -> dict[str, Any]:
++    global _PARSED_RUNTIME_DEFAULTS
+     try:
+-        _LOADING_RUNTIME_DEFAULTS = True
+         registry_path = Path(
+-            os.environ.get(
+-                "ORCHESTRATOR_PATHS_REGISTRY_PATH",
+-                "orchestration/model_registry.yaml",
+-            )
++            os.environ.get("ORCHESTRATOR_PATHS_REGISTRY_PATH", str(DEFAULT_LEAN_REGISTRY))
+         )
+         if not registry_path.exists():
+-            _REGISTRY_RUNTIME_DEFAULTS_CACHE = {}
++            logger.warning("Model registry %s not found; registry timeouts fall back", registry_path)
+             _record_registry_diag(
+                 "runtime_defaults",
+                 {
+@@ -181,29 +181,31 @@ def _load_registry_runtime_defaults() -> dict[str, Any]:
+                     "entries": 0,
+                 },
+             )
+-            return _REGISTRY_RUNTIME_DEFAULTS_CACHE
+-
+-        import yaml
+-
+-        with registry_path.open(encoding="utf-8") as fh:
+-            payload = yaml.safe_load(fh) or {}
+-        runtime_defaults = payload.get("runtime_defaults", {})
+-        _REGISTRY_RUNTIME_DEFAULTS_CACHE = (
+-            dict(runtime_defaults) if isinstance(runtime_defaults, dict) else {}
+-        )
++            return {}
++
++        st = registry_path.stat()
++        key = (str(registry_path.resolve()), st.st_mtime_ns, st.st_size)
++        if _PARSED_RUNTIME_DEFAULTS is None or _PARSED_RUNTIME_DEFAULTS[0] != key:
++            with registry_path.open(encoding="utf-8") as fh:
++                payload = yaml.load(fh, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
++            runtime_defaults = payload.get("runtime_defaults", {})
++            _PARSED_RUNTIME_DEFAULTS = (
++                key,
++                dict(runtime_defaults) if isinstance(runtime_defaults, dict) else {},
++            )
++        loaded = copy.deepcopy(_PARSED_RUNTIME_DEFAULTS[1])
+         _record_registry_diag(
+             "runtime_defaults",
+             {
+                 "status": "loaded",
+                 "failure_reason": "",
+                 "failure_detail": "",
+-                "entries": len(_REGISTRY_RUNTIME_DEFAULTS_CACHE),
++                "entries": len(loaded),
+             },
+         )
+-        return _REGISTRY_RUNTIME_DEFAULTS_CACHE
++        return loaded
+     except Exception as e:
+         logger.warning("Registry runtime defaults unavailable, using hardcoded fallbacks: %s", e)
+-        _REGISTRY_RUNTIME_DEFAULTS_CACHE = {}
+         _record_registry_diag(
+             "runtime_defaults",
+             {
+@@ -214,8 +216,6 @@ def _load_registry_runtime_defaults() -> dict[str, Any]:
+             },
+         )
+         return {}
+-    finally:
+-        _LOADING_RUNTIME_DEFAULTS = False
+ 
+ 
+ def _registry_runtime_value(path: tuple[str, ...], fallback: Any) -> Any:
+@@ -232,17 +232,7 @@ def reset_validation_caches() -> None:
+     """Reset internal helper caches used by config loading."""
+     global _REGISTRY_TIMEOUTS_CACHE
+     global _REGISTRY_RUNTIME_DEFAULTS_CACHE
+-    global _LOADING_REGISTRY_TIMEOUTS
+-    global _LOADING_RUNTIME_DEFAULTS
+     _REGISTRY_TIMEOUTS_CACHE = None
+     _REGISTRY_RUNTIME_DEFAULTS_CACHE = None
+-    _LOADING_REGISTRY_TIMEOUTS = False
+-    _LOADING_RUNTIME_DEFAULTS = False
+     _REGISTRY_DIAGNOSTICS["runtime_defaults"] = {}
+     _REGISTRY_DIAGNOSTICS["timeouts"] = {}
+-
+-
+-def reset_runtime_defaults_cache() -> None:
+-    """Reset only runtime-default cache (preserves timeout cache behavior)."""
+-    global _REGISTRY_RUNTIME_DEFAULTS_CACHE
+-    _REGISTRY_RUNTIME_DEFAULTS_CACHE = None
+diff --git a/src/registry/registry_loader.py b/src/registry/registry_loader.py
+index 468ae6fe..e967e268 100644
+--- a/src/registry/registry_loader.py
++++ b/src/registry/registry_loader.py
+@@ -17,6 +17,8 @@ from __future__ import annotations
+ import logging
+ import os
+ import re
++import threading
++import time
+ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any
+@@ -1028,20 +1030,36 @@ def main() -> int:
+ # RegistryLoader handle through every call site. Lazily loads the default
+ # registry once (validate_paths=False — read-only metadata lookup).
+ _CTK_LOADER: "RegistryLoader | None" = None
++_CTK_RETRY_AFTER_S = 30.0
++_CTK_RETRY_AT = 0.0  # monotonic; a failed load is not retried before this
++_CTK_LOAD_LOCK = threading.Lock()
+ 
+ 
+ def chat_template_kwargs_for_role(role_name: str) -> dict[str, Any] | None:
+     """Per-role chat_template_kwargs from the default registry, or None.
+ 
+     Cached + fail-soft: any load/lookup error returns None (no injection),
+-    so a missing/invalid registry never breaks inference.
++    so a missing/invalid registry never breaks inference. A failed load is
++    logged and retried at most every _CTK_RETRY_AFTER_S (it runs per request).
+     """
+-    global _CTK_LOADER
++    global _CTK_LOADER, _CTK_RETRY_AT
+     if _CTK_LOADER is None:
+-        try:
+-            _CTK_LOADER = RegistryLoader(validate_paths=False)
+-        except Exception:
+-            return None
++        # Serialize only the first load/failure transition. Without the lock,
++        # concurrent request threads all observe an empty loader and bypass
++        # the failure backoff while the first construction is still running.
++        with _CTK_LOAD_LOCK:
++            if _CTK_LOADER is None:
++                if time.monotonic() < _CTK_RETRY_AT:
++                    return None
++                try:
++                    _CTK_LOADER = RegistryLoader(validate_paths=False)
++                except Exception as exc:
++                    _CTK_RETRY_AT = time.monotonic() + _CTK_RETRY_AFTER_S
++                    logger.warning(
++                        "registry load failed; per-role chat_template_kwargs are dropped "
++                        "(retry in %.0f s): %s", _CTK_RETRY_AFTER_S, exc,
++                    )
++                    return None
+     try:
+         return _CTK_LOADER.get_role_chat_template_kwargs(role_name)
+     except Exception:
+diff --git a/src/registry/stack_priors.py b/src/registry/stack_priors.py
+index 8f7ce0b4..31770ca2 100644
+--- a/src/registry/stack_priors.py
++++ b/src/registry/stack_priors.py
+@@ -12,9 +12,11 @@ import copy
+ import hashlib
+ import logging
+ import os
++import pickle
+ import re
+ import subprocess
+ import sys
++import threading
+ from collections.abc import Callable, Mapping, Sequence
+ from datetime import datetime, timezone
+ from pathlib import Path
+@@ -266,18 +268,36 @@ def validate_stack_priors_contract(priors: dict[str, Any]) -> list[str]:
+     return errors
+ 
+ 
++_ARTIFACT_CACHE: dict[Path, tuple[tuple[int, int, int], bytes]] = {}
++_ARTIFACT_CACHE_LOCK = threading.Lock()
++_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
++
++
+ def load_stack_priors_artifact(path: Path = DEFAULT_OUTPUT) -> dict[str, Any] | None:
+     """Load a generated stack-priors artifact for runtime consumers.
+ 
+     Compilation and validation paths should use the stricter helpers in this
+     module. Runtime consumers use this fail-closed loader so a missing or
+     malformed generated artifact falls back to their explicit degraded modes.
++
++    The parse is cached on (inode, mtime_ns, size): the readers run per request
++    and a cold parse costs ~0.3 s. Each call returns a fresh copy (a pickle
++    round-trip, ~3x cheaper than copy.deepcopy), so callers may mutate it.
+     """
+     try:
+-        loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
++        key_path = Path(path).resolve()
++        st = key_path.stat()
++        key = (st.st_ino, st.st_mtime_ns, st.st_size)
++        with _ARTIFACT_CACHE_LOCK:
++            cached = _ARTIFACT_CACHE.get(key_path)
++            if cached is None or cached[0] != key:
++                loaded = yaml.load(key_path.read_text(encoding="utf-8"), Loader=_YAML_LOADER) or {}
++                if not isinstance(loaded, dict):
++                    return None
++                cached = _ARTIFACT_CACHE[key_path] = (key, pickle.dumps(loaded))
+     except (OSError, yaml.YAMLError):
+         return None
+-    return loaded if isinstance(loaded, dict) else None
++    return pickle.loads(cached[1])
+ 
+ 
+ def live_stack_role_records(path: Path = DEFAULT_OUTPUT) -> dict[str, dict[str, Any]]:
+@@ -1163,8 +1183,10 @@ def _stack_manifest_info(
+             _filter_by_numa_mode,
+         )
+         from scripts.server.stack_numa import instance_shape_class
+-    except Exception:
+-        return {}, {}
++    except Exception as exc:
++        # FAIL CLOSED: `return {}, {}` here compiled every role as a non-live
++        # candidate with status 'compiled' and zero gaps (A3-02).
++        raise StackPriorsCompileError({"*": [f"stack manifest unavailable: {exc!r}"]}) from exc
+ 
+     # ESC-8 Fix 6: an explicit ``numa_mode`` (resolved against the realized fleet
+     # by the WRITE/check compile path) wins; when None, preserve the legacy
+@@ -2162,8 +2184,8 @@ def _launch_runtime_record(
+             _V2_ROLES,
+         )
+         from src.roles import Role
+-    except Exception:
+-        return {}
++    except Exception as exc:
++        raise StackPriorsCompileError({role: [f"launch runtime unavailable: {exc!r}"]}) from exc
+ 
+     descriptor_serving = descriptor.get("serving") if isinstance(descriptor.get("serving"), dict) else {}
+     primary_role = _first_string(launch.get("primary_roles")) or role
+@@ -3240,9 +3262,15 @@ def compile_stack_priors(
+     # env. Off by default so a plain compile keeps the legacy behavior.
+     if numa_mode is None and require_realized_mode:
+         numa_mode = _realized_compile_numa_mode(connect=connect)
+-    stack_aliases, stack_roles = _stack_manifest_info(numa_mode=numa_mode)
+     role_records: dict[str, Any] = {}
+     gaps_by_role: dict[str, list[str]] = {}
++    try:
++        stack_aliases, stack_roles = _stack_manifest_info(numa_mode=numa_mode)
++    except StackPriorsCompileError as exc:
++        if not allow_incomplete:
++            raise
++        stack_aliases, stack_roles = {}, {}
++        gaps_by_role.update(exc.gaps_by_role)
+ 
+     for role in sorted(requested_roles):
+         descriptor = descriptor_by_role.get(role)
+@@ -3395,18 +3423,21 @@ def main(argv: list[str] | None = None) -> int:
+     )
+     args = parser.parse_args(argv)
+ 
+-    roles = set(args.roles) if args.roles else None
+     check_dur = not args.no_check_duration_baselines
+-    priors = compile_stack_priors(
+-        registry_path=args.registry,
+-        descriptor_path=args.descriptors,
+-        active_roles=roles,
+-        allow_incomplete=args.allow_incomplete,
+-        check_duration_baselines=check_dur,
+-        duration_baselines_path=args.duration_baselines,
+-        eras_path=args.eras,
+-        strict_duration_baselines=args.strict_duration_baselines,
+-    )
++    sources = {
++        "registry_path": args.registry,
++        "descriptor_path": args.descriptors,
++        "active_roles": set(args.roles) if args.roles else None,
++        "allow_incomplete": args.allow_incomplete,
++        "check_duration_baselines": check_dur,
++        "duration_baselines_path": args.duration_baselines,
++        "eras_path": args.eras,
++        "strict_duration_baselines": args.strict_duration_baselines,
++    }
++    if args.dry_run:
++        priors = compile_stack_priors(**sources)
++    else:
++        priors = write_stack_priors(args.output, **sources)
+     if check_dur and args.duration_baselines.exists():
+         report = check_duration_baselines_against_priors(
+             priors,
+@@ -3427,17 +3458,6 @@ def main(argv: list[str] | None = None) -> int:
+             width=200,
+         )
+     else:
+-        write_stack_priors(
+-            args.output,
+-            registry_path=args.registry,
+-            descriptor_path=args.descriptors,
+-            active_roles=roles,
+-            allow_incomplete=args.allow_incomplete,
+-            check_duration_baselines=check_dur,
+-            duration_baselines_path=args.duration_baselines,
+-            eras_path=args.eras,
+-            strict_duration_baselines=args.strict_duration_baselines,
+-        )
+         print(f"OK: wrote {len(priors.get('roles', {}))} role priors to {args.output}")
+     return 0
+ 
+diff --git a/src/runtime/inference_tap.py b/src/runtime/inference_tap.py
+index b6343233..270d939a 100644
+--- a/src/runtime/inference_tap.py
++++ b/src/runtime/inference_tap.py
+@@ -68,7 +68,8 @@ def _get_sentinel() -> str:
+             from src.config import get_config
+             _SENTINEL = str(get_config().paths.tmp_dir / ".inference_tap_active")
+         except Exception:
+-            _SENTINEL = "/mnt/raid0/llm/tmp/.inference_tap_active"
++            # Not cached: the next read (rate-limited by _read_sentinel) retries.
++            return "/mnt/raid0/llm/tmp/.inference_tap_active"
+     return _SENTINEL
+ 
+ # Module-level lock for serialising writes across threads
+diff --git a/src/runtime/instance_topology.py b/src/runtime/instance_topology.py
+index f0c158ad..88a689ce 100644
+--- a/src/runtime/instance_topology.py
++++ b/src/runtime/instance_topology.py
+@@ -38,10 +38,14 @@ caller keep their exact prior meaning.
+ from __future__ import annotations
+ 
+ import functools
++import logging
+ import subprocess
++import time
+ from pathlib import Path
+ from typing import Iterable, Literal, Mapping
+ 
++logger = logging.getLogger(__name__)
++
+ 
+ # The four atomic quarters of the EPYC 9655's 96 physical cores.
+ ATOMIC_REGIONS = ("q0", "q1", "q2", "q3")
+@@ -396,6 +400,8 @@ def canonical_shape_for_regions(regions) -> str | None:
+ # ── Derived module-level table (lazy import to avoid circulars) ─────────
+ 
+ _INSTANCE_REGIONS_CACHE: dict[tuple[str, int], frozenset[str]] | None = None
++_INSTANCE_REGIONS_RETRY_AFTER_S = 30.0
++_INSTANCE_REGIONS_RETRY_AT = 0.0  # monotonic; a failed load is not retried before this
+ 
+ 
+ def get_instance_regions() -> dict[tuple[str, int], frozenset[str]]:
+@@ -404,17 +410,25 @@ def get_instance_regions() -> dict[tuple[str, int], frozenset[str]]:
+     Memoized for cheap repeated access. The NUMA_CONFIG is effectively
+     immutable at runtime, so caching is safe. Tests should use
+     `build_instance_regions` directly with a synthetic config.
++
++    A failed stack_numa import (it raises at import on a malformed
++    stack_topology.yaml) returns {} — every region lock becomes a no-op — but is
++    logged at ERROR and retried after _INSTANCE_REGIONS_RETRY_AFTER_S, never cached.
+     """
+-    global _INSTANCE_REGIONS_CACHE
++    global _INSTANCE_REGIONS_CACHE, _INSTANCE_REGIONS_RETRY_AT
+     if _INSTANCE_REGIONS_CACHE is None:
++        if time.monotonic() < _INSTANCE_REGIONS_RETRY_AT:
++            return {}
+         try:
+             from scripts.server.stack_numa import NUMA_CONFIG  # type: ignore[import-not-found]
+             _INSTANCE_REGIONS_CACHE = build_instance_regions(NUMA_CONFIG)
+         except Exception:
+-            # Defensive: if stack_numa import path differs in some
+-            # deployment, return an empty mapping (lock layer treats
+-            # missing entries as no-CPU-conflict → no-op blocking).
+-            _INSTANCE_REGIONS_CACHE = {}
++            _INSTANCE_REGIONS_RETRY_AT = time.monotonic() + _INSTANCE_REGIONS_RETRY_AFTER_S
++            logger.error(
++                "instance topology unavailable: CPU-region locks are no-ops until it loads "
++                "(retry in %.0f s)", _INSTANCE_REGIONS_RETRY_AFTER_S, exc_info=True,
++            )
++            return {}
+     return _INSTANCE_REGIONS_CACHE
+ 
+ 
+diff --git a/src/services/document_client.py b/src/services/document_client.py
+index 52424a16..65aa27aa 100644
+--- a/src/services/document_client.py
++++ b/src/services/document_client.py
+@@ -210,12 +210,14 @@ class DocumentFormalizerClient:
+         self,
+         image: Image.Image | bytes | str,
+         output_format: str = "bbox",
++        timeout: float | None = None,
+     ) -> PageOCRResult:
+         """OCR a single image.
+ 
+         Args:
+             image: PIL Image, bytes, or base64 string.
+             output_format: Output format ("text", "bbox", or "json").
++            timeout: Request timeout in seconds (default: SINGLE_PAGE_TIMEOUT).
+ 
+         Returns:
+             PageOCRResult with text and bounding boxes.
+@@ -243,7 +245,7 @@ class DocumentFormalizerClient:
+             response = await client.post(
+                 "/v1/document/ocr",
+                 data={"image": image_b64, "output_format": output_format},
+-                timeout=SINGLE_PAGE_TIMEOUT,
++                timeout=SINGLE_PAGE_TIMEOUT if timeout is None else timeout,
+             )
+ 
+             if response.status_code != 200:
+@@ -344,40 +346,32 @@ class DocumentFormalizerClient:
+         if not path.exists():
+             raise FileNotFoundError(f"PDF not found: {path}")
+ 
+-        # Get page count
+         pdf = pdfium.PdfDocument(path)
+-        num_pages = min(len(pdf), max_pages)
+-
+         total_start = time.time()
+-
+-        # Render all pages to images first (CPU-bound, fast)
+-        page_images: list[tuple[int, "Image.Image"]] = []
+-        for page_num in range(num_pages):
+-            page = pdf[page_num]
+-            scale = 200 / 72  # 200 DPI
+-            bitmap = page.render(scale=scale)
+-            image = bitmap.to_pil()
+-            page_images.append((page_num + 1, image))
+-
+-        # Process pages in parallel with semaphore for concurrency control
++        # Each page is rendered (200 DPI) under the semaphore, so at most
++        # max_concurrent bitmaps are alive at once.
+         semaphore = asyncio.Semaphore(max_concurrent)
+-        results: list[tuple[int, PageOCRResult | Exception]] = []
+ 
+-        async def process_page(
+-            page_num: int, image: "Image.Image"
+-        ) -> tuple[int, PageOCRResult | Exception]:
++        async def process_page(page_num: int) -> tuple[int, PageOCRResult | Exception]:
+             async with semaphore:
+                 try:
+-                    result = await self.ocr_image(image, output_format)
++                    page = pdf[page_num - 1]
++                    try:
++                        image = page.render(scale=200 / 72).to_pil()
++                    finally:
++                        page.close()
++                    result = await self.ocr_image(image, output_format, timeout=page_timeout)
+                     result.page = page_num
+                     return (page_num, result)
+                 except Exception as e:
+                     logger.warning(f"Failed to process page {page_num}: {e}")
+                     return (page_num, e)
+ 
+-        # Launch all tasks in parallel
+-        tasks = [process_page(page_num, image) for page_num, image in page_images]
+-        results = await asyncio.gather(*tasks)
++        try:
++            num_pages = min(len(pdf), max_pages)
++            results = await asyncio.gather(*(process_page(n) for n in range(1, num_pages + 1)))
++        finally:
++            pdf.close()
+ 
+         # Separate successes and failures, maintaining page order
+         pages: list[PageOCRResult] = []
+diff --git a/src/typed_decisions/shadow.py b/src/typed_decisions/shadow.py
+index 84131326..71fd4e76 100644
+--- a/src/typed_decisions/shadow.py
++++ b/src/typed_decisions/shadow.py
+@@ -15,11 +15,12 @@ Contract:
+       record. Nothing propagates to the caller. The shadow itself never
+       retries; the runner's own one corrective schema retry still applies.
+     * ``submit_shadow`` is the non-blocking door: it hands the work to a
+-      module-level single-worker executor and returns a bool immediately. At
++      module-level single worker thread and returns a bool immediately. At
+       most ``MAX_PENDING`` shadow runs may be pending (queued or running);
+       excess submissions are dropped and counted instead of growing the
+-      queue without bound. The worker is a daemon thread so a stuck shadow
+-      call can never hold interpreter shutdown.
++      queue without bound. The worker is a plain daemon thread (not a
++      ``concurrent.futures`` pool, whose atexit hook joins every worker), so a
++      stuck shadow call can never hold interpreter shutdown.
+     * Records carry the canonical question order, SHA-256 of the state and
+       of the runner's canonical prompt, per-question decisions (typed value,
+       local confidence, probabilities normalized and sorted by label), typed
+@@ -40,32 +41,20 @@ Call-site note:
+     helper builds the <=2-question catalogue (one ``choice`` over
+     incumbent-first candidate roles, plus one ``noul`` for required
+     escalation) and passes the incumbent mapping through unchanged.
+-
+-Executor note:
+-    ``concurrent.futures.ThreadPoolExecutor`` workers have been non-daemon
+-    since Python 3.9 and ``Thread.daemon`` is read-only once a thread has
+-    started, so ``_DaemonThreadPoolExecutor`` recreates the single worker in
+-    the private ``_adjust_thread_count`` hook (the one call site that runs
+-    immediately before ``Thread.start()``). If the running interpreter's
+-    private internals match neither known shape, the override degrades to
+-    the stock implementation rather than risking a worker that cannot
+-    consume its queue.
+ """
+ 
+ from __future__ import annotations
+ 
+ import contextvars
++import functools
+ import hashlib
+-import inspect
+ import json
+ import logging
+ import os
+-import sys
++import queue
+ import threading
+ import time
+-import weakref
+-from collections.abc import Mapping, Sequence
+-from concurrent.futures import ThreadPoolExecutor
++from collections.abc import Callable, Mapping, Sequence
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+@@ -106,73 +95,13 @@ _ROUTE_FALLBACK_ROLES = (
+     "ingest_long_context",
+ )
+ 
+-_executor: ThreadPoolExecutor | None = None
+-_executor_lock = threading.Lock()
++_worker: tuple[threading.Thread, queue.SimpleQueue] | None = None
++_worker_lock = threading.Lock()
+ _state_lock = threading.Lock()
+ _pending = 0
+ _dropped = 0
+ 
+ 
+-def _daemon_worker_mode() -> str | None:
+-    """Detect which private ``_worker`` shape this interpreter uses."""
+-    impl = sys.modules.get("concurrent.futures.thread")
+-    if impl is None or not hasattr(impl, "_worker"):
+-        return None
+-    try:
+-        params = list(inspect.signature(impl._worker).parameters)
+-    except (TypeError, ValueError):  # pragma: no cover - defensive
+-        return None
+-    if len(params) == 3 and params[0] == "executor_reference":
+-        return "context"
+-    if len(params) == 4 and params[:2] == ["executor_reference", "work_queue"]:
+-        return "legacy"
+-    return None
+-
+-
+-_DAEMON_WORKER_MODE = _daemon_worker_mode()
+-
+-
+-class _DaemonThreadPoolExecutor(ThreadPoolExecutor):
+-    """Single-worker pool whose thread dies with the process.
+-
+-    See the module docstring's executor note. The override mirrors CPython's
+-    ``_adjust_thread_count`` (3.11 through 3.14) with ``daemon=True``; the
+-    work item is already queued by ``submit`` before this hook runs, exactly
+-    as in the stdlib.
+-    """
+-
+-    def _adjust_thread_count(self) -> None:
+-        impl = sys.modules.get("concurrent.futures.thread")
+-        mode = _DAEMON_WORKER_MODE
+-        if impl is None or mode is None:
+-            return super()._adjust_thread_count()
+-        if self._idle_semaphore.acquire(timeout=0):
+-            return
+-
+-        def weakref_cb(_, q=self._work_queue):
+-            q.put(None)
+-
+-        if len(self._threads) >= self._max_workers:
+-            return
+-        reference = weakref.ref(self, weakref_cb)
+-        if mode == "context":
+-            create_context = getattr(self, "_create_worker_context", None)
+-            if not callable(create_context):
+-                return super()._adjust_thread_count()
+-            args = (reference, create_context(), self._work_queue)
+-        else:
+-            args = (reference, self._work_queue, self._initializer, self._initargs)
+-        thread = threading.Thread(
+-            name="%s_%d" % (self._thread_name_prefix or self, len(self._threads)),
+-            target=impl._worker,
+-            args=args,
+-            daemon=True,
+-        )
+-        thread.start()
+-        self._threads.add(thread)
+-        impl._threads_queues[thread] = self._work_queue
+-
+-
+ def shadow_stats() -> dict[str, int]:
+     """Return ``{"pending", "dropped", "bound"}`` for the shadow worker."""
+     with _state_lock:
+@@ -302,23 +231,24 @@ def submit_shadow(
+         )
+         return False
+     try:
+-        future = _get_executor().submit(
+-            shadow_decision,
+-            primitives,
+-            surface=surface,
+-            state=state,
+-            questions=questions,
+-            incumbent=incumbent,
+-            role=role,
+-            log_path=resolved,
+-            mode=mode,
+-            question_family=question_family,
++        _enqueue(
++            functools.partial(
++                shadow_decision,
++                primitives,
++                surface=surface,
++                state=state,
++                questions=questions,
++                incumbent=incumbent,
++                role=role,
++                log_path=resolved,
++                mode=mode,
++                question_family=question_family,
++            )
+         )
+     except Exception:
+         _release_slot()
+         logger.warning("typed-decisions shadow submit failed on %s", surface, exc_info=True)
+         return False
+-    future.add_done_callback(_release_slot)
+     return True
+ 
+ 
+@@ -333,12 +263,11 @@ def submit_bounded_shadow_work(callback, /, *args, **kwargs) -> bool:
+         return False
+     context = contextvars.copy_context()
+     try:
+-        future = _get_executor().submit(context.run, callback, *args, **kwargs)
++        _enqueue(functools.partial(context.run, callback, *args, **kwargs))
+     except Exception:
+         _release_slot()
+         logger.warning("typed tool-argument shadow submission failed", exc_info=True)
+         return False
+-    future.add_done_callback(_release_slot)
+     return True
+ 
+ 
+@@ -415,17 +344,18 @@ def route_questions(
+     )
+ 
+ 
+-def drain_shadow() -> None:
+-    """Wait for every queued shadow run, then retire the worker.
++def drain_shadow(timeout: float | None = None) -> None:
++    """Wait (up to ``timeout``) for every queued shadow run, then retire the worker.
+ 
+     Exposed for tests and shutdown hooks; never called on the request path.
+     """
+-    global _executor
+-    with _executor_lock:
+-        pool = _executor
+-        _executor = None
+-    if pool is not None:
+-        pool.shutdown(wait=True)
++    global _worker
++    with _worker_lock:
++        worker, _worker = _worker, None
++    if worker is not None:
++        thread, work = worker
++        work.put(None)  # sentinel: the worker exits after the queued runs
++        thread.join(timeout)
+ 
+ 
+ def _reset_for_tests() -> None:
+@@ -437,15 +367,25 @@ def _reset_for_tests() -> None:
+         _dropped = 0
+ 
+ 
+-def _get_executor() -> ThreadPoolExecutor:
+-    global _executor
+-    with _executor_lock:
+-        if _executor is None:
+-            _executor = _DaemonThreadPoolExecutor(
+-                max_workers=1,
+-                thread_name_prefix="td-shadow",
+-            )
+-        return _executor
++def _enqueue(fn: Callable[[], object]) -> None:
++    global _worker
++    with _worker_lock:
++        if _worker is None:
++            work: queue.SimpleQueue = queue.SimpleQueue()
++            thread = threading.Thread(target=_drain, args=(work,), name="td-shadow", daemon=True)
++            thread.start()
++            _worker = (thread, work)
++        _worker[1].put(fn)
++
++
++def _drain(work: queue.SimpleQueue) -> None:
++    while (fn := work.get()) is not None:
++        try:
++            fn()
++        except Exception:  # keep the single worker alive
++            logger.warning("typed-decisions shadow worker error", exc_info=True)
++        finally:
++            _release_slot()
+ 
+ 
+ def _reserve_slot() -> bool:
+@@ -458,7 +398,7 @@ def _reserve_slot() -> bool:
+         return True
+ 
+ 
+-def _release_slot(_future=None) -> None:
++def _release_slot() -> None:
+     global _pending
+     with _state_lock:
+         if _pending > 0:
+diff --git a/tests/unit/test_config.py b/tests/unit/test_config.py
+index b11e037f..6fb51250 100644
+--- a/tests/unit/test_config.py
++++ b/tests/unit/test_config.py
+@@ -321,6 +321,13 @@ class TestPathsConfig:
+             cfg = PathsConfig()
+             assert cfg.raid_prefix == "/mnt/raid0/"
+ 
++    def test_project_root_without_registry_is_warned(self, monkeypatch, tmp_path, caplog) -> None:
++        """A3-M2: epyc-root's env.sh exports this name for a tree with no registry."""
++        monkeypatch.setenv("ORCHESTRATOR_PATHS_PROJECT_ROOT", str(tmp_path))
++        with caplog.at_level("WARNING", logger="src.config.models"):
++            assert PathsConfig().project_root == tmp_path
++        assert "ORCHESTRATOR_PATHS_PROJECT_ROOT" in caplog.text and str(tmp_path) in caplog.text
++
+ 
+ # ============================================================================
+ # ServerURLsConfig.as_dict()
+@@ -639,6 +646,30 @@ class TestTimeoutsConfig:
+         assert cfg.ocr_pdf > 0
+         assert cfg.health_check > 0
+ 
++    def test_every_timeout_field_honours_its_env_override(self, monkeypatch) -> None:
++        """A3-04: get_config() dropped TIMEOUTS_WORKER_CODER and had no ARCHITECT_CRITIC."""
++        import dataclasses
++
++        from src.config import TimeoutsSettings, _load_from_env
++
++        names = [f.name for f in dataclasses.fields(TimeoutsConfig)]
++        assert set(names) == set(TimeoutsSettings.model_fields)
++        expected = {name: 1000 + i for i, name in enumerate(names)}
++        for name, value in expected.items():
++            monkeypatch.setenv(f"ORCHESTRATOR_TIMEOUTS_{name.upper()}", str(value))
++        reset_config()
++        try:
++            for timeouts in (get_config().timeouts, _load_from_env().timeouts):
++                assert {name: getattr(timeouts, name) for name in names} == expected
++        finally:
++            reset_config()
++
++    def test_env_loader_default_request_matches_dataclass(self, monkeypatch) -> None:
++        from src.config import _load_from_env
++
++        monkeypatch.delenv("ORCHESTRATOR_TIMEOUTS_DEFAULT_REQUEST", raising=False)
++        assert _load_from_env().timeouts.default_request == TimeoutsConfig().default_request
++
+ 
+ # ============================================================================
+ # get_config() singleton behavior
+@@ -692,6 +723,31 @@ class TestGetConfig:
+         assert isinstance(cfg.monitor, MonitorConfigData)
+         assert isinstance(cfg.paths, PathsConfig)
+ 
++    @pytest.mark.parametrize("value", ["1", "true", "on"])
++    def test_scalar_section_env_does_not_crash_config(self, monkeypatch, value) -> None:
++        """A3-M1: ORCHESTRATOR_<SECTION>=1 (e.g. the legacy REPL feature flag) must not fail get_config()."""
++        from src.config import OrchestratorSettings
++
++        sections = [n for n, f in OrchestratorSettings.model_fields.items() if f.default_factory]
++        assert {"repl", "chat", "server", "features"} <= set(sections)
++        for name in sections:
++            monkeypatch.setenv(f"ORCHESTRATOR_{name.upper()}", value)
++        monkeypatch.setenv("ORCHESTRATOR_REPL_TIMEOUT_SECONDS", "77")
++        get_config.cache_clear()
++        try:
++            cfg = get_config()
++        finally:
++            get_config.cache_clear()
++        assert cfg.repl.timeout_seconds == 77  # the section's own prefixed vars still apply
++
++    def test_json_section_env_still_overrides(self, monkeypatch) -> None:
++        monkeypatch.setenv("ORCHESTRATOR_ESCALATION", '{"max_retries": 9}')
++        get_config.cache_clear()
++        try:
++            assert get_config().escalation.max_retries == 9
++        finally:
++            get_config.cache_clear()
++
+ 
+ def test_server_urls_bridge_survives_a_field_the_settings_model_lacks():
+     """A dataclass URL field absent from the Pydantic model must NOT become MISSING.
+diff --git a/tests/unit/test_config_validation.py b/tests/unit/test_config_validation.py
+index 15cc7dd9..7ab9b7c3 100644
+--- a/tests/unit/test_config_validation.py
++++ b/tests/unit/test_config_validation.py
+@@ -4,14 +4,28 @@ from __future__ import annotations
+ 
+ from pathlib import Path
+ 
++import pytest
++import yaml
++
++from src.config import get_config, reset_config
+ from src.config.validation import (
+     _load_registry_runtime_defaults,
+     _load_registry_timeouts,
++    _registry_timeout,
+     get_validation_diagnostics,
+     reset_validation_caches,
+ )
+ 
+ 
++@pytest.fixture(autouse=True)
++def _fresh_registry_caches():
++    # Autouse, so it tears down after monkeypatch has restored the env: no test
++    # leaves a tmp registry's values in the process-wide caches.
++    yield
++    reset_validation_caches()
++    reset_config()
++
++
+ def test_runtime_defaults_records_missing_registry(monkeypatch, tmp_path: Path):
+     reset_validation_caches()
+     monkeypatch.setenv(
+@@ -26,6 +40,27 @@ def test_runtime_defaults_records_missing_registry(monkeypatch, tmp_path: Path):
+     assert diag["failure_reason"] == "missing_registry"
+ 
+ 
++def test_missing_registry_is_logged_as_a_warning(monkeypatch, tmp_path: Path, caplog):
++    reset_validation_caches()
++    missing = tmp_path / "missing-model-registry.yaml"
++    monkeypatch.setenv("ORCHESTRATOR_PATHS_REGISTRY_PATH", str(missing))
++
++    with caplog.at_level("WARNING", logger="src.config.validation"):
++        _load_registry_runtime_defaults()
++
++    assert str(missing) in caplog.text
++
++
++def test_default_registry_path_does_not_depend_on_cwd(monkeypatch, tmp_path: Path):
++    """A3-06: the default was CWD-relative, so any other cwd lost every registry timeout."""
++    monkeypatch.delenv("ORCHESTRATOR_PATHS_REGISTRY_PATH", raising=False)
++    monkeypatch.chdir(tmp_path)
++    reset_validation_caches()
++
++    assert _registry_timeout("roles", "frontdoor", -1) != -1
++    assert get_validation_diagnostics()["runtime_defaults"]["status"] == "loaded"
++
++
+ def test_timeouts_records_yaml_parse_fallback(monkeypatch, tmp_path: Path):
+     reset_validation_caches()
+     registry_path = tmp_path / "model_registry.yaml"
+@@ -38,3 +73,59 @@ def test_timeouts_records_yaml_parse_fallback(monkeypatch, tmp_path: Path):
+     assert diag["status"] == "fallback"
+     assert diag["failure_reason"]
+     assert diag["entries"] == 1
++
++
++def test_reset_config_rereads_registry_defaults(monkeypatch, tmp_path: Path):
++    """A3-07: Settings class bodies froze registry values at import."""
++    registry_path = tmp_path / "model_registry.yaml"
++    registry_path.write_text(
++        yaml.safe_dump(
++            {
++                "runtime_defaults": {
++                    "timeouts": {"roles": {"frontdoor": 4242, "architect_general": 4343}},
++                    "llm": {"depth_override_max_depth": 9},
++                }
++            }
++        ),
++        encoding="utf-8",
++    )
++    get_config()
++    monkeypatch.setenv("ORCHESTRATOR_PATHS_REGISTRY_PATH", str(registry_path))
++    reset_config()
++
++    cfg = get_config()
++    assert cfg.timeouts.frontdoor == 4242
++    assert cfg.timeouts.architect_general == 4343
++    assert cfg.llm.depth_override_max_depth == 9
++
++
++def test_concurrent_first_access_does_not_cache_a_fallback(monkeypatch, tmp_path: Path):
++    """A3-05: a second thread saw the loading flag, got {} and cached {'default': 600}."""
++    import threading
++    import time
++
++    from src.config import validation
++
++    registry_path = tmp_path / "model_registry.yaml"
++    registry_path.write_text(
++        yaml.safe_dump({"runtime_defaults": {"timeouts": {"roles": {"frontdoor": 4242}}}}),
++        encoding="utf-8",
++    )
++    monkeypatch.setenv("ORCHESTRATOR_PATHS_REGISTRY_PATH", str(registry_path))
++    monkeypatch.setattr(validation, "_PARSED_RUNTIME_DEFAULTS", None)
++    reset_validation_caches()
++    parsing = threading.Event()
++    real_load = yaml.load
++
++    def slow_load(*args, **kwargs):
++        parsing.set()
++        time.sleep(0.3)
++        return real_load(*args, **kwargs)
++
++    monkeypatch.setattr(yaml, "load", slow_load)
++    other = threading.Thread(target=validation._registry_runtime_value, args=(("timeouts",), None))
++    other.start()
++    assert parsing.wait(5)
++    assert _registry_timeout("roles", "frontdoor", -1) == 4242
++    other.join(5)
++    assert _registry_timeout("roles", "frontdoor", -1) == 4242
+diff --git a/tests/unit/test_conversation_shadow.py b/tests/unit/test_conversation_shadow.py
+index 9b323639..fe32c67d 100644
+--- a/tests/unit/test_conversation_shadow.py
++++ b/tests/unit/test_conversation_shadow.py
+@@ -48,7 +48,7 @@ def _reset_flags(monkeypatch):
+         shadow._pending = 0
+         shadow._dropped = 0
+     yield
+-    assert shadow._executor is None  # these fixtures never start an executor
++    assert shadow._worker is None  # these fixtures never start the worker
+     with shadow._state_lock:
+         shadow._pending = 0
+         shadow._dropped = 0
+@@ -123,7 +123,7 @@ def test_submission_refusals_are_nonblocking_and_fail_open(monkeypatch, tmp_path
+         )
+     elif reason == "queue_full":
+         set_features(Features(typed_decisions_shadow=True))
+-        monkeypatch.setattr(shadow, "_get_executor", lambda: pytest.fail("queue-full path started executor"))
++        monkeypatch.setattr(shadow, "_enqueue", lambda _item: pytest.fail("queue-full path enqueued"))
+         with shadow._state_lock:
+             shadow._pending = shadow.MAX_PENDING
+             shadow._dropped = 0
+diff --git a/tests/unit/test_cpu_region_lock.py b/tests/unit/test_cpu_region_lock.py
+index 81bc32c3..9e4a8e59 100644
+--- a/tests/unit/test_cpu_region_lock.py
++++ b/tests/unit/test_cpu_region_lock.py
+@@ -537,6 +537,26 @@ class TestForInstanceConvenience:
+         with cpu_region_lock_for_instance("unknown_role", 999) as paths:
+             assert paths == {}
+ 
++    def test_topology_import_failure_is_logged_and_not_cached(self, monkeypatch, caplog):
++        """A3-08: one broken stack_numa import used to disable every region lock until restart."""
++        import sys
++
++        from src.runtime import instance_topology
++
++        monkeypatch.setattr(instance_topology, "_INSTANCE_REGIONS_CACHE", None)
++        monkeypatch.setattr(instance_topology, "_INSTANCE_REGIONS_RETRY_AT", 0.0)
++        monkeypatch.setitem(sys.modules, "scripts.server.stack_numa", None)
++        with caplog.at_level("ERROR", logger=instance_topology.__name__):
++            assert instance_topology.get_instance_regions() == {}
++        assert any(r.levelname == "ERROR" for r in caplog.records)
++        assert instance_topology._INSTANCE_REGIONS_CACHE is None
++
++        fake = type(sys)("fake_stack_numa")
++        fake.NUMA_CONFIG = {"test_role": {"instances": [("0-23", 4)]}}
++        monkeypatch.setitem(sys.modules, "scripts.server.stack_numa", fake)
++        monkeypatch.setattr(instance_topology, "_INSTANCE_REGIONS_RETRY_AT", 0.0)  # backoff elapsed
++        assert instance_topology.get_instance_regions() == {("test_role", 0): frozenset({"q0"})}
++
+ 
+ class TestSharedNativeBatchOccupancy:
+     def test_shared_holders_report_fractional_load_and_block_exclusive(self, monkeypatch):
+diff --git a/tests/unit/test_document_client_partial_success.py b/tests/unit/test_document_client_partial_success.py
+new file mode 100644
+index 00000000..199a8f60
+--- /dev/null
++++ b/tests/unit/test_document_client_partial_success.py
+@@ -0,0 +1,86 @@
++"""ocr_pdf_with_partial_success: page_timeout, lazy rendering, document close (A3-15)."""
++
++from __future__ import annotations
++
++import asyncio
++import sys
++import types
++
++from src.models.document import PageOCRResult, ProcessingStatus
++from src.services import document_client
++from src.services.document_client import DocumentFormalizerClient
++
++
++class _FakePdf:
++    def __init__(self, n_pages: int):
++        self.n_pages = n_pages
++        self.rendered = 0
++        self.closed = False
++
++    def __len__(self) -> int:
++        return self.n_pages
++
++    def __getitem__(self, index: int):
++        pdf = self
++
++        class _Page:
++            def render(self, scale):
++                pdf.rendered += 1
++                return types.SimpleNamespace(to_pil=lambda: f"image-{index}")
++
++            def close(self):
++                pass
++
++        return _Page()
++
++    def close(self) -> None:
++        self.closed = True
++
++
++def test_partial_success_renders_lazily_passes_page_timeout_and_closes(monkeypatch, tmp_path):
++    pdf = _FakePdf(20)
++    monkeypatch.setitem(sys.modules, "pypdfium2", types.SimpleNamespace(PdfDocument=lambda _p: pdf))
++    path = tmp_path / "doc.pdf"
++    path.write_bytes(b"%PDF-1.4")
++    seen: list[tuple[int, float | None]] = []
++
++    async def fake_ocr_image(image, output_format="bbox", timeout=None):
++        seen.append((pdf.rendered, timeout))
++        await asyncio.sleep(0)
++        if image == "image-3":
++            raise RuntimeError("page failed")
++        return PageOCRResult(page=0, text=str(image), bboxes=[], elapsed_sec=0.0)
++
++    client = DocumentFormalizerClient(base_url="http://ocr.invalid")
++    monkeypatch.setattr(client, "ocr_image", fake_ocr_image)
++
++    result = asyncio.run(
++        client.ocr_pdf_with_partial_success(path, page_timeout=7.5, max_concurrent=2)
++    )
++
++    assert {timeout for _, timeout in seen} == {7.5}
++    assert seen[0][0] <= 2, "pages were rendered before OCR started"
++    assert pdf.closed
++    assert [p.page for p in result.pages] == [n for n in range(1, 21) if n != 4]
++    assert [f["page"] for f in result.failed_pages] == [4]
++    assert result.status == ProcessingStatus.PARTIAL
++
++
++def test_ocr_image_uses_explicit_timeout(monkeypatch):
++    captured: dict[str, object] = {}
++
++    class _Client:
++        async def post(self, url, data, timeout):
++            captured["timeout"] = timeout
++            return types.SimpleNamespace(status_code=200, json=lambda: {"page": 1, "text": "ok"})
++
++    client = DocumentFormalizerClient(base_url="http://ocr.invalid")
++
++    async def _get_client():
++        return _Client()
++
++    monkeypatch.setattr(client, "_get_client", _get_client)
++    asyncio.run(client.ocr_image("aGk=", timeout=3.0))
++    assert captured["timeout"] == 3.0
++    asyncio.run(client.ocr_image("aGk="))
++    assert captured["timeout"] == document_client.SINGLE_PAGE_TIMEOUT
+diff --git a/tests/unit/test_inference_tap.py b/tests/unit/test_inference_tap.py
+index 2088154a..4f091df2 100644
+--- a/tests/unit/test_inference_tap.py
++++ b/tests/unit/test_inference_tap.py
+@@ -4,7 +4,7 @@
+ import json
+ import threading
+ from pathlib import Path
+-from unittest.mock import MagicMock
++from unittest.mock import MagicMock, Mock
+ 
+ import yaml
+ 
+@@ -574,6 +574,20 @@ class TestSentinelFallback:
+         assert is_active() is False
+         assert _read_sentinel() == ""
+ 
++    def test_config_failure_fallback_is_not_cached(self, tmp_path, monkeypatch):
++        """A3-19: one failed get_config() must not pin the /mnt/raid0 fallback for good."""
++        import src.config
++        import src.runtime.inference_tap as tap
++
++        monkeypatch.setattr(tap, "_SENTINEL", None)
++        monkeypatch.setattr(src.config, "get_config", Mock(side_effect=RuntimeError("boom")))
++        assert tap._get_sentinel() == "/mnt/raid0/llm/tmp/.inference_tap_active"
++
++        cfg = Mock()
++        cfg.paths.tmp_dir = tmp_path
++        monkeypatch.setattr(src.config, "get_config", lambda: cfg)
++        assert tap._get_sentinel() == str(tmp_path / ".inference_tap_active")
++
+ 
+ def test_grep_lines_reverse_finds_old_request_past_tail(tmp_path):
+     """Reverse-grep must recover a request's lines even when buried under MBs of
+diff --git a/tests/unit/test_registry_chat_template_kwargs.py b/tests/unit/test_registry_chat_template_kwargs.py
+index 57b846a6..1413bc89 100644
+--- a/tests/unit/test_registry_chat_template_kwargs.py
++++ b/tests/unit/test_registry_chat_template_kwargs.py
+@@ -105,3 +105,58 @@ def test_explicit_preserve_thinking_wins():
+     assert loader.get_role_chat_template_kwargs("r") == {"enable_thinking": True, "preserve_thinking": True}
+     loader._raw = {"server_mode": {"r": {"chat_template_file": "x.jinja", "chat_template_kwargs": {"enable_thinking": True}}}}
+     assert loader.get_role_chat_template_kwargs("r") == {"enable_thinking": True}
++
++
++def test_registry_load_failure_backs_off_and_warns_once(monkeypatch, caplog):
++    # A3-19: a failing registry used to be re-parsed on every request, silently.
++    attempts = []
++
++    def _boom(**_kwargs):
++        attempts.append(1)
++        raise rl.RegistryError("broken registry")
++
++    monkeypatch.setattr(rl, "RegistryLoader", _boom)
++    monkeypatch.setattr(rl, "_CTK_LOADER", None)
++    monkeypatch.setattr(rl, "_CTK_RETRY_AT", 0.0)
++    with caplog.at_level("WARNING", logger=rl.logger.name):
++        for _ in range(100):
++            assert rl.chat_template_kwargs_for_role("frontdoor") is None
++        assert len(attempts) == 1
++        assert len([r for r in caplog.records if r.levelname == "WARNING"]) == 1
++        assert rl._CTK_RETRY_AT > rl.time.monotonic()
++        monkeypatch.setattr(rl, "_CTK_RETRY_AT", 0.0)  # backoff window elapsed
++        assert rl.chat_template_kwargs_for_role("frontdoor") is None
++    assert len(attempts) == 2
++
++
++def test_concurrent_registry_load_failure_shares_backoff(monkeypatch):
++    """Concurrent requests must not all parse the same broken registry."""
++    import threading
++    import time
++    from concurrent.futures import ThreadPoolExecutor
++
++    attempts = 0
++    attempts_lock = threading.Lock()
++
++    def _boom(**_kwargs):
++        nonlocal attempts
++        with attempts_lock:
++            attempts += 1
++        # Keep the failing constructor in flight while the other request
++        # threads pass the initial cache/backoff check.
++        time.sleep(0.05)
++        raise rl.RegistryError("broken registry")
++
++    monkeypatch.setattr(rl, "RegistryLoader", _boom)
++    monkeypatch.setattr(rl, "_CTK_LOADER", None)
++    monkeypatch.setattr(rl, "_CTK_RETRY_AT", 0.0)
++    start = threading.Barrier(12)
++
++    def _request():
++        start.wait()
++        return rl.chat_template_kwargs_for_role("frontdoor")
++
++    with ThreadPoolExecutor(max_workers=12) as workers:
++        assert list(workers.map(lambda _i: _request(), range(12))) == [None] * 12
++
++    assert attempts == 1
+diff --git a/tests/unit/test_stack_priors_compiler.py b/tests/unit/test_stack_priors_compiler.py
+index 11379b4b..9da1b2e1 100644
+--- a/tests/unit/test_stack_priors_compiler.py
++++ b/tests/unit/test_stack_priors_compiler.py
+@@ -533,6 +533,34 @@ def test_runtime_stack_prior_helpers_fail_closed_on_missing_artifact(tmp_path: P
+     assert live_stack_serving_slot_limits(missing) == {}
+ 
+ 
++def test_runtime_artifact_parse_is_cached_until_the_file_changes(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """A3-01/A1-03: per-request readers must not re-parse an unchanged artifact."""
++    import os
++
++    import src.registry.stack_priors as sp
++
++    live = {"deployment_status": "live_stack"}
++    priors = _write_yaml(tmp_path / "stack_priors.yaml", {"roles": {"frontdoor": live}})
++    parses = []
++    real_load = yaml.load
++    monkeypatch.setattr(
++        sp.yaml, "load", lambda text, Loader: parses.append(1) or real_load(text, Loader=Loader)
++    )
++
++    assert live_stack_role_ids(priors) == ["frontdoor"]
++    live_stack_role_records(priors)["frontdoor"]["deployment_status"] = "mutated"
++    assert live_stack_role_ids(priors) == ["frontdoor"]
++    assert len(parses) == 1
++
++    _write_yaml(priors, {"roles": {"frontdoor": live, "worker_general": live}})
++    st = priors.stat()
++    os.utime(priors, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
++    assert live_stack_role_ids(priors) == ["frontdoor", "worker_general"]
++    assert len(parses) == 2
++
++
+ def test_runtime_stack_prior_helpers_project_live_roles(tmp_path: Path) -> None:
+     priors = _write_yaml(
+         tmp_path / "stack_priors.yaml",
+@@ -1636,6 +1664,24 @@ def test_compile_refuses_missing_descriptor_without_allow_incomplete(tmp_path: P
+     assert f"{_RETIRED_ARCHITECT_ROLE}: Missing model descriptor binding" in str(exc.value)
+ 
+ 
++def test_compile_refuses_when_stack_manifest_does_not_import(
++    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
++) -> None:
++    """A3-02: a broken scripts.server import compiled 'status: compiled', 0 gaps, 0 live roles."""
++    import sys
++
++    registry_path = _write_yaml(tmp_path / "registry.yaml", {"server_mode": {}, "roles": {}})
++    descriptor_path = _write_yaml(tmp_path / "descriptors.yaml", {"models": []})
++    monkeypatch.setitem(sys.modules, "scripts.server.stack_manifest", None)
++    kwargs = {"registry_path": registry_path, "descriptor_path": descriptor_path, "active_roles": set()}
++
++    with pytest.raises(StackPriorsCompileError, match="stack manifest unavailable"):
++        compile_stack_priors(**kwargs)
++    priors = compile_stack_priors(**kwargs, allow_incomplete=True)
++    assert priors["status"] == "compiled_with_gaps"
++    assert "stack manifest unavailable" in priors["known_global_gaps"]["*"][0]
++
++
+ # --------------------------------------------------------------------------- #
+ # ESC-8 Fix 6: priors compile must not read the ambient default-full env.       #
+ # --------------------------------------------------------------------------- #
+diff --git a/tests/unit/test_thinking_roles_chat_lane.py b/tests/unit/test_thinking_roles_chat_lane.py
+index a2f7b58c..3a1d8559 100644
+--- a/tests/unit/test_thinking_roles_chat_lane.py
++++ b/tests/unit/test_thinking_roles_chat_lane.py
+@@ -34,10 +34,8 @@ REGISTRY_CTK = {"enable_thinking": True, "reasoning_effort": "medium", "preserve
+ @pytest.fixture(autouse=True)
+ def _clean_features():
+     reset_features()
+-    cc._thinking_roles_cache = None
+     yield
+     reset_features()
+-    cc._thinking_roles_cache = None
+ 
+ 
+ @pytest.fixture
+diff --git a/tests/unit/test_typed_decisions_shadow.py b/tests/unit/test_typed_decisions_shadow.py
+index 7a6045c9..c0161f7a 100644
+--- a/tests/unit/test_typed_decisions_shadow.py
++++ b/tests/unit/test_typed_decisions_shadow.py
+@@ -9,7 +9,10 @@ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import subprocess
++import sys
+ import threading
++import time
+ from collections.abc import Sequence
+ from datetime import datetime
+ from pathlib import Path
+@@ -440,28 +443,34 @@ def test_excess_submissions_are_dropped_and_counted(tmp_path, monkeypatch):
+     assert len(_records(log_path)) == MAX_PENDING
+ 
+ 
+-def test_background_worker_thread_is_a_daemon(tmp_path, monkeypatch):
+-    log_path = tmp_path / "shadow.jsonl"
+-    _enable(monkeypatch, log_path)
+-    gate = threading.Event()
+-    primitives = _GatedPrimitives(_valid_response(_questions()), gate)
+-
+-    assert submit_shadow(
+-        primitives,
+-        surface="unit.daemon",
+-        state=STATE,
+-        questions=_questions(),
+-        incumbent={"roles": list(ROLES), "strategy": "rules"},
+-        role=ROLE,
++def test_in_flight_shadow_call_does_not_hold_interpreter_exit(tmp_path):
++    """A3-09: the old 'daemon' pool worker was still joined by concurrent.futures' atexit."""
++    script = (
++        "import time\n"
++        "from src.features import Features, set_features\n"
++        "from src.typed_decisions import Question, QuestionKind, shadow\n"
++        "class Slow:\n"
++        "    def llm_call(self, prompt, **kwargs):\n"
++        "        time.sleep(3)\n"
++        "        return '{}'\n"
++        "set_features(Features(typed_decisions_shadow=True))\n"
++        "q = (Question(id='e', kind=QuestionKind.NOUL, text='Escalate?'),)\n"
++        f"assert shadow.submit_shadow(Slow(), surface='exit', state='s', questions=q, "
++        f"incumbent={{}}, role='worker_general', log_path={str(tmp_path / 'shadow.jsonl')!r})\n"
++        "time.sleep(0.2)\n"
++        "print('t0', time.monotonic(), flush=True)\n"
+     )
+-    assert shadow._executor is not None
+-    threads = list(shadow._executor._threads)
+-    assert threads, "expected the first submit to start the worker"
+-
+-    gate.set()
+-    drain_shadow()
+-
+-    assert all(thread.daemon for thread in threads)
++    proc = subprocess.run(
++        [sys.executable, "-c", script],
++        cwd=Path(__file__).resolve().parents[2],
++        capture_output=True,
++        text=True,
++        timeout=30,
++    )
++    end = time.monotonic()
++    assert proc.returncode == 0, proc.stderr
++    exit_s = end - float(proc.stdout.split()[-1])
++    assert exit_s < 1.5, f"interpreter exit blocked {exit_s:.2f}s on the in-flight shadow call"
+ 
+ 
+ # ── 6. Routing-plane helper ────────────────────────────────────────────────

@@ -1,0 +1,185 @@
+{
+  "schema": "epyc.loop_64.v1",
+  "task_id": "LOOP-64",
+  "handoff": "handoffs/active/engineering-hygiene-backlog.md",
+  "handoff_line": 172,
+  "mode": "non_inference_o3_config_registry_rebase",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T17:25:30+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "source_branch": "refactor/config-reviewed-01a16fc3",
+  "source_tip_sha": "6558beb7de8b69a5b3ec4794c6da13cdb0bb17d5",
+  "target_base_branch": "main",
+  "target_base_sha": "d7c0239db70d23deaaec2be8e9b5c9f1f92a38a0",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-loop64-config-20261201",
+  "branch": "feat/dec01-loop64-config-registry",
+  "commit_sha": "404aac61f376082b5da04cc5c7d0075b9c6f280d",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_loop64_config.patch",
+  "patch_sha256": "c8070f9ba9c4ba42abeeb07579d9f97052a7223df24f1a9895e90a4c001c4770",
+  "files_changed": 22,
+  "insertions": 711,
+  "deletions": 428,
+  "excluded_paths_untouched": [
+    "tests/conftest.py",
+    "tests/fixtures/ni63_capacity_child/source_clone.py",
+    "src/mcp_server.py",
+    "src/api/routes/chat_delegation.py",
+    "src/features.py",
+    "src/__init__.py",
+    "tests/unit/test_inference_lock_concurrent_import.py",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "preserved_main_advances": [
+    "71348d6f (LOOP-62): _CompatAliasFinder + _AlwaysRedirectSpec + race-safe compat shims in src/__init__.py and tests/unit/test_inference_lock_concurrent_import.py",
+    "a026c610 (NIB2-102): RegistryLoader.__init__ config-unavailable research origin routing in src/registry/registry_loader.py",
+    "75e6d978: reset_config() clearing _get_config_cached.cache_clear() in src/config/__init__.py",
+    "75c2c8bf (SCG-PRIORS-WARM): stack_prior_default_launched and live_stack_default_launch_role_records in src/registry/stack_priors.py",
+    "363c5951 (CM-5/TD-33): MemRLRetrievalConfigData / MemRLRetrievalSettings fields in src/config/models.py and src/config/__init__.py",
+    "9124ed8a (RTG-DUR-1): duration-baseline CLI flags and warning output in src/registry/stack_priors.py main()",
+    "3c6d38b6 & 6f7ff168: question_family/sidecar_profile and submit_bounded_shadow_work in src/typed_decisions/shadow.py",
+    "df0fd72b: _EPYC_ENV_PROJECT_ROOT_DEFAULT scoping in scripts/lib/env.sh (pinned by tests/unit/test_production_launcher_paths.py)",
+    "c9e3001a / 66554d0b / 12afe285: PDFRouter extraction and page_texts in src/services/document_client.py",
+    "8dbc2ffa (INF-86): chat_template_preservation_for_role and preserve_thinking tests in registry_loader.py and test_registry_chat_template_kwargs.py"
+  ],
+  "commits_landed": [
+    {
+      "sha": "e1512800",
+      "id": "A3-01/A1-03",
+      "summary": "Stat-keyed pickle cache in stack_priors.load_stack_priors_artifact; remove redundant caches in chat_delegation_decision.py and chat_completions_roles.py"
+    },
+    {
+      "sha": "b32db841",
+      "id": "A3-19",
+      "summary": "30s backoff + warning on failed chat_template_kwargs_for_role load; stop pinning inference_tap sentinel fallback"
+    },
+    {
+      "sha": "d843eb9c",
+      "id": "O3-review",
+      "summary": "Serialize failed chat_template_kwargs_for_role first load with _CTK_LOAD_LOCK"
+    },
+    {
+      "sha": "c2c97fa3",
+      "id": "A3-02",
+      "summary": "Fail-closed StackPriorsCompileError when scripts.server does not import; avoid double compile in main() while keeping RTG-DUR-1 flags"
+    },
+    {
+      "sha": "e1b9904a",
+      "id": "A3-07",
+      "summary": "Convert registry-derived LLMSettings and TimeoutsSettings defaults to default_factory; reset_config calls reset_validation_caches"
+    },
+    {
+      "sha": "d6a7e007",
+      "id": "A3-08",
+      "summary": "Log and retry failed stack_numa topology imports after 30s in get_instance_regions"
+    },
+    {
+      "sha": "1507f52f",
+      "id": "A3-09",
+      "summary": "Replace patched ThreadPoolExecutor with plain daemon thread + queue.SimpleQueue in typed_decisions.shadow (preserving submit_bounded_shadow_work and question_family/sidecar_profile)"
+    },
+    {
+      "sha": "fe289671",
+      "id": "A3-M1",
+      "summary": "Guard ORCHESTRATOR_<SECTION>=<scalar> in OrchestratorSettings._section_env_must_be_object and update 01-runtime-environment.md (disjoint from src/features.py)"
+    },
+    {
+      "sha": "0a963910",
+      "id": "A3-04",
+      "summary": "Enumerate dataclasses.fields(TimeoutsConfig) in _build_timeouts and get_config(); add architect_critic to TimeoutsSettings"
+    },
+    {
+      "sha": "7a32ca80",
+      "id": "A3-06-partial",
+      "summary": "Anchor validation.py default registry path to DEFAULT_LEAN_REGISTRY and warn when missing (registry_loader.py fallback superseded by NIB2-102)"
+    },
+    {
+      "sha": "092c060c",
+      "id": "A3-15",
+      "summary": "Honour page_timeout in ocr_image, render PDF pages lazily under semaphore, and close PdfDocument in finally"
+    },
+    {
+      "sha": "3bc09a03",
+      "id": "A3-05",
+      "summary": "Serialize registry-defaults and timeouts first load with _REGISTRY_LOAD_LOCK instead of boolean loading guards"
+    },
+    {
+      "sha": "c9ef39de",
+      "id": "A3-M2-partial",
+      "summary": "Warn once per ORCHESTRATOR_PATHS_PROJECT_ROOT missing orchestration/model_registry.yaml in src/config/models.py (scripts/lib/env.sh superseded by df0fd72b)"
+    }
+  ],
+  "commits_skipped_or_superseded": [
+    {
+      "sha": "fa865fed",
+      "id": "be5b4da4-dup",
+      "reason": "Owned by parallel LOOP-63 (refactor/hermetic-tests); touches tests/conftest.py and source_clone.py"
+    },
+    {
+      "sha": "5886e5ae",
+      "id": "A6-merge",
+      "reason": "Merge of refactor/test-hazards + A6-M1 (87540dae), owned by LOOP-66; touches tests/conftest.py"
+    },
+    {
+      "sha": "794b7a04",
+      "id": "A3-16/A4-08",
+      "reason": "Superseded by LOOP-62 (71348d6f) on main"
+    },
+    {
+      "sha": "07829696",
+      "id": "O3-alias-test",
+      "reason": "Superseded by LOOP-62 (71348d6f) on main"
+    },
+    {
+      "sha": "6558beb7",
+      "id": "O3-closeout-doc",
+      "reason": "Historical 2026-10-24 branch review note omitted during rebase onto main"
+    },
+    {
+      "sha": "fe289671:src/features.py",
+      "id": "A3-M1-docstring",
+      "reason": "Excluded to remain strictly disjoint from src/features.py"
+    },
+    {
+      "sha": "7a32ca80:src/registry/registry_loader.py",
+      "id": "A3-06-registry-loader",
+      "reason": "Superseded on main by NIB2-102 (a026c610) research_origin fallback"
+    },
+    {
+      "sha": "c9ef39de:scripts/lib/env.sh",
+      "id": "A3-M2-env-sh",
+      "reason": "Superseded on main by df0fd72b (_EPYC_ENV_PROJECT_ROOT_DEFAULT, pinned by test_production_launcher_paths.py)"
+    },
+    {
+      "sha": "*/tests/fixtures/ni63_capacity_child/source_clone.py",
+      "id": "ni63-pins",
+      "reason": "Excluded; d094546e on main records source_identity.json dynamically"
+    }
+  ],
+  "verification": {
+    "ruff_check_touched_py": {
+      "command": "/usr/local/bin/ruff check <21 touched .py files>",
+      "errors": 0,
+      "status": "PASS"
+    },
+    "pytest_serial_single_core": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" <29 unit suites>",
+      "suites": 29,
+      "passed": 654,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 70.27
+    },
+    "pytest_concurrent_import_suite": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_inference_lock_concurrent_import.py",
+      "note": "Run without 1-core taskset pin so 24-thread x 120-trial subprocesses do not starve against 30s subprocess timeout",
+      "suites": 1,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "duration_s": 18.46
+    },
+    "total_pytest_passed": 677,
+    "total_pytest_failed": 0,
+    "pre_commit_hook_passed": true
+  }
+}
