@@ -1,0 +1,1769 @@
+From bf320a8789b589e462bf4a4c1ac8304955802152 Mon Sep 17 00:00:00 2001
+From: pestopoppa <daniele.pinna@gmail.com>
+Date: Tue, 1 Dec 2026 02:01:14 +0000
+Subject: [PATCH] perplexity: add optional per-token --kld-mask for masked
+ KLD/EAR (NARIQ-KLD-MASK-1)
+
+Add optional per-token model-written mask support (--kld-mask / --kl-divergence-mask)
+to llama-perplexity --kl-divergence (intake-2721, NARIQ-KLD-MASK-1):
+
+- common/common.h, common/arg.cpp: add --kld-mask / --kl-divergence-mask <FNAME>
+  option (params.kld_mask_file) scoped to LLAMA_EXAMPLE_PERPLEXITY.
+- tools/perplexity/kld-mask.h: header-only mask loader (auto-detecting raw uint8
+  0x00/0x01 bytes, JSON array, JSON object with "mask" array, and compact or
+  delimited ASCII 0/1 text; fail-closed on malformed/short inputs), shared
+  kld_eval_position / kld_accumulate_chunk helpers aligned to causal target
+  positions mask[c*n_ctx + first + i + 1], and side-by-side masked vs unmasked
+  KLD/EAR/PPL summary formatter.
+- tools/perplexity/perplexity.cpp: keep all pre-existing stdout lines 100%
+  byte-identical (no extra output when --kld-mask is omitted); when --kld-mask
+  is provided, fail closed on invalid/short masks and append a side-by-side
+  "====== Masked KLD statistics ======" block with Final masked/unmasked KLD,
+  Masked/Unmasked EAR (full vocab & top-10 renorm), and n_masked / n_total.
+- tests/test-kld-mask.cpp, tests/CMakeLists.txt: deterministic unit test covering
+  all mask formats & fail-closed cases, bit-exact all-ones equivalence (diff==0.0,
+  ST and MT), zero-mask row exclusion invariance, causal target alignment,
+  all-zeros handling, and CLI flag parsing.
+---
+ common/arg.cpp                  |   7 +
+ common/common.h                 |   1 +
+ tests/CMakeLists.txt            |   3 +
+ tests/test-kld-mask.cpp         | 568 ++++++++++++++++++++++
+ tools/perplexity/kld-mask.h     | 837 ++++++++++++++++++++++++++++++++
+ tools/perplexity/perplexity.cpp | 206 +++-----
+ 6 files changed, 1485 insertions(+), 137 deletions(-)
+ create mode 100644 tests/test-kld-mask.cpp
+ create mode 100644 tools/perplexity/kld-mask.h
+
+diff --git a/common/arg.cpp b/common/arg.cpp
+index e7bb3ca7a..29847c34e 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -2515,6 +2515,13 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.logits_file = value;
+         }
+     ).set_examples({LLAMA_EXAMPLE_PERPLEXITY}));
++    add_opt(common_arg(
++        {"--kld-mask", "--kl-divergence-mask"}, "FNAME",
++        "optional per-token 0/1 mask file (text, JSON, or raw uint8 bytes) aligned to prompt tokens for --kl-divergence",
++        [](common_params & params, const std::string & value) {
++            params.kld_mask_file = value;
++        }
++    ).set_examples({LLAMA_EXAMPLE_PERPLEXITY}));
+     add_opt(common_arg(
+         {"--ppl-stride"}, "N",
+         string_format("stride for perplexity calculation (default: %d)", params.ppl_stride),
+diff --git a/common/common.h b/common/common.h
+index 93dd4d984..f96962cd9 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -553,6 +553,7 @@ struct common_params {
+     std::string input_prefix         = ""; // string to prefix user inputs with                             // NOLINT
+     std::string input_suffix         = ""; // string to suffix user inputs with                             // NOLINT
+     std::string logits_file          = ""; // file for saving *all* logits                                  // NOLINT
++    std::string kld_mask_file        = ""; // optional per-token 0/1 mask file for --kl-divergence          // NOLINT
+     std::string path_prompts_log_dir = ""; // directory with logged prompts                                 // NOLINT
+ 
+     // llama-debug specific options
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index ce57effc2..badecb849 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -238,6 +238,9 @@ if (NOT WIN32 OR NOT BUILD_SHARED_LIBS)
+     llama_build_and_test(test-fa-sparse-topk.cpp)
+     llama_build_and_test(test-kld-ear.cpp)
+     target_include_directories(test-kld-ear PRIVATE ${PROJECT_SOURCE_DIR}/tools/perplexity)
++    llama_build_and_test(test-kld-mask.cpp)
++    target_include_directories(test-kld-mask PRIVATE ${PROJECT_SOURCE_DIR}/tools/perplexity)
++    target_link_libraries(test-kld-mask PRIVATE ${CMAKE_THREAD_LIBS_INIT})
+     llama_build_and_test(test-chat.cpp WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+     target_include_directories(test-chat PRIVATE ${PROJECT_SOURCE_DIR}/tools/server)
+     target_link_libraries(test-chat PRIVATE server-context)
+diff --git a/tests/test-kld-mask.cpp b/tests/test-kld-mask.cpp
+new file mode 100644
+index 000000000..6f2f3bfdb
+--- /dev/null
++++ b/tests/test-kld-mask.cpp
+@@ -0,0 +1,568 @@
++// Unit test for tools/perplexity/kld-mask.h (per-token masked KLD / EAR for llama-perplexity --kl-divergence).
++//
++// Checks:
++//   1. Mask file loader: raw uint8 bytes, JSON array (ints/bools), JSON object ({"mask": [...]}),
++//      compact & delimited ASCII 0/1 text, UTF-8 BOM, and fail-closed rejection on malformed inputs.
++//   2. All-ones mask reproduces unmasked KLD, EAR (full & top-K), PPL, p_diff, same_top BIT-EXACT (diff == 0.0),
++//      both single-threaded and multi-threaded, and matches the unmasked (nullptr) code path bit-exact.
++//   3. Zero-mask row exclusion: drastically altering logits on mask==0 positions changes unmasked KLD/EAR
++//      while leaving masked KLD/EAR/NLL/same_top bit-exact unchanged (diff == 0.0).
++//   4. Causal target-token alignment: step i (logits at first+i predicting tokens[first+i+1]) uses mask[first+i+1];
++//      neighboring steps and context-prefix positions do not leak into masked accumulators.
++//   5. All-zeros mask edge case formats cleanly without NaN/Inf.
++//   6. Side-by-side formatted summary strings and CLI flags (--kld-mask / --kl-divergence-mask).
++
++#include "arg.h"
++#include "common.h"
++#include "kld-mask.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <random>
++#include <string>
++#include <thread>
++#include <vector>
++
++static int n_fail = 0;
++
++#define CHECK(cond, ...) do { \
++    if (!(cond)) { \
++        ++n_fail; \
++        fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); \
++        fprintf(stderr, __VA_ARGS__); \
++        fprintf(stderr, "\n"); \
++    } \
++} while (0)
++
++// Same uint16 base-file encoding as tools/perplexity/perplexity.cpp log_softmax(..., uint16_t *, ...).
++static inline int nearest_int(float fval) {
++    float val = fval + 12582912.f;
++    int i;
++    std::memcpy(&i, &val, sizeof(int));
++    return (i & 0x007fffff) - 0x00400000;
++}
++
++static void encode_base_record(int n_vocab, const float * logits, uint16_t * out_record) {
++    float max_logit = logits[0];
++    float min_logit = logits[0];
++    for (int i = 1; i < n_vocab; ++i) {
++        max_logit = std::max(max_logit, logits[i]);
++        min_logit = std::min(min_logit, logits[i]);
++    }
++    min_logit = std::max(min_logit, max_logit - 16.0f);
++    double sum_exp = 0.0;
++    for (int i = 0; i < n_vocab; ++i) {
++        sum_exp += expf(logits[i] - max_logit);
++    }
++    const float log_sum_exp = log(sum_exp);
++    const float min_log_prob = min_logit - max_logit - log_sum_exp;
++    const float scale = (max_logit - min_logit) / 65535.f;
++    float * d = (float *) out_record;
++    d[0] = scale;
++    d[1] = min_log_prob;
++    uint16_t * codes = out_record + 4;
++    if (scale != 0.0f) {
++        const float inv_scale = 1.0f / scale;
++        for (int i = 0; i < n_vocab; ++i) {
++            codes[i] = logits[i] > min_logit ? (uint16_t) nearest_int(inv_scale * (logits[i] - min_logit)) : 0;
++        }
++    } else {
++        std::memset(codes, 0, size_t(n_vocab) * sizeof(uint16_t));
++    }
++}
++
++struct synthetic_kld_fixture {
++    int n_ctx   = 64;
++    int n_chunk = 5;
++    int n_vocab = 256;
++    int first   = 32;
++    int n_tok   = 31; // n_ctx - 1 - first
++    int nv      = 0;
++
++    std::vector<int>      tokens;        // n_chunk * n_ctx
++    std::vector<float>    q_logits;      // n_chunk * n_tok * n_vocab
++    std::vector<uint16_t> base_records;  // n_chunk * n_tok * nv
++
++    void build(uint32_t seed) {
++        first = n_ctx / 2;
++        n_tok = n_ctx - 1 - first;
++        nv    = 2 * ((n_vocab + 1) / 2) + 4;
++
++        std::mt19937 rng(seed);
++        std::uniform_int_distribution<int> tok_dist(0, n_vocab - 1);
++        std::normal_distribution<float> base_dist(0.0f, 3.0f);
++        std::normal_distribution<float> noise_dist(0.0f, 0.35f);
++
++        tokens.resize(size_t(n_chunk) * n_ctx);
++        for (int & t : tokens) {
++            t = tok_dist(rng);
++        }
++
++        const size_t n_total = size_t(n_chunk) * n_tok;
++        q_logits.resize(n_total * n_vocab);
++        base_records.assign(n_total * nv, 0);
++
++        std::vector<float> base_row(n_vocab);
++        for (size_t r = 0; r < n_total; ++r) {
++            for (int v = 0; v < n_vocab; ++v) {
++                base_row[v] = base_dist(rng);
++                q_logits[r * n_vocab + v] = base_row[v] + noise_dist(rng);
++            }
++            encode_base_record(n_vocab, base_row.data(), base_records.data() + r * nv);
++        }
++    }
++};
++
++static void test_mask_loader() {
++    const std::vector<uint8_t> expected = {0, 1, 1, 0, 1, 0};
++    std::vector<uint8_t> got;
++    std::string err;
++    std::string fmt;
++
++    // Compact text
++    CHECK(kld_load_mask_bytes("011010\n", got, err, &fmt) && got == expected && fmt == "text",
++            "compact text parse failed: %s (fmt=%s)", err.c_str(), fmt.c_str());
++
++    // Delimited text
++    CHECK(kld_load_mask_bytes(" 0 1, 1\t0\r\n1,0 \n", got, err, &fmt) && got == expected && fmt == "text",
++            "delimited text parse failed: %s", err.c_str());
++
++    // UTF-8 BOM + text
++    CHECK(kld_load_mask_bytes(std::string("\xEF\xBB\xBF") + "011010", got, err, &fmt) && got == expected && fmt == "text",
++            "BOM text parse failed: %s", err.c_str());
++
++    // JSON array (mixed ints and booleans)
++    CHECK(kld_load_mask_bytes(" [ 0, 1, true, false, 1, 0 ]\n", got, err, &fmt) && got == expected && fmt == "json-array",
++            "json-array parse failed: %s (fmt=%s)", err.c_str(), fmt.c_str());
++
++    // JSON object with extra metadata
++    const std::string json_obj =
++        "{\"model\":\"qwen\\\"test\",\"count\":6,\"frac\":-1.5e+2,\"flags\":[true,false,null],"
++        "\"nested\":{\"k\":\"v\\n\"},\"mask\":[0,1,true,false,1,0],\"ok\":true}\n";
++    CHECK(kld_load_mask_bytes(json_obj, got, err, &fmt) && got == expected && fmt == "json-object",
++            "json-object parse failed: %s (fmt=%s)", err.c_str(), fmt.c_str());
++
++    // Raw uint8 bytes
++    std::string raw(expected.begin(), expected.end());
++    CHECK(kld_load_mask_bytes(raw, got, err, &fmt) && got == expected && fmt == "raw-bytes",
++            "raw-bytes parse failed: %s (fmt=%s)", err.c_str(), fmt.c_str());
++
++    // Single-byte raw masks
++    CHECK(kld_load_mask_bytes(std::string(1, '\x00'), got, err, &fmt) && got == std::vector<uint8_t>({0}) && fmt == "raw-bytes",
++            "single-byte 0x00 parse failed: %s", err.c_str());
++    CHECK(kld_load_mask_bytes(std::string(1, '\x01'), got, err, &fmt) && got == std::vector<uint8_t>({1}) && fmt == "raw-bytes",
++            "single-byte 0x01 parse failed: %s", err.c_str());
++
++    // File round-trip via /tmp
++    const std::string tmp_path = "/tmp/test-kld-mask-loader.json";
++    {
++        std::ofstream out(tmp_path, std::ios::binary);
++        out << json_obj;
++    }
++    CHECK(kld_load_mask_file(tmp_path, got, err, &fmt) && got == expected && fmt == "json-object",
++            "file loader failed: %s", err.c_str());
++    std::remove(tmp_path.c_str());
++
++    // Fail-closed malformed cases
++    const std::vector<std::string> bad_inputs = {
++        "",
++        "   \t\r\n ",
++        "01201",
++        "hello world",
++        std::string("\x00\x01\x02", 3),
++        std::string("\x00" "1", 2),
++        "[]",
++        "[0, 2]",
++        "[0, -1]",
++        "[0, 10]",
++        "[0, 0.5]",
++        "[0, \"1\"]",
++        "[0, null]",
++        "[0, 1,]",
++        "[0, 1] trailing",
++        "{}",
++        "{\"other\": [0, 1]}",
++        "{\"mask\": [0, 1], \"mask\": [1, 0]}",
++        "{\"mask\": \"0101\"}",
++        "{\"mask\": [0, 1]} trailing",
++    };
++    for (size_t idx = 0; idx < bad_inputs.size(); ++idx) {
++        const bool ok = kld_load_mask_bytes(bad_inputs[idx], got, err);
++        CHECK(!ok && !err.empty(), "bad_inputs[%zu] unexpectedly succeeded", idx);
++    }
++
++    CHECK(!kld_load_mask_file("/tmp/nonexistent-kld-mask-file-20261201.bin", got, err) && !err.empty(),
++            "missing file unexpectedly succeeded");
++}
++
++static void check_results_bit_exact(const kl_divergence_result & a, const kl_divergence_result & b, const char * label) {
++    CHECK(a.count == b.count, "%s: count %zu != %zu", label, a.count, b.count);
++    CHECK(a.n_same_top == b.n_same_top, "%s: n_same_top %zu != %zu", label, a.n_same_top, b.n_same_top);
++    CHECK(a.sum_kld == b.sum_kld, "%s: sum_kld diff=%.17g", label, a.sum_kld - b.sum_kld);
++    CHECK(a.sum_kld2 == b.sum_kld2, "%s: sum_kld2 diff=%.17g", label, a.sum_kld2 - b.sum_kld2);
++    CHECK(a.sum_ear_full == b.sum_ear_full, "%s: sum_ear_full diff=%.17g", label, a.sum_ear_full - b.sum_ear_full);
++    CHECK(a.sum_ear_full2 == b.sum_ear_full2, "%s: sum_ear_full2 diff=%.17g", label, a.sum_ear_full2 - b.sum_ear_full2);
++    CHECK(a.sum_ear_topk == b.sum_ear_topk, "%s: sum_ear_topk diff=%.17g", label, a.sum_ear_topk - b.sum_ear_topk);
++    CHECK(a.sum_ear_topk2 == b.sum_ear_topk2, "%s: sum_ear_topk2 diff=%.17g", label, a.sum_ear_topk2 - b.sum_ear_topk2);
++    CHECK(a.sum_nll == b.sum_nll, "%s: sum_nll diff=%.17g", label, a.sum_nll - b.sum_nll);
++    CHECK(a.sum_nll2 == b.sum_nll2, "%s: sum_nll2 diff=%.17g", label, a.sum_nll2 - b.sum_nll2);
++    CHECK(a.sum_nll_base == b.sum_nll_base, "%s: sum_nll_base diff=%.17g", label, a.sum_nll_base - b.sum_nll_base);
++    CHECK(a.sum_nll_base2 == b.sum_nll_base2, "%s: sum_nll_base2 diff=%.17g", label, a.sum_nll_base2 - b.sum_nll_base2);
++    CHECK(a.sum_nll_nll_base == b.sum_nll_nll_base, "%s: sum_nll_nll_base diff=%.17g", label, a.sum_nll_nll_base - b.sum_nll_nll_base);
++    CHECK(a.sum_p_diff == b.sum_p_diff, "%s: sum_p_diff diff=%.17g", label, a.sum_p_diff - b.sum_p_diff);
++    CHECK(a.sum_p_diff2 == b.sum_p_diff2, "%s: sum_p_diff2 diff=%.17g", label, a.sum_p_diff2 - b.sum_p_diff2);
++    CHECK(a.sum_p_diff4 == b.sum_p_diff4, "%s: sum_p_diff4 diff=%.17g", label, a.sum_p_diff4 - b.sum_p_diff4);
++    CHECK(a.max_p_diff == b.max_p_diff, "%s: max_p_diff diff=%.17g", label, (double) (a.max_p_diff - b.max_p_diff));
++}
++
++static void run_fixture(
++        const synthetic_kld_fixture & fx,
++        const std::vector<float> & q_logits,
++        const std::vector<uint8_t> * mask,
++        size_t n_workers,
++        kl_divergence_result & out_unmasked,
++        kl_divergence_result * out_masked,
++        std::vector<float> & out_kld_vals,
++        std::vector<float> * out_masked_kld_vals) {
++    out_unmasked = {};
++    if (out_masked != nullptr) {
++        *out_masked = {};
++    }
++    const size_t n_total = size_t(fx.n_chunk) * fx.n_tok;
++    out_kld_vals.assign(n_total, 0.0f);
++    std::vector<float> p_diff_vals(n_total, 0.0f);
++    if (out_masked_kld_vals != nullptr) {
++        out_masked_kld_vals->clear();
++    }
++
++    std::vector<std::thread> workers(n_workers);
++    for (int c = 0; c < fx.n_chunk; ++c) {
++        const size_t row_off = size_t(c) * fx.n_tok;
++        const size_t tok_off = size_t(c) * fx.n_ctx + fx.first;
++        const uint8_t * chunk_mask = (mask != nullptr) ? (mask->data() + tok_off) : nullptr;
++        kld_accumulate_chunk(
++                fx.n_vocab,
++                q_logits.data() + row_off * fx.n_vocab,
++                fx.tokens.data() + tok_off,
++                fx.n_tok,
++                workers,
++                fx.base_records.data() + row_off * fx.nv,
++                out_unmasked,
++                out_kld_vals.data() + row_off,
++                p_diff_vals.data() + row_off,
++                chunk_mask,
++                out_masked);
++        if (chunk_mask != nullptr && out_masked_kld_vals != nullptr) {
++            for (int t = 0; t < fx.n_tok; ++t) {
++                if (chunk_mask[t + 1] != 0) {
++                    out_masked_kld_vals->push_back(out_kld_vals[row_off + t]);
++                }
++            }
++        }
++    }
++}
++
++static void test_all_ones_bit_exact(const synthetic_kld_fixture & fx) {
++    const std::vector<uint8_t> all_ones(size_t(fx.n_chunk) * fx.n_ctx, 1);
++
++    // 1. Single-threaded: all-ones mask vs unmasked (same pass) AND vs nullptr baseline pass
++    kl_divergence_result base_unmasked, st_unmasked, st_masked;
++    std::vector<float> base_vals, st_vals, st_mvals;
++    run_fixture(fx, fx.q_logits, nullptr,   0, base_unmasked, nullptr,    base_vals, nullptr);
++    run_fixture(fx, fx.q_logits, &all_ones, 0, st_unmasked,   &st_masked, st_vals,   &st_mvals);
++
++    CHECK(base_unmasked.count == size_t(fx.n_chunk * fx.n_tok), "unexpected total count %zu", base_unmasked.count);
++    check_results_bit_exact(st_unmasked, base_unmasked, "all-ones ST unmasked vs no-mask baseline");
++    check_results_bit_exact(st_masked,   st_unmasked,   "all-ones ST masked vs unmasked");
++    CHECK(st_mvals == st_vals, "all-ones masked_kld_values vector mismatch");
++
++    const double mean_kld_diff  = (st_masked.sum_kld / st_masked.count) - (st_unmasked.sum_kld / st_unmasked.count);
++    const double mean_ear_diff  = (st_masked.sum_ear_full / st_masked.count) - (st_unmasked.sum_ear_full / st_unmasked.count);
++    const double mean_eark_diff = (st_masked.sum_ear_topk / st_masked.count) - (st_unmasked.sum_ear_topk / st_unmasked.count);
++    CHECK(mean_kld_diff == 0.0,  "all-ones mean KLD diff=%.17g != 0.0", mean_kld_diff);
++    CHECK(mean_ear_diff == 0.0,  "all-ones mean EAR full diff=%.17g != 0.0", mean_ear_diff);
++    CHECK(mean_eark_diff == 0.0, "all-ones mean EAR topk diff=%.17g != 0.0", mean_eark_diff);
++
++    // Formatted summary for all-ones mask has identical left/right KLD & EAR columns
++    const std::string summary = kld_format_masked_summary(st_masked, st_unmasked, st_mvals);
++    CHECK(summary.find("Mask positions         : 155 / 155 (100.00%)") != std::string::npos,
++            "all-ones summary missing exact position count:\n%s", summary.c_str());
++    CHECK(summary.find("Final masked KLD") != std::string::npos &&
++          summary.find("Final unmasked KLD") != std::string::npos,
++            "summary missing Final masked/unmasked KLD headers:\n%s", summary.c_str());
++    CHECK(summary.find("Masked EAR full vocab") != std::string::npos &&
++          summary.find("Unmasked EAR full vocab") != std::string::npos,
++            "summary missing Masked/Unmasked EAR full vocab:\n%s", summary.c_str());
++    CHECK(summary.find("Masked EAR top10 renorm") != std::string::npos &&
++          summary.find("Unmasked EAR top10 renorm") != std::string::npos,
++            "summary missing Masked/Unmasked EAR top10:\n%s", summary.c_str());
++
++    // Verify masked == unmasked numbers on the formatted side-by-side line
++    auto extract_side_by_side = [&](const std::string & prefix_l, const std::string & prefix_r) {
++        const size_t pl = summary.find(prefix_l);
++        CHECK(pl != std::string::npos, "missing %s", prefix_l.c_str());
++        if (pl == std::string::npos) return;
++        const size_t nl = summary.find('\n', pl);
++        const std::string line = summary.substr(pl, nl - pl);
++        const size_t bar = line.find('|');
++        CHECK(bar != std::string::npos, "missing '|' in %s", line.c_str());
++        const size_t vl = line.find(':');
++        const size_t vr = line.find(':', bar);
++        auto trim = [](std::string s) {
++            while (!s.empty() && s.front() == ' ') s.erase(s.begin());
++            while (!s.empty() && s.back()  == ' ') s.pop_back();
++            return s;
++        };
++        const std::string left_val  = trim(line.substr(vl + 1, bar - (vl + 1)));
++        const std::string right_val = trim(line.substr(vr + 1));
++        CHECK(left_val == right_val, "%s vs %s mismatch: '%s' != '%s'",
++                prefix_l.c_str(), prefix_r.c_str(), left_val.c_str(), right_val.c_str());
++    };
++    extract_side_by_side("Final masked KLD",        "Final unmasked KLD");
++    extract_side_by_side("Masked EAR full vocab",   "Unmasked EAR full vocab");
++    extract_side_by_side("Masked EAR top10 renorm", "Unmasked EAR top10 renorm");
++
++    // 2. Multi-threaded (3 worker threads + main thread = 4 threads):
++    //    local_kld and local_kld_masked accumulate and merge in lockstep -> still BIT-EXACT!
++    kl_divergence_result mt_unmasked, mt_masked;
++    std::vector<float> mt_vals, mt_mvals;
++    run_fixture(fx, fx.q_logits, &all_ones, 3, mt_unmasked, &mt_masked, mt_vals, &mt_mvals);
++    check_results_bit_exact(mt_masked, mt_unmasked, "all-ones MT(4T) masked vs unmasked");
++}
++
++static void test_zero_mask_exclusion(const synthetic_kld_fixture & fx) {
++    // Agent-trace-style alternating spans (user/tool = 0, model-written = 1)
++    std::vector<uint8_t> mask(size_t(fx.n_chunk) * fx.n_ctx, 0);
++    size_t expected_masked = 0;
++    for (int c = 0; c < fx.n_chunk; ++c) {
++        for (int p = 0; p < fx.n_ctx; ++p) {
++            // Alternate 7-token user spans and 5-token assistant spans, shifted per chunk
++            const uint8_t m = ((p + c * 3) % 12) >= 7 ? 1 : 0;
++            mask[size_t(c) * fx.n_ctx + p] = m;
++            if (p >= fx.first + 1 && m == 1) {
++                ++expected_masked;
++            }
++        }
++    }
++    CHECK(expected_masked > 0 && expected_masked < size_t(fx.n_chunk * fx.n_tok),
++            "bad synthetic partial mask count %zu", expected_masked);
++
++    kl_divergence_result u_orig, m_orig;
++    std::vector<float> vals_orig, mvals_orig;
++    run_fixture(fx, fx.q_logits, &mask, 0, u_orig, &m_orig, vals_orig, &mvals_orig);
++    CHECK(m_orig.count == expected_masked, "masked count %zu != expected %zu", m_orig.count, expected_masked);
++    CHECK(mvals_orig.size() == expected_masked, "masked_kld_values size %zu != %zu", mvals_orig.size(), expected_masked);
++
++    // Perturb logits heavily on EVERY scored position where target mask == 0
++    std::vector<float> q_perturbed = fx.q_logits;
++    size_t n_perturbed_rows = 0;
++    for (int c = 0; c < fx.n_chunk; ++c) {
++        for (int i = 0; i < fx.n_tok; ++i) {
++            const size_t target_idx = size_t(c) * fx.n_ctx + fx.first + i + 1;
++            if (mask[target_idx] == 0) {
++                ++n_perturbed_rows;
++                const size_t row = (size_t(c) * fx.n_tok + i) * fx.n_vocab;
++                for (int v = 0; v < fx.n_vocab; ++v) {
++                    q_perturbed[row + v] = -q_perturbed[row + v];
++                }
++                q_perturbed[row + ((i * 17 + 5) % fx.n_vocab)] += 25.0f;
++            }
++        }
++    }
++    CHECK(n_perturbed_rows == size_t(fx.n_chunk * fx.n_tok) - expected_masked, "perturbed row count mismatch");
++
++    kl_divergence_result u_pert, m_pert;
++    std::vector<float> vals_pert, mvals_pert;
++    run_fixture(fx, q_perturbed, &mask, 0, u_pert, &m_pert, vals_pert, &mvals_pert);
++
++    // Masked accumulators MUST be 100% bit-exact invariant (diff == 0.0)!
++    check_results_bit_exact(m_pert, m_orig, "zero-mask perturbation masked invariance (ST)");
++    CHECK(mvals_pert == mvals_orig, "masked_kld_values changed under mask==0 perturbation");
++
++    // Unmasked accumulators MUST change significantly!
++    const double u_kld_before = u_orig.sum_kld / u_orig.count;
++    const double u_kld_after  = u_pert.sum_kld / u_pert.count;
++    const double u_ear_before = u_orig.sum_ear_full / u_orig.count;
++    const double u_ear_after  = u_pert.sum_ear_full / u_pert.count;
++    CHECK(std::fabs(u_kld_after - u_kld_before) > 1.0,
++            "expected large unmasked KLD change, got %.6f -> %.6f", u_kld_before, u_kld_after);
++    CHECK(std::fabs(u_ear_after - u_ear_before) > 0.1,
++            "expected large unmasked EAR change, got %.6f -> %.6f", u_ear_before, u_ear_after);
++
++    // Direct manual oracle over ONLY mask==1 positions:
++    // - Per-chunk reduction matches m_orig bit-exact (diff == 0.0)
++    // - Flat reduction across all chunks matches within 1e-12
++    kl_divergence_result oracle_chunked;
++    kl_divergence_result oracle_flat;
++    for (int c = 0; c < fx.n_chunk; ++c) {
++        kl_divergence_result chunk_oracle;
++        for (int i = 0; i < fx.n_tok; ++i) {
++            const size_t target_idx = size_t(c) * fx.n_ctx + fx.first + i + 1;
++            if (mask[target_idx] != 0) {
++                const size_t r = size_t(c) * fx.n_tok + i;
++                const kld_position_metrics pos_m = kld_eval_position(
++                        fx.n_vocab,
++                        fx.q_logits.data() + r * fx.n_vocab,
++                        fx.base_records.data() + r * fx.nv,
++                        fx.tokens[target_idx]);
++                kld_result_add(chunk_oracle, pos_m);
++                kld_result_add(oracle_flat,  pos_m);
++            }
++        }
++        kld_result_merge(oracle_chunked, chunk_oracle);
++    }
++    check_results_bit_exact(m_orig, oracle_chunked, "partial mask vs chunked manual oracle");
++    CHECK(std::fabs(m_orig.sum_kld - oracle_flat.sum_kld) < 1e-12,
++            "partial mask vs flat oracle sum_kld diff=%.17g", m_orig.sum_kld - oracle_flat.sum_kld);
++    CHECK(std::fabs(m_orig.sum_ear_full - oracle_flat.sum_ear_full) < 1e-12,
++            "partial mask vs flat oracle sum_ear_full diff=%.17g", m_orig.sum_ear_full - oracle_flat.sum_ear_full);
++    CHECK(std::fabs(m_orig.sum_ear_topk - oracle_flat.sum_ear_topk) < 1e-12,
++            "partial mask vs flat oracle sum_ear_topk diff=%.17g", m_orig.sum_ear_topk - oracle_flat.sum_ear_topk);
++
++    // Multi-threaded zero-mask perturbation invariance
++    kl_divergence_result u_pert_mt, m_pert_mt;
++    std::vector<float> vals_pert_mt, mvals_pert_mt;
++    run_fixture(fx, q_perturbed, &mask, 3, u_pert_mt, &m_pert_mt, vals_pert_mt, &mvals_pert_mt);
++    CHECK(m_pert_mt.count == m_orig.count && m_pert_mt.n_same_top == m_orig.n_same_top,
++            "MT zero-mask perturbation count/same_top mismatch");
++    CHECK(std::fabs(m_pert_mt.sum_kld - m_orig.sum_kld) < 1e-12,
++            "MT zero-mask perturbation sum_kld diff=%.17g", m_pert_mt.sum_kld - m_orig.sum_kld);
++    CHECK(std::fabs(m_pert_mt.sum_ear_full - m_orig.sum_ear_full) < 1e-12,
++            "MT zero-mask perturbation sum_ear_full diff=%.17g", m_pert_mt.sum_ear_full - m_orig.sum_ear_full);
++    CHECK(std::fabs(m_pert_mt.sum_ear_topk - m_orig.sum_ear_topk) < 1e-12,
++            "MT zero-mask perturbation sum_ear_topk diff=%.17g", m_pert_mt.sum_ear_topk - m_orig.sum_ear_topk);
++}
++
++static void test_target_position_alignment() {
++    synthetic_kld_fixture fx;
++    fx.n_ctx   = 16;
++    fx.n_chunk = 1;
++    fx.n_vocab = 64;
++    fx.build(20261202);
++    // first = 8, n_tok = 7; step i predicts target index first + i + 1 in [9 .. 15]
++
++    // Case A: ONLY mask[first + 3] = 1 -> step i = 2 ONLY
++    std::vector<uint8_t> mask(fx.n_ctx, 0);
++    mask[fx.first + 3] = 1;
++
++    kl_divergence_result u, m;
++    std::vector<float> vals, mvals;
++    run_fixture(fx, fx.q_logits, &mask, 0, u, &m, vals, &mvals);
++
++    const kld_position_metrics step2 = kld_eval_position(
++            fx.n_vocab,
++            fx.q_logits.data() + size_t(2) * fx.n_vocab,
++            fx.base_records.data() + size_t(2) * fx.nv,
++            fx.tokens[fx.first + 3]);
++    CHECK(m.count == 1, "alignment: expected count=1, got %zu", m.count);
++    CHECK(m.sum_kld == step2.kld, "alignment: sum_kld %.17g != step2 %.17g", m.sum_kld, step2.kld);
++    CHECK(m.sum_ear_full == step2.ear.full, "alignment: ear_full mismatch");
++    CHECK(m.sum_ear_topk == step2.ear.topk, "alignment: ear_topk mismatch");
++
++    // Perturb neighbors i=1 (target first+2) and i=3 (target first+4) -> masked unchanged
++    std::vector<float> q_nbr = fx.q_logits;
++    q_nbr[size_t(1) * fx.n_vocab + 0] += 30.0f;
++    q_nbr[size_t(3) * fx.n_vocab + 1] += 30.0f;
++    kl_divergence_result u_nbr, m_nbr;
++    std::vector<float> vals_nbr, mvals_nbr;
++    run_fixture(fx, q_nbr, &mask, 0, u_nbr, &m_nbr, vals_nbr, &mvals_nbr);
++    check_results_bit_exact(m_nbr, m, "alignment: neighbor perturbation invariance");
++    CHECK(u_nbr.sum_kld != u.sum_kld, "alignment: neighbor perturbation should change unmasked KLD");
++
++    // Perturb i=2 -> masked MUST change
++    std::vector<float> q_hit = fx.q_logits;
++    q_hit[size_t(2) * fx.n_vocab + 0] += 30.0f;
++    kl_divergence_result u_hit, m_hit;
++    std::vector<float> vals_hit, mvals_hit;
++    run_fixture(fx, q_hit, &mask, 0, u_hit, &m_hit, vals_hit, &mvals_hit);
++    CHECK(m_hit.sum_kld != m.sum_kld, "alignment: target step i=2 perturbation must change masked KLD");
++
++    // Case B: mask set ONLY in context prefix [0 .. first] -> 0 scored masked positions
++    std::vector<uint8_t> prefix_only(fx.n_ctx, 0);
++    for (int p = 0; p <= fx.first; ++p) {
++        prefix_only[p] = 1;
++    }
++    kl_divergence_result u_pre, m_pre;
++    std::vector<float> vals_pre, mvals_pre;
++    run_fixture(fx, fx.q_logits, &prefix_only, 0, u_pre, &m_pre, vals_pre, &mvals_pre);
++    CHECK(m_pre.count == 0, "alignment: prefix-only mask should yield 0 masked scored tokens, got %zu", m_pre.count);
++}
++
++static void test_all_zeros_edge_case(const synthetic_kld_fixture & fx) {
++    const std::vector<uint8_t> all_zeros(size_t(fx.n_chunk) * fx.n_ctx, 0);
++    kl_divergence_result u, m;
++    std::vector<float> vals, mvals;
++    run_fixture(fx, fx.q_logits, &all_zeros, 0, u, &m, vals, &mvals);
++    CHECK(m.count == 0, "all-zeros count %zu != 0", m.count);
++    CHECK(mvals.empty(), "all-zeros masked_kld_values not empty");
++
++    const std::string summary = kld_format_masked_summary(m, u, mvals);
++    CHECK(summary.find("Mask positions         : 0 / 155 (0.00%)") != std::string::npos,
++            "all-zeros summary missing 0 / 155:\n%s", summary.c_str());
++    CHECK(summary.find("Final masked KLD       :           N/A") != std::string::npos,
++            "all-zeros summary missing N/A:\n%s", summary.c_str());
++    CHECK(summary.find("nan") == std::string::npos && summary.find("NaN") == std::string::npos &&
++          summary.find("inf") == std::string::npos && summary.find("Inf") == std::string::npos,
++            "all-zeros summary contains NaN/Inf:\n%s", summary.c_str());
++}
++
++static void test_cli_flags() {
++    {
++        common_params params;
++        char arg0[] = "llama-perplexity";
++        char arg1[] = "-m";
++        char arg2[] = "dummy.gguf";
++        char arg3[] = "--kl-divergence";
++        char * argv[] = { arg0, arg1, arg2, arg3 };
++        CHECK(common_params_parse(4, argv, params, LLAMA_EXAMPLE_PERPLEXITY), "parse without mask failed");
++        CHECK(params.kl_divergence && params.kld_mask_file.empty(), "default kld_mask_file should be empty");
++    }
++    {
++        common_params params;
++        char arg0[] = "llama-perplexity";
++        char arg1[] = "-m";
++        char arg2[] = "dummy.gguf";
++        char arg3[] = "--kl-divergence";
++        char arg4[] = "--kld-mask";
++        char arg5[] = "/tmp/mask_a.txt";
++        char * argv[] = { arg0, arg1, arg2, arg3, arg4, arg5 };
++        CHECK(common_params_parse(6, argv, params, LLAMA_EXAMPLE_PERPLEXITY), "parse --kld-mask failed");
++        CHECK(params.kld_mask_file == "/tmp/mask_a.txt", "got '%s'", params.kld_mask_file.c_str());
++    }
++    {
++        common_params params;
++        char arg0[] = "llama-perplexity";
++        char arg1[] = "-m";
++        char arg2[] = "dummy.gguf";
++        char arg3[] = "--kl-divergence";
++        char arg4[] = "--kl-divergence-mask";
++        char arg5[] = "/tmp/mask_b.json";
++        char * argv[] = { arg0, arg1, arg2, arg3, arg4, arg5 };
++        CHECK(common_params_parse(6, argv, params, LLAMA_EXAMPLE_PERPLEXITY), "parse --kl-divergence-mask failed");
++        CHECK(params.kld_mask_file == "/tmp/mask_b.json", "got '%s'", params.kld_mask_file.c_str());
++    }
++}
++
++int main() {
++    test_mask_loader();
++
++    synthetic_kld_fixture fx;
++    fx.build(20261201);
++
++    test_all_ones_bit_exact(fx);
++    test_zero_mask_exclusion(fx);
++    test_target_position_alignment();
++    test_all_zeros_edge_case(fx);
++    test_cli_flags();
++
++    if (n_fail != 0) {
++        fprintf(stderr, "test-kld-mask: %d check(s) failed\n", n_fail);
++        return 1;
++    }
++    printf("test-kld-mask: all checks passed\n");
++    return 0;
++}
+diff --git a/tools/perplexity/kld-mask.h b/tools/perplexity/kld-mask.h
+new file mode 100644
+index 000000000..e3d07e2c8
+--- /dev/null
++++ b/tools/perplexity/kld-mask.h
+@@ -0,0 +1,837 @@
++#pragma once
++
++// Per-token masked KLD / EAR support for llama-perplexity --kl-divergence (NARIQ-KLD-MASK-1).
++//
++// Alignment convention (causal next-token prediction):
++//   In chunk c (covering prompt tokens [c * n_ctx, (c + 1) * n_ctx - 1]), llama-perplexity
++//   evaluates logits at positions p = first + i (for i in [0, n_ctx - 1 - first), first = n_ctx/2),
++//   predicting target token tokens[c * n_ctx + first + i + 1].
++//   When a per-token mask aligned to the tokenized prompt positions is provided via --kld-mask /
++//   --kl-divergence-mask, step i is included in the masked accumulators iff
++//       mask[c * n_ctx + first + i + 1] != 0
++//   (i.e. the predicted/target token at position c * n_ctx + first + i + 1 is model-written).
++//
++// Supported mask file formats (auto-detected, fail-closed):
++//   1. Raw uint8 bytes: every byte is 0x00 or 0x01 (one byte per prompt token).
++//   2. JSON array:      [0, 1, 1, 0, ...] (integers 0/1 or booleans false/true).
++//   3. JSON object:     {"mask": [0, 1, ...], ...} (top-level object with a "mask" array).
++//   4. Text 0/1:        compact bitstring ("011010\n") or whitespace/comma-separated '0'/'1'.
++
++#include "kld-ear.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <fstream>
++#include <mutex>
++#include <sstream>
++#include <string>
++#include <thread>
++#include <utility>
++#include <vector>
++
++struct kl_divergence_result {
++    double sum_nll          = 0.0;
++    double sum_nll2         = 0.0;
++    double sum_nll_base     = 0.0;
++    double sum_nll_base2    = 0.0;
++    double sum_nll_nll_base = 0.0;
++    double sum_kld          = 0.0;
++    double sum_kld2         = 0.0;
++    double sum_p_diff       = 0.0;
++    double sum_p_diff2      = 0.0;
++    double sum_p_diff4      = 0.0;
++    float  max_p_diff       = 0.0f;
++    size_t n_same_top       = 0;
++    size_t count            = 0;
++    // EAR = sum_v min(p_base, q) (kld-ear.h): full vocabulary, and SLQ's top-10 renormalized variant
++    double sum_ear_full     = 0.0;
++    double sum_ear_full2    = 0.0;
++    double sum_ear_topk     = 0.0;
++    double sum_ear_topk2    = 0.0;
++};
++
++struct kld_position_metrics {
++    float          nll      = 0.0f;
++    float          nll_base = 0.0f;
++    double         kld      = 0.0;
++    kld_ear_values ear;
++    float          p_diff   = 0.0f;
++    bool           same_top = false;
++};
++
++static inline void kld_result_add(kl_divergence_result & dst, const kld_position_metrics & m) {
++    dst.sum_nll          += m.nll;
++    dst.sum_nll2         += m.nll * m.nll;
++    dst.sum_nll_base     += m.nll_base;
++    dst.sum_nll_base2    += m.nll_base * m.nll_base;
++    dst.sum_nll_nll_base += m.nll * m.nll_base;
++    dst.sum_kld          += m.kld;
++    dst.sum_kld2         += m.kld * m.kld;
++    ++dst.count;
++    dst.sum_ear_full     += m.ear.full;
++    dst.sum_ear_full2    += m.ear.full * m.ear.full;
++    dst.sum_ear_topk     += m.ear.topk;
++    dst.sum_ear_topk2    += m.ear.topk * m.ear.topk;
++    if (m.same_top) {
++        ++dst.n_same_top;
++    }
++    dst.sum_p_diff       += m.p_diff;
++    const double p_diff2  = m.p_diff * m.p_diff;
++    dst.sum_p_diff2      += p_diff2;
++    dst.sum_p_diff4      += p_diff2 * p_diff2;
++    dst.max_p_diff        = std::max(dst.max_p_diff, std::fabs(m.p_diff));
++}
++
++static inline void kld_result_merge(kl_divergence_result & dst, const kl_divergence_result & src) {
++    dst.sum_nll          += src.sum_nll;
++    dst.sum_nll2         += src.sum_nll2;
++    dst.sum_nll_base     += src.sum_nll_base;
++    dst.sum_nll_base2    += src.sum_nll_base2;
++    dst.sum_nll_nll_base += src.sum_nll_nll_base;
++    dst.sum_kld          += src.sum_kld;
++    dst.sum_kld2         += src.sum_kld2;
++    dst.sum_p_diff       += src.sum_p_diff;
++    dst.sum_p_diff2      += src.sum_p_diff2;
++    dst.sum_p_diff4      += src.sum_p_diff4;
++    dst.n_same_top       += src.n_same_top;
++    dst.max_p_diff        = std::max(dst.max_p_diff, src.max_p_diff);
++    dst.count            += src.count;
++    dst.sum_ear_full     += src.sum_ear_full;
++    dst.sum_ear_full2    += src.sum_ear_full2;
++    dst.sum_ear_topk     += src.sum_ear_topk;
++    dst.sum_ear_topk2    += src.sum_ear_topk2;
++}
++
++static inline kld_position_metrics kld_eval_position(
++        int n_vocab,
++        const float * logits,
++        const uint16_t * base_log_prob,
++        int tok) {
++    float max_logit = logits[0];
++    int imax = 0;
++    for (int i = 1; i < n_vocab; ++i) {
++        if (logits[i] > max_logit) {
++            max_logit = logits[i];
++            imax = i;
++        }
++    }
++    double sum_exp = 0.0;
++    for (int i = 0; i < n_vocab; ++i) {
++        sum_exp += expf(logits[i] - max_logit);
++    }
++    const float log_sum_exp = log(sum_exp);
++    const float * d = (const float *) base_log_prob;
++    const float scale = d[0];
++    const float min_log_prob = d[1];
++    base_log_prob += 4;
++
++    kld_position_metrics m;
++    m.nll      = max_logit + log_sum_exp - logits[tok];
++    m.nll_base = -(scale*base_log_prob[tok] + min_log_prob);
++
++    max_logit += log_sum_exp;
++    double sum = 0.0;
++    int imax_base = -1;
++    float p_log_base_max = 0.0f;
++    for (int i = 0; i < n_vocab; ++i) {
++        const float p_log_base = scale*base_log_prob[i] + min_log_prob;
++        if (i == 0 || p_log_base > p_log_base_max) {
++            p_log_base_max = p_log_base;
++            imax_base = i;
++        }
++        if (p_log_base > -16.f) {
++            const float p_base = expf(p_log_base);
++            sum += p_base * (p_log_base - logits[i] + max_logit);
++        }
++    }
++    m.kld      = sum;
++    m.ear      = kld_ear_compute(n_vocab, logits, max_logit, base_log_prob, scale, min_log_prob);
++    m.same_top = (imax == imax_base);
++
++    const float p_base = expf(-m.nll_base);
++    const float p      = expf(-m.nll);
++    m.p_diff           = p - p_base;
++    return m;
++}
++
++static inline void kld_accumulate_chunk(
++        int n_vocab,
++        const float * logits,
++        const int * tokens,
++        int n_token,
++        std::vector<std::thread> & workers,
++        const uint16_t * base_log_probs,
++        kl_divergence_result & kld,
++        float * kld_values,
++        float * p_diff_values,
++        const uint8_t * token_mask = nullptr,
++        kl_divergence_result * kld_masked = nullptr) {
++    if (n_token <= 0) {
++        return;
++    }
++    const bool use_mask = (token_mask != nullptr && kld_masked != nullptr);
++    std::mutex mutex;
++    const int nv = 2*((n_vocab + 1)/2) + 4;
++    int counter = 0;
++    auto compute = [&mutex, &counter, base_log_probs, &kld, kld_masked, token_mask, use_mask,
++                    n_vocab, logits, tokens, n_token, nv, kld_values, p_diff_values] () {
++        kl_divergence_result local_kld;
++        kl_divergence_result local_kld_masked;
++        while (true) {
++            std::unique_lock<std::mutex> lock(mutex);
++            int i = counter++;
++            if (i >= n_token) {
++                kld_result_merge(kld, local_kld);
++                if (use_mask) {
++                    kld_result_merge(*kld_masked, local_kld_masked);
++                }
++                break;
++            }
++            lock.unlock();
++            const kld_position_metrics m = kld_eval_position(
++                    n_vocab,
++                    logits + size_t(i)*n_vocab,
++                    base_log_probs + size_t(i)*nv,
++                    tokens[i + 1]);
++            kld_result_add(local_kld, m);
++            if (use_mask && token_mask[i + 1] != 0) {
++                kld_result_add(local_kld_masked, m);
++            }
++            if (kld_values != nullptr) {
++                kld_values[i] = (float) m.kld;
++            }
++            if (p_diff_values != nullptr) {
++                p_diff_values[i] = m.p_diff;
++            }
++        }
++    };
++    for (auto & w : workers) {
++        w = std::thread(compute);
++    }
++    compute();
++    for (auto & w : workers) {
++        w.join();
++    }
++}
++
++static inline std::pair<double, double> kld_mean_and_uncertainty(double sum, double sum2, size_t count) {
++    if (count < 1) {
++        return std::make_pair(0.0, 0.0);
++    }
++    const double f = sum / count;
++    double df = sum2 / count - f * f;
++    df = df > 0.0 && count > 10 ? sqrt(df / (count - 1)) : 0.0;
++    return std::make_pair(f, df);
++}
++
++static inline float kld_percentile_sorted(const std::vector<float> & sorted_values, float fraction) {
++    if (sorted_values.empty()) {
++        return 0.0f;
++    }
++    if (fraction <= 0.0f) {
++        return sorted_values.front();
++    }
++    if (fraction >= 1.0f) {
++        return sorted_values.back();
++    }
++    float p = fraction * (sorted_values.size() - 1);
++    const size_t ip = size_t(p);
++    p -= ip;
++    return (1.0f - p) * sorted_values[ip] + p * sorted_values[std::min(ip + 1, sorted_values.size() - 1)];
++}
++
++namespace kld_mask_detail {
++
++static inline bool is_ascii_ws(unsigned char c) {
++    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
++}
++
++static inline void skip_ws(const std::string & s, size_t & pos) {
++    while (pos < s.size() && is_ascii_ws((unsigned char) s[pos])) {
++        ++pos;
++    }
++}
++
++static inline bool is_hex_digit(unsigned char c) {
++    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
++}
++
++static inline bool parse_json_string(const std::string & s, size_t & pos, std::string & out, std::string & err) {
++    if (pos >= s.size() || s[pos] != '"') {
++        err = "expected '\"' at offset " + std::to_string(pos);
++        return false;
++    }
++    ++pos;
++    out.clear();
++    while (pos < s.size()) {
++        const unsigned char c = (unsigned char) s[pos++];
++        if (c == '"') {
++            return true;
++        }
++        if (c < 0x20) {
++            err = "unescaped control character in JSON string at offset " + std::to_string(pos - 1);
++            return false;
++        }
++        if (c == '\\') {
++            if (pos >= s.size()) {
++                err = "unterminated escape sequence in JSON string";
++                return false;
++            }
++            const char e = s[pos++];
++            switch (e) {
++                case '"':  out.push_back('"');  break;
++                case '\\': out.push_back('\\'); break;
++                case '/':  out.push_back('/');  break;
++                case 'b':  out.push_back('\b'); break;
++                case 'f':  out.push_back('\f'); break;
++                case 'n':  out.push_back('\n'); break;
++                case 'r':  out.push_back('\r'); break;
++                case 't':  out.push_back('\t'); break;
++                case 'u':
++                    if (pos + 4 > s.size()) {
++                        err = "truncated \\u escape in JSON string";
++                        return false;
++                    }
++                    for (int k = 0; k < 4; ++k) {
++                        if (!is_hex_digit((unsigned char) s[pos + k])) {
++                            err = "invalid hex digit in \\u escape at offset " + std::to_string(pos + k);
++                            return false;
++                        }
++                    }
++                    pos += 4;
++                    out.push_back('?');
++                    break;
++                default:
++                    err = "invalid escape character in JSON string at offset " + std::to_string(pos - 1);
++                    return false;
++            }
++        } else {
++            out.push_back((char) c);
++        }
++    }
++    err = "unterminated JSON string";
++    return false;
++}
++
++static inline bool is_json_delim(const std::string & s, size_t pos) {
++    if (pos >= s.size()) {
++        return true;
++    }
++    const unsigned char c = (unsigned char) s[pos];
++    return is_ascii_ws(c) || c == ',' || c == ']' || c == '}';
++}
++
++static inline bool skip_json_value(const std::string & s, size_t & pos, int depth, std::string & err) {
++    if (depth > 64) {
++        err = "JSON nesting depth exceeded 64";
++        return false;
++    }
++    skip_ws(s, pos);
++    if (pos >= s.size()) {
++        err = "unexpected end of JSON input";
++        return false;
++    }
++    const char c = s[pos];
++    if (c == '"') {
++        std::string tmp;
++        return parse_json_string(s, pos, tmp, err);
++    }
++    if (c == '{') {
++        ++pos;
++        skip_ws(s, pos);
++        if (pos < s.size() && s[pos] == '}') {
++            ++pos;
++            return true;
++        }
++        while (true) {
++            std::string key;
++            if (!parse_json_string(s, pos, key, err)) {
++                return false;
++            }
++            skip_ws(s, pos);
++            if (pos >= s.size() || s[pos] != ':') {
++                err = "expected ':' after JSON object key at offset " + std::to_string(pos);
++                return false;
++            }
++            ++pos;
++            if (!skip_json_value(s, pos, depth + 1, err)) {
++                return false;
++            }
++            skip_ws(s, pos);
++            if (pos >= s.size()) {
++                err = "unterminated JSON object";
++                return false;
++            }
++            if (s[pos] == ',') {
++                ++pos;
++                skip_ws(s, pos);
++                continue;
++            }
++            if (s[pos] == '}') {
++                ++pos;
++                return true;
++            }
++            err = "expected ',' or '}' in JSON object at offset " + std::to_string(pos);
++            return false;
++        }
++    }
++    if (c == '[') {
++        ++pos;
++        skip_ws(s, pos);
++        if (pos < s.size() && s[pos] == ']') {
++            ++pos;
++            return true;
++        }
++        while (true) {
++            if (!skip_json_value(s, pos, depth + 1, err)) {
++                return false;
++            }
++            skip_ws(s, pos);
++            if (pos >= s.size()) {
++                err = "unterminated JSON array";
++                return false;
++            }
++            if (s[pos] == ',') {
++                ++pos;
++                skip_ws(s, pos);
++                continue;
++            }
++            if (s[pos] == ']') {
++                ++pos;
++                return true;
++            }
++            err = "expected ',' or ']' in JSON array at offset " + std::to_string(pos);
++            return false;
++        }
++    }
++    if (s.compare(pos, 4, "true") == 0 && is_json_delim(s, pos + 4)) {
++        pos += 4;
++        return true;
++    }
++    if (s.compare(pos, 5, "false") == 0 && is_json_delim(s, pos + 5)) {
++        pos += 5;
++        return true;
++    }
++    if (s.compare(pos, 4, "null") == 0 && is_json_delim(s, pos + 4)) {
++        pos += 4;
++        return true;
++    }
++    // JSON number: -?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?
++    if (c == '-' || (c >= '0' && c <= '9')) {
++        if (s[pos] == '-') {
++            ++pos;
++        }
++        if (pos >= s.size()) {
++            err = "invalid JSON number";
++            return false;
++        }
++        if (s[pos] == '0') {
++            ++pos;
++        } else if (s[pos] >= '1' && s[pos] <= '9') {
++            while (pos < s.size() && s[pos] >= '0' && s[pos] <= '9') {
++                ++pos;
++            }
++        } else {
++            err = "invalid JSON number at offset " + std::to_string(pos);
++            return false;
++        }
++        if (pos < s.size() && s[pos] == '.') {
++            ++pos;
++            if (pos >= s.size() || s[pos] < '0' || s[pos] > '9') {
++                err = "invalid fractional JSON number at offset " + std::to_string(pos);
++                return false;
++            }
++            while (pos < s.size() && s[pos] >= '0' && s[pos] <= '9') {
++                ++pos;
++            }
++        }
++        if (pos < s.size() && (s[pos] == 'e' || s[pos] == 'E')) {
++            ++pos;
++            if (pos < s.size() && (s[pos] == '+' || s[pos] == '-')) {
++                ++pos;
++            }
++            if (pos >= s.size() || s[pos] < '0' || s[pos] > '9') {
++                err = "invalid exponent in JSON number at offset " + std::to_string(pos);
++                return false;
++            }
++            while (pos < s.size() && s[pos] >= '0' && s[pos] <= '9') {
++                ++pos;
++            }
++        }
++        if (!is_json_delim(s, pos)) {
++            err = "unexpected trailing character after JSON number at offset " + std::to_string(pos);
++            return false;
++        }
++        return true;
++    }
++    err = "unexpected JSON token at offset " + std::to_string(pos);
++    return false;
++}
++
++static inline bool parse_json_mask_array(
++        const std::string & s,
++        size_t & pos,
++        std::vector<uint8_t> & mask,
++        std::string & err) {
++    skip_ws(s, pos);
++    if (pos >= s.size() || s[pos] != '[') {
++        err = "expected '[' starting JSON mask array at offset " + std::to_string(pos);
++        return false;
++    }
++    ++pos;
++    skip_ws(s, pos);
++    if (pos < s.size() && s[pos] == ']') {
++        err = "JSON mask array is empty";
++        return false;
++    }
++    mask.clear();
++    while (true) {
++        skip_ws(s, pos);
++        if (pos >= s.size()) {
++            err = "unterminated JSON mask array";
++            return false;
++        }
++        if ((s[pos] == '0' || s[pos] == '1') && is_json_delim(s, pos + 1)) {
++            mask.push_back((uint8_t) (s[pos] - '0'));
++            ++pos;
++        } else if (s.compare(pos, 4, "true") == 0 && is_json_delim(s, pos + 4)) {
++            mask.push_back(1);
++            pos += 4;
++        } else if (s.compare(pos, 5, "false") == 0 && is_json_delim(s, pos + 5)) {
++            mask.push_back(0);
++            pos += 5;
++        } else {
++            err = "invalid JSON mask element at offset " + std::to_string(pos) + " (expected 0, 1, false, or true)";
++            return false;
++        }
++        skip_ws(s, pos);
++        if (pos >= s.size()) {
++            err = "unterminated JSON mask array";
++            return false;
++        }
++        if (s[pos] == ',') {
++            ++pos;
++            continue;
++        }
++        if (s[pos] == ']') {
++            ++pos;
++            return true;
++        }
++        err = "expected ',' or ']' in JSON mask array at offset " + std::to_string(pos);
++        return false;
++    }
++}
++
++static inline bool parse_json_mask_object(
++        const std::string & s,
++        size_t & pos,
++        std::vector<uint8_t> & mask,
++        std::string & err) {
++    if (pos >= s.size() || s[pos] != '{') {
++        err = "expected '{' starting JSON object";
++        return false;
++    }
++    ++pos;
++    skip_ws(s, pos);
++    if (pos < s.size() && s[pos] == '}') {
++        err = "JSON mask object is missing \"mask\" array";
++        return false;
++    }
++    bool found_mask = false;
++    while (true) {
++        std::string key;
++        if (!parse_json_string(s, pos, key, err)) {
++            return false;
++        }
++        skip_ws(s, pos);
++        if (pos >= s.size() || s[pos] != ':') {
++            err = "expected ':' after JSON object key at offset " + std::to_string(pos);
++            return false;
++        }
++        ++pos;
++        skip_ws(s, pos);
++        if (key == "mask") {
++            if (found_mask) {
++                err = "duplicate \"mask\" key in JSON mask object";
++                return false;
++            }
++            found_mask = true;
++            if (!parse_json_mask_array(s, pos, mask, err)) {
++                return false;
++            }
++        } else {
++            if (!skip_json_value(s, pos, 0, err)) {
++                return false;
++            }
++        }
++        skip_ws(s, pos);
++        if (pos >= s.size()) {
++            err = "unterminated JSON mask object";
++            return false;
++        }
++        if (s[pos] == ',') {
++            ++pos;
++            skip_ws(s, pos);
++            continue;
++        }
++        if (s[pos] == '}') {
++            ++pos;
++            break;
++        }
++        err = "expected ',' or '}' in JSON mask object at offset " + std::to_string(pos);
++        return false;
++    }
++    if (!found_mask) {
++        err = "JSON mask object is missing \"mask\" array";
++        return false;
++    }
++    return true;
++}
++
++} // namespace kld_mask_detail
++
++static inline bool kld_load_mask_bytes(
++        const std::string & data,
++        std::vector<uint8_t> & mask,
++        std::string & err,
++        std::string * detected_format = nullptr) {
++    mask.clear();
++    err.clear();
++    if (data.empty()) {
++        err = "mask input is empty";
++        return false;
++    }
++
++    // 1. Raw uint8 byte format: bytes 0x00 and 0x01 never appear in valid JSON or ASCII 0/1 text.
++    bool has_raw_bit = false;
++    for (unsigned char c : data) {
++        if (c == 0x00 || c == 0x01) {
++            has_raw_bit = true;
++            break;
++        }
++    }
++    if (has_raw_bit) {
++        mask.resize(data.size());
++        for (size_t i = 0; i < data.size(); ++i) {
++            const unsigned char c = (unsigned char) data[i];
++            if (c != 0x00 && c != 0x01) {
++                char buf[128];
++                std::snprintf(buf, sizeof(buf),
++                        "invalid byte 0x%02x at offset %zu in raw uint8 mask (expected 0x00 or 0x01)",
++                        (unsigned) c, i);
++                err = buf;
++                mask.clear();
++                return false;
++            }
++            mask[i] = c;
++        }
++        if (detected_format != nullptr) {
++            *detected_format = "raw-bytes";
++        }
++        return true;
++    }
++
++    size_t pos = 0;
++    // Optional UTF-8 BOM
++    if (data.size() >= 3 &&
++        (unsigned char) data[0] == 0xEF &&
++        (unsigned char) data[1] == 0xBB &&
++        (unsigned char) data[2] == 0xBF) {
++        pos = 3;
++    }
++    kld_mask_detail::skip_ws(data, pos);
++    if (pos >= data.size()) {
++        err = "mask input contains only whitespace";
++        return false;
++    }
++
++    // 2. JSON array or object with "mask" array
++    if (data[pos] == '[' || data[pos] == '{') {
++        const bool is_array = (data[pos] == '[');
++        const bool ok = is_array
++            ? kld_mask_detail::parse_json_mask_array(data, pos, mask, err)
++            : kld_mask_detail::parse_json_mask_object(data, pos, mask, err);
++        if (!ok) {
++            mask.clear();
++            return false;
++        }
++        kld_mask_detail::skip_ws(data, pos);
++        if (pos != data.size()) {
++            err = "unexpected trailing data after JSON mask at offset " + std::to_string(pos);
++            mask.clear();
++            return false;
++        }
++        if (detected_format != nullptr) {
++            *detected_format = is_array ? "json-array" : "json-object";
++        }
++        return true;
++    }
++
++    // 3. Compact or delimited ASCII '0'/'1' text
++    mask.reserve(data.size() - pos);
++    for (size_t i = pos; i < data.size(); ++i) {
++        const unsigned char c = (unsigned char) data[i];
++        if (c == '0' || c == '1') {
++            mask.push_back((uint8_t) (c - '0'));
++        } else if (kld_mask_detail::is_ascii_ws(c) || c == ',') {
++            continue;
++        } else {
++            char buf[128];
++            std::snprintf(buf, sizeof(buf),
++                    "invalid character 0x%02x at offset %zu in text mask (expected '0', '1', whitespace, or ',')",
++                    (unsigned) c, i);
++            err = buf;
++            mask.clear();
++            return false;
++        }
++    }
++    if (mask.empty()) {
++        err = "text mask contains no 0/1 entries";
++        return false;
++    }
++    if (detected_format != nullptr) {
++        *detected_format = "text";
++    }
++    return true;
++}
++
++static inline bool kld_load_mask_file(
++        const std::string & path,
++        std::vector<uint8_t> & mask,
++        std::string & err,
++        std::string * detected_format = nullptr) {
++    std::ifstream f(path.c_str(), std::ios::binary);
++    if (!f) {
++        err = "failed to open mask file: " + path;
++        return false;
++    }
++    std::ostringstream ss;
++    ss << f.rdbuf();
++    if (f.bad()) {
++        err = "failed reading mask file: " + path;
++        return false;
++    }
++    return kld_load_mask_bytes(ss.str(), mask, err, detected_format);
++}
++
++static inline std::string kld_format_masked_summary(
++        const kl_divergence_result & masked,
++        const kl_divergence_result & unmasked,
++        const std::vector<float> & masked_kld_values) {
++    std::string out;
++    char buf[512];
++
++    const double mask_pct = unmasked.count > 0 ? (100.0 * double(masked.count) / double(unmasked.count)) : 0.0;
++    const auto u_kld      = kld_mean_and_uncertainty(unmasked.sum_kld,      unmasked.sum_kld2,      unmasked.count);
++    const auto u_log_ppl  = kld_mean_and_uncertainty(unmasked.sum_nll,      unmasked.sum_nll2,      unmasked.count);
++    const double u_ppl    = exp(u_log_ppl.first);
++    const double u_ppl_se = u_ppl * u_log_ppl.second;
++    const auto u_log_bppl = kld_mean_and_uncertainty(unmasked.sum_nll_base, unmasked.sum_nll_base2, unmasked.count);
++    const double u_bppl   = exp(u_log_bppl.first);
++    const double u_bppl_se = u_bppl * u_log_bppl.second;
++    const double u_top    = unmasked.count > 0 ? double(unmasked.n_same_top) / double(unmasked.count) : 0.0;
++    const double u_top_se = unmasked.count > 1 ? sqrt(u_top * (1.0 - u_top) / (unmasked.count - 1)) : 0.0;
++    const auto u_ear_full = kld_mean_and_uncertainty(unmasked.sum_ear_full, unmasked.sum_ear_full2, unmasked.count);
++    const auto u_ear_topk = kld_mean_and_uncertainty(unmasked.sum_ear_topk, unmasked.sum_ear_topk2, unmasked.count);
++    const double u_pf     = 1.0 - sqrt(std::max(u_kld.first, 0.0) / 2.0);
++    const bool u_pchk     = u_ear_full.first + KLD_EAR_BASE_QUANT_TOL >= u_pf && u_ear_full.first <= 1.0 + KLD_EAR_BASE_QUANT_TOL;
++
++    out += "====== Masked KLD statistics ======\n";
++    std::snprintf(buf, sizeof(buf), "Mask positions         : %zu / %zu (%.2f%%)\n",
++            masked.count, unmasked.count, mask_pct);
++    out += buf;
++
++    if (masked.count == 0) {
++        std::snprintf(buf, sizeof(buf),
++                "Final masked KLD       :           N/A             |  Final unmasked KLD       : %10.6lf ± %10.6lf\n",
++                u_kld.first, u_kld.second);
++        out += buf;
++        std::snprintf(buf, sizeof(buf),
++                "Masked PPL(Q)          :           N/A             |  Unmasked PPL(Q)          : %10.6lf ± %10.6lf\n",
++                u_ppl, u_ppl_se);
++        out += buf;
++        std::snprintf(buf, sizeof(buf),
++                "Masked PPL(base)       :           N/A             |  Unmasked PPL(base)       : %10.6lf ± %10.6lf\n",
++                u_bppl, u_bppl_se);
++        out += buf;
++        std::snprintf(buf, sizeof(buf),
++                "Masked Same top p      :           N/A             |  Unmasked Same top p      : %6.3lf ± %5.3lf %%\n",
++                100.0 * u_top, 100.0 * u_top_se);
++        out += buf;
++        std::snprintf(buf, sizeof(buf),
++                "Masked EAR full vocab  :           N/A             |  Unmasked EAR full vocab  : %10.6lf ± %10.6lf %%\n",
++                100.0 * u_ear_full.first, 100.0 * u_ear_full.second);
++        out += buf;
++        std::snprintf(buf, sizeof(buf),
++                "Masked EAR top%d renorm:           N/A             |  Unmasked EAR top%d renorm: %10.6lf ± %10.6lf %%\n",
++                KLD_EAR_TOP_K, KLD_EAR_TOP_K, 100.0 * u_ear_topk.first, 100.0 * u_ear_topk.second);
++        out += buf;
++        return out;
++    }
++
++    const auto m_kld      = kld_mean_and_uncertainty(masked.sum_kld,      masked.sum_kld2,      masked.count);
++    const auto m_log_ppl  = kld_mean_and_uncertainty(masked.sum_nll,      masked.sum_nll2,      masked.count);
++    const double m_ppl    = exp(m_log_ppl.first);
++    const double m_ppl_se = m_ppl * m_log_ppl.second;
++    const auto m_log_bppl = kld_mean_and_uncertainty(masked.sum_nll_base, masked.sum_nll_base2, masked.count);
++    const double m_bppl   = exp(m_log_bppl.first);
++    const double m_bppl_se = m_bppl * m_log_bppl.second;
++    const double m_top    = double(masked.n_same_top) / double(masked.count);
++    const double m_top_se = masked.count > 1 ? sqrt(m_top * (1.0 - m_top) / (masked.count - 1)) : 0.0;
++    const auto m_ear_full = kld_mean_and_uncertainty(masked.sum_ear_full, masked.sum_ear_full2, masked.count);
++    const auto m_ear_topk = kld_mean_and_uncertainty(masked.sum_ear_topk, masked.sum_ear_topk2, masked.count);
++    const double m_pf     = 1.0 - sqrt(std::max(m_kld.first, 0.0) / 2.0);
++    const bool m_pchk     = m_ear_full.first + KLD_EAR_BASE_QUANT_TOL >= m_pf && m_ear_full.first <= 1.0 + KLD_EAR_BASE_QUANT_TOL;
++
++    std::snprintf(buf, sizeof(buf),
++            "Final masked KLD       : %10.6lf ± %10.6lf  |  Final unmasked KLD       : %10.6lf ± %10.6lf\n",
++            m_kld.first, m_kld.second, u_kld.first, u_kld.second);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked PPL(Q)          : %10.6lf ± %10.6lf  |  Unmasked PPL(Q)          : %10.6lf ± %10.6lf\n",
++            m_ppl, m_ppl_se, u_ppl, u_ppl_se);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked PPL(base)       : %10.6lf ± %10.6lf  |  Unmasked PPL(base)       : %10.6lf ± %10.6lf\n",
++            m_bppl, m_bppl_se, u_bppl, u_bppl_se);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked Same top p      : %6.3lf ± %5.3lf %%         |  Unmasked Same top p      : %6.3lf ± %5.3lf %%\n",
++            100.0 * m_top, 100.0 * m_top_se, 100.0 * u_top, 100.0 * u_top_se);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked EAR full vocab  : %10.6lf ± %10.6lf %% |  Unmasked EAR full vocab  : %10.6lf ± %10.6lf %%\n",
++            100.0 * m_ear_full.first, 100.0 * m_ear_full.second, 100.0 * u_ear_full.first, 100.0 * u_ear_full.second);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked EAR top%d renorm: %10.6lf ± %10.6lf %% |  Unmasked EAR top%d renorm: %10.6lf ± %10.6lf %%\n",
++            KLD_EAR_TOP_K, 100.0 * m_ear_topk.first, 100.0 * m_ear_topk.second,
++            KLD_EAR_TOP_K, 100.0 * u_ear_topk.first, 100.0 * u_ear_topk.second);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked EAR Pinsker flr : %10.6lf %%              |  Unmasked EAR Pinsker flr : %10.6lf %%\n",
++            100.0 * m_pf, 100.0 * u_pf);
++    out += buf;
++    std::snprintf(buf, sizeof(buf),
++            "Masked EAR Pinsker chk : %-4s                      |  Unmasked EAR Pinsker chk : %s\n",
++            m_pchk ? "pass" : "FAIL", u_pchk ? "pass" : "FAIL");
++    out += buf;
++
++    if (!masked_kld_values.empty()) {
++        std::vector<float> sorted = masked_kld_values;
++        std::sort(sorted.begin(), sorted.end());
++        const float median = sorted.size() % 2 == 0
++            ? 0.5f * (sorted[sorted.size() / 2] + sorted[sorted.size() / 2 - 1])
++            : sorted[sorted.size() / 2];
++        const float p95 = kld_percentile_sorted(sorted, 0.950f);
++        std::snprintf(buf, sizeof(buf),
++                "Masked Median KLD      : %10.6f  |  Masked 95.0%% KLD : %10.6f  |  Masked Max KLD : %10.6f\n",
++                median, p95, sorted.back());
++        out += buf;
++    }
++
++    return out;
++}
+diff --git a/tools/perplexity/perplexity.cpp b/tools/perplexity/perplexity.cpp
+index bca7972c8..95d435deb 100644
+--- a/tools/perplexity/perplexity.cpp
++++ b/tools/perplexity/perplexity.cpp
+@@ -4,6 +4,7 @@
+ #include "log.h"
+ #include "llama.h"
+ #include "kld-ear.h"
++#include "kld-mask.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -173,140 +174,13 @@ static void process_logits(std::ostream& out, int n_vocab, const float * logits,
+     out.write((const char *)log_probs.data(), size_t(n_token)*nv*sizeof(uint16_t));
+ }
+ 
+-struct kl_divergence_result {
+-    double sum_nll          = 0.0;
+-    double sum_nll2         = 0.0;
+-    double sum_nll_base     = 0.0;
+-    double sum_nll_base2    = 0.0;
+-    double sum_nll_nll_base = 0.0;
+-    double sum_kld          = 0.0;
+-    double sum_kld2         = 0.0;
+-    double sum_p_diff       = 0.0;
+-    double sum_p_diff2      = 0.0;
+-    double sum_p_diff4      = 0.0;
+-    float  max_p_diff       = 0.0f;
+-    size_t n_same_top       = 0.0;
+-    size_t count            = 0.0;
+-    // EAR = sum_v min(p_base, q) (kld-ear.h): full vocabulary, and SLQ's top-10 renormalized variant
+-    double sum_ear_full     = 0.0;
+-    double sum_ear_full2    = 0.0;
+-    double sum_ear_topk     = 0.0;
+-    double sum_ear_topk2    = 0.0;
+-};
+-
+-static std::pair<double, float> log_softmax(int n_vocab, const float * logits, const uint16_t * base_log_prob, int tok, kl_divergence_result & kld) {
+-    float max_logit = logits[0];
+-    int imax = 0;
+-    for (int i = 1; i < n_vocab; ++i) {
+-        if (logits[i] > max_logit) {
+-            max_logit = logits[i];
+-            imax = i;
+-        }
+-    }
+-    double sum_exp = 0.0;
+-    for (int i = 0; i < n_vocab; ++i) {
+-        sum_exp += expf(logits[i] - max_logit);
+-    }
+-    const float log_sum_exp = log(sum_exp);
+-    const float * d = (const float *)base_log_prob;
+-    const float scale = d[0];
+-    const float min_log_prob = d[1];
+-    base_log_prob += 4;
+-
+-    const float nll = max_logit + log_sum_exp - logits[tok];
+-    kld.sum_nll  += nll;
+-    kld.sum_nll2 += nll*nll;
+-
+-    const float nll_base = -(scale*base_log_prob[tok] + min_log_prob);
+-    kld.sum_nll_base  += nll_base;
+-    kld.sum_nll_base2 += nll_base*nll_base;
+-
+-    kld.sum_nll_nll_base += nll*nll_base;
+-
+-    max_logit += log_sum_exp;
+-    double sum = 0;
+-    int imax_base = -1;
+-    float p_log_base_max = 0;
+-    for (int i = 0; i < n_vocab; ++i) {
+-        const float p_log_base = scale*base_log_prob[i] + min_log_prob;
+-        if (i == 0 || p_log_base > p_log_base_max) {
+-            p_log_base_max = p_log_base;
+-            imax_base = i;
+-        }
+-        if (p_log_base > -16.f) {
+-            const float p_base = expf(p_log_base);
+-            sum += p_base * (p_log_base - logits[i] + max_logit);
+-        }
+-    }
+-    kld.sum_kld  += sum;
+-    kld.sum_kld2 += sum*sum;
+-    ++kld.count;
+-
+-    const kld_ear_values ear = kld_ear_compute(n_vocab, logits, max_logit, base_log_prob, scale, min_log_prob);
+-    kld.sum_ear_full  += ear.full;
+-    kld.sum_ear_full2 += ear.full*ear.full;
+-    kld.sum_ear_topk  += ear.topk;
+-    kld.sum_ear_topk2 += ear.topk*ear.topk;
+-    if (imax == imax_base) {
+-        ++kld.n_same_top;
+-    }
+-
+-    const float p_base = expf(-nll_base);
+-    const float p = expf(-nll);
+-    const float p_diff = p - p_base;
+-    kld.sum_p_diff  += p_diff;
+-    const double p_diff2 = p_diff*p_diff;
+-    kld.sum_p_diff2 += p_diff2;
+-    kld.sum_p_diff4 += p_diff2*p_diff2;
+-    kld.max_p_diff = std::max(kld.max_p_diff, std::fabs(p_diff));
+-
+-    return std::make_pair(sum, p_diff);
+-}
+-
+ static void process_logits(int n_vocab, const float * logits, const int * tokens, int n_token,
+         std::vector<std::thread> & workers, const std::vector<uint16_t> & base_log_probs, kl_divergence_result & kld,
+-        float * kld_values, float * p_diff_values) {
+-    std::mutex mutex;
+-    const int nv = 2*((n_vocab + 1)/2) + 4;
+-    int counter = 0;
+-    auto compute = [&mutex, &counter, &base_log_probs, &kld, n_vocab, logits, tokens, n_token, nv, kld_values, p_diff_values] () {
+-        kl_divergence_result local_kld;
+-        while (true) {
+-            std::unique_lock<std::mutex> lock(mutex);
+-            int i = counter++;
+-            if (i >= n_token) {
+-                kld.sum_nll          += local_kld.sum_nll;
+-                kld.sum_nll2         += local_kld.sum_nll2;
+-                kld.sum_nll_base     += local_kld.sum_nll_base;
+-                kld.sum_nll_base2    += local_kld.sum_nll_base2;
+-                kld.sum_nll_nll_base += local_kld.sum_nll_nll_base;
+-                kld.sum_kld          += local_kld.sum_kld;
+-                kld.sum_kld2         += local_kld.sum_kld2;
+-                kld.sum_p_diff       += local_kld.sum_p_diff;
+-                kld.sum_p_diff2      += local_kld.sum_p_diff2;
+-                kld.sum_p_diff4      += local_kld.sum_p_diff4;
+-                kld.n_same_top       += local_kld.n_same_top;
+-                kld.max_p_diff        = std::max(kld.max_p_diff, local_kld.max_p_diff);
+-                kld.count            += local_kld.count;
+-                kld.sum_ear_full     += local_kld.sum_ear_full;
+-                kld.sum_ear_full2    += local_kld.sum_ear_full2;
+-                kld.sum_ear_topk     += local_kld.sum_ear_topk;
+-                kld.sum_ear_topk2    += local_kld.sum_ear_topk2;
+-                break;
+-            }
+-            lock.unlock();
+-            std::pair<double, float> v = log_softmax(n_vocab, logits + size_t(i)*n_vocab, base_log_probs.data() + size_t(i)*nv, tokens[i+1], local_kld);
+-            kld_values[i]    = (float)v.first;
+-            p_diff_values[i] = v.second;
+-        }
+-    };
+-    for (auto & w : workers) {
+-        w = std::thread(compute);
+-    }
+-    compute();
+-    for (auto & w : workers) {
+-        w.join();
+-    }
++        float * kld_values, float * p_diff_values,
++        const uint8_t * token_mask = nullptr, kl_divergence_result * kld_masked = nullptr) {
++    kld_accumulate_chunk(
++            n_vocab, logits, tokens, n_token, workers, base_log_probs.data(),
++            kld, kld_values, p_diff_values, token_mask, kld_masked);
+ }
+ 
+ static results_perplexity perplexity_v2(llama_context * ctx, const common_params & params) {
+@@ -1774,6 +1648,35 @@ static bool kl_divergence(llama_context * ctx, const common_params & params) {
+         return false;
+     }
+ 
++    const bool use_mask = !params.kld_mask_file.empty();
++    std::vector<uint8_t> kld_mask;
++    if (use_mask) {
++        std::string mask_err;
++        std::string mask_fmt;
++        if (!kld_load_mask_file(params.kld_mask_file, kld_mask, mask_err, &mask_fmt)) {
++            LOG_ERR("%s: failed loading --kld-mask '%s': %s\n", __func__, params.kld_mask_file.c_str(), mask_err.c_str());
++            return false;
++        }
++        const size_t n_tokens_eval = size_t(n_ctx) * size_t(n_chunk);
++        if (kld_mask.size() < n_tokens_eval) {
++            LOG_ERR("%s: --kld-mask '%s' has %zu entries, fewer than evaluated token count %zu (%d chunks x %u n_ctx)\n",
++                    __func__, params.kld_mask_file.c_str(), kld_mask.size(), n_tokens_eval, n_chunk, n_ctx);
++            return false;
++        }
++        size_t n_masked_scored = 0;
++        const size_t first_pos = n_ctx / 2;
++        const size_t n_scored_per_chunk = n_ctx - 1 - first_pos;
++        for (int c = 0; c < n_chunk; ++c) {
++            const size_t base = size_t(c) * n_ctx + first_pos;
++            for (size_t t = 0; t < n_scored_per_chunk; ++t) {
++                n_masked_scored += kld_mask[base + t + 1] != 0 ? 1 : 0;
++            }
++        }
++        LOG_INF("%s: loaded %s --kld-mask from %s (%zu entries; %zu/%zu scored target positions masked)\n",
++                __func__, mask_fmt.c_str(), params.kld_mask_file.c_str(),
++                kld_mask.size(), n_masked_scored, size_t(n_chunk) * n_scored_per_chunk);
++    }
++
+     const int n_batch = params.n_batch;
+     const int num_batches = (static_cast<int>(n_ctx) + n_batch - 1) / n_batch;
+     // Calculate n_seq based on the logits file's n_ctx, but cap it at what the context supports
+@@ -1821,6 +1724,11 @@ static bool kl_divergence(llama_context * ctx, const common_params & params) {
+     };
+ 
+     kl_divergence_result kld;
++    kl_divergence_result kld_masked;
++    std::vector<float>   masked_kld_values;
++    if (use_mask) {
++        masked_kld_values.reserve(kld_values.size());
++    }
+     auto    kld_ptr =    kld_values.data();
+     auto p_diff_ptr = p_diff_values.data();
+ 
+@@ -1903,10 +1811,20 @@ static bool kl_divergence(llama_context * ctx, const common_params & params) {
+ 
+             const float * all_logits = num_batches > 1 ? logits.data() : llama_get_logits_ith(ctx, seq*n_ctx + first);
+ 
+-            process_logits(n_vocab, all_logits, tokens.data() + start + seq*n_ctx + first, n_ctx - 1 - first,
+-                    workers, log_probs_uint16, kld, kld_ptr, p_diff_ptr);
+-            p_diff_ptr += n_ctx - 1 - first;
+-            kld_ptr    += n_ctx - 1 - first;
++            const int n_tok_chunk = n_ctx - 1 - first;
++            const uint8_t * chunk_mask = use_mask ? (kld_mask.data() + size_t(i + seq)*n_ctx + first) : nullptr;
++            process_logits(n_vocab, all_logits, tokens.data() + start + seq*n_ctx + first, n_tok_chunk,
++                    workers, log_probs_uint16, kld, kld_ptr, p_diff_ptr,
++                    chunk_mask, use_mask ? &kld_masked : nullptr);
++            if (use_mask) {
++                for (int t = 0; t < n_tok_chunk; ++t) {
++                    if (chunk_mask[t + 1] != 0) {
++                        masked_kld_values.push_back(kld_ptr[t]);
++                    }
++                }
++            }
++            p_diff_ptr += n_tok_chunk;
++            kld_ptr    += n_tok_chunk;
+ 
+             LOG("%4d", i + seq + 1);
+ 
+@@ -1942,7 +1860,12 @@ static bool kl_divergence(llama_context * ctx, const common_params & params) {
+     llama_batch_free(batch);
+     LOG("\n");
+ 
+-    if (kld.count < 100) return true; // we do not wish to do statistics on so few values
++    if (kld.count < 100) {
++        if (use_mask) {
++            LOG("%s", kld_format_masked_summary(kld_masked, kld, masked_kld_values).c_str());
++        }
++        return true; // we do not wish to do statistics on so few values
++    }
+ 
+     std::sort(kld_values.begin(), kld_values.end());
+     std::sort(p_diff_values.begin(), p_diff_values.end());
+@@ -2051,6 +1974,11 @@ static bool kl_divergence(llama_context * ctx, const common_params & params) {
+     // tolerance = one uint16 log-prob step of the base file (16 nats / 65535), the base reconstruction error bound
+     const double ear_tol = KLD_EAR_BASE_QUANT_TOL;
+     LOG("EAR Pinsker check: %s\n", ear_full.first + ear_tol >= ear_pinsker_floor && ear_full.first <= 1.0 + ear_tol ? "pass" : "FAIL");
++    if (use_mask) {
++        // Masked summary is appended after every pre-existing line so existing parsers see unchanged output.
++        LOG("\n");
++        LOG("%s", kld_format_masked_summary(kld_masked, kld, masked_kld_values).c_str());
++    }
+     return true;
+ }
+ 
+@@ -2125,6 +2053,10 @@ int llama_perplexity(int argc, char ** argv) {
+         LOG_INF("%s\n", common_params_get_system_info(params).c_str());
+     }
+ 
++    if (!params.kld_mask_file.empty() && !params.kl_divergence) {
++        LOG_WRN("%s: --kld-mask is only used with --kl-divergence; ignoring %s\n", __func__, params.kld_mask_file.c_str());
++    }
++
+     struct results_perplexity results;
+     if (params.hellaswag) {
+         hellaswag_score(ctx, params);
+-- 
+2.56.0
+

@@ -1,0 +1,129 @@
+{
+  "schema": "epyc.receipt.nariq_kld_mask_1.v1",
+  "task_id": "NARIQ-KLD-MASK-1",
+  "row_id": "INF-80",
+  "handoff": "handoffs/active/quantization-and-low-bit.md:235",
+  "intake": "intake-2721",
+  "completed_at_utc": "2026-12-01T02:02:00Z",
+  "status": "PASS",
+  "non_inference": true,
+  "gpu_execution": false,
+  "cpu_pinning": "taskset -c 16-23 -j 8 (build/ctest), taskset -c 16 -t 1 (CLI checks)",
+  "git": {
+    "worktree": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-src",
+    "branch": "c26-nariq-kld-mask-1",
+    "base_commit": "ce91b69d29330832656eed11601d61fab54f571a",
+    "commit": "bf320a8789b589e462bf4a4c1ac8304955802152",
+    "commit_short": "bf320a878",
+    "files_changed": [
+      "common/common.h",
+      "common/arg.cpp",
+      "tools/perplexity/kld-mask.h",
+      "tools/perplexity/perplexity.cpp",
+      "tests/CMakeLists.txt",
+      "tests/test-kld-mask.cpp"
+    ],
+    "frozen_v10_untouched": true,
+    "c24_worktree_untouched": true
+  },
+  "artifacts": {
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/nariq_kld_mask_1.patch",
+    "patch_sha256": "2f15144b1fa9337b33acfb2017a78fa4977a92941a6db0e972916adbbb35dc56",
+    "patch_applies_cleanly_to_ce91b69d2": true,
+    "build_dir": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build",
+    "binaries": {
+      "llama-perplexity": {
+        "path": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build/bin/llama-perplexity",
+        "sha256": "df422d68679b611588de065b788809d5c433c512f7826ee5052f112cf26959c1",
+        "version": "10818 (bf320a878)",
+        "verify_ggml_linkage": "PASS"
+      },
+      "libllama-perplexity-impl.so": {
+        "path": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build/bin/libllama-perplexity-impl.so",
+        "sha256": "aae264b8cdf05f41af109b482eb953f3fc860ab9798a00d7980b06deaacae3ff"
+      },
+      "test-kld-mask": {
+        "path": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build/bin/test-kld-mask",
+        "sha256": "136f68b95fa186ddf866f9f0f7333f502cfddad0303552d9d6d2621f1dffaf65",
+        "verify_ggml_linkage": "PASS"
+      },
+      "test-kld-ear": {
+        "path": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build/bin/test-kld-ear",
+        "sha256": "fd29458fd52d4b457bb6c6a6c3fae2d0256d7d10b200affc53184f76e1d21408"
+      }
+    }
+  },
+  "cli_interface": {
+    "flags": ["--kld-mask", "--kl-divergence-mask"],
+    "param_field": "common_params::kld_mask_file",
+    "supported_formats": [
+      "raw-bytes (uint8 0x00/0x01 per token)",
+      "json-array ([0, 1, true, false, ...])",
+      "json-object ({\"mask\": [0, 1, ...]})",
+      "text (compact 0/1 bitstring or whitespace/comma-separated '0'/'1')"
+    ],
+    "alignment_convention": "causal target token mask[c * n_ctx + first + i + 1] matching tokens[c * n_ctx + first + i + 1]",
+    "fail_closed_conditions": [
+      "unreadable or missing mask file",
+      "empty or whitespace-only mask",
+      "invalid bytes/characters/JSON tokens or duplicate/missing \"mask\" key",
+      "mask length < n_chunk * n_ctx"
+    ],
+    "stdout_behavior": {
+      "without_kld_mask": "100% byte-identical to baseline ce91b69d2",
+      "with_kld_mask": "all pre-existing stdout lines unchanged; appends side-by-side '====== Masked KLD statistics ======' block with Mask positions (n_masked / n_total), Final masked KLD | Final unmasked KLD, Masked/Unmasked PPL, Same top p, EAR full vocab, EAR top10 renorm, EAR Pinsker floor/check, and Masked Median/95%/Max KLD"
+    }
+  },
+  "verification": {
+    "ctest": {
+      "command": "taskset -c 16-23 ctest --test-dir /mnt/raid0/llm/tmp/c26-nariq-kld-mask-build -R 'test-kld-(ear|mask)' --output-on-failure",
+      "passed": 2,
+      "total": 2,
+      "tests": {
+        "test-kld-ear": "PASS (test-kld-ear: all checks passed)",
+        "test-kld-mask": "PASS (test-kld-mask: all checks passed)"
+      }
+    },
+    "unit_test_coverage": {
+      "mask_loader_formats_and_20_malformed_cases": "PASS",
+      "all_ones_bit_exact_st_and_mt_diff": 0.0,
+      "zero_mask_perturbation_masked_diff_st": 0.0,
+      "zero_mask_perturbation_masked_mt_tol_1e-12": "PASS",
+      "causal_target_alignment_off_by_one_and_prefix_exclusion": "PASS",
+      "all_zeros_edge_case_no_nan_inf": "PASS",
+      "cli_flag_parsing": "PASS"
+    },
+    "e2e_cli_comparison": {
+      "baseline_binary": "/mnt/raid0/llm/tmp/c24-tier1-builds/cpu/bin/llama-perplexity (10817 ce91b69d2)",
+      "candidate_binary": "/mnt/raid0/llm/tmp/c26-nariq-kld-mask-build/bin/llama-perplexity (10818 bf320a878)",
+      "synthetic_fixture": "/mnt/raid0/llm/models/test-fixtures/kpf623-qwen3-dense-11e2886d547833ac.gguf",
+      "shape": {
+        "n_ctx": 64,
+        "n_vocab": 128,
+        "n_chunk": 4,
+        "n_tokens_total": 256,
+        "n_scored_total": 124
+      },
+      "nomask_stdout_bytes": 1956,
+      "nomask_baseline_sha256": "049c1f80b52881bbfa878e001dc6c704067bdd2a6425cc6e6eff3284d5289b5e",
+      "nomask_new_sha256": "049c1f80b52881bbfa878e001dc6c704067bdd2a6425cc6e6eff3284d5289b5e",
+      "nomask_byte_identical": true,
+      "all_ones_prefix_byte_identical": true,
+      "all_ones_positions": "Mask positions         : 124 / 124 (100.00%)",
+      "all_ones_kld_line": "Final masked KLD       :   1.593797 ±   0.041677  |  Final unmasked KLD       :   1.593797 ±   0.041677",
+      "all_ones_ear_full_line": "Masked EAR full vocab  :  34.482791 ±   0.526083 % |  Unmasked EAR full vocab  :  34.482791 ±   0.526083 %",
+      "all_ones_ear_topk_line": "Masked EAR top10 renorm:  68.103164 ±   1.155449 % |  Unmasked EAR top10 renorm:  68.103164 ±   1.155449 %",
+      "partial_mask_all_4_formats_byte_identical": true,
+      "partial_mask_positions": "Mask positions         : 55 / 124 (44.35%)",
+      "partial_orig_kld_line": "Final masked KLD       :   1.603931 ±   0.065325  |  Final unmasked KLD       :   1.593797 ±   0.041677",
+      "partial_zero_pert_kld_line": "Final masked KLD       :   1.603931 ±   0.065325  |  Final unmasked KLD       :   3.410781 ±   0.148283",
+      "partial_orig_ear_full_line": "Masked EAR full vocab  :  34.605350 ±   0.797411 % |  Unmasked EAR full vocab  :  34.482791 ±   0.526083 %",
+      "partial_zero_pert_ear_full_line": "Masked EAR full vocab  :  34.605350 ±   0.797411 % |  Unmasked EAR full vocab  :  15.789602 ±   1.555034 %",
+      "partial_orig_ear_topk_line": "Masked EAR top10 renorm:  67.473864 ±   1.815023 % |  Unmasked EAR top10 renorm:  68.103164 ±   1.155449 %",
+      "partial_zero_pert_ear_topk_line": "Masked EAR top10 renorm:  67.473864 ±   1.815023 % |  Unmasked EAR top10 renorm:  35.496073 ±   2.695983 %",
+      "chunks2_small_count_positions": "Mask positions         : 26 / 62 (41.94%)",
+      "all_zeros_kld_line": "Final masked KLD       :           N/A             |  Final unmasked KLD       :   1.593797 ±   0.041677",
+      "fail_closed_exit_1": ["missing_file", "malformed_text", "truncated_mask"]
+    }
+  }
+}
