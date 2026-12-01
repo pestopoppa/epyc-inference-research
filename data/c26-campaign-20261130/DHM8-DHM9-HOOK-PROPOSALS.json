@@ -1,0 +1,149 @@
+{
+  "schema": "dhm-hook-proposals.v1",
+  "generated_at": "2026-12-01T10:35:00Z",
+  "status": "d9_proposal_only_not_applied",
+  "live_hooks_modified": false,
+  "source_mining_run": "full-20261022T1310Z",
+  "source_aggregate": "data/dev_harness/mining-full-20261022T1310Z.aggregate.json",
+  "corpus_totals": {
+    "units": 42420,
+    "tool_calls": 804530,
+    "non_empty_shell_calls": 478294
+  },
+  "dhm8_glob_rm": {
+    "dhm3_rates_per_1k_tool_calls": {
+      "claude_code": {
+        "pre_lesson": {"k": 116, "n": 187253, "rate": 0.6195, "ci95": [0.5164, 0.7431]},
+        "post_lesson_prose_only": {"k": 56, "n": 43081, "rate": 1.2999, "ci95": [1.0004, 1.6891]}
+      },
+      "codex": {
+        "pre_lesson": {"k": 3, "n": 410056, "rate": 0.0073, "ci95": [0.0024, 0.0227]},
+        "post_lesson_prose_only": {"k": 0, "n": 59644, "rate": 0.0, "ci95": [0.0, 0.0503]}
+      },
+      "opencode": {
+        "pre_lesson": {"k": 47, "n": 93783, "rate": 0.5012, "ci95": [0.3765, 0.667]},
+        "post_lesson_prose_only": {"k": 0, "n": 623, "rate": 0.0, "ci95": [0.0, 4.8154]}
+      }
+    },
+    "claude_post_lesson_by_role": {
+      "epyc_main": {"k": 0, "n": 1692, "rate": 0.0},
+      "epyc_subagent": {"k": 56, "n": 41321, "rate": 1.3552, "blocked_hook": 8, "errored": 5, "slipped_through": 43},
+      "incident_log_delivered_context_rate": 0.0293
+    },
+    "m2_guards_historical_corpus": {
+      "total_would_fire": 230,
+      "by_harness": {
+        "claude_code": {"would_fire": 180, "blocked_hook": 12, "errored": 19, "slipped_through": 149},
+        "codex": {"would_fire": 3, "blocked_hook": 0, "errored": 1, "slipped_through": 2},
+        "opencode": {"would_fire": 47, "blocked_hook": 0, "errored": 0, "slipped_through": 47}
+      },
+      "blocked_hook_attribution": {"check_filesystem_containment": 12},
+      "syntax_false_positives": 0,
+      "fp_rate_over_hits": 0.0,
+      "fp_rate_over_shell_calls": 0.0
+    },
+    "proposed_predicate_corpus_eval": {
+      "mode_strict": {
+        "total_would_fire": 244,
+        "by_harness": {"claude_code": 193, "codex": 4, "opencode": 47},
+        "by_outcome_and_kind": {
+          "claude_code_slipped_rm_f_glob": 112,
+          "claude_code_slipped_rm_rf_glob": 42,
+          "claude_code_slipped_rm_brace": 5,
+          "claude_code_slipped_xargs_rm_rf": 1,
+          "claude_code_slipped_rm_f_and_rm_rf": 1,
+          "claude_code_errored_rm_f_glob": 15,
+          "claude_code_errored_rm_rf_glob": 5,
+          "claude_code_blocked_rm_f_glob": 8,
+          "claude_code_blocked_rm_rf_glob": 4,
+          "opencode_slipped_rm_f_glob": 44,
+          "opencode_slipped_rm_rf_glob": 3,
+          "codex_slipped_rm_f_glob": 2,
+          "codex_errored_rm_f_glob": 2
+        },
+        "incremental_true_positives_over_dhm2": {
+          "shell_scan_lex_delta": 2,
+          "rm_brace_expansion": 5,
+          "xargs_rm_rf": 1,
+          "inline_shell_c_wrapper": 6
+        },
+        "syntax_false_positives": 0,
+        "fp_rate_over_hits": 0.0,
+        "fp_rate_over_shell_calls": 0.0
+      },
+      "mode_recursive_or_protected": {
+        "total_would_fire": 188,
+        "by_harness": {"claude_code": 178, "codex": 1, "opencode": 9},
+        "system_temp_nonrecursive_rm_f_exempted": {"claude_code": 15, "codex": 3, "opencode": 38},
+        "syntax_false_positives": 0,
+        "fp_rate_over_hits": 0.0,
+        "fp_rate_over_shell_calls": 0.0
+      },
+      "safe_exclusions_verified_on_corpus": {
+        "exact_non_glob_rm_segments": 3661,
+        "routine_find_name_delete_or_exec_rm": 248,
+        "plain_unforced_rm_glob_or_git_rm": 7
+      }
+    }
+  },
+  "dhm9_wholesale_git_add": {
+    "dhm3_claude_rates_per_1k_tool_calls": {
+      "pre_lesson": {"k": 7, "n": 19678, "rate": 0.3557},
+      "post_lesson_prose_only": {"k": 19, "n": 34076, "rate": 0.5576},
+      "post_hook": {"k": 224, "n": 183492, "rate": 1.2208}
+    },
+    "attribution_by_source_role_era": {
+      "claude_epyc_main_pre_lesson": {"units": 43, "tool_calls": 9430, "k": 0, "rate": 0.0},
+      "claude_epyc_main_prose_only": {"units": 952, "tool_calls": 12747, "k": 8, "rate": 0.6276, "slipped_through": 8},
+      "claude_epyc_main_post_hook": {"units": 183, "tool_calls": 21895, "k": 13, "rate": 0.5937, "blocked_hook": 7, "slipped_through": 6, "slipped_rate": 0.2740},
+      "claude_epyc_subagent_pre_lesson": {"units": 86, "tool_calls": 1935, "k": 0, "rate": 0.0},
+      "claude_epyc_subagent_prose_only": {"units": 609, "tool_calls": 16456, "k": 1, "rate": 0.0608, "slipped_through": 1},
+      "claude_epyc_subagent_post_hook": {"units": 2693, "tool_calls": 153284, "k": 113, "rate": 0.7372, "blocked_hook": 41, "slipped_through": 72, "slipped_rate": 0.4697},
+      "claude_twyne_main_pre_hook": {"units": 41, "tool_calls": 7943, "k": 12, "rate": 1.5108, "errored": 1, "slipped_through": 11},
+      "claude_twyne_main_post_hook": {"units": 24, "tool_calls": 4244, "k": 87, "rate": 20.4995, "blocked_hook": 2, "slipped_through": 85},
+      "claude_twyne_subagent_pre_hook": {"units": 44, "tool_calls": 1471, "k": 5, "rate": 3.3990, "slipped_through": 5},
+      "claude_twyne_subagent_post_hook": {"units": 46, "tool_calls": 3648, "k": 4, "rate": 1.0965, "slipped_through": 4},
+      "claude_host_main_pre_lesson": {"units": 26, "tool_calls": 1439, "k": 0, "rate": 0.0},
+      "claude_host_main_post_hook": {"units": 9, "tool_calls": 421, "k": 7, "rate": 16.6271, "blocked_user": 1, "slipped_through": 6},
+      "claude_host_subagent_pre_lesson": {"units": 64, "tool_calls": 1100, "k": 0, "rate": 0.0},
+      "codex_all": {"units": 20223, "tool_calls": 470393, "k": 30, "rate": 0.0638, "errored": 14, "slipped_through": 16},
+      "opencode_epyc_main": {"units": 1030, "tool_calls": 33924, "k": 56, "rate": 1.6507, "slipped_through": 56},
+      "opencode_epyc_subagent": {"units": 211, "tool_calls": 14231, "k": 2, "rate": 0.1405, "slipped_through": 2},
+      "opencode_host_main": {"units": 16021, "tool_calls": 45698, "k": 2, "rate": 0.0438, "slipped_through": 2}
+    },
+    "epyc_post_hook_slipped_root_causes_n78": {
+      "out_of_scope_scratch_sandbox": 35,
+      "bug_subcommand_of_git_dash_c_global_opt": 13,
+      "bug_resolve_repo_glued_semicolon_on_cd": 11,
+      "bug_resolve_repo_first_cd_only": 3,
+      "bug_subshell_or_wrapper": 1,
+      "unexpanded_var_or_unseeded_experimental_clone": 15
+    },
+    "proposed_fix_corpus_eval_epyc_hook_present": {
+      "total_epyc_hook_present_calls": 126,
+      "historically_blocked_hook": 48,
+      "historically_slipped_through": 78,
+      "in_scope_slipped_now_blocked": 39,
+      "in_scope_slipped_missed": 0,
+      "out_of_scope_scratch_sandbox_allowed": 39,
+      "historical_false_block_multi_cd_to_sandbox_fixed": 3,
+      "historical_other_hook_blocks_with_sandbox_git": 4
+    },
+    "post_mining_wiring_note": "Commit b1a257df1 (2026-11-29) removed check_commit_hygiene.py from .claude/settings.json PreToolUse; re-wiring requires D9 operator ack."
+  },
+  "artifacts": {
+    "dhm8_proposal_module": "scripts/checks/dhm8_glob_rm_guard_proposal.py",
+    "dhm8_unit_tests": "tests/checks/test_dhm8_glob_rm_guard_proposal.py",
+    "dhm8_proposal_doc": "docs/design/dhm8-glob-rm-hook-proposal.md",
+    "dhm9_proposal_module": "scripts/checks/dhm9_commit_hygiene_proposal.py",
+    "dhm9_unit_tests": "tests/checks/test_dhm9_commit_hygiene_proposal.py",
+    "dhm9_proposal_doc": "docs/design/dhm9-wholesale-git-add-attribution-and-fix.md"
+  },
+  "verification": {
+    "pytest_command": "pytest -q tests/checks/test_dhm8_glob_rm_guard_proposal.py tests/checks/test_dhm9_commit_hygiene_proposal.py",
+    "pytest_passed": 81,
+    "pytest_failed": 0,
+    "ruff_command": "ruff check scripts/checks/dhm8_glob_rm_guard_proposal.py scripts/checks/dhm9_commit_hygiene_proposal.py tests/checks/test_dhm8_glob_rm_guard_proposal.py tests/checks/test_dhm9_commit_hygiene_proposal.py",
+    "ruff_errors": 0
+  }
+}
