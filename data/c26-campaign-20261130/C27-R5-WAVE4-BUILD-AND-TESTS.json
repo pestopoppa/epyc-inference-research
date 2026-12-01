@@ -1,0 +1,465 @@
+{
+  "schema": "epyc.stage4_wave4_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T17:56:33Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r5-Stage4-Wave4",
+  "base_candidate": {
+    "name": "C27-r5-20261201-unified",
+    "branch": "experimental/c27r5-unified-20261201",
+    "commit": "857d70ad1cfb95ec9aed6a604894b0291de08d07",
+    "short_commit": "857d70ad1",
+    "llama_version": 10855,
+    "hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json"
+  },
+  "wave4_candidate": {
+    "branch": "experimental/c27r5-wave4-ct123b-gvminmax-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201",
+    "head_commit": "243a429a926d10c6d2977d4f5fc01477d2f12c73",
+    "short_head_commit": "243a429a9",
+    "llama_version": 10857,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "zero_pushes": true,
+      "zero_root_or_orchestrator_edits": true
+    },
+    "artifact_sha256": {
+      "patch": "d016cab7327c9c4c0417d9dff974630f8ea7473dfb28e298bcdf586b413cda24",
+      "cpu_libggml_base_so": "6e17bc0a90ef58a17f17ed6d21328fa7b4a9d356727a937fcfde644f10346175",
+      "cpu_libggml_cpu_so": "3a46095c1b60b131449983f2b165692a0f755feafd571626f97e057f9d6a33be",
+      "cpu_libllama_so": "4446fec1f55e6db69e4c11de11ef29d56812202fa149adcc33c52ba2a9039609",
+      "cpu_libllama_common_so": "1ca4706107cc68a285c8461a41d41cfa2b297f5d30b16ab1e05d01a76b0ca66a",
+      "cpu_libllama_server_impl_so": "9fcc297ace6132aa6cdb4a221b740e14e0a2fb3cfa10dbb390b306575f669119",
+      "cpu_llama_server": "20dfa92656974d55d4e7eb62da80d8301c47234d5c3dd10f9c869bf64a12e968",
+      "cpu_test_ct12_chat_input_parse_special": "7f7df6de759b4424cd10de2bbe837407b0324335288dc7bb39a14c19dd54aa91",
+      "cpu_test_gv_minmax_perseq_split": "a44fa61e7d9ba69a49eb81bbf3c8f9e4b0e8f114d427787c7c58d6aa40d850d9",
+      "hip_libggml_base_so": "a881dcbe1153a5913acd4e4727cd725133ebbf591267233f4e6efd620c7118a4",
+      "hip_libggml_cpu_so": "47510844909e23d1c83ca834c7257e5734e4f3ba69e0a3f8f25b36a938c65be4",
+      "hip_libggml_hip_so": "19256f7a7280da07ff798b28a483b011f3f26d53d5fa5e84ab02002ce4410a93",
+      "hip_libllama_so": "f4115cdf7228ddc5e21bbccc9a51219477624fc28d3bb68eaca23699a245bce8",
+      "hip_libllama_common_so": "bb1434e9f68d9003ed3a3b250af9de7a15b68a9161216c0a233570f74b1a3ea1",
+      "hip_libllama_server_impl_so": "61ba56320346857978d7d7a41dbe8dfed59bd90927ec2c0894544ce29a703299",
+      "hip_llama_server": "7a0969c76a7e821e4a4095d0f0b02c53c230205ff92f3a0e7637f7623f4f0a19",
+      "hip_llama_bench": "d116a97e558d55bc56e071bda7602cf3734d046ee009097dfc7aaa4baa22c8fe",
+      "hip_test_backend_ops": "fd2c8c98cb0e06d100fd1e869444704e808e419f68afd208ddbf018dc67028b3",
+      "hip_resources_json": "5e662cfdcfbef2c12e68c9b1a66c7d147f52650d60008c1b879bad2568a5dcdd"
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "CT-12.3(b)",
+      "handoff_ref": "harness-program.md:310-314",
+      "prior_base_commit": "9a44414c4d502733e95ff39fd1968f4dc93205d9",
+      "sha": "b838544296b98c709f6b16d07f472db0f46f462c",
+      "short_sha": "b83854429",
+      "subject": "server,common: harden chat is_input parse_special=false spans, LLAMA_CHAT_INPUT_PARSE_SPECIAL knob & travelling test (CT-12.3b)",
+      "travelling_test": "tests/test-ct12-chat-input-parse-special.cpp",
+      "env_and_cli_knob": "LLAMA_CHAT_INPUT_PARSE_SPECIAL=0 (default safe: false) / --chat-input-parse-special / --no-chat-input-parse-special",
+      "hardening_changes": [
+        "Coalesce sorted overlapping/adjacent input_spans in common/chat.cpp and tools/server/server-common.cpp (coalesce_input_spans) so control-token spellings split across contiguous is_input parts cannot evade neutralisation",
+        "Accept non-negative integer JSON spans in chat_input_spans_from_json (not only number_unsigned)",
+        "Harden control_token_index cache validation against llama_vocab pointer reuse across unload/reload with identical n_tokens, and guard add_bos/add_eos against LLAMA_TOKEN_NULL",
+        "Upgrade --chat-input-parse-special to paired --chat-input-parse-special / --no-chat-input-parse-special with LLAMA_CHAT_INPUT_PARSE_SPECIAL env knob and fix common_arg neg_env != env guard for non-LLAMA_ARG_ env names",
+        "Preserve raw /completion and /v1/completions parse_special=true path 100% untouched"
+      ]
+    },
+    {
+      "seq": 2,
+      "id": "GV-MINMAX-PERSEQ-SPLIT",
+      "source_evidence": "repos/epyc-inference-research/data/c26-campaign-20261130/RKA-TRACE-SHARES-1.json (dispositions.question_b_gv_minmax_planner)",
+      "sha": "243a429a926d10c6d2977d4f5fc01477d2f12c73",
+      "short_sha": "243a429a9",
+      "subject": "ggml-hip,fattn: add per-sequence min-max KV split planner for gv GQA-verify ROWS_INPLACE (GV-MINMAX-PERSEQ-SPLIT)",
+      "planner_header": "ggml/src/ggml-cuda/fattn-gv-minmax-plan.h",
+      "travelling_test": "tests/test-gv-minmax-perseq-split.cpp",
+      "env_knob": "GGML_HIP_GV_MINMAX_SPLIT=1 (default ON; =0 restores exact uniform split layout)",
+      "architecture": {
+        "planner": "Exact binary search for minimal ceiling T* subject to sum_s ceil(C_s / T*) <= B plus deterministic greedy water-filling and balanced contiguous remainder chunking",
+        "hip_graph_safety": "gv_minmax_plan_kernel reads device rows directly inside stream/HIP graph via O(log n_rows) live-row binary search, adapting dynamically on every graph replay with zero host sync",
+        "uniform_fallback": "n_seq == 1, GGML_HIP_GV_MINMAX_SPLIT=0, or all_full_uniform outside graph capture dispatch directly to untouched baseline gv_fattn_kernel + gv_merge_kernel",
+        "baseline_preservation": "All 15 baseline gv_fattn_kernel instantiations and gv_merge_kernel kept 100% untouched (0 removed, 0 resource regressions)"
+      }
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r5_wave4_ct123b_gvminmax.patch",
+    "range": "857d70ad1..243a429a9",
+    "files_changed": 11,
+    "insertions": 2024,
+    "deletions": 43,
+    "lines": 2367,
+    "bytes": 104806,
+    "reverse_apply_check": "PASS",
+    "sha256": "d016cab7327c9c4c0417d9dff974630f8ea7473dfb28e298bcdf586b413cda24"
+  },
+  "symbol_and_binary_proofs": {
+    "ct12_3b": {
+      "cpu_libllama_common_strings": [
+        "--chat-input-parse-special",
+        "--no-chat-input-parse-special",
+        "LLAMA_CHAT_INPUT_PARSE_SPECIAL"
+      ],
+      "hip_libllama_common_strings": [
+        "--chat-input-parse-special",
+        "--no-chat-input-parse-special",
+        "LLAMA_CHAT_INPUT_PARSE_SPECIAL"
+      ],
+      "cpu_libllama_server_impl_nm": [
+        "T coalesce_input_spans",
+        "T find_control_spellings_in_spans",
+        "T tokenize_chat_prompt"
+      ],
+      "hip_libllama_server_impl_nm": [
+        "T coalesce_input_spans",
+        "T find_control_spellings_in_spans",
+        "T tokenize_chat_prompt"
+      ]
+    },
+    "gv_minmax_perseq_split": {
+      "hip_libggml_hip_strings": [
+        "GGML_HIP_GV_MINMAX_SPLIT",
+        "ggml_cuda_fattn_gqa_verify: GGML_HIP_GV_MINMAX_SPLIT per-sequence min-max planner ran (n_seq=%d budget=%d n_chunks=%d n_head_kv=%d)"
+      ],
+      "hip_libggml_hip_nm_D": [
+        "T _Z31ggml_cuda_fattn_gqa_verify_rowsR25ggml_backend_cuda_contextP11ggml_tensorPKilb"
+      ],
+      "hip_code_object_kernels_count": 7
+    }
+  },
+  "cpu_unit_tests": {
+    "test_ct12_chat_input_parse_special": {
+      "status": "PASS",
+      "passed": 173,
+      "failed": 0,
+      "families_verified": [
+        "Qwen2.5-7B-Instruct",
+        "Qwen3.5-4B",
+        "Qwen3.6-35B-A3B",
+        "Llama-3.1-8B-Instruct",
+        "Gemma-4-31B-it",
+        "Phi-3-role-composed"
+      ],
+      "invariants_verified": [
+        "structural template markers tokenize as true special control token IDs",
+        "injected user/multipart/tool-definition/tool-result control spellings tokenize as literal text (parse_special=false)",
+        "clean multi-turn conversations token-identical vs legacy common_tokenize(..., true, true)",
+        "raw common_tokenize(..., parse_special=true) and oaicompat_completion_params_parse untouched",
+        "split/adjacent unsorted input_spans straddling control spelling coalesced & neutralised",
+        "oaicompat_chat_params_parse strips spoofed client chat_input_spans",
+        "LLAMA_CHAT_INPUT_PARSE_SPECIAL=0/1 and --chat-input-parse-special / --no-chat-input-parse-special CLI override"
+      ]
+    },
+    "test_chat_input_spans": {
+      "status": "PASS",
+      "passed": 86,
+      "failed": 0
+    },
+    "test_gv_minmax_perseq_split": {
+      "status": "PASS",
+      "passed": 14990276,
+      "failed": 0,
+      "online_softmax_splitk_max_abs_diff": 0.0,
+      "online_softmax_splitk_max_abs_diff_scientific": "2.608e-08",
+      "skewed_mixes_verified": [
+        {
+          "mix": "27B [3600,3600,3600,16384]",
+          "budget_B": 52,
+          "uniform_max_chunks": 40,
+          "uniform_max_over_mean": 2.444,
+          "minmax_T_chunks": 17,
+          "minmax_max_over_mean": 1.039,
+          "critical_path_cut_x": 2.353,
+          "per_seq_splits": [
+            7,
+            7,
+            7,
+            31
+          ]
+        },
+        {
+          "mix": "27B [3584,3584,3584,16384]",
+          "budget_B": 52,
+          "uniform_max_chunks": 40,
+          "uniform_max_over_mean": 2.453,
+          "minmax_T_chunks": 17,
+          "minmax_max_over_mean": 1.042,
+          "critical_path_cut_x": 2.353,
+          "per_seq_splits": [
+            7,
+            7,
+            7,
+            31
+          ]
+        },
+        {
+          "mix": "27B [1024,4096,16384,32768]",
+          "budget_B": 52,
+          "uniform_max_chunks": 79,
+          "uniform_max_over_mean": 2.422,
+          "minmax_T_chunks": 34,
+          "minmax_max_over_mean": 1.042,
+          "critical_path_cut_x": 2.324,
+          "per_seq_splits": [
+            1,
+            4,
+            16,
+            31
+          ]
+        },
+        {
+          "mix": "27B [512,512,512,32768]",
+          "budget_B": 52,
+          "uniform_max_chunks": 79,
+          "uniform_max_over_mean": 3.832,
+          "minmax_T_chunks": 21,
+          "minmax_max_over_mean": 1.019,
+          "critical_path_cut_x": 3.762,
+          "per_seq_splits": [
+            1,
+            1,
+            1,
+            49
+          ]
+        },
+        {
+          "mix": "A3B [3600,3600,3600,16384]",
+          "budget_B": 104,
+          "uniform_max_chunks": 20,
+          "uniform_max_over_mean": 2.444,
+          "minmax_T_chunks": 9,
+          "minmax_max_over_mean": 1.1,
+          "critical_path_cut_x": 2.222,
+          "per_seq_splits": [
+            14,
+            14,
+            14,
+            62
+          ]
+        },
+        {
+          "mix": "A3B [1024,4096,16384,32768]",
+          "budget_B": 104,
+          "uniform_max_chunks": 40,
+          "uniform_max_over_mean": 2.453,
+          "minmax_T_chunks": 17,
+          "minmax_max_over_mean": 1.042,
+          "critical_path_cut_x": 2.353,
+          "per_seq_splits": [
+            2,
+            8,
+            31,
+            63
+          ]
+        },
+        {
+          "mix": "A3B [512,512,512,32768]",
+          "budget_B": 104,
+          "uniform_max_chunks": 40,
+          "uniform_max_over_mean": 3.881,
+          "minmax_T_chunks": 11,
+          "minmax_max_over_mean": 1.067,
+          "critical_path_cut_x": 3.636,
+          "per_seq_splits": [
+            2,
+            2,
+            2,
+            98
+          ]
+        }
+      ],
+      "randomized_cases_verified": 200,
+      "env_switch_verified": true
+    },
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true
+    },
+    "test_fold_guard_h12": {
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "loud_death_guards": 5
+    },
+    "test_kpf_restore_recovery": {
+      "status": "PASS",
+      "passed": 82,
+      "failed": 0,
+      "restore_control_cases": 4
+    },
+    "test_kpf_rs_refused_ctr": {
+      "status": "PASS",
+      "passed": 4,
+      "failed": 0
+    },
+    "test_q8_bw_roofline_m1_8": {
+      "status": "PASS",
+      "parts_passed": [
+        "Part 1",
+        "Part 2",
+        "Part 3a",
+        "Part 3b",
+        "Part 3c",
+        "Part 3d"
+      ]
+    },
+    "test_arg_parser": {
+      "status": "PASS"
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "gfx90a",
+      "baseline_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip/resources.json",
+      "matched": 6770,
+      "baseline_count": 6770,
+      "candidate_count": 6777,
+      "new_kernels_count": 7,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "new_gv_minmax_disasm_audit": {
+        "audited": "7/7",
+        "total_instructions": 11703,
+        "vmcnt_0": 360,
+        "lgkmcnt_0": 200,
+        "accvgpr_cp": 0,
+        "scratch_insts": 0,
+        "mfma": 320
+      },
+      "new_gv_minmax_kernels": [
+        {
+          "name": "_ZL21gv_minmax_plan_kernelPKiliiiiiP23ggml_hip_gv_minmax_slotP27ggml_hip_gv_minmax_seq_span",
+          "vgpr": 15,
+          "arch_vgpr": 15,
+          "agpr": 0,
+          "total_vgpr": 15,
+          "sgpr": 35,
+          "lds_bytes": 2048,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        },
+        {
+          "name": "_ZL22gv_fattn_minmax_kernelILb0ELb0ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiillllllllliPKilPK23ggml_hip_gv_minmax_slot",
+          "vgpr": 150,
+          "arch_vgpr": 150,
+          "agpr": 0,
+          "total_vgpr": 150,
+          "sgpr": 74,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 3
+        },
+        {
+          "name": "_ZL22gv_fattn_minmax_kernelILb0ELb1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiillllllllliPKilPK23ggml_hip_gv_minmax_slot",
+          "vgpr": 214,
+          "arch_vgpr": 214,
+          "agpr": 0,
+          "total_vgpr": 214,
+          "sgpr": 61,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 2
+        },
+        {
+          "name": "_ZL22gv_fattn_minmax_kernelILb1ELb0ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiillllllllliPKilPK23ggml_hip_gv_minmax_slot",
+          "vgpr": 157,
+          "arch_vgpr": 157,
+          "agpr": 0,
+          "total_vgpr": 157,
+          "sgpr": 76,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 3
+        },
+        {
+          "name": "_ZL22gv_fattn_minmax_kernelILb1ELb1ELb0EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiillllllllliPKilPK23ggml_hip_gv_minmax_slot",
+          "vgpr": 228,
+          "arch_vgpr": 228,
+          "agpr": 0,
+          "total_vgpr": 228,
+          "sgpr": 58,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 2
+        },
+        {
+          "name": "_ZL22gv_fattn_minmax_kernelILb1ELb1ELb1EEvPKcS1_S1_S1_PfP15HIP_vector_typeIfLj2EEfiiillllllllliPKilPK23ggml_hip_gv_minmax_slot",
+          "vgpr": 182,
+          "arch_vgpr": 182,
+          "agpr": 0,
+          "total_vgpr": 182,
+          "sgpr": 58,
+          "lds_bytes": 256,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 2
+        },
+        {
+          "name": "_ZL22gv_merge_minmax_kernelPKfPK15HIP_vector_typeIfLj2EEPfPK27ggml_hip_gv_minmax_seq_spaniii",
+          "vgpr": 10,
+          "arch_vgpr": 10,
+          "agpr": 0,
+          "total_vgpr": 10,
+          "sgpr": 34,
+          "lds_bytes": 0,
+          "scratch_bytes": 0,
+          "vgpr_spill": 0,
+          "sgpr_spill": 0,
+          "uses_dynamic_stack": false,
+          "occ_gfx90a": 8
+        }
+      ]
+    },
+    "verify_ggml_linkage": {
+      "cpu_ggml_linked_binaries_passed": 9,
+      "cpu_pure_stdlib_tests": 1,
+      "cpu_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-cpu/bin",
+      "hip_ggml_linked_binaries_passed": 3,
+      "hip_binaries": [
+        "llama-server",
+        "llama-bench",
+        "test-backend-ops"
+      ],
+      "hip_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-wave4-ct123b-gvminmax-20261201/build-hip/bin"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true
+    }
+  }
+}
