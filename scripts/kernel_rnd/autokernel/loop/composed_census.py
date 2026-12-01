@@ -118,6 +118,13 @@ def check_evidence(batch: cm.ValidationBatch, row_set: cm.RequiredRowSet,
     result["enforced"] = True
     if not result["advance"]:
         raise ComposedCensusRefused("; ".join(result["refusals"]))
+    if "cumulative_diff" in composed:
+        from .. import cumulative_diff_gate
+        try:
+            result["cumulative_diff_audit"] = cumulative_diff_gate.enforce_batch_freeze_diff(
+                batch.batch_id, candidate.manifest_digest, composed["cumulative_diff"])
+        except cumulative_diff_gate.CumulativeDiffRefused as exc:
+            raise ComposedCensusRefused(str(exc)) from exc
     return result
 
 

@@ -182,7 +182,9 @@ class ValidationConsumer:
 
     def assemble_due_batch(self, *, request_id: str, candidate: cm.CandidateManifest,
                            comparator: cm.CandidateManifest,
-                           row_set: cm.RequiredRowSet) -> BatchAssembly:
+                           row_set: cm.RequiredRowSet,
+                           composed: Mapping[str, Any] | None = None,
+                           cumulative_diff: Mapping[str, Any] | None = None) -> BatchAssembly:
         """Freeze the current due tip and persist the batch through the real transaction API."""
         snapshot = self.transactions.inspect()
         state = cm.CandidateState.from_dict(snapshot["state"])
@@ -211,12 +213,22 @@ class ValidationConsumer:
             tuple(item.row_id for item in row_set.rows if item.required),
             tuple(cm.ValidationRowState(item.row_id, "pending", None, None)
                   for item in row_set.rows)).validated()
+        if cumulative_diff is not None:
+            from .. import cumulative_diff_gate
+            try:
+                cumulative_diff_gate.enforce_batch_freeze_diff(
+                    batch.batch_id, candidate.manifest_digest, cumulative_diff)
+            except cumulative_diff_gate.CumulativeDiffRefused as exc:
+                raise ValidationConsumerError(str(exc)) from exc
+            if composed is not None and "cumulative_diff" not in composed:
+                composed = {**composed, "cumulative_diff": cumulative_diff}
         loo_plans = {item.keep_id: cm.plan_loo(candidate, item.keep_id,
                                                treatment_resolver=self.treatment_resolver)
                      for item in candidate.keeps}
         debt = tuple(self._initial_debt(row, loo_plans) for row in row_set.rows)
+        start_kw = {} if composed is None else {"composed": composed}
         self.transactions.start_batch(request_id=request_id, batch=batch, row_set=row_set,
-                                      candidate=candidate, comparator=comparator)
+                                      candidate=candidate, comparator=comparator, **start_kw)
         return BatchAssembly(batch, row_set, loo_plans, debt, trigger)
 
     def _initial_debt(self, row: cm.ValidationRow,

@@ -45,14 +45,13 @@ from pathlib import Path
 import re
 import signal
 import subprocess
-import tempfile
 import time
 from typing import Any, Callable, Mapping, Sequence
 import uuid
 
 from ..custody import append_rows, sync_path as _sync_path
 from .. import bnsig_planner
-from . import actor_metrics, belief_context, call_budget, gpu_counter_signals, history_fields, hotspots, integrity, procguard, scratch
+from . import actor_metrics, belief_context, call_budget, gpu_counter_signals, history_fields, integrity, procguard, scratch
 from .loop import (Abstain, ActorStopped, ActorTransient, AuthorReportMissing, Hypothesis,
                    Review, RunAborted)
 # re-exported: moved verbatim to actor_budgets.py
@@ -3713,6 +3712,39 @@ class AgentCritic:
                 independence="non_model",
                 evidence_inspected=("pre-critic tree", "post-critic tree"),
             )
+        return review
+
+    def review_cumulative_diff(
+        self, production_ref: str, candidate_ref: str = "HEAD", *,
+        context: Mapping[str, Any] | None = None, repo_path: Path | str | None = None,
+        llm_review: bool = False, **audit_kwargs: Any,
+    ) -> Review:
+        """Leg 5 cumulative ``production_ref..candidate`` diff audit at batch freeze."""
+        from .. import cumulative_diff_gate
+
+        repo = Path(repo_path) if repo_path is not None else Path(self.workspace)
+        evidence = ("cumulative git diff", f"{production_ref}..{candidate_ref}")
+        try:
+            audit, diff_text = cumulative_diff_gate.audit_and_read_bounded_git_diff(
+                repo, production_ref, candidate_ref,
+                include_diff_text=llm_review, **audit_kwargs)
+        except cumulative_diff_gate.CumulativeDiffRefused as exc:
+            return Review(accepted=False, reason=str(exc), validator_identity=self.backend.describe(),
+                          validator_kind="script", independence="non_model", evidence_inspected=evidence)
+        if not audit.accepted or not llm_review:
+            return Review(accepted=audit.accepted, reason=audit.reason,
+                          validator_identity=self.backend.describe(), validator_kind="script",
+                          independence="non_model", evidence_inspected=evidence)
+        before = integrity.candidate_tree(repo)
+        subject, grounds = cumulative_diff_gate.format_cumulative_diff_review_subject(
+            production_ref, candidate_ref, audit.changed_files, diff_text)
+        review = self._review(subject, grounds, context or {})
+        after = integrity.candidate_tree(repo)
+        if after != before:
+            return Review(accepted=False,
+                          reason=f"critic mutated the candidate worktree: tree changed {before} -> {after}",
+                          validator_identity=self.backend.describe(), validator_kind="script",
+                          independence="non_model", evidence_inspected=("pre-critic tree", "post-critic tree"))
         return review
 
 

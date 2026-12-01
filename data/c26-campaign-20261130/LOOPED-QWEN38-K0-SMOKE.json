@@ -1,0 +1,424 @@
+{
+  "schema": "epyc.looped_qwen38_k0_verdict.v1",
+  "generated_at": "2026-12-01T04:49:01.289915+00:00",
+  "primary_arm": "looped_v31_t3_cd",
+  "stock_arm": "stock_t1",
+  "futility_stopped_early": false,
+  "verdict": "DEFER",
+  "reason": "Primary arm did not clear Gate K0 quality/wall-clock bar.",
+  "per_arm": {
+    "stock_t1": {
+      "gpqa": {
+        "n": 16,
+        "correct": 11,
+        "accuracy": 0.6875,
+        "truncated": 7,
+        "mean_total_tokens": 5249.6,
+        "mean_think_tokens": 4949.2,
+        "mean_wall_s": 141.63,
+        "mean_decode_tok_s": 44.62,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.7967,
+          "chain_alpha": 0.2889,
+          "chain_tau": 2.1539,
+          "chain_drafted": 29347,
+          "chain_accepted": 8479,
+          "chain_rounds": 7348
+        },
+        "mtp_stock": {
+          "k1_top1_acc": 0.8651,
+          "chain_alpha": 0.3989,
+          "chain_tau": 2.5932,
+          "chain_drafted": 24382,
+          "chain_accepted": 9725,
+          "chain_rounds": 6104
+        },
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.4285,
+          "selector_tau": 3.9919,
+          "unary_alpha": 0.4033,
+          "unary_tau": 3.8159,
+          "drafted": 27682,
+          "selector_accepted": 11863,
+          "rounds": 3965,
+          "skip_df2_training": false
+        }
+      },
+      "df2_4": {
+        "n": 8,
+        "correct": 0,
+        "accuracy": 0.0,
+        "truncated": 7,
+        "mean_total_tokens": 7995.0,
+        "mean_think_tokens": 7943.8,
+        "mean_wall_s": 139.15,
+        "mean_decode_tok_s": 57.95,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.7792,
+          "chain_alpha": 0.2735,
+          "chain_tau": 2.0937,
+          "chain_drafted": 122165,
+          "chain_accepted": 33408,
+          "chain_rounds": 30547
+        },
+        "mtp_stock": {
+          "k1_top1_acc": 0.8583,
+          "chain_alpha": 0.3869,
+          "chain_tau": 2.5472,
+          "chain_drafted": 100418,
+          "chain_accepted": 38849,
+          "chain_rounds": 25109
+        },
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.4545,
+          "selector_tau": 4.1806,
+          "unary_alpha": 0.426,
+          "unary_tau": 3.981,
+          "drafted": 107056,
+          "selector_accepted": 48660,
+          "rounds": 15299,
+          "skip_df2_training": false
+        }
+      },
+      "combined": {
+        "n": 24,
+        "correct": 11,
+        "accuracy": 0.4583,
+        "truncated": 14,
+        "mean_total_tokens": 6164.7,
+        "mean_think_tokens": 5947.4,
+        "mean_wall_s": 140.8,
+        "mean_decode_tok_s": 49.06,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.7827,
+          "chain_alpha": 0.2765,
+          "chain_tau": 2.1053,
+          "chain_drafted": 151512,
+          "chain_accepted": 41887,
+          "chain_rounds": 37895
+        },
+        "mtp_stock": {
+          "k1_top1_acc": 0.8597,
+          "chain_alpha": 0.3892,
+          "chain_tau": 2.5562,
+          "chain_drafted": 124800,
+          "chain_accepted": 48574,
+          "chain_rounds": 31213
+        },
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.4492,
+          "selector_tau": 4.1418,
+          "unary_alpha": 0.4213,
+          "unary_tau": 3.947,
+          "drafted": 134738,
+          "selector_accepted": 60523,
+          "rounds": 19264,
+          "skip_df2_training": false
+        }
+      }
+    },
+    "looped_v31_t3_cd": {
+      "gpqa": {
+        "n": 16,
+        "correct": 10,
+        "accuracy": 0.625,
+        "truncated": 3,
+        "mean_total_tokens": 4287.1,
+        "mean_think_tokens": 3757.3,
+        "mean_wall_s": 159.6,
+        "mean_decode_tok_s": 31.19,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.9137,
+          "chain_alpha": 0.3728,
+          "chain_tau": 2.4891,
+          "chain_drafted": 26281,
+          "chain_accepted": 9798,
+          "chain_rounds": 6580
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.5884,
+          "selector_tau": 5.1066,
+          "unary_alpha": 0.5534,
+          "unary_tau": 4.8625,
+          "drafted": 22391,
+          "selector_accepted": 13174,
+          "rounds": 3208,
+          "skip_df2_training": true
+        }
+      },
+      "df2_4": {
+        "n": 8,
+        "correct": 1,
+        "accuracy": 0.125,
+        "truncated": 6,
+        "mean_total_tokens": 7160.4,
+        "mean_think_tokens": 6987.1,
+        "mean_wall_s": 158.96,
+        "mean_decode_tok_s": 37.08,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.8677,
+          "chain_alpha": 0.3322,
+          "chain_tau": 2.3272,
+          "chain_drafted": 14053,
+          "chain_accepted": 4669,
+          "chain_rounds": 3518
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.5731,
+          "selector_tau": 5.0,
+          "unary_alpha": 0.5387,
+          "unary_tau": 4.7595,
+          "drafted": 11432,
+          "selector_accepted": 6552,
+          "rounds": 1638,
+          "skip_df2_training": true
+        }
+      },
+      "combined": {
+        "n": 24,
+        "correct": 11,
+        "accuracy": 0.4583,
+        "truncated": 9,
+        "mean_total_tokens": 5244.9,
+        "mean_think_tokens": 4833.9,
+        "mean_wall_s": 159.39,
+        "mean_decode_tok_s": 33.16,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.8984,
+          "chain_alpha": 0.3587,
+          "chain_tau": 2.4327,
+          "chain_drafted": 40334,
+          "chain_accepted": 14467,
+          "chain_rounds": 10098
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.5832,
+          "selector_tau": 5.0706,
+          "unary_alpha": 0.5484,
+          "unary_tau": 4.8277,
+          "drafted": 33823,
+          "selector_accepted": 19726,
+          "rounds": 4846,
+          "skip_df2_training": true
+        }
+      }
+    },
+    "looped_v31_t2_cd": {
+      "gpqa": {
+        "n": 16,
+        "correct": 9,
+        "accuracy": 0.5625,
+        "truncated": 2,
+        "mean_total_tokens": 3970.6,
+        "mean_think_tokens": 3456.4,
+        "mean_wall_s": 131.66,
+        "mean_decode_tok_s": 36.6,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.9112,
+          "chain_alpha": 0.3707,
+          "chain_tau": 2.4804,
+          "chain_drafted": 26369,
+          "chain_accepted": 9775,
+          "chain_rounds": 6603
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.594,
+          "selector_tau": 5.1509,
+          "unary_alpha": 0.5579,
+          "unary_tau": 4.8987,
+          "drafted": 22222,
+          "selector_accepted": 13200,
+          "rounds": 3180,
+          "skip_df2_training": true
+        }
+      },
+      "df2_4": {
+        "n": 8,
+        "correct": 1,
+        "accuracy": 0.125,
+        "truncated": 7,
+        "mean_total_tokens": 8060.6,
+        "mean_think_tokens": 7936.0,
+        "mean_wall_s": 131.16,
+        "mean_decode_tok_s": 49.43,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.8636,
+          "chain_alpha": 0.3359,
+          "chain_tau": 2.3422,
+          "chain_drafted": 13966,
+          "chain_accepted": 4691,
+          "chain_rounds": 3495
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.5522,
+          "selector_tau": 4.8542,
+          "unary_alpha": 0.5238,
+          "unary_tau": 4.6562,
+          "drafted": 11775,
+          "selector_accepted": 6502,
+          "rounds": 1687,
+          "skip_df2_training": true
+        }
+      },
+      "combined": {
+        "n": 24,
+        "correct": 10,
+        "accuracy": 0.4167,
+        "truncated": 9,
+        "mean_total_tokens": 5333.9,
+        "mean_think_tokens": 4949.6,
+        "mean_wall_s": 131.49,
+        "mean_decode_tok_s": 40.88,
+        "mtp_shipped": {
+          "k1_top1_acc": 0.8953,
+          "chain_alpha": 0.3586,
+          "chain_tau": 2.4326,
+          "chain_drafted": 40335,
+          "chain_accepted": 14466,
+          "chain_rounds": 10098
+        },
+        "mtp_stock": null,
+        "dflash2_zeroshot": {
+          "selector_alpha": 0.5795,
+          "selector_tau": 5.0481,
+          "unary_alpha": 0.5461,
+          "unary_tau": 4.8147,
+          "drafted": 33997,
+          "selector_accepted": 19702,
+          "rounds": 4867,
+          "skip_df2_training": true
+        }
+      }
+    }
+  },
+  "paired_vs_stock": {
+    "looped_v31_t3_cd": {
+      "gpqa_delta_pp": -6.25,
+      "combined_delta_pp": 0.0,
+      "wall_ratio_vs_stock": 1.132,
+      "token_cut_pct_vs_stock": 14.92,
+      "dflash2_zeroshot_selector_alpha": 0.5832,
+      "dflash2_skip_training": true,
+      "gate_k0_pass": false
+    },
+    "looped_v31_t2_cd": {
+      "gpqa_delta_pp": -12.5,
+      "combined_delta_pp": -4.16,
+      "wall_ratio_vs_stock": 0.9339,
+      "token_cut_pct_vs_stock": 13.48,
+      "dflash2_zeroshot_selector_alpha": 0.5795,
+      "dflash2_skip_training": true,
+      "gate_k0_pass": false
+    }
+  },
+  "run_config": {
+    "batch_size": 12,
+    "max_tokens": 8192,
+    "sync_interval": 16,
+    "capture_flush_steps": 64,
+    "reasoning_effort": "xhigh",
+    "gpqa_n": 16,
+    "gpqa_checkpoint": 16,
+    "df2_n": 8,
+    "arms": [
+      "stock_t1",
+      "looped_v31_t3_cd",
+      "looped_v31_t2_cd"
+    ]
+  },
+  "artifacts": {
+    "base_gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+    "adapter_ckpt": "/mnt/raid0/llm/models/sliderforthewin/Looped-Qwen3.8-27B/v3.1/ckpt_200.safetensors",
+    "mtp_ckpt": "/mnt/raid0/llm/models/sliderforthewin/Looped-Qwen3.8-27B/model-mtp.safetensors",
+    "dflash2_gguf": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf"
+  },
+  "algebraic_equivalence_audit": {
+    "method": "manual_symbolic_audit_all_72_items",
+    "reclassified_olympiadbench_items": [
+      {
+        "qid": "olympiadbench_hard_algebra_1938",
+        "expected": "$f(x)=-1$,$f(x)=x+1$",
+        "arm": "stock_t1",
+        "extracted": "f(x)=-1,\\ f(x)=x+1",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      },
+      {
+        "qid": "olympiadbench_hard_algebra_1938",
+        "expected": "$f(x)=-1$,$f(x)=x+1$",
+        "arm": "looped_v31_t3_cd",
+        "extracted": "f(x)=-1,\\ f(x)=x+1",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      },
+      {
+        "qid": "olympiadbench_hard_algebra_2171",
+        "expected": "$f(x)=x,f(x)=-x$",
+        "arm": "stock_t1",
+        "extracted": "f(x)=x,\\ f(x)=-x",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      },
+      {
+        "qid": "olympiadbench_hard_algebra_2171",
+        "expected": "$f(x)=x,f(x)=-x$",
+        "arm": "looped_v31_t2_cd",
+        "extracted": "f(x)=x,\\ f(x)=-x",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      },
+      {
+        "qid": "olympiadbench_hard_algebra_2574",
+        "expected": "$2,-\\log _{10} 250$",
+        "arm": "stock_t1",
+        "extracted": "2,\\,2\\log_{10}2-3",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      },
+      {
+        "qid": "olympiadbench_hard_algebra_2574",
+        "expected": "$2,-\\log _{10} 250$",
+        "arm": "looped_v31_t3_cd",
+        "extracted": "2,\\ 2\\log_{10}2-3",
+        "verdict": "ALGEBRAICALLY_EQUIVALENT_TRUE"
+      }
+    ],
+    "audited_scores": {
+      "stock_t1": {
+        "gpqa": "11/16 (68.75%)",
+        "olympiadbench_hard": "3/8 (37.50%)",
+        "combined": "14/24 (58.33%)",
+        "mean_tokens": 6164.7,
+        "truncated": 14,
+        "mean_wall_s": 140.8,
+        "df2_tau": 4.1418
+      },
+      "looped_v31_t3_cd": {
+        "gpqa": "10/16 (62.50%, -6.25 pp)",
+        "olympiadbench_hard": "3/8 (37.50%, +0.00 pp)",
+        "combined": "13/24 (54.17%, -4.17 pp)",
+        "mean_tokens": 5244.9,
+        "token_cut_pct": -14.92,
+        "truncated": 9,
+        "mean_wall_s": 159.39,
+        "wall_ratio": 1.132,
+        "df2_tau": 5.0706,
+        "df2_alpha": 0.5832
+      },
+      "looped_v31_t2_cd": {
+        "gpqa": "9/16 (56.25%, -12.50 pp)",
+        "olympiadbench_hard": "2/8 (25.00%, -12.50 pp)",
+        "combined": "11/24 (45.83%, -12.50 pp)",
+        "mean_tokens": 5333.9,
+        "token_cut_pct": -13.48,
+        "truncated": 9,
+        "mean_wall_s": 131.49,
+        "wall_ratio": 0.9339,
+        "df2_tau": 5.0481,
+        "df2_alpha": 0.5795
+      }
+    },
+    "gate_k0_verdict": "DEFER",
+    "m4_nov30_monitor": "KEEP_CLOSED"
+  }
+}

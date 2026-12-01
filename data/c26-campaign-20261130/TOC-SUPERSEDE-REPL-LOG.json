@@ -1,0 +1,119 @@
+{
+  "classifier_script": "scripts/analysis/toc_supersede_replay.py",
+  "classifier_script_sha256": "1e6dc73f891c59b4f32c7dad51600977d5ba23875f2bfc56aed108e875ce9c6e",
+  "feature_flag": {
+    "default_max_output_chars": 65536,
+    "default_prod": false,
+    "default_test": false,
+    "env_var": "ORCHESTRATOR_TOC_SUPERSEDE_REPL_LOG",
+    "max_output_chars_env": "ORCHESTRATOR_TOC_SUPERSEDE_MAX_OUTPUT_CHARS",
+    "name": "toc_supersede_repl_log",
+    "runtime_flags_spec_posture": "baseline",
+    "trajectory_sink_env": "ORCHESTRATOR_TRAJECTORY_ARTIFACT_DIR"
+  },
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "offline_subprocess_replay": {
+    "bad_lines_total": 0,
+    "cohort_composition": {
+      "high_supersession_episodes": 18,
+      "zero_supersession_episodes": 6
+    },
+    "episodes_replayed": 24,
+    "grace_rounds": 2,
+    "pooled": {
+      "baseline_age_clear_share_of_history": 0.0,
+      "baseline_age_clear_share_of_tool_output": 0.0,
+      "baseline_evicted": 0,
+      "baseline_regret_rate_hash": null,
+      "calls": 126,
+      "candidate_rounds": 54,
+      "candidate_share_of_history": 0.340601,
+      "candidate_share_of_tool_output": 0.449388,
+      "dedup_repeat_count": 18,
+      "dedup_share_of_tool_output": 0.220026,
+      "evicted_info_losing": 18,
+      "evicted_outputs": 36,
+      "fires_m2": true,
+      "fires_m2_on_tool_output_share": true,
+      "history_tokens_est": 33068,
+      "no_eviction_baseline_share": 0.0,
+      "overlap_share_of_supersession_candidates": 0.0,
+      "per_output_superseded_share_of_tool_output": 0.449388,
+      "regret_hash_count": 0,
+      "regret_rate_hash_all_evicted": 0.0,
+      "regret_rate_hash_info_losing": 0.0,
+      "regret_rate_text_sampled": 0.0,
+      "regret_text_checked": 18,
+      "regret_text_count": 0,
+      "rounds": 126,
+      "superseded_by_kind": {
+        "edit": 18,
+        "read": 36
+      },
+      "superseded_outputs": 54,
+      "tool_output_tokens_est": 25063,
+      "transcripts": 24,
+      "transcripts_with_calls": 24,
+      "transcripts_zero_calls": 0
+    },
+    "rule": "later read/edit of same path | re-run of same normalized command | later successful build with overlapping targets | passing re-run of same test command; candidate round = all outputs superseded and 2-round grace elapsed before end of segment; tokens=chars/4",
+    "share_threshold": 0.15
+  },
+  "orchestrator_base_head": "7572ca3a36e0747a6e16aa359a6816f7f90a141a",
+  "replay_scope_note": "Synthetic/stubbed-LLM deterministic harness verification over 24 real REPLEnvironment + _execute_turn episodes replayed via unmodified scripts/analysis/toc_supersede_replay.py. Does NOT represent live production REPL traffic (which requires a stack-up reload and live traffic capture under a gate ID).",
+  "schema": "epyc.orchestrator.task_receipt.v1",
+  "task_id": "TOC-SUPERSEDE-REPL-LOG",
+  "touched_files": [
+    {
+      "path": "epyc-orchestrator/src/features.py",
+      "sha256": "04e5af9a5650b0d900b10ab8762ddfda99cf976d3906980bd3dda188415f7199"
+    },
+    {
+      "path": "epyc-orchestrator/orchestration/runtime_flags.spec.yaml",
+      "sha256": "47fe72a2f70b146d8a500ecddafeeda33da1d9bdfa0525dc0745c20a3afb31d7"
+    },
+    {
+      "path": "epyc-orchestrator/src/repl_environment/types.py",
+      "sha256": "ff4c1bb993a803f7997c8b8302c5b58aad34982e16023ba7c7c8a5991b709081"
+    },
+    {
+      "path": "epyc-orchestrator/src/repl_environment/environment.py",
+      "sha256": "fabac72fd998cbc78b9f27bf5755710ade19f22458a4f725e1b36932b0f8f781"
+    },
+    {
+      "path": "epyc-orchestrator/src/repl_environment/context.py",
+      "sha256": "c0ba7503f2d60055ce65ba5160e0c3a7d7e14f68f119f9e80a2e1877ae7c506e"
+    },
+    {
+      "path": "epyc-orchestrator/src/repl_environment/external_access.py",
+      "sha256": "f6893d526c0c1e7670b48ccd2c2e19f2211c8e2ffe59a725b61e3d3e283fcf1f"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/trajectory_artifact.py",
+      "sha256": "748e5a481d4c2347e0aa1ad260b64f323a1ec7d9501834c694ee543c2868d409"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/session_summary.py",
+      "sha256": "7cfe3c43c99edded0391ba2d39971c4db52c425f100a8279639c262173977dec"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/helpers.py",
+      "sha256": "34d5ce2f4ce08a990beb8c62c7ef902fbe923d43d93d5d6d51fe88e773540bdd"
+    },
+    {
+      "path": "epyc-orchestrator/tests/unit/test_toc_supersede_repl_log.py",
+      "sha256": "dec081bbc87b7b1d5cd605d35cc1dcbdf929484d712cfb6691bdf8b883e736b7"
+    }
+  ],
+  "verification": {
+    "new_unit_test_file": "tests/unit/test_toc_supersede_repl_log.py",
+    "new_unit_tests_passed": 9,
+    "pytest_orchestrator_failed": 0,
+    "pytest_orchestrator_passed": 364,
+    "pytest_root_supersede_failed": 0,
+    "pytest_root_supersede_passed": 12,
+    "ruff_exit_code": 0,
+    "runtime_flags_drift_coverage_gaps": 0
+  },
+  "zero_inference": true
+}

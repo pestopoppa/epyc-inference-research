@@ -1,0 +1,719 @@
+{
+  "schema": "epyc.autokernel.lineage_s3_delta_tokens.v1",
+  "task_id": "AK-lineage-S3",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:180-183",
+  "recorded_at": "2026-12-01T04:47:20Z",
+  "inference_executed": false,
+  "config": {
+    "window": 40,
+    "limit": 12,
+    "adopt_threshold_pct": 15.0,
+    "stores_root": "/mnt/raid0/llm/autokernel"
+  },
+  "tokenizer": {
+    "backend": "hf-json-bpe:Qwen3-4B-Instruct-2507",
+    "exact_bpe": true,
+    "source_path": "/mnt/raid0/llm/models/Qwen3-4B-Instruct-2507/tokenizer.json",
+    "source_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "vocab_size": 151643
+  },
+  "aggregate": {
+    "stores_scanned": 13,
+    "eligible_stores": 8,
+    "excluded_stores": 5,
+    "rounds_evaluated": 1888,
+    "entries_checked": 22273,
+    "raw_full_proposal_total_tokens": 11943571,
+    "live_proposal_sections_total_tokens": 7439938,
+    "semantic_delta_total_tokens": 6751697,
+    "live_full_planner_context_total_tokens": 8441010,
+    "delta_full_planner_context_total_tokens": 7752769,
+    "mean_tokens_per_round_raw_full": 6326.04,
+    "mean_tokens_per_round_live_proposal": 3940.65,
+    "mean_tokens_per_round_semantic_delta": 3576.11,
+    "mean_tokens_per_round_live_full_context": 4470.87,
+    "mean_tokens_per_round_delta_full_context": 4106.34,
+    "delta_vs_raw_full_tokens": -5191874,
+    "reduction_vs_raw_full_pct": 43.47,
+    "delta_vs_live_proposal_tokens": -688241,
+    "reduction_vs_live_proposal_pct": 9.25,
+    "delta_vs_live_full_context_tokens": -688241,
+    "reduction_vs_live_full_context_pct": 8.15,
+    "all_rounds_field_lossless": true,
+    "novel_tech_tokens_total": 114660,
+    "novel_tech_tokens_retained": 91638,
+    "novel_tech_token_recall": 0.7992
+  },
+  "major_campaigns_ge10_rollup": {
+    "store_count": 5,
+    "rounds_evaluated": 1883,
+    "raw_full_proposal_total_tokens": 11937148,
+    "live_proposal_sections_total_tokens": 7439515,
+    "semantic_delta_total_tokens": 6749665,
+    "live_full_planner_context_total_tokens": 8440447,
+    "delta_full_planner_context_total_tokens": 7750597,
+    "reduction_vs_raw_full_pct": 43.46,
+    "reduction_vs_live_proposal_pct": 9.27,
+    "reduction_vs_live_full_context_pct": 8.17
+  },
+  "verdict": "DECLINE_WITH_NUMBER",
+  "verdict_reason": "Apples-to-apples semantic-delta change is +43.47% vs raw full proposals (11943571 -> 6751697), +9.25% vs live actor_render proposal sections (7439938 -> 6751697), and +8.15% end-to-end with identical governance blocks retained (8441010 -> 7752769); live_proposal_threshold_met=False, raw_full_threshold_met=True, all_field_lossless=True. AutoKernel's live actor_render already omits proposal statements/falsifiers on non-superseded rows, so full FROM/TO+OLD/NEW/HYPOTHESIS blocks do not clear 15.0% net savings over live proposal sections across all stores.",
+  "stores_eligible": [
+    {
+      "store": "campaigns/ak-27b-gpu-verify-20261004/store/experiments.db",
+      "sha256": "aa0e5f5a9d7ddb869a9cb8660db15f9cdfa138b67bdd0533f9c1b7ff3d3cfe70",
+      "eligible": true,
+      "total_rows": 13,
+      "statement_rows": 13,
+      "rounds_evaluated": 12,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "same_mechanism_retry": 11,
+        "same_symbol_refinement": 1
+      },
+      "non_root_parent_fraction": 0.9231,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 37592,
+          "mean": 3132.67,
+          "median": 2953.5,
+          "min": 933,
+          "max": 5732
+        },
+        "live_proposal_sections": {
+          "total": 16319,
+          "mean": 1359.92,
+          "median": 1223.5,
+          "min": 699,
+          "max": 2403
+        },
+        "semantic_delta": {
+          "total": 18146,
+          "mean": 1512.17,
+          "median": 1529.0,
+          "min": 271,
+          "max": 2673
+        },
+        "live_full_planner_context": {
+          "total": 16655,
+          "mean": 1387.92,
+          "median": 1251.5,
+          "min": 727,
+          "max": 2431
+        },
+        "delta_full_planner_context": {
+          "total": 18482,
+          "mean": 1540.17,
+          "median": 1557.0,
+          "min": 299,
+          "max": 2701
+        },
+        "delta_vs_raw_full_tokens": -19446,
+        "reduction_vs_raw_full_pct": 51.73,
+        "delta_vs_live_proposal_tokens": 1827,
+        "reduction_vs_live_proposal_pct": -11.2,
+        "delta_vs_live_full_context_tokens": 1827,
+        "reduction_vs_live_full_context_pct": -10.97
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 35745,
+        "live_proposal_total": 14590,
+        "semantic_delta_total": 12828,
+        "reduction_vs_raw_full_pct": 64.11,
+        "reduction_vs_live_proposal_pct": 12.08
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 12,
+        "rounds_checked": 12,
+        "entries_checked": 78,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 282,
+        "novel_tech_tokens_retained": 282,
+        "novel_tech_token_recall": 1.0
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store/experiments.db",
+      "sha256": "b7a409a698255cd7fe83dbf5c774cc958dc239efb69e4d67df02026be99cbc01",
+      "eligible": true,
+      "total_rows": 385,
+      "statement_rows": 228,
+      "rounds_evaluated": 227,
+      "lineage_edges": {
+        "anchor_root": 5,
+        "champion_continuation": 23,
+        "same_mechanism_retry": 131,
+        "same_symbol_refinement": 69
+      },
+      "non_root_parent_fraction": 0.9781,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 2652333,
+          "mean": 11684.29,
+          "median": 11621,
+          "min": 971,
+          "max": 25398
+        },
+        "live_proposal_sections": {
+          "total": 1270259,
+          "mean": 5595.85,
+          "median": 4856,
+          "min": 65,
+          "max": 14952
+        },
+        "semantic_delta": {
+          "total": 731213,
+          "mean": 3221.2,
+          "median": 3258,
+          "min": 394,
+          "max": 4169
+        },
+        "live_full_planner_context": {
+          "total": 1329552,
+          "mean": 5857.06,
+          "median": 5152,
+          "min": 93,
+          "max": 15037
+        },
+        "delta_full_planner_context": {
+          "total": 790506,
+          "mean": 3482.41,
+          "median": 3516,
+          "min": 422,
+          "max": 4521
+        },
+        "delta_vs_raw_full_tokens": -1921120,
+        "reduction_vs_raw_full_pct": 72.43,
+        "delta_vs_live_proposal_tokens": -539046,
+        "reduction_vs_live_proposal_pct": 42.44,
+        "delta_vs_live_full_context_tokens": -539046,
+        "reduction_vs_live_full_context_pct": 40.54
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 2275530,
+        "live_proposal_total": 1068147,
+        "semantic_delta_total": 496377,
+        "reduction_vs_raw_full_pct": 78.19,
+        "reduction_vs_live_proposal_pct": 53.53
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 227,
+        "rounds_checked": 227,
+        "entries_checked": 2658,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 15576,
+        "novel_tech_tokens_retained": 9900,
+        "novel_tech_token_recall": 0.6356
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store-b0ba1d427/experiments.db",
+      "sha256": "7a2bf2ecc51cb97af3491155e621e02c40e28bd0ea73785c8016f2e33e93aded",
+      "eligible": true,
+      "total_rows": 444,
+      "statement_rows": 44,
+      "rounds_evaluated": 43,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "champion_continuation": 9,
+        "same_mechanism_retry": 12,
+        "same_symbol_refinement": 22
+      },
+      "non_root_parent_fraction": 0.9773,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 302162,
+          "mean": 7027.02,
+          "median": 6611,
+          "min": 136,
+          "max": 13197
+        },
+        "live_proposal_sections": {
+          "total": 162873,
+          "mean": 3787.74,
+          "median": 3500,
+          "min": 32,
+          "max": 8502
+        },
+        "semantic_delta": {
+          "total": 112972,
+          "mean": 2627.26,
+          "median": 3023,
+          "min": 170,
+          "max": 3238
+        },
+        "live_full_planner_context": {
+          "total": 170862,
+          "mean": 3973.53,
+          "median": 3680,
+          "min": 110,
+          "max": 8718
+        },
+        "delta_full_planner_context": {
+          "total": 120961,
+          "mean": 2813.05,
+          "median": 3217,
+          "min": 248,
+          "max": 3454
+        },
+        "delta_vs_raw_full_tokens": -189190,
+        "reduction_vs_raw_full_pct": 62.61,
+        "delta_vs_live_proposal_tokens": -49901,
+        "reduction_vs_live_proposal_pct": 30.64,
+        "delta_vs_live_full_context_tokens": -49901,
+        "reduction_vs_live_full_context_pct": 29.21
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 301281,
+        "live_proposal_total": 141521,
+        "semantic_delta_total": 89956,
+        "reduction_vs_raw_full_pct": 70.14,
+        "reduction_vs_live_proposal_pct": 36.44
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 43,
+        "rounds_checked": 43,
+        "entries_checked": 450,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 2070,
+        "novel_tech_tokens_retained": 1770,
+        "novel_tech_token_recall": 0.8551
+      }
+    },
+    {
+      "store": "campaigns/ak-ds41-cpu-decode-20260923/store-run9d-cor-5a60152ae/experiments.db",
+      "sha256": "b31369b08e1d6d6d5856408965dfccb6cdcd654c06dc70cd6a5c9f80afbab834",
+      "eligible": true,
+      "total_rows": 5,
+      "statement_rows": 2,
+      "rounds_evaluated": 1,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "same_mechanism_retry": 1
+      },
+      "non_root_parent_fraction": 0.5,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 928,
+          "mean": 928,
+          "median": 928,
+          "min": 928,
+          "max": 928
+        },
+        "live_proposal_sections": {
+          "total": 64,
+          "mean": 64,
+          "median": 64,
+          "min": 64,
+          "max": 64
+        },
+        "semantic_delta": {
+          "total": 318,
+          "mean": 318,
+          "median": 318,
+          "min": 318,
+          "max": 318
+        },
+        "live_full_planner_context": {
+          "total": 92,
+          "mean": 92,
+          "median": 92,
+          "min": 92,
+          "max": 92
+        },
+        "delta_full_planner_context": {
+          "total": 346,
+          "mean": 346,
+          "median": 346,
+          "min": 346,
+          "max": 346
+        },
+        "delta_vs_raw_full_tokens": -610,
+        "reduction_vs_raw_full_pct": 65.73,
+        "delta_vs_live_proposal_tokens": 254,
+        "reduction_vs_live_proposal_pct": -396.88,
+        "delta_vs_live_full_context_tokens": 254,
+        "reduction_vs_live_full_context_pct": -276.09
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 855,
+        "live_proposal_total": 67,
+        "semantic_delta_total": 209,
+        "reduction_vs_raw_full_pct": 75.56,
+        "reduction_vs_live_proposal_pct": -211.94
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 1,
+        "rounds_checked": 1,
+        "entries_checked": 1,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 29,
+        "novel_tech_tokens_retained": 23,
+        "novel_tech_token_recall": 0.7931
+      }
+    },
+    {
+      "store": "campaigns/ak-q38fn-cpu-decode-20261003/store-b0ba1d427/experiments.db",
+      "sha256": "aea4cf3e9332c3c134295fd2614e13e59b2b9773e101978f900b5e08cb2fc998",
+      "eligible": true,
+      "total_rows": 337,
+      "statement_rows": 122,
+      "rounds_evaluated": 121,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "champion_continuation": 17,
+        "same_mechanism_retry": 62,
+        "same_symbol_refinement": 42
+      },
+      "non_root_parent_fraction": 0.9918,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 687678,
+          "mean": 5683.29,
+          "median": 5128,
+          "min": 148,
+          "max": 12977
+        },
+        "live_proposal_sections": {
+          "total": 281310,
+          "mean": 2324.88,
+          "median": 1791,
+          "min": 32,
+          "max": 7663
+        },
+        "semantic_delta": {
+          "total": 330175,
+          "mean": 2728.72,
+          "median": 2869,
+          "min": 174,
+          "max": 3368
+        },
+        "live_full_planner_context": {
+          "total": 309276,
+          "mean": 2556,
+          "median": 2170,
+          "min": 110,
+          "max": 8033
+        },
+        "delta_full_planner_context": {
+          "total": 358141,
+          "mean": 2959.84,
+          "median": 3069,
+          "min": 252,
+          "max": 3647
+        },
+        "delta_vs_raw_full_tokens": -357503,
+        "reduction_vs_raw_full_pct": 51.99,
+        "delta_vs_live_proposal_tokens": 48865,
+        "reduction_vs_live_proposal_pct": -17.37,
+        "delta_vs_live_full_context_tokens": 48865,
+        "reduction_vs_live_full_context_pct": -15.8
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 723083,
+        "live_proposal_total": 261435,
+        "semantic_delta_total": 258088,
+        "reduction_vs_raw_full_pct": 64.31,
+        "reduction_vs_live_proposal_pct": 1.28
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 121,
+        "rounds_checked": 121,
+        "entries_checked": 1386,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 4225,
+        "novel_tech_tokens_retained": 3697,
+        "novel_tech_token_recall": 0.875
+      }
+    },
+    {
+      "store": "loop-memory/experiments.db",
+      "sha256": "7f0509beada296550a229c8c8e5ab8587df9442a7743d8f7349caabc4a6a96ee",
+      "eligible": true,
+      "total_rows": 2397,
+      "statement_rows": 1481,
+      "rounds_evaluated": 1480,
+      "lineage_edges": {
+        "anchor_root": 25,
+        "champion_continuation": 266,
+        "same_mechanism_retry": 575,
+        "same_symbol_refinement": 615
+      },
+      "non_root_parent_fraction": 0.9831,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 8257383,
+          "mean": 5579.31,
+          "median": 4516.0,
+          "min": 337,
+          "max": 16780
+        },
+        "live_proposal_sections": {
+          "total": 5708754,
+          "mean": 3857.27,
+          "median": 3162.5,
+          "min": 220,
+          "max": 15315
+        },
+        "semantic_delta": {
+          "total": 5557159,
+          "mean": 3754.84,
+          "median": 3705.0,
+          "min": 237,
+          "max": 5278
+        },
+        "live_full_planner_context": {
+          "total": 6614102,
+          "mean": 4468.99,
+          "median": 3837.0,
+          "min": 248,
+          "max": 15689
+        },
+        "delta_full_planner_context": {
+          "total": 6462507,
+          "mean": 4366.56,
+          "median": 4373.5,
+          "min": 265,
+          "max": 5805
+        },
+        "delta_vs_raw_full_tokens": -2700224,
+        "reduction_vs_raw_full_pct": 32.7,
+        "delta_vs_live_proposal_tokens": -151595,
+        "reduction_vs_live_proposal_pct": 2.66,
+        "delta_vs_live_full_context_tokens": -151595,
+        "reduction_vs_live_full_context_pct": 2.29
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 7184365,
+        "live_proposal_total": 5006145,
+        "semantic_delta_total": 4074976,
+        "reduction_vs_raw_full_pct": 43.28,
+        "reduction_vs_live_proposal_pct": 18.6
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 1480,
+        "rounds_checked": 1480,
+        "entries_checked": 17694,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 92348,
+        "novel_tech_tokens_retained": 75896,
+        "novel_tech_token_recall": 0.8218
+      }
+    },
+    {
+      "store": "proof-q38fn-r5-20261110/experiments.db",
+      "sha256": "56faebb17542295495fda5a4be98e90f2759140c787923d37c9a1a8750b45d64",
+      "eligible": true,
+      "total_rows": 3,
+      "statement_rows": 3,
+      "rounds_evaluated": 2,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "same_mechanism_retry": 2
+      },
+      "non_root_parent_fraction": 0.6667,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 2997,
+          "mean": 1498.5,
+          "median": 1498.5,
+          "min": 1003,
+          "max": 1994
+        },
+        "live_proposal_sections": {
+          "total": 147,
+          "mean": 73.5,
+          "median": 73.5,
+          "min": 50,
+          "max": 97
+        },
+        "semantic_delta": {
+          "total": 840,
+          "mean": 420,
+          "median": 420.0,
+          "min": 310,
+          "max": 530
+        },
+        "live_full_planner_context": {
+          "total": 203,
+          "mean": 101.5,
+          "median": 101.5,
+          "min": 78,
+          "max": 125
+        },
+        "delta_full_planner_context": {
+          "total": 896,
+          "mean": 448,
+          "median": 448.0,
+          "min": 338,
+          "max": 558
+        },
+        "delta_vs_raw_full_tokens": -2157,
+        "reduction_vs_raw_full_pct": 71.97,
+        "delta_vs_live_proposal_tokens": 693,
+        "reduction_vs_live_proposal_pct": -471.43,
+        "delta_vs_live_full_context_tokens": 693,
+        "reduction_vs_live_full_context_pct": -341.38
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 2409,
+        "live_proposal_total": 124,
+        "semantic_delta_total": 500,
+        "reduction_vs_raw_full_pct": 79.24,
+        "reduction_vs_live_proposal_pct": -303.23
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 2,
+        "rounds_checked": 2,
+        "entries_checked": 3,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 70,
+        "novel_tech_tokens_retained": 42,
+        "novel_tech_token_recall": 0.6
+      }
+    },
+    {
+      "store": "proof-q38fn-r6-20261112/experiments.db",
+      "sha256": "b9c212de1507b353aa393b7d38363239453a0f80e1f10ea19bb8213734317836",
+      "eligible": true,
+      "total_rows": 3,
+      "statement_rows": 3,
+      "rounds_evaluated": 2,
+      "lineage_edges": {
+        "anchor_root": 1,
+        "same_mechanism_retry": 2
+      },
+      "non_root_parent_fraction": 0.6667,
+      "tokens": {
+        "raw_full_proposal": {
+          "total": 2498,
+          "mean": 1249,
+          "median": 1249.0,
+          "min": 835,
+          "max": 1663
+        },
+        "live_proposal_sections": {
+          "total": 212,
+          "mean": 106,
+          "median": 106.0,
+          "min": 72,
+          "max": 140
+        },
+        "semantic_delta": {
+          "total": 874,
+          "mean": 437,
+          "median": 437.0,
+          "min": 339,
+          "max": 535
+        },
+        "live_full_planner_context": {
+          "total": 268,
+          "mean": 134,
+          "median": 134.0,
+          "min": 100,
+          "max": 168
+        },
+        "delta_full_planner_context": {
+          "total": 930,
+          "mean": 465,
+          "median": 465.0,
+          "min": 367,
+          "max": 563
+        },
+        "delta_vs_raw_full_tokens": -1624,
+        "reduction_vs_raw_full_pct": 65.01,
+        "delta_vs_live_proposal_tokens": 662,
+        "reduction_vs_live_proposal_pct": -312.26,
+        "delta_vs_live_full_context_tokens": 662,
+        "reduction_vs_live_full_context_pct": -247.01
+      },
+      "char4_crosscheck": {
+        "raw_full_total": 2183,
+        "live_proposal_total": 185,
+        "semantic_delta_total": 626,
+        "reduction_vs_raw_full_pct": 71.32,
+        "reduction_vs_live_proposal_pct": -238.38
+      },
+      "lossless_check": {
+        "all_rounds_field_lossless": true,
+        "lossless_rounds": 2,
+        "rounds_checked": 2,
+        "entries_checked": 3,
+        "field_mismatches": 0,
+        "missing_markers": 0,
+        "invalid_qualitative": 0,
+        "novel_tech_tokens_total": 60,
+        "novel_tech_tokens_retained": 28,
+        "novel_tech_token_recall": 0.4667
+      }
+    }
+  ],
+  "stores_excluded": [
+    {
+      "store": "campaigns/ak-q38fn-cpu-decode-20261003/store/experiments.db",
+      "sha256": "127f6be15ba4fd038d9b40bdb3dc7bc87a01724beae88a56891e9e951a6fbf50",
+      "eligible": false,
+      "exclusion_reason": "fewer than 2 statement rows (total_rows=0, statement_rows=0)",
+      "total_rows": 0,
+      "statement_rows": 0,
+      "rounds_evaluated": 0
+    },
+    {
+      "store": "fulltest-20261109/experiments.db",
+      "sha256": "0bae3d4dc68b0f29f3a2441db12637429f2b500c6ebf2849022450029cdf4e33",
+      "eligible": false,
+      "exclusion_reason": "fewer than 2 statement rows (total_rows=2, statement_rows=0)",
+      "total_rows": 2,
+      "statement_rows": 0,
+      "rounds_evaluated": 0
+    },
+    {
+      "store": "proof-q38fn-20261109/experiments.db",
+      "sha256": "ac2cacb1852c28d73291114d51cc8a13454eb49ef8e515a3e6e4eec06fab9f30",
+      "eligible": false,
+      "exclusion_reason": "fewer than 2 statement rows (total_rows=0, statement_rows=0)",
+      "total_rows": 0,
+      "statement_rows": 0,
+      "rounds_evaluated": 0
+    },
+    {
+      "store": "proof-q38fn-r4-20261109/experiments.db",
+      "sha256": "5776fefd53ca992a9bd0eea07619c1e972c4d9c45d1fb2d8c4892c4c9af1f812",
+      "eligible": false,
+      "exclusion_reason": "fewer than 2 statement rows (total_rows=1, statement_rows=1)",
+      "total_rows": 1,
+      "statement_rows": 1,
+      "rounds_evaluated": 0
+    },
+    {
+      "store": "reaper-diag-q38fn-20261109/experiments.db",
+      "sha256": "441eb320ba9dea042c0282833decf8acb51b64b032e9665a51e4d0a98bbbc01f",
+      "eligible": false,
+      "exclusion_reason": "fewer than 2 statement rows (total_rows=0, statement_rows=0)",
+      "total_rows": 0,
+      "statement_rows": 0,
+      "rounds_evaluated": 0
+    }
+  ]
+}

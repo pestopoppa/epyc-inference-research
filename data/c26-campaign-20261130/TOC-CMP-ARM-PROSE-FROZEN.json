@@ -1,0 +1,117 @@
+{
+  "constants": {
+    "arms": [
+      "full_history",
+      "persistence_floor",
+      "pointer_only",
+      "prose_only_frozen_append",
+      "prune_pointer",
+      "summary_only",
+      "summary_pointer"
+    ],
+    "irc_max_rounds": 4,
+    "irc_target_ratio": 0.1,
+    "irc_temperature": 0.3,
+    "irc_tolerance_high": 0.103,
+    "irc_tolerance_low": 0.097,
+    "prose_segment_chars": 4096,
+    "unimplemented_arms": []
+  },
+  "default_off_verified": {
+    "context_arm_ab_default_prod": false,
+    "context_arm_ab_default_test": false,
+    "flag_off_settings": {
+      "arm": "",
+      "budget_tokens": 16384,
+      "force_turns": [],
+      "trigger_fraction": 0.5
+    }
+  },
+  "design_spec": "docs/design/toc-cmp-4-preregistration-20261109.md#11",
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "offline_witness": {
+    "arm_in_ARMS": true,
+    "arm_in_UNIMPLEMENTED_ARMS": false,
+    "boundaries_run": 3,
+    "irc_records": [
+      {
+        "achieved_chars": 410,
+        "achieved_ratio": 0.100098,
+        "in_tolerance": true,
+        "rounds": 3,
+        "segment_id": "S0",
+        "source_chars": 4096,
+        "target_ratio": 0.1,
+        "temperature": 0.3
+      },
+      {
+        "achieved_chars": 350,
+        "achieved_ratio": 0.085449,
+        "in_tolerance": false,
+        "rounds": 4,
+        "segment_id": "S4",
+        "source_chars": 4096,
+        "target_ratio": 0.1,
+        "temperature": 0.3
+      }
+    ],
+    "nonprose_boundary_zero_compactor_calls": true,
+    "nonprose_shell_verbatim_preserved": true,
+    "prefix_byte_identical_b1_to_b2": true,
+    "prefix_byte_identical_b2_to_b3": true,
+    "rendered_starts_with_frozen_prefix_all": true,
+    "scheduler_accepted": true,
+    "segment_index_round_trip_verified": true,
+    "segments_indexed": 5,
+    "segments_summarized": 2,
+    "segments_verbatim": 3,
+    "standing_summary_resummarized": false,
+    "summarizer_calls_after_b1_b2_b3": [
+      3,
+      3,
+      7
+    ]
+  },
+  "orchestrator_base_head": "7572ca3a36e0747a6e16aa359a6816f7f90a141a",
+  "schema": "epyc.orchestrator.task_receipt.v1",
+  "sources": [
+    "intake-2761#record",
+    "intake-2762#record",
+    "intake-2778#record"
+  ],
+  "task_id": "TOC-CMP-ARM-PROSE-FROZEN",
+  "touched_files": [
+    {
+      "path": "epyc-orchestrator/src/graph/context_arm_ab.py",
+      "sha256": "da0e964df43d3c9b0374491671fd0c8be1451ad0354675ca5c4c1ff97dfc7388"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/state.py",
+      "sha256": "9966a0240b5d1e51b58f9dbaf1ade601e06f86d953771a062ed9ec448c7b264a"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/langgraph/state.py",
+      "sha256": "193f7273a3886ec9dfed0e592e4bdf49bd7aaee93d27e67d08f3b4feb7d3e8d8"
+    },
+    {
+      "path": "epyc-orchestrator/src/graph/session_summary.py",
+      "sha256": "7cfe3c43c99edded0391ba2d39971c4db52c425f100a8279639c262173977dec"
+    },
+    {
+      "path": "epyc-orchestrator/tests/unit/test_toc_cmp_arm_prose_frozen.py",
+      "sha256": "742be23494e6a76ee1098818681dec28bbec1f8858570e0d544288e241ba8f7b"
+    },
+    {
+      "path": "epyc-orchestrator/tests/unit/test_toc_mp2i_context_arms.py",
+      "sha256": "7c022441a40a1723ab9e336445ada979abb05a6bc0df32ab5a9fd8137eddca3e"
+    }
+  ],
+  "verification": {
+    "new_unit_test_file": "tests/unit/test_toc_cmp_arm_prose_frozen.py",
+    "new_unit_tests_passed": 10,
+    "pytest_failed": 0,
+    "pytest_passed": 364,
+    "ruff_exit_code": 0
+  },
+  "zero_inference": true
+}

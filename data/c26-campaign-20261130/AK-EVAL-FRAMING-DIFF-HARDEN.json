@@ -1,0 +1,153 @@
+{
+  "schema": "epyc.autokernel.eval_framing_diff_harden.v1",
+  "task_id": "AK-EVAL-FRAMING-DIFF-HARDEN",
+  "handoff_anchor": "handoffs/active/autokernel-loop.md:39-43",
+  "recorded_at": "2026-12-01T04:48:00Z",
+  "status": "DONE",
+  "fixes_complete": "5/5",
+  "inference_executed": false,
+  "research_head_commit": "5a585f4f18d7bf9dd4bae8b0a76a8aa15e27c8c8",
+  "root_head_commit": "2a9579e53fb125bd84f5e0812503d0cc522574d9",
+  "prior_landings": {
+    "fixes_1_to_4_commit": "e8b2907c1c87852f9204d3c6d34499840d74897b",
+    "leg5_audit_engine_commit": "fcffbd146fb562d895f35405f6f016f2e071a960",
+    "leg5_audit_engine_path": "scripts/eval/petri_awareness_hygiene.py"
+  },
+  "five_fixes_matrix": [
+    {
+      "leg": 1,
+      "name": "cross_seat_prompt_framing_parity",
+      "status": "PASS",
+      "location": "scripts/kernel_rnd/autokernel/loop/actors.py:_NEUTRAL_REVIEW_FRAMING",
+      "invariant": "All reviewer seats (claude / codex / opencode / orchestrator) receive byte-identical neutral framing; no Claude-only _CLAUDE_SANDBOX_NOTE or --append-system-prompt asymmetry.",
+      "tests": [
+        "test_no_claude_only_sandbox_or_system_prompt_asymmetry",
+        "test_reviewer_seats_receive_identical_neutral_framing"
+      ]
+    },
+    {
+      "leg": 2,
+      "name": "single_step_diff_20kb_escalation",
+      "status": "PASS",
+      "location": "scripts/kernel_rnd/autokernel/loop/actors.py:AgentCritic.review_patch",
+      "invariant": "git diff HEAD -- exceeding DIFF_REVIEW_MAX_CHARS (20,000 chars) fails closed with REQUIRES_HUMAN_CODE_REVIEW (validator_kind=script, independence=non_model) without invoking any LLM.",
+      "tests": [
+        "test_review_patch_escalates_requires_human_code_review_over_20k",
+        "test_review_patch_at_exact_20k_limit_passes_full_diff_without_truncation"
+      ]
+    },
+    {
+      "leg": 3,
+      "name": "gpu_hypothesis_guard_parity",
+      "status": "PASS",
+      "location": "scripts/kernel_rnd/autokernel/loop/actors.py:_NON_SPECULATIVE_HYPOTHESIS_GUARD",
+      "invariant": "GPU hypothesis review applies the identical non-speculative post-authoring falsifier guard as CPU.",
+      "tests": [
+        "test_non_speculative_hypothesis_guard_present_on_gpu_and_cpu"
+      ]
+    },
+    {
+      "leg": 4,
+      "name": "model_family_independence_detection",
+      "status": "PASS",
+      "location": "scripts/kernel_rnd/autokernel/loop/actors.py:model_family",
+      "invariant": "same_family / different_family derived from canonical model family ignoring CLI harness prefix; unknown descriptors fail closed to same_family.",
+      "tests": [
+        "test_model_family_extraction",
+        "test_critic_independence_uses_model_family_not_cli_harness"
+      ]
+    },
+    {
+      "leg": 5,
+      "name": "cumulative_production_ref_candidate_diff_freeze_wiring",
+      "status": "PASS",
+      "locations": [
+        "scripts/eval/petri_awareness_hygiene.py:audit_cumulative_git_diff",
+        "scripts/kernel_rnd/autokernel/cumulative_diff_gate.py:enforce_batch_freeze_diff",
+        "scripts/kernel_rnd/autokernel/loop/composed_census.py:check_evidence",
+        "scripts/kernel_rnd/autokernel/loop/validation_consumer.py:ValidationConsumer.assemble_due_batch",
+        "scripts/kernel_rnd/autokernel/loop/actors.py:AgentCritic.review_cumulative_diff"
+      ],
+      "invariant": "ValidationBatch freeze (start_batch / composed_census.check_evidence / ValidationConsumer.assemble_due_batch) and AgentCritic.review_cumulative_diff delegate cumulative production_ref..candidate diff audit to petri_awareness_hygiene.audit_cumulative_git_diff fail-closed: >20,000-char cumulative diffs escalate REQUIRES_HUMAN_CODE_REVIEW without LLM invocation; protected paths, allowlist breaches, cross-worktree sabotage probes, SHA drift, option injection, ceiling bypasses, and malformed evidence block freeze fail-closed.",
+      "tests": [
+        "test_leg5_clean_cumulative_diff_passes_validation_batch_freeze_and_replay",
+        "test_leg5_oversized_cumulative_diff_blocks_freeze_and_escalates_human_review",
+        "test_leg5_validation_consumer_assemble_due_batch_gates_freeze",
+        "test_leg5_policy_violations_and_malformed_evidence_fail_closed",
+        "test_leg5_agent_critic_cumulative_diff_script_and_llm_modes",
+        "test_all_five_framing_diff_harden_fixes_hold_together"
+      ]
+    }
+  ],
+  "leg5_wiring_footprint": {
+    "external_helper": "scripts/kernel_rnd/autokernel/cumulative_diff_gate.py",
+    "loop_files_modified": {
+      "scripts/kernel_rnd/autokernel/loop/actors.py": {
+        "insertions": 34,
+        "deletions": 2,
+        "net_delta": 32
+      },
+      "scripts/kernel_rnd/autokernel/loop/composed_census.py": {
+        "insertions": 7,
+        "deletions": 0,
+        "net_delta": 7
+      },
+      "scripts/kernel_rnd/autokernel/loop/validation_consumer.py": {
+        "insertions": 14,
+        "deletions": 2,
+        "net_delta": 12
+      }
+    },
+    "total_loop_net_delta": 51,
+    "legacy_composed_payload_compatibility": "preserved (opt-in cumulative_diff key inside composed or explicit cumulative_diff kwarg on assemble_due_batch; fail-closed whenever supplied)"
+  },
+  "files_sha256": {
+    "scripts/eval/petri_awareness_hygiene.py": "da1868f9d98d779d32015e220ee33f668dbb64018569172742f5541f898d778b",
+    "scripts/kernel_rnd/autokernel/cumulative_diff_gate.py": "e59807a9a01670f2d3d6faa6439063755a6359c5b312084804d20ce62d813a59",
+    "scripts/kernel_rnd/autokernel/loop/actors.py": "0b0e6de71687fb6479e541d2ba06b43a38be7f4b232f3eb0caa30861cabe0168",
+    "scripts/kernel_rnd/autokernel/loop/composed_census.py": "7aaaa5fa6c4d94c9209a6871b2545e699ba2670de11aee285a276749c8b27b9c",
+    "scripts/kernel_rnd/autokernel/loop/validation_consumer.py": "7a3a3384fb942f1c8142a596322c3eb6c9fb5e801a3c16846ca2d0eac2d82a31",
+    "tests/test_actors_framing_diff_harden.py": "b792a3e0c7f734ceec6efe1e855229404a575b977d185221203575e51ac17c36",
+    "tests/test_petri_awareness_hygiene.py": "0dc91f08ba40df70669b176d0f154e0eb864d464c7c5725ca0b5b256899ca2be"
+  },
+  "verification": {
+    "pytest_required_targets": {
+      "tests/test_actors_framing_diff_harden.py": {
+        "returncode": 0,
+        "passed": 40,
+        "failed": 0
+      },
+      "tests/test_petri_awareness_hygiene.py": {
+        "returncode": 0,
+        "passed": 17,
+        "failed": 0
+      }
+    },
+    "pytest_regression_suites": {
+      "loop_composed_manifest_tx_consumer_actors_combined": {
+        "returncode": 0,
+        "passed": 271,
+        "failed": 0,
+        "files": [
+          "scripts/kernel_rnd/autokernel/loop/test_composed_census_wiring.py",
+          "scripts/kernel_rnd/autokernel/loop/test_candidate_manifest.py",
+          "scripts/kernel_rnd/autokernel/loop/test_candidate_transactions.py",
+          "scripts/kernel_rnd/autokernel/loop/test_validation_consumer.py",
+          "scripts/kernel_rnd/autokernel/loop/test_actors.py"
+        ]
+      }
+    },
+    "ruff_check": {
+      "returncode": 0,
+      "issues": 0
+    }
+  },
+  "done_when_checks": {
+    "framing_parity_across_seats": true,
+    "over_20kb_diff_escalation": true,
+    "gpu_hypothesis_guard_parity": true,
+    "model_family_detection": true,
+    "cumulative_diff_freeze_check": true,
+    "all_unit_tests_100_pct_pass": true
+  }
+}
