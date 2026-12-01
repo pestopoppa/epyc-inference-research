@@ -1,0 +1,2378 @@
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index d89112aee..24cd426db 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -12,6 +12,7 @@
+ #include "sampling.h"
+ 
+ #include "../src/llama-ext.h" // staging API: llama_set_embeddings_nextn / llama_get_embeddings_nextn_ith (used by MTP)
++#include "../src/llama-dflash-select.h"
+ 
+ #include <algorithm>
+ #include <atomic>
+@@ -1379,11 +1380,10 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+     llama_batch              batch_ink = {}; // token+embd draft blocks (Inkling-2 DSpark only)
+     std::vector<llama_token> batch_ink_tokens;
+     int32_t selector_top_k = 0;
+-    // Q8-SERVED-DEV-SELECT-1: greedy selector chain runs on the device (read by the drafter graph too)
+-    const bool dev_select = [] {
+-        const char * e = getenv("LLAMA_DFLASH_DEV_SELECT");
+-        return e != nullptr && atoi(e) != 0;
+-    }();
++    bool    selector_on_gpu = false;
++    // Q8-SERVED-DEV-SELECT-1 / Q8-SERVED-IDLE-1: greedy selector chain runs on device (default auto=ON when
++    // selector weights are on GPU; LLAMA_DFLASH_DEV_SELECT=0 cleanly disables for ABBA)
++    const llama_dflash_dev_select_mode dev_select_mode = llama_dflash_parse_dev_select_env(getenv("LLAMA_DFLASH_DEV_SELECT"));
+     // LLAMA_DFLASH_DRAFT_LOG=1: one line per draft with the drafted ids (the DEV-SELECT ON/OFF identity test)
+     const bool draft_log = [] {
+         const char * e = getenv("LLAMA_DFLASH_DRAFT_LOG");
+@@ -1623,14 +1623,22 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+         // (Inkling2 DSpark emits f_rnn on logits=false injection batches).
+         llama_set_embeddings_nextn(ctx_dft, true, /*masked*/ !is_dflash2 && !is_lilicorr && !is_inkling2_dspark);
+ 
++        selector_on_gpu = llama_model_dflash_selector_on_gpu(model_dft);
++
+         {
+-            const char * env = getenv("LLAMA_DFLASH_DEV_INJECT");
+-            if (env && atoi(env) != 0) {
+-                if ((is_dflash2 && !is_lilicorr && !is_dspark && n_seq == 1) || is_dspark41) {
+-                    dev_inject = llama_set_dflash_dev_inject(ctx_dft, true);
+-                }
+-                LOG_INF("%s: LLAMA_DFLASH_DEV_INJECT=%s -> dev_inject=%d (dflash2=%d dspark41=%d np=%d kv_unified=%d)\n",
+-                        __func__, env, (int) dev_inject, (int) is_dflash2, (int) is_dspark41, (int) n_seq,
++            const char * env_inject       = getenv("LLAMA_DFLASH_DEV_INJECT");
++            const char * env_inject_multi = getenv("LLAMA_DFLASH_DEV_INJECT_MULTI");
++            const auto   inject_mode      = llama_dflash_parse_dev_inject_env(env_inject);
++            const bool   inject_multi     = llama_dflash_parse_dev_inject_multi_env(env_inject_multi);
++            if (llama_dflash_should_dev_inject(
++                    inject_mode, inject_multi, selector_on_gpu,
++                    is_dflash2, is_lilicorr, is_dspark, is_dspark41, n_seq)) {
++                dev_inject = llama_set_dflash_dev_inject(ctx_dft, true);
++            }
++            if (is_dflash2 || is_dspark41 || (env_inject && env_inject[0] != '\0')) {
++                LOG_INF("%s: DFlash dev_inject=%d dev_select_mode=%d (selector_on_gpu=%d dflash2=%d dspark41=%d np=%u inject_multi=%d kv_unified=%d)\n",
++                        __func__, (int) dev_inject, (int) dev_select_mode, (int) selector_on_gpu,
++                        (int) is_dflash2, (int) is_dspark41, n_seq, (int) inject_multi,
+                         (int) llama_get_kv_unified(ctx_dft));
+             }
+         }
+@@ -1740,11 +1748,12 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+             target_layer_ptrs[k] = layer;
+         }
+ 
+-        // Batched multi-slot DSpark41 ring write under unified KV cache: pack all active slots'
++        // Batched multi-slot DSpark41 / DFlash2 ring/KV write under unified KV cache: pack all active slots'
+         // rows (ordered by seq_id for per-sequence contiguity) into one llama_encode + one
+         // llama_decode per n_ubatch chunk (with device-resident dev_inject when enabled),
+         // eliminating n_seq serial encode/D2H/H2D/decode/sync round-trips per step.
+-        if (is_dspark41 && !is_lilicorr && n_seq > 1 && llama_get_kv_unified(ctx_dft)) {
++        if ((is_dspark41 || (is_dflash2 && !is_lilicorr && !is_dspark && dev_inject)) &&
++                !is_lilicorr && n_seq > 1 && llama_get_kv_unified(ctx_dft)) {
+             std::vector<int32_t> all_rows;
+             all_rows.reserve(n_tokens);
+             for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
+@@ -2165,6 +2174,31 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+             return;
+         }
+ 
++        bool use_dev_select = false;
++        if (is_dflash2) {
++            float   max_temp  = 0.0f;
++            bool    has_tree  = false;
++            int32_t n_blk_tok = 0;
++            for (llama_seq_id seq_id = 0; seq_id < (llama_seq_id) n_seq; ++seq_id) {
++                if (i_block_beg[seq_id] < 0) {
++                    continue;
++                }
++                const auto & dp = dparams[seq_id];
++                if (dp.temperature > max_temp) {
++                    max_temp = dp.temperature;
++                }
++                if (dp.tree_alts && dp.tree_nodes > 0) {
++                    has_tree = true;
++                }
++                n_blk_tok = n_block[seq_id];
++            }
++            use_dev_select = llama_dflash_should_dev_select(
++                    dev_select_mode, selector_on_gpu,
++                    is_dflash2, is_lilicorr, is_dspark,
++                    n_blk_tok, max_temp, params.p_min, has_tree);
++            llama_set_dflash_dev_select(ctx_dft, use_dev_select);
++        }
++
+         // decode all sequence's noise block in a single batch
+         int ret = llama_decode(ctx_dft, batch);
+         if (ret != 0) {
+@@ -2193,16 +2227,17 @@ struct common_speculative_impl_draft_dflash : public common_speculative_impl {
+                 dp.dists->clear();
+             }
+ 
+-            if (is_dflash2 && dev_select) {
+-                // Q8-SERVED-DEV-SELECT-1: the drafter graph ran the greedy selector chain on the device; the nextn
+-                // output holds (n_block_tokens-1) F32 ids per block, blocks in batch order (single ubatch)
++            if (is_dflash2 && use_dev_select) {
++                // Q8-SERVED-DEV-SELECT-1 / Q8-SERVED-IDLE-1: the drafter graph ran the greedy selector chain on the
++                // device; the nextn output holds (n_block_tokens-1) F32 ids per block packed in batch order across
++                // single-ubatch and multi-ubatch (split_seq) np>1 decodes.
+                 if (dp.temperature > 0.0f) {
+                     GGML_ABORT("LLAMA_DFLASH_DEV_SELECT=1 supports greedy drafting only (temperature %.3f)", dp.temperature);
+                 }
+                 if (params.p_min > 0.0f) {
+-                    GGML_ABORT("LLAMA_DFLASH_DEV_SELECT=1 does not support --draft-p-min > 0 (%.3f); unset LLAMA_DFLASH_DEV_SELECT", params.p_min);
++                    GGML_ABORT("LLAMA_DFLASH_DEV_SELECT=1 does not support --draft-p-min > 0 (%.3f); set LLAMA_DFLASH_DEV_SELECT=0", params.p_min);
+                 }
+-                GGML_ASSERT(batch.n_tokens <= (int32_t) llama_n_ubatch(ctx_dft) && "DEV_SELECT needs one ubatch");
++                GGML_ASSERT(n_block_tokens <= (int32_t) llama_n_ubatch(ctx_dft) && "DEV_SELECT needs n_block_tokens <= n_ubatch");
+                 const float * ids = dflash2_nextn;
+                 GGML_ASSERT(ids && "DFlash2 dev-select produced no ids");
+                 const int32_t blk = beg / n_block_tokens;
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 6451ca1a7..fa0244266 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -4993,6 +4993,8 @@ extern bool ggml_iqk_try_dense_up_gate_slab(
+         bool dst_aliases_inputs);
+ 
+ extern bool iqk_cpu_fused_upgate_quants_enabled(void);
++extern int  iqk_cpu_fused_upgate_quants_mode(void);
++extern bool iqk_cpu_fused_upgate_allows(int mode, bool is_moe, int typeA);
+ 
+ // CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: match dense FFN MUL_MAT up + gate + optional clamp + SwiGLU
+ // (5-node clamped -> returns 4, 3-node unclamped -> returns 2, otherwise 0).
+@@ -5611,8 +5613,7 @@ static int ggml_cpu_try_fuse_ops(
+                  up->src[0]->type == GGML_TYPE_IQ4_NL ||
+                  up->src[0]->type == GGML_TYPE_IQ3_S  ||
+                  up->src[0]->type == GGML_TYPE_IQ4_XS ||
+-                 (iqk_cpu_fused_upgate_quants_enabled() &&
+-                  (up->src[0]->type == GGML_TYPE_Q4_K || up->src[0]->type == GGML_TYPE_Q8_0))) &&
++                 (iqk_cpu_fused_upgate_allows(iqk_cpu_fused_upgate_quants_mode(), true, (int) up->src[0]->type))) &&
+                 !ggml_cpu_mm_ranges_overlap(glu, up->src[2]->view_src ? up->src[2]->view_src : up->src[2])) {
+             const bool aliases_src1 = ggml_cpu_mm_ranges_overlap(glu, up->src[1]);
+             if (ggml_iqk_try_moe_up_gate_slab(params, up, gate, glu, limit, aliases_src1)) {
+@@ -5835,10 +5836,10 @@ static int ggml_cpu_try_fuse_ops(
+             return 2;
+         }
+     }
+-    // CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: Fused flat-slab dense FFN up + gate + optional clamp +
+-    // SwiGLU for IQ4_XS / Q4_K / Q8_0 / MXFP4 (respects CPU_REPACK extra-buffers; gated by
+-    // GGML_CPU_FUSED_UPGATE_QUANTS=1, =0 restores exact 243a429a9 behavior).
+-    if (node->op == GGML_OP_MUL_MAT && node_n + 2 < cgraph->n_nodes && iqk_cpu_fused_upgate_quants_enabled()) {
++    // CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS + WAVE5-DEFAULT-GATING-TUNE: Fused flat-slab dense FFN up + gate +
++    // optional clamp + SwiGLU (off in default auto mode; engaged under explicit GGML_CPU_FUSED_UPGATE_SWIGLU=1
++    // or GGML_CPU_FUSED_UPGATE_QUANTS=1; respects CPU_REPACK extra-buffers).
++    if (node->op == GGML_OP_MUL_MAT && node_n + 2 < cgraph->n_nodes && iqk_cpu_fused_upgate_quants_mode() >= 2) {
+         struct ggml_tensor * up = NULL;
+         struct ggml_tensor * gate = NULL;
+         struct ggml_tensor * glu = NULL;
+@@ -5847,10 +5848,7 @@ static int ggml_cpu_try_fuse_ops(
+         if (skip > 0 && up->src[0] && gate->src[0] && up->src[1] &&
+                 up->src[0]->extra == NULL && gate->src[0]->extra == NULL &&
+                 glu->data != NULL && up->src[1]->data != NULL &&
+-                (up->src[0]->type == GGML_TYPE_IQ4_XS ||
+-                 up->src[0]->type == GGML_TYPE_Q4_K   ||
+-                 up->src[0]->type == GGML_TYPE_Q8_0   ||
+-                 up->src[0]->type == GGML_TYPE_MXFP4)) {
++                iqk_cpu_fused_upgate_allows(iqk_cpu_fused_upgate_quants_mode(), false, (int) up->src[0]->type)) {
+             const bool aliases_src1 = ggml_cpu_mm_ranges_overlap(glu, up->src[1]);
+             if (ggml_iqk_try_dense_up_gate_slab(params, up, gate, glu, limit, aliases_src1)) {
+                 return skip;
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp b/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
+index 53b02fc50..d9ef8ded7 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
++++ b/ggml/src/ggml-cpu/iqk/iqk_dispatch.cpp
+@@ -321,21 +321,54 @@ inline bool iqk_mxfp4_fuse_upgate_enabled() {
+     return e;
+ }
+ 
+-// CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: Extend Zen 5 #35g lockstep ZMM L1d-fused up+gate+SwiGLU
+-// from MXFP4 to IQ4_XS, Q4_K, and Q8_0 (both MoE MUL_MAT_ID and Dense MUL_MAT FFN).
+-// Default ON (=1); set GGML_CPU_FUSED_UPGATE_QUANTS=0 to restore exact 243a429a9 behavior.
++// CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS + WAVE5-DEFAULT-GATING-TUNE:
++// Extend Zen 5 #35g lockstep ZMM L1d-fused up+gate+SwiGLU from MXFP4 to IQ4_XS, Q4_K, and Q8_0.
++// Honors GGML_CPU_FUSED_UPGATE_SWIGLU (and legacy alias GGML_CPU_FUSED_UPGATE_QUANTS):
++//   0 (OFF):  explicit =0; disables all Wave 5 #35g quant extensions (restores 243a429a9 behavior)
++//   1 (AUTO): default when unset/empty/"auto"; engages on MUL_MAT_ID (MoE) Q4_K and Q8_0 only
++//             (proven +8.07% tg/+9.42% pp on VL-30B-A3B Q4_K_M and +1.32% tg on 35B-A3B Q8_0,
++//              while leaving Dense 27B Q8_0 and Q38FN IQ4_XS on exact 243a429a9 path)
++//   2 (ALL):  explicit =1 (or !=0); forces on all supported types (MoE + Dense; IQ4_XS/Q4_K/Q8_0/MXFP4)
+ static const char k_cpu_35g_fused_quants_marker[] __attribute__((used)) =
+-    "CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS: Zen 5 L1d lockstep ZMM fused up+gate+SwiGLU for IQ4_XS/Q4_K/Q8_0 (GGML_CPU_FUSED_UPGATE_QUANTS)";
++    "WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all";
+ 
+-extern "C" IQK_API bool iqk_cpu_fused_upgate_quants_enabled(void) {
+-    static const bool e = []() {
+-        const char * s = getenv("GGML_CPU_FUSED_UPGATE_QUANTS");
+-        const bool on = (s == nullptr || *s == '\0') ? true : (atoi(s) != 0);
+-        fprintf(stderr, "[iqk] INFO: GGML_CPU_FUSED_UPGATE_QUANTS=%d (%s)\n",
+-                on ? 1 : 0, k_cpu_35g_fused_quants_marker);
+-        return on;
++extern "C" IQK_API int iqk_parse_cpu_fused_upgate_mode(const char * swiglu_env, const char * quants_env) {
++    const char * s = (swiglu_env != nullptr && swiglu_env[0] != '\0') ? swiglu_env : quants_env;
++    if (s == nullptr || s[0] == '\0' || strcmp(s, "auto") == 0 || strcmp(s, "AUTO") == 0) {
++        return 1; // AUTO: MoE MUL_MAT_ID Q4_K & Q8_0
++    }
++    return atoi(s) != 0 ? 2 : 0; // 2 = ALL (explicit =1), 0 = OFF (explicit =0)
++}
++
++extern "C" IQK_API bool iqk_cpu_fused_upgate_allows(int mode, bool is_moe, int typeA) {
++    if (mode <= 0) {
++        return false;
++    }
++    if (mode == 1) {
++        return is_moe && (typeA == GGML_TYPE_Q4_K || typeA == GGML_TYPE_Q8_0);
++    }
++    // mode >= 2 (explicit =1 force all supported types)
++    if (is_moe) {
++        return typeA == GGML_TYPE_IQ4_XS || typeA == GGML_TYPE_Q4_K || typeA == GGML_TYPE_Q8_0;
++    }
++    return typeA == GGML_TYPE_IQ4_XS || typeA == GGML_TYPE_Q4_K ||
++           typeA == GGML_TYPE_Q8_0   || typeA == GGML_TYPE_MXFP4;
++}
++
++extern "C" IQK_API int iqk_cpu_fused_upgate_quants_mode(void) {
++    static const int mode = []() {
++        const int m = iqk_parse_cpu_fused_upgate_mode(
++                getenv("GGML_CPU_FUSED_UPGATE_SWIGLU"),
++                getenv("GGML_CPU_FUSED_UPGATE_QUANTS"));
++        fprintf(stderr, "[iqk] INFO: GGML_CPU_FUSED_UPGATE_SWIGLU mode=%d (%s)\n",
++                m, k_cpu_35g_fused_quants_marker);
++        return m;
+     }();
+-    return e;
++    return mode;
++}
++
++extern "C" IQK_API bool iqk_cpu_fused_upgate_quants_enabled(void) {
++    return iqk_cpu_fused_upgate_quants_mode() != 0;
+ }
+ inline bool iqk_slab_weighted_all_enabled() {
+     static const bool e = []() {
+@@ -1265,11 +1298,11 @@ extern "C" bool ggml_iqk_try_moe_up_gate_slab(
+     }
+ 
+     const int tA = (int) Wu->type;
+-    const bool ext_quants_on = iqk_cpu_fused_upgate_quants_enabled();
+-    const bool is_ext_quant  = (tA == GGML_TYPE_IQ4_XS || tA == GGML_TYPE_Q4_K || tA == GGML_TYPE_Q8_0);
++    const int fused_mode = iqk_cpu_fused_upgate_quants_mode();
++    const bool ext_quant_active = iqk_cpu_fused_upgate_allows(fused_mode, /*is_moe=*/true, tA);
+     if (tA != GGML_TYPE_MXFP4 && tA != GGML_TYPE_IQ4_NL &&
+             tA != GGML_TYPE_IQ3_S && tA != GGML_TYPE_IQ4_XS &&
+-            !(ext_quants_on && (tA == GGML_TYPE_Q4_K || tA == GGML_TYPE_Q8_0))) {
++            !ext_quant_active) {
+         return false;
+     }
+     if (!iqk_typeA_supported_rt(tA) || !iqk_shape_supported(tA, Wu->ne[1]) ||
+@@ -1296,9 +1329,9 @@ extern "C" bool ggml_iqk_try_moe_up_gate_slab(
+     int64_t slab_gran = base_gran;
+     if (tA == GGML_TYPE_MXFP4 && iqk_mxfp4_zmm_enabled() && ne01 % 4 == 0) {
+         slab_gran = 4;
+-    } else if (ext_quants_on && tA == GGML_TYPE_Q8_0 && iqk_q8_0_zmm_enabled()) {
++    } else if (ext_quant_active && tA == GGML_TYPE_Q8_0 && iqk_q8_0_zmm_enabled()) {
+         slab_gran = (ne01 % 16 == 0) ? 16 : ((ne01 % 4 == 0) ? 4 : base_gran);
+-    } else if (ext_quants_on && (tA == GGML_TYPE_IQ4_XS || tA == GGML_TYPE_Q4_K)) {
++    } else if (ext_quant_active && (tA == GGML_TYPE_IQ4_XS || tA == GGML_TYPE_Q4_K)) {
+         slab_gran = (ne01 % 4 == 0) ? 4 : ((ne01 % 2 == 0) ? 2 : base_gran);
+     }
+     if (slab_gran <= 0 || ne01 <= 0 || ne01 % slab_gran != 0) {
+@@ -1449,7 +1482,7 @@ extern "C" bool ggml_iqk_try_moe_up_gate_slab(
+     if (n_tok < 2 || n_tok > 32) {
+         return false;
+     }
+-    const bool zmm_mt_native = (tA == GGML_TYPE_MXFP4) || (ext_quants_on && is_ext_quant);
++    const bool zmm_mt_native = (tA == GGML_TYPE_MXFP4) || ext_quant_active;
+     if (!zmm_mt_native) {
+         static const bool all_mt = []() {
+             const char * s = getenv("GGML_IQK_FUSE_UPGATE_ALL_MT");
+@@ -1663,8 +1696,7 @@ extern "C" bool ggml_iqk_try_dense_up_gate_slab(
+     }
+ 
+     const int tA = (int) Wu->type;
+-    if (tA != GGML_TYPE_IQ4_XS && tA != GGML_TYPE_Q4_K &&
+-            tA != GGML_TYPE_Q8_0 && tA != GGML_TYPE_MXFP4) {
++    if (!iqk_cpu_fused_upgate_allows(iqk_cpu_fused_upgate_quants_mode(), /*is_moe=*/false, tA)) {
+         return false;
+     }
+     if (!iqk_typeA_supported_rt(tA) || !iqk_shape_supported(tA, Wu->ne[1])) {
+@@ -1911,4 +1943,22 @@ extern "C" bool ggml_iqk_try_dense_up_gate_slab(const struct ggml_compute_params
+     return false;
+ }
+ 
++extern "C" IQK_API int iqk_parse_cpu_fused_upgate_mode(const char * swiglu_env, const char * quants_env) {
++    (void) swiglu_env; (void) quants_env;
++    return 0;
++}
++
++extern "C" IQK_API int iqk_cpu_fused_upgate_quants_mode(void) {
++    return 0;
++}
++
++extern "C" IQK_API bool iqk_cpu_fused_upgate_allows(int mode, bool is_moe, int typeA) {
++    (void) mode; (void) is_moe; (void) typeA;
++    return false;
++}
++
++extern "C" IQK_API bool iqk_cpu_fused_upgate_quants_enabled(void) {
++    return false;
++}
++
+ #endif
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp
+index 3d752d698..686c6c2ac 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp
++++ b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.cpp
+@@ -1107,25 +1107,27 @@ extern "C" IQK_API bool iqk_moe_fused_up_gate_rows(
+     const mmid_row_mapping * row_mapping = (const mmid_row_mapping *)vrow_mapping;
+ 
+     if (unary_op == GGML_UNARY_OP_SILU && Ny >= 1 && Ny <= 8) {
++        const bool is_moe     = (vrow_mapping != nullptr);
++        const int  fused_mode = iqk_cpu_fused_upgate_quants_mode();
+         if (typeA == GGML_TYPE_MXFP4 && typeB == GGML_TYPE_Q8_2_X4_H && iqk_mxfp4_zmm_enabled()) {
+             if (iqk_mxfp4_zmm_up_gate_rows(Nx, Ny, ne00, ne11, Aup, Agate, strideA,
+                     B, strideB, C, nb1, nb2, vrow_mapping, limit, first_x, nrc_x)) {
+                 return true;
+             }
+         } else if (typeA == GGML_TYPE_Q8_0 && typeB == GGML_TYPE_Q8_2_X4_H &&
+-                iqk_cpu_fused_upgate_quants_enabled() && iqk_q8_0_zmm_enabled()) {
++                iqk_cpu_fused_upgate_allows(fused_mode, is_moe, GGML_TYPE_Q8_0) && iqk_q8_0_zmm_enabled()) {
+             if (iqk_q8_0_zmm_up_gate_rows(Nx, Ny, ne00, ne11, Aup, Agate, strideA,
+                     B, strideB, C, nb1, nb2, vrow_mapping, limit, first_x, nrc_x)) {
+                 return true;
+             }
+         } else if (typeA == GGML_TYPE_IQ4_XS && typeB == GGML_TYPE_Q8_K &&
+-                iqk_cpu_fused_upgate_quants_enabled()) {
++                iqk_cpu_fused_upgate_allows(fused_mode, is_moe, GGML_TYPE_IQ4_XS)) {
+             if (iqk_iq4_xs_zmm_up_gate_rows(Nx, Ny, ne00, ne11, Aup, Agate, strideA,
+                     B, strideB, C, nb1, nb2, vrow_mapping, limit, first_x, nrc_x)) {
+                 return true;
+             }
+         } else if (typeA == GGML_TYPE_Q4_K && typeB == GGML_TYPE_Q8_2_X4 &&
+-                iqk_cpu_fused_upgate_quants_enabled()) {
++                iqk_cpu_fused_upgate_allows(fused_mode, is_moe, GGML_TYPE_Q4_K)) {
+             if (iqk_q4_k_zmm_up_gate_rows(Nx, Ny, ne00, ne11, Aup, Agate, strideA,
+                     B, strideB, C, nb1, nb2, vrow_mapping, limit, first_x, nrc_x)) {
+                 return true;
+diff --git a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
+index d1b99efec..77be03678 100644
+--- a/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
++++ b/ggml/src/ggml-cpu/iqk/iqk_mul_mat.h
+@@ -53,6 +53,9 @@ IQK_API int iqk_dequant_type(int type, int Ny);
+ IQK_API bool iqk_q8_0_zmm_enabled(void);
+ IQK_API int  iqk_q8_0_zmm_repack_min_ny(void);
+ IQK_API bool iqk_mxfp4_zmm_enabled(void);
++IQK_API int  iqk_parse_cpu_fused_upgate_mode(const char * swiglu_env, const char * quants_env);
++IQK_API int  iqk_cpu_fused_upgate_quants_mode(void);
++IQK_API bool iqk_cpu_fused_upgate_allows(int mode, bool is_moe, int typeA);
+ IQK_API bool iqk_cpu_fused_upgate_quants_enabled(void);
+ 
+ IQK_API bool iqk_mxfp4_zmm_up_gate_rows(long Nx, long Ny, long ne00, int ne11,
+diff --git a/ggml/src/ggml-cuda/getrows-kquant.h b/ggml/src/ggml-cuda/getrows-kquant.h
+new file mode 100644
+index 000000000..b909a52a9
+--- /dev/null
++++ b/ggml/src/ggml-cuda/getrows-kquant.h
+@@ -0,0 +1,159 @@
++#pragma once
++
++// Q8-SERVED-IDLE-1-Q4K-GET-ROWS: Shared host/device exact K-quant pair dequantization helpers
++// for GGML_OP_GET_ROWS on CUDA/HIP (Q4_K, Q5_K, Q6_K), plus runtime toggle GGML_HIP_GET_ROWS_Q4K.
++//
++// Env toggle GGML_HIP_GET_ROWS_Q4K:
++//   unset / empty / != 0 (default ON): enables GPU GGML_OP_GET_ROWS for Q4_K / Q5_K / Q6_K so
++//       DFlash2 selector_predecessor/selector_successor (and Q4_K/Q5_K/Q6_K embeddings) stay
++//       100% GPU-resident with zero GPU<->CPU graph splits.
++//   0: disables GPU Q4_K / Q5_K / Q6_K GET_ROWS in supports_op (clean MI210 A/B kill-switch).
++
++#include "ggml.h"
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++#    define GETROWS_KQ_FN static __device__ __forceinline__
++#    define GETROWS_KQ_HD __host__ __device__ __forceinline__
++#else
++#    ifndef GGML_COMMON_DECL
++#        define GGML_COMMON_DECL_C
++#    endif
++#    include "ggml-common.h"
++#    define GETROWS_KQ_FN inline
++#    define GETROWS_KQ_HD inline
++#endif
++
++#include <cstdint>
++#include <cstdlib>
++
++namespace ggml_get_rows_kquant_detail {
++
++inline bool parse_hip_get_rows_q4k_env(const char * e) {
++    if (e == nullptr || e[0] == '\0') {
++        return true; // default ON (=1)
++    }
++    return std::atoi(e) != 0;
++}
++
++GETROWS_KQ_HD bool kquant_type_supported(const enum ggml_type type) {
++    return type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K || type == GGML_TYPE_Q6_K;
++}
++
++GETROWS_KQ_FN void get_scale_min_k4_inline(
++        const int j, const uint8_t * q, uint8_t & d, uint8_t & m) {
++    if (j < 4) {
++        d = q[j] & 63;
++        m = q[j + 4] & 63;
++    } else {
++        d = (q[j + 4] & 0xF) | ((q[j - 4] >> 6) << 4);
++        m = (q[j + 4] >>  4) | ((q[j - 0] >> 6) << 4);
++    }
++}
++
++// Dequantizes pair index iq in [0, QK_K/2) = [0, 128) of block_q4_K x[ib].
++// Matches dequantize_row_q4_K (ggml-quants.c) and dequantize_block_q4_K (convert.cu) bit-for-bit.
++GETROWS_KQ_FN void dequantize_q4_K_pair(
++        const block_q4_K * x, const int64_t ib, const int iq,
++        float & v0, float & v1, int & off0, int & off1) {
++    const int il = iq >> 5;  // 0..3 (64-element chunk)
++    const int l  = iq & 31;  // 0..31 (offset within 32-byte chunk)
++    const int is = il << 1;  // 0, 2, 4, 6
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++    const float2 dm   = __half22float2(x[ib].dm);
++    const float  dall = dm.x;
++    const float  dmin = dm.y;
++#else
++    const float dall = ggml_fp16_to_fp32(x[ib].d);
++    const float dmin = ggml_fp16_to_fp32(x[ib].dmin);
++#endif
++
++    uint8_t sc0, m0, sc1, m1;
++    get_scale_min_k4_inline(is + 0, x[ib].scales, sc0, m0);
++    get_scale_min_k4_inline(is + 1, x[ib].scales, sc1, m1);
++
++    const float d1 = dall * sc0;
++    const float f1 = dmin * m0;
++    const float d2 = dall * sc1;
++    const float f2 = dmin * m1;
++
++    const uint8_t q = x[ib].qs[iq];
++    v0 = d1 * (q & 0xF) - f1;
++    v1 = d2 * (q >>  4) - f2;
++
++    off0 = (il << 6) + l;
++    off1 = off0 + 32;
++}
++
++// Dequantizes pair index iq in [0, QK_K/2) = [0, 128) of block_q5_K x[ib].
++// Matches dequantize_row_q5_K (ggml-quants.c) and dequantize_block_q5_K (convert.cu) bit-for-bit.
++GETROWS_KQ_FN void dequantize_q5_K_pair(
++        const block_q5_K * x, const int64_t ib, const int iq,
++        float & v0, float & v1, int & off0, int & off1) {
++    const int il = iq >> 5;  // 0..3
++    const int l  = iq & 31;  // 0..31
++    const int is = il << 1;  // 0, 2, 4, 6
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++    const float2 dm   = __half22float2(x[ib].dm);
++    const float  dall = dm.x;
++    const float  dmin = dm.y;
++#else
++    const float dall = ggml_fp16_to_fp32(x[ib].d);
++    const float dmin = ggml_fp16_to_fp32(x[ib].dmin);
++#endif
++
++    uint8_t sc0, m0, sc1, m1;
++    get_scale_min_k4_inline(is + 0, x[ib].scales, sc0, m0);
++    get_scale_min_k4_inline(is + 1, x[ib].scales, sc1, m1);
++
++    const float d1 = dall * sc0;
++    const float f1 = dmin * m0;
++    const float d2 = dall * sc1;
++    const float f2 = dmin * m1;
++
++    const uint8_t ql  = x[ib].qs[iq];
++    const uint8_t qh  = x[ib].qh[l];
++    const uint8_t hm0 = static_cast<uint8_t>(1u << is);
++    const uint8_t hm1 = static_cast<uint8_t>(hm0 << 1);
++
++    v0 = d1 * ((ql & 0xF) + ((qh & hm0) ? 16 : 0)) - f1;
++    v1 = d2 * ((ql >>  4) + ((qh & hm1) ? 16 : 0)) - f2;
++
++    off0 = (il << 6) + l;
++    off1 = off0 + 32;
++}
++
++// Dequantizes pair index iq in [0, QK_K/2) = [0, 128) of block_q6_K x[ib].
++// Matches dequantize_row_q6_K (ggml-quants.c) and dequantize_block_q6_K (convert.cu) bit-for-bit.
++GETROWS_KQ_FN void dequantize_q6_K_pair(
++        const block_q6_K * x, const int64_t ib, const int iq,
++        float & v0, float & v1, int & off0, int & off1) {
++    const int half_idx = iq >> 6;        // 0 or 1 (128-element half)
++    const int sub      = (iq >> 5) & 1;  // 0 (offsets +0/+64) or 1 (offsets +32/+96)
++    const int l        = iq & 31;        // 0..31
++    const int is       = (half_idx << 3) + (l >> 4); // 0, 1, 8, 9
++
++#if defined(__CUDACC__) || defined(__HIPCC__)
++    const float d = __half2float(x[ib].d);
++#else
++    const float d = ggml_fp16_to_fp32(x[ib].d);
++#endif
++
++    const uint8_t ql_byte = x[ib].ql[(half_idx << 6) + (sub << 5) + l];
++    const uint8_t qh_byte = x[ib].qh[(half_idx << 5) + l];
++
++    const int shift_lo = sub << 1;          // 0 or 2
++    const int shift_hi = 4 + (sub << 1);    // 4 or 6
++
++    const int8_t q0 = static_cast<int8_t>((ql_byte & 0xF) | (((qh_byte >> shift_lo) & 3) << 4)) - 32;
++    const int8_t q1 = static_cast<int8_t>((ql_byte >>  4) | (((qh_byte >> shift_hi) & 3) << 4)) - 32;
++
++    v0 = d * x[ib].scales[is + (sub << 1) + 0] * q0;
++    v1 = d * x[ib].scales[is + (sub << 1) + 4] * q1;
++
++    off0 = (half_idx << 7) + (sub << 5) + l;
++    off1 = off0 + 64;
++}
++
++} // namespace ggml_get_rows_kquant_detail
+diff --git a/ggml/src/ggml-cuda/getrows.cu b/ggml/src/ggml-cuda/getrows.cu
+index 0e1570709..961022852 100644
+--- a/ggml/src/ggml-cuda/getrows.cu
++++ b/ggml/src/ggml-cuda/getrows.cu
+@@ -1,4 +1,5 @@
+ #include "getrows.cuh"
++#include "getrows-kquant.h"
+ #include "dequantize.cuh"
+ #include "convert.cuh"
+ 
+@@ -40,6 +41,49 @@ static __global__ void k_get_rows(
+     }
+ }
+ 
++template<ggml_type src0_type, typename dst_t>
++static __global__ void k_get_rows_kquant(
++        const void * __restrict__ src0, const int32_t * __restrict__ src1, dst_t * __restrict__ dst,
++        const int64_t ne00,
++        const int64_t ne11, const uint3 ne12_fdv,
++        const size_t s1, const size_t s2, const size_t s3,
++        const size_t nb01, const size_t nb02, const size_t nb03,
++        const size_t s10, const size_t s11, const size_t s12) {
++    ggml_cuda_pdl_sync();
++    const int64_t n_pairs = ne00 / 2;
++    const int i10 = blockIdx.x;
++    for (int64_t z = blockIdx.z; z < ne11*(int64_t)ne12_fdv.z; z += gridDim.z) {
++        const uint2 dm = fast_div_modulo((uint32_t)z, ne12_fdv);
++        const int i11 = dm.x;
++        const int i12 = dm.y;
++        const int i01 = src1[i10*s10 + i11*s11 + i12*s12];
++
++        dst_t * dst_row = dst + i10*s1 + i11*s2 + i12*s3;
++        const void * src0_row = (const char *) src0 + i01*nb01 + i11*nb02 + i12*nb03;
++
++        for (int64_t ip = (int64_t)blockIdx.y*blockDim.x + threadIdx.x; ip < n_pairs; ip += (int64_t)gridDim.y*blockDim.x) {
++            const int64_t ib = ip >> 7;
++            const int     iq = (int)(ip & 127);
++
++            float v0 = 0.0f;
++            float v1 = 0.0f;
++            int off0 = 0;
++            int off1 = 0;
++            if constexpr (src0_type == GGML_TYPE_Q4_K) {
++                ggml_get_rows_kquant_detail::dequantize_q4_K_pair((const block_q4_K *) src0_row, ib, iq, v0, v1, off0, off1);
++            } else if constexpr (src0_type == GGML_TYPE_Q5_K) {
++                ggml_get_rows_kquant_detail::dequantize_q5_K_pair((const block_q5_K *) src0_row, ib, iq, v0, v1, off0, off1);
++            } else if constexpr (src0_type == GGML_TYPE_Q6_K) {
++                ggml_get_rows_kquant_detail::dequantize_q6_K_pair((const block_q6_K *) src0_row, ib, iq, v0, v1, off0, off1);
++            }
++
++            const int64_t base = ib * QK_K;
++            dst_row[base + off0] = ggml_cuda_cast<dst_t>(v0);
++            dst_row[base + off1] = ggml_cuda_cast<dst_t>(v1);
++        }
++    }
++}
++
+ template<typename src0_t, typename dst_t>
+ static __global__ void k_get_rows_float(
+         const src0_t * src0_ptr, const int32_t * src1_ptr, dst_t * dst_ptr,
+@@ -140,6 +184,40 @@ static void get_rows_cuda_q(
+         s10, s11, s12/*, s13*/);
+ }
+ 
++template<ggml_type src0_type, typename dst_t>
++static void get_rows_cuda_kquant(
++        const void * src0_d, const int32_t * src1_d, dst_t * dst_d,
++        const int64_t ne00, const size_t nb01, const size_t nb02, const size_t nb03,
++        const int64_t ne10, const int64_t ne11, const int64_t ne12, const size_t nb10, const size_t nb11, const size_t nb12,
++        const size_t nb1, const size_t nb2, const size_t nb3,
++        cudaStream_t stream) {
++    GGML_ASSERT(ne00 % QK_K == 0);
++    const dim3 block_dims(CUDA_GET_ROWS_BLOCK_SIZE, 1, 1);
++    const int64_t n_pairs = ne00 / 2;
++    const int block_num_y = (int)((n_pairs + CUDA_GET_ROWS_BLOCK_SIZE - 1) / CUDA_GET_ROWS_BLOCK_SIZE);
++    const dim3 block_nums(ne10, MIN(block_num_y, UINT16_MAX), MIN(ne11*ne12, UINT16_MAX));
++
++    const size_t s1 = nb1 / sizeof(dst_t);
++    const size_t s2 = nb2 / sizeof(dst_t);
++    const size_t s3 = nb3 / sizeof(dst_t);
++
++    const size_t s10 = nb10 / sizeof(int32_t);
++    const size_t s11 = nb11 / sizeof(int32_t);
++    const size_t s12 = nb12 / sizeof(int32_t);
++
++    GGML_ASSERT(ne12 > 0);
++    GGML_ASSERT(ne11 <= std::numeric_limits<uint32_t>::max() / ne12);
++    const uint3 ne12_fdv = init_fastdiv_values(ne12);
++
++    k_get_rows_kquant<src0_type><<<block_nums, block_dims, 0, stream>>>(
++        src0_d, src1_d, dst_d,
++        ne00,
++        ne11, ne12_fdv,
++        s1, s2, s3,
++        nb01, nb02, nb03,
++        s10, s11, s12);
++}
++
+ template<typename src0_t, typename dst_t>
+ static void get_rows_cuda_float(
+         const src0_t * src0_d, const int32_t * src1_d, dst_t * dst_d,
+@@ -224,8 +302,19 @@ static void ggml_cuda_get_rows_switch_src0_type(
+             get_rows_cuda_q<QK8_0, QR8_0, dequantize_q8_0>(src0_d, src1_d, dst_d,
+                 ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
+             break;
++        case GGML_TYPE_Q4_K:
++            get_rows_cuda_kquant<GGML_TYPE_Q4_K>(src0_d, src1_d, dst_d,
++                ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
++            break;
++        case GGML_TYPE_Q5_K:
++            get_rows_cuda_kquant<GGML_TYPE_Q5_K>(src0_d, src1_d, dst_d,
++                ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
++            break;
++        case GGML_TYPE_Q6_K:
++            get_rows_cuda_kquant<GGML_TYPE_Q6_K>(src0_d, src1_d, dst_d,
++                ne00, nb01, nb02, nb03, ne10, ne11, ne12, nb10, nb11, nb12, nb1, nb2, nb3, stream);
++            break;
+         default:
+-            // TODO: k-quants
+             GGML_ABORT("%s: unsupported src0 type: %s\n", __func__, ggml_type_name(src0_type));
+             break;
+     }
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index f62e2fa19..2846285df 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -29,6 +29,7 @@
+ #include "ggml-cuda/fattn-asm-gfx90a.cuh"
+ #include "ggml-cuda/fwht.cuh"
+ #include "ggml-cuda/getrows.cuh"
++#include "ggml-cuda/getrows-kquant.h"
+ #include "ggml-cuda/kv-host-mirror.cuh"
+ #include "ggml-cuda/im2col.cuh"
+ #include "ggml-cuda/mmf.cuh"
+@@ -6418,6 +6419,17 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
+             return op->type == GGML_TYPE_F32 && op->src[0]->type == GGML_TYPE_F32 && op->src[1]->type == GGML_TYPE_F32;
+         case GGML_OP_GET_ROWS:
+             {
++                static const char k_q4k_get_rows_marker[] __attribute__((used)) =
++                    "ggml-cuda: Q8-SERVED-IDLE-1-Q4K-GET-ROWS GPU GET_ROWS for Q4_K/Q5_K/Q6_K (GGML_HIP_GET_ROWS_Q4K, default 1)";
++                static const bool get_rows_q4k_on = []() {
++                    const char * e = std::getenv("GGML_HIP_GET_ROWS_Q4K");
++                    const bool on = ggml_get_rows_kquant_detail::parse_hip_get_rows_q4k_env(e);
++                    if (!on) {
++                        GGML_LOG_INFO("%s: GGML_HIP_GET_ROWS_Q4K=0 -> GPU Q4_K/Q5_K/Q6_K GET_ROWS disabled (%s)\n",
++                            __func__, k_q4k_get_rows_marker);
++                    }
++                    return on;
++                }();
+                 switch (op->src[0]->type) {
+                     case GGML_TYPE_F16:
+                     case GGML_TYPE_F32:
+@@ -6430,6 +6442,10 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
+                     case GGML_TYPE_Q5_1:
+                     case GGML_TYPE_Q8_0:
+                         return true;
++                    case GGML_TYPE_Q4_K:
++                    case GGML_TYPE_Q5_K:
++                    case GGML_TYPE_Q6_K:
++                        return get_rows_q4k_on && (op->src[0]->ne[0] % QK_K == 0);
+                     default:
+                         return false;
+                 }
+diff --git a/ggml/src/ggml-cuda/mmid-compact-plan.h b/ggml/src/ggml-cuda/mmid-compact-plan.h
+index ce2437f55..bc4422a75 100644
+--- a/ggml/src/ggml-cuda/mmid-compact-plan.h
++++ b/ggml/src/ggml-cuda/mmid-compact-plan.h
+@@ -17,6 +17,7 @@
+ #include <cstddef>
+ #include <cstdint>
+ #include <cstdlib>
++#include <cstring>
+ 
+ #if defined(__CUDACC__) || defined(__HIPCC__)
+ #    define MMID_COMPACT_HD __host__ __device__ __forceinline__
+@@ -27,10 +28,17 @@
+ static constexpr int MMID_COMPACT_MAX_EXPERTS       = 512;
+ static constexpr int MMID_COMPACT_MAX_TOKENS        = 32;
+ static constexpr int MMID_COMPACT_GROUP_MAX         = 4;
+-static constexpr int MMID_COMPACT_DEFAULT_MIN_BATCH = 9;
+-static constexpr int MMID_COMPACT_WIDE_MIN_BATCH    = 4;
+-static constexpr int MMID_COMPACT_DEFAULT_MAX_BATCH = 32;
+-static constexpr int MMID_COMPACT_HARD_MAX_PAIRS    = MMID_COMPACT_MAX_EXPERTS * (MMID_COMPACT_MAX_TOKENS / MMID_COMPACT_GROUP_MAX); // 4096
++static constexpr int MMID_COMPACT_DEFAULT_MIN_BATCH    = 9;
++static constexpr int MMID_COMPACT_WIDE_MIN_BATCH       = 4;
++static constexpr int MMID_COMPACT_FUSE_AUTO_MIN_TOKENS = 4;
++static constexpr int MMID_COMPACT_DEFAULT_MAX_BATCH    = 32;
++static constexpr int MMID_COMPACT_HARD_MAX_PAIRS       = MMID_COMPACT_MAX_EXPERTS * (MMID_COMPACT_MAX_TOKENS / MMID_COMPACT_GROUP_MAX); // 4096
++
++enum mmid_compact_fuse_mode {
++    MMID_COMPACT_FUSE_OFF   = 0, // explicit =0: force off for all n_tokens
++    MMID_COMPACT_FUSE_AUTO  = 1, // unset/empty/"auto": engage when n_tokens >= 4 (up to 32)
++    MMID_COMPACT_FUSE_FORCE = 2, // explicit =1 (or !=0): force on for all n_tokens in [1, 32]
++};
+ 
+ // Exact 2,048 B (2 KiB) static LDS layout (fits 32 WGs/CU = 8 w/s on gfx90a):
+ //   - expert_mask[512] : 512 experts x 32-bit token presence bitmask = 2,048 B
+@@ -113,19 +121,63 @@ inline int parse_compact_wpr_mode_env(const char * e) {
+     return v <= 0 ? 0 : (v >= 2 ? 2 : 1);
+ }
+ 
+-// INK2-MMID-COMPACT-FUSION-1: runtime toggle GGML_HIP_MMID_COMPACT_FUSE.
+-// Default ON (1) when unset/empty; =0 disables compact WPR fusion and restores exact 243a429a9 behavior.
+-inline bool parse_compact_fuse_env(const char * e) {
+-    if (e == nullptr || e[0] == '\0') {
+-        return true;
++// INK2-MMID-COMPACT-FUSION-1 + WAVE5-DEFAULT-GATING-TUNE: runtime toggle GGML_HIP_MMID_COMPACT_FUSE.
++//   unset / empty / "auto" -> MMID_COMPACT_FUSE_AUTO  (engage when n_tokens >= 4, skipping np=1 batch<4)
++//   "0"                    -> MMID_COMPACT_FUSE_OFF   (force off; restores exact 243a429a9 behavior)
++//   "1" (or != 0)          -> MMID_COMPACT_FUSE_FORCE (force on for all n_tokens in [1, 32])
++inline int parse_compact_fuse_mode_env(const char * e) {
++    if (e == nullptr || e[0] == '\0' ||
++            std::strcmp(e, "auto") == 0 || std::strcmp(e, "AUTO") == 0) {
++        return MMID_COMPACT_FUSE_AUTO;
+     }
+-    return std::atoi(e) != 0;
++    return std::atoi(e) != 0 ? MMID_COMPACT_FUSE_FORCE : MMID_COMPACT_FUSE_OFF;
++}
++
++inline bool parse_compact_fuse_env(const char * e) {
++    return parse_compact_fuse_mode_env(e) != MMID_COMPACT_FUSE_OFF;
+ }
+ 
+ inline int compact_wpr_min_batch_for_mode(int mode) {
+     return mode >= 2 ? MMID_COMPACT_WIDE_MIN_BATCH : MMID_COMPACT_DEFAULT_MIN_BATCH;
+ }
+ 
++inline int compact_wpr_fusion_min_batch(int wpr_mode, int fuse_mode) {
++    if (wpr_mode <= 0 || fuse_mode <= MMID_COMPACT_FUSE_OFF) {
++        return MMID_COMPACT_DEFAULT_MAX_BATCH + 1;
++    }
++    if (fuse_mode >= MMID_COMPACT_FUSE_FORCE) {
++        return 1;
++    }
++    return MMID_COMPACT_FUSE_AUTO_MIN_TOKENS;
++}
++
++inline bool compact_wpr_fusion_node_eligible(
++        const enum ggml_type type,
++        const int64_t        ne00,
++        const int64_t        n_experts,
++        const int64_t        n_tokens,
++        const int64_t        n_expert_used,
++        const int            wpr_mode,
++        const int            fuse_mode) {
++    if (wpr_mode <= 0 || fuse_mode <= MMID_COMPACT_FUSE_OFF || !mmid_compact_wpr_type_supported(type)) {
++        return false;
++    }
++    if (n_experts <= 0 || n_experts > MMID_COMPACT_MAX_EXPERTS || n_expert_used <= 0) {
++        return false;
++    }
++    const int min_b = compact_wpr_fusion_min_batch(wpr_mode, fuse_mode);
++    if (n_tokens < min_b || n_tokens > MMID_COMPACT_DEFAULT_MAX_BATCH) {
++        return false;
++    }
++    const int64_t qk = ggml_blck_size(type);
++    if (qk <= 0 || ne00 <= 0 || (ne00 % qk) != 0) {
++        return false;
++    }
++    const int max_pairs = mmid_compact_max_pairs(
++        static_cast<int>(n_experts), static_cast<int>(n_tokens), static_cast<int>(n_expert_used));
++    return max_pairs > 0 && max_pairs <= MMID_COMPACT_HARD_MAX_PAIRS;
++}
++
+ inline bool compact_wpr_plan_applies(
+         const enum ggml_type type,
+         const int64_t        ne00,
+@@ -167,14 +219,14 @@ inline bool compact_wpr_fusion_plan_applies(
+         const int64_t          ne13,
+         const int64_t          ne3,
+         const int              wpr_mode,
+-        const bool             fuse_enabled,
++        const int              fuse_mode,
+         const bool             has_gate,
+         const bool             has_x_bias,
+         const bool             has_gate_bias,
+         const bool             has_x_scale,
+         const bool             has_gate_scale,
+         const enum ggml_glu_op glu_op) {
+-    if (!fuse_enabled || ne03 != 1 || ne13 != 1 || ne3 != 1) {
++    if (fuse_mode <= MMID_COMPACT_FUSE_OFF || ne03 != 1 || ne13 != 1 || ne3 != 1) {
+         return false;
+     }
+     if (has_x_scale || has_gate_scale) {
+@@ -189,15 +241,8 @@ inline bool compact_wpr_fusion_plan_applies(
+     if (has_gate && !compact_wpr_glu_op_supported(glu_op)) {
+         return false;
+     }
+-    if (n_expert_used <= 0) {
+-        return false;
+-    }
+-    if (!compact_wpr_plan_applies(type, ne00, n_experts, n_tokens, wpr_mode)) {
+-        return false;
+-    }
+-    const int max_pairs = mmid_compact_max_pairs(
+-        static_cast<int>(n_experts), static_cast<int>(n_tokens), static_cast<int>(n_expert_used));
+-    return max_pairs > 0 && max_pairs <= MMID_COMPACT_HARD_MAX_PAIRS;
++    return compact_wpr_fusion_node_eligible(
++        type, ne00, n_experts, n_tokens, n_expert_used, wpr_mode, fuse_mode);
+ }
+ 
+ // Scalar reference epilogue matching ggml_cuda_op_{silu,gelu,swiglu_oai}_single in unary.cuh.
+diff --git a/ggml/src/ggml-cuda/mmid.cu b/ggml/src/ggml-cuda/mmid.cu
+index 42865e05b..175b4e9b8 100644
+--- a/ggml/src/ggml-cuda/mmid.cu
++++ b/ggml/src/ggml-cuda/mmid.cu
+@@ -284,17 +284,25 @@ bool ggml_cuda_mmid_compact_wpr_applies(
+ #endif
+ }
+ 
+-bool ggml_cuda_mmid_compact_fuse_enabled() {
++int ggml_cuda_mmid_compact_fuse_mode() {
+ #if defined(GGML_USE_HIP)
+-    static const bool enabled = [] {
+-        return ggml_mmid_compact_detail::parse_compact_fuse_env(std::getenv("GGML_HIP_MMID_COMPACT_FUSE"));
++    static const char k_compact_fuse_tune_marker[] __attribute__((used)) =
++        "ggml-cuda: WAVE5-DEFAULT-GATING-TUNE GGML_HIP_MMID_COMPACT_FUSE auto>=4 / 0=off / 1=all";
++    static const int mode = [] {
++        const int m = ggml_mmid_compact_detail::parse_compact_fuse_mode_env(std::getenv("GGML_HIP_MMID_COMPACT_FUSE"));
++        GGML_LOG_INFO("%s: GGML_HIP_MMID_COMPACT_FUSE mode=%d (%s)\n", __func__, m, k_compact_fuse_tune_marker);
++        return m;
+     }();
+-    return enabled;
++    return mode;
+ #else
+-    return false;
++    return MMID_COMPACT_FUSE_OFF;
+ #endif
+ }
+ 
++bool ggml_cuda_mmid_compact_fuse_enabled() {
++    return ggml_cuda_mmid_compact_fuse_mode() != MMID_COMPACT_FUSE_OFF;
++}
++
+ bool ggml_cuda_mmid_compact_wpr_fusion_applies(
+         const ggml_tensor * src0,
+         const ggml_tensor * src1,
+@@ -325,7 +333,7 @@ bool ggml_cuda_mmid_compact_wpr_fusion_applies(
+         src0->type, src0->ne[0], src0->ne[2], dst->ne[2], dst->ne[1],
+         src0->ne[3], src1->ne[3], dst->ne[3],
+         ggml_cuda_mmid_compact_wpr_mode(),
+-        ggml_cuda_mmid_compact_fuse_enabled(),
++        ggml_cuda_mmid_compact_fuse_mode(),
+         fusion->gate       != nullptr,
+         fusion->x_bias     != nullptr,
+         fusion->gate_bias  != nullptr,
+@@ -347,6 +355,8 @@ void ggml_cuda_mmid_compact_prepare(ggml_backend_cuda_context & ctx, const ggml_
+     if (cc != GGML_CUDA_CC_CDNA2) {
+         return;
+     }
++    const int wpr_mode  = ggml_cuda_mmid_compact_wpr_mode();
++    const int fuse_mode = ggml_cuda_mmid_compact_fuse_mode();
+     bool needed = false;
+     for (int i = 0; i < cgraph->n_nodes; ++i) {
+         const ggml_tensor * node = cgraph->nodes[i];
+@@ -356,7 +366,9 @@ void ggml_cuda_mmid_compact_prepare(ggml_backend_cuda_context & ctx, const ggml_
+             if (src0 != nullptr && src1 != nullptr &&
+                 src1->type == GGML_TYPE_F32 && node->type == GGML_TYPE_F32 &&
+                 src0->ne[3] == 1 && src1->ne[3] == 1 && node->ne[3] == 1 &&
+-                ggml_cuda_mmid_compact_wpr_applies(src0->type, src0->ne[0], src0->ne[2], node->ne[2], cc)) {
++                (ggml_cuda_mmid_compact_wpr_applies(src0->type, src0->ne[0], src0->ne[2], node->ne[2], cc) ||
++                 ggml_mmid_compact_detail::compact_wpr_fusion_node_eligible(
++                     src0->type, src0->ne[0], src0->ne[2], node->ne[2], node->ne[1], wpr_mode, fuse_mode))) {
+                 needed = true;
+                 break;
+             }
+diff --git a/ggml/src/ggml-cuda/mmid.cuh b/ggml/src/ggml-cuda/mmid.cuh
+index c7bf95c1d..304374d2a 100644
+--- a/ggml/src/ggml-cuda/mmid.cuh
++++ b/ggml/src/ggml-cuda/mmid.cuh
+@@ -14,6 +14,7 @@ struct ggml_cuda_mm_fusion_args_host;
+ int  ggml_cuda_mmid_compact_wpr_mode();
+ bool ggml_cuda_mmid_compact_wpr_enabled();
+ bool ggml_cuda_mmid_compact_wpr_applies(ggml_type type, int64_t ne00, int64_t n_experts, int64_t n_tokens, int cc);
++int  ggml_cuda_mmid_compact_fuse_mode();
+ bool ggml_cuda_mmid_compact_fuse_enabled();
+ bool ggml_cuda_mmid_compact_wpr_fusion_applies(
+         const ggml_tensor * src0, const ggml_tensor * src1, const ggml_tensor * dst,
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index 423d6eba2..841d039a1 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -16,6 +16,7 @@ bool llama_gdn_snap_inplace_enabled(); // [Q38FN-GDN-SNAP] src/models/delta-net-
+ #include "llama-model.h"
+ #include "llama-moe-cache.h"
+ #include "llama-ext.h"
++#include "llama-dflash-select.h"
+ #include "llama-fused-guard.h"
+ #include "llama.h"
+ 
+@@ -368,6 +369,13 @@ llama_context::llama_context(
+     // initialized later
+     cparams.pipeline_parallel = false;
+ 
++    if (model.arch == LLM_ARCH_DFLASH && model.dflash_selector_hidden != nullptr) {
++        const auto ds_mode = llama_dflash_parse_dev_select_env(std::getenv("LLAMA_DFLASH_DEV_SELECT"));
++        cparams.dflash_dev_select =
++            (ds_mode == LLAMA_DFLASH_DEV_SELECT_FORCE) ||
++            (ds_mode == LLAMA_DFLASH_DEV_SELECT_AUTO && llama_model_dflash_selector_on_gpu(&model));
++    }
++
+     {
+         const char * LLAMA_GRAPH_REUSE_DISABLE = getenv("LLAMA_GRAPH_REUSE_DISABLE");
+         graph_reuse_disable = LLAMA_GRAPH_REUSE_DISABLE ? (atoi(LLAMA_GRAPH_REUSE_DISABLE) != 0) : graph_reuse_disable;
+@@ -1378,8 +1386,12 @@ void llama_context::set_embeddings_layer_inp(uint32_t lid, bool enable) {
+ }
+ 
+ bool llama_context::set_dflash_dev_inject(bool enable) {
++    static const char k_dflash_dev_select_inject_marker[] __attribute__((used)) =
++        "llama-context: Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT GPU-resident DEV_SELECT default-ON + multi-slot DEV_INJECT (LLAMA_DFLASH_DEV_SELECT, LLAMA_DFLASH_DEV_INJECT_MULTI)";
+     if (!enable) {
+-        cparams.dflash_dev_inject = nullptr;
++        cparams.dflash_dev_inject          = nullptr;
++        cparams.dflash_dev_inject_offset   = 0;
++        cparams.dflash_dev_inject_n_tokens = 0;
+         dev_inject_buf.reset();
+         dev_inject_ctx.reset();
+         return true;
+@@ -1388,8 +1400,8 @@ bool llama_context::set_dflash_dev_inject(bool enable) {
+         LLAMA_LOG_WARN("%s: dflash dev inject requires a DFlash/DSpark draft model\n", __func__);
+         return false;
+     }
+-    if (cparams.n_seq_max > 1 && !cparams.kv_unified) {
+-        LLAMA_LOG_WARN("%s: dflash dev inject with n_seq_max=%u requires kv_unified=true\n",
++    if (model.arch == LLM_ARCH_DEEPSEEK41_DSPARK && cparams.n_seq_max > 1 && !cparams.kv_unified) {
++        LLAMA_LOG_WARN("%s: dspark41 dev inject with n_seq_max=%u requires kv_unified=true\n",
+                 __func__, cparams.n_seq_max);
+         return false;
+     }
+@@ -1417,13 +1429,26 @@ bool llama_context::set_dflash_dev_inject(bool enable) {
+         dev_inject_ctx.reset();
+         return false;
+     }
+-    cparams.dflash_dev_inject = t;
+-    LLAMA_LOG_INFO("%s: DFlash dev inject on: %s buffer [%lld, %u] (%.2f MiB)\n", __func__,
++    cparams.dflash_dev_inject          = t;
++    cparams.dflash_dev_inject_offset   = 0;
++    cparams.dflash_dev_inject_n_tokens = 0;
++    LLAMA_LOG_INFO("%s: DFlash dev inject on: %s buffer [%lld, %u] (%.2f MiB, n_seq_max=%u, kv_unified=%d) [%s]\n", __func__,
+             ggml_backend_name(backend), (long long) model.hparams.n_embd, cparams.n_ubatch,
+-            ggml_backend_buffer_get_size(dev_inject_buf.get()) / 1048576.0);
++            ggml_backend_buffer_get_size(dev_inject_buf.get()) / 1048576.0,
++            cparams.n_seq_max, (int) cparams.kv_unified, k_dflash_dev_select_inject_marker);
+     return true;
+ }
+ 
++void llama_context::set_dflash_dev_select(bool enable) {
++    if (cparams.dflash_dev_select == enable) {
++        return;
++    }
++    cparams.dflash_dev_select = enable;
++    if (gf_res_prev) {
++        gf_res_prev->reset();
++    }
++}
++
+ void llama_context::set_nextn_layer_offset(int32_t offset) {
+     cparams.nextn_layer_offset = offset;
+ }
+@@ -2011,6 +2036,17 @@ int llama_context::encode(const llama_batch & batch_inp) {
+     // micro-batching is not possible for non-causal encoding, so we process the batch in a single shot
+     GGML_ASSERT(cparams.n_ubatch >= n_tokens && "encoder requires n_ubatch >= n_tokens");
+ 
++    if (cparams.dflash_dev_inject != nullptr) {
++        GGML_ASSERT((int64_t) n_tokens <= cparams.dflash_dev_inject->ne[1] && "dflash_dev_inject encode exceeds n_ubatch");
++        cparams.dflash_dev_inject_n_tokens = n_tokens;
++        if (cparams.dflash_dev_inject_offset != 0) {
++            cparams.dflash_dev_inject_offset = 0;
++            if (gf_res_prev) {
++                gf_res_prev->reset();
++            }
++        }
++    }
++
+     if (t_compute_start_us == 0) {
+         t_compute_start_us = ggml_time_us();
+     }
+@@ -2444,6 +2480,18 @@ int llama_context::decode(const llama_batch & batch_inp) {
+ 
+     int64_t n_outputs_prev = 0;
+     int64_t n_tokens_prev  = 0;
++    size_t  embd_nextn_floats_prev = 0;
++
++    if (batch_inp.embd != nullptr && cparams.dflash_dev_inject != nullptr && !cparams.kv_unified && cparams.n_seq_max > 1) {
++        std::vector<int32_t> batch_seqs((size_t) batch_inp.n_tokens, 0);
++        for (int32_t i = 0; i < batch_inp.n_tokens; ++i) {
++            const int32_t ns = batch_inp.n_seq_id ? batch_inp.n_seq_id[i] : 1;
++            GGML_ASSERT(ns == 1 && "dflash_dev_inject multi-slot requires single seq_id per token");
++            batch_seqs[(size_t) i] = batch_inp.seq_id ? batch_inp.seq_id[i][0] : 0;
++        }
++        GGML_ASSERT(llama_dflash_dev_inject_seq_contiguous(batch_seqs.data(), batch_inp.n_tokens) &&
++                "dflash_dev_inject multi-slot requires seq-contiguous rows to avoid cross-slot aliasing");
++    }
+ 
+     argmax_out.assign(n_outputs_all, -1);
+     argmax_valid = true;
+@@ -2470,7 +2518,20 @@ int llama_context::decode(const llama_batch & batch_inp) {
+         ggml_status status;
+ 
+         if (batch_inp.embd != nullptr && cparams.dflash_dev_inject != nullptr) {
+-            GGML_ASSERT(n_tokens_prev == 0 && "dflash_dev_inject requires single-ubatch embd decode");
++            int64_t row_off = 0;
++            const bool slice_ok = llama_dflash_dev_inject_ubatch_slice(
++                    n_tokens_prev,
++                    (int64_t) ubatch.n_tokens,
++                    (int64_t) cparams.dflash_dev_inject_n_tokens,
++                    cparams.dflash_dev_inject->ne[1],
++                    row_off);
++            GGML_ASSERT(slice_ok && "dflash_dev_inject ubatch slice exceeds encoded device buffer");
++            if (cparams.dflash_dev_inject_offset != row_off) {
++                cparams.dflash_dev_inject_offset = row_off;
++                if (gf_res_prev) {
++                    gf_res_prev->reset();
++                }
++            }
+         }
+ 
+         const auto * res = process_ubatch(ubatch, ctx_type_to_graph_type(cparams.ctx_type), mctx.get(), status);
+@@ -2632,14 +2693,19 @@ int llama_context::decode(const llama_batch & batch_inp) {
+                 ggml_backend_t backend_h = ggml_backend_sched_get_tensor_backend(sched.get(), t_h_nextn);
+                 GGML_ASSERT(backend_h != nullptr);
+ 
+-                const uint32_t n_embd  = hparams.n_embd_out();
+-                float * embd_nextn_out = embd_nextn.data + offset*n_embd;
+-
+-                GGML_ASSERT((offset + n_rows)*n_embd <= (int64_t) embd_nextn.size);
+-                // Q8-SERVED-DEV-SELECT-1: a graph may emit a smaller nextn tensor (the device-selected DFlash2
+-                // draft ids); copy only what it holds
+-                const size_t nb_h = std::min((size_t) n_rows*n_embd*sizeof(float), ggml_nbytes(t_h_nextn));
+-                ggml_backend_tensor_get_async(backend_h, t_h_nextn, embd_nextn_out, 0, nb_h);
++                const uint32_t n_embd = hparams.n_embd_out();
++                size_t dst_offset_floats = 0;
++                size_t copy_floats       = 0;
++                const bool ok = llama_dflash_dev_select_nextn_offset(
++                        embd_nextn_floats_prev, offset, n_embd, n_rows,
++                        ggml_nbytes(t_h_nextn), embd_nextn.size,
++                        dst_offset_floats, copy_floats);
++                GGML_ASSERT(ok && "embd_nextn copy out of bounds");
++                ggml_backend_tensor_get_async(
++                        backend_h, t_h_nextn,
++                        embd_nextn.data + dst_offset_floats,
++                        0, copy_floats * sizeof(float));
++                embd_nextn_floats_prev += copy_floats;
+             }
+         }
+ 
+@@ -2660,6 +2726,13 @@ int llama_context::decode(const llama_batch & batch_inp) {
+         n_tokens_prev  += ubatch.n_tokens;
+     } while (mctx->next());
+ 
++    if (cparams.dflash_dev_inject_offset != 0) {
++        cparams.dflash_dev_inject_offset = 0;
++        if (gf_res_prev) {
++            gf_res_prev->reset();
++        }
++    }
++
+     // set to total number of outputs in the batch, for use in llama_get_logits_ith
+     n_outputs = n_outputs_all;
+ 
+@@ -4899,6 +4972,14 @@ bool llama_get_dflash_dev_inject(const llama_context * ctx) {
+     return ctx->get_dflash_dev_inject();
+ }
+ 
++void llama_set_dflash_dev_select(llama_context * ctx, bool enable) {
++    ctx->set_dflash_dev_select(enable);
++}
++
++bool llama_get_dflash_dev_select(const llama_context * ctx) {
++    return ctx->get_dflash_dev_select();
++}
++
+ bool llama_get_kv_unified(const llama_context * ctx) {
+     return ctx->get_kv_unified();
+ }
+diff --git a/src/llama-context.h b/src/llama-context.h
+index f32e1d467..f0f9941c4 100644
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -139,6 +139,8 @@ struct llama_context {
+     void set_embeddings_nextn(bool value, bool masked);
+     bool set_dflash_dev_inject(bool enable);
+     bool get_dflash_dev_inject() const { return cparams.dflash_dev_inject != nullptr; }
++    void set_dflash_dev_select(bool enable);
++    bool get_dflash_dev_select() const { return cparams.dflash_dev_select; }
+     bool get_kv_unified() const { return cparams.kv_unified; }
+     void set_embeddings_layer_inp(uint32_t lid, bool enable);
+     void set_nextn_layer_offset(int32_t offset);
+diff --git a/src/llama-cparams.h b/src/llama-cparams.h
+index ace616ae0..267f5123f 100644
+--- a/src/llama-cparams.h
++++ b/src/llama-cparams.h
+@@ -81,5 +81,10 @@ struct llama_cparams {
+     // Q8-SERVED-DEV-INJECT-1 (LLAMA_DFLASH_DEV_INJECT): persistent device tensor [n_embd, n_ubatch] that the
+     // DFlash encoder graph writes its output into and the KV-inject decode graph reads from, so the encoder
+     // output never round-trips through the host. nullptr = off (default).
+-    struct ggml_tensor * dflash_dev_inject = nullptr;
++    struct ggml_tensor * dflash_dev_inject          = nullptr;
++    int64_t              dflash_dev_inject_offset   = 0;
++    uint32_t             dflash_dev_inject_n_tokens = 0;
++
++    // Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT: per-context DFlash2 device selector argmax chain toggle
++    bool                 dflash_dev_select          = false;
+ };
+diff --git a/src/llama-dflash-select.h b/src/llama-dflash-select.h
+index 95ef2a286..5813cb6ee 100644
+--- a/src/llama-dflash-select.h
++++ b/src/llama-dflash-select.h
+@@ -1,6 +1,8 @@
+ #pragma once
+ 
+-// Q8-SERVED-DEV-SELECT-1: greedy DFlash2 selector argmax chain as a ggml graph tail.
++// Q8-SERVED-DEV-SELECT-1 + Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT:
++// Greedy DFlash2 selector argmax chain as a ggml graph tail, plus runtime policy and
++// multi-slot / multi-ubatch offset invariants shared by llama-context, dflash, and speculative.
+ //
+ // lattice: F32 [n_embd, block_size * n_blocks], the DFlash2 selector layout. Row (b*block_size + pos), pos >= 1, holds
+ //   [ candidate ids (top_k, as F32) | transition scores (top_k x top_k, predecessor-major) | padding ].
+@@ -10,6 +12,175 @@
+ 
+ #include "ggml.h"
+ 
++#include <cstddef>
++#include <cstdint>
++#include <cstdlib>
++#include <cstring>
++
++enum llama_dflash_dev_select_mode {
++    LLAMA_DFLASH_DEV_SELECT_OFF   = 0, // explicit LLAMA_DFLASH_DEV_SELECT=0
++    LLAMA_DFLASH_DEV_SELECT_AUTO  = 1, // unset/empty/"auto": default ON when selector weights are on GPU & greedy/no-pmin/no-tree
++    LLAMA_DFLASH_DEV_SELECT_FORCE = 2, // explicit LLAMA_DFLASH_DEV_SELECT=1 (or !=0)
++};
++
++enum llama_dflash_dev_inject_mode {
++    LLAMA_DFLASH_DEV_INJECT_OFF   = 0, // explicit LLAMA_DFLASH_DEV_INJECT=0
++    LLAMA_DFLASH_DEV_INJECT_AUTO  = 1, // unset/empty/"auto": default ON for GPU-resident DFlash2
++    LLAMA_DFLASH_DEV_INJECT_FORCE = 2, // explicit LLAMA_DFLASH_DEV_INJECT=1 (or !=0)
++};
++
++static inline llama_dflash_dev_select_mode llama_dflash_parse_dev_select_env(const char * env) {
++    if (env == nullptr || env[0] == '\0' ||
++            std::strcmp(env, "auto") == 0 || std::strcmp(env, "AUTO") == 0) {
++        return LLAMA_DFLASH_DEV_SELECT_AUTO;
++    }
++    return std::atoi(env) != 0 ? LLAMA_DFLASH_DEV_SELECT_FORCE : LLAMA_DFLASH_DEV_SELECT_OFF;
++}
++
++static inline llama_dflash_dev_inject_mode llama_dflash_parse_dev_inject_env(const char * env) {
++    if (env == nullptr || env[0] == '\0' ||
++            std::strcmp(env, "auto") == 0 || std::strcmp(env, "AUTO") == 0) {
++        return LLAMA_DFLASH_DEV_INJECT_AUTO;
++    }
++    return std::atoi(env) != 0 ? LLAMA_DFLASH_DEV_INJECT_FORCE : LLAMA_DFLASH_DEV_INJECT_OFF;
++}
++
++// LLAMA_DFLASH_DEV_INJECT_MULTI: default ON (=1) when unset/empty; =0 restricts DFlash2 dev_inject to n_seq == 1.
++static inline bool llama_dflash_parse_dev_inject_multi_env(const char * env) {
++    if (env == nullptr || env[0] == '\0') {
++        return true;
++    }
++    return std::atoi(env) != 0;
++}
++
++static inline bool llama_dflash_should_dev_select(
++        llama_dflash_dev_select_mode mode,
++        bool selector_on_gpu,
++        bool is_dflash2,
++        bool is_lilicorr,
++        bool is_dspark,
++        int32_t block_size,
++        float max_temperature,
++        float p_min,
++        bool has_tree_alts) {
++    if (!is_dflash2 || is_lilicorr || is_dspark || block_size <= 1) {
++        return false;
++    }
++    if (mode == LLAMA_DFLASH_DEV_SELECT_OFF) {
++        return false;
++    }
++    if (mode == LLAMA_DFLASH_DEV_SELECT_AUTO) {
++        if (!selector_on_gpu) {
++            return false;
++        }
++        if (max_temperature > 0.0f || p_min > 0.0f || has_tree_alts) {
++            return false;
++        }
++        return true;
++    }
++    return true;
++}
++
++static inline bool llama_dflash_should_dev_inject(
++        llama_dflash_dev_inject_mode inject_mode,
++        bool inject_multi_enabled,
++        bool selector_on_gpu,
++        bool is_dflash2,
++        bool is_lilicorr,
++        bool is_dspark,
++        bool is_dspark41,
++        uint32_t n_seq) {
++    if (is_dspark41) {
++        return inject_mode == LLAMA_DFLASH_DEV_INJECT_FORCE;
++    }
++    if (!is_dflash2 || is_lilicorr || is_dspark) {
++        return false;
++    }
++    if (inject_mode == LLAMA_DFLASH_DEV_INJECT_OFF) {
++        return false;
++    }
++    if (inject_mode == LLAMA_DFLASH_DEV_INJECT_AUTO && !selector_on_gpu) {
++        return false;
++    }
++    if (n_seq > 1 && !inject_multi_enabled) {
++        return false;
++    }
++    return true;
++}
++
++// Bounds-checked ubatch slice into persistent device buffer dflash_dev_inject [n_embd, n_ubatch].
++static inline bool llama_dflash_dev_inject_ubatch_slice(
++        int64_t n_tokens_prev,
++        int64_t ubatch_n_tokens,
++        int64_t encoded_n_tokens,
++        int64_t buf_capacity,
++        int64_t & out_row_offset) {
++    if (n_tokens_prev < 0 || ubatch_n_tokens <= 0 || encoded_n_tokens <= 0 || buf_capacity <= 0) {
++        return false;
++    }
++    if (encoded_n_tokens > buf_capacity) {
++        return false;
++    }
++    if (n_tokens_prev > encoded_n_tokens - ubatch_n_tokens) {
++        return false;
++    }
++    out_row_offset = n_tokens_prev;
++    return true;
++}
++
++// Verifies that each seq_id appears in at most one contiguous run in batch_inp (no interleaving),
++// guaranteeing split_seq() peels ubatches in exact 0..n_tokens-1 monotonic order with zero cross-slot aliasing.
++static inline bool llama_dflash_dev_inject_seq_contiguous(
++        const int32_t * seq_ids,
++        int32_t n_tokens) {
++    if (n_tokens <= 1) {
++        return n_tokens >= 0;
++    }
++    if (seq_ids == nullptr) {
++        return false;
++    }
++    for (int32_t i = 1; i < n_tokens; ++i) {
++        if (seq_ids[i] == seq_ids[i - 1]) {
++            continue;
++        }
++        // seq_ids[i] starts a new run: verify it never appeared earlier
++        for (int32_t j = 0; j < i; ++j) {
++            if (seq_ids[j] == seq_ids[i]) {
++                return false;
++            }
++        }
++    }
++    return true;
++}
++
++// Computes destination float offset and copy count in embd_nextn across ubatches.
++// For full-width outputs (tensor_bytes >= n_rows * n_embd * sizeof(float)), uses token_offset * n_embd.
++// For compact dev_select outputs ([block_size - 1, n_blocks]), packs ubatches contiguously via prev_floats.
++static inline bool llama_dflash_dev_select_nextn_offset(
++        size_t prev_floats,
++        int64_t token_offset,
++        uint32_t n_embd,
++        int64_t n_rows,
++        size_t tensor_bytes,
++        size_t buf_floats,
++        size_t & out_offset_floats,
++        size_t & out_copy_floats) {
++    if (token_offset < 0 || n_rows <= 0 || n_embd == 0 || (tensor_bytes % sizeof(float)) != 0) {
++        return false;
++    }
++    const size_t full_floats   = static_cast<size_t>(n_rows) * static_cast<size_t>(n_embd);
++    const size_t tensor_floats = tensor_bytes / sizeof(float);
++    const bool   is_compact    = tensor_floats < full_floats;
++    const size_t copy_floats   = is_compact ? tensor_floats : full_floats;
++    const size_t dst_offset    = is_compact ? prev_floats : static_cast<size_t>(token_offset) * static_cast<size_t>(n_embd);
++    if (dst_offset > buf_floats || copy_floats > buf_floats - dst_offset) {
++        return false;
++    }
++    out_offset_floats = dst_offset;
++    out_copy_floats   = copy_floats;
++    return true;
++}
++
+ static inline ggml_tensor * llama_dflash2_dev_select(ggml_context * ctx, ggml_tensor * lattice,
+         int64_t top_k, int64_t block_size, int64_t n_blocks) {
+     GGML_ASSERT(lattice->type == GGML_TYPE_F32 && ggml_is_contiguous(lattice));
+diff --git a/src/llama-ext.h b/src/llama-ext.h
+index 6a989a7b8..c3319f50e 100644
+--- a/src/llama-ext.h
++++ b/src/llama-ext.h
+@@ -168,6 +168,9 @@ LLAMA_API void llama_set_embeddings_nextn(struct llama_context * ctx, bool value
+ // inject graph but its contents are ignored. Must be set before the first encode/decode; returns false if unsupported.
+ LLAMA_API bool llama_set_dflash_dev_inject(struct llama_context * ctx, bool enable);
+ LLAMA_API bool llama_get_dflash_dev_inject(const struct llama_context * ctx);
++LLAMA_API void llama_set_dflash_dev_select(struct llama_context * ctx, bool enable);
++LLAMA_API bool llama_get_dflash_dev_select(const struct llama_context * ctx);
++LLAMA_API bool llama_model_dflash_selector_on_gpu(const struct llama_model * model);
+ LLAMA_API bool llama_get_kv_unified(const struct llama_context * ctx);
+ 
+ // Select which appended NextN block the DECODER_MTP graph runs (offset past
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 7b3bd7971..fc75f082a 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -3154,6 +3154,17 @@ int32_t llama_model_dspark_block_size(const struct llama_model * model) {
+     return (int32_t) model->hparams.dflash_block_size;
+ }
+ 
++bool llama_model_dflash_selector_on_gpu(const struct llama_model * model) {
++    if (!model || !model->dflash_selector_prev || !model->dflash_selector_next) {
++        return false;
++    }
++    if (!model->dflash_selector_prev->buffer || !model->dflash_selector_next->buffer) {
++        return false;
++    }
++    return !ggml_backend_buffer_is_host(model->dflash_selector_prev->buffer) &&
++           !ggml_backend_buffer_is_host(model->dflash_selector_next->buffer);
++}
++
+ bool llama_model_dspark_is_v41(const struct llama_model * model) {
+     return model->hparams.dspark_v41;
+ }
+diff --git a/src/models/dflash-dspark41.cpp b/src/models/dflash-dspark41.cpp
+index 379eb534d..ac867ef11 100644
+--- a/src/models/dflash-dspark41.cpp
++++ b/src/models/dflash-dspark41.cpp
+@@ -178,8 +178,9 @@ llama_model_dflash::graph_dsv41::graph_dsv41(const llama_model & model, const ll
+         if (ggml_tensor * src = cparams.dflash_dev_inject) {
+             // Q8-SERVED-DEV-INJECT-1 / #35g-d64k: read main_x straight from the persistent device
+             // buffer written by the encoder graph; batch.embd only selects this mode (no H2D).
+-            GGML_ASSERT(src->ne[0] == n_embd && n_tokens <= src->ne[1]);
+-            main_x = ggml_view_2d(ctx0, src, n_embd, n_tokens, src->nb[1], 0);
++            const int64_t row_off = cparams.dflash_dev_inject_offset;
++            GGML_ASSERT(src->ne[0] == n_embd && row_off >= 0 && row_off + n_tokens <= src->ne[1]);
++            main_x = ggml_view_2d(ctx0, src, n_embd, n_tokens, src->nb[1], (size_t) row_off * src->nb[1]);
+         } else {
+             auto inp = std::make_unique<llm_graph_input_embd>(n_embd);
+ 
+diff --git a/src/models/dflash.cpp b/src/models/dflash.cpp
+index 6a3910dd9..891a0773b 100644
+--- a/src/models/dflash.cpp
++++ b/src/models/dflash.cpp
+@@ -1,6 +1,7 @@
+ #include "models.h"
+ 
+ #include "llama-impl.h"
++#include "llama-ext.h"
+ #include "llama-dflash-select.h"
+ #include "llama-kv-cache.h"
+ #include "llama-kv-cache-iswa.h"
+@@ -1119,10 +1120,11 @@ llama_model_dflash::graph<false>::graph(const llama_model & model, const llm_gra
+     if (ubatch.embd && !ubatch.token) {
+         ggml_tensor * inp_g = nullptr;
+         if (ggml_tensor * src = cparams.dflash_dev_inject) {
+-            // Q8-SERVED-DEV-INJECT-1: read the encoder output straight from the persistent device buffer;
+-            // batch.embd only selects this graph, its host contents are ignored (no H2D)
+-            GGML_ASSERT(src->ne[0] == n_embd && n_tokens <= src->ne[1]);
+-            inp_g = ggml_view_2d(ctx0, src, n_embd, n_tokens, src->nb[1], 0);
++            // Q8-SERVED-DEV-INJECT-1 / Q8-SERVED-IDLE-1: read the encoder output straight from the persistent
++            // device buffer at the active ubatch row offset; batch.embd only selects this graph (no H2D)
++            const int64_t row_off = cparams.dflash_dev_inject_offset;
++            GGML_ASSERT(src->ne[0] == n_embd && row_off >= 0 && row_off + n_tokens <= src->ne[1]);
++            inp_g = ggml_view_2d(ctx0, src, n_embd, n_tokens, src->nb[1], (size_t) row_off * src->nb[1]);
+         } else {
+             auto inp = std::make_unique<llm_graph_input_embd>(n_embd);
+ 
+@@ -1474,20 +1476,18 @@ void llama_model_dflash::graph<is_enc>::build_post_sampling() const {
+     packed = ggml_reshape_2d(ctx0, packed, n_embd, block_size * n_blocks);
+     cb(packed, "dflash2_lattice", -1);
+ 
+-    // Q8-SERVED-DEV-SELECT-1 (LLAMA_DFLASH_DEV_SELECT=1, default off): run the greedy selector argmax chain on the
+-    // device as a graph tail and emit only the drafted ids, so the host reads (block_size-1) floats per block instead
+-    // of the whole lattice. Same rule as the host chain in common/speculative.cpp: depth 1 reads predecessor 0, each
+-    // depth takes argmax over scores[pred][*] with ties to the LOWEST index (ggml_argmax's DTREE-A rule, matching
+-    // std::max_element), and the drafted id is candidate_ids[argmax]. Ids are exact in F32 (< 2^24).
+-    static const bool dev_select = [] {
+-        const char * e = getenv("LLAMA_DFLASH_DEV_SELECT");
+-        const bool on = e != nullptr && atoi(e) != 0;
+-        if (on) {
+-            LLAMA_LOG_INFO("dflash2_dev_select: Q8-SERVED-DEV-SELECT-1 device selector chain enabled (LLAMA_DFLASH_DEV_SELECT=1)\n");
++    // Q8-SERVED-DEV-SELECT-1 / Q8-SERVED-IDLE-1 (LLAMA_DFLASH_DEV_SELECT, default auto=ON when selector is on GPU):
++    // run the greedy selector argmax chain on the device as a graph tail and emit only the drafted ids, so the host
++    // reads (block_size-1) floats per block instead of the whole lattice. Same rule as the host chain in
++    // common/speculative.cpp: depth 1 reads predecessor 0, each depth takes argmax over scores[pred][*] with ties to
++    // the LOWEST index (ggml_argmax's DTREE-A rule, matching std::max_element), and the drafted id is
++    // candidate_ids[argmax]. Ids are exact in F32 (< 2^24). Controlled per-context via cparams.dflash_dev_select.
++    if (cparams.dflash_dev_select && block_size > 1) {
++        static std::atomic<bool> logged_dev_select{false};
++        if (!logged_dev_select.exchange(true, std::memory_order_relaxed)) {
++            LLAMA_LOG_INFO("dflash2_dev_select: Q8-SERVED-IDLE-1 device selector chain active (selector_on_gpu=%d, n_blocks=%lld, block_size=%lld)\n",
++                    (int) llama_model_dflash_selector_on_gpu(&model), (long long) n_blocks, (long long) block_size);
+         }
+-        return on;
+-    }();
+-    if (dev_select && block_size > 1) {
+         ggml_tensor * chain = llama_dflash2_dev_select(ctx0, packed, top_k, block_size, n_blocks);
+         cb(chain, "dflash2_dev_select", -1);
+         res->t_h_nextn = chain;
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 2bab05fa2..d568417f3 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -676,6 +676,12 @@ if (NOT LLAMA_USE_SYSTEM_GGML)
+     # MMID-UB-CEIL-2-FIX: CDNA2 MUL_MAT_ID expert MMQ + tiled-Stream-K dispatch & fast-skip planner suite
+     llama_build_and_test(test-mmid-tile-dispatch.cpp)
+     target_include_directories(test-mmid-tile-dispatch PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src/ggml-cuda)
++    # Q8-SERVED-IDLE-1-Q4K-GET-ROWS: exact Q4_K/Q5_K/Q6_K GET_ROWS dequantize parity & env toggle suite
++    llama_build_and_test(test-q4k-get-rows-parity.cpp)
++    target_include_directories(test-q4k-get-rows-parity PRIVATE ${PROJECT_SOURCE_DIR}/ggml/src ${PROJECT_SOURCE_DIR}/ggml/src/ggml-cuda)
++    # Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT: DFlash2 dev_select/dev_inject env-default, multi-slot bounds & parity suite
++    llama_build_and_test(test-dflash-dev-select-inject.cpp)
++    target_include_directories(test-dflash-dev-select-inject PRIVATE ${PROJECT_SOURCE_DIR}/src)
+ endif()
+ 
+ llama_build(test-export-graph-ops.cpp)
+diff --git a/tests/test-cpu-35g-fused-quants.cpp b/tests/test-cpu-35g-fused-quants.cpp
+index aa2ce98de..28aac7b52 100644
+--- a/tests/test-cpu-35g-fused-quants.cpp
++++ b/tests/test-cpu-35g-fused-quants.cpp
+@@ -26,6 +26,9 @@
+ #include <vector>
+ 
+ extern "C" bool iqk_cpu_fused_upgate_quants_enabled(void);
++extern "C" int  iqk_cpu_fused_upgate_quants_mode(void);
++extern "C" int  iqk_parse_cpu_fused_upgate_mode(const char * swiglu_env, const char * quants_env);
++extern "C" bool iqk_cpu_fused_upgate_allows(int mode, bool is_moe, int typeA);
+ 
+ static int g_passed = 0;
+ static int g_failed = 0;
+@@ -252,6 +255,7 @@ static float verify_moe_case(
+     const float * p_fused = static_cast<const float *>(g_fused.out->data);
+     const int64_t nelem   = ggml_nelements(g_ref.out);
+     float max_abs = 0.0f;
++    float max_rel = 0.0f;
+     bool any_nan = false;
+     for (int64_t i = 0; i < nelem; ++i) {
+         if (!std::isfinite(p_ref[i]) || !std::isfinite(p_fused[i])) {
+@@ -260,13 +264,17 @@ static float verify_moe_case(
+         }
+         const float d = std::fabs(p_ref[i] - p_fused[i]);
+         if (d > max_abs) max_abs = d;
++        const float denom = std::max(1.0f, std::fabs(p_ref[i]));
++        const float r = d / denom;
++        if (r > max_rel) max_rel = r;
+     }
+     CHECK(!any_nan);
+-    CHECK(max_abs <= 1e-5f);
+-    printf("  [PARITY-MOE]   %-22s type=%-6s K=%4lld N=%4lld E=%2lld topk=%lld ntok=%2lld clamp=%4.1f -> max_abs_diff=%.3e %s\n",
++    // Allow FP32 horizontal-reduction / silu rounding across seeds (abs <= 2e-5, rel <= 1e-5)
++    CHECK(max_abs <= 2e-5f && max_rel <= 1e-5f);
++    printf("  [PARITY-MOE]   %-22s type=%-6s K=%4lld N=%4lld E=%2lld topk=%lld ntok=%2lld clamp=%4.1f -> max_abs_diff=%.3e max_rel=%.3e %s\n",
+            label, ggml_type_name(wtype), (long long) K, (long long) N, (long long) n_experts,
+-           (long long) top_k, (long long) n_tok, (double) clamp_limit, (double) max_abs,
+-           (!any_nan && max_abs <= 1e-5f) ? "PASS" : "FAIL");
++           (long long) top_k, (long long) n_tok, (double) clamp_limit, (double) max_abs, (double) max_rel,
++           (!any_nan && max_abs <= 2e-5f && max_rel <= 1e-5f) ? "PASS" : "FAIL");
+     return max_abs;
+ }
+ 
+@@ -441,15 +449,19 @@ static void run_microbench(ggml_backend_t backend) {
+     }
+ }
+ 
+-static bool test_kill_switch_subprocess(const char * argv0) {
++static bool test_env_subprocess(const char * argv0, const char * mode_arg, const char * env_name, const char * env_val) {
+     pid_t pid = fork();
+     if (pid < 0) {
+         return false;
+     }
+     if (pid == 0) {
+         setenv("GGML_IQK", "1", 1);
+-        setenv("GGML_CPU_FUSED_UPGATE_QUANTS", "0", 1);
+-        execl(argv0, argv0, "--child-disabled", (char *) nullptr);
++        unsetenv("GGML_CPU_FUSED_UPGATE_SWIGLU");
++        unsetenv("GGML_CPU_FUSED_UPGATE_QUANTS");
++        if (env_name != nullptr && env_val != nullptr) {
++            setenv(env_name, env_val, 1);
++        }
++        execl(argv0, argv0, mode_arg, (char *) nullptr);
+         _exit(127);
+     }
+     int status = 0;
+@@ -459,15 +471,58 @@ static bool test_kill_switch_subprocess(const char * argv0) {
+     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+ }
+ 
++static void test_calibrated_gating_policy() {
++    // Unset / empty / "auto" -> AUTO (mode 1)
++    CHECK(iqk_parse_cpu_fused_upgate_mode(nullptr, nullptr) == 1);
++    CHECK(iqk_parse_cpu_fused_upgate_mode("",      "")      == 1);
++    CHECK(iqk_parse_cpu_fused_upgate_mode("auto",  nullptr) == 1);
++    CHECK(iqk_parse_cpu_fused_upgate_mode(nullptr, "AUTO")  == 1);
++    // Explicit =0 -> OFF (mode 0) via either env var
++    CHECK(iqk_parse_cpu_fused_upgate_mode("0",     nullptr) == 0);
++    CHECK(iqk_parse_cpu_fused_upgate_mode(nullptr, "0")     == 0);
++    CHECK(iqk_parse_cpu_fused_upgate_mode("0",     "1")     == 0); // SWIGLU takes precedence when non-empty
++    // Explicit =1 -> ALL (mode 2) via either env var
++    CHECK(iqk_parse_cpu_fused_upgate_mode("1",     nullptr) == 2);
++    CHECK(iqk_parse_cpu_fused_upgate_mode(nullptr, "1")     == 2);
++    CHECK(iqk_parse_cpu_fused_upgate_mode("1",     "0")     == 2);
++
++    // Mode 0 (OFF): all types blocked for both MoE and Dense
++    for (int t : { (int) GGML_TYPE_Q4_K, (int) GGML_TYPE_Q8_0, (int) GGML_TYPE_IQ4_XS, (int) GGML_TYPE_MXFP4 }) {
++        CHECK(!iqk_cpu_fused_upgate_allows(0, true,  t));
++        CHECK(!iqk_cpu_fused_upgate_allows(0, false, t));
++    }
++
++    // Mode 1 (AUTO default): MoE MUL_MAT_ID Q4_K and Q8_0 ONLY; MoE IQ4_XS and all Dense OFF
++    CHECK( iqk_cpu_fused_upgate_allows(1, true,  GGML_TYPE_Q4_K));
++    CHECK( iqk_cpu_fused_upgate_allows(1, true,  GGML_TYPE_Q8_0));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, true,  GGML_TYPE_IQ4_XS));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, true,  GGML_TYPE_MXFP4));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, false, GGML_TYPE_Q4_K));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, false, GGML_TYPE_Q8_0));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, false, GGML_TYPE_IQ4_XS));
++    CHECK(!iqk_cpu_fused_upgate_allows(1, false, GGML_TYPE_MXFP4));
++
++    // Mode 2 (ALL explicit =1): all supported types ON for MoE and Dense
++    CHECK( iqk_cpu_fused_upgate_allows(2, true,  GGML_TYPE_Q4_K));
++    CHECK( iqk_cpu_fused_upgate_allows(2, true,  GGML_TYPE_Q8_0));
++    CHECK( iqk_cpu_fused_upgate_allows(2, true,  GGML_TYPE_IQ4_XS));
++    CHECK( iqk_cpu_fused_upgate_allows(2, false, GGML_TYPE_Q4_K));
++    CHECK( iqk_cpu_fused_upgate_allows(2, false, GGML_TYPE_Q8_0));
++    CHECK( iqk_cpu_fused_upgate_allows(2, false, GGML_TYPE_IQ4_XS));
++    CHECK( iqk_cpu_fused_upgate_allows(2, false, GGML_TYPE_MXFP4));
++}
++
+ } // namespace
+ 
+ int main(int argc, char ** argv) {
+     const bool child_disabled = (argc > 1 && std::strcmp(argv[1], "--child-disabled") == 0);
++    const bool child_force    = (argc > 1 && std::strcmp(argv[1], "--child-force-all") == 0);
+ 
+     // Ensure GGML_IQK=1 is active before backend initialization
+     setenv("GGML_IQK", "1", 0);
+ 
+     if (child_disabled) {
++        CHECK(iqk_cpu_fused_upgate_quants_mode() == 0);
+         CHECK(!iqk_cpu_fused_upgate_quants_enabled());
+         ggml_backend_t backend = ggml_backend_cpu_init();
+         ggml_backend_cpu_set_n_threads(backend, 4);
+@@ -478,6 +533,28 @@ int main(int argc, char ** argv) {
+         return g_failed == 0 ? 0 : 1;
+     }
+ 
++    if (child_force) {
++        CHECK(iqk_cpu_fused_upgate_quants_mode() == 2);
++        CHECK(iqk_cpu_fused_upgate_quants_enabled());
++        ggml_backend_t backend = ggml_backend_cpu_init();
++        CHECK(backend != nullptr);
++        ggml_backend_cpu_set_n_threads(backend, 8);
++        const ggml_type types[] = { GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0 };
++        uint32_t seed = 20261250u;
++        for (ggml_type t : types) {
++            verify_moe_case  (backend, "force-MoE-tok1",     t, 2048,  512, 16, 8,  1, 0.0f, seed += 10u);
++            verify_moe_case  (backend, "force-MoE-mt4-clmp", t, 2048,  512, 16, 8,  4, 7.0f, seed += 10u);
++            verify_dense_case(backend, "force-Dense-tok1",   t, 5120, 1024,        1, 0.0f, seed += 10u);
++            verify_dense_case(backend, "force-Dense-tok4",   t, 5120, 1024,        4, 0.0f, seed += 10u);
++            verify_dense_case(backend, "force-Dense-tok12",  t, 5120,  512,       12, 0.0f, seed += 10u);
++        }
++        ggml_backend_free(backend);
++        return g_failed == 0 ? 0 : 1;
++    }
++
++    test_calibrated_gating_policy();
++    // Default (unset) mode is AUTO (1): MoE Q4_K & Q8_0 enabled, Dense & IQ4_XS on baseline
++    CHECK(iqk_cpu_fused_upgate_quants_mode() == 1);
+     CHECK(iqk_cpu_fused_upgate_quants_enabled());
+ 
+     ggml_backend_t backend = ggml_backend_cpu_init();
+@@ -487,7 +564,7 @@ int main(int argc, char ** argv) {
+     const ggml_type types[] = { GGML_TYPE_IQ4_XS, GGML_TYPE_Q4_K, GGML_TYPE_Q8_0 };
+     uint32_t seed = 20261201u;
+ 
+-    printf("[CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS Parity Suite (8T)]\n");
++    printf("[CPU-35G-FUSED-UPGATE-SWIGLU-QUANTS Parity Suite (8T, default AUTO=MoE Q4_K/Q8_0)]\n");
+     for (ggml_type t : types) {
+         // Q38FN MoE FFN shapes (n_tok=1, n_tok=4, unclamped & DS41F-clamped)
+         verify_moe_case(backend, "Q38FN-MoE-unclamp",  t, 2048,  512, 16, 8,  1, 0.0f, seed += 10u);
+@@ -497,15 +574,18 @@ int main(int argc, char ** argv) {
+         // 35B-A3B MoE FFN shapes (n_tok=8, n_tok=12 exercising >8 chunking)
+         verify_moe_case(backend, "35B-A3B-MoE-mt8",    t, 2048,  512, 16, 8,  8, 0.0f, seed += 10u);
+         verify_moe_case(backend, "35B-A3B-MoE-mt12",   t, 2048,  256, 12, 6, 12, 0.0f, seed += 10u);
+-        // 27B Dense FFN shapes (K=5120, n_tok=1, 4, 12, unclamped & clamped)
++        // 27B Dense FFN shapes (baseline under AUTO; exercised fused under --child-force-all)
+         verify_dense_case(backend, "27B-Dense-tok1",     t, 5120, 1024,  1, 0.0f, seed += 10u);
+         verify_dense_case(backend, "27B-Dense-tok1-clp", t, 5120, 1024,  1, 7.0f, seed += 10u);
+         verify_dense_case(backend, "27B-Dense-tok4",     t, 5120, 1024,  4, 0.0f, seed += 10u);
+         verify_dense_case(backend, "27B-Dense-tok12",    t, 5120,  512, 12, 0.0f, seed += 10u);
+     }
+ 
+-    // Verify GGML_CPU_FUSED_UPGATE_QUANTS=0 kill-switch cleanly disables extension
+-    CHECK(test_kill_switch_subprocess(argv[0]));
++    // Verify explicit =0 kill-switch via both env names and explicit =1 force-all via both env names
++    CHECK(test_env_subprocess(argv[0], "--child-disabled",  "GGML_CPU_FUSED_UPGATE_QUANTS", "0"));
++    CHECK(test_env_subprocess(argv[0], "--child-disabled",  "GGML_CPU_FUSED_UPGATE_SWIGLU", "0"));
++    CHECK(test_env_subprocess(argv[0], "--child-force-all", "GGML_CPU_FUSED_UPGATE_SWIGLU", "1"));
++    CHECK(test_env_subprocess(argv[0], "--child-force-all", "GGML_CPU_FUSED_UPGATE_QUANTS", "1"));
+ 
+     run_microbench(backend);
+ 
+diff --git a/tests/test-dflash-dev-inject.cpp b/tests/test-dflash-dev-inject.cpp
+index 11af5bcb0..e57bdbe02 100644
+--- a/tests/test-dflash-dev-inject.cpp
++++ b/tests/test-dflash-dev-inject.cpp
+@@ -38,7 +38,7 @@ static run_trace run_once(common_params & params, llama_model * model_tgt, const
+     if (on) {
+         setenv("LLAMA_DFLASH_DEV_INJECT", "1", 1);
+     } else {
+-        unsetenv("LLAMA_DFLASH_DEV_INJECT");
++        setenv("LLAMA_DFLASH_DEV_INJECT", "0", 1);
+     }
+ 
+     llama_context * ctx_tgt = llama_init_from_model(model_tgt, common_context_params_to_llama(params));
+diff --git a/tests/test-dflash-dev-select-inject.cpp b/tests/test-dflash-dev-select-inject.cpp
+new file mode 100644
+index 000000000..f928df299
+--- /dev/null
++++ b/tests/test-dflash-dev-select-inject.cpp
+@@ -0,0 +1,312 @@
++// test-dflash-dev-select-inject.cpp
++// Travelling CPU-only unit test for Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT:
++//   - Verifies LLAMA_DFLASH_DEV_SELECT env-default logic (unset/""/"auto" -> AUTO default ON when
++//     selector_on_gpu && greedy && p_min<=0 && !tree_alts; =0 -> OFF kill-switch; =1 -> FORCE ON).
++//   - Verifies dynamic fallback to host lattice in AUTO mode when temperature > 0, p_min > 0,
++//     tree_alts/tree_nodes > 0, selector_on_gpu == false, or non-DFlash2 drafters (LiLiCorr/DSpark).
++//   - Verifies LLAMA_DFLASH_DEV_INJECT & LLAMA_DFLASH_DEV_INJECT_MULTI env-default logic
++//     (MULTI default ON = 1, =0 restricts DFlash2 dev_inject to n_seq == 1; DSpark41 preserves explicit =1).
++//   - Verifies multi-ubatch dev_inject slice & seq-contiguity invariants (strict bounds checks and
++//     zero cross-slot aliasing across np=1, np=4, partial-slot subsets, and rejected interleaved batches).
++//   - Verifies compact nextn output packing across single-ubatch AND multi-ubatch (split_seq np=4)
++//     decodes, plus live CPU ggml graph parity of llama_dflash2_dev_select vs host argmax chain
++//     across np=1 and np=4 multi-ubatch packing (including heavy tie lattices).
++// Runs 100% on CPU (HIP_VISIBLE_DEVICES="" ROCR_VISIBLE_DEVICES="", zero GPU calls).
++
++#include "ggml.h"
++#include "ggml-backend.h"
++#include "ggml-cpu.h"
++#include "llama-dflash-select.h"
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <random>
++#include <vector>
++
++static int g_passed = 0;
++static int g_failed = 0;
++
++#define CHECK(cond) \
++    do { \
++        if (cond) { \
++            ++g_passed; \
++        } else { \
++            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
++            ++g_failed; \
++        } \
++    } while (0)
++
++namespace {
++
++static void test_dev_select_env_and_policy() {
++    CHECK(llama_dflash_parse_dev_select_env(nullptr) == LLAMA_DFLASH_DEV_SELECT_AUTO);
++    CHECK(llama_dflash_parse_dev_select_env("")      == LLAMA_DFLASH_DEV_SELECT_AUTO);
++    CHECK(llama_dflash_parse_dev_select_env("auto")  == LLAMA_DFLASH_DEV_SELECT_AUTO);
++    CHECK(llama_dflash_parse_dev_select_env("AUTO")  == LLAMA_DFLASH_DEV_SELECT_AUTO);
++    CHECK(llama_dflash_parse_dev_select_env("0")     == LLAMA_DFLASH_DEV_SELECT_OFF);
++    CHECK(llama_dflash_parse_dev_select_env("1")     == LLAMA_DFLASH_DEV_SELECT_FORCE);
++    CHECK(llama_dflash_parse_dev_select_env("2")     == LLAMA_DFLASH_DEV_SELECT_FORCE);
++
++    // AUTO + selector_on_gpu + greedy + no p_min + no tree -> ON!
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_AUTO, true,  true, false, false, 8, 0.0f, 0.0f, false) == true);
++    // AUTO + selector on CPU (e.g. GGML_HIP_GET_ROWS_Q4K=0 or CPU-only) -> OFF
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_AUTO, false, true, false, false, 8, 0.0f, 0.0f, false) == false);
++    // AUTO + sampled temperature > 0 -> safe dynamic fallback to host lattice (no abort!)
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_AUTO, true,  true, false, false, 8, 0.6f, 0.0f, false) == false);
++    // AUTO + p_min > 0 -> safe dynamic fallback
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_AUTO, true,  true, false, false, 8, 0.0f, 0.1f, false) == false);
++    // AUTO + tree_alts -> safe dynamic fallback
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_AUTO, true,  true, false, false, 8, 0.0f, 0.0f, true)  == false);
++    // Explicit OFF kill-switch (=0) -> ALWAYS OFF even when selector_on_gpu
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_OFF,  true,  true, false, false, 8, 0.0f, 0.0f, false) == false);
++    // Explicit FORCE (=1) -> ON even if selector_on_gpu == false
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_FORCE, false, true, false, false, 8, 0.0f, 0.0f, false) == true);
++    // Block size <= 1 or non-DFlash2 (LiLiCorr / DSpark) -> ALWAYS OFF
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_FORCE, true,  true,  false, false, 1, 0.0f, 0.0f, false) == false);
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_FORCE, true,  false, false, false, 8, 0.0f, 0.0f, false) == false);
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_FORCE, true,  true,  true,  false, 8, 0.0f, 0.0f, false) == false);
++    CHECK(llama_dflash_should_dev_select(
++            LLAMA_DFLASH_DEV_SELECT_FORCE, true,  true,  false, true,  8, 0.0f, 0.0f, false) == false);
++}
++
++static void test_dev_inject_env_and_multi_policy() {
++    CHECK(llama_dflash_parse_dev_inject_env(nullptr) == LLAMA_DFLASH_DEV_INJECT_AUTO);
++    CHECK(llama_dflash_parse_dev_inject_env("")      == LLAMA_DFLASH_DEV_INJECT_AUTO);
++    CHECK(llama_dflash_parse_dev_inject_env("auto")  == LLAMA_DFLASH_DEV_INJECT_AUTO);
++    CHECK(llama_dflash_parse_dev_inject_env("0")     == LLAMA_DFLASH_DEV_INJECT_OFF);
++    CHECK(llama_dflash_parse_dev_inject_env("1")     == LLAMA_DFLASH_DEV_INJECT_FORCE);
++
++    // LLAMA_DFLASH_DEV_INJECT_MULTI: default ON (=1), kill-switch =0
++    CHECK(llama_dflash_parse_dev_inject_multi_env(nullptr) == true);
++    CHECK(llama_dflash_parse_dev_inject_multi_env("")      == true);
++    CHECK(llama_dflash_parse_dev_inject_multi_env("1")     == true);
++    CHECK(llama_dflash_parse_dev_inject_multi_env("0")     == false);
++
++    // DFlash2 AUTO + selector_on_gpu: ON for np=1 and np=4 (when MULTI=1)
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, true, true, true, false, false, false, 1) == true);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, true, true, true, false, false, false, 4) == true);
++    // DFlash2 AUTO + selector_on_gpu + MULTI=0 kill-switch: ON for np=1, OFF for np=4
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, false, true, true, false, false, false, 1) == true);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, false, true, true, false, false, false, 4) == false);
++    // DFlash2 AUTO + selector_on_gpu=false (CPU-only): OFF
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, true, false, true, false, false, false, 1) == false);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO, true, false, true, false, false, false, 4) == false);
++    // DFlash2 OFF (=0): ALWAYS OFF
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_OFF,  true, true, true, false, false, false, 1) == false);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_OFF,  true, true, true, false, false, false, 4) == false);
++    // DFlash2 FORCE (=1): ON for np=1; ON for np=4 iff MULTI=1
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, true,  false, true, false, false, false, 1) == true);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, true,  false, true, false, false, false, 4) == true);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, false, false, true, false, false, false, 4) == false);
++    // DSpark41 keeps explicit FORCE (=1) semantics (AUTO stays OFF)
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_AUTO,  true, true, false, false, true, true, 4) == false);
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, true, true, false, false, true, true, 4) == true);
++    // LiLiCorr -> ALWAYS OFF
++    CHECK(llama_dflash_should_dev_inject(
++            LLAMA_DFLASH_DEV_INJECT_FORCE, true, true, true, true, false, false, 1) == false);
++}
++
++static void test_multi_slot_offset_and_bounds() {
++    // 1. Valid contiguous multi-slot slices (4 slots with unequal accepted counts: 3, 8, 2, 5 => 18 rows)
++    const int64_t encoded = 18;
++    const int64_t cap     = 512;
++    const int64_t slot_lens[4] = { 3, 8, 2, 5 };
++    int64_t prev = 0;
++    for (int s = 0; s < 4; ++s) {
++        int64_t row_off = -1;
++        CHECK(llama_dflash_dev_inject_ubatch_slice(prev, slot_lens[s], encoded, cap, row_off) == true);
++        CHECK(row_off == prev);
++        prev += slot_lens[s];
++    }
++    CHECK(prev == encoded);
++
++    // 2. Out-of-bounds ubatch slice -> rejected
++    int64_t bad_off = -1;
++    CHECK(llama_dflash_dev_inject_ubatch_slice(18, 1, encoded, cap, bad_off) == false);
++    CHECK(llama_dflash_dev_inject_ubatch_slice(15, 4, encoded, cap, bad_off) == false);
++    CHECK(llama_dflash_dev_inject_ubatch_slice(-1, 1, encoded, cap, bad_off) == false);
++    CHECK(llama_dflash_dev_inject_ubatch_slice(0,  0, encoded, cap, bad_off) == false);
++    CHECK(llama_dflash_dev_inject_ubatch_slice(0,  8, 600,     cap, bad_off) == false);
++
++    // 3. Seq-contiguity validator (prevents split_seq reordering / cross-slot aliasing)
++    const int32_t seq_contig_full[]    = { 0, 0, 0, 1, 1, 2, 3, 3, 3 };
++    const int32_t seq_contig_sparse[]  = { 0, 0, 2, 2, 2, 3 }; // slot 1 inactive
++    const int32_t seq_contig_single[]  = { 2, 2, 2, 2 };
++    const int32_t seq_interleaved_a[]  = { 0, 1, 0 };
++    const int32_t seq_interleaved_b[]  = { 0, 0, 1, 2, 2, 1 };
++    CHECK(llama_dflash_dev_inject_seq_contiguous(seq_contig_full,   9) == true);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(seq_contig_sparse, 6) == true);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(seq_contig_single, 4) == true);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(nullptr,           0) == true);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(seq_interleaved_a, 3) == false);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(seq_interleaved_b, 6) == false);
++    CHECK(llama_dflash_dev_inject_seq_contiguous(nullptr,           2) == false);
++
++    // 4. Compact nextn offset math: multi-ubatch split_seq (np=4, bs=8, n_embd=5120) vs full lattice
++    const uint32_t n_embd = 5120;
++    const size_t buf_floats = static_cast<size_t>(n_embd) * 32; // n_batch=32
++    size_t prev_f = 0;
++    for (int blk = 0; blk < 4; ++blk) {
++        size_t dst_off = 999999;
++        size_t copy_f  = 0;
++        const size_t compact_bytes = 7u * sizeof(float); // [block_size-1=7, n_blocks=1]
++        CHECK(llama_dflash_dev_select_nextn_offset(
++                prev_f, blk * 8, n_embd, 8, compact_bytes, buf_floats, dst_off, copy_f) == true);
++        CHECK(dst_off == static_cast<size_t>(blk) * 7u);
++        CHECK(copy_f  == 7u);
++        prev_f += copy_f;
++    }
++    CHECK(prev_f == 28u);
++
++    // Single-ubatch np=4 compact ([7, 4] = 28 floats)
++    {
++        size_t dst_off = 999999;
++        size_t copy_f  = 0;
++        CHECK(llama_dflash_dev_select_nextn_offset(
++                0, 0, n_embd, 32, 28u * sizeof(float), buf_floats, dst_off, copy_f) == true);
++        CHECK(dst_off == 0u);
++        CHECK(copy_f  == 28u);
++    }
++
++    // Full-width lattice across 4 ubatches: offset stays token_offset * n_embd
++    for (int blk = 0; blk < 4; ++blk) {
++        size_t dst_off = 999999;
++        size_t copy_f  = 0;
++        const size_t full_bytes = 8u * n_embd * sizeof(float);
++        CHECK(llama_dflash_dev_select_nextn_offset(
++                static_cast<size_t>(blk) * 8u * n_embd, blk * 8, n_embd, 8, full_bytes, buf_floats, dst_off, copy_f) == true);
++        CHECK(dst_off == static_cast<size_t>(blk) * 8u * n_embd);
++        CHECK(copy_f  == 8u * n_embd);
++    }
++
++    // Out-of-bounds compact copy rejected
++    {
++        size_t dst_off = 0, copy_f = 0;
++        CHECK(llama_dflash_dev_select_nextn_offset(
++                buf_floats - 3, 0, n_embd, 8, 7u * sizeof(float), buf_floats, dst_off, copy_f) == false);
++    }
++}
++
++static std::vector<int> host_chain_ref(const std::vector<float> & lat, int n_embd, int top_k, int bs, int blk) {
++    std::vector<int> out;
++    int predecessor = 0;
++    for (int i = 1; i < bs; ++i) {
++        const float * row    = lat.data() + static_cast<size_t>(blk * bs + i) * n_embd;
++        const float * scores = row + top_k + static_cast<size_t>(predecessor) * top_k;
++        predecessor = static_cast<int>(std::distance(scores, std::max_element(scores, scores + top_k)));
++        out.push_back(static_cast<int>(row[predecessor]));
++    }
++    return out;
++}
++
++static void test_dev_select_multi_ubatch_cpu_parity() {
++    ggml_backend_t be = ggml_backend_cpu_init();
++    CHECK(be != nullptr);
++
++    const int n_embd = 256;
++    const int top_k  = 8;
++    const int bs     = 8;
++    const int nb     = 4; // np=4
++
++    std::mt19937 rng(20261201u);
++    std::uniform_int_distribution<int> tid(0, 248319);
++    std::uniform_int_distribution<int> lv(0, 2); // induces ties to exercise lowest-index tie-breaking
++
++    std::vector<float> lat(static_cast<size_t>(n_embd) * bs * nb, 0.0f);
++    for (int r = 0; r < bs * nb; ++r) {
++        if (r % bs == 0) continue;
++        float * row = lat.data() + static_cast<size_t>(r) * n_embd;
++        for (int k = 0; k < top_k; ++k) row[k] = static_cast<float>(tid(rng));
++        for (int k = 0; k < top_k * top_k; ++k) row[top_k + k] = static_cast<float>(lv(rng)) - 1.0f;
++    }
++
++    // 1. Single-ubatch np=4 (kv_unified=true)
++    std::vector<float> single_out(static_cast<size_t>(nb * (bs - 1)), -1.0f);
++    {
++        ggml_init_params ip = { ggml_tensor_overhead() * 512 + ggml_graph_overhead(), nullptr, true };
++        ggml_context * ctx = ggml_init(ip);
++        ggml_tensor * t   = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, bs * nb);
++        ggml_tensor * out = llama_dflash2_dev_select(ctx, t, top_k, bs, nb);
++        ggml_cgraph * gf  = ggml_new_graph(ctx);
++        ggml_build_forward_expand(gf, out);
++        ggml_backend_buffer_t buf = ggml_backend_alloc_ctx_tensors(ctx, be);
++        ggml_backend_tensor_set(t, lat.data(), 0, ggml_nbytes(t));
++        CHECK(ggml_backend_graph_compute(be, gf) == GGML_STATUS_SUCCESS);
++        ggml_backend_tensor_get(out, single_out.data(), 0, ggml_nbytes(out));
++        ggml_backend_buffer_free(buf);
++        ggml_free(ctx);
++    }
++
++    // 2. Multi-ubatch split_seq np=4 (kv_unified=false): 4 ubatches of 1 block packed via nextn offset helper
++    std::vector<float> embd_nextn(static_cast<size_t>(n_embd) * bs * nb, -999.0f);
++    size_t prev_f = 0;
++    for (int blk = 0; blk < nb; ++blk) {
++        ggml_init_params ip = { ggml_tensor_overhead() * 512 + ggml_graph_overhead(), nullptr, true };
++        ggml_context * ctx = ggml_init(ip);
++        ggml_tensor * t   = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd, bs);
++        ggml_tensor * out = llama_dflash2_dev_select(ctx, t, top_k, bs, 1);
++        ggml_cgraph * gf  = ggml_new_graph(ctx);
++        ggml_build_forward_expand(gf, out);
++        ggml_backend_buffer_t buf = ggml_backend_alloc_ctx_tensors(ctx, be);
++        ggml_backend_tensor_set(t, lat.data() + static_cast<size_t>(blk * bs) * n_embd, 0, ggml_nbytes(t));
++        CHECK(ggml_backend_graph_compute(be, gf) == GGML_STATUS_SUCCESS);
++
++        size_t dst_off = 0, copy_f = 0;
++        CHECK(llama_dflash_dev_select_nextn_offset(
++                prev_f, blk * bs, n_embd, bs, ggml_nbytes(out), embd_nextn.size(), dst_off, copy_f) == true);
++        ggml_backend_tensor_get(out, embd_nextn.data() + dst_off, 0, copy_f * sizeof(float));
++        prev_f += copy_f;
++
++        ggml_backend_buffer_free(buf);
++        ggml_free(ctx);
++    }
++
++    // Both single-ubatch and multi-ubatch packed outputs must match host_chain_ref bit-for-bit!
++    for (int blk = 0; blk < nb; ++blk) {
++        const auto ref = host_chain_ref(lat, n_embd, top_k, bs, blk);
++        for (int i = 0; i < bs - 1; ++i) {
++            const size_t idx = static_cast<size_t>(blk) * (bs - 1) + i;
++            CHECK(static_cast<int>(single_out[idx]) == ref[static_cast<size_t>(i)]);
++            CHECK(static_cast<int>(embd_nextn[idx]) == ref[static_cast<size_t>(i)]);
++        }
++    }
++
++    ggml_backend_free(be);
++}
++
++} // namespace
++
++int main() {
++    test_dev_select_env_and_policy();
++    test_dev_inject_env_and_multi_policy();
++    test_multi_slot_offset_and_bounds();
++    test_dev_select_multi_ubatch_cpu_parity();
++
++    printf("test-dflash-dev-select-inject: passed=%d failed=%d\n", g_passed, g_failed);
++    return g_failed == 0 ? 0 : 1;
++}
+diff --git a/tests/test-ink2-mmid-compact-fusion.cpp b/tests/test-ink2-mmid-compact-fusion.cpp
+index 3e16e08a4..f76991a7a 100644
+--- a/tests/test-ink2-mmid-compact-fusion.cpp
++++ b/tests/test-ink2-mmid-compact-fusion.cpp
+@@ -39,12 +39,20 @@ namespace {
+ // Part 1: GGML_HIP_MMID_COMPACT_FUSE & GGML_HIP_MMID_COMPACT_WPR env parsing semantics
+ static void test_env_toggles() {
+     using namespace ggml_mmid_compact_detail;
+-    // Default ON when unset or empty
++    // Calibrated Wave 7 default: unset/empty/"auto" -> MMID_COMPACT_FUSE_AUTO (engages at n_tokens >= 4)
++    CHECK(parse_compact_fuse_mode_env(nullptr) == MMID_COMPACT_FUSE_AUTO);
++    CHECK(parse_compact_fuse_mode_env("")      == MMID_COMPACT_FUSE_AUTO);
++    CHECK(parse_compact_fuse_mode_env("auto")  == MMID_COMPACT_FUSE_AUTO);
++    CHECK(parse_compact_fuse_mode_env("AUTO")  == MMID_COMPACT_FUSE_AUTO);
++    // Explicit =1 -> MMID_COMPACT_FUSE_FORCE (engages for all n_tokens in [1, 32])
++    CHECK(parse_compact_fuse_mode_env("1")     == MMID_COMPACT_FUSE_FORCE);
++    CHECK(parse_compact_fuse_mode_env("2")     == MMID_COMPACT_FUSE_FORCE);
++    // Explicit =0 -> MMID_COMPACT_FUSE_OFF (force off; restores 243a429a9 behavior)
++    CHECK(parse_compact_fuse_mode_env("0")     == MMID_COMPACT_FUSE_OFF);
++
+     CHECK(parse_compact_fuse_env(nullptr) == true);
+-    CHECK(parse_compact_fuse_env("")      == true);
++    CHECK(parse_compact_fuse_env("auto")  == true);
+     CHECK(parse_compact_fuse_env("1")     == true);
+-    CHECK(parse_compact_fuse_env("2")     == true);
+-    // Explicit 0 restores 243a429a9 behavior
+     CHECK(parse_compact_fuse_env("0")     == false);
+ 
+     // Compact WPR mode toggle sanity
+@@ -77,46 +85,52 @@ static void test_eligibility_predicate() {
+     for (ggml_type t : supported_types) {
+         const int64_t ne00 = 2048; // multiple of both 32 and 256
+         for (ggml_glu_op glu : valid_glus) {
+-            // Mode 1 (default): B in [9, 32] allowed, B=8 rejected, B=33 rejected
+-            CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64,  9, 8, 1, 1, 1, 1, true,  true,  false, false, false, false, glu));
+-            CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true,  true,  true,  true,  false, false, glu));
+-            CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64, 32, 8, 1, 1, 1, 1, true,  true,  false, false, false, false, glu));
+-            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 8, 8, 1, 1, 1, 1, true,  true,  false, false, false, false, glu));
+-            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 33, 8, 1, 1, 1, 1, true, true,  false, false, false, false, glu));
+-            // Mode 2 (wide): B in [4, 32] allowed, B=3 rejected
+-            CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64,  4, 8, 1, 1, 1, 2, true,  true,  false, false, false, false, glu));
+-            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 3, 8, 1, 1, 1, 2, true,  true,  false, false, false, false, glu));
++            // AUTO mode (unset/"auto"): B in [4, 32] allowed; B=1,2,3 rejected (protects np=1), B=33 rejected
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64,  1, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64,  2, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64,  3, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  4, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  8, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  9, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  true,  true,  false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64, 32, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 33, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO,  true,  false, false, false, false, glu));
++            // Explicit =1 (FORCE): engages for ALL n_tokens in [1, 32]
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  1, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_FORCE, true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  3, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_FORCE, true,  false, false, false, false, glu));
++            CHECK( compact_wpr_fusion_plan_applies(t, ne00, 64,  4, 8, 1, 1, 1, 2, MMID_COMPACT_FUSE_FORCE, true,  false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 33, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_FORCE, true,  false, false, false, false, glu));
+             // Kill-switch GGML_HIP_MMID_COMPACT_FUSE=0 -> ALWAYS false
+-            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, false, true, false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_OFF,   true,  false, false, false, false, glu));
+             // Kill-switch GGML_HIP_MMID_COMPACT_WPR=0 -> ALWAYS false
+-            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 0, true,  true, false, false, false, false, glu));
++            CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 0, MMID_COMPACT_FUSE_FORCE, true,  false, false, false, false, glu));
+         }
+         // Bias-only MUL_MAT_ID + ADD_ID fusion
+-        CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, false, true,  false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, false, true,  false, false, false, GGML_GLU_OP_SWIGLU));
+         // Neither gate nor bias -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, false, false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, false, false, false, false, false, GGML_GLU_OP_SWIGLU));
+         // gate_bias without gate -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, false, true,  true,  false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, false, true,  true,  false, false, GGML_GLU_OP_SWIGLU));
+         // Scales (NVFP4-only) -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, true,  false, false, true,  false, GGML_GLU_OP_SWIGLU));
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, true,  false, false, false, true,  GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, true,  false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, false, true,  GGML_GLU_OP_SWIGLU));
+         // Unsupported GLU op (REGLU) -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, true, true,  false, false, false, false, GGML_GLU_OP_REGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, false, false, GGML_GLU_OP_REGLU));
+         // 4D batch ne3 != 1 -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 2, 1, 1, 1, true, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 2, 1, 1, true, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 2, 1, true, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 2, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 2, 1, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ne00, 64, 16, 8, 1, 1, 2, 1, MMID_COMPACT_FUSE_AUTO, true,  false, false, false, false, GGML_GLU_OP_SWIGLU));
+         // Unaligned K (ne00 % qk != 0) -> false
+-        CHECK(!compact_wpr_fusion_plan_applies(t, ggml_blck_size(t) + 16, 64, 16, 8, 1, 1, 1, 1, true, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, ggml_blck_size(t) + 16, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
+     }
+ 
+     for (ggml_type t : unsupported_types) {
+-        CHECK(!compact_wpr_fusion_plan_applies(t, 2048, 64, 16, 8, 1, 1, 1, 1, true, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
++        CHECK(!compact_wpr_fusion_plan_applies(t, 2048, 64, 16, 8, 1, 1, 1, 1, MMID_COMPACT_FUSE_FORCE, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
+     }
+ 
+     // 512 experts, 32 tokens, top-10 (max_pairs == 4096 == HARD_MAX_PAIRS) -> allowed; 513 experts -> rejected
+-    CHECK(compact_wpr_fusion_plan_applies(GGML_TYPE_IQ3_S, 2048, 512, 32, 10, 1, 1, 1, 1, true, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
+-    CHECK(!compact_wpr_fusion_plan_applies(GGML_TYPE_IQ3_S, 2048, 513, 32, 10, 1, 1, 1, 1, true, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
++    CHECK(compact_wpr_fusion_plan_applies(GGML_TYPE_IQ3_S, 2048, 512, 32, 10, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
++    CHECK(!compact_wpr_fusion_plan_applies(GGML_TYPE_IQ3_S, 2048, 513, 32, 10, 1, 1, 1, 1, MMID_COMPACT_FUSE_AUTO, true, false, false, false, false, GGML_GLU_OP_SWIGLU));
+ }
+ 
+ // Part 3: Full compacted-pair 2-pass fused gate+up+GLU (+bias) host emulator vs unfused scalar reference
+@@ -292,6 +306,8 @@ static void test_scalar_parity() {
+     // Bias-only MUL_MAT_ID + ADD_ID with nchannels_y == n_expert_used (down projection shape)
+     run_compact_fusion_parity_case( 64, 16,  8, 32, 32, false, true,  false, GGML_GLU_OP_SWIGLU,     8, 1008u);
+     run_compact_fusion_parity_case( 64,  4,  8, 32, 32, true,  true,  true,  GGML_GLU_OP_SWIGLU,     1, 1009u);
++    // Explicit FORCE=1 single-token parity case
++    run_compact_fusion_parity_case( 64,  1,  8, 32, 32, true,  true,  true,  GGML_GLU_OP_SWIGLU,     1, 1010u);
+ }
+ 
+ } // namespace
+diff --git a/tests/test-q4k-get-rows-parity.cpp b/tests/test-q4k-get-rows-parity.cpp
+new file mode 100644
+index 000000000..1307ecf32
+--- /dev/null
++++ b/tests/test-q4k-get-rows-parity.cpp
+@@ -0,0 +1,285 @@
++// test-q4k-get-rows-parity.cpp
++// Travelling CPU-only unit test for Q8-SERVED-IDLE-1-Q4K-GET-ROWS:
++//   - Verifies exact parity (<= 1e-6f; bit-identical 0.0f) between the CUDA/HIP
++//     k_get_rows_kquant dequantize math (getrows-kquant.h) and
++//     ggml_get_type_traits(GGML_TYPE_{Q4_K,Q5_K,Q6_K})->to_float across:
++//       * Edge blocks: zero scales/mins, max scales/mins (63), alternating 4-bit nibbles,
++//         high-bit patterns (Q5_K qh, Q6_K qh + signed scales -128..127), negative d/dmin.
++//       * Multi-block rows K in {256, 512, 1024, 2048, 4096} and batched multi-row / 3D
++//         GGML_OP_GET_ROWS gathers matching DFlash2 selector_predecessor/selector_successor.
++//       * Complete 1-to-1 element coverage (every dst element written exactly once, 0 gaps).
++//   - Verifies GGML_HIP_GET_ROWS_Q4K env parsing (default ON = 1, =0 kill-switch).
++// Runs 100% on CPU (HIP_VISIBLE_DEVICES="" ROCR_VISIBLE_DEVICES="", zero GPU calls).
++
++#include "ggml.h"
++#include "getrows-kquant.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <random>
++#include <vector>
++
++static int g_passed = 0;
++static int g_failed = 0;
++
++#define CHECK(cond) \
++    do { \
++        if (cond) { \
++            ++g_passed; \
++        } else { \
++            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
++            ++g_failed; \
++        } \
++    } while (0)
++
++namespace {
++
++using namespace ggml_get_rows_kquant_detail;
++
++static void test_env_and_type_support() {
++    CHECK(parse_hip_get_rows_q4k_env(nullptr) == true);
++    CHECK(parse_hip_get_rows_q4k_env("")      == true);
++    CHECK(parse_hip_get_rows_q4k_env("1")     == true);
++    CHECK(parse_hip_get_rows_q4k_env("2")     == true);
++    CHECK(parse_hip_get_rows_q4k_env("0")     == false);
++
++    CHECK(kquant_type_supported(GGML_TYPE_Q4_K) == true);
++    CHECK(kquant_type_supported(GGML_TYPE_Q5_K) == true);
++    CHECK(kquant_type_supported(GGML_TYPE_Q6_K) == true);
++    CHECK(kquant_type_supported(GGML_TYPE_Q2_K) == false);
++    CHECK(kquant_type_supported(GGML_TYPE_Q3_K) == false);
++    CHECK(kquant_type_supported(GGML_TYPE_Q8_0) == false);
++    CHECK(kquant_type_supported(GGML_TYPE_F32)  == false);
++}
++
++template <ggml_type T>
++static void run_row_dequant_emulation(const void * src_row, int64_t ne00, float * dst_row, uint8_t * written) {
++    const int64_t n_pairs = ne00 / 2;
++    for (int64_t ip = 0; ip < n_pairs; ++ip) {
++        const int64_t ib = ip >> 7;
++        const int     iq = static_cast<int>(ip & 127);
++        float v0 = 0.0f;
++        float v1 = 0.0f;
++        int off0 = 0;
++        int off1 = 0;
++        if constexpr (T == GGML_TYPE_Q4_K) {
++            dequantize_q4_K_pair(static_cast<const block_q4_K *>(src_row), ib, iq, v0, v1, off0, off1);
++        } else if constexpr (T == GGML_TYPE_Q5_K) {
++            dequantize_q5_K_pair(static_cast<const block_q5_K *>(src_row), ib, iq, v0, v1, off0, off1);
++        } else if constexpr (T == GGML_TYPE_Q6_K) {
++            dequantize_q6_K_pair(static_cast<const block_q6_K *>(src_row), ib, iq, v0, v1, off0, off1);
++        }
++        const int64_t base = ib * QK_K;
++        dst_row[base + off0] = v0;
++        dst_row[base + off1] = v1;
++        written[base + off0] += 1u;
++        written[base + off1] += 1u;
++    }
++}
++
++template <ggml_type T>
++static void verify_blocks_against_ggml(const void * raw_blocks, int64_t ne00, const char * label) {
++    const ggml_type_traits * traits = ggml_get_type_traits(T);
++    CHECK(traits != nullptr && traits->to_float != nullptr);
++
++    std::vector<float> ref(static_cast<size_t>(ne00), -999.0f);
++    std::vector<float> got(static_cast<size_t>(ne00), -777.0f);
++    std::vector<uint8_t> written(static_cast<size_t>(ne00), 0u);
++
++    traits->to_float(raw_blocks, ref.data(), ne00);
++    run_row_dequant_emulation<T>(raw_blocks, ne00, got.data(), written.data());
++
++    float max_abs_diff = 0.0f;
++    int bad_write = 0;
++    int bad_val = 0;
++    for (int64_t i = 0; i < ne00; ++i) {
++        if (written[static_cast<size_t>(i)] != 1u) {
++            ++bad_write;
++        }
++        const float diff = std::fabs(got[static_cast<size_t>(i)] - ref[static_cast<size_t>(i)]);
++        if (diff > max_abs_diff) {
++            max_abs_diff = diff;
++        }
++        if (!(diff <= 1e-6f)) {
++            ++bad_val;
++        }
++    }
++    if (bad_write != 0 || bad_val != 0) {
++        fprintf(stderr, "MISMATCH %s (type=%s K=%lld): bad_write=%d bad_val=%d max_abs_diff=%.9g\n",
++                label, ggml_type_name(T), (long long) ne00, bad_write, bad_val, (double) max_abs_diff);
++    }
++    CHECK(bad_write == 0);
++    CHECK(bad_val == 0);
++    CHECK(max_abs_diff <= 1e-6f);
++}
++
++static void test_q4k_edge_blocks() {
++    std::vector<block_q4_K> blocks(6);
++    std::memset(blocks.data(), 0, blocks.size() * sizeof(block_q4_K));
++
++    // Block 0: all zeros (d=0, dmin=0, scales=0, qs=0)
++    // Block 1: zero scales & mins with non-zero d/dmin and max nibbles
++    blocks[1].d    = ggml_fp32_to_fp16(1.75f);
++    blocks[1].dmin = ggml_fp32_to_fp16(0.5f);
++    std::memset(blocks[1].qs, 0xFF, sizeof(blocks[1].qs));
++
++    // Block 2: max scales & max mins (all 6-bit fields = 63 => all scale bytes 0xFF)
++    blocks[2].d    = ggml_fp32_to_fp16(0.125f);
++    blocks[2].dmin = ggml_fp32_to_fp16(0.25f);
++    std::memset(blocks[2].scales, 0xFF, sizeof(blocks[2].scales));
++    for (int i = 0; i < QK_K / 2; ++i) {
++        blocks[2].qs[i] = static_cast<uint8_t>((i & 1) ? 0xA5 : 0x5A); // alternating 4-bit nibbles
++    }
++
++    // Block 3: asymmetric high/low nibbles + distinct 6-bit scales/mins exercising j < 4 AND j >= 4
++    blocks[3].d    = ggml_fp32_to_fp16(-0.375f);
++    blocks[3].dmin = ggml_fp32_to_fp16(0.625f);
++    for (int i = 0; i < K_SCALE_SIZE; ++i) {
++        blocks[3].scales[i] = static_cast<uint8_t>((i * 37 + 19) & 0xFF);
++    }
++    for (int i = 0; i < QK_K / 2; ++i) {
++        blocks[3].qs[i] = static_cast<uint8_t>(((i * 7) & 0xF) | (((15 - (i & 0xF)) << 4) & 0xF0));
++    }
++
++    // Block 4: subnormal fp16 d / dmin
++    blocks[4].d    = static_cast<ggml_half>(0x0001);
++    blocks[4].dmin = static_cast<ggml_half>(0x03FF);
++    for (int i = 0; i < K_SCALE_SIZE; ++i) {
++        blocks[4].scales[i] = static_cast<uint8_t>(0xC0 | (i * 5));
++    }
++    for (int i = 0; i < QK_K / 2; ++i) {
++        blocks[4].qs[i] = static_cast<uint8_t>(i * 3 + 1);
++    }
++
++    // Block 5: max low nibble 0x0F, zero high nibble 0x00, mixed scale upper-2-bits
++    blocks[5].d    = ggml_fp32_to_fp16(2.5f);
++    blocks[5].dmin = ggml_fp32_to_fp16(-1.25f);
++    for (int i = 0; i < K_SCALE_SIZE; ++i) {
++        blocks[5].scales[i] = static_cast<uint8_t>(0x80 ^ (i * 23));
++    }
++    std::memset(blocks[5].qs, 0x0F, sizeof(blocks[5].qs));
++
++    verify_blocks_against_ggml<GGML_TYPE_Q4_K>(blocks.data(), static_cast<int64_t>(blocks.size()) * QK_K, "q4k-edges");
++}
++
++static void test_q5k_and_q6k_edge_blocks() {
++    // Q5_K edge blocks: zero, max scales, alternating nibbles + qh bit masks across all 8 sub-blocks
++    std::vector<block_q5_K> b5(4);
++    std::memset(b5.data(), 0, b5.size() * sizeof(block_q5_K));
++    b5[1].d    = ggml_fp32_to_fp16(0.25f);
++    b5[1].dmin = ggml_fp32_to_fp16(0.125f);
++    std::memset(b5[1].scales, 0xFF, sizeof(b5[1].scales));
++    std::memset(b5[1].qh, 0xAA, sizeof(b5[1].qh));
++    std::memset(b5[1].qs, 0x5A, sizeof(b5[1].qs));
++
++    b5[2].d    = ggml_fp32_to_fp16(1.125f);
++    b5[2].dmin = ggml_fp32_to_fp16(-0.75f);
++    for (int i = 0; i < K_SCALE_SIZE; ++i) b5[2].scales[i] = static_cast<uint8_t>(i * 41 + 7);
++    for (int i = 0; i < QK_K / 8; ++i) b5[2].qh[i] = static_cast<uint8_t>((i * 13 + 3) & 0xFF);
++    for (int i = 0; i < QK_K / 2; ++i) b5[2].qs[i] = static_cast<uint8_t>((i * 29 + 11) & 0xFF);
++
++    b5[3].d    = ggml_fp32_to_fp16(-0.5f);
++    b5[3].dmin = ggml_fp32_to_fp16(0.0f);
++    std::memset(b5[3].scales, 0x3F, sizeof(b5[3].scales));
++    std::memset(b5[3].qh, 0xFF, sizeof(b5[3].qh));
++    std::memset(b5[3].qs, 0xF0, sizeof(b5[3].qs));
++
++    verify_blocks_against_ggml<GGML_TYPE_Q5_K>(b5.data(), static_cast<int64_t>(b5.size()) * QK_K, "q5k-edges");
++
++    // Q6_K edge blocks: zero, extremal int8 scales (-128, +127), all 2-bit qh combos (0..3)
++    std::vector<block_q6_K> b6(4);
++    std::memset(b6.data(), 0, b6.size() * sizeof(block_q6_K));
++    b6[1].d = ggml_fp32_to_fp16(0.0625f);
++    for (int i = 0; i < QK_K / 16; ++i) b6[1].scales[i] = (i & 1) ? 127 : -128;
++    std::memset(b6[1].ql, 0xA5, sizeof(b6[1].ql));
++    std::memset(b6[1].qh, 0xE4, sizeof(b6[1].qh)); // bits 00, 01, 10, 11
++
++    b6[2].d = ggml_fp32_to_fp16(-0.5f);
++    for (int i = 0; i < QK_K / 16; ++i) b6[2].scales[i] = static_cast<int8_t>(i * 15 - 120);
++    for (int i = 0; i < QK_K / 2; ++i)  b6[2].ql[i]     = static_cast<uint8_t>((i * 17 + 5) & 0xFF);
++    for (int i = 0; i < QK_K / 4; ++i)  b6[2].qh[i]     = static_cast<uint8_t>((i * 53 + 9) & 0xFF);
++
++    b6[3].d = ggml_fp32_to_fp16(1.5f);
++    for (int i = 0; i < QK_K / 16; ++i) b6[3].scales[i] = static_cast<int8_t>(1);
++    std::memset(b6[3].ql, 0xFF, sizeof(b6[3].ql));
++    std::memset(b6[3].qh, 0xFF, sizeof(b6[3].qh));
++
++    verify_blocks_against_ggml<GGML_TYPE_Q6_K>(b6.data(), static_cast<int64_t>(b6.size()) * QK_K, "q6k-edges");
++}
++
++template <ggml_type T>
++static void test_multiblock_and_get_rows_gather(uint32_t seed) {
++    const ggml_type_traits * traits = ggml_get_type_traits(T);
++    CHECK(traits != nullptr && traits->from_float_ref != nullptr && traits->to_float != nullptr);
++
++    std::mt19937 rng(seed);
++    std::normal_distribution<float> dist(0.0f, 1.5f);
++
++    const int64_t ks[] = { 256, 512, 768, 1024, 2048, 4096 };
++    const int64_t n_vocab_rows = 32;
++    const int64_t n_gather = 16; // e.g. DFlash2 top_k=8 * n_blocks=2
++
++    for (int64_t K : ks) {
++        const size_t row_bytes = ggml_row_size(T, K);
++        std::vector<uint8_t> table(static_cast<size_t>(n_vocab_rows) * row_bytes);
++        std::vector<float> tmp_f32(static_cast<size_t>(K));
++
++        for (int64_t r = 0; r < n_vocab_rows; ++r) {
++            for (int64_t j = 0; j < K; ++j) {
++                tmp_f32[static_cast<size_t>(j)] = dist(rng);
++            }
++            traits->from_float_ref(tmp_f32.data(), table.data() + static_cast<size_t>(r) * row_bytes, K);
++        }
++
++        // Emulate k_get_rows_kquant gather over randomized row indices (with repeats and edge rows 0, n_vocab_rows-1)
++        std::uniform_int_distribution<int32_t> id_dist(0, static_cast<int32_t>(n_vocab_rows - 1));
++        std::vector<int32_t> row_ids(static_cast<size_t>(n_gather));
++        row_ids[0] = 0;
++        row_ids[1] = static_cast<int32_t>(n_vocab_rows - 1);
++        row_ids[2] = 0; // duplicate index
++        for (int64_t g = 3; g < n_gather; ++g) {
++            row_ids[static_cast<size_t>(g)] = id_dist(rng);
++        }
++
++        std::vector<float> dst_got(static_cast<size_t>(n_gather * K), -999.0f);
++        std::vector<float> dst_ref(static_cast<size_t>(n_gather * K), -888.0f);
++        std::vector<uint8_t> written(static_cast<size_t>(K));
++
++        for (int64_t g = 0; g < n_gather; ++g) {
++            const void * src_row = table.data() + static_cast<size_t>(row_ids[static_cast<size_t>(g)]) * row_bytes;
++            std::fill(written.begin(), written.end(), 0u);
++            run_row_dequant_emulation<T>(src_row, K, dst_got.data() + static_cast<size_t>(g * K), written.data());
++            traits->to_float(src_row, dst_ref.data() + static_cast<size_t>(g * K), K);
++
++            int bad_w = 0;
++            for (uint8_t w : written) {
++                if (w != 1u) ++bad_w;
++            }
++            CHECK(bad_w == 0);
++        }
++
++        float max_diff = 0.0f;
++        for (size_t i = 0; i < dst_got.size(); ++i) {
++            const float d = std::fabs(dst_got[i] - dst_ref[i]);
++            if (d > max_diff) max_diff = d;
++        }
++        CHECK(max_diff <= 1e-6f);
++    }
++}
++
++} // namespace
++
++int main() {
++    test_env_and_type_support();
++    test_q4k_edge_blocks();
++    test_q5k_and_q6k_edge_blocks();
++    test_multiblock_and_get_rows_gather<GGML_TYPE_Q4_K>(20261201u);
++    test_multiblock_and_get_rows_gather<GGML_TYPE_Q5_K>(20261202u);
++    test_multiblock_and_get_rows_gather<GGML_TYPE_Q6_K>(20261203u);
++
++    printf("test-q4k-get-rows-parity: passed=%d failed=%d\n", g_passed, g_failed);
++    return g_failed == 0 ? 0 : 1;
++}

@@ -1,0 +1,417 @@
+{
+  "schema": "epyc.stage4_wave7_build_and_tests.v1",
+  "generated_at_utc": "2026-12-01T20:49:10Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "campaign": "C27-r6-Stage4-Wave7",
+  "pushed": false,
+  "base_candidate": {
+    "name": "C27-r6-Stage4-Wave6",
+    "branch": "experimental/c27r6-wave6-mmidfix-lsa-pit-20261201",
+    "commit": "ff20a60cbea21332c9e65603a43a90386e1ae74a",
+    "short_commit": "ff20a60cb",
+    "llama_version": 10863,
+    "wave6_hip_resources_baseline": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/resources.json",
+    "c27r5_hip_resources_baseline": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json"
+  },
+  "wave7_candidate": {
+    "branch": "experimental/c27r6-wave7-q8idle-dflash-gpu-20261201",
+    "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201",
+    "head_commit": "8cf8f289b16a7e773daa8db3f7fd99980ad124a4",
+    "short_head_commit": "8cf8f289b",
+    "llama_version": 10866,
+    "cpu_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-cpu",
+    "hip_build_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip",
+    "build_constraints": {
+      "cpu_cores_pinned": "16-23",
+      "max_jobs": 8,
+      "gpu_execution": "ZERO (HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES='' compile-only)",
+      "frozen_production_v10_untouched": true,
+      "pushed": false,
+      "zero_root_or_orchestrator_edits": true
+    },
+    "hip_cmake_flags": {
+      "AMDGPU_TARGETS": "gfx90a",
+      "GPU_TARGETS": "gfx90a",
+      "GGML_HIP": "ON",
+      "GGML_HIP_GRAPHS": "ON",
+      "GGML_HIP_MMQ_MFMA": "ON",
+      "GGML_HIP_NO_VMM": "ON",
+      "GGML_HIP_ROCWMMA_FATTN": "ON",
+      "GGML_HIP_FA_ASM_GFX90A": "ON",
+      "GGML_HIP_TOPK_ASM_GFX90A": "ON",
+      "GGML_HIP_CK_FMHA_DIR": "/mnt/raid0/llm/kernels/src/ck-rocm-6.2.4",
+      "GGML_HIP_CK_FMHA_HD256": "ON",
+      "GGML_HIP_FP_CONTRACT_ON": "OFF",
+      "GGML_IQK_FLASH_ATTENTION": "OFF",
+      "GGML_IQK_Q8_0_PREFILL": "ON",
+      "GGML_IQK_Q8_0_PREFILL_MIN_ROWS": 32
+    },
+    "artifact_sha256": {
+      "patch": "e0afae4bdf12ca2c10a84e4b7dcf86ddbaa2badce0d01c04ed2bbaf5cad09c02",
+      "cpu_libggml_base_so": "807454f5eb5562f132776849a9521861f500c01e5919b3839a4e921d40a5c3cd",
+      "cpu_libggml_cpu_so": "1b2b585b65920a27c8abf983d08067166b040c815efad59a5de2d086fe8546bb",
+      "cpu_libllama_so": "309d60f72b4c01f15bd649490e66ef6b490f359d34c668a976c00f20a041fec9",
+      "cpu_libllama_common_so": "093ce3ec77a6fc580b4bbd293d92e381c821ba21ca465d15ccc498faff134632",
+      "cpu_libllama_server_impl_so": "2466536bd1acffd2973fa7941cb876579843299b3e5035d30032ed163cdbeaf6",
+      "cpu_llama_server": "34fc40027222e6b7ef03b4014b75e10b5d58d9a30623c16bac51bd8e87355c91",
+      "cpu_llama_completion": "73fe8b9d536b7da86ea1dcd391964e2047fdb635b21bcb7011bb1abdd3106fbe",
+      "cpu_llama_bench": "48fd8e06d6d3fe3cb5436365311d9ac5a2a3a5cbfe69762367af3e4df501557c",
+      "cpu_llama_perplexity": "aa5264739baaa1542b1e553b91730cf959da138a2fa984a1d47572738f2f8340",
+      "cpu_test_q4k_get_rows_parity": "fe7c90a31b9b9e1b739cfd06ba21b90e1513c35640f38a175c13bfef1685f154",
+      "cpu_test_dflash_dev_select_inject": "c5b7a48881de47a8f5362249e1a1f0e3cd7faf4c309f9b3863932c464f86881d",
+      "cpu_test_dflash_dev_select": "4260f758c122489e3ec96f1ad403ba1d9297e97c7a82d0b77b6a98e86ad04569",
+      "cpu_test_dflash_dev_inject": "497c168d4d27b16f263e79fa9d6fe000ae79c6551cb1c93838b3d4365d1f5988",
+      "cpu_test_dflash_hc_last_layer": "5520999c1cff3b735275cfd6e6b218a906ba423e4cb9d943c09d293e920fbf29",
+      "cpu_test_ink2_v3_300tps": "f162ec4b061bdb1740cdd50af333759f7d429e98e58edce353593f87baf87e6b",
+      "cpu_test_mmid_tile_dispatch": "7eb17363217a9cb66968857643e8819700f279faf2bcc908db01c60250992cfe",
+      "cpu_test_lsa_cpu": "97cc9435571054244ac97e724b3f108b24dde1e46e3b361c652124bf289363ef",
+      "cpu_test_spec_pit_probs": "524c27e675238b85dddf55a4b4cee2b2b8f3c66e2ac292b75e08f7f47ac4ecb5",
+      "cpu_test_ink2_mmid_compact_fusion": "dd2342343906b87fb2d92ebf4c52346e099c32f351e63b7d4b6d531478158a2b",
+      "cpu_test_cpu_35g_fused_quants": "0cafb8522e2f663011af5a767b62f3ad4d52d5db13b4c49cd6d3c51d0441cb0c",
+      "cpu_test_kvq_kmean_dump_hook": "6b140e6f9ff19df62cdeb0b0364af33105822132d195e111f88119780c286676",
+      "cpu_test_ct12_chat_input_parse_special": "0bf4ec123b5f1fe6441417bc871fa781838fc64b42419d147e0cfb23eb8de2e1",
+      "cpu_test_gv_minmax_perseq_split": "398272d4b954b4b7f4103cad3c7dbc39846760f512d58116191e9aae27893830",
+      "cpu_test_iq4nl_gemv_zmm": "7803049ef6dc4668fb55d89d11294639e49687b2715079a9f42657a6f5f5c6b5",
+      "hip_libggml_base_so": "807454f5eb5562f132776849a9521861f500c01e5919b3839a4e921d40a5c3cd",
+      "hip_libggml_cpu_so": "6f0533b95c43d8c35528b6b91d1e7c422e9c425800c4b99501735c57d061b773",
+      "hip_libggml_hip_so": "59de804d56a87ee64066f8299f14f3f3f08519dcaf981909793a769d8086077e",
+      "hip_libllama_so": "2292ee38325d04099a2604d34d7c180bf735e97d2cca3a7e06eb3363ae9e8e22",
+      "hip_libllama_common_so": "cfa99e7d501792fb212271c79e0d60f229800cae15b5e53f464f405650d211cc",
+      "hip_libllama_server_impl_so": "1952298ade97ba5b1e74eb06adae04937c224c59d4f4501497aef0cb95e8fc9b",
+      "hip_llama_server": "f17a9943af937a1a926847cb1406f2983a988d0f05adbe0d63f5810c17fcf717",
+      "hip_llama_bench": "b4cce927458782ac69ff0bf9b63927b9e9f62726d389e47b4176bca6f35b1912",
+      "hip_test_backend_ops": "087c2600a575b6c018168c2740996318798e42bfb74bd9ccd5674c115518a505",
+      "hip_test_dflash_dev_inject": "f1a5779a2672b9de7631105490d898495882605f4ebfdec520c727b2089d8c15",
+      "hip_resources_json": "7283c91e8ff3a7d1ab9f00eba4e152620525c7f0b8204582ce2db15e50dffd75"
+    }
+  },
+  "q8_served_idle_1_root_cause_findings": {
+    "forensic_evidence": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/Q8-SERVED-IDLE-1-FORENSIC-ATTRIBUTION.json",
+    "llama_model_selector_placement": {
+      "hardcoded_cpu_placement": false,
+      "verified_paths": [
+        "src/llama-arch.cpp:1118-1119 maps LLM_TENSOR_DFLASH_SELECTOR_PREV and LLM_TENSOR_DFLASH_SELECTOR_NEXT to {LLM_TENSOR_LAYER_OUTPUT, GGML_OP_GET_ROWS}",
+        "src/llama-model.cpp:1429 assigns dev_output to GPU when n_gpu_layers > 0",
+        "src/llama-model-loader.cpp:1013-1017,1370 queries ggml_backend_dev_supports_op with a dummy GGML_OP_GET_ROWS tensor",
+        "ggml/src/ggml-cuda/ggml-cuda.cu:6421 omitted GGML_TYPE_Q4_K/Q5_K/Q6_K from GGML_OP_GET_ROWS supports_op, which was the SOLE reason Qwen3.8-27B-DFlash2-fc-Q8_0-rest-Q4_K_M.gguf fell back to CPU for both selector tables"
+      ],
+      "resolution": "Added zero-spill k_get_rows_kquant (Q4_K/Q5_K/Q6_K -> F32/F16/BF16/I32) in getrows.cu + getrows-kquant.h and enabled Q4_K/Q5_K/Q6_K in ggml_backend_cuda_device_supports_op gated by GGML_HIP_GET_ROWS_Q4K (default 1, kill-switch =0)."
+    },
+    "dflash_dev_select_and_multi_ubatch_bug": {
+      "original_behavior": "LLAMA_DFLASH_DEV_SELECT defaulted OFF via static bool env check in src/models/dflash.cpp and common/speculative.cpp; enabling it globally aborted on temperature>0 or p_min>0 or broke AK-DTREE-1 tree_nodes>0. Furthermore, DFlash2 has causal_attn=false (embd_all=true in llama-context.cpp), so when ctx_dft has kv_unified=false at np=4, balloc.split_seq splits draft() into 4 ubatches and llama-context.cpp wrote t_h_nextn at non-compact offset*n_embd (0, 8*5120, 16*5120, 24*5120) while common/speculative.cpp read compact ids[blk*7 + (i-1)].",
+      "resolution": "Added llama_model_dflash_selector_on_gpu() + per-context cparams.dflash_dev_select / llama_set_dflash_dev_select() so AUTO mode defaults DEV_SELECT ON whenever selector weights reside on GPU and the draft step is greedy with p_min<=0 and tree_nodes==0, dynamically falling back to host lattice otherwise (explicit =0 forces OFF for ABBA, =1 forces ON). Fixed multi-ubatch compact embd_nextn packing via embd_nextn_floats_prev + llama_dflash_dev_select_nextn_offset."
+    },
+    "speculative_dev_inject_multi_slot": {
+      "original_behavior": "common/speculative.cpp:1629 restricted LLAMA_DFLASH_DEV_INJECT to n_seq == 1 and llama-context.cpp rejected multi-ubatch dev_inject (!kv_unified). Note per INK2-DSPARK-BATCH-DEFAULT-OFF (common/speculative.cpp:1308-1309), forcing kv_unified=true on ctx_dft regresses Inkling-2 by -26.8% and alters greedy SHAs at np=4.",
+      "resolution": "Preserved inherited ctx_dft kv_unified without forcing it. Added LLAMA_DFLASH_DEV_INJECT_MULTI=1 (default ON; =0 restores n_seq==1 gate) + per-ubatch cparams.dflash_dev_inject_offset / llama_dflash_dev_inject_ubatch_slice / llama_dflash_dev_inject_seq_contiguous bounds and contiguity checks. When kv_unified=false at np>1, per-slot process() runs encode(seq_id)->decode(seq_id) with dev_inject=true (1 seq per ubatch, zero D2H/H2D/sync, zero cross-slot aliasing, bit-identical KV layout); when kv_unified=true, batched multi-slot process() injects all active slots in one encode+decode."
+    },
+    "wave5_default_gating_calibration": {
+      "ink2_mmid_compact_fuse": {
+        "evidence": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json",
+        "calibrated_policy": "GGML_HIP_MMID_COMPACT_FUSE unset/'auto' engages when n_tokens >= 4 (up to 32); explicit =0 disables all, explicit =1 forces all n_tokens (1..32). Updated ggml_cuda_mmid_compact_prepare to pre-allocate mmid_compact_buf for n_tokens 4..8 before graph capture."
+      },
+      "cpu_35g_fused_upgate_swiglu": {
+        "evidence": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/WAVE5-CPU35G-QUANTS-ABBA-24T-NODE1.json",
+        "calibrated_policy": "Honors GGML_CPU_FUSED_UPGATE_SWIGLU (precedence) and legacy alias GGML_CPU_FUSED_UPGATE_QUANTS. Unset/'auto' (mode=1) engages on MUL_MAT_ID (MoE) Q4_K and Q8_0 only (+8.07% tg/+9.42% pp VL-30B-A3B Q4_K_M, +1.32% tg 35B-A3B Q8_0), leaving Dense MUL_MAT and IQ4_XS on baseline 243a429a9 path. Explicit =0 forces all OFF; explicit =1 forces all supported types (MoE + Dense, IQ4_XS/Q4_K/Q8_0/MXFP4)."
+      }
+    }
+  },
+  "atomic_commits": [
+    {
+      "seq": 1,
+      "id": "Q8-SERVED-IDLE-1-Q4K-GET-ROWS",
+      "sha": "b12512241fa4e226cb7b868e3ffb0706556d0557",
+      "short_sha": "b12512241",
+      "subject": "ggml-cuda,getrows: add zero-spill Q4_K/Q5_K/Q6_K GET_ROWS support for GPU-resident DFlash2 selectors (Q8-SERVED-IDLE-1-Q4K-GET-ROWS)",
+      "travelling_test": "tests/test-q4k-get-rows-parity.cpp",
+      "env_knobs": [
+        "GGML_HIP_GET_ROWS_Q4K=1 (default ON; =0 disables GPU Q4_K/Q5_K/Q6_K GET_ROWS for clean MI210 A/B)"
+      ]
+    },
+    {
+      "seq": 2,
+      "id": "Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT",
+      "sha": "b4c0e296145b0609bff2f303538e450bc1705ba7",
+      "short_sha": "b4c0e2961",
+      "subject": "llama,dflash: default GPU-resident DFlash2 DEV_SELECT ON, fix multi-ubatch nextn packing & add multi-slot DEV_INJECT (Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT)",
+      "travelling_test": "tests/test-dflash-dev-select-inject.cpp",
+      "env_knobs": [
+        "LLAMA_DFLASH_DEV_SELECT=unset/auto (default ON when selector_on_gpu && greedy && p_min<=0 && tree_nodes==0; =0 forces host selector; =1 forces device selector)",
+        "LLAMA_DFLASH_DEV_INJECT=unset/1 (default ON for DFlash2; =0 forces host H2D inject)",
+        "LLAMA_DFLASH_DEV_INJECT_MULTI=1 (default ON for np>1 DFlash2 dev_inject; =0 restricts to n_seq==1)"
+      ]
+    },
+    {
+      "seq": 3,
+      "id": "WAVE5-DEFAULT-GATING-TUNE",
+      "sha": "8cf8f289b16a7e773daa8db3f7fd99980ad124a4",
+      "short_sha": "8cf8f289b",
+      "subject": "ggml: calibrate default auto-gates for INK2 compact fusion (n_tokens>=4) & #35g fused quants (MoE Q4_K/Q8_0) (WAVE5-DEFAULT-GATING-TUNE)",
+      "travelling_tests": [
+        "tests/test-ink2-mmid-compact-fusion.cpp",
+        "tests/test-cpu-35g-fused-quants.cpp"
+      ],
+      "env_knobs": [
+        "GGML_HIP_MMID_COMPACT_FUSE=unset/auto (default ON for n_tokens>=4..32; =0 force off; =1 force all n_tokens 1..32)",
+        "GGML_CPU_FUSED_UPGATE_SWIGLU=unset/auto (alias GGML_CPU_FUSED_UPGATE_QUANTS; default ON for MoE Q4_K & Q8_0 only; =0 force off; =1 force all supported MoE+Dense types)"
+      ]
+    }
+  ],
+  "patch_export": {
+    "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/c27r6_wave7_q8idle_dflash_gpu.patch",
+    "range": "ff20a60cb..8cf8f289b",
+    "files_changed": 25,
+    "insertions": 1540,
+    "deletions": 157,
+    "lines": 2378,
+    "bytes": 121495,
+    "reverse_apply_check": "PASS",
+    "sha256": "e0afae4bdf12ca2c10a84e4b7dcf86ddbaa2badce0d01c04ed2bbaf5cad09c02"
+  },
+  "symbol_and_binary_proofs": {
+    "cpu_llama_server_version": "version: 10866 (8cf8f289b)",
+    "q8_served_idle_1_q4k_get_rows": {
+      "hip_libggml_hip_strings": [
+        "GGML_HIP_GET_ROWS_Q4K",
+        "%s: GGML_HIP_GET_ROWS_Q4K=0 -> GPU Q4_K/Q5_K/Q6_K GET_ROWS disabled (%s)",
+        "_ZL17k_get_rows_kquantIL9ggml_type12EfEvPKvPKiPT0_ll15HIP_vector_typeIjLj3EEmmmmmmmmm",
+        "_ZL17k_get_rows_kquantIL9ggml_type12E6__halfEvPKvPKiPT0_ll15HIP_vector_typeIjLj3EEmmmmmmmmm",
+        "_ZL17k_get_rows_kquantIL9ggml_type13EfEvPKvPKiPT0_ll15HIP_vector_typeIjLj3EEmmmmmmmmm",
+        "_ZL17k_get_rows_kquantIL9ggml_type14EfEvPKvPKiPT0_ll15HIP_vector_typeIjLj3EEmmmmmmmmm"
+      ]
+    },
+    "q8_served_idle_1_dflash_dev_select_inject": {
+      "cpu_libllama_strings": [
+        "llama-context: Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT GPU-resident DEV_SELECT default-ON + multi-slot DEV_INJECT (LLAMA_DFLASH_DEV_SELECT, LLAMA_DFLASH_DEV_INJECT_MULTI)",
+        "LLAMA_DFLASH_DEV_SELECT"
+      ],
+      "hip_libllama_strings": [
+        "llama-context: Q8-SERVED-IDLE-1-DFLASH-DEV-SELECT-AND-INJECT GPU-resident DEV_SELECT default-ON + multi-slot DEV_INJECT (LLAMA_DFLASH_DEV_SELECT, LLAMA_DFLASH_DEV_INJECT_MULTI)",
+        "LLAMA_DFLASH_DEV_SELECT"
+      ],
+      "hip_libllama_common_strings": [
+        "8cf8f289b",
+        "LLAMA_DFLASH_DEV_SELECT",
+        "LLAMA_DFLASH_DEV_INJECT_MULTI"
+      ]
+    },
+    "wave5_default_gating_tune": {
+      "hip_libggml_hip_strings": [
+        "GGML_HIP_MMID_COMPACT_FUSE",
+        "%s: GGML_HIP_MMID_COMPACT_FUSE mode=%d (%s)"
+      ],
+      "cpu_libggml_cpu_strings": [
+        "GGML_CPU_FUSED_UPGATE_SWIGLU",
+        "GGML_CPU_FUSED_UPGATE_QUANTS",
+        "WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all"
+      ],
+      "hip_libggml_cpu_strings": [
+        "GGML_CPU_FUSED_UPGATE_SWIGLU",
+        "GGML_CPU_FUSED_UPGATE_QUANTS",
+        "WAVE5-DEFAULT-GATING-TUNE: GGML_CPU_FUSED_UPGATE_SWIGLU / GGML_CPU_FUSED_UPGATE_QUANTS auto=MoE(Q4_K,Q8_0) 0=off 1=all"
+      ]
+    }
+  },
+  "cpu_unit_tests": {
+    "pinning": "taskset -c 16-23 env HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''",
+    "wave7_new_tests_passed": 2,
+    "wave6_regression_tests_passed": 9,
+    "bonus_dflash_ink2_regression_tests_passed": 3,
+    "required_11_tests_passed": 11,
+    "total_test_suites_passed": 14,
+    "total_test_suites_failed": 0,
+    "test_q4k_get_rows_parity": {
+      "status": "PASS",
+      "passed": 333,
+      "failed": 0,
+      "verified": [
+        "Q4_K/Q5_K/Q6_K exact pair dequantize parity vs ggml_get_type_traits->to_float across edge blocks (zero scales, max scales, alternating nibbles, K=256..4096) to <= 1e-6",
+        "F32, F16, BF16, I32 dst conversions & GGML_HIP_GET_ROWS_Q4K env parser (unset/1/0/empty)"
+      ]
+    },
+    "test_dflash_dev_select_inject": {
+      "status": "PASS",
+      "passed": 157,
+      "failed": 0,
+      "verified": [
+        "LLAMA_DFLASH_DEV_SELECT env-default AUTO/0/1 policy & dynamic fallback on temp>0, p_min>0, tree_nodes>0, selector_on_gpu==false",
+        "LLAMA_DFLASH_DEV_INJECT & LLAMA_DFLASH_DEV_INJECT_MULTI=1 default ON / =0 kill-switch",
+        "multi-ubatch dev_inject slice bounds, seq-contiguity bijection, zero cross-slot aliasing, and live CPU ggml graph parity for np=1 and np=4 compact nextn packing"
+      ]
+    },
+    "test_dflash_dev_select": {
+      "status": "PASS",
+      "backends": 1,
+      "failing_cases": 0
+    },
+    "test_dflash_hc_last_layer": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_ink2_v3_300tps": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_mmid_tile_dispatch": {
+      "status": "PASS",
+      "passed": 60,
+      "failed": 0
+    },
+    "test_lsa_cpu": {
+      "status": "PASS",
+      "failed": 0
+    },
+    "test_spec_pit_probs": {
+      "status": "PASS",
+      "passed": 70056,
+      "failed": 0,
+      "ks_d": 0.0039
+    },
+    "test_ink2_mmid_compact_fusion": {
+      "status": "PASS",
+      "passed": 2051,
+      "failed": 0
+    },
+    "test_cpu_35g_fused_quants": {
+      "status": "PASS",
+      "passed": 220,
+      "failed": 0
+    },
+    "test_kvq_kmean_dump_hook": {
+      "status": "PASS",
+      "passed": 149,
+      "failed": 0
+    },
+    "test_ct12_chat_input_parse_special": {
+      "status": "PASS",
+      "passed": 173,
+      "failed": 0
+    },
+    "test_gv_minmax_perseq_split": {
+      "status": "PASS",
+      "passed": 14990276,
+      "failed": 0
+    },
+    "test_iq4nl_gemv_zmm": {
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "bit_exact": true
+    }
+  },
+  "static_gates": {
+    "check_hip_kernel_resources_vs_wave6": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave6-mmidfix-lsa-pit-20261201/build-hip/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip/resources.json",
+      "matched": 6801,
+      "baseline_count": 6801,
+      "candidate_count": 6813,
+      "new_kernels_count": 12,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0,
+      "agpr_gt_0": 665,
+      "scratch_gt_0": 2333,
+      "vspill_gt_0": 179,
+      "sspill_gt_0": 839,
+      "dynstack": 0,
+      "disasm_audit_gfx90a": {
+        "audited": "40/3085",
+        "insts": 182304,
+        "vmcnt_0": 7218,
+        "lgkmcnt_0": 4704,
+        "accvgpr_cp": 1651,
+        "scratch_insts": 0,
+        "mfma": 2704
+      }
+    },
+    "check_hip_kernel_resources_vs_c27r5": {
+      "status": "PASS",
+      "exit_code": 0,
+      "target": "hipv4-amdgcn-amd-amdhsa--gfx90a",
+      "baseline_json": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/resources.json",
+      "candidate_json": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip/resources.json",
+      "matched": 6770,
+      "baseline_count": 6770,
+      "candidate_count": 6813,
+      "new_kernels_count": 43,
+      "removed_kernels_count": 0,
+      "violations": 0,
+      "improvements": 0,
+      "new_spills": 0
+    },
+    "new_k_get_rows_kquant_gfx90a_audit": {
+      "count": 12,
+      "disasm_audited": "12/12",
+      "total_insts": 2978,
+      "scratch_insts": 0,
+      "max_vgpr": 26,
+      "min_vgpr": 22,
+      "max_agpr": 0,
+      "max_sgpr": 55,
+      "max_scratch_bytes": 0,
+      "max_lds_bytes": 0,
+      "vgpr_spills": 0,
+      "sgpr_spills": 0,
+      "min_occupancy_waves_per_simd_gfx90a": 8,
+      "kernels": [
+        {"type": "Q4_K", "dst": "F32",  "vgpr": 24, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q4_K", "dst": "F16",  "vgpr": 24, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q4_K", "dst": "BF16", "vgpr": 22, "agpr": 0, "sgpr": 55, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q4_K", "dst": "I32",  "vgpr": 24, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q5_K", "dst": "F32",  "vgpr": 26, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q5_K", "dst": "F16",  "vgpr": 26, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q5_K", "dst": "BF16", "vgpr": 24, "agpr": 0, "sgpr": 55, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q5_K", "dst": "I32",  "vgpr": 26, "agpr": 0, "sgpr": 51, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q6_K", "dst": "F32",  "vgpr": 25, "agpr": 0, "sgpr": 52, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q6_K", "dst": "F16",  "vgpr": 25, "agpr": 0, "sgpr": 52, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q6_K", "dst": "BF16", "vgpr": 26, "agpr": 0, "sgpr": 54, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8},
+        {"type": "Q6_K", "dst": "I32",  "vgpr": 25, "agpr": 0, "sgpr": 52, "scratch": 0, "lds": 0, "vspill": 0, "sspill": 0, "occ": 8}
+      ]
+    },
+    "verify_ggml_linkage": {
+      "cpu_ggml_linked_binaries_passed": 17,
+      "cpu_ggml_linked_binaries": [
+        "llama-server",
+        "llama-completion",
+        "llama-bench",
+        "llama-perplexity",
+        "test-q4k-get-rows-parity",
+        "test-dflash-dev-select-inject",
+        "test-dflash-dev-select",
+        "test-dflash-hc-last-layer",
+        "test-ink2-v3-300tps",
+        "test-mmid-tile-dispatch",
+        "test-lsa-cpu",
+        "test-spec-pit-probs",
+        "test-ink2-mmid-compact-fusion",
+        "test-cpu-35g-fused-quants",
+        "test-kvq-kmean-dump-hook",
+        "test-ct12-chat-input-parse-special",
+        "test-iq4nl-gemv-zmm"
+      ],
+      "cpu_header_only_tests": [
+        "test-gv-minmax-perseq-split"
+      ],
+      "cpu_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-cpu/bin",
+      "hip_ggml_linked_binaries_passed": 4,
+      "hip_binaries": [
+        "llama-server",
+        "llama-bench",
+        "test-backend-ops",
+        "test-dflash-dev-inject"
+      ],
+      "hip_bin_dir": "/mnt/raid0/llm/worktrees-cow/worktrees/c27r6-wave7-q8idle-dflash-gpu-20261201/build-hip/bin"
+    },
+    "frozen_production_v10": {
+      "status": "UNTOUCHED",
+      "branch": "production-consolidated-v10",
+      "commit": "ffc1bac82eeca6f9099e1ccd9ba49703c460a115",
+      "tracked_state_clean": true
+    }
+  }
+}

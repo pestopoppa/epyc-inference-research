@@ -1,0 +1,351 @@
+{
+  "schema": "epyc.dormant_worktree_reclamation_batch_a.v1",
+  "generated_utc": "2026-12-01T20:46:36Z",
+  "mode": "STRICTLY_READ_ONLY",
+  "repo": "/workspace/repos/epyc-inference-research",
+  "origin_main_sha": "1197c4c2d61cf66c98129a5fbca5a87f4f263dbc",
+  "source_audit": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/DISK-PRESSURE-WORKTREE-RECLAMATION-AUDIT.json",
+  "totals": {
+    "audited_existing_count": 8,
+    "audited_total_mib": 16973,
+    "audited_total_gib": 16.5752,
+    "by_classification": {
+      "ALREADY_LANDED_OR_TEMP_ONLY": {
+        "count": 7,
+        "mib": 14841,
+        "gib": 14.4932
+      },
+      "CUSTODY_OR_KEEP": {
+        "count": 1,
+        "mib": 2132,
+        "gib": 2.082
+      }
+    },
+    "skipped_already_deleted_count": 8
+  },
+  "skipped_already_deleted_paths": [
+    "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-lb11-s2-20261122",
+    "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-profile-unit-20261122",
+    "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-autotune-cfg-20261122",
+    "/mnt/raid0/llm/worktrees/cx10-attempt-digest",
+    "/mnt/raid0/llm/worktrees/cx10-lesson",
+    "/mnt/raid0/llm/worktrees/cx10-plateau",
+    "/mnt/raid0/llm/worktrees/cx10-roofline",
+    "/mnt/raid0/llm/worktrees/cx8-research-20261124"
+  ],
+  "worktrees": [
+    {
+      "name": "f2-aksurf",
+      "path": "/mnt/raid0/llm/worktrees/f2-aksurf",
+      "exists": true,
+      "du_sm_mib": 2148,
+      "du_sm_gib": 2.0977,
+      "branch": "f2-aksurf",
+      "detached": false,
+      "head_sha": "2073f4be95b01d04a4c2d962339227e80e42fc89",
+      "ahead_origin_main": 1,
+      "behind_origin_main": 440,
+      "active_pids": [],
+      "porcelain_line_count": 0,
+      "porcelain_lines": [],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "rebased_equivalent_landed_on_origin_main",
+      "landed_evidence": "Unmerged commit 2073f4be9 ('autokernel: AK-SURFACE-SERVING-1 serving-knob surface...') was landed on origin/main as commit 0cfe2da10 (identical author timestamp and 4/5 identical files: serving_knobs.py, test_serving_knobs.py, typed_planner.py, 14-architect-critic-serving-knobs-20261124.serving-knob.json; seed.py carries the identical 11-line diff merged over dcef7d2c1 journal_keys), followed by 301e3efd8, 618840332, 0b7261eb0, 91ddaee36.",
+      "unmerged_commits": [
+        {
+          "sha": "2073f4be95b01d04a4c2d962339227e80e42fc89",
+          "subject": "autokernel: AK-SURFACE-SERVING-1 serving-knob surface (schema, actuator, screen, seed, planner emission)",
+          "files": [
+            "scripts/kernel_rnd/autokernel/loop/seed.py",
+            "scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/14-architect-critic-serving-knobs-20261124.serving-knob.json",
+            "scripts/kernel_rnd/autokernel/loop/serving_knobs.py",
+            "scripts/kernel_rnd/autokernel/loop/test_serving_knobs.py",
+            "scripts/kernel_rnd/autokernel/loop/typed_planner.py"
+          ],
+          "insertions": 760,
+          "deletions": 8
+        }
+      ],
+      "dirty_files": [],
+      "ignored_artifacts_note": "12 gitignored __pycache__/.pytest_cache dirs only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/worktrees/f2-aksurf",
+        "git -C /workspace/repos/epyc-inference-research branch -D f2-aksurf"
+      ]
+    },
+    {
+      "name": "ak-seeds-aku-prep-20261124",
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-seeds-aku-prep-20261124",
+      "exists": true,
+      "du_sm_mib": 2147,
+      "du_sm_gib": 2.0967,
+      "branch": "ak-seeds-aku-prep-20261124",
+      "detached": false,
+      "head_sha": "04b4e735c43b0630c8bbdc87555baec6e92545cf",
+      "ahead_origin_main": 0,
+      "behind_origin_main": 490,
+      "active_pids": [],
+      "porcelain_line_count": 10,
+      "porcelain_lines": [
+        "D  scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/20-ak-box-triage-20261124.md",
+        "D  scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/21-cafe-llama-seeds-20261124.md",
+        "D  scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/22-tensorfold-114-seeds-20261124.md",
+        "D  scripts/kernel_rnd/autokernel/release/production_witness.py",
+        "D  scripts/kernel_rnd/autokernel/release/test_production_witness.py",
+        "?? scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/20-ak-box-triage-20261124.md",
+        "?? scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/21-cafe-llama-seeds-20261124.md",
+        "?? scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/22-tensorfold-114-seeds-20261124.md",
+        "?? scripts/kernel_rnd/autokernel/release/production_witness.py",
+        "?? scripts/kernel_rnd/autokernel/release/test_production_witness.py"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "head_ancestor_of_origin_main_index_only_anomaly",
+      "landed_evidence": "HEAD 04b4e735c is an ancestor of origin/main. git status shows staged deletions (D) + untracked (??) on 5 files (-682 cached), an index-only anomaly: all 5 files on disk are byte-for-byte identical to both HEAD and origin/main.",
+      "unmerged_commits": [],
+      "dirty_files": [
+        "scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/20-ak-box-triage-20261124.md (index D + wt ??; wt == HEAD == origin/main)",
+        "scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/21-cafe-llama-seeds-20261124.md (index D + wt ??; wt == HEAD == origin/main)",
+        "scripts/kernel_rnd/autokernel/loop/seeds/hypotheses/22-tensorfold-114-seeds-20261124.md (index D + wt ??; wt == HEAD == origin/main)",
+        "scripts/kernel_rnd/autokernel/release/production_witness.py (index D + wt ??; wt == HEAD == origin/main)",
+        "scripts/kernel_rnd/autokernel/release/test_production_witness.py (index D + wt ??; wt == HEAD == origin/main)"
+      ],
+      "ignored_artifacts_note": "12 gitignored __pycache__/.pytest_cache dirs only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-seeds-aku-prep-20261124 reset HEAD",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-seeds-aku-prep-20261124",
+        "git -C /workspace/repos/epyc-inference-research branch -d ak-seeds-aku-prep-20261124"
+      ]
+    },
+    {
+      "name": "pm-dedup-research",
+      "path": "/mnt/raid0/llm/worktrees/pm-dedup-research",
+      "exists": true,
+      "du_sm_mib": 2132,
+      "du_sm_gib": 2.082,
+      "branch": null,
+      "detached": true,
+      "head_sha": "b8fee03346374ed5a4a483e38f94a34124fc1661",
+      "ahead_origin_main": 1,
+      "behind_origin_main": 531,
+      "active_pids": [],
+      "porcelain_line_count": 0,
+      "porcelain_lines": [],
+      "classification": "CUSTODY_OR_KEEP",
+      "sub_status": "custody_pinned_autokernel_loop_wip_with_conflicts",
+      "landed_evidence": "Unmerged WIP commit b8fee0334 ('autokernel: AK-DEDUP-CROSS-CUTTING WIP (untested; tests await build pocket)') touches 13 files (+93/-84), ALL inside custody-pinned scripts/kernel_rnd/autokernel/loop/ (currently under op-ak-hold; handoff row archived in handoffs/archived/2026-11-ak-daemon-hold/autokernel-loop-daemon-tracks.md). Not landed on origin/main (loop_common.py absent). Dry merge-tree against origin/main conflicts in 7 files: actor_preparation.py, actor_render.py, actors.py, maintenance_execution.py, scheduling.py, test_discard_invariant.py, worker_lifecycle.py.",
+      "unmerged_commits": [
+        {
+          "sha": "b8fee03346374ed5a4a483e38f94a34124fc1661",
+          "subject": "autokernel: AK-DEDUP-CROSS-CUTTING WIP (untested; tests await build pocket)",
+          "files": [
+            "scripts/kernel_rnd/autokernel/loop/actor_preparation.py",
+            "scripts/kernel_rnd/autokernel/loop/actor_render.py",
+            "scripts/kernel_rnd/autokernel/loop/actors.py",
+            "scripts/kernel_rnd/autokernel/loop/driver_execution.py",
+            "scripts/kernel_rnd/autokernel/loop/driver_execution_receipt.py",
+            "scripts/kernel_rnd/autokernel/loop/loop_common.py",
+            "scripts/kernel_rnd/autokernel/loop/maintenance_execution.py",
+            "scripts/kernel_rnd/autokernel/loop/runtime_identity.py",
+            "scripts/kernel_rnd/autokernel/loop/scheduling.py",
+            "scripts/kernel_rnd/autokernel/loop/source_build_execution.py",
+            "scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py",
+            "scripts/kernel_rnd/autokernel/loop/test_hotspots_two_denom.py",
+            "scripts/kernel_rnd/autokernel/loop/worker_lifecycle.py"
+          ],
+          "insertions": 93,
+          "deletions": 84
+        }
+      ],
+      "dirty_files": [],
+      "ignored_artifacts_note": "12 gitignored __pycache__/.pytest_cache/.ruff_cache dirs only",
+      "recommendation": "Create salvage branch on b8fee0334 before removing worktree (or keep until op-ak-hold lifts)",
+      "safe_commands": [
+        "git -C /workspace/repos/epyc-inference-research branch salvage/pm-dedup-research-b8fee0334 b8fee03346374ed5a4a483e38f94a34124fc1661",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/worktrees/pm-dedup-research"
+      ]
+    },
+    {
+      "name": "ak-recipe-served-r2-20261124",
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-recipe-served-r2-20261124",
+      "exists": true,
+      "du_sm_mib": 2112,
+      "du_sm_gib": 2.0625,
+      "branch": "ak-recipe-served-r2-20261124",
+      "detached": false,
+      "head_sha": "3898a8b9c2c99e7a2b76dcdfdff124f4b795b6c4",
+      "ahead_origin_main": 0,
+      "behind_origin_main": 463,
+      "active_pids": [],
+      "porcelain_line_count": 2,
+      "porcelain_lines": [
+        "D  artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json",
+        "?? artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "head_ancestor_of_origin_main_index_only_anomaly",
+      "landed_evidence": "HEAD 3898a8b9c ('serving-recipes: add qwen3.8-27b-q8-gpu-dflash2-np4-served...') is an ancestor of origin/main (origin/main subsequently added env.LLAMA_ARG_CHAT_TEMPLATE_KWARGS preserve_thinking on top). git status shows index D + untracked ?? on that single file while working tree == HEAD byte-for-byte.",
+      "unmerged_commits": [],
+      "dirty_files": [
+        "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4-served.json (index D + wt ??; wt == HEAD)"
+      ],
+      "ignored_artifacts_note": "8 gitignored __pycache__ dirs only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-recipe-served-r2-20261124 reset HEAD",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-recipe-served-r2-20261124",
+        "git -C /workspace/repos/epyc-inference-research branch -d ak-recipe-served-r2-20261124"
+      ]
+    },
+    {
+      "name": "canon-official-sampling-20261124",
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/canon-official-sampling-20261124",
+      "exists": true,
+      "du_sm_mib": 2111,
+      "du_sm_gib": 2.0615,
+      "branch": "ak/canonical-official-sampling-20261124",
+      "detached": false,
+      "head_sha": "f72c3036d2422bce1d527b07270e10cb57d3a97f",
+      "ahead_origin_main": 1,
+      "behind_origin_main": 495,
+      "active_pids": [],
+      "porcelain_line_count": 6,
+      "porcelain_lines": [
+        "MM artifacts/serving-recipes/eval/gemma-4-26b-a4b-orig-q8-gpu-judge-np4.json",
+        "MM artifacts/serving-recipes/eval/qwen3.6-35b-a3b-q8-gpu-mtp-longctx196k-np4.json",
+        "MM artifacts/serving-recipes/eval/qwen3.8-27b-q8-gpu-dflash2-longctx196k-np1.json",
+        "MM artifacts/serving-recipes/eval/qwen3.8-27b-q8-gpu-judge-np4.json",
+        "MM artifacts/serving-recipes/qwen3.6-35b-a3b-q8-gpu-mtp.json",
+        "MM artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4.json"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "rebased_equivalent_landed_on_origin_main_index_only_anomaly",
+      "landed_evidence": "Unmerged commit f72c3036d ('serving-recipes: canonical perf/eval recipes use official vendor sampling (for review)') has a 0-line diff against commit a97e27f15, which is already an ancestor of origin/main. git status shows MM on the 6 recipe JSONs (stale pre-commit index vs working tree), while working tree == HEAD byte-for-byte.",
+      "unmerged_commits": [
+        {
+          "sha": "f72c3036d2422bce1d527b07270e10cb57d3a97f",
+          "subject": "serving-recipes: canonical perf/eval recipes use official vendor sampling (for review)",
+          "files": [
+            "artifacts/serving-recipes/eval/gemma-4-26b-a4b-orig-q8-gpu-judge-np4.json",
+            "artifacts/serving-recipes/eval/qwen3.6-35b-a3b-q8-gpu-mtp-longctx196k-np4.json",
+            "artifacts/serving-recipes/eval/qwen3.8-27b-q8-gpu-dflash2-longctx196k-np1.json",
+            "artifacts/serving-recipes/eval/qwen3.8-27b-q8-gpu-judge-np4.json",
+            "artifacts/serving-recipes/qwen3.6-35b-a3b-q8-gpu-mtp.json",
+            "artifacts/serving-recipes/qwen3.8-27b-q8-gpu-dflash2-np4.json"
+          ],
+          "insertions": 14,
+          "deletions": 14
+        }
+      ],
+      "dirty_files": [
+        "6 serving-recipes JSON files show MM in git status (stale index; working tree == HEAD == a97e27f15 on origin/main)"
+      ],
+      "ignored_artifacts_note": "10 gitignored __pycache__ dirs only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/epyc-inference-research/.worktrees/canon-official-sampling-20261124 reset HEAD",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/epyc-inference-research/.worktrees/canon-official-sampling-20261124",
+        "git -C /workspace/repos/epyc-inference-research branch -D ak/canonical-official-sampling-20261124"
+      ]
+    },
+    {
+      "name": "ak-journal2-20261121",
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/ak-journal2-20261121",
+      "exists": true,
+      "du_sm_mib": 2109,
+      "du_sm_gib": 2.0596,
+      "branch": "ak-journal2-20261121",
+      "detached": false,
+      "head_sha": "55d5f137d292855157d02c0ce94d8178052b5429",
+      "ahead_origin_main": 0,
+      "behind_origin_main": 674,
+      "active_pids": [],
+      "porcelain_line_count": 4,
+      "porcelain_lines": [
+        "MM scripts/kernel_rnd/autokernel/loop/actor_context.py",
+        "MM scripts/kernel_rnd/autokernel/loop/program.md",
+        "D  scripts/kernel_rnd/autokernel/loop/test_program_journal_wired.py",
+        "?? scripts/kernel_rnd/autokernel/loop/test_program_journal_wired.py"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "head_ancestor_of_origin_main_index_only_anomaly",
+      "landed_evidence": "HEAD 55d5f137d ('autokernel: evening learnings in program.md; Learnings sections listed as required reading...') is an ancestor of origin/main. git status shows index MM/D+?? across 3 files while working tree == HEAD byte-for-byte.",
+      "unmerged_commits": [],
+      "dirty_files": [
+        "scripts/kernel_rnd/autokernel/loop/actor_context.py (index MM; wt == HEAD)",
+        "scripts/kernel_rnd/autokernel/loop/program.md (index MM; wt == HEAD)",
+        "scripts/kernel_rnd/autokernel/loop/test_program_journal_wired.py (index D + wt ??; wt == HEAD)"
+      ],
+      "ignored_artifacts_note": "10 gitignored __pycache__/.pytest_cache dirs only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-journal2-20261121 reset HEAD",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/epyc-inference-research/.worktrees/ak-journal2-20261121",
+        "git -C /workspace/repos/epyc-inference-research branch -d ak-journal2-20261121"
+      ]
+    },
+    {
+      "name": "bwcensus-served-20261125",
+      "path": "/mnt/raid0/llm/worktrees/bwcensus-served-20261125",
+      "exists": true,
+      "du_sm_mib": 2108,
+      "du_sm_gib": 2.0586,
+      "branch": "pm-bwcensus-served-20261125",
+      "detached": false,
+      "head_sha": "a7d278950f247a69b6f47e5e16a7cbce93b11e48",
+      "ahead_origin_main": 0,
+      "behind_origin_main": 405,
+      "active_pids": [],
+      "porcelain_line_count": 1,
+      "porcelain_lines": [
+        " M scripts/kernel_rnd/autokernel/loop/census_update.py"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "superseded_wip_landed_on_origin_main",
+      "landed_evidence": "HEAD a7d278950 is an ancestor of origin/main. The single dirty file (census_update.py, +86/-15) is an early WIP draft of AK-BW-CENSUS-GPU-SERVED-BASELINE (MI210 1638 GB/s, not_served/candidate/served lanes, extract_served_profile). The complete, tested implementation landed on origin/main in commit 82030c59b (across census_update.py, census_extract.py, mi210_bandwidth_census.json, 26-bw-surfaces-20261124.md, test_census_update.py, test_census_wiring.py), followed by 8 later commits.",
+      "unmerged_commits": [],
+      "dirty_files": [
+        "scripts/kernel_rnd/autokernel/loop/census_update.py (+86/-15 early WIP superseded by 82030c59b on origin/main)"
+      ],
+      "ignored_artifacts_note": "none",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/worktrees/bwcensus-served-20261125 checkout -- scripts/kernel_rnd/autokernel/loop/census_update.py",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/worktrees/bwcensus-served-20261125",
+        "git -C /workspace/repos/epyc-inference-research branch -d pm-bwcensus-served-20261125"
+      ]
+    },
+    {
+      "name": "sc-official-sampling-20261124",
+      "path": "/mnt/raid0/llm/epyc-inference-research/.worktrees/sc-official-sampling-20261124",
+      "exists": true,
+      "du_sm_mib": 2106,
+      "du_sm_gib": 2.0566,
+      "branch": "lane/sc-official-sampling-20261124",
+      "detached": false,
+      "head_sha": "fb4dca72eca6d8933a4376a24f685edd4ffab234",
+      "ahead_origin_main": 0,
+      "behind_origin_main": 494,
+      "active_pids": [],
+      "porcelain_line_count": 1,
+      "porcelain_lines": [
+        "MM orchestration/model_registry.yaml"
+      ],
+      "classification": "ALREADY_LANDED_OR_TEMP_ONLY",
+      "sub_status": "head_ancestor_of_origin_main_index_only_anomaly",
+      "landed_evidence": "HEAD fb4dca72e ('registry: official vendor sampling in served-role generation_defaults...') is an ancestor of origin/main. git status shows MM on orchestration/model_registry.yaml (stale index) while working tree == HEAD byte-for-byte.",
+      "unmerged_commits": [],
+      "dirty_files": [
+        "orchestration/model_registry.yaml (index MM; wt == HEAD)"
+      ],
+      "ignored_artifacts_note": "1 gitignored __pycache__ dir only",
+      "recommendation": "SAFE_TO_CLEAN_AND_REMOVE",
+      "safe_commands": [
+        "git -C /mnt/raid0/llm/epyc-inference-research/.worktrees/sc-official-sampling-20261124 reset HEAD",
+        "git -C /workspace/repos/epyc-inference-research worktree remove /mnt/raid0/llm/epyc-inference-research/.worktrees/sc-official-sampling-20261124",
+        "git -C /workspace/repos/epyc-inference-research branch -d lane/sc-official-sampling-20261124"
+      ]
+    }
+  ]
+}
