@@ -1,0 +1,239 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "ETV-T2-TRAJECTORY-OUTCOME-DIVERGENCE",
+  "handoff_source": "handoffs/active/eval-tower-program.md:185-194",
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "cd127b1161d1b3c88db5b4c9845398156b5d11b9",
+  "status": "IMPLEMENTED_AND_AUDITED",
+  "governance": {
+    "authority": "observe_only",
+    "report_only": true,
+    "safety_gate_modified": false,
+    "pareto_modified": false,
+    "per_suite_regression_authority_modified": false,
+    "safety_gate_carve_out_location": "scripts/autopilot/safety_gate.py:149-155,2129-2154 (TOOL_USE_CATASTROPHIC_REGRESSION=3.0; historically referenced at lines 117-123)"
+  },
+  "implementation": {
+    "schema": "epyc.tool_use_trajectory_divergence.v1",
+    "touched_files": [
+      "scripts/autopilot/tool_use_divergence_report.py",
+      "scripts/autopilot/eval_tower.py",
+      "tests/unit/test_etv_t2_trajectory_divergence.py"
+    ],
+    "details_key": "tool_use_trajectory_divergence",
+    "observe_only_line_format": "[observe-only] ETV-T2 tool_use trajectory/outcome divergence: tool_invoked_but_wrong=<k>/<n> (wrong=<w>, tool_invoked=<i>, no_tool_and_wrong=<m>, divergence_share_of_wrong=<r_w>, divergence_share_of_total=<r_t>, report_only=True)",
+    "cli_entrypoint": "scripts/autopilot/tool_use_divergence_report.py --etv-t2 [--include-journals] [--json] <paths>"
+  },
+  "corpus_discovery": {
+    "searched_directories": [
+      "/workspace/repos/epyc-orchestrator",
+      "/workspace/repos/epyc-inference-research",
+      "/workspace/artifacts",
+      "/mnt/raid0/llm/epyc-orchestrator/logs"
+    ],
+    "standalone_sidecars_found": 18,
+    "standalone_sidecar_locations": {
+      "epyc-orchestrator/orchestration/reports": 18,
+      "epyc-inference-research": 0,
+      "workspace/artifacts": 0,
+      "epyc-orchestrator/logs": 0
+    },
+    "canonical_autopilot_journals_with_question_results": 2,
+    "note_on_duplicates_and_backups": "Backup/snapshot autopilot_journal* files in orchestration/ and artifact runs are strict or near-strict historical subsets of the two disjoint canonical journals (trials 0..999 and 1000..1505) and are excluded from the primary aggregate to prevent double counting."
+  },
+  "offline_audit": {
+    "standalone_question_results_sidecars_only": {
+      "files_scanned": 18,
+      "extracted_question_rows": 6747,
+      "row_formats": {
+        "wrapped_question_result_files": 14,
+        "wrapped_question_result_rows": 6585,
+        "bare_compact_files": 4,
+        "bare_compact_rows": 162
+      },
+      "total_tool_use_rows": 0,
+      "wrong_rows": 0,
+      "tool_invoked_rows": 0,
+      "tool_invoked_but_wrong_rows": 0,
+      "no_tool_and_wrong_rows": 0,
+      "divergence_share_of_wrong": null,
+      "divergence_share_of_total": null,
+      "summary_line": "[observe-only] ETV-T2 tool_use trajectory/outcome divergence: tool_invoked_but_wrong=0/0 (wrong=0, tool_invoked=0, no_tool_and_wrong=0, divergence_share_of_wrong=NA, divergence_share_of_total=NA, report_only=True)",
+      "per_file": [
+        {"path": "orchestration/reports/ev_baseline_corev2_tier1/question_results.T1.jsonl", "extracted_rows": 150, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/ev_baseline_corev2_tier2/question_results.T2.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/ev_baseline_e7_tier1/question_results.T1.jsonl", "extracted_rows": 200, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/ev_baseline_e7_tier1_diag/question_results.T1.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/ev_baseline_e7_tier2/question_results.T2.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_calibration_baseline_HE-R+/frontdoor_ev4b/question_results.cal-frontdoor.jsonl", "extracted_rows": 820, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_calibration_baseline_HE-R+/frontdoor_ev4c/question_results.cal-frontdoor.jsonl", "extracted_rows": 820, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_calibration_baseline_HE-R+/worker_general_ev4b/question_results.cal-worker_general.jsonl", "extracted_rows": 28, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_calibration_baseline_HE-R+/worker_general_ev4c/question_results.cal-worker_general.jsonl", "extracted_rows": 820, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_math_rebaseline_E7c/question_results.ev11-worker_general.jsonl", "extracted_rows": 1819, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/eval_tower_math_rebaseline_E7c/question_results.ev11-worker_math.jsonl", "extracted_rows": 1819, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/r3_current_arm_rebaseline_20260723/question_results.T1.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/r3_current_arm_rebaseline_corev2_20260723/question_results.T1.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/real_suite_v1_eval_20260621/question_results.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/real_suite_v1_eval_20260706T145900Z_n12/question_results.jsonl", "extracted_rows": 12, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/real_suite_v1_eval_20260706T192007Z/question_results.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/real_suite_v1_eval_20260707T013009Z/question_results.jsonl", "extracted_rows": 50, "total_tool_use_rows": 0},
+        {"path": "orchestration/reports/vl_truth_slice_20260723/question_results.vl-truth-slice.jsonl", "extracted_rows": 20, "total_tool_use_rows": 0}
+      ]
+    },
+    "sidecars_plus_canonical_autopilot_journals": {
+      "files_scanned": 20,
+      "extracted_question_rows": 47820,
+      "aggregate": {
+        "total_tool_use_rows": 1435,
+        "correct_rows": 955,
+        "wrong_rows": 480,
+        "tool_invoked_rows": 1158,
+        "no_tool_rows": 277,
+        "tool_invoked_but_wrong_rows": 203,
+        "tool_invoked_and_correct_rows": 955,
+        "no_tool_and_wrong_rows": 277,
+        "no_tool_and_correct_rows": 0,
+        "non_error_tool_invoked_but_wrong_rows": 75,
+        "error_tool_invoked_but_wrong_rows": 128,
+        "malformed_rows": 0,
+        "malformed_trace_rows": 0,
+        "divergence_share_of_wrong": 0.422917,
+        "divergence_share_of_total": 0.141463,
+        "summary_line": "[observe-only] ETV-T2 tool_use trajectory/outcome divergence: tool_invoked_but_wrong=203/1435 (wrong=480, tool_invoked=1158, no_tool_and_wrong=277, divergence_share_of_wrong=0.4229, divergence_share_of_total=0.1415, report_only=True)"
+      },
+      "per_journal": [
+        {
+          "path": "orchestration/autopilot_journal.jsonl",
+          "trial_id_range": "0..999",
+          "extracted_question_rows": 15134,
+          "total_tool_use_rows": 80,
+          "correct_rows": 78,
+          "wrong_rows": 2,
+          "tool_invoked_rows": 78,
+          "tool_invoked_but_wrong_rows": 0,
+          "no_tool_and_wrong_rows": 2,
+          "non_error_tool_invoked_but_wrong_rows": 0,
+          "error_tool_invoked_but_wrong_rows": 0,
+          "divergence_share_of_wrong": 0.0,
+          "divergence_share_of_total": 0.0
+        },
+        {
+          "path": "orchestration/autopilot_journal_1.jsonl",
+          "trial_id_range": "1000..1505",
+          "extracted_question_rows": 25939,
+          "total_tool_use_rows": 1355,
+          "correct_rows": 877,
+          "wrong_rows": 478,
+          "tool_invoked_rows": 1080,
+          "tool_invoked_but_wrong_rows": 203,
+          "no_tool_and_wrong_rows": 275,
+          "non_error_tool_invoked_but_wrong_rows": 75,
+          "error_tool_invoked_but_wrong_rows": 128,
+          "divergence_share_of_wrong": 0.424686,
+          "divergence_share_of_total": 0.149815
+        }
+      ],
+      "per_arm": [
+        {
+          "source": "orchestration/autopilot_journal.jsonl",
+          "arm": "numeric_swarm",
+          "total_tool_use_rows": 25,
+          "wrong_rows": 1,
+          "tool_invoked_but_wrong_rows": 0,
+          "non_error_tool_invoked_but_wrong_rows": 0,
+          "error_tool_invoked_but_wrong_rows": 0,
+          "no_tool_and_wrong_rows": 1,
+          "divergence_share_of_wrong": 0.0
+        },
+        {
+          "source": "orchestration/autopilot_journal.jsonl",
+          "arm": "prompt_forge",
+          "total_tool_use_rows": 5,
+          "wrong_rows": 0,
+          "tool_invoked_but_wrong_rows": 0,
+          "non_error_tool_invoked_but_wrong_rows": 0,
+          "error_tool_invoked_but_wrong_rows": 0,
+          "no_tool_and_wrong_rows": 0,
+          "divergence_share_of_wrong": null
+        },
+        {
+          "source": "orchestration/autopilot_journal.jsonl",
+          "arm": "seeder",
+          "total_tool_use_rows": 50,
+          "wrong_rows": 1,
+          "tool_invoked_but_wrong_rows": 0,
+          "non_error_tool_invoked_but_wrong_rows": 0,
+          "error_tool_invoked_but_wrong_rows": 0,
+          "no_tool_and_wrong_rows": 1,
+          "divergence_share_of_wrong": 0.0
+        },
+        {
+          "source": "orchestration/autopilot_journal_1.jsonl",
+          "arm": "numeric_swarm",
+          "total_tool_use_rows": 785,
+          "wrong_rows": 258,
+          "tool_invoked_but_wrong_rows": 124,
+          "non_error_tool_invoked_but_wrong_rows": 53,
+          "error_tool_invoked_but_wrong_rows": 71,
+          "no_tool_and_wrong_rows": 134,
+          "divergence_share_of_wrong": 0.48062
+        },
+        {
+          "source": "orchestration/autopilot_journal_1.jsonl",
+          "arm": "seeder",
+          "total_tool_use_rows": 390,
+          "wrong_rows": 144,
+          "tool_invoked_but_wrong_rows": 43,
+          "non_error_tool_invoked_but_wrong_rows": 15,
+          "error_tool_invoked_but_wrong_rows": 28,
+          "no_tool_and_wrong_rows": 101,
+          "divergence_share_of_wrong": 0.298611
+        },
+        {
+          "source": "orchestration/autopilot_journal_1.jsonl",
+          "arm": "structural_lab",
+          "total_tool_use_rows": 180,
+          "wrong_rows": 76,
+          "tool_invoked_but_wrong_rows": 36,
+          "non_error_tool_invoked_but_wrong_rows": 7,
+          "error_tool_invoked_but_wrong_rows": 29,
+          "no_tool_and_wrong_rows": 40,
+          "divergence_share_of_wrong": 0.473684
+        }
+      ]
+    }
+  },
+  "verdict": {
+    "exit_criterion_finding": "LARGE_TRAJECTORY_OUTCOME_DIVERGENCE",
+    "claw_eval_direction_recommendation": "REOPEN_WARRANTED_ON_PRESENT_EVIDENCE",
+    "summary": "Standalone question_results*.jsonl sidecars in orchestration/reports/ contain 0 tool_use rows (6,747 rows from non-tool_use suites). Across the 1,435 persisted tool_use sentinel rows in the canonical AutoPilot trial journals, 480 scored wrong and 203 of those (42.29% of all wrong tool_use rows; 14.15% of all tool_use rows) invoked a tool (mostly get_eval_secret) yet still scored wrong. Specifically, 75 wrong rows completed without error after calling get_eval_secret (100% of the 75 non-error wrong rows), and 128 invoked get_eval_secret 1-4 times before failing on repeated no-progress nudges (107) or architect_general unknown-tool errors (21). Because >42% of all tool_use failures (and 100% of non-error failures) show tool-invoked-but-wrong divergence rather than silent tool avoidance, the divergence share is large rather than negligible, providing the first empirical datapoint supporting trajectory-aware grading (Claw-Eval direction) while keeping SafetyGate/Pareto authority strictly unchanged."
+  },
+  "verification": {
+    "ruff_check_errors": 0,
+    "ruff_files_checked": [
+      "scripts/autopilot/tool_use_divergence_report.py",
+      "scripts/autopilot/eval_tower.py",
+      "tests/unit/test_etv_t2_trajectory_divergence.py",
+      "tests/unit/test_tool_use_divergence_report.py"
+    ],
+    "pytest_runs_post_final_edit": [
+      {
+        "scope": "tests/unit/test_etv_t2_trajectory_divergence.py + tests/unit/test_tool_use_divergence_report.py",
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "scope": "eval_tower and safety_gate unit tests (timeout=15 except speed_era and eval_pipeline_scoring re-run at timeout=120/60)",
+        "passed": 476,
+        "failed": 0,
+        "skipped": 1,
+        "notes": "437 passed + 1 skipped in batched --timeout=15 run (3 pareto_math.hypervolume tests in test_safety_gate_speed_era_and_suite_absence.py hit the 15s limit and passed 27/27 when run with --timeout=120); test_eval_pipeline_scoring.py passed 12/12 with --timeout=60."
+      }
+    ]
+  }
+}
