@@ -1,0 +1,534 @@
+{
+  "schema": "epyc.ap_journal_staleness_audit.v1",
+  "task_id": "AP-JOURNAL-STALENESS-AUDIT",
+  "read_only": true,
+  "generated_utc": "2026-12-01T18:44:55Z",
+  "era_target": "E22-cpu-membw-ddr5-5600-20261129",
+  "kernel_target": {
+    "champion": "C27-r5",
+    "short_sha": "857d70ad1",
+    "llama_version": 10855,
+    "serving_config_present": true
+  },
+  "journal_shards": {
+    "shard_count": 2,
+    "shards": [
+      {
+        "filename": "autopilot_journal.jsonl",
+        "batch_index": 0,
+        "raw_lines": 883,
+        "trial_rows": 879,
+        "event_counts": {
+          "baseline_promotion": 1,
+          "journal_snapshot": 3
+        },
+        "malformed_line_count": 0,
+        "malformed_lines": []
+      },
+      {
+        "filename": "autopilot_journal_1.jsonl",
+        "batch_index": 1,
+        "raw_lines": 507,
+        "trial_rows": 493,
+        "event_counts": {
+          "journal_snapshot": 4,
+          "supersession": 10
+        },
+        "malformed_line_count": 0,
+        "malformed_lines": []
+      }
+    ],
+    "supersession_event_count": 10,
+    "superseded_unique_trial_count": 105,
+    "snapshot_event_count": 7,
+    "baseline_promotion_event_count": 1
+  },
+  "inventories": {
+    "manifest_present": true,
+    "manifest_era_fence_id": "E22-cpu-membw-ddr5-5600-20261129",
+    "manifest_requires_non_null_model_id": true,
+    "manifest_models": [
+      "qwen3-vl-30b-a3b-q4_k_m",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-27b-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs"
+    ],
+    "registry_present": true,
+    "registry_roles": [
+      "architect_critic",
+      "architect_general",
+      "coder_escalation",
+      "draft_qwen25",
+      "draft_qwen3_coder_0_75b",
+      "frontdoor",
+      "ingest_long_context",
+      "qwen36_35b_a3b_mtp_q8_local",
+      "qwen38_27b_q8_local",
+      "qwen38_flash_next_ud_iq4xs_local",
+      "toolrunner",
+      "vision_escalation",
+      "worker_general",
+      "worker_math",
+      "worker_summarize",
+      "worker_vision"
+    ],
+    "deprecated_models_count": 109,
+    "descriptor_models": [
+      "qwen3-vl-30b-a3b-q4_k_m",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-27b-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs"
+    ],
+    "descriptor_roles": [
+      "architect_critic",
+      "architect_general",
+      "coder_escalation",
+      "frontdoor",
+      "ingest_long_context",
+      "qwen36_35b_a3b_mtp_q8_local",
+      "qwen38_27b_q8_local",
+      "qwen38_flash_next_ud_iq4xs_local",
+      "toolrunner",
+      "vision_escalation",
+      "worker",
+      "worker_explore",
+      "worker_general",
+      "worker_math",
+      "worker_summarize",
+      "worker_vision"
+    ]
+  },
+  "trial_audit": {
+    "total_trials": 1372,
+    "trial_id_range": {
+      "min": 0,
+      "max": 1505
+    },
+    "timestamp_range": {
+      "min": "2026-05-26T22:42:53.969323+00:00",
+      "max": "2026-08-09T19:29:35.178234+00:00"
+    },
+    "tail_trial": {
+      "trial_id": 1505,
+      "timestamp": "2026-08-09T19:29:35.178234+00:00",
+      "species": "(killed)",
+      "action_type": "deep_eval",
+      "outcome_status": "ok",
+      "deficiency_category": "autopilot_killed_mid_trial",
+      "is_killed": true
+    },
+    "frontier_trial_count": 86,
+    "frontier_trial_ids_sample": [
+      0,
+      1,
+      3,
+      7,
+      11,
+      21,
+      26,
+      28,
+      29,
+      34,
+      1002,
+      1003,
+      1005,
+      1251,
+      1472
+    ],
+    "superseded_by_events_count": 105,
+    "any_stale_trial_count": 1372,
+    "categories": {
+      "1_pre_e22_cpu_membw_era": {
+        "count": 1372,
+        "pct_of_trials": 100.0,
+        "boundary_utc": "2026-11-29T00:00:00Z"
+      },
+      "2_superseded_kernel_version": {
+        "count": 1372,
+        "explicit_legacy_kernel_count": 25,
+        "explicit_legacy_kernel_tags": {
+          "v7": 25
+        },
+        "unpinned_pre_c27r5_count": 1372,
+        "target_champion": "C27-r5 (857d70ad1/b10855)"
+      },
+      "3_retired_model_or_role": {
+        "count": 1372,
+        "unknown_or_ambiguous_routing_role_trials": 528,
+        "unknown_or_ambiguous_routing_roles": {
+          "architect": 313,
+          "worker": 528
+        },
+        "missing_descriptor_v3_model_id_trials": 1372,
+        "retired_name_mention_trials": 21,
+        "retired_name_tokens": {
+          "architect_coding": 20,
+          "reap_25b": 1
+        }
+      },
+      "4_outdated_speed_ceilings_and_baselines": {
+        "trials_under_pre_e22_speed_baseline": 1372,
+        "speed_exceeding_old_role_ceiling_count": 1,
+        "speed_exceeding_old_role_ceiling_trials": [
+          {
+            "trial_id": 1251,
+            "speed": 171.736,
+            "old_ceiling_tps": null
+          }
+        ]
+      },
+      "5_corrupted_killed_or_legacy_schema": {
+        "count": 1372,
+        "killed_mid_trial_count": 113,
+        "killed_tail_trial_ids": [
+          1398,
+          1437,
+          1457,
+          1473,
+          1505
+        ],
+        "bug_corrupted_raw_count": 255,
+        "bug_corrupted_folded_count": 327,
+        "bug_corrupted_by_tags": {
+          "84e2d17e": 1,
+          "autopilot_killed_mid_trial": 92,
+          "b7518da0": 6,
+          "backend_connectivity_pollution_20260708": 26,
+          "ec9622d": 4,
+          "env_restart_apply_failure": 4,
+          "env_restart_interpreter_bug_d84b56d2": 12,
+          "eval_abandoned_requests": 3,
+          "external-gpu-loads-20260726": 1,
+          "external-sha256sum-20260726": 1,
+          "fe64fc37": 50,
+          "mad_noise": 111,
+          "planner_noop_revision_bug_1cd976bc": 1,
+          "resource_contention_20260612": 11,
+          "seq_candidate_noop_replay_bug_20260708": 4
+        },
+        "non_ok_outcome_count": 113,
+        "outcome_status_counts": {
+          "invalid": 49,
+          "ok": 1259,
+          "skipped": 64
+        },
+        "excluded_keep_revert_count": 415,
+        "metric_schema_version_lt2_count": 1372,
+        "metric_schema_version_counts": {
+          "1": 1372
+        },
+        "legacy_scale_failure_analysis_count": 72
+      }
+    },
+    "ap_lh_trace_fields": {
+      "harness_layer_present_count": 0,
+      "trace_replay_precheck_present_count": 0,
+      "would_not_fire_count": 0
+    }
+  },
+  "speed_ceilings_audit": {
+    "present": true,
+    "computed_on": "2026-11-19",
+    "pre_e22_computed_on": true,
+    "margin": 0.1,
+    "bound_enabled_default": false,
+    "model_count": 4,
+    "role_aliases": {
+      "architect": [
+        "qwen3.8-27b-q8_0",
+        "qwen3.8-flash-next-ud-iq4_xs"
+      ]
+    },
+    "stale_model_count": 3,
+    "stale_models": [
+      "qwen3.8-27b-q8_0",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs"
+    ],
+    "unverified_c27r5_models": [
+      "qwen3-vl-30b-a3b-q4_k_m"
+    ],
+    "missing_ttft_floor_models": [
+      "qwen3.8-27b-q8_0",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs",
+      "qwen3-vl-30b-a3b-q4_k_m"
+    ],
+    "missing_tpot_floor_models": [
+      "qwen3.8-27b-q8_0",
+      "qwen3.6-35b-a3b-mtp-q8_0",
+      "qwen3.8-flash-next-ud-iq4_xs",
+      "qwen3-vl-30b-a3b-q4_k_m"
+    ],
+    "missing_c27r5_models": [
+      {
+        "server_mode": "deepseek_v4_1_flash_hybrid",
+        "model": "DeepSeek-V4.1-Flash-MXFP4",
+        "device": "ROCm0+CPU(96T)"
+      },
+      {
+        "server_mode": "inkling2_mini",
+        "model": "Inkling-2-Mini-GSQ-RCO-IQ3_S",
+        "device": "ROCm0 (MI210) and CPU (24T Node1)"
+      },
+      {
+        "server_mode": "routing_decider_domain_cpu",
+        "model": "elephant-1.Q8_0.gguf",
+        "device": "CPU"
+      },
+      {
+        "server_mode": "routing_decider_priority_cpu",
+        "model": "KnowLine-4B-Gen5.5.Q8_0.gguf",
+        "device": "CPU"
+      }
+    ],
+    "models_audited": {
+      "qwen3.8-27b-q8_0": {
+        "recorded_roofline_tps": 47.79,
+        "recorded_slots": 4,
+        "recorded_ceiling_tps": 210.276,
+        "recorded_source": "stack_priors.yaml roles.architect_critic.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-08-22, production-optimal row; DFlash2 spec recipe)",
+        "roles": [
+          "architect_critic",
+          "coder_escalation",
+          "ingest_long_context"
+        ],
+        "has_ttft_floor_ms": false,
+        "has_tpot_floor_ms": false,
+        "c27r5_reference": {
+          "serving_config_mode": "architect_critic",
+          "c27r5_np1_df2_med_tps": 63.89,
+          "c27r5_np1_df2_peak_tps": 64.07,
+          "c27r5_np4_kvq8_agg_tps": 93.19,
+          "c27r5_np4_kvq8_sum_slot_tps": 103.64,
+          "c27r5_np8_df2_sum_slot_tps": 132.8,
+          "c27r4_np1_high_acc_med_tps": 141.01,
+          "c27r4_np4_sum_slot_peak_tps": 197.89,
+          "c27_21knob_np1_peak_tps": 156.18,
+          "c27_21knob_np4_sum_slot_tps": 246.72,
+          "c27r5_bare_tg128_tps": 33.52,
+          "c27r5_w2l_itl_p95_ms": 241.92,
+          "surface": "ROCm0 MI210"
+        },
+        "drift_findings": [
+          "August roofline 47.79 t/s superseded by C27-r5 np=1 63.89 t/s (+33.69%), C27-r4 high-acc 141.01 t/s, and C27 21-knob np=4 246.72 t/s (exceeds recorded ceiling 210.276 t/s by +17.33%)."
+        ],
+        "stale": true,
+        "single_stream_delta_pct": 33.689056,
+        "ceiling_vs_c27_np4_peak_pct": 17.331507
+      },
+      "qwen3.6-35b-a3b-mtp-q8_0": {
+        "recorded_roofline_tps": 40.22,
+        "recorded_slots": 4,
+        "recorded_ceiling_tps": 176.968,
+        "recorded_source": "stack_priors.yaml roles.frontdoor.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-05-04; draft-mtp recipe)",
+        "roles": [
+          "frontdoor",
+          "worker",
+          "worker_general",
+          "worker_explore",
+          "worker_math",
+          "worker_summarize",
+          "toolrunner"
+        ],
+        "has_ttft_floor_ms": false,
+        "has_tpot_floor_ms": false,
+        "c27r5_reference": {
+          "serving_config_mode": "coder_moe_35b_a3b",
+          "e22_cpu48t_mtp_d5_med_tps": 51.3,
+          "e22_cpu48t_mtp_d5_peak_tps": 59.93,
+          "e22_cpu48t_mtp_d3_med_tps": 52.23,
+          "e22_cpu48t_bench_interleave_all_tps": 43.239,
+          "mi210_mtp_d1k_tps": 150.37,
+          "mi210_mtp_d8k_tps": 120.77,
+          "surface": "CPU 48T E22 / ROCm0 MI210"
+        },
+        "drift_findings": [
+          "May-era roofline 40.22 t/s superseded by E22 48T CPU MTP D=5 51.3 med (59.93 peak, +27.55%..+49.01%) and MI210 MTP 150.37 t/s (+273.87%)."
+        ],
+        "stale": true,
+        "e22_cpu48t_delta_pct": 27.548483,
+        "mi210_delta_pct": 273.868722
+      },
+      "qwen3.8-flash-next-ud-iq4_xs": {
+        "recorded_roofline_tps": 52.7,
+        "recorded_slots": 1,
+        "recorded_ceiling_tps": 57.97,
+        "recorded_source": "stack_priors.yaml roles.architect_general.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-09-14; draft-mtp recipe)",
+        "roles": [
+          "architect_general"
+        ],
+        "has_ttft_floor_ms": false,
+        "has_tpot_floor_ms": false,
+        "c27r5_reference": {
+          "serving_config_mode": "architect_general_hybrid",
+          "c27r5_hybrid_mtp_d1k_tps": 52.48,
+          "c27r4_hybrid_mtp_d1k_tps": 83.88,
+          "c27r4_hybrid_np4_sum_slot_d1k_tps": 109.34,
+          "e22_cpu48t_mtp_d4_med_tps": 35.98,
+          "e22_cpu48t_mtp_d5_med_tps": 35.39,
+          "surface": "ROCm0+16T Hybrid / CPU 48T E22"
+        },
+        "drift_findings": [
+          "Sept roofline 52.7 t/s (slots=1, ceiling 57.97) omits E22 48T CPU (35.98 med / 42.08 peak) and is exceeded by C27-r4 Hybrid d1k (83.88 t/s) and np=4 concurrent (109.34 sum-slot t/s)."
+        ],
+        "stale": true,
+        "hybrid_peak_delta_pct": 59.165085,
+        "e22_cpu48t_delta_pct": -31.726755
+      },
+      "qwen3-vl-30b-a3b-q4_k_m": {
+        "recorded_roofline_tps": 112.2,
+        "recorded_slots": 1,
+        "recorded_ceiling_tps": 123.42,
+        "recorded_source": "stack_priors.yaml roles.vision_escalation.priors.throughput_tps = registry optimized_tps (server_mode throughput, 2026-07-31; baseline recipe)",
+        "roles": [
+          "vision_escalation",
+          "worker_vision"
+        ],
+        "has_ttft_floor_ms": false,
+        "has_tpot_floor_ms": false,
+        "c27r5_reference": {
+          "serving_config_mode": null,
+          "c27r5_verified": false,
+          "last_measured_tps": 112.2,
+          "last_measured_date": "2026-07-31",
+          "surface": "ROCm0 MI210 (unverified on C27-r5 857d70ad1)"
+        },
+        "drift_findings": [
+          "2026-07-31 MI210 baseline (112.2 t/s) has no C27-r5 (857d70ad1) re-verification entry."
+        ],
+        "stale": true
+      }
+    }
+  },
+  "derived_artifacts_audit": {
+    "autopilot_state": {
+      "present": true,
+      "trial_counter": 1506,
+      "journal_max_trial_id": 1505,
+      "trial_counter_consistent_with_journal": true,
+      "paused": true,
+      "pause_owner": "operator",
+      "in_flight_trial": null,
+      "active_instrument_eras": {
+        "autopilot_speed": "E16-autopilot-history-scoped-quiescence-v10-speed",
+        "cpu_bench": "E9-cpu-kernel",
+        "eval_quality": "E16-eval-history-scoped-quiescence-v10-quality"
+      },
+      "has_pre_e22_era": true,
+      "pareto_epoch_opened_at": "2026-08-10T16:23:03.880697Z",
+      "pareto_epoch_reason": "E16-autopilot-history-scoped-quiescence-v10-speed: consolidated multi-tier baseline",
+      "pareto_objective_policy": "task_rate_4d_v7_physical_cohort_exclusion",
+      "eval_execution_instrument_id": "resource_lanes_v10_history_scoped_quiescence",
+      "multitier_baseline_bundle_boundary": "2026-08-10T16:23:03.880697Z",
+      "multitier_baseline_bundle_instrument": "resource_lanes_v10_history_scoped_quiescence",
+      "baseline_state_frontdoor_speed": 23.890431,
+      "baseline_state_autopilot_speed_era": "E16-autopilot-history-scoped-quiescence-v10-speed",
+      "baseline_state_tiers": {
+        "1": 1.5,
+        "2": 1.356,
+        "3": 1.275
+      },
+      "quality_history_count": 10,
+      "seeder_question_results_count": 2653,
+      "seeder_unknown_roles": {},
+      "contrastive_trace_bank_count": 16,
+      "contrastive_trace_bank_missing_complete": 16,
+      "contrastive_trace_bank_missing_source": 16,
+      "stale": true
+    },
+    "journal_pareto_snapshot": {
+      "snapshot_count": 7,
+      "latest_through_trial_id": 1458,
+      "latest_timestamp": "2026-07-27T08:23:07.210264+00:00",
+      "latest_objective_policy": "legacy_4d_v1",
+      "latest_frontier_count": 3,
+      "latest_all_entries_count": 16,
+      "stale_pre_e22": true
+    },
+    "strategy_store": {
+      "present": true,
+      "total_strategies": 1428,
+      "pre_e22_strategies": 1428,
+      "min_created_at": "2026-04-02T07:39:21.338713+00:00",
+      "max_created_at": "2026-08-04T12:16:02.475644+00:00",
+      "strategy_conventions_count": 0,
+      "strategy_validity_count": 0,
+      "retired_role_or_model_hits": {
+        "architect_coding": 1,
+        "reap_25b": 1,
+        "worker_explore": 12
+      },
+      "stale": true
+    },
+    "autopilot_baseline_yaml": {
+      "present": true,
+      "captured_at": "2026-04-04",
+      "speed": 18.0,
+      "frontdoor_speed": 12.7,
+      "quality": 1.16,
+      "stale": true
+    },
+    "duration_baselines_by_role": {
+      "present": true,
+      "generated_at_utc": "2026-09-24T08:47:20.038185+00:00",
+      "role_count": 10,
+      "retired_or_non_registry_roles": [
+        "architect_coding"
+      ],
+      "stale": true
+    },
+    "short_term_memory": {
+      "present": true,
+      "line_count": 82,
+      "trial_reference_count": 73,
+      "legacy_scale_omitted_lines": 21,
+      "stale": true
+    }
+  },
+  "recommendations": [
+    {
+      "id": "REC-ERA-FENCE-E22",
+      "priority": "P0",
+      "action": "re_baseline",
+      "target": "orchestration/autopilot_state.json (pareto_exclude_before_ts, quality_exclude_before_ts, active_instrument_eras)",
+      "detail": "All 1372 historical journal rows predate 2026-11-29 (E22-cpu-membw-ddr5-5600-20261129). Keep autopilot_journal*.jsonl immutable/append-only and advance the era exclusion fence + baseline_state to a fresh post-C27-r5 baseline run before relaunch."
+    },
+    {
+      "id": "REC-AP72-CEILINGS-C27R5",
+      "priority": "P0",
+      "action": "re_baseline",
+      "target": "orchestration/autopilot_speed_ceilings.yaml",
+      "detail": "Recompute ceilings from C27-r5 (857d70ad1/b10855) and E22 measurements (e.g. 27B np=1 63.89 / C27 peak np=4 246.72, A3B E22 48T 51.30 / MI210 150.37, Flash-Next Hybrid 83.88 / np=4 109.34), add DeepSeek-V4.1-Flash & Inkling-2-Mini entries, re-verify Qwen3-VL-30B on C27-r5, and add ttft_floor_ms / tpot_floor_ms columns once EvalResult records per-trial latency."
+    },
+    {
+      "id": "REC-TAIL-KILLED-QUARANTINE",
+      "priority": "P1",
+      "action": "exclude_on_read",
+      "target": "orchestration/autopilot_journal_1.jsonl tail & autopilot_state.json",
+      "detail": "Found 113 killed mid-trial rows (including tail trial 1505, species=(killed)) and 1372 rows with metric_schema_version < 2. Do not mutate the append-only journal; exclude killed/legacy-schema rows from planner learning and re-seed baseline_state from metric_schema_version >= 2 trials."
+    },
+    {
+      "id": "REC-MODEL-ID-PROVENANCE",
+      "priority": "P1",
+      "action": "schema_upgrade",
+      "target": "eval_details.routing_distribution & descriptor_v3_model_id",
+      "detail": "1372 trials lack descriptor_v3_model_id and 528 use bare aggregate routing labels (worker/architect). Emit explicit descriptor_v3_model_id on prospective relaunch trials to satisfy routing_classifier_manifest.yaml."
+    },
+    {
+      "id": "REC-PURGE-STRATEGY-STORE",
+      "priority": "P1",
+      "action": "purge_or_epoch_fence",
+      "target": "orchestration/repl_memory/strategies/strategies.db",
+      "detail": "All 1428/1428 strategies predate 2026-11-29 (with retired-role mentions: {'architect_coding': 1, 'reap_25b': 1, 'worker_explore': 12}). Archive and reset or era-fence before relaunch."
+    },
+    {
+      "id": "REC-TRACE-BANK-PURGE",
+      "priority": "P2",
+      "action": "purge",
+      "target": "orchestration/autopilot_state.json (contrastive_trace_bank, seeder_state, quality_history)",
+      "detail": "All 16 contrastive_trace_bank entries lack `complete` and `source` provenance fields, and baseline_state/active_instrument_eras still reference E16/v10. Clear derived state caches at E22/C27-r5 epoch reset."
+    }
+  ],
+  "markdown_summary": "# AutoPilot Journal Staleness Audit (`AP-JOURNAL-STALENESS-AUDIT`)\n\n- **Schema:** `epyc.ap_journal_staleness_audit.v1` (read-only: `True`)\n- **Target Era / Kernel:** `E22-cpu-membw-ddr5-5600-20261129` / `C27-r5` (`857d70ad1`, `b10855`)\n- **Shards Scanned:** 2 (1372 trials, IDs `0..1505`, `2026-05-26T22:42:53.969323+00:00` to `2026-08-09T19:29:35.178234+00:00`)\n- **Supersessions Folded:** 10 events covering 105 unique trials\n\n## Staleness Breakdown (Trials)\n\n| Category | Flagged Trials | Key Detail |\n|---|---:|---|\n| 1. Pre-E22 CPU MemBW Era (`ts < 2026-11-29`) | 1372 | 100.00% of all journal trials |\n| 2. Superseded / Unattested Kernel | 1372 | Explicit legacy refs: 25 ({'v7': 25}); unpinned pre-C27-r5: 1372 |\n| 3. Retired / Unmapped Model or Role | 1372 | Unknown/bare routing roles: 528 ({'architect': 313, 'worker': 528}); missing `descriptor_v3_model_id`: 1372; retired mentions: 21 ({'architect_coding': 20, 'reap_25b': 1}) |\n| 4. Outdated Speed Ceilings / Baselines | 1372 | Old ceiling exceeded in 1 trials; `autopilot_speed_ceilings.yaml` computed `2026-11-19` |\n| 5. Corrupted / Killed / Legacy Schema | 1372 | Killed: 113 (tail `1505`); bug-corrupted: 327 (raw 255); `metric_schema_version < 2`: 1372 |\n\n## AP-72 Speed Ceilings & TTFT/TPOT Drift\n\n- **Table Present:** `True` (`computed_on=2026-11-19`, `bound_enabled_default=False`)\n- **Stale Ceilings vs C27-r5 / E22:** `['qwen3.8-27b-q8_0', 'qwen3.6-35b-a3b-mtp-q8_0', 'qwen3.8-flash-next-ud-iq4_xs']`\n- **Unverified on C27-r5:** `['qwen3-vl-30b-a3b-q4_k_m']`\n- **Missing `ttft_floor_ms`:** `['qwen3.8-27b-q8_0', 'qwen3.6-35b-a3b-mtp-q8_0', 'qwen3.8-flash-next-ud-iq4_xs', 'qwen3-vl-30b-a3b-q4_k_m']`\n- **Missing `tpot_floor_ms`:** `['qwen3.8-27b-q8_0', 'qwen3.6-35b-a3b-mtp-q8_0', 'qwen3.8-flash-next-ud-iq4_xs', 'qwen3-vl-30b-a3b-q4_k_m']`\n- **C27-r5 Models Missing From Table:** `['DeepSeek-V4.1-Flash-MXFP4', 'Inkling-2-Mini-GSQ-RCO-IQ3_S', 'elephant-1.Q8_0.gguf', 'KnowLine-4B-Gen5.5.Q8_0.gguf']`\n\n## Derived Artifacts\n\n- **`autopilot_state.json`:** `trial_counter=1506`, eras=`{'autopilot_speed': 'E16-autopilot-history-scoped-quiescence-v10-speed', 'cpu_bench': 'E9-cpu-kernel', 'eval_quality': 'E16-eval-history-scoped-quiescence-v10-quality'}`, `contrastive_trace_bank`=16 (missing `complete`: 16, missing `source`: 16)\n- **`strategies.db`:** 1428/1428 pre-E22 rows, retired mentions=`{'architect_coding': 1, 'reap_25b': 1, 'worker_explore': 12}`\n- **Pareto Snapshots:** 7 snapshots (latest through trial `1458`, `frontier=3`, policy=`legacy_4d_v1`)\n\n## Actionable Recommendations\n\n- **[P0] `REC-ERA-FENCE-E22` (re_baseline)** `orchestration/autopilot_state.json (pareto_exclude_before_ts, quality_exclude_before_ts, active_instrument_eras)`: All 1372 historical journal rows predate 2026-11-29 (E22-cpu-membw-ddr5-5600-20261129). Keep autopilot_journal*.jsonl immutable/append-only and advance the era exclusion fence + baseline_state to a fresh post-C27-r5 baseline run before relaunch.\n- **[P0] `REC-AP72-CEILINGS-C27R5` (re_baseline)** `orchestration/autopilot_speed_ceilings.yaml`: Recompute ceilings from C27-r5 (857d70ad1/b10855) and E22 measurements (e.g. 27B np=1 63.89 / C27 peak np=4 246.72, A3B E22 48T 51.30 / MI210 150.37, Flash-Next Hybrid 83.88 / np=4 109.34), add DeepSeek-V4.1-Flash & Inkling-2-Mini entries, re-verify Qwen3-VL-30B on C27-r5, and add ttft_floor_ms / tpot_floor_ms columns once EvalResult records per-trial latency.\n- **[P1] `REC-TAIL-KILLED-QUARANTINE` (exclude_on_read)** `orchestration/autopilot_journal_1.jsonl tail & autopilot_state.json`: Found 113 killed mid-trial rows (including tail trial 1505, species=(killed)) and 1372 rows with metric_schema_version < 2. Do not mutate the append-only journal; exclude killed/legacy-schema rows from planner learning and re-seed baseline_state from metric_schema_version >= 2 trials.\n- **[P1] `REC-MODEL-ID-PROVENANCE` (schema_upgrade)** `eval_details.routing_distribution & descriptor_v3_model_id`: 1372 trials lack descriptor_v3_model_id and 528 use bare aggregate routing labels (worker/architect). Emit explicit descriptor_v3_model_id on prospective relaunch trials to satisfy routing_classifier_manifest.yaml.\n- **[P1] `REC-PURGE-STRATEGY-STORE` (purge_or_epoch_fence)** `orchestration/repl_memory/strategies/strategies.db`: All 1428/1428 strategies predate 2026-11-29 (with retired-role mentions: {'architect_coding': 1, 'reap_25b': 1, 'worker_explore': 12}). Archive and reset or era-fence before relaunch.\n- **[P2] `REC-TRACE-BANK-PURGE` (purge)** `orchestration/autopilot_state.json (contrastive_trace_bank, seeder_state, quality_history)`: All 16 contrastive_trace_bank entries lack `complete` and `source` provenance fields, and baseline_state/active_instrument_eras still reference E16/v10. Clear derived state caches at E22/C27-r5 epoch reset.\n"
+}

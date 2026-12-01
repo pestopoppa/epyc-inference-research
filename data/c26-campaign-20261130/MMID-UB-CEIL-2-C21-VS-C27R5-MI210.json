@@ -1,0 +1,97 @@
+{
+  "schema": "epyc.mmid_ub_ceil_2.gate.v1",
+  "timestamp_utc": "2026-12-01T18:28:51Z",
+  "baseline_store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-98ff8a42a-c21/bin",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "candidate_commit": "0x857d70ad1",
+  "candidate_version": 10855,
+  "baseline_commit": "0x98ff8a42a",
+  "baseline_version": 10728,
+  "correctness_high_n": {
+    "q4_0": {
+      "rc": 0,
+      "passed": 4,
+      "total": 4,
+      "wall_s": 5.054168,
+      "cases": []
+    },
+    "q8_0": {
+      "rc": 0,
+      "passed": 4,
+      "total": 4,
+      "wall_s": 4.726405,
+      "cases": []
+    }
+  },
+  "perf_abba_arms": [
+    {
+      "arm": "A1_c21",
+      "rc": 0,
+      "wall_s": 6.223488,
+      "cases": {
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 738.34,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 780.41,
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 677.14,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 1797.35
+      }
+    },
+    {
+      "arm": "B1_r5",
+      "rc": 0,
+      "wall_s": 5.908718,
+      "cases": {
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 690.49,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 784.52,
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 731.55,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 1957.12
+      }
+    },
+    {
+      "arm": "B2_r5",
+      "rc": 0,
+      "wall_s": 5.79511,
+      "cases": {
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 690.7,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 783.53,
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 786.27,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 1812.88
+      }
+    },
+    {
+      "arm": "A2_c21",
+      "rc": 0,
+      "wall_s": 6.046168,
+      "cases": {
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 688.25,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": 846.07,
+        "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 663.88,
+        "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": 1801.93
+      }
+    }
+  ],
+  "perf_summary": {
+    "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": {
+      "c21_us": 713.295,
+      "c27r5_us": 690.595,
+      "speed_ratio_r5_over_c21": 1.03287
+    },
+    "MUL_MAT_ID(type_a=q4_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": {
+      "c21_us": 670.51,
+      "c27r5_us": 758.91,
+      "speed_ratio_r5_over_c21": 0.883517
+    },
+    "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=128,n_used=8,b=0,m=768,n=512,k=2048)": {
+      "c21_us": 813.24,
+      "c27r5_us": 784.025,
+      "speed_ratio_r5_over_c21": 1.037263
+    },
+    "MUL_MAT_ID(type_a=q8_0,type_b=f32,n_mats=32,n_used=4,b=0,m=1792,n=512,k=2048)": {
+      "c21_us": 1799.64,
+      "c27r5_us": 1885.0,
+      "speed_ratio_r5_over_c21": 0.954716
+    }
+  },
+  "min_speed_ratio": 0.883517,
+  "n_common_perf_cases": 4,
+  "verdict": "PASS_CORRECTNESS_REVIEW_PERF"
+}

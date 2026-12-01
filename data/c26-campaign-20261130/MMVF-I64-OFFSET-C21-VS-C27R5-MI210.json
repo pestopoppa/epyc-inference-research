@@ -1,0 +1,385 @@
+{
+  "schema": "epyc.mmvf_i64_offset.gate.v1",
+  "timestamp_utc": "2026-12-01T18:29:31Z",
+  "baseline_store": "/mnt/raid0/llm/kernels/builds/gpu-20261124-98ff8a42a-c21/bin",
+  "candidate_store": "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/bin",
+  "candidate_commit": "0x857d70ad1",
+  "candidate_version": 10855,
+  "tbo_mul_mat_full": {
+    "rc": 0,
+    "passed": 1699,
+    "total": 1699,
+    "wall_s": 189.420549
+  },
+  "tbo_mmvf_i64_stress": {
+    "rc": 0,
+    "passed": 3,
+    "total": 3,
+    "wall_s": 17.183927
+  },
+  "perf_ne11_1_8_abba": [
+    {
+      "arm": "A1_c21",
+      "rc": 0,
+      "wall_s": 34.61333,
+      "cases": {
+        "type_b=f32(m=4096)": [
+          1.0,
+          2.0
+        ],
+        "type_b=f32(m=512)": [
+          1.0,
+          2.0
+        ],
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.68,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 15.46,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 11.15,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 10.52,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 105.42,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 47.83,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 56.11,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 42.66,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 156.51,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 51.07,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 77.55,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 61.82,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 377.32,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 60.48,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 90.84,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 84.9,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 354.97,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 71.07,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 85.61,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 103.12,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 353.47,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 81.41,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 68.19,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 88.04,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 352.12,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 134.4,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 76.72,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 88.15
+      }
+    },
+    {
+      "arm": "B1_r5",
+      "rc": 0,
+      "wall_s": 34.460022,
+      "cases": {
+        "type_b=f32(m=4096)": [
+          1.0,
+          2.0
+        ],
+        "type_b=f32(m=512)": [
+          1.0,
+          2.0
+        ],
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 19.57,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 20.08,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.96,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.5,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 104.32,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 33.21,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 60.7,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 40.53,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 154.21,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 47.75,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 75.75,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 60.89,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 368.09,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 57.34,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 76.8,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 84.42,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 352.02,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 67.75,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 77.84,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 100.46,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 351.97,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 77.85,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 78.53,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 89.04,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 352.03,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 127.73,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 74.53,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 88.79
+      }
+    },
+    {
+      "arm": "B2_r5",
+      "rc": 0,
+      "wall_s": 34.644535,
+      "cases": {
+        "type_b=f32(m=4096)": [
+          1.0,
+          2.0
+        ],
+        "type_b=f32(m=512)": [
+          1.0,
+          2.0
+        ],
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 19.56,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 20.06,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.32,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.41,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 106.62,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 33.37,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 62.55,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 40.54,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 154.69,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 47.79,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 76.1,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 60.97,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 368.6,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 57.79,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 77.98,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 85.51,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 354.59,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 67.35,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 79.43,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 101.29,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 353.44,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 77.78,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 76.89,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 88.27,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 353.75,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 127.46,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 76.13,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 88.42
+      }
+    },
+    {
+      "arm": "A2_c21",
+      "rc": 0,
+      "wall_s": 33.932993,
+      "cases": {
+        "type_b=f32(m=4096)": [
+          1.0,
+          2.0
+        ],
+        "type_b=f32(m=512)": [
+          1.0,
+          2.0
+        ],
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 13.79,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 15.39,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 10.92,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 10.19,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 109.29,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 48.49,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 57.08,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 43.11,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 155.82,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 51.28,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 73.81,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 62.34,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 351.76,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 61.46,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 84.19,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 85.63,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 351.69,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 71.24,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 80.99,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 102.2,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 351.72,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 81.65,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 65.13,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 87.93,
+        "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 351.69,
+        "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 133.99,
+        "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 72.55,
+        "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": 94.61
+      }
+    }
+  ],
+  "perf_summary": {
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 107.355,
+      "c27r5_us": 105.47,
+      "speed_ratio_r5_over_c21": 1.017872
+    },
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 156.165,
+      "c27r5_us": 154.45,
+      "speed_ratio_r5_over_c21": 1.011104
+    },
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 364.54,
+      "c27r5_us": 368.345,
+      "speed_ratio_r5_over_c21": 0.98967
+    },
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 353.33,
+      "c27r5_us": 353.305,
+      "speed_ratio_r5_over_c21": 1.000071
+    },
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 352.595,
+      "c27r5_us": 352.705,
+      "speed_ratio_r5_over_c21": 0.999688
+    },
+    "MUL_MAT(type_a=f16,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 351.905,
+      "c27r5_us": 352.89,
+      "speed_ratio_r5_over_c21": 0.997209
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 48.16,
+      "c27r5_us": 33.29,
+      "speed_ratio_r5_over_c21": 1.446681
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 51.175,
+      "c27r5_us": 47.77,
+      "speed_ratio_r5_over_c21": 1.071279
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 60.97,
+      "c27r5_us": 57.565,
+      "speed_ratio_r5_over_c21": 1.059151
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 71.155,
+      "c27r5_us": 67.55,
+      "speed_ratio_r5_over_c21": 1.053368
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 81.53,
+      "c27r5_us": 77.815,
+      "speed_ratio_r5_over_c21": 1.047741
+    },
+    "MUL_MAT(type_a=q4_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 134.195,
+      "c27r5_us": 127.595,
+      "speed_ratio_r5_over_c21": 1.051726
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 42.885,
+      "c27r5_us": 40.535,
+      "speed_ratio_r5_over_c21": 1.057975
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 62.08,
+      "c27r5_us": 60.93,
+      "speed_ratio_r5_over_c21": 1.018874
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 85.265,
+      "c27r5_us": 84.965,
+      "speed_ratio_r5_over_c21": 1.003531
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 102.66,
+      "c27r5_us": 100.875,
+      "speed_ratio_r5_over_c21": 1.017695
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 87.985,
+      "c27r5_us": 88.655,
+      "speed_ratio_r5_over_c21": 0.992443
+    },
+    "MUL_MAT(type_a=q4_K,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 91.38,
+      "c27r5_us": 88.605,
+      "speed_ratio_r5_over_c21": 1.031319
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=1,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 56.595,
+      "c27r5_us": 61.625,
+      "speed_ratio_r5_over_c21": 0.918377
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=2,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 75.68,
+      "c27r5_us": 75.925,
+      "speed_ratio_r5_over_c21": 0.996773
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=3,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 87.515,
+      "c27r5_us": 77.39,
+      "speed_ratio_r5_over_c21": 1.130831
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=4,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 83.3,
+      "c27r5_us": 78.635,
+      "speed_ratio_r5_over_c21": 1.059325
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 66.66,
+      "c27r5_us": 77.71,
+      "speed_ratio_r5_over_c21": 0.857805
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 13.735,
+      "c27r5_us": 19.565,
+      "speed_ratio_r5_over_c21": 0.702019
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=14336,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 74.635,
+      "c27r5_us": 75.33,
+      "speed_ratio_r5_over_c21": 0.990774
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=4096,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 15.425,
+      "c27r5_us": 20.07,
+      "speed_ratio_r5_over_c21": 0.76856
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=5,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 11.035,
+      "c27r5_us": 13.64,
+      "speed_ratio_r5_over_c21": 0.809018
+    },
+    "MUL_MAT(type_a=q8_0,type_b=f32,m=512,n=8,k=2048,bs=[1,1],nr=[1,1],per=[0,1,2,3],k_v=0,o=1)": {
+      "c21_us": 10.355,
+      "c27r5_us": 13.455,
+      "speed_ratio_r5_over_c21": 0.769602
+    }
+  },
+  "route_histograms": {
+    "c21": {
+      "tbo_mul_mat": {},
+      "bench_27b_p16_n8": {},
+      "rc_tbo": 0,
+      "rc_27b": 0
+    },
+    "c27r5": {
+      "tbo_mul_mat": {},
+      "bench_27b_p16_n8": {},
+      "rc_tbo": 0,
+      "rc_27b": 0
+    }
+  },
+  "tbo_route_hist_identical": false,
+  "bench_27b_route_hist_identical": true,
+  "min_speed_ratio": 0.702019,
+  "median_speed_ratio": 1.007317,
+  "verdict": "PASS_MMVF_I64_OFFSET",
+  "route_histograms_mmvq_level2": {
+    "c21": {
+      "tbo_mul_mat": {
+        "MMVF": 16,
+        "CUBLAS": 16,
+        "MMVQ": 4,
+        "Q8_SKINNY": 1
+      },
+      "bench_27b_p16_n8": {},
+      "rc_tbo": 0,
+      "rc_27b": 0,
+      "wall_tbo_s": 2.251694,
+      "wall_27b_s": 3.793652
+    },
+    "c27r5": {
+      "tbo_mul_mat": {
+        "MMVF": 16,
+        "CUBLAS": 16,
+        "MMVQ": 7,
+        "Q8_M1_OPT": 3,
+        "Q8_SKINNY": 1
+      },
+      "bench_27b_p16_n8": {},
+      "rc_tbo": 0,
+      "rc_27b": 0,
+      "wall_tbo_s": 3.350359,
+      "wall_27b_s": 3.79438
+    }
+  },
+  "mmvf_route_counts_identical": true
+}

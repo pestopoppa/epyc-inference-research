@@ -1,0 +1,1851 @@
+diff --git a/scripts/autopilot/audit_journal_staleness.py b/scripts/autopilot/audit_journal_staleness.py
+new file mode 100644
+index 00000000..58504104
+--- /dev/null
++++ b/scripts/autopilot/audit_journal_staleness.py
+@@ -0,0 +1,1326 @@
++#!/usr/bin/env python3
++"""Read-only pre-relaunch staleness audit for AutoPilot journals & derived state.
++
++Addresses ``AP-JOURNAL-STALENESS-AUDIT`` (``handoffs/active/autopilot-program.md``)
++under the post-2026-11-29 ``E22-cpu-membw-ddr5-5600-20261129`` memory-bandwidth era
++and ``C27-r5`` (``857d70ad1`` / ``b10855``) unified kernel baseline.
++
++Strictly read-only: never opens any journal, state, YAML, or SQLite file in write
++mode, never repairs torn tails in place, and never mutates live AutoPilot state.
++"""
++
++from __future__ import annotations
++
++import argparse
++from collections import Counter
++from datetime import datetime, timezone
++import json
++import math
++from pathlib import Path
++import re
++import sqlite3
++import sys
++from typing import Any
++
++import yaml
++
++try:
++    from scripts.autopilot.journal_shards import journal_shards, shard_batch_index
++except ModuleNotFoundError:  # pragma: no cover - bare-module import context
++    from journal_shards import journal_shards, shard_batch_index
++
++SCHEMA_VERSION = "epyc.ap_journal_staleness_audit.v1"
++E22_ERA_ID = "E22-cpu-membw-ddr5-5600-20261129"
++E22_BOUNDARY_DATE = "2026-11-29"
++C27R5_SHORT_SHA = "857d70ad1"
++C27R5_LLAMA_VERSION = 10855
++C27R5_CHAMPION = "C27-r5"
++
++DEFAULT_ORCHESTRATION_DIR = Path(__file__).resolve().parents[2] / "orchestration"
++DEFAULT_SERVING_CONFIG_PATH = Path(
++    "/workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json"
++)
++
++# Verified C27-r5 / E22 reference values keyed by descriptor_v3 model_id when
++# C27-r5.serving-config.json is parsed (or used as structural baselines).
++C27R5_MODEL_REFERENCES: dict[str, dict[str, Any]] = {
++    "qwen3.8-27b-q8_0": {
++        "serving_config_mode": "architect_critic",
++        "c27r5_np1_df2_med_tps": 63.89,
++        "c27r5_np1_df2_peak_tps": 64.07,
++        "c27r5_np4_kvq8_agg_tps": 93.19,
++        "c27r5_np4_kvq8_sum_slot_tps": 103.64,
++        "c27r5_np8_df2_sum_slot_tps": 132.80,
++        "c27r4_np1_high_acc_med_tps": 141.01,
++        "c27r4_np4_sum_slot_peak_tps": 197.89,
++        "c27_21knob_np1_peak_tps": 156.18,
++        "c27_21knob_np4_sum_slot_tps": 246.72,
++        "c27r5_bare_tg128_tps": 33.52,
++        "c27r5_w2l_itl_p95_ms": 241.92,
++        "surface": "ROCm0 MI210",
++    },
++    "qwen3.6-35b-a3b-mtp-q8_0": {
++        "serving_config_mode": "coder_moe_35b_a3b",
++        "e22_cpu48t_mtp_d5_med_tps": 51.30,
++        "e22_cpu48t_mtp_d5_peak_tps": 59.93,
++        "e22_cpu48t_mtp_d3_med_tps": 52.23,
++        "e22_cpu48t_bench_interleave_all_tps": 43.239,
++        "mi210_mtp_d1k_tps": 150.37,
++        "mi210_mtp_d8k_tps": 120.77,
++        "surface": "CPU 48T E22 / ROCm0 MI210",
++    },
++    "qwen3.8-flash-next-ud-iq4_xs": {
++        "serving_config_mode": "architect_general_hybrid",
++        "c27r5_hybrid_mtp_d1k_tps": 52.48,
++        "c27r4_hybrid_mtp_d1k_tps": 83.88,
++        "c27r4_hybrid_np4_sum_slot_d1k_tps": 109.34,
++        "e22_cpu48t_mtp_d4_med_tps": 35.98,
++        "e22_cpu48t_mtp_d5_med_tps": 35.39,
++        "surface": "ROCm0+16T Hybrid / CPU 48T E22",
++    },
++    "qwen3-vl-30b-a3b-q4_k_m": {
++        "serving_config_mode": None,
++        "c27r5_verified": False,
++        "last_measured_tps": 112.2,
++        "last_measured_date": "2026-07-31",
++        "surface": "ROCm0 MI210 (unverified on C27-r5 857d70ad1)",
++    },
++}
++
++_LEGACY_KERNEL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
++    ("v6", re.compile(r"\b(?:build-)?v6\b", re.IGNORECASE)),
++    ("v7", re.compile(r"(?:\bbuild-v7\b|resource_lanes_v7\w*|\bv7\b)", re.IGNORECASE)),
++    ("v8", re.compile(r"(?:\bbuild-v8\b|\bv8\b)", re.IGNORECASE)),
++    ("v9", re.compile(r"(?:\bbuild-v9\b|\bv9\b|0db32c06\w*|b10125)", re.IGNORECASE)),
++    (
++        "v10",
++        re.compile(
++            r"(?:production-consolidated-v10|multitier_v10\w*|resource_lanes_v10\w*|\bv10\b|ffc1bac8\w*|b10303)",
++            re.IGNORECASE,
++        ),
++    ),
++    ("ik_llama", re.compile(r"\bik_llama(?:\.cpp)?\b", re.IGNORECASE)),
++)
++
++_RETIRED_MODEL_OR_ROLE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
++    ("architect_coding", re.compile(r"\b(?:langgraph_)?architect_coding\b", re.IGNORECASE)),
++    ("worker_explore", re.compile(r"\bworker_explore\b", re.IGNORECASE)),
++    ("worker_coder", re.compile(r"\bworker_coder\b", re.IGNORECASE)),
++    ("reap_25b", re.compile(r"\breap(?:_25b|-25b)?\b", re.IGNORECASE)),
++    ("qwen2.5_coder", re.compile(r"\bqwen2(?:\.5|5)[-_]coder\b", re.IGNORECASE)),
++    ("qwen3_next_80b", re.compile(r"\bqwen3[-_]next[-_]80b\b", re.IGNORECASE)),
++    ("gemma_4_26b", re.compile(r"\bgemma[-_]?4[-_]?26b\b", re.IGNORECASE)),
++    ("qwen3_4b", re.compile(r"\bqwen3[-_]4b\b", re.IGNORECASE)),
++    ("mathsmith", re.compile(r"\bmathsmith\b", re.IGNORECASE)),
++    ("qwen2.5_vl_7b", re.compile(r"\bqwen2\.5[-_]vl[-_]7b\b", re.IGNORECASE)),
++)
++
++_BASELINE_QUALITY_RE = re.compile(r"\bbaseline\s+([0-9]+(?:\.[0-9]+)?)")
++_SUITE_REGRESSION_RE = re.compile(r"\bSuite\s+'[^']+'\s+regression:\s+-([0-9]+(?:\.[0-9]+)?)")
++_MAX_QUALITY_SCALE = 3.0
++
++
++def _round_floats(obj: Any, decimals: int = 6) -> Any:
++    """Recursively round finite floats to ``decimals`` places for report hygiene."""
++    if isinstance(obj, bool):
++        return obj
++    if isinstance(obj, float):
++        if not math.isfinite(obj):
++            return None
++        return round(obj, decimals)
++    if isinstance(obj, dict):
++        return {str(k): _round_floats(v, decimals) for k, v in obj.items()}
++    if isinstance(obj, list):
++        return [_round_floats(v, decimals) for v in obj]
++    if isinstance(obj, tuple):
++        return [_round_floats(v, decimals) for v in obj]
++    return obj
++
++
++def _safe_read_yaml(path: Path) -> dict[str, Any] | None:
++    if not path.is_file():
++        return None
++    with path.open("r", encoding="utf-8") as handle:
++        data = yaml.safe_load(handle)
++    return data if isinstance(data, dict) else None
++
++
++def _safe_read_json(path: Path) -> dict[str, Any] | None:
++    if not path.is_file():
++        return None
++    with path.open("r", encoding="utf-8") as handle:
++        data = json.load(handle)
++    return data if isinstance(data, dict) else None
++
++
++def _has_legacy_scale_failure_analysis(text: str) -> bool:
++    if not text:
++        return False
++    for match in _BASELINE_QUALITY_RE.finditer(text):
++        if float(match.group(1)) > _MAX_QUALITY_SCALE:
++            return True
++    for match in _SUITE_REGRESSION_RE.finditer(text):
++        if float(match.group(1)) > _MAX_QUALITY_SCALE:
++            return True
++    return False
++
++
++def _is_pre_e22_timestamp(ts_raw: Any) -> bool:
++    if not isinstance(ts_raw, str) or not ts_raw.strip():
++        return True
++    text = ts_raw.strip()
++    if text[:10] < E22_BOUNDARY_DATE and len(text) >= 10 and text[4] == "-" and text[7] == "-":
++        return True
++    try:
++        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
++        if parsed.tzinfo is None:
++            parsed = parsed.replace(tzinfo=timezone.utc)
++        boundary = datetime(2026, 11, 29, 0, 0, 0, tzinfo=timezone.utc)
++        return parsed < boundary
++    except ValueError:
++        return True
++
++
++def _load_journal_read_only(
++    orchestration_dir: Path,
++) -> dict[str, Any]:
++    """Load all journal shards and fold supersession events strictly read-only."""
++    shards = journal_shards(orchestration_dir)
++    raw_trials: list[dict[str, Any]] = []
++    supersession_events: list[dict[str, Any]] = []
++    snapshot_events: list[dict[str, Any]] = []
++    baseline_promotion_events: list[dict[str, Any]] = []
++    other_events: list[dict[str, Any]] = []
++    shard_summaries: list[dict[str, Any]] = []
++
++    for shard_path in shards:
++        batch_idx = shard_batch_index(shard_path)
++        raw_lines = 0
++        trial_count = 0
++        event_counts: Counter[str] = Counter()
++        malformed_lines: list[dict[str, Any]] = []
++
++        with shard_path.open("r", encoding="utf-8") as handle:
++            lines = handle.readlines()
++
++        for line_no, raw_line in enumerate(lines, start=1):
++            stripped = raw_line.strip()
++            if not stripped:
++                continue
++            raw_lines += 1
++            try:
++                record = json.loads(stripped)
++            except json.JSONDecodeError as exc:
++                malformed_lines.append(
++                    {
++                        "line_no": line_no,
++                        "is_tail": line_no == len(lines),
++                        "error": str(exc)[:120],
++                    }
++                )
++                continue
++            if not isinstance(record, dict):
++                malformed_lines.append(
++                    {
++                        "line_no": line_no,
++                        "is_tail": line_no == len(lines),
++                        "error": f"expected dict row, got {type(record).__name__}",
++                    }
++                )
++                continue
++
++            if record.get("trial_id") is not None:
++                trial_count += 1
++                raw_trials.append(record)
++            else:
++                ev_type = str(record.get("type") or record.get("event_type") or "unknown")
++                event_counts[ev_type] += 1
++                if ev_type == "supersession":
++                    supersession_events.append(record)
++                elif ev_type == "journal_snapshot":
++                    snapshot_events.append(record)
++                elif ev_type in ("baseline_promotion", "speed_axis_reseed"):
++                    baseline_promotion_events.append(record)
++                else:
++                    other_events.append(record)
++
++        shard_summaries.append(
++            {
++                "filename": shard_path.name,
++                "batch_index": batch_idx,
++                "raw_lines": raw_lines,
++                "trial_rows": trial_count,
++                "event_counts": dict(sorted(event_counts.items())),
++                "malformed_line_count": len(malformed_lines),
++                "malformed_lines": malformed_lines,
++            }
++        )
++
++    # Fold supersession events in replay order onto trial copies (never mutating disk).
++    overrides_by_trial: dict[int, dict[str, Any]] = {}
++    for ev in supersession_events:
++        fields = ev.get("fields")
++        targets = ev.get("target_trial_ids")
++        if not isinstance(fields, dict) or not isinstance(targets, list):
++            continue
++        for raw_tid in targets:
++            try:
++                tid = int(raw_tid)
++            except (TypeError, ValueError):
++                continue
++            slot = overrides_by_trial.setdefault(tid, {})
++            for key, value in fields.items():
++                slot[str(key)] = value
++
++    folded_trials: list[dict[str, Any]] = []
++    superseded_applied_ids: set[int] = set()
++    for row in raw_trials:
++        merged = dict(row)
++        try:
++            tid = int(merged["trial_id"])
++        except (KeyError, TypeError, ValueError):
++            tid = None
++        if tid is not None and tid in overrides_by_trial:
++            superseded_applied_ids.add(tid)
++            merged.update(overrides_by_trial[tid])
++        folded_trials.append(merged)
++
++    raw_bug_corrupted_ids: list[int] = []
++    for row in raw_trials:
++        if row.get("bug_corrupted_by"):
++            raw_bug_corrupted_ids.append(int(row["trial_id"]))
++
++    return {
++        "shard_count": len(shards),
++        "shard_summaries": shard_summaries,
++        "raw_trials": raw_trials,
++        "folded_trials": folded_trials,
++        "raw_bug_corrupted_count": len(raw_bug_corrupted_ids),
++        "supersession_events": supersession_events,
++        "superseded_trial_ids": sorted(superseded_applied_ids),
++        "snapshot_events": snapshot_events,
++        "baseline_promotion_events": baseline_promotion_events,
++        "other_events": other_events,
++    }
++
++
++def _collect_role_and_model_inventories(orchestration_dir: Path) -> dict[str, Any]:
++    """Load active roles, active model_ids, and deprecated models from manifests."""
++    manifest = _safe_read_yaml(orchestration_dir / "routing_classifier_manifest.yaml")
++    registry = _safe_read_yaml(orchestration_dir / "model_registry.yaml")
++    descriptors = _safe_read_yaml(orchestration_dir / "model_descriptors.yaml")
++
++    manifest_models: list[str] = []
++    if manifest and isinstance(manifest.get("label_map"), dict):
++        manifest_models = [str(v) for _, v in sorted(manifest["label_map"].items())]
++
++    registry_roles: list[str] = []
++    deprecated_models: list[str] = []
++    if registry:
++        roles_dict = registry.get("roles")
++        if isinstance(roles_dict, dict):
++            registry_roles = sorted(str(k) for k in roles_dict.keys())
++        dep_list = registry.get("deprecated_models")
++        if isinstance(dep_list, list):
++            for item in dep_list:
++                if isinstance(item, dict) and item.get("model"):
++                    deprecated_models.append(str(item["model"]))
++
++    descriptor_models: list[str] = []
++    descriptor_roles: set[str] = set()
++    if descriptors and isinstance(descriptors.get("models"), list):
++        for entry in descriptors["models"]:
++            if not isinstance(entry, dict):
++                continue
++            mid = entry.get("model_id")
++            if mid:
++                descriptor_models.append(str(mid))
++            rb = entry.get("role_bindings")
++            if isinstance(rb, dict):
++                for key in ("roles", "server_roles", "runtime_aliases"):
++                    vals = rb.get(key)
++                    if isinstance(vals, list):
++                        descriptor_roles.update(str(v) for v in vals)
++
++    return {
++        "manifest_present": manifest is not None,
++        "manifest_era_fence_id": (manifest or {}).get("era_window", {}).get("era_fence_id"),
++        "manifest_requires_non_null_model_id": bool(
++            (manifest or {}).get("era_window", {}).get("requires_non_null_model_id", False)
++        ),
++        "manifest_models": manifest_models,
++        "registry_present": registry is not None,
++        "registry_roles": registry_roles,
++        "deprecated_models_count": len(deprecated_models),
++        "descriptor_models": sorted(descriptor_models),
++        "descriptor_roles": sorted(descriptor_roles),
++    }
++
++
++def _extract_c27r5_summary(serving_config_path: Path | None) -> dict[str, Any]:
++    """Parse verified C27-r5 / E22 benchmarks from C27-r5.serving-config.json."""
++    cfg = _safe_read_json(serving_config_path) if serving_config_path else None
++    if cfg is None:
++        return {
++            "serving_config_present": False,
++            "champion": C27R5_CHAMPION,
++            "short_sha": C27R5_SHORT_SHA,
++            "llama_version": C27R5_LLAMA_VERSION,
++            "era": E22_ERA_ID,
++            "servers_in_serving_config": [],
++            "model_references": C27R5_MODEL_REFERENCES,
++        }
++
++    servers_summary: list[dict[str, Any]] = []
++    for srv in cfg.get("servers") or []:
++        if not isinstance(srv, dict):
++            continue
++        opt = srv.get("optimal") or {}
++        prov = opt.get("provenance") or {}
++        servers_summary.append(
++            {
++                "server_mode": srv.get("server_mode"),
++                "model": srv.get("model"),
++                "device": srv.get("device"),
++                "recommended_topology": srv.get("recommended_topology"),
++                "row_id": prov.get("row_id"),
++                "verdict": prov.get("verdict"),
++            }
++        )
++
++    return {
++        "serving_config_present": True,
++        "champion": cfg.get("champion", C27R5_CHAMPION),
++        "short_sha": cfg.get("short_sha", C27R5_SHORT_SHA),
++        "llama_version": cfg.get("llama_version", C27R5_LLAMA_VERSION),
++        "era": cfg.get("era", E22_ERA_ID),
++        "generated_utc": cfg.get("generated_utc"),
++        "servers_in_serving_config": servers_summary,
++        "model_references": C27R5_MODEL_REFERENCES,
++    }
++
++
++def _audit_speed_ceilings(
++    orchestration_dir: Path,
++    c27r5_summary: dict[str, Any],
++) -> dict[str, Any]:
++    """Audit orchestration/autopilot_speed_ceilings.yaml against C27-r5 / E22 + AP-72."""
++    path = orchestration_dir / "autopilot_speed_ceilings.yaml"
++    table = _safe_read_yaml(path)
++    if table is None:
++        return {
++            "present": False,
++            "stale": True,
++            "reason": "autopilot_speed_ceilings.yaml missing or unreadable",
++            "models_audited": {},
++            "missing_ttft_floor_models": [],
++            "missing_tpot_floor_models": [],
++            "missing_c27r5_models": [],
++        }
++
++    computed_on = str(table.get("computed_on") or "")
++    margin = float(table.get("margin", 0.10))
++    models = table.get("models") if isinstance(table.get("models"), dict) else {}
++    role_aliases = table.get("role_aliases") if isinstance(table.get("role_aliases"), dict) else {}
++
++    model_audits: dict[str, Any] = {}
++    missing_ttft: list[str] = []
++    missing_tpot: list[str] = []
++    stale_models: list[str] = []
++    unverified_c27r5_models: list[str] = []
++
++    refs = c27r5_summary.get("model_references") or C27R5_MODEL_REFERENCES
++
++    for model_id, entry in models.items():
++        if not isinstance(entry, dict):
++            continue
++        roofline = float(entry.get("roofline_tps") or 0.0)
++        slots = int(entry.get("slots") or 0)
++        ceiling = float(entry.get("ceiling_tps") or (roofline * slots * (1.0 + margin)))
++        has_ttft = "ttft_floor_ms" in entry and entry["ttft_floor_ms"] is not None
++        has_tpot = "tpot_floor_ms" in entry and entry["tpot_floor_ms"] is not None
++        if not has_ttft:
++            missing_ttft.append(model_id)
++        if not has_tpot:
++            missing_tpot.append(model_id)
++
++        ref = refs.get(model_id, {})
++        comparison: dict[str, Any] = {
++            "recorded_roofline_tps": roofline,
++            "recorded_slots": slots,
++            "recorded_ceiling_tps": ceiling,
++            "recorded_source": entry.get("roofline_source"),
++            "roles": list(entry.get("roles") or []),
++            "has_ttft_floor_ms": has_ttft,
++            "has_tpot_floor_ms": has_tpot,
++            "c27r5_reference": ref,
++            "drift_findings": [],
++            "stale": False,
++        }
++
++        if model_id == "qwen3.8-27b-q8_0":
++            c27r5_np1 = float(ref.get("c27r5_np1_df2_med_tps", 63.89))
++            c27_peak_np4 = float(ref.get("c27_21knob_np4_sum_slot_tps", 246.72))
++            comparison["single_stream_delta_pct"] = ((c27r5_np1 - roofline) / roofline) * 100.0
++            comparison["ceiling_vs_c27_np4_peak_pct"] = ((c27_peak_np4 - ceiling) / ceiling) * 100.0
++            comparison["drift_findings"].append(
++                f"August roofline {roofline} t/s superseded by C27-r5 np=1 {c27r5_np1} t/s "
++                f"(+33.69%), C27-r4 high-acc 141.01 t/s, and C27 21-knob np=4 {c27_peak_np4} t/s "
++                f"(exceeds recorded ceiling {ceiling} t/s by +17.33%)."
++            )
++            comparison["stale"] = True
++            stale_models.append(model_id)
++        elif model_id == "qwen3.6-35b-a3b-mtp-q8_0":
++            e22_cpu_d5 = float(ref.get("e22_cpu48t_mtp_d5_med_tps", 51.30))
++            mi210_d1k = float(ref.get("mi210_mtp_d1k_tps", 150.37))
++            comparison["e22_cpu48t_delta_pct"] = ((e22_cpu_d5 - roofline) / roofline) * 100.0
++            comparison["mi210_delta_pct"] = ((mi210_d1k - roofline) / roofline) * 100.0
++            comparison["drift_findings"].append(
++                f"May-era roofline {roofline} t/s superseded by E22 48T CPU MTP D=5 {e22_cpu_d5} med "
++                f"(59.93 peak, +27.55%..+49.01%) and MI210 MTP {mi210_d1k} t/s (+273.87%)."
++            )
++            comparison["stale"] = True
++            stale_models.append(model_id)
++        elif model_id == "qwen3.8-flash-next-ud-iq4_xs":
++            c27r4_d1k = float(ref.get("c27r4_hybrid_mtp_d1k_tps", 83.88))
++            c27r4_np4 = float(ref.get("c27r4_hybrid_np4_sum_slot_d1k_tps", 109.34))
++            e22_cpu48t = float(ref.get("e22_cpu48t_mtp_d4_med_tps", 35.98))
++            comparison["hybrid_peak_delta_pct"] = ((c27r4_d1k - roofline) / roofline) * 100.0
++            comparison["e22_cpu48t_delta_pct"] = ((e22_cpu48t - roofline) / roofline) * 100.0
++            comparison["drift_findings"].append(
++                f"Sept roofline {roofline} t/s (slots=1, ceiling {ceiling}) omits E22 48T CPU "
++                f"({e22_cpu48t} med / 42.08 peak) and is exceeded by C27-r4 Hybrid d1k ({c27r4_d1k} t/s) "
++                f"and np=4 concurrent ({c27r4_np4} sum-slot t/s)."
++            )
++            comparison["stale"] = True
++            stale_models.append(model_id)
++        elif model_id == "qwen3-vl-30b-a3b-q4_k_m":
++            comparison["drift_findings"].append(
++                "2026-07-31 MI210 baseline (112.2 t/s) has no C27-r5 (857d70ad1) re-verification entry."
++            )
++            comparison["stale"] = True
++            unverified_c27r5_models.append(model_id)
++
++        model_audits[model_id] = comparison
++
++    # Models present in C27-r5.serving-config.json but absent from autopilot_speed_ceilings.yaml
++    covered_modes = {
++        str(refs.get(m, {}).get("serving_config_mode")) for m in models.keys() if m in refs
++    }
++    missing_c27r5_models: list[dict[str, Any]] = []
++    for srv in c27r5_summary.get("servers_in_serving_config") or []:
++        mode = srv.get("server_mode")
++        if mode and mode not in covered_modes:
++            missing_c27r5_models.append(
++                {
++                    "server_mode": mode,
++                    "model": srv.get("model"),
++                    "device": srv.get("device"),
++                }
++            )
++
++    return {
++        "present": True,
++        "computed_on": computed_on,
++        "pre_e22_computed_on": computed_on < E22_BOUNDARY_DATE,
++        "margin": margin,
++        "bound_enabled_default": bool(table.get("bound_enabled_default", False)),
++        "model_count": len(models),
++        "role_aliases": role_aliases,
++        "stale_model_count": len(stale_models),
++        "stale_models": stale_models,
++        "unverified_c27r5_models": unverified_c27r5_models,
++        "missing_ttft_floor_models": missing_ttft,
++        "missing_tpot_floor_models": missing_tpot,
++        "missing_c27r5_models": missing_c27r5_models,
++        "models_audited": model_audits,
++    }
++
++
++def _audit_trials(
++    folded_trials: list[dict[str, Any]],
++    *,
++    raw_bug_corrupted_count: int = 0,
++    superseded_trial_ids: list[int],
++    inventories: dict[str, Any],
++    ceilings_audit: dict[str, Any],
++) -> dict[str, Any]:
++    """Audit every folded trial across all 5 staleness categories + AP-LH checks."""
++    active_registry_roles = set(inventories.get("registry_roles") or [])
++    pre_e22_ids: list[int] = []
++    explicit_legacy_kernel_ids: list[int] = []
++    explicit_legacy_kernel_tags: Counter[str] = Counter()
++    unpinned_c27r5_ids: list[int] = []
++    superseded_kernel_ids: list[int] = []
++
++    unknown_routing_role_ids: list[int] = []
++    unknown_routing_roles: Counter[str] = Counter()
++    missing_model_id_ids: list[int] = []
++    retired_name_mention_ids: list[int] = []
++    retired_name_tokens: Counter[str] = Counter()
++    retired_model_or_role_ids: list[int] = []
++
++    outdated_ceiling_or_baseline_ids: list[int] = []
++    speed_exceeding_old_ceiling_trials: list[dict[str, Any]] = []
++
++    killed_ids: list[int] = []
++    bug_corrupted_ids: list[int] = []
++    bug_corrupted_tags: Counter[str] = Counter()
++    non_ok_outcome_ids: list[int] = []
++    outcome_status_counts: Counter[str] = Counter()
++    excluded_decision_ids: list[int] = []
++    legacy_metric_schema_ids: list[int] = []
++    metric_schema_counts: Counter[str] = Counter()
++    legacy_scale_fa_ids: list[int] = []
++    corrupted_killed_or_legacy_ids: list[int] = []
++
++    harness_layer_present_ids: list[int] = []
++    trace_replay_precheck_present_ids: list[int] = []
++    would_not_fire_ids: list[int] = []
++    frontier_trial_ids: list[int] = []
++    any_stale_ids: list[int] = []
++
++    # Build simple role -> old ceiling lookup for flagging speed outliers
++    old_role_ceilings: dict[str, float] = {}
++    for _mid, minfo in (ceilings_audit.get("models_audited") or {}).items():
++        cval = float(minfo.get("recorded_ceiling_tps") or 0.0)
++        for role in minfo.get("roles") or []:
++            old_role_ceilings[str(role)] = max(old_role_ceilings.get(str(role), 0.0), cval)
++
++    for row in folded_trials:
++        tid = int(row["trial_id"])
++        ts = row.get("timestamp")
++        species = str(row.get("species") or "")
++        outcome = str(row.get("outcome_status") or "ok")
++        keep_dec = str(row.get("keep_revert_decision") or "")
++        deficiency = str(row.get("deficiency_category") or "")
++        bug_by = str(row.get("bug_corrupted_by") or "")
++        msv = row.get("metric_schema_version")
++        pareto_status = str(row.get("pareto_status") or "")
++        if pareto_status == "frontier":
++            frontier_trial_ids.append(tid)
++
++        eval_details = row.get("eval_details")
++        ed = eval_details if isinstance(eval_details, dict) else {}
++        details = ed.get("details") if isinstance(ed.get("details"), dict) else {}
++        cs = row.get("config_snapshot") if isinstance(row.get("config_snapshot"), dict) else {}
++        infra_fp = row.get("infra_fingerprint") if isinstance(row.get("infra_fingerprint"), dict) else {}
++        baseline_pin = row.get("baseline_pin") if isinstance(row.get("baseline_pin"), dict) else {}
++
++        # 1. Pre-E22 CPU memory-bandwidth era
++        is_pre_e22 = _is_pre_e22_timestamp(ts)
++        if is_pre_e22:
++            pre_e22_ids.append(tid)
++
++        # 2. Superseded kernel version
++        kernel_blob = json.dumps(
++            {
++                "git_tag": row.get("git_tag"),
++                "active_flags": row.get("active_flags"),
++                "cs": cs,
++                "infra_fp": infra_fp,
++                "baseline_pin": baseline_pin,
++                "eval_exec_id": details.get("eval_execution_instrument_id"),
++                "eval_sched_id": details.get("eval_scoring_schedule_id"),
++                "core_id": details.get("core_id"),
++            },
++            sort_keys=True,
++        )
++        matched_kernel_tags = [
++            tag for tag, pattern in _LEGACY_KERNEL_PATTERNS if pattern.search(kernel_blob)
++        ]
++        if matched_kernel_tags:
++            explicit_legacy_kernel_ids.append(tid)
++            for tag in matched_kernel_tags:
++                explicit_legacy_kernel_tags[tag] += 1
++
++        has_c27r5_attestation = (
++            C27R5_SHORT_SHA in kernel_blob or f"b{C27R5_LLAMA_VERSION}" in kernel_blob
++        )
++        if not has_c27r5_attestation:
++            unpinned_c27r5_ids.append(tid)
++
++        is_superseded_kernel = bool(matched_kernel_tags) or (not has_c27r5_attestation)
++        if is_superseded_kernel:
++            superseded_kernel_ids.append(tid)
++
++        # 3. Retired model / role names
++        rd = ed.get("routing_distribution") if isinstance(ed.get("routing_distribution"), dict) else {}
++        has_unknown_role = False
++        for role_name in rd.keys():
++            if active_registry_roles and str(role_name) not in active_registry_roles:
++                has_unknown_role = True
++                unknown_routing_roles[str(role_name)] += 1
++        if has_unknown_role:
++            unknown_routing_role_ids.append(tid)
++
++        has_model_id = bool(
++            ed.get("model_id")
++            or details.get("model_id")
++            or details.get("descriptor_v3_model_id")
++            or details.get("speed_ceiling_model")
++        )
++        if not has_model_id:
++            missing_model_id_ids.append(tid)
++
++        role_model_blob = json.dumps(
++            {
++                "cs": cs,
++                "config_diff": row.get("config_diff"),
++                "ed_flag_prior": details.get("flag_prior_values"),
++                "ed_flag_apply": details.get("flag_apply_result"),
++                "rd": rd,
++                "active_flags": row.get("active_flags"),
++                "reasoning": str(row.get("reasoning") or "")[:600],
++                "hypothesis": str(row.get("hypothesis") or "")[:600],
++                "falsifier": str(row.get("falsifier") or "")[:600],
++                "failure_analysis": str(row.get("failure_analysis") or "")[:600],
++            },
++            sort_keys=True,
++        )
++        matched_retired = [
++            tok for tok, pat in _RETIRED_MODEL_OR_ROLE_PATTERNS if pat.search(role_model_blob)
++        ]
++        if matched_retired:
++            retired_name_mention_ids.append(tid)
++            for tok in matched_retired:
++                retired_name_tokens[tok] += 1
++
++        is_retired_model_or_role = has_unknown_role or bool(matched_retired) or (not has_model_id)
++        if is_retired_model_or_role:
++            retired_model_or_role_ids.append(tid)
++
++        # 4. Outdated August-era speed ceilings / speed baselines
++        # Every pre-E22 trial ran under pre-C27-r5/August-era ceilings & baselines;
++        # also flag high-speed outliers against single-stream / table ceilings.
++        speed_val = row.get("speed")
++        speed_num = float(speed_val) if isinstance(speed_val, (int, float)) and math.isfinite(speed_val) else 0.0
++        if speed_num > 0.0 and rd:
++            # Compute old table sum for the trial's routing roles if known
++            sum_ceiling = 0.0
++            all_known = True
++            for rname in rd.keys():
++                if rname in old_role_ceilings:
++                    sum_ceiling += old_role_ceilings[rname]
++                else:
++                    all_known = False
++            if all_known and sum_ceiling > 0.0 and speed_num > sum_ceiling:
++                speed_exceeding_old_ceiling_trials.append(
++                    {"trial_id": tid, "speed": speed_num, "old_ceiling_tps": sum_ceiling}
++                )
++        elif speed_num > 150.0:
++            speed_exceeding_old_ceiling_trials.append(
++                {"trial_id": tid, "speed": speed_num, "old_ceiling_tps": None}
++            )
++
++        is_outdated_ceiling_era = is_pre_e22 or bool(ceilings_audit.get("pre_e22_computed_on"))
++        if is_outdated_ceiling_era:
++            outdated_ceiling_or_baseline_ids.append(tid)
++
++        # 5. Corrupted / killed tail rows and metric_schema_version < 2
++        is_killed = species == "(killed)" or deficiency == "autopilot_killed_mid_trial"
++        if is_killed:
++            killed_ids.append(tid)
++
++        if bug_by:
++            bug_corrupted_ids.append(tid)
++            bug_corrupted_tags[bug_by] += 1
++
++        outcome_status_counts[outcome] += 1
++        if outcome != "ok":
++            non_ok_outcome_ids.append(tid)
++
++        if keep_dec == "excluded":
++            excluded_decision_ids.append(tid)
++
++        msv_key = "missing" if msv is None else str(msv)
++        metric_schema_counts[msv_key] += 1
++        is_legacy_schema = not isinstance(msv, int) or msv < 2
++        if is_legacy_schema:
++            legacy_metric_schema_ids.append(tid)
++
++        is_legacy_fa = _has_legacy_scale_failure_analysis(str(row.get("failure_analysis") or ""))
++        if is_legacy_fa:
++            legacy_scale_fa_ids.append(tid)
++
++        if is_killed or bool(bug_by) or outcome != "ok" or is_legacy_schema or is_legacy_fa:
++            corrupted_killed_or_legacy_ids.append(tid)
++
++        # AP-LH scope fields (autopilot-program.md line 303)
++        if "harness_layer" in details:
++            harness_layer_present_ids.append(tid)
++        if "trace_replay_precheck" in details:
++            trace_replay_precheck_present_ids.append(tid)
++            trp = details["trace_replay_precheck"]
++            if trp == "would_not_fire" or (isinstance(trp, dict) and trp.get("would_not_fire")):
++                would_not_fire_ids.append(tid)
++
++        if (
++            is_pre_e22
++            or is_superseded_kernel
++            or is_retired_model_or_role
++            or is_outdated_ceiling_era
++            or is_killed
++            or bool(bug_by)
++            or is_legacy_schema
++        ):
++            any_stale_ids.append(tid)
++
++    timestamps = [str(r.get("timestamp") or "") for r in folded_trials if r.get("timestamp")]
++    trial_ids = [int(r["trial_id"]) for r in folded_trials]
++    tail_trial = folded_trials[-1] if folded_trials else None
++
++    return {
++        "total_trials": len(folded_trials),
++        "trial_id_range": {
++            "min": min(trial_ids) if trial_ids else None,
++            "max": max(trial_ids) if trial_ids else None,
++        },
++        "timestamp_range": {
++            "min": min(timestamps) if timestamps else None,
++            "max": max(timestamps) if timestamps else None,
++        },
++        "tail_trial": {
++            "trial_id": tail_trial.get("trial_id"),
++            "timestamp": tail_trial.get("timestamp"),
++            "species": tail_trial.get("species"),
++            "action_type": tail_trial.get("action_type"),
++            "outcome_status": tail_trial.get("outcome_status"),
++            "deficiency_category": tail_trial.get("deficiency_category"),
++            "is_killed": (tail_trial.get("species") == "(killed)"),
++        }
++        if tail_trial
++        else None,
++        "frontier_trial_count": len(frontier_trial_ids),
++        "frontier_trial_ids_sample": frontier_trial_ids[:10] + frontier_trial_ids[-5:]
++        if len(frontier_trial_ids) > 15
++        else frontier_trial_ids,
++        "superseded_by_events_count": len(superseded_trial_ids),
++        "any_stale_trial_count": len(any_stale_ids),
++        "categories": {
++            "1_pre_e22_cpu_membw_era": {
++                "count": len(pre_e22_ids),
++                "pct_of_trials": (len(pre_e22_ids) / len(folded_trials) * 100.0) if folded_trials else 0.0,
++                "boundary_utc": f"{E22_BOUNDARY_DATE}T00:00:00Z",
++            },
++            "2_superseded_kernel_version": {
++                "count": len(superseded_kernel_ids),
++                "explicit_legacy_kernel_count": len(explicit_legacy_kernel_ids),
++                "explicit_legacy_kernel_tags": dict(sorted(explicit_legacy_kernel_tags.items())),
++                "unpinned_pre_c27r5_count": len(unpinned_c27r5_ids),
++                "target_champion": f"{C27R5_CHAMPION} ({C27R5_SHORT_SHA}/b{C27R5_LLAMA_VERSION})",
++            },
++            "3_retired_model_or_role": {
++                "count": len(retired_model_or_role_ids),
++                "unknown_or_ambiguous_routing_role_trials": len(unknown_routing_role_ids),
++                "unknown_or_ambiguous_routing_roles": dict(sorted(unknown_routing_roles.items())),
++                "missing_descriptor_v3_model_id_trials": len(missing_model_id_ids),
++                "retired_name_mention_trials": len(retired_name_mention_ids),
++                "retired_name_tokens": dict(sorted(retired_name_tokens.items())),
++            },
++            "4_outdated_speed_ceilings_and_baselines": {
++                "trials_under_pre_e22_speed_baseline": len(outdated_ceiling_or_baseline_ids),
++                "speed_exceeding_old_role_ceiling_count": len(speed_exceeding_old_ceiling_trials),
++                "speed_exceeding_old_role_ceiling_trials": speed_exceeding_old_ceiling_trials[:10],
++            },
++            "5_corrupted_killed_or_legacy_schema": {
++                "count": len(corrupted_killed_or_legacy_ids),
++                "killed_mid_trial_count": len(killed_ids),
++                "killed_tail_trial_ids": [tid for tid in killed_ids[-5:]],
++                "bug_corrupted_raw_count": raw_bug_corrupted_count,
++                "bug_corrupted_folded_count": len(bug_corrupted_ids),
++                "bug_corrupted_by_tags": dict(sorted(bug_corrupted_tags.items())),
++                "non_ok_outcome_count": len(non_ok_outcome_ids),
++                "outcome_status_counts": dict(sorted(outcome_status_counts.items())),
++                "excluded_keep_revert_count": len(excluded_decision_ids),
++                "metric_schema_version_lt2_count": len(legacy_metric_schema_ids),
++                "metric_schema_version_counts": dict(sorted(metric_schema_counts.items())),
++                "legacy_scale_failure_analysis_count": len(legacy_scale_fa_ids),
++            },
++        },
++        "ap_lh_trace_fields": {
++            "harness_layer_present_count": len(harness_layer_present_ids),
++            "trace_replay_precheck_present_count": len(trace_replay_precheck_present_ids),
++            "would_not_fire_count": len(would_not_fire_ids),
++        },
++    }
++
++
++def _audit_derived_artifacts(
++    orchestration_dir: Path,
++    *,
++    journal_data: dict[str, Any],
++    inventories: dict[str, Any],
++) -> dict[str, Any]:
++    """Audit autopilot_state.json, journal snapshots, strategy store, and baselines."""
++    active_registry_roles = set(inventories.get("registry_roles") or [])
++    findings: dict[str, Any] = {}
++
++    # 1. autopilot_state.json
++    state_path = orchestration_dir / "autopilot_state.json"
++    state = _safe_read_json(state_path)
++    if state is None:
++        findings["autopilot_state"] = {"present": False}
++    else:
++        ctb = state.get("contrastive_trace_bank") or []
++        ctb_missing_complete = sum(
++            1 for item in ctb if isinstance(item, dict) and "complete" not in item
++        )
++        ctb_missing_source = sum(
++            1 for item in ctb if isinstance(item, dict) and "source" not in item
++        )
++        seeder_qr = (state.get("seeder_state") or {}).get("question_results") or []
++        seeder_roles: Counter[str] = Counter()
++        for q in seeder_qr:
++            if isinstance(q, dict):
++                for r in q.get("roles_tested") or []:
++                    seeder_roles[str(r)] += 1
++        seeder_unknown_roles = {
++            r: c for r, c in seeder_roles.items() if active_registry_roles and r not in active_registry_roles
++        }
++
++        eras = state.get("active_instrument_eras") or {}
++        baseline_st = state.get("baseline_state") or {}
++        mt_bundle = state.get("multitier_baseline_bundle") or {}
++        trials = journal_data.get("folded_trials") or []
++        max_tid = max((int(t["trial_id"]) for t in trials), default=-1)
++        trial_counter = state.get("trial_counter")
++        counter_consistent = trial_counter == (max_tid + 1) if trial_counter is not None else False
++
++        findings["autopilot_state"] = {
++            "present": True,
++            "trial_counter": trial_counter,
++            "journal_max_trial_id": max_tid,
++            "trial_counter_consistent_with_journal": counter_consistent,
++            "paused": state.get("paused"),
++            "pause_owner": state.get("pause_owner"),
++            "in_flight_trial": state.get("in_flight_trial"),
++            "active_instrument_eras": eras,
++            "has_pre_e22_era": eras.get("autopilot_speed") != E22_ERA_ID,
++            "pareto_epoch_opened_at": state.get("pareto_epoch_opened_at"),
++            "pareto_epoch_reason": state.get("pareto_epoch_reason"),
++            "pareto_objective_policy": state.get("pareto_objective_policy"),
++            "eval_execution_instrument_id": state.get("eval_execution_instrument_id"),
++            "multitier_baseline_bundle_boundary": mt_bundle.get("boundary"),
++            "multitier_baseline_bundle_instrument": mt_bundle.get("execution_instrument_id"),
++            "baseline_state_frontdoor_speed": baseline_st.get("frontdoor_speed"),
++            "baseline_state_autopilot_speed_era": baseline_st.get("autopilot_speed_era"),
++            "baseline_state_tiers": baseline_st.get("baselines_by_tier"),
++            "quality_history_count": len(state.get("quality_history") or []),
++            "seeder_question_results_count": len(seeder_qr),
++            "seeder_unknown_roles": seeder_unknown_roles,
++            "contrastive_trace_bank_count": len(ctb),
++            "contrastive_trace_bank_missing_complete": ctb_missing_complete,
++            "contrastive_trace_bank_missing_source": ctb_missing_source,
++            "stale": True,
++        }
++
++    # 2. Pareto archive snapshots inside journal
++    snapshots = journal_data.get("snapshot_events") or []
++    latest_snap = snapshots[-1] if snapshots else None
++    if latest_snap is not None:
++        arch = (latest_snap.get("snapshot") or {}).get("archive") or {}
++        findings["journal_pareto_snapshot"] = {
++            "snapshot_count": len(snapshots),
++            "latest_through_trial_id": latest_snap.get("through_trial_id"),
++            "latest_timestamp": latest_snap.get("timestamp"),
++            "latest_objective_policy": arch.get("objective_policy"),
++            "latest_frontier_count": len(arch.get("frontier") or []),
++            "latest_all_entries_count": len(arch.get("all_entries") or []),
++            "stale_pre_e22": _is_pre_e22_timestamp(latest_snap.get("timestamp")),
++        }
++    else:
++        findings["journal_pareto_snapshot"] = {"snapshot_count": 0}
++
++    # 3. Strategy store (SQLite read-only)
++    strat_db = orchestration_dir / "repl_memory" / "strategies" / "strategies.db"
++    if strat_db.is_file():
++        conn = sqlite3.connect(f"file:{strat_db}?mode=ro", uri=True)
++        try:
++            total = conn.execute("SELECT COUNT(*) FROM strategies").fetchone()[0]
++            pre_e22 = conn.execute(
++                "SELECT COUNT(*) FROM strategies WHERE created_at < ?",
++                (E22_BOUNDARY_DATE,),
++            ).fetchone()[0]
++            min_ts, max_ts = conn.execute(
++                "SELECT MIN(created_at), MAX(created_at) FROM strategies"
++            ).fetchone()
++            rows = conn.execute("SELECT description, insight FROM strategies").fetchall()
++            conventions = conn.execute("SELECT COUNT(*) FROM strategy_conventions").fetchone()[0]
++            validity = conn.execute("SELECT COUNT(*) FROM strategy_validity").fetchone()[0]
++        finally:
++            conn.close()
++        retired_hits: Counter[str] = Counter()
++        for desc, insight in rows:
++            txt = f"{desc or ''} {insight or ''}"
++            for tok, pat in _RETIRED_MODEL_OR_ROLE_PATTERNS:
++                if pat.search(txt):
++                    retired_hits[tok] += 1
++        findings["strategy_store"] = {
++            "present": True,
++            "total_strategies": total,
++            "pre_e22_strategies": pre_e22,
++            "min_created_at": min_ts,
++            "max_created_at": max_ts,
++            "strategy_conventions_count": conventions,
++            "strategy_validity_count": validity,
++            "retired_role_or_model_hits": dict(sorted(retired_hits.items())),
++            "stale": pre_e22 > 0,
++        }
++    else:
++        findings["strategy_store"] = {"present": False}
++
++    # 4. autopilot_baseline.yaml
++    baseline_yaml = _safe_read_yaml(orchestration_dir / "autopilot_baseline.yaml")
++    if baseline_yaml is not None:
++        findings["autopilot_baseline_yaml"] = {
++            "present": True,
++            "captured_at": str(baseline_yaml.get("captured_at") or ""),
++            "speed": baseline_yaml.get("speed"),
++            "frontdoor_speed": baseline_yaml.get("frontdoor_speed"),
++            "quality": baseline_yaml.get("quality"),
++            "stale": str(baseline_yaml.get("captured_at") or "") < E22_BOUNDARY_DATE,
++        }
++    else:
++        findings["autopilot_baseline_yaml"] = {"present": False}
++
++    # 5. duration_baselines_by_role.json
++    dur_role = _safe_read_json(orchestration_dir / "derived" / "duration_baselines_by_role.json")
++    if dur_role is not None:
++        roles_map = dur_role.get("roles") or {}
++        retired_roles = sorted(
++            r for r in roles_map.keys() if active_registry_roles and r not in active_registry_roles
++        )
++        findings["duration_baselines_by_role"] = {
++            "present": True,
++            "generated_at_utc": dur_role.get("generated_at_utc"),
++            "role_count": len(roles_map),
++            "retired_or_non_registry_roles": retired_roles,
++            "stale": _is_pre_e22_timestamp(dur_role.get("generated_at_utc")),
++        }
++    else:
++        findings["duration_baselines_by_role"] = {"present": False}
++
++    # 6. autopilot_short_term_memory.md
++    stm_path = orchestration_dir / "autopilot_short_term_memory.md"
++    if stm_path.is_file():
++        stm_text = stm_path.read_text(encoding="utf-8")
++        legacy_omitted = stm_text.count("legacy-scale failure_analysis omitted")
++        trial_refs = re.findall(r"\[t(\d+)\]", stm_text)
++        findings["short_term_memory"] = {
++            "present": True,
++            "line_count": len(stm_text.splitlines()),
++            "trial_reference_count": len(trial_refs),
++            "legacy_scale_omitted_lines": legacy_omitted,
++            "stale": len(trial_refs) > 0,
++        }
++    else:
++        findings["short_term_memory"] = {"present": False}
++
++    return findings
++
++
++def _build_recommendations(
++    trial_audit: dict[str, Any],
++    ceilings_audit: dict[str, Any],
++    derived_audit: dict[str, Any],
++) -> list[dict[str, Any]]:
++    """Build concrete, non-destructive purge / re-baseline recommendations."""
++    recs: list[dict[str, Any]] = []
++    cats = trial_audit.get("categories") or {}
++    c1 = cats.get("1_pre_e22_cpu_membw_era", {}).get("count", 0)
++    c5 = cats.get("5_corrupted_killed_or_legacy_schema", {})
++
++    if c1 > 0:
++        recs.append(
++            {
++                "id": "REC-ERA-FENCE-E22",
++                "priority": "P0",
++                "action": "re_baseline",
++                "target": "orchestration/autopilot_state.json (pareto_exclude_before_ts, quality_exclude_before_ts, active_instrument_eras)",
++                "detail": (
++                    f"All {c1} historical journal rows predate {E22_BOUNDARY_DATE} ({E22_ERA_ID}). "
++                    "Keep autopilot_journal*.jsonl immutable/append-only and advance the era exclusion "
++                    "fence + baseline_state to a fresh post-C27-r5 baseline run before relaunch."
++                ),
++            }
++        )
++
++    if ceilings_audit.get("present"):
++        recs.append(
++            {
++                "id": "REC-AP72-CEILINGS-C27R5",
++                "priority": "P0",
++                "action": "re_baseline",
++                "target": "orchestration/autopilot_speed_ceilings.yaml",
++                "detail": (
++                    f"Recompute ceilings from {C27R5_CHAMPION} ({C27R5_SHORT_SHA}/b{C27R5_LLAMA_VERSION}) "
++                    "and E22 measurements (e.g. 27B np=1 63.89 / C27 peak np=4 246.72, A3B E22 48T 51.30 / "
++                    "MI210 150.37, Flash-Next Hybrid 83.88 / np=4 109.34), add DeepSeek-V4.1-Flash & "
++                    "Inkling-2-Mini entries, re-verify Qwen3-VL-30B on C27-r5, and add ttft_floor_ms / "
++                    "tpot_floor_ms columns once EvalResult records per-trial latency."
++                ),
++            }
++        )
++
++    if c5.get("killed_mid_trial_count", 0) > 0:
++        tail = trial_audit.get("tail_trial") or {}
++        recs.append(
++            {
++                "id": "REC-TAIL-KILLED-QUARANTINE",
++                "priority": "P1",
++                "action": "exclude_on_read",
++                "target": "orchestration/autopilot_journal_1.jsonl tail & autopilot_state.json",
++                "detail": (
++                    f"Found {c5['killed_mid_trial_count']} killed mid-trial rows (including tail "
++                    f"trial {tail.get('trial_id')}, species={tail.get('species')}) and "
++                    f"{c5.get('metric_schema_version_lt2_count', 0)} rows with metric_schema_version < 2. "
++                    "Do not mutate the append-only journal; exclude killed/legacy-schema rows from "
++                    "planner learning and re-seed baseline_state from metric_schema_version >= 2 trials."
++                ),
++            }
++        )
++
++    c3 = cats.get("3_retired_model_or_role", {})
++    if c3.get("unknown_or_ambiguous_routing_role_trials", 0) > 0 or c3.get("missing_descriptor_v3_model_id_trials", 0) > 0:
++        recs.append(
++            {
++                "id": "REC-MODEL-ID-PROVENANCE",
++                "priority": "P1",
++                "action": "schema_upgrade",
++                "target": "eval_details.routing_distribution & descriptor_v3_model_id",
++                "detail": (
++                    f"{c3.get('missing_descriptor_v3_model_id_trials', 0)} trials lack descriptor_v3_model_id "
++                    f"and {c3.get('unknown_or_ambiguous_routing_role_trials', 0)} use bare aggregate routing "
++                    "labels (worker/architect). Emit explicit descriptor_v3_model_id on prospective relaunch "
++                    "trials to satisfy routing_classifier_manifest.yaml."
++                ),
++            }
++        )
++
++    strat = derived_audit.get("strategy_store") or {}
++    if strat.get("pre_e22_strategies", 0) > 0:
++        recs.append(
++            {
++                "id": "REC-PURGE-STRATEGY-STORE",
++                "priority": "P1",
++                "action": "purge_or_epoch_fence",
++                "target": "orchestration/repl_memory/strategies/strategies.db",
++                "detail": (
++                    f"All {strat['pre_e22_strategies']}/{strat['total_strategies']} strategies predate "
++                    f"{E22_BOUNDARY_DATE} (with retired-role mentions: "
++                    f"{strat.get('retired_role_or_model_hits', {})}). Archive and reset or era-fence "
++                    "before relaunch."
++                ),
++            }
++        )
++
++    ap_state = derived_audit.get("autopilot_state") or {}
++    if ap_state.get("contrastive_trace_bank_missing_complete", 0) > 0:
++        recs.append(
++            {
++                "id": "REC-TRACE-BANK-PURGE",
++                "priority": "P2",
++                "action": "purge",
++                "target": "orchestration/autopilot_state.json (contrastive_trace_bank, seeder_state, quality_history)",
++                "detail": (
++                    f"All {ap_state['contrastive_trace_bank_count']} contrastive_trace_bank entries lack "
++                    "`complete` and `source` provenance fields, and baseline_state/active_instrument_eras "
++                    "still reference E16/v10. Clear derived state caches at E22/C27-r5 epoch reset."
++                ),
++            }
++        )
++
++    return recs
++
++
++def run_audit(
++    orchestration_dir: Path = DEFAULT_ORCHESTRATION_DIR,
++    serving_config_path: Path | None = DEFAULT_SERVING_CONFIG_PATH,
++) -> dict[str, Any]:
++    """Run the complete read-only AP-JOURNAL-STALENESS-AUDIT."""
++    orch_dir = Path(orchestration_dir)
++    journal_data = _load_journal_read_only(orch_dir)
++    inventories = _collect_role_and_model_inventories(orch_dir)
++    c27r5_summary = _extract_c27r5_summary(serving_config_path)
++    ceilings_audit = _audit_speed_ceilings(orch_dir, c27r5_summary)
++    trial_audit = _audit_trials(
++        journal_data["folded_trials"],
++        raw_bug_corrupted_count=journal_data["raw_bug_corrupted_count"],
++        superseded_trial_ids=journal_data["superseded_trial_ids"],
++        inventories=inventories,
++        ceilings_audit=ceilings_audit,
++    )
++    derived_audit = _audit_derived_artifacts(
++        orch_dir,
++        journal_data=journal_data,
++        inventories=inventories,
++    )
++    recommendations = _build_recommendations(trial_audit, ceilings_audit, derived_audit)
++
++    report: dict[str, Any] = {
++        "schema": SCHEMA_VERSION,
++        "task_id": "AP-JOURNAL-STALENESS-AUDIT",
++        "read_only": True,
++        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
++        "era_target": E22_ERA_ID,
++        "kernel_target": {
++            "champion": c27r5_summary.get("champion", C27R5_CHAMPION),
++            "short_sha": c27r5_summary.get("short_sha", C27R5_SHORT_SHA),
++            "llama_version": c27r5_summary.get("llama_version", C27R5_LLAMA_VERSION),
++            "serving_config_present": c27r5_summary.get("serving_config_present", False),
++        },
++        "journal_shards": {
++            "shard_count": journal_data["shard_count"],
++            "shards": journal_data["shard_summaries"],
++            "supersession_event_count": len(journal_data["supersession_events"]),
++            "superseded_unique_trial_count": len(journal_data["superseded_trial_ids"]),
++            "snapshot_event_count": len(journal_data["snapshot_events"]),
++            "baseline_promotion_event_count": len(journal_data["baseline_promotion_events"]),
++        },
++        "inventories": inventories,
++        "trial_audit": trial_audit,
++        "speed_ceilings_audit": ceilings_audit,
++        "derived_artifacts_audit": derived_audit,
++        "recommendations": recommendations,
++    }
++    report = _round_floats(report, 6)
++    report["markdown_summary"] = render_markdown(report)
++    return report
++
++
++def render_markdown(report: dict[str, Any]) -> str:
++    """Render a concise operator-ready Markdown summary from a staleness report."""
++    ta = report.get("trial_audit") or {}
++    cats = ta.get("categories") or {}
++    ceil = report.get("speed_ceilings_audit") or {}
++    der = report.get("derived_artifacts_audit") or {}
++    js = report.get("journal_shards") or {}
++    kt = report.get("kernel_target") or {}
++
++    c1 = cats.get("1_pre_e22_cpu_membw_era", {})
++    c2 = cats.get("2_superseded_kernel_version", {})
++    c3 = cats.get("3_retired_model_or_role", {})
++    c4 = cats.get("4_outdated_speed_ceilings_and_baselines", {})
++    c5 = cats.get("5_corrupted_killed_or_legacy_schema", {})
++
++    lines = [
++        "# AutoPilot Journal Staleness Audit (`AP-JOURNAL-STALENESS-AUDIT`)",
++        "",
++        f"- **Schema:** `{report.get('schema')}` (read-only: `{report.get('read_only')}`)",
++        f"- **Target Era / Kernel:** `{report.get('era_target')}` / `{kt.get('champion')}` (`{kt.get('short_sha')}`, `b{kt.get('llama_version')}`)",
++        f"- **Shards Scanned:** {js.get('shard_count', 0)} ({ta.get('total_trials', 0)} trials, IDs `{ta.get('trial_id_range', {}).get('min')}..{ta.get('trial_id_range', {}).get('max')}`, `{ta.get('timestamp_range', {}).get('min')}` to `{ta.get('timestamp_range', {}).get('max')}`)",
++        f"- **Supersessions Folded:** {js.get('supersession_event_count', 0)} events covering {js.get('superseded_unique_trial_count', 0)} unique trials",
++        "",
++        "## Staleness Breakdown (Trials)",
++        "",
++        "| Category | Flagged Trials | Key Detail |",
++        "|---|---:|---|",
++        f"| 1. Pre-E22 CPU MemBW Era (`ts < {E22_BOUNDARY_DATE}`) | {c1.get('count', 0)} | {c1.get('pct_of_trials', 0):.2f}% of all journal trials |",
++        f"| 2. Superseded / Unattested Kernel | {c2.get('count', 0)} | Explicit legacy refs: {c2.get('explicit_legacy_kernel_count', 0)} ({c2.get('explicit_legacy_kernel_tags', {})}); unpinned pre-C27-r5: {c2.get('unpinned_pre_c27r5_count', 0)} |",
++        f"| 3. Retired / Unmapped Model or Role | {c3.get('count', 0)} | Unknown/bare routing roles: {c3.get('unknown_or_ambiguous_routing_role_trials', 0)} ({c3.get('unknown_or_ambiguous_routing_roles', {})}); missing `descriptor_v3_model_id`: {c3.get('missing_descriptor_v3_model_id_trials', 0)}; retired mentions: {c3.get('retired_name_mention_trials', 0)} ({c3.get('retired_name_tokens', {})}) |",
++        f"| 4. Outdated Speed Ceilings / Baselines | {c4.get('trials_under_pre_e22_speed_baseline', 0)} | Old ceiling exceeded in {c4.get('speed_exceeding_old_role_ceiling_count', 0)} trials; `autopilot_speed_ceilings.yaml` computed `{ceil.get('computed_on')}` |",
++        f"| 5. Corrupted / Killed / Legacy Schema | {c5.get('count', 0)} | Killed: {c5.get('killed_mid_trial_count', 0)} (tail `{ta.get('tail_trial', {}).get('trial_id')}`); bug-corrupted: {c5.get('bug_corrupted_folded_count', 0)} (raw {c5.get('bug_corrupted_raw_count', 0)}); `metric_schema_version < 2`: {c5.get('metric_schema_version_lt2_count', 0)} |",
++        "",
++        "## AP-72 Speed Ceilings & TTFT/TPOT Drift",
++        "",
++        f"- **Table Present:** `{ceil.get('present')}` (`computed_on={ceil.get('computed_on')}`, `bound_enabled_default={ceil.get('bound_enabled_default')}`)",
++        f"- **Stale Ceilings vs C27-r5 / E22:** `{ceil.get('stale_models', [])}`",
++        f"- **Unverified on C27-r5:** `{ceil.get('unverified_c27r5_models', [])}`",
++        f"- **Missing `ttft_floor_ms`:** `{ceil.get('missing_ttft_floor_models', [])}`",
++        f"- **Missing `tpot_floor_ms`:** `{ceil.get('missing_tpot_floor_models', [])}`",
++        f"- **C27-r5 Models Missing From Table:** `{[m.get('model') for m in ceil.get('missing_c27r5_models', [])]}`",
++        "",
++        "## Derived Artifacts",
++        "",
++    ]
++
++    ap_st = der.get("autopilot_state") or {}
++    if ap_st.get("present"):
++        lines.append(
++            f"- **`autopilot_state.json`:** `trial_counter={ap_st.get('trial_counter')}`, eras=`{ap_st.get('active_instrument_eras')}`, `contrastive_trace_bank`={ap_st.get('contrastive_trace_bank_count')} (missing `complete`: {ap_st.get('contrastive_trace_bank_missing_complete')}, missing `source`: {ap_st.get('contrastive_trace_bank_missing_source')})"
++        )
++    strat = der.get("strategy_store") or {}
++    if strat.get("present"):
++        lines.append(
++            f"- **`strategies.db`:** {strat.get('pre_e22_strategies')}/{strat.get('total_strategies')} pre-E22 rows, retired mentions=`{strat.get('retired_role_or_model_hits')}`"
++        )
++    snap = der.get("journal_pareto_snapshot") or {}
++    if snap.get("snapshot_count"):
++        lines.append(
++            f"- **Pareto Snapshots:** {snap.get('snapshot_count')} snapshots (latest through trial `{snap.get('latest_through_trial_id')}`, `frontier={snap.get('latest_frontier_count')}`, policy=`{snap.get('latest_objective_policy')}`)"
++        )
++
++    lines.extend(["", "## Actionable Recommendations", ""])
++    for rec in report.get("recommendations") or []:
++        lines.append(
++            f"- **[{rec.get('priority')}] `{rec.get('id')}` ({rec.get('action')})** `{rec.get('target')}`: {rec.get('detail')}"
++        )
++
++    return "\n".join(lines) + "\n"
++
++
++def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="Read-only pre-relaunch staleness audit for AutoPilot journals."
++    )
++    parser.add_argument(
++        "--orchestration-dir",
++        type=Path,
++        default=DEFAULT_ORCHESTRATION_DIR,
++        help="Path to orchestration directory containing autopilot_journal*.jsonl",
++    )
++    parser.add_argument(
++        "--serving-config",
++        type=Path,
++        default=DEFAULT_SERVING_CONFIG_PATH,
++        help="Path to C27-r5.serving-config.json",
++    )
++    parser.add_argument(
++        "--out-json",
++        type=Path,
++        default=None,
++        help="Optional output path for structured JSON audit report",
++    )
++    parser.add_argument(
++        "--out-md",
++        type=Path,
++        default=None,
++        help="Optional output path for Markdown summary",
++    )
++    parser.add_argument(
++        "--print-md",
++        action="store_true",
++        help="Print Markdown summary to stdout instead of JSON",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: list[str] | None = None) -> int:
++    args = _parse_args(argv)
++    serving_cfg = args.serving_config if args.serving_config and args.serving_config.is_file() else None
++    report = run_audit(
++        orchestration_dir=args.orchestration_dir,
++        serving_config_path=serving_cfg,
++    )
++    md = render_markdown(report)
++
++    if args.out_json is not None:
++        args.out_json.parent.mkdir(parents=True, exist_ok=True)
++        args.out_json.write_text(
++            json.dumps(report, indent=2, sort_keys=False, allow_nan=False) + "\n",
++            encoding="utf-8",
++        )
++    if args.out_md is not None:
++        args.out_md.parent.mkdir(parents=True, exist_ok=True)
++        args.out_md.write_text(md, encoding="utf-8")
++
++    if args.print_md:
++        sys.stdout.write(md)
++    elif args.out_json is None:
++        sys.stdout.write(json.dumps(report, indent=2, allow_nan=False) + "\n")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tests/unit/test_audit_journal_staleness.py b/tests/unit/test_audit_journal_staleness.py
+new file mode 100644
+index 00000000..178e2305
+--- /dev/null
++++ b/tests/unit/test_audit_journal_staleness.py
+@@ -0,0 +1,513 @@
++"""Unit tests for read-only AutoPilot journal staleness audit (AP-JOURNAL-STALENESS-AUDIT)."""
++
++from __future__ import annotations
++
++import hashlib
++import json
++from pathlib import Path
++import re
++import sqlite3
++from typing import Any
++
++import yaml
++
++from scripts.autopilot.audit_journal_staleness import (
++    C27R5_SHORT_SHA,
++    E22_ERA_ID,
++    SCHEMA_VERSION,
++    main,
++    render_markdown,
++    run_audit,
++)
++
++
++def _write_jsonl(path: Path, rows: list[dict[str, Any]], *, trailing_garbage: str = "") -> None:
++    text = "\n".join(json.dumps(row) for row in rows) + "\n"
++    if trailing_garbage:
++        text += trailing_garbage
++    path.write_text(text, encoding="utf-8")
++
++
++def _write_yaml(path: Path, payload: dict[str, Any]) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
++
++
++def _snapshot_tree_digests(root: Path) -> dict[str, tuple[str, int]]:
++    snap: dict[str, tuple[str, int]] = {}
++    for p in sorted(root.rglob("*")):
++        if p.is_file():
++            digest = hashlib.sha256(p.read_bytes()).hexdigest()
++            snap[str(p.relative_to(root))] = (digest, p.stat().st_mtime_ns)
++    return snap
++
++
++def _build_synthetic_orchestration(tmp_path: Path) -> Path:
++    orch = tmp_path / "orchestration"
++    orch.mkdir(parents=True, exist_ok=True)
++
++    _write_yaml(
++        orch / "routing_classifier_manifest.yaml",
++        {
++            "schema": "epyc.routing_classifier_manifest.v1",
++            "label_map": {
++                0: "qwen3-vl-30b-a3b-q4_k_m",
++                1: "qwen3.6-35b-a3b-mtp-q8_0",
++                2: "qwen3.8-27b-q8_0",
++                3: "qwen3.8-flash-next-ud-iq4_xs",
++            },
++            "era_window": {
++                "era_fence_id": E22_ERA_ID,
++                "requires_non_null_model_id": True,
++            },
++        },
++    )
++    _write_yaml(
++        orch / "model_registry.yaml",
++        {
++            "roles": {
++                "frontdoor": {"model": {"name": "Qwen3.6-35B-A3B-MTP-Q8_0"}},
++                "coder_escalation": {"model": {"name": "Qwen3.8-27B-Q8_0"}},
++                "architect_general": {"model": {"name": "Qwen3.8-Flash-Next-UD-IQ4_XS"}},
++                "architect_critic": {"model": {"name": "Qwen3.8-27B-Q8_0"}},
++                "worker_general": {"model": {"name": "Qwen3.6-35B-A3B-MTP-Q8_0"}},
++                "vision_escalation": {"model": {"name": "Qwen3-VL-30B-A3B-Instruct"}},
++            },
++            "deprecated_models": [
++                {"model": "gemma-4-26B-A4B-it"},
++                {"model": "cerebras_Qwen3-Coder-REAP-25B-A3B-Q4_K_M"},
++            ],
++        },
++    )
++    _write_yaml(
++        orch / "autopilot_speed_ceilings.yaml",
++        {
++            "schema": "epyc.autopilot_speed_ceilings",
++            "version": 1,
++            "computed_on": "2026-11-19",
++            "margin": 0.10,
++            "bound_enabled_default": False,
++            "models": {
++                "qwen3.8-27b-q8_0": {
++                    "roofline_tps": 47.79,
++                    "slots": 4,
++                    "ceiling_tps": 210.276,
++                    "roles": ["architect_critic", "coder_escalation"],
++                },
++                "qwen3.6-35b-a3b-mtp-q8_0": {
++                    "roofline_tps": 40.22,
++                    "slots": 4,
++                    "ceiling_tps": 176.968,
++                    "roles": ["frontdoor", "worker_general"],
++                },
++                "qwen3.8-flash-next-ud-iq4_xs": {
++                    "roofline_tps": 52.7,
++                    "slots": 1,
++                    "ceiling_tps": 57.97,
++                    "roles": ["architect_general"],
++                },
++                "qwen3-vl-30b-a3b-q4_k_m": {
++                    "roofline_tps": 112.2,
++                    "slots": 1,
++                    "ceiling_tps": 123.42,
++                    "roles": ["vision_escalation"],
++                },
++            },
++        },
++    )
++    _write_yaml(
++        orch / "autopilot_baseline.yaml",
++        {
++            "captured_at": "2026-04-04",
++            "quality": 1.16,
++            "speed": 18.0,
++            "frontdoor_speed": 12.7,
++        },
++    )
++    (orch / "derived").mkdir(parents=True, exist_ok=True)
++    (orch / "derived" / "duration_baselines_by_role.json").write_text(
++        json.dumps(
++            {
++                "generated_at_utc": "2026-09-24T08:47:20+00:00",
++                "roles": {"frontdoor": {"n": 100}, "architect_coding": {"n": 50}},
++            }
++        ),
++        encoding="utf-8",
++    )
++
++    # Multi-shard journal with gap (_1 absent, _2 and _10 present) + torn tail line
++    shard0_rows = [
++        {
++            "trial_id": 10,
++            "timestamp": "2026-06-01T12:00:00+00:00",
++            "species": "seeder",
++            "action_type": "seed_batch",
++            "tier": 1,
++            "quality": 1.5,
++            "speed": 25.0,
++            "pareto_status": "frontier",
++            "outcome_status": "ok",
++            "keep_revert_decision": "keep",
++            "metric_schema_version": 1,
++            "eval_details": {
++                "routing_distribution": {"frontdoor": 0.6, "worker": 0.4},
++                "details": {
++                    "eval_execution_instrument_id": "resource_lanes_v7_physical_cohort_exclusion",
++                    "harness_layer": "L1",
++                    "trace_replay_precheck": {"would_not_fire": True},
++                },
++            },
++            "config_snapshot": {"flags": {"langgraph_architect_coding": False}},
++            "failure_analysis": "Quality regression: 1.500 vs baseline 3.400",
++        },
++        {
++            "trial_id": 11,
++            "timestamp": "2026-07-10T12:00:00+00:00",
++            "species": "numeric_swarm",
++            "action_type": "numeric_trial",
++            "tier": 1,
++            "quality": 1.8,
++            "speed": 220.0,
++            "pareto_status": "dominated",
++            "outcome_status": "ok",
++            "keep_revert_decision": "revert",
++            "metric_schema_version": 1,
++            "eval_details": {
++                "routing_distribution": {"frontdoor": 1.0},
++                "details": {},
++            },
++            "config_snapshot": {"flags": {}},
++        },
++    ]
++    shard2_rows = [
++        {
++            "type": "supersession",
++            "timestamp": "2026-07-11T00:00:00+00:00",
++            "actor": "scrub_journal.py",
++            "target_trial_ids": [11],
++            "fields": {
++                "bug_corrupted_by": "fe64fc37",
++                "bug_corrupted_reason": "contention gate disabled",
++            },
++        },
++        {
++            "type": "journal_snapshot",
++            "timestamp": "2026-07-12T00:00:00+00:00",
++            "through_trial_id": 11,
++            "snapshot": {"archive": {"frontier": [{"trial_id": 10}], "all_entries": [{"trial_id": 10}]}},
++        },
++    ]
++    shard10_rows = [
++        {
++            "trial_id": 1505,
++            "timestamp": "2026-08-09T19:29:35+00:00",
++            "species": "(killed)",
++            "action_type": "deep_eval",
++            "tier": 1,
++            "quality": 0.0,
++            "speed": 0.0,
++            "pareto_status": "dominated",
++            "outcome_status": "ok",
++            "deficiency_category": "autopilot_killed_mid_trial",
++            "bug_corrupted_by": "autopilot_killed_mid_trial",
++            "metric_schema_version": 1,
++            "eval_details": {},
++            "config_snapshot": {},
++        },
++        {
++            "trial_id": 1506,
++            "timestamp": "2026-12-01T18:00:00+00:00",
++            "species": "numeric_swarm",
++            "action_type": "numeric_trial",
++            "tier": 1,
++            "quality": 2.0,
++            "speed": 50.0,
++            "pareto_status": "frontier",
++            "outcome_status": "ok",
++            "keep_revert_decision": "keep",
++            "metric_schema_version": 2,
++            "infra_fingerprint": {"kernel_sha": C27R5_SHORT_SHA, "llama_version": 10855},
++            "eval_details": {
++                "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
++                "routing_distribution": {"frontdoor": 1.0},
++                "details": {"descriptor_v3_model_id": "qwen3.6-35b-a3b-mtp-q8_0"},
++            },
++            "config_snapshot": {},
++        },
++    ]
++    _write_jsonl(orch / "autopilot_journal.jsonl", shard0_rows)
++    _write_jsonl(orch / "autopilot_journal_2.jsonl", shard2_rows)
++    _write_jsonl(orch / "autopilot_journal_10.jsonl", shard10_rows, trailing_garbage='{"torn": ')
++
++    # autopilot_state.json
++    (orch / "autopilot_state.json").write_text(
++        json.dumps(
++            {
++                "trial_counter": 1507,
++                "paused": True,
++                "pause_owner": "operator",
++                "active_instrument_eras": {
++                    "autopilot_speed": "E16-autopilot-history-scoped-quiescence-v10-speed",
++                    "cpu_bench": "E9-cpu-kernel",
++                },
++                "baseline_state": {"frontdoor_speed": 23.89, "baselines_by_tier": {"1": 1.5}},
++                "contrastive_trace_bank": [{"trial_id": 10, "trace_hash": "abc"}],
++                "seeder_state": {"question_results": [{"roles_tested": ["frontdoor", "worker_explore"]}]},
++            }
++        ),
++        encoding="utf-8",
++    )
++
++    # SQLite strategy store
++    strat_dir = orch / "repl_memory" / "strategies"
++    strat_dir.mkdir(parents=True, exist_ok=True)
++    conn = sqlite3.connect(strat_dir / "strategies.db")
++    conn.execute(
++        "CREATE TABLE strategies (id TEXT, description TEXT, insight TEXT, source_trial_id TEXT, species TEXT, created_at TEXT)"
++    )
++    conn.execute("CREATE TABLE strategy_conventions (id TEXT)")
++    conn.execute("CREATE TABLE strategy_validity (strategy_id TEXT)")
++    conn.execute(
++        "INSERT INTO strategies VALUES (?, ?, ?, ?, ?, ?)",
++        ("s1", "worker_explore routing", "reap_25b fallback", "10", "seeder", "2026-06-01T00:00:00+00:00"),
++    )
++    conn.commit()
++    conn.close()
++
++    return orch
++
++
++def test_audit_multi_shard_supersessions_and_categories(tmp_path: Path) -> None:
++    orch = _build_synthetic_orchestration(tmp_path)
++    before = _snapshot_tree_digests(orch)
++
++    serving_cfg = Path("/workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json")
++    report = run_audit(
++        orchestration_dir=orch,
++        serving_config_path=serving_cfg if serving_cfg.is_file() else None,
++    )
++
++    # Read-only immutability: zero file modifications, zero sidecars created
++    after = _snapshot_tree_digests(orch)
++    assert after == before
++
++    assert report["schema"] == SCHEMA_VERSION
++    assert report["read_only"] is True
++    assert report["journal_shards"]["shard_count"] == 3
++    assert [s["batch_index"] for s in report["journal_shards"]["shards"]] == [0, 2, 10]
++    assert report["journal_shards"]["shards"][2]["malformed_line_count"] == 1
++
++    ta = report["trial_audit"]
++    assert ta["total_trials"] == 4
++    assert ta["trial_id_range"] == {"min": 10, "max": 1506}
++
++    cats = ta["categories"]
++    # Trials 10, 11, 1505 are pre-E22; trial 1506 is post-E22 (2026-12-01)
++    assert cats["1_pre_e22_cpu_membw_era"]["count"] == 3
++    # Trial 10 has v7; trials 10, 11, 1505 lack C27-r5 sha; trial 1506 has C27R5_SHORT_SHA
++    assert cats["2_superseded_kernel_version"]["explicit_legacy_kernel_count"] == 1
++    assert cats["2_superseded_kernel_version"]["unpinned_pre_c27r5_count"] == 3
++    # Trial 10 has bare `worker` in routing_distribution + `architect_coding` in flags
++    assert cats["3_retired_model_or_role"]["unknown_or_ambiguous_routing_role_trials"] == 1
++    assert cats["3_retired_model_or_role"]["unknown_or_ambiguous_routing_roles"] == {"worker": 1}
++    assert cats["3_retired_model_or_role"]["retired_name_mention_trials"] == 1
++    assert cats["3_retired_model_or_role"]["missing_descriptor_v3_model_id_trials"] == 3
++
++    # Trial 11 speed=220 exceeds frontdoor old ceiling 176.968
++    assert cats["4_outdated_speed_ceilings_and_baselines"]["speed_exceeding_old_role_ceiling_count"] == 1
++
++    # Killed tail (1505), supersession folded onto trial 11 (raw=1, folded=2), legacy schema on 3 trials
++    c5 = cats["5_corrupted_killed_or_legacy_schema"]
++    assert c5["killed_mid_trial_count"] == 1
++    assert c5["killed_tail_trial_ids"] == [1505]
++    assert c5["bug_corrupted_raw_count"] == 1
++    assert c5["bug_corrupted_folded_count"] == 2
++    assert c5["metric_schema_version_lt2_count"] == 3
++    assert c5["legacy_scale_failure_analysis_count"] == 1
++
++    # AP-LH trace fields
++    assert ta["ap_lh_trace_fields"]["harness_layer_present_count"] == 1
++    assert ta["ap_lh_trace_fields"]["trace_replay_precheck_present_count"] == 1
++    assert ta["ap_lh_trace_fields"]["would_not_fire_count"] == 1
++
++    # Speed ceilings audit
++    ceil = report["speed_ceilings_audit"]
++    assert ceil["pre_e22_computed_on"] is True
++    assert set(ceil["stale_models"]) == {
++        "qwen3.8-27b-q8_0",
++        "qwen3.6-35b-a3b-mtp-q8_0",
++        "qwen3.8-flash-next-ud-iq4_xs",
++    }
++    assert ceil["unverified_c27r5_models"] == ["qwen3-vl-30b-a3b-q4_k_m"]
++    assert len(ceil["missing_ttft_floor_models"]) == 4
++    assert len(ceil["missing_tpot_floor_models"]) == 4
++
++    # Derived artifacts
++    der = report["derived_artifacts_audit"]
++    assert der["autopilot_state"]["trial_counter_consistent_with_journal"] is True
++    assert der["autopilot_state"]["contrastive_trace_bank_missing_complete"] == 1
++    assert der["autopilot_state"]["contrastive_trace_bank_missing_source"] == 1
++    assert der["autopilot_state"]["seeder_unknown_roles"] == {"worker_explore": 1}
++    assert der["strategy_store"]["pre_e22_strategies"] == 1
++    assert der["strategy_store"]["retired_role_or_model_hits"] == {"reap_25b": 1, "worker_explore": 1}
++    assert der["duration_baselines_by_role"]["retired_or_non_registry_roles"] == ["architect_coding"]
++    assert der["journal_pareto_snapshot"]["latest_through_trial_id"] == 11
++
++
++def test_clean_post_e22_trial_is_not_flagged_stale(tmp_path: Path) -> None:
++    orch = tmp_path / "orchestration"
++    orch.mkdir(parents=True, exist_ok=True)
++    _write_yaml(
++        orch / "routing_classifier_manifest.yaml",
++        {"label_map": {0: "qwen3.6-35b-a3b-mtp-q8_0"}, "era_window": {"requires_non_null_model_id": True}},
++    )
++    _write_yaml(orch / "model_registry.yaml", {"roles": {"frontdoor": {}}})
++    _write_yaml(
++        orch / "autopilot_speed_ceilings.yaml",
++        {
++            "computed_on": "2026-12-01",
++            "margin": 0.10,
++            "models": {
++                "qwen3.6-35b-a3b-mtp-q8_0": {
++                    "roofline_tps": 52.23,
++                    "slots": 4,
++                    "ceiling_tps": 229.812,
++                    "ttft_floor_ms": 15.0,
++                    "tpot_floor_ms": 16.7,
++                    "roles": ["frontdoor"],
++                }
++            },
++        },
++    )
++    _write_jsonl(
++        orch / "autopilot_journal.jsonl",
++        [
++            {
++                "trial_id": 1,
++                "timestamp": "2026-12-01T18:30:00+00:00",
++                "species": "numeric_swarm",
++                "action_type": "numeric_trial",
++                "tier": 1,
++                "quality": 2.1,
++                "speed": 55.0,
++                "pareto_status": "frontier",
++                "outcome_status": "ok",
++                "keep_revert_decision": "keep",
++                "metric_schema_version": 2,
++                "infra_fingerprint": {"kernel_sha": C27R5_SHORT_SHA},
++                "eval_details": {
++                    "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
++                    "routing_distribution": {"frontdoor": 1.0},
++                    "details": {},
++                },
++                "config_snapshot": {},
++            }
++        ],
++    )
++
++    report = run_audit(orchestration_dir=orch, serving_config_path=None)
++    ta = report["trial_audit"]
++    assert ta["any_stale_trial_count"] == 0
++    assert report["speed_ceilings_audit"]["missing_ttft_floor_models"] == []
++    assert report["speed_ceilings_audit"]["missing_tpot_floor_models"] == []
++
++
++def test_cli_outputs_and_report_hygiene(tmp_path: Path) -> None:
++    orch = _build_synthetic_orchestration(tmp_path)
++    out_json = tmp_path / "out" / "audit.json"
++    out_md = tmp_path / "out" / "audit.md"
++
++    rc = main(
++        [
++            "--orchestration-dir",
++            str(orch),
++            "--serving-config",
++            "/nonexistent/serving-config.json",
++            "--out-json",
++            str(out_json),
++            "--out-md",
++            str(out_md),
++        ]
++    )
++    assert rc == 0
++    assert out_json.is_file()
++    assert out_md.is_file()
++
++    raw_text = out_json.read_text(encoding="utf-8")
++    parsed = json.loads(raw_text)
++    assert parsed["schema"] == SCHEMA_VERSION
++    assert "markdown_summary" in parsed
++    assert render_markdown(parsed) == out_md.read_text(encoding="utf-8")
++
++    # Hygiene checks: no /tmp/, no 12-19 digit tokens, no [belief: tags, floats <= 6 decimals
++    assert "/tmp/" not in raw_text
++    assert "[belief:" not in raw_text.lower()
++    assert "[no-belief:" not in raw_text.lower()
++    assert re.search(r"(?<!\d)\d{12,19}(?!\d)", raw_text) is None
++    for match in re.finditer(r"-?\d+\.\d+", raw_text):
++        frac = match.group(0).split(".", 1)[1]
++        assert len(frac) <= 6, f"float has >6 decimals: {match.group(0)}"
++
++
++def test_superseded_kernel_variants_and_non_ok_outcomes(tmp_path: Path) -> None:
++    orch = tmp_path / "orchestration"
++    orch.mkdir(parents=True, exist_ok=True)
++    _write_yaml(orch / "model_registry.yaml", {"roles": {"frontdoor": {}}})
++    _write_yaml(
++        orch / "routing_classifier_manifest.yaml",
++        {"label_map": {0: "qwen3.6-35b-a3b-mtp-q8_0"}, "era_window": {"requires_non_null_model_id": True}},
++    )
++    _write_jsonl(
++        orch / "autopilot_journal.jsonl",
++        [
++            {
++                "trial_id": 1,
++                "timestamp": "2026-12-01T01:00:00+00:00",
++                "species": "numeric_swarm",
++                "action_type": "numeric_trial",
++                "tier": 1,
++                "quality": 1.0,
++                "speed": 20.0,
++                "outcome_status": "skipped",
++                "keep_revert_decision": "excluded",
++                "metric_schema_version": 2,
++                "eval_details": {
++                    "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
++                    "routing_distribution": {"frontdoor": 1.0},
++                    "details": {"eval_execution_instrument_id": "resource_lanes_v10_history_scoped_quiescence"},
++                },
++                "config_snapshot": {},
++            },
++            {
++                "trial_id": 2,
++                "timestamp": "2026-12-01T02:00:00+00:00",
++                "species": "seeder",
++                "action_type": "seed_batch",
++                "tier": 1,
++                "quality": 0.0,
++                "speed": 0.0,
++                "outcome_status": "invalid",
++                "keep_revert_decision": "",
++                "metric_schema_version": 2,
++                "git_tag": "0db32c06e",
++                "eval_details": {
++                    "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
++                    "routing_distribution": {"frontdoor": 1.0},
++                    "details": {},
++                },
++                "config_snapshot": {},
++            },
++        ],
++    )
++
++    report = run_audit(orchestration_dir=orch, serving_config_path=None)
++    ta = report["trial_audit"]
++    c2 = ta["categories"]["2_superseded_kernel_version"]
++    c5 = ta["categories"]["5_corrupted_killed_or_legacy_schema"]
++    assert c2["explicit_legacy_kernel_count"] == 2
++    assert c2["explicit_legacy_kernel_tags"] == {"v10": 1, "v9": 1}
++    assert c5["non_ok_outcome_count"] == 2
++    assert c5["excluded_keep_revert_count"] == 1
++    assert report["speed_ceilings_audit"]["present"] is False
++    assert report["derived_artifacts_audit"]["autopilot_state"]["present"] is False
++    assert report["derived_artifacts_audit"]["strategy_store"]["present"] is False
