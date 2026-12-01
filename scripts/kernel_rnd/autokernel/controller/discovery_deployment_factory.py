@@ -8,9 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import argparse
-import base64
 import contextlib
-import csv
 import hashlib
 import json
 import os

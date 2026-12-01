@@ -3,7 +3,7 @@ no per-launch evidence (a level shift both arms share). Synthetic rates, no serv
 import pytest
 
 from . import claim, serving
-from .test_resolved_recipe import BUILD, _resolve
+from .test_resolved_recipe import BUILD
 from .test_serving_outlier_guard import MODE, REQUESTS, _inputs, _residency
 
 

@@ -179,7 +179,6 @@ def test_iterate_wires_lane_gate():
 
 # ---- driver wiring: run_pool constructs and passes the exact judge ---------------
 
-from pathlib import Path as _Path  # noqa: E402
 
 from . import pipeline as _pipeline  # noqa: E402
 from .gate_wrappers import GateWrappers as _GateWrappers  # noqa: E402

@@ -1,6 +1,5 @@
 """r5 (2026-11-11) regressions: the oracle gap must name its missing part, and the planner
 prompt must tell the planner to declare reliance on claims that shaped the proposal."""
-from pathlib import Path
 
 from . import actors, cpu_route_witness as crw
 

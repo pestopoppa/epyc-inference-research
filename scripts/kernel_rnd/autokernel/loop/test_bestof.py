@@ -32,7 +32,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from autokernel.loop import (actor_metrics, actors, archive, bestof, bench, gates, loop,
+from autokernel.loop import (actor_metrics, actors, archive, bestof, loop,
                              pipeline, scratch)
 from autokernel.loop.loop import Abstain, ActorStopped, ActorTransient, Hypothesis, Review
 

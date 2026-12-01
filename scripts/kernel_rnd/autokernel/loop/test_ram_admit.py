@@ -3,7 +3,6 @@ import contextlib
 import inspect
 import os
 import re
-import subprocess
 from pathlib import Path
 from unittest import mock
 

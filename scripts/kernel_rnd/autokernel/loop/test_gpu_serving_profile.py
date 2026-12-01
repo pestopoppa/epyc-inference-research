@@ -2,9 +2,7 @@
 
 Everything here is hermetic: synthetic traces, synthetic code objects, fake processes.
 No GPU, no server, no profiler is started."""
-import csv
 import json
-import os
 import struct
 import time
 from pathlib import Path

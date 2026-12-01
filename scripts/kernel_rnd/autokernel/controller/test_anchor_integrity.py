@@ -12,7 +12,6 @@ goes to scratch, never near the fixture (read-only) or the live run-22 lane.
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 import shutil
 import tempfile

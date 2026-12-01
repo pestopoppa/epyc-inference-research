@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from . import cpu_screen, scheduling, serial_roster, serial_run as sr, serial_scheduling as ss
+from . import cpu_screen, scheduling, serial_run as sr, serial_scheduling as ss
 from .test_serial_scheduling import manifest
 from .test_serial_roster import _inputs, _build, _confine_fixture_child
 from .test_serial_run import CHILD

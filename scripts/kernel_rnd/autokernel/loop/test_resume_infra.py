@@ -21,7 +21,7 @@ import tempfile
 import unittest
 
 from autokernel.controller import experiments
-from autokernel.loop import archive, dispatch_guard, gates, loop, pipeline, resume
+from autokernel.loop import archive, dispatch_guard, loop, pipeline, resume
 from autokernel.loop.test_resume import (
     CHANGED_RULES, EPOCH, ROUND2, SRC, TARGET, TESTDATA, Critic, NoActors, Planner, Worker,
     base_text, comparison, git, hyp, load_row, make_repo, passing_gate, preimage,

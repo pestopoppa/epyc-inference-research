@@ -634,7 +634,6 @@ def test_keep_grade_attempt_ledger_settles_the_arm(tmp_path):
 
 
 def test_keep_grade_selection_restores_and_rebinds_to_a_new_build(tmp_path):
-    from dataclasses import replace
     anchor = _launch(tmp_path / "gen-1")
     context = _context(anchor)
     from . import actors

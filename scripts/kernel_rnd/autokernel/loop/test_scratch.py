@@ -19,7 +19,7 @@ from unittest import mock
 
 from autokernel.loop import scratch, run as run_mod
 from autokernel.loop.scratch import ScratchRefused, ScratchRegistry
-from .test_cpu_quiet_region_backoff import native
+from .test_cpu_quiet_region_backoff import native  # noqa: F401  (fixture)
 
 PKG = Path(__file__).resolve().parent
 
@@ -1419,7 +1419,7 @@ class NewWriterScratchBoundaries(Base):
 
 @pytest.mark.parametrize("helper", ["ppl_contract_tools_build", "ppl_contract_bisect_build"])
 @pytest.mark.parametrize("cleanup", ["timeout", "uncertain"])
-def test_original_cpu_owner_outlives_ppl_cookie_cleanup(native, tmp_path, monkeypatch, helper, cleanup):
+def test_original_cpu_owner_outlives_ppl_cookie_cleanup(native, tmp_path, monkeypatch, helper, cleanup):  # noqa: F811
     """The actual helpers keep native CPU ownership through the original cookie sweep."""
     import hashlib
     import sys

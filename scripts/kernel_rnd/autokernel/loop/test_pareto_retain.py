@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from . import pareto_retain as pr
-from . import test_cross_target as tct
 from .test_cross_target import world, _hold, _gate  # noqa: F401  (fixtures)
 from . import cross_target as ct
 
@@ -52,7 +51,7 @@ def test_screen_consumes_the_front_first_and_store_round_trips(tmp_path):
     assert pr.load(path) == recs
 
 
-def test_cross_target_eligible_orders_retained_series_first(world):
+def test_cross_target_eligible_orders_retained_series_first(world):  # noqa: F811
     repo, q38 = world["repo"], world["q38"]
     keep, held_row = _hold(world)
     _gate(world, held_row["patch_id"])

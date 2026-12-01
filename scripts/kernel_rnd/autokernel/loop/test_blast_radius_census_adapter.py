@@ -1,5 +1,4 @@
 """Adapter from stored workload_census.v1 documents to WorkloadRecord (AKX-P1d code half)."""
-import json
 import tempfile
 import unittest
 from pathlib import Path

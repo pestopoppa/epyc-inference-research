@@ -1,5 +1,4 @@
 """RSL-R1/R4/R7 wiring: census_update writes `coverage` and `family_rank`, the planner block and /loop carry them, nothing is invented."""
-import copy
 import json
 import os
 import tempfile

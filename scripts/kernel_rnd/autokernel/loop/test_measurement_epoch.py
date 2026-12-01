@@ -31,7 +31,7 @@ import unittest
 from autokernel.controller import experiments
 from autokernel.loop import archive, campaign, loop, resume, run, serving
 from autokernel.loop import test_campaign as tc
-from autokernel.loop.test_resume import EPOCH, TARGET, Fixture, Owner, hyp, rows_with
+from autokernel.loop.test_resume import EPOCH, TARGET, Fixture, Owner, rows_with
 
 RECIPE = {"name": "native-cpu", "flags": ["-O3"]}
 EXEC = "a" * 64

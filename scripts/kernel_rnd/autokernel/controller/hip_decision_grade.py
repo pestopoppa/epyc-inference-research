@@ -26,7 +26,6 @@ from pathlib import Path
 import random
 import re
 import secrets
-import shutil
 import stat
 import subprocess
 import sys

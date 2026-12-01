@@ -1,7 +1,6 @@
 """AKU-06i driver-level refresh wiring over real tiny subprocesses (no hardware)."""
 from __future__ import annotations
 
-import copy
 import json
 from types import SimpleNamespace
 
@@ -9,8 +8,8 @@ import pytest
 
 from .. import journal
 from . import actor_preparation_state as state
-from . import profile_preparation as pp, scheduling, standalone_inputs as si
-from . import unified_driver as ud, worker_lifecycle as wl
+from . import profile_preparation as pp, standalone_inputs as si
+from . import unified_driver as ud
 from .test_profile_preparation_runtime import (
     SyntheticSelectedProfileProvider, _fixture, _start)
 from .test_standalone_inputs import _verifier

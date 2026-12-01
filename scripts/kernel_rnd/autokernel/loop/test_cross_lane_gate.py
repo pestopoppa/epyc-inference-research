@@ -1,4 +1,3 @@
-import copy
 
 from . import cross_lane_gate as g
 

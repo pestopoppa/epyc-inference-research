@@ -11,7 +11,7 @@ import pytest
 
 from . import claim, scheduling as s, serial_scheduling as ss, serial_run as sr
 from .measurement_capture import ArtifactStore, _plain
-from .test_cpu_quiet_region_backoff import native
+from .test_cpu_quiet_region_backoff import native  # noqa: F401  (fixture)
 from .test_scheduling import config, proposal, vector
 
 
@@ -39,7 +39,7 @@ def _retain(tmp_path, selected, receipt, *, cpu_segments=True, change=None):
     return body, ss.reopen_held_receipts(tmp_path, reference, selection=selected, target=target)
 
 
-def _yielded(native):
+def _yielded(native):  # noqa: F811
     quiet, _regions = native
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -60,7 +60,7 @@ def _yielded(native):
     return receipt
 
 
-def test_native_segments_exclude_actual_yielded_gaps_from_cpu_cost_and_forecast(native, tmp_path):
+def test_native_segments_exclude_actual_yielded_gaps_from_cpu_cost_and_forecast(native, tmp_path):  # noqa: F811
     cfg, state, selected = _selected()
     receipt = _yielded(native)
     body, receipts = _retain(tmp_path, selected, receipt)
@@ -95,14 +95,14 @@ def test_native_segments_exclude_actual_yielded_gaps_from_cpu_cost_and_forecast(
     (lambda b: b['components'][1].update(physical_region_fraction=.5), 'ownership'),
     (lambda b: b['components'].append(deepcopy(b['components'][-1])), 'sequential'),
 ])
-def test_new_reader_refuses_changed_original_segments(native, tmp_path, change, match):
+def test_new_reader_refuses_changed_original_segments(native, tmp_path, change, match):  # noqa: F811
     _cfg, _state, selected = _selected()
     receipt = _yielded(native)
     with pytest.raises(ss.SerialSchedulingRefused, match=match):
         _retain(tmp_path, selected, receipt, change=change)
 
 
-def test_uncertain_original_release_refuses_even_after_native_locks_are_gone(native, tmp_path):
+def test_uncertain_original_release_refuses_even_after_native_locks_are_gone(native, tmp_path):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -120,7 +120,7 @@ def test_uncertain_original_release_refuses_even_after_native_locks_are_gone(nat
         _retain(tmp_path, selected, receipt)
 
 
-def test_close_observation_failure_refuses_original_segment(native, tmp_path, monkeypatch):
+def test_close_observation_failure_refuses_original_segment(native, tmp_path, monkeypatch):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -131,7 +131,7 @@ def test_close_observation_failure_refuses_original_segment(native, tmp_path, mo
         _retain(tmp_path, selected, receipt)
 
 
-def test_new_reader_preserves_default_v1_envelope(native, tmp_path):
+def test_new_reader_preserves_default_v1_envelope(native, tmp_path):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0') as receipt:
         lease = claim.yield_lease(receipt)
@@ -159,7 +159,7 @@ def test_cpu_forecast_capture_modes_do_not_mix_and_default_v1_scope_is_unchanged
     assert sr._cost_body_scope(body, selected.proposal, state, cpu_capture_mode='on') == native_scope
 
 
-def test_cancelled_reacquire_adds_no_original_generation(native, tmp_path):
+def test_cancelled_reacquire_adds_no_original_generation(native, tmp_path):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -175,7 +175,7 @@ def test_cancelled_reacquire_adds_no_original_generation(native, tmp_path):
     assert len(receipts) == 2
 
 
-def test_completed_v2_scope_already_yielded_settles_only_closed_original_generation(native, tmp_path):
+def test_completed_v2_scope_already_yielded_settles_only_closed_original_generation(native, tmp_path):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -188,7 +188,7 @@ def test_completed_v2_scope_already_yielded_settles_only_closed_original_generat
     assert native[0].lock_owners() == {}
 
 
-def test_cancelled_v2_scope_ends_while_peer_holds_regions_without_reacquiring(native, tmp_path):
+def test_cancelled_v2_scope_ends_while_peer_holds_regions_without_reacquiring(native, tmp_path):  # noqa: F811
     _cfg, _state, selected = _selected()
     peer = native[1].cpu_region_lock('private-peer', {'q0'}, timeout_s=1)
     peer_entered = False
@@ -210,7 +210,7 @@ def test_cancelled_v2_scope_ends_while_peer_holds_regions_without_reacquiring(na
 
 
 @pytest.mark.parametrize('error_type', [KeyboardInterrupt, SystemExit])
-def test_capture_baseexception_still_exits_original_native_owner(native, tmp_path, monkeypatch, error_type):
+def test_capture_baseexception_still_exits_original_native_owner(native, tmp_path, monkeypatch, error_type):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -228,7 +228,7 @@ def test_capture_baseexception_still_exits_original_native_owner(native, tmp_pat
 
 
 @pytest.mark.parametrize('rejection', ['paths', 'observation', 'interrupt'])
-def test_rejected_acquired_native_owner_poisoned_and_released(native, tmp_path, monkeypatch, rejection):
+def test_rejected_acquired_native_owner_poisoned_and_released(native, tmp_path, monkeypatch, rejection):  # noqa: F811
     _cfg, _state, selected = _selected()
     with claim.hold_cpu('0', gpu_quiet=True, capture_segments=True) as receipt:
         lease = claim.yield_lease(receipt)
@@ -257,7 +257,7 @@ def test_rejected_acquired_native_owner_poisoned_and_released(native, tmp_path, 
 
 
 @pytest.mark.parametrize("failed_construction", [1, 2])
-def test_original_native_entry_fault_cannot_settle_as_preclaim_zero(native, tmp_path, monkeypatch, failed_construction):
+def test_original_native_entry_fault_cannot_settle_as_preclaim_zero(native, tmp_path, monkeypatch, failed_construction):  # noqa: F811
     from . import run
     cfg, state, selected = _selected()
     target = {'private': 'original-enter-fault'}
@@ -307,7 +307,7 @@ def test_durable_v2_refusal_is_authoritative_before_preclaim_route(tmp_path, mon
                                       tmp_path, [])
 
 
-def test_legacy_v1_and_gpu_components_still_require_contiguous_intervals(native, tmp_path):
+def test_legacy_v1_and_gpu_components_still_require_contiguous_intervals(native, tmp_path):  # noqa: F811
     cfg, state, selected = _selected()
     original = _yielded(native)
     _body, receipts = _retain(tmp_path, selected, original)
@@ -316,7 +316,7 @@ def test_legacy_v1_and_gpu_components_still_require_contiguous_intervals(native,
         s.account_stage_components(cfg, state, selected, v1, outcome='valid_comparison')
 
 
-def test_gpu_v2_component_gaps_remain_refused(native, tmp_path):
+def test_gpu_v2_component_gaps_remain_refused(native, tmp_path):  # noqa: F811
     _cfg, _state, cpu_selected = _selected()
     original = _yielded(native)
     _body, cpu_receipts = _retain(tmp_path, cpu_selected, original)
@@ -329,7 +329,7 @@ def test_gpu_v2_component_gaps_remain_refused(native, tmp_path):
         s.account_stage_components(cfg, state, selected, invalid, outcome='valid_comparison')
 
 
-def test_before_native_preflight_failure_remains_genuine_preclaim(native, tmp_path, monkeypatch):
+def test_before_native_preflight_failure_remains_genuine_preclaim(native, tmp_path, monkeypatch):  # noqa: F811
     from . import run
     from src.runtime import region_lock_cli
     cfg, state, selected = _selected()
@@ -358,7 +358,7 @@ def test_before_native_preflight_failure_remains_genuine_preclaim(native, tmp_pa
 
 
 @pytest.mark.parametrize('seed', [None, 'native-seed'])
-def test_original_scope_wall_budget_includes_trailing_yield_without_cpu_cost(native, tmp_path, monkeypatch, seed):
+def test_original_scope_wall_budget_includes_trailing_yield_without_cpu_cost(native, tmp_path, monkeypatch, seed):  # noqa: F811
     from types import SimpleNamespace
     cfg, state, selected = _selected(seed=seed)
     cfg = s.SchedulerConfig.from_dict(config(capacity=vector(memory=0), max_stage_seconds=900))
@@ -415,14 +415,14 @@ def test_original_scope_wall_budget_includes_trailing_yield_without_cpu_cost(nat
     lambda b: b['stage_elapsed']['domain'].update(process_start_ticks=0),
     lambda b: b['stage_elapsed'].update(physical_region_fraction=.25),
 ])
-def test_reader_refuses_unproved_or_claim_bearing_stage_clock(native, tmp_path, change):
+def test_reader_refuses_unproved_or_claim_bearing_stage_clock(native, tmp_path, change):  # noqa: F811
     _cfg, _state, selected = _selected()
     original = _yielded(native)
     with pytest.raises(ss.SerialSchedulingRefused):
         _retain(tmp_path, selected, original, change=change)
 
 
-def test_exited_child_cpu_v2_runtime_recovery_joins_original_outer_holder(native, tmp_path, monkeypatch):
+def test_exited_child_cpu_v2_runtime_recovery_joins_original_outer_holder(native, tmp_path, monkeypatch):  # noqa: F811
     import subprocess
     import sys
     from . import runtime_recovery as recovery

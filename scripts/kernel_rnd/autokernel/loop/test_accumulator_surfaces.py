@@ -1,6 +1,5 @@
 import json
 
-import pytest
 
 from . import accumulate
 from . import accumulator_surfaces as acs

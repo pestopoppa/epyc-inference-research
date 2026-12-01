@@ -10,7 +10,6 @@ Reuse is VERIFIED, never assumed, and every verification failure falls through t
 fresh build rather than raising: a stale cache is a performance problem, and turning
 it into a campaign failure would be worse than the recompile it saves.
 """
-import json
 from pathlib import Path
 import tempfile
 import unittest

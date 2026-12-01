@@ -23,7 +23,6 @@ below is the regression test for exactly the bug the first revision had.
 
 Synthetic rates only: `serving._measure_once` is replaced, no server is launched.
 """
-from pathlib import Path
 
 import pytest
 

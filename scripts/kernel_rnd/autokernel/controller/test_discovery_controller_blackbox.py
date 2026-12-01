@@ -125,9 +125,6 @@ class Screen:
     def reconcile(self, inflight):
         return D.Recovery("safe_to_start")
 
-    def reconcile(self, inflight):
-        return D.Recovery("safe_to_start")
-
 
 class SeriesScreen(Screen):
     def __init__(self, effects):
@@ -211,11 +208,6 @@ class CrashAfterRunner(Screen):
         self.compute_calls += 1
         self.durable_result.write_text(json.dumps({"result_sha256": H}))
         raise ProcessCrash("after fake runner")
-    def reconcile(self, inflight):
-        if self.durable_result.exists():
-            return D.Recovery("sealed_result", D.SealedScreen("result.json",H,self.effect,"candidate",H,H,H))
-        return D.Recovery("safe_to_start")
-
     def reconcile(self, inflight):
         if self.durable_result.exists():
             return D.Recovery(

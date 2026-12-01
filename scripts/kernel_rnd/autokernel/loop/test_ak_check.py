@@ -16,7 +16,6 @@ What must hold:
 * knobs off (the library default, or on without an allocator): prompt, env and config
   byte-identical; on: the one rule line, the shim on PATH, the metrics row's block.
 """
-import errno
 import fcntl
 import json
 import os

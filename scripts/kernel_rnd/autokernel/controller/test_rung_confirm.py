@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from autokernel.controller import rung_confirm, workload_contract as wc
-from autokernel.controller.test_workload_contract import _census, _production
+from autokernel.controller.test_workload_contract import _census
 
 KNOWN = ("pp512", "tg128", "dec-b2", "dec-b4", "dec-b8")
 

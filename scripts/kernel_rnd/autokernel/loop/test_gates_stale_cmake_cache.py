@@ -1,6 +1,5 @@
 """compiles() must not hand cmake a build dir whose cache names a different source tree."""
 import subprocess
-from types import SimpleNamespace
 
 from autokernel.loop import anchor, gates, loop
 

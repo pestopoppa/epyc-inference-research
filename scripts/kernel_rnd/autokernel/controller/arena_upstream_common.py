@@ -22,7 +22,6 @@ import shutil
 import socket
 import struct
 import subprocess
-import sys
 import threading
 import time
 from types import SimpleNamespace

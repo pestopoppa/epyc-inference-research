@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from . import scheduling as S
-from .test_scheduling import config, proposal, receipt, vector
+from .test_scheduling import config, proposal, receipt
 
 DENIAL = "d" * 64
 

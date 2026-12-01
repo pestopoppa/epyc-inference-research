@@ -5,7 +5,7 @@ import pytest
 
 from . import a2_execution_state as AX
 from . import a2_unit_permit as P
-from .test_a2_execution_state import PAIR, PLAN, FRAME, _event, _transition
+from .test_a2_execution_state import PLAN, FRAME, _event, _transition
 
 EXEC = "5" * 64
 PRODUCER = {"frame_digest": FRAME, "recipe_snapshot_digest": "6" * 64,

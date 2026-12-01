@@ -13,17 +13,15 @@ redacted). No test reads the live store.
 """
 import io
 import json
-import os
 from contextlib import redirect_stdout
 from pathlib import Path
 import shutil
-import sqlite3
 import tempfile
 import unittest
 from unittest import mock
 
 from autokernel.controller import experiments
-from autokernel.loop import actors, archive, gates, loop, pipeline, resume
+from autokernel.loop import actors, archive, loop, pipeline, resume
 from autokernel.loop import test_resume as base
 
 TESTDATA = Path(__file__).with_name("testdata") / "resume_ds41_run10e"

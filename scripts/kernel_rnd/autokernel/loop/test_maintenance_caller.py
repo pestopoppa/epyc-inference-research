@@ -9,7 +9,6 @@ from . import candidate_transactions as ct
 from . import maintenance_caller as mcall
 from . import maintenance_execution as me
 from . import native_retention_catalog as catalog
-from . import retention_consumer as rc
 from .test_candidate_manifest import _base, _state
 from .test_candidate_transactions import FakeGitBackend
 from .test_maintenance_broker import InMemoryMaintenanceBroker, _prepared, root  # noqa: F401
@@ -39,7 +38,7 @@ def _setup(path):
     return controller, manager, view, old
 
 
-def test_caller_runs_view_bind_execute_end_to_end_with_injected_provider(root, monkeypatch):
+def test_caller_runs_view_bind_execute_end_to_end_with_injected_provider(root, monkeypatch):  # noqa: F811
     controller, manager, view, old = _setup(root)
     try:  # the fixture view carries one expirable node; the frontier is the live capture's
         monkeypatch.setattr(catalog, "build_native_view", lambda capture: _prepared(
@@ -55,7 +54,7 @@ def test_caller_runs_view_bind_execute_end_to_end_with_injected_provider(root, m
 
 
 @pytest.mark.parametrize("provider", [None, me.MaintenanceHoldProvider(), me.BrokerHoldProvider(), object()])
-def test_caller_refuses_without_a_real_provider_before_collecting(root, monkeypatch, provider):
+def test_caller_refuses_without_a_real_provider_before_collecting(root, monkeypatch, provider):  # noqa: F811
     controller, manager, _prepared_view, old = _setup(root)
     try:
         monkeypatch.setattr(manager, "prepare_retention",

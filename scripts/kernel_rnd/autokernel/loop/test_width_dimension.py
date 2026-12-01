@@ -1,6 +1,5 @@
 """AKX-ALL-27: observe-only width-invariance keep dimension."""
 import copy
-import json
 from pathlib import Path
 
 import pytest

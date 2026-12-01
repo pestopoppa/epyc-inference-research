@@ -4,7 +4,7 @@ Synthetic rates only: `serving._measure_once` is replaced, no server is launched
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import inspect
 import json
 import os

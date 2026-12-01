@@ -32,7 +32,7 @@ from unittest import mock
 
 from autokernel.loop import actor_metrics, actors, integrity
 from autokernel.loop import loop as loop_mod
-from autokernel.loop.test_author_report_recovery import (TARGET, _Critic, _git,
+from autokernel.loop.test_author_report_recovery import (TARGET, _git,
                                                          _hypothesis, _Lane)
 
 FIXTURES = Path(__file__).resolve().parent / "testdata" / "ak_run10d_author"

@@ -4,7 +4,6 @@ Found 2026-09-08: `Recipe.server_argv` required `spec_decode["drafter"]` uncondi
 every self-drafting model was inexpressible as a recipe and raised KeyError. The absence of
 `drafter` IS the declaration that the model drafts for itself.
 """
-import dataclasses
 import unittest
 from pathlib import Path
 

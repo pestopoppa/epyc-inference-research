@@ -1,7 +1,6 @@
 """ROOT selection at the existing diagnostic archive writer boundary; no inference."""
 import sqlite3
 import sys
-from pathlib import Path
 from types import ModuleType
 
 import pytest

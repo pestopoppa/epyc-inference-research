@@ -1,5 +1,4 @@
 """Offline admission tests: no GPU or server launched."""
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 

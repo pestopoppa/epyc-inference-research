@@ -399,7 +399,6 @@ class TheUtilizationLegMustBeWired(unittest.TestCase):
 
     def test_the_runner_passes_a_reading_rather_than_an_empty_map(self):
         """Pins the defect: run.py must not call publish() without gpu data."""
-        import re
         source = (Path(__file__).resolve().parent / "run.py").read_text()
         self.assertIn("def gpu_reading(", source)
         # publish() must default to the computed reading, never to {}.

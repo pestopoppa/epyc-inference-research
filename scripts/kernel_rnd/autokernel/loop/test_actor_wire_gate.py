@@ -1,12 +1,10 @@
 """OAB-29 admission failure controls; native-client proof lives in actor_wire_test."""
 from __future__ import annotations
 
-import copy
 import dataclasses
 import json
 import http.client
 import threading
-from pathlib import Path
 import sys
 from unittest import mock
 

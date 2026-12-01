@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from . import claim, gpu_phases as gp, run as run_mod
-from .test_cpu_quiet_region_backoff import native
+from .test_cpu_quiet_region_backoff import native  # noqa: F401  (fixture)
 
 
 def _quiet_module(path):
@@ -129,7 +129,7 @@ def test_failed_child_release_preserves_parent_refusal_marker(tmp_path, monkeypa
         parent.closed_phases()
 
 
-def _native_local(kind, native, monkeypatch, real_gpu_quiet):
+def _native_local(kind, native, monkeypatch, real_gpu_quiet):  # noqa: F811
     monkeypatch.setattr(claim, "hold_gpu_quiet_measurement",
                         real_gpu_quiet["hold_gpu_quiet_measurement"])
     local = gp.LocalPhases(cpu_list="0", quiet=True, should_stop=lambda: False,
@@ -151,7 +151,7 @@ def _native_local(kind, native, monkeypatch, real_gpu_quiet):
 @pytest.mark.parametrize("stage", ["constructor", "open"])
 @pytest.mark.parametrize("error_type", [RuntimeError, KeyboardInterrupt, SystemExit])
 def test_original_native_entry_before_observer_failure_poisoned(
-        native, monkeypatch, real_gpu_quiet, kind, stage, error_type):
+        native, monkeypatch, real_gpu_quiet, kind, stage, error_type):  # noqa: F811
     local, hold, assert_held, assert_released = _native_local(
         kind, native, monkeypatch, real_gpu_quiet)
     # Earlier closed facts cannot be published across the unobserved native tail.
@@ -182,7 +182,7 @@ def test_original_native_entry_before_observer_failure_poisoned(
 @pytest.mark.parametrize("stage", ["close", "release_receipt", "retained", "native_exit"])
 @pytest.mark.parametrize("error_type", [KeyboardInterrupt, SystemExit])
 def test_baseexception_teardown_exits_original_native_owner_and_refuses_capture(
-        native, monkeypatch, real_gpu_quiet, kind, stage, error_type):
+        native, monkeypatch, real_gpu_quiet, kind, stage, error_type):  # noqa: F811
     local, hold, assert_held, assert_released = _native_local(
         kind, native, monkeypatch, real_gpu_quiet)
     def fault(*args, **kwargs):
@@ -222,7 +222,7 @@ def test_baseexception_teardown_exits_original_native_owner_and_refuses_capture(
 
 @pytest.mark.parametrize("stage", ["constructor", "open"])
 def test_original_child_native_entry_fault_retains_pending_refusal(
-        native, tmp_path, monkeypatch, stage):
+        native, tmp_path, monkeypatch, stage):  # noqa: F811
     monkeypatch.setenv(gp.CHILD_PHASE_DIR, str(tmp_path))
     def fault(*args, **kwargs):
         owners = claim.observe_gpu_quiet(native[1].global_region_lock_path("q0"))["owners"]
@@ -246,7 +246,7 @@ def test_original_child_native_entry_fault_retains_pending_refusal(
 
 
 @pytest.mark.parametrize("kind", ["cpu", "quiet"])
-def test_only_pre_native_busy_is_retryable(native, monkeypatch, real_gpu_quiet, kind):
+def test_only_pre_native_busy_is_retryable(native, monkeypatch, real_gpu_quiet, kind):  # noqa: F811
     local, hold, assert_held, assert_released = _native_local(
         kind, native, monkeypatch, real_gpu_quiet)
     original = claim.hold_cpu if kind == "cpu" else claim.hold_gpu_quiet_measurement
@@ -270,7 +270,7 @@ def test_only_pre_native_busy_is_retryable(native, monkeypatch, real_gpu_quiet, 
 
 @pytest.mark.parametrize("kind", ["cpu", "quiet"])
 def test_busy_named_failure_after_original_native_entry_cannot_retry(
-        native, monkeypatch, real_gpu_quiet, kind):
+        native, monkeypatch, real_gpu_quiet, kind):  # noqa: F811
     local, hold, assert_held, assert_released = _native_local(
         kind, native, monkeypatch, real_gpu_quiet)
     def fault(*args, **kwargs):
@@ -326,13 +326,12 @@ AUTHOR_FIXTURE_TIMEOUT_S = 10.
 @pytest.mark.parametrize("outcome", ["success", "error", "timeout", "cleanup_uncertain",
                                      "survivor_retry", "census_retry", "live_diagnostic_failure", "dead_census_retry"])
 def test_all_compile_routes_sweep_redirected_descendant_before_native_release(
-        native, tmp_path, monkeypatch, route, outcome):
+        native, tmp_path, monkeypatch, route, outcome):  # noqa: F811
     """Real subprocess forks, native cookie cleanup and original CPU owner on both routes."""
     import ast
     import json
     import time
     import subprocess
-    import sys
     from pathlib import Path
     from . import ak_check, gates, procguard, scratch
     registry = scratch.ScratchRegistry(tmp_path / "scratch",

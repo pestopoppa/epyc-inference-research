@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from . import (bench, campaign, gates, loop, pipeline, provider_breaker as pb,
+from . import (campaign, loop, pipeline, provider_breaker as pb,
                same_state_stop as ss, serial_scheduling)
 
 

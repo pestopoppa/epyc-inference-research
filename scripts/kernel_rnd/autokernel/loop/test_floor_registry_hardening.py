@@ -13,14 +13,14 @@ from pathlib import Path
 import pytest
 
 from autokernel.loop import floor_registry as fr
-from autokernel.loop.test_floor_registry import (BRANCH, MASTER_TEXT, QUIET, ROLE, eq_of, git, master_in,
+from autokernel.loop.test_floor_registry import (BRANCH, MASTER_TEXT, ROLE, eq_of, git, master_in,
                                                  register, repo)  # noqa: F401  (repo is a fixture)
 
-def ok_fetch(repo):
+def ok_fetch(repo):  # noqa: F811
     return {"ok": True, "error": None}
 
 
-def failed_fetch(repo):
+def failed_fetch(repo):  # noqa: F811
     return {"ok": False, "error": "could not resolve host"}
 
 
@@ -57,7 +57,7 @@ def _behind_repo(tmp_path):
     return root, master
 
 
-def test_behind_registry_makes_ak_refuse(tmp_path, repo):
+def test_behind_registry_makes_ak_refuse(tmp_path, repo):  # noqa: F811
     from autokernel.loop import run
     root, master = _behind_repo(tmp_path)
     eq = eq_of(tmp_path, repo)
@@ -85,7 +85,7 @@ def test_behind_registry_makes_ak_refuse(tmp_path, repo):
         run._FLOOR_REGISTRY = None
 
 
-def test_up_to_date_registry_passes_and_unreadable_upstream_only_warns(tmp_path, repo):
+def test_up_to_date_registry_passes_and_unreadable_upstream_only_warns(tmp_path, repo):  # noqa: F811
     root, master = _behind_repo(tmp_path)
     lines: list[str] = []
     res = fr.preflight_or_refuse(master, role=ROLE, model_sha="m" * 64, log=lines.append,
@@ -96,7 +96,7 @@ def test_up_to_date_registry_passes_and_unreadable_upstream_only_warns(tmp_path,
                                   fetch=ok_fetch)["status"] == "ok"
 
 
-def test_model_sha_alone_is_enough_to_detect_a_behind_registry(tmp_path, repo):
+def test_model_sha_alone_is_enough_to_detect_a_behind_registry(tmp_path, repo):  # noqa: F811
     root, master = _behind_repo(tmp_path)
     register(tmp_path, master, eq_of(tmp_path, repo))
     git(root, "add", "-A")
@@ -108,7 +108,7 @@ def test_model_sha_alone_is_enough_to_detect_a_behind_registry(tmp_path, repo):
 
 
 # ---------------------------------------------------------------- 3. hit/miss logging reaches the receipt
-def test_every_lookup_is_logged_and_lands_in_the_receipt(tmp_path, repo):
+def test_every_lookup_is_logged_and_lands_in_the_receipt(tmp_path, repo):  # noqa: F811
     from autokernel.loop import run
     master = master_in(tmp_path)
     eq = eq_of(tmp_path, repo)
@@ -210,7 +210,7 @@ def test_failed_fetch_with_an_old_or_unknown_fetch_refuses_unless_allowed(tmp_pa
     assert res["status"] == "ok"
 
 
-def test_allow_stale_never_hides_a_behind_registry(tmp_path, repo):
+def test_allow_stale_never_hides_a_behind_registry(tmp_path, repo):  # noqa: F811
     root, master = _behind_repo(tmp_path)
     register(tmp_path, master, eq_of(tmp_path, repo))
     git(root, "add", "-A")
