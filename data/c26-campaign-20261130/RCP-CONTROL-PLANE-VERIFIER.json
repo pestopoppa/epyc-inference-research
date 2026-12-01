@@ -1,0 +1,1251 @@
+{
+  "base_commit_sha": "19b0534e637bd2439570210e24b120e43955d9a5",
+  "box_ids": [
+    "RM-3",
+    "LB-6",
+    "RC-6a"
+  ],
+  "branch": "feat/dec01-rcp-noninf",
+  "canonical_repo": "epyc-inference-research",
+  "checks": {
+    "all_synthetic_checks_passed": true,
+    "lb6_op5b_fail_closed": true,
+    "lb6_ratified_enforce": true,
+    "lb6_rc5_auto_demote": true,
+    "lb6_speed_win_branch": true,
+    "rc6a_kappa_paradox_and_ac1": true,
+    "rm3_parallel_sum_not_max": true,
+    "rm3_pareto_promotion_exact": true,
+    "rm3_small_n_ci_valid": true
+  },
+  "commit_sha": "7310617ecc5737d6a35ad1c5215512fdb57e7164",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_source": "handoffs/active/reviewer-control-plane.md",
+  "hygiene": {
+    "belief_tag_count": 0,
+    "excess_decimal_count": 0,
+    "hygiene_passed": true,
+    "long_digit_token_count": 0,
+    "pushed_is_false_or_absent": true,
+    "tmp_path_count": 0
+  },
+  "live_llama_server_launched": false,
+  "network_downloads_executed": false,
+  "on_disk_audit": {
+    "measurement_md_audit": {
+      "has_prev1_heading": false,
+      "has_prev1_reference": false,
+      "measurement_md_path": "/workspace/MEASUREMENT.md",
+      "present": true,
+      "ratified_in_measurement_md": false,
+      "rc6a_status": "OPEN_UNMERGED_OBSERVATION_ONLY"
+    },
+    "rm2_ablation_audits": {
+      "n_runs_audited": 6,
+      "path": "/workspace/repos/epyc-inference-research/data/reviewer_model_ablations",
+      "present": true,
+      "runs": [
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.041667,
+                "cohen_kappa": 0.0,
+                "confusion_matrix": {
+                  "fn": 11,
+                  "fp": 13,
+                  "tn": 11,
+                  "tp": 13
+                },
+                "estimand": "exclude",
+                "f1": 0.52,
+                "fa_fr_ratio": 1.181818,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.458333,
+                "fr_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "gwet_ac1": 0.001733,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.041667,
+                "raw_agreement": 0.5
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.041667,
+                "cohen_kappa": 0.0,
+                "confusion_matrix": {
+                  "fn": 11,
+                  "fp": 13,
+                  "tn": 11,
+                  "tp": 13
+                },
+                "estimand": "recode_as_negative",
+                "f1": 0.52,
+                "fa_fr_ratio": 1.181818,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.458333,
+                "fr_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "gwet_ac1": 0.001733,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.041667,
+                "raw_agreement": 0.5
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 0.0,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 13,
+                    "reject": 11
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 13,
+                    "reject": 11
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": 1.181818,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.458333,
+                "fr_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "gwet_ac1": 0.333719,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 0.5
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": null,
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A"
+            ]
+          },
+          "has_calibration_report": false,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-fast-b-qwable-iq4xs-ccrab-p-rev1-20260719T162712Z"
+        },
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.041667,
+                "cohen_kappa": 0.25,
+                "confusion_matrix": {
+                  "fn": 10,
+                  "fp": 8,
+                  "tn": 16,
+                  "tp": 14
+                },
+                "estimand": "exclude",
+                "f1": 0.608696,
+                "fa_fr_ratio": 0.8,
+                "fa_rate": 0.333333,
+                "fa_wilson95": [
+                  0.179722,
+                  0.532937
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.2513,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.041667,
+                "raw_agreement": 0.625
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.041667,
+                "cohen_kappa": 0.25,
+                "confusion_matrix": {
+                  "fn": 10,
+                  "fp": 8,
+                  "tn": 16,
+                  "tp": 14
+                },
+                "estimand": "recode_as_negative",
+                "f1": 0.608696,
+                "fa_fr_ratio": 0.8,
+                "fa_rate": 0.333333,
+                "fa_wilson95": [
+                  0.179722,
+                  0.532937
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.2513,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.041667,
+                "raw_agreement": 0.625
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 0.25,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 14,
+                    "reject": 10
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 8,
+                    "reject": 16
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": 0.8,
+                "fa_rate": 0.333333,
+                "fa_wilson95": [
+                  0.179722,
+                  0.532937
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.500289,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 0.625
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": null,
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A"
+            ]
+          },
+          "has_calibration_report": false,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-fast-b-qwen36-27b-q8-plus-qwable-iq4xs-scaffold-ccrab-p-rev1-20260719T162958Z"
+        },
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.1875,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix": {
+                  "fn": 4,
+                  "fp": 13,
+                  "tn": 11,
+                  "tp": 20
+                },
+                "estimand": "exclude",
+                "f1": 0.701754,
+                "fa_fr_ratio": 3.25,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.166667,
+                "fr_wilson95": [
+                  0.066787,
+                  0.358531
+                ],
+                "gwet_ac1": 0.315723,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.1875,
+                "raw_agreement": 0.645833
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.1875,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix": {
+                  "fn": 4,
+                  "fp": 13,
+                  "tn": 11,
+                  "tp": 20
+                },
+                "estimand": "recode_as_negative",
+                "f1": 0.701754,
+                "fa_fr_ratio": 3.25,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.166667,
+                "fr_wilson95": [
+                  0.066787,
+                  0.358531
+                ],
+                "gwet_ac1": 0.315723,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.1875,
+                "raw_agreement": 0.645833
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 20,
+                    "reject": 4
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 13,
+                    "reject": 11
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": 3.25,
+                "fa_rate": 0.541667,
+                "fa_wilson95": [
+                  0.350749,
+                  0.721087
+                ],
+                "fr_rate": 0.166667,
+                "fr_wilson95": [
+                  0.066787,
+                  0.358531
+                ],
+                "gwet_ac1": 0.533248,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 0.645833
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": null,
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A"
+            ]
+          },
+          "has_calibration_report": false,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-fast-qwen36-27b-q8-ccrab-p-rev1-20260719T162109Z"
+        },
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.0,
+                "cohen_kappa": 1.0,
+                "confusion_matrix": {
+                  "fn": 0,
+                  "fp": 0,
+                  "tn": 24,
+                  "tp": 24
+                },
+                "estimand": "exclude",
+                "f1": 1.0,
+                "fa_fr_ratio": null,
+                "fa_rate": 0.0,
+                "fa_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "fr_rate": 0.0,
+                "fr_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "gwet_ac1": 1.0,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.0,
+                "raw_agreement": 1.0
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.0,
+                "cohen_kappa": 1.0,
+                "confusion_matrix": {
+                  "fn": 0,
+                  "fp": 0,
+                  "tn": 24,
+                  "tp": 24
+                },
+                "estimand": "recode_as_negative",
+                "f1": 1.0,
+                "fa_fr_ratio": null,
+                "fa_rate": 0.0,
+                "fa_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "fr_rate": 0.0,
+                "fr_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "gwet_ac1": 1.0,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.0,
+                "raw_agreement": 1.0
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 1.0,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 24,
+                    "reject": 0
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 0,
+                    "reject": 24
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": null,
+                "fa_rate": 0.0,
+                "fa_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "fr_rate": 0.0,
+                "fr_wilson95": [
+                  0.0,
+                  0.137976
+                ],
+                "gwet_ac1": 1.0,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 1.0
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": "decision",
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A",
+              "MISSING_CHANCE_CORRECTED_AGREEMENT_DISCLOSURE"
+            ]
+          },
+          "has_calibration_report": true,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-next-a0-objective-floor-ccrab-p-rev1-20260719T205208Z"
+        },
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.020833,
+                "cohen_kappa": 0.125,
+                "confusion_matrix": {
+                  "fn": 10,
+                  "fp": 11,
+                  "tn": 13,
+                  "tp": 14
+                },
+                "estimand": "exclude",
+                "f1": 0.571429,
+                "fa_fr_ratio": 1.1,
+                "fa_rate": 0.458333,
+                "fa_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.12538,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.020833,
+                "raw_agreement": 0.5625
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.020833,
+                "cohen_kappa": 0.125,
+                "confusion_matrix": {
+                  "fn": 10,
+                  "fp": 11,
+                  "tn": 13,
+                  "tp": 14
+                },
+                "estimand": "recode_as_negative",
+                "f1": 0.571429,
+                "fa_fr_ratio": 1.1,
+                "fa_rate": 0.458333,
+                "fa_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.12538,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.020833,
+                "raw_agreement": 0.5625
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 0.125,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 14,
+                    "reject": 10
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 11,
+                    "reject": 13
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": 1.1,
+                "fa_rate": 0.458333,
+                "fa_wilson95": [
+                  0.278913,
+                  0.649251
+                ],
+                "fr_rate": 0.416667,
+                "fr_wilson95": [
+                  0.244676,
+                  0.611653
+                ],
+                "gwet_ac1": 0.416751,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 0.5625
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": null,
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A"
+            ]
+          },
+          "has_calibration_report": false,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-next-a1-architect-statusquo-ccrab-p-rev1-20260719T210513Z"
+        },
+        {
+          "claim_audit": {
+            "agreement_estimands": {
+              "exclude": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.229167,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix": {
+                  "fn": 14,
+                  "fp": 3,
+                  "tn": 21,
+                  "tp": 10
+                },
+                "estimand": "exclude",
+                "f1": 0.540541,
+                "fa_fr_ratio": 0.214286,
+                "fa_rate": 0.125,
+                "fa_wilson95": [
+                  0.043443,
+                  0.310039
+                ],
+                "fr_rate": 0.583333,
+                "fr_wilson95": [
+                  0.388347,
+                  0.755324
+                ],
+                "gwet_ac1": 0.32701,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.229167,
+                "raw_agreement": 0.645833
+              },
+              "recode_as_negative": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "bias_index": 0.229167,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix": {
+                  "fn": 14,
+                  "fp": 3,
+                  "tn": 21,
+                  "tp": 10
+                },
+                "estimand": "recode_as_negative",
+                "f1": 0.540541,
+                "fa_fr_ratio": 0.214286,
+                "fa_rate": 0.125,
+                "fa_wilson95": [
+                  0.043443,
+                  0.310039
+                ],
+                "fr_rate": 0.583333,
+                "fr_wilson95": [
+                  0.388347,
+                  0.755324
+                ],
+                "gwet_ac1": 0.32701,
+                "kappa_paradox_risk": false,
+                "n_actually_bad": 24,
+                "n_actually_good": 24,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "prevalence_index": 0.229167,
+                "raw_agreement": 0.645833
+              },
+              "retain_as_third_class": {
+                "abstention_count": 0,
+                "abstention_rate": 0.0,
+                "cohen_kappa": 0.291667,
+                "confusion_matrix_3class": {
+                  "accept": {
+                    "abstain": 0,
+                    "approve": 10,
+                    "reject": 14
+                  },
+                  "reject": {
+                    "abstain": 0,
+                    "approve": 3,
+                    "reject": 21
+                  }
+                },
+                "estimand": "retain_as_third_class",
+                "fa_fr_ratio": 0.214286,
+                "fa_rate": 0.125,
+                "fa_wilson95": [
+                  0.043443,
+                  0.310039
+                ],
+                "fr_rate": 0.583333,
+                "fr_wilson95": [
+                  0.388347,
+                  0.755324
+                ],
+                "gwet_ac1": 0.535902,
+                "n_conclusive_gold": 48,
+                "n_evaluated": 48,
+                "n_non_conclusive_gold": 0,
+                "n_total": 48,
+                "raw_agreement": 0.645833
+              }
+            },
+            "claims_decision_grade": true,
+            "compliant": false,
+            "manifest_attestation": "MEASUREMENT-P-REV1-OPERATOR-APPROVED-20260719",
+            "manifest_observation_only": false,
+            "ratified_in_measurement_md": false,
+            "report_grade": "decision",
+            "violations": [
+              "PREMATURE_DECISION_GRADE_CLAIM_PRE_RC6A",
+              "MISSING_CHANCE_CORRECTED_AGREEMENT_DISCLOSURE"
+            ]
+          },
+          "has_calibration_report": true,
+          "has_manifest": true,
+          "n_decisions": 48,
+          "run_id": "rm2-next-a3-qwen35-122b-iq2-ccrab-p-rev1-20260719T204845Z"
+        }
+      ]
+    },
+    "rm3_dryrun_top64_audit": {
+      "compliant": true,
+      "job_violations": [],
+      "n_jobs": 64,
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/reports/rm3_ccrab_p_rev1_screening_dryrun_20260719T215914Z/resolved_queue_code_top64.json",
+      "present": true,
+      "violations": []
+    },
+    "rm3_live_frontdoor_slice_audit": {
+      "dryrun_queue_audit": {
+        "compliant": true,
+        "job_violations": [],
+        "n_jobs": 2,
+        "violations": []
+      },
+      "n_result_rows": 2,
+      "pareto_promotion_audit": {
+        "dominated_pairings": [],
+        "evaluations": [
+          {
+            "architect": "deepseek_v4_flash_local_q4kexperts",
+            "confirmation_target_n": 100,
+            "consistency_rate": 0.583333,
+            "cross_family": true,
+            "dominated_by": [],
+            "effective_cost_ms": 24135.359486,
+            "effective_transport": "forced_direct_chat",
+            "grader": "toolrunner",
+            "ineligibility_reasons": [
+              "FR_ABOVE_SCREENING_CAP:0.75>0.5",
+              "TRANSPORT_METADATA_CONTRADICTION",
+              "UNATTESTED_LEGACY_EXECUTE_TRANSPORT"
+            ],
+            "is_pareto_frontier": false,
+            "n_conclusive": 12,
+            "observation_only": true,
+            "pairing_id": "deepseek_v4_flash_local_q4kexperts__coder_escalation__toolrunner",
+            "promotion_decision": "INELIGIBLE",
+            "reviewer": "coder_escalation",
+            "reviewer_fa_rate": 0.25,
+            "reviewer_fr_rate": 0.75,
+            "transport_compliant": false,
+            "wall_clock_model": "single_reviewer"
+          },
+          {
+            "architect": "deepseek_v4_flash_local_q4kexperts",
+            "confirmation_target_n": 100,
+            "consistency_rate": 0.666667,
+            "cross_family": true,
+            "dominated_by": [],
+            "effective_cost_ms": 26793.179015,
+            "effective_transport": "forced_direct_chat",
+            "grader": "toolrunner",
+            "ineligibility_reasons": [
+              "TRANSPORT_METADATA_CONTRADICTION",
+              "UNATTESTED_LEGACY_EXECUTE_TRANSPORT"
+            ],
+            "is_pareto_frontier": false,
+            "n_conclusive": 12,
+            "observation_only": true,
+            "pairing_id": "deepseek_v4_flash_local_q4kexperts__frontdoor__toolrunner",
+            "promotion_decision": "INELIGIBLE",
+            "reviewer": "frontdoor",
+            "reviewer_fa_rate": 0.166667,
+            "reviewer_fr_rate": 0.5,
+            "transport_compliant": false,
+            "wall_clock_model": "single_reviewer"
+          }
+        ],
+        "ineligible_pairings": [
+          "deepseek_v4_flash_local_q4kexperts__coder_escalation__toolrunner",
+          "deepseek_v4_flash_local_q4kexperts__frontdoor__toolrunner"
+        ],
+        "n_admissible": 0,
+        "n_candidates": 2,
+        "n_promoted": 0,
+        "policy": {
+          "confirmation_target_n": 100,
+          "max_cost_ms": 60000.0,
+          "max_fa_rate": 0.35,
+          "max_fr_rate": 0.5,
+          "max_parse_failure_rate": 0.05,
+          "min_conclusive_n": 12,
+          "require_placement_queue": true
+        },
+        "promoted_pairings": [],
+        "ratified_in_measurement_md": false
+      },
+      "path": "/workspace/repos/epyc-orchestrator/orchestration/reports/rm3_ccrab_p_rev1_screening_live_frontdoor_slice_20260719T221931Z",
+      "present": true
+    }
+  },
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_rcp_noninf.patch",
+  "patch_sha256": "7da0c296cd53ea806ad77773326f897d29db2c02f3bc6acdf0c82182ae2e8a1e",
+  "pushed": false,
+  "receipt_id": "RCP-CONTROL-PLANE-VERIFIER",
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "self_test_passed": true,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "synthetic_controls": {
+    "lb6_evaluations": {
+      "pending_op5b": {
+        "auto_demote_to_shadow": false,
+        "budget_gate_passed": true,
+        "calibration_gate_passed": true,
+        "delta_p_success_pp": 4.0,
+        "g_pp_per_10pct_cut": 4.0,
+        "g_pp_per_1pct_cut": 0.4,
+        "n_paired": 120,
+        "op5b_ratified": false,
+        "paired_n_ok": true,
+        "pct_throughput_reduction": 10.0,
+        "reasons": [],
+        "review_token_multiplier": 1.4,
+        "speed_win": false,
+        "tier": "T-conservative",
+        "tier_spec": {
+          "max_pct_throughput_reduction": 25.0,
+          "min_delta_p_pp": 2.0,
+          "min_g_per_10pct": 0.5,
+          "strict_gt": false,
+          "tier_name": "T-conservative"
+        },
+        "token_multiplier_ok": true,
+        "verdict": "OBSERVATION_ONLY_PENDING_OP5B"
+      },
+      "ratified_conservative": {
+        "auto_demote_to_shadow": false,
+        "budget_gate_passed": true,
+        "calibration_gate_passed": true,
+        "delta_p_success_pp": 4.0,
+        "g_pp_per_10pct_cut": 4.0,
+        "g_pp_per_1pct_cut": 0.4,
+        "n_paired": 120,
+        "op5b_ratified": true,
+        "paired_n_ok": true,
+        "pct_throughput_reduction": 10.0,
+        "reasons": [],
+        "review_token_multiplier": 1.4,
+        "speed_win": false,
+        "tier": "T-conservative",
+        "tier_spec": {
+          "max_pct_throughput_reduction": 25.0,
+          "min_delta_p_pp": 2.0,
+          "min_g_per_10pct": 0.5,
+          "strict_gt": false,
+          "tier_name": "T-conservative"
+        },
+        "token_multiplier_ok": true,
+        "verdict": "ENFORCE_APPROVED"
+      },
+      "rc5_breach_auto_demote": {
+        "auto_demote_to_shadow": true,
+        "budget_gate_passed": true,
+        "calibration_gate_passed": false,
+        "delta_p_success_pp": 6.0,
+        "g_pp_per_10pct_cut": 12.0,
+        "g_pp_per_1pct_cut": 1.2,
+        "n_paired": 120,
+        "op5b_ratified": true,
+        "paired_n_ok": true,
+        "pct_throughput_reduction": 5.0,
+        "reasons": [
+          "RC5_FA_EPROCESS_BREACH"
+        ],
+        "review_token_multiplier": null,
+        "speed_win": false,
+        "tier": "T-conservative",
+        "tier_spec": {
+          "max_pct_throughput_reduction": 25.0,
+          "min_delta_p_pp": 2.0,
+          "min_g_per_10pct": 0.5,
+          "strict_gt": false,
+          "tier_name": "T-conservative"
+        },
+        "token_multiplier_ok": true,
+        "verdict": "AUTO_DEMOTE_TO_SHADOW"
+      },
+      "speed_win": {
+        "auto_demote_to_shadow": false,
+        "budget_gate_passed": true,
+        "calibration_gate_passed": true,
+        "delta_p_success_pp": 3.0,
+        "g_pp_per_10pct_cut": null,
+        "g_pp_per_1pct_cut": null,
+        "n_paired": 100,
+        "op5b_ratified": true,
+        "paired_n_ok": true,
+        "pct_throughput_reduction": -10.0,
+        "reasons": [],
+        "review_token_multiplier": null,
+        "speed_win": true,
+        "tier": "T-conservative",
+        "tier_spec": {
+          "max_pct_throughput_reduction": 25.0,
+          "min_delta_p_pp": 2.0,
+          "min_g_per_10pct": 0.5,
+          "strict_gt": false,
+          "tier_name": "T-conservative"
+        },
+        "token_multiplier_ok": true,
+        "verdict": "ENFORCE_APPROVED"
+      }
+    },
+    "rc6a_agreement_estimands": {
+      "exclude": {
+        "abstention_count": 2,
+        "abstention_rate": 0.04,
+        "bias_index": 0.0,
+        "cohen_kappa": 0.454545,
+        "confusion_matrix": {
+          "fn": 2,
+          "fp": 2,
+          "tn": 2,
+          "tp": 42
+        },
+        "estimand": "exclude",
+        "f1": 0.954545,
+        "fa_fr_ratio": 11.0,
+        "fa_rate": 0.5,
+        "fa_wilson95": [
+          0.150039,
+          0.849961
+        ],
+        "fr_rate": 0.045455,
+        "fr_wilson95": [
+          0.012555,
+          0.15135
+        ],
+        "gwet_ac1": 0.901639,
+        "kappa_paradox_risk": true,
+        "n_actually_bad": 4,
+        "n_actually_good": 44,
+        "n_conclusive_gold": 50,
+        "n_evaluated": 48,
+        "n_non_conclusive_gold": 0,
+        "n_total": 50,
+        "prevalence_index": 0.833333,
+        "raw_agreement": 0.916667
+      },
+      "recode_as_negative": {
+        "abstention_count": 2,
+        "abstention_rate": 0.04,
+        "bias_index": 0.04,
+        "cohen_kappa": 0.336283,
+        "confusion_matrix": {
+          "fn": 4,
+          "fp": 2,
+          "tn": 2,
+          "tp": 42
+        },
+        "estimand": "recode_as_negative",
+        "f1": 0.933333,
+        "fa_fr_ratio": 5.75,
+        "fa_rate": 0.5,
+        "fa_wilson95": [
+          0.150039,
+          0.849961
+        ],
+        "fr_rate": 0.086957,
+        "fr_wilson95": [
+          0.034336,
+          0.203247
+        ],
+        "gwet_ac1": 0.853659,
+        "kappa_paradox_risk": true,
+        "n_actually_bad": 4,
+        "n_actually_good": 46,
+        "n_conclusive_gold": 50,
+        "n_evaluated": 50,
+        "n_non_conclusive_gold": 0,
+        "n_total": 50,
+        "prevalence_index": 0.8,
+        "raw_agreement": 0.88
+      },
+      "retain_as_third_class": {
+        "abstention_count": 2,
+        "abstention_rate": 0.04,
+        "cohen_kappa": 0.347826,
+        "confusion_matrix_3class": {
+          "accept": {
+            "abstain": 2,
+            "approve": 42,
+            "reject": 2
+          },
+          "reject": {
+            "abstain": 0,
+            "approve": 2,
+            "reject": 2
+          }
+        },
+        "estimand": "retain_as_third_class",
+        "fa_fr_ratio": 5.75,
+        "fa_rate": 0.5,
+        "fa_wilson95": [
+          0.150039,
+          0.849961
+        ],
+        "fr_rate": 0.086957,
+        "fr_wilson95": [
+          0.034336,
+          0.203247
+        ],
+        "gwet_ac1": 0.8679,
+        "n_conclusive_gold": 50,
+        "n_evaluated": 50,
+        "n_non_conclusive_gold": 0,
+        "n_total": 50,
+        "raw_agreement": 0.88
+      }
+    },
+    "rm3_pareto_promotion": {
+      "dominated_pairings": [
+        "arch__rev_dom__toolrunner"
+      ],
+      "evaluations": [
+        {
+          "architect": "arch",
+          "confirmation_target_n": 100,
+          "consistency_rate": 0.916667,
+          "cross_family": true,
+          "dominated_by": [],
+          "effective_cost_ms": 1200.0,
+          "effective_transport": "placement_queue",
+          "grader": "toolrunner",
+          "ineligibility_reasons": [],
+          "is_pareto_frontier": true,
+          "n_conclusive": 12,
+          "observation_only": true,
+          "pairing_id": "arch__rev_fast__toolrunner",
+          "promotion_decision": "PROMOTE_TO_CONFIRMATION",
+          "reviewer": "rev_fast",
+          "reviewer_fa_rate": 0.0,
+          "reviewer_fr_rate": 0.142857,
+          "transport_compliant": true,
+          "wall_clock_model": "single_reviewer"
+        },
+        {
+          "architect": null,
+          "confirmation_target_n": 100,
+          "consistency_rate": 1.0,
+          "cross_family": null,
+          "dominated_by": [],
+          "effective_cost_ms": 3000.0,
+          "effective_transport": "placement_queue",
+          "grader": null,
+          "ineligibility_reasons": [],
+          "is_pareto_frontier": true,
+          "n_conclusive": 12,
+          "observation_only": true,
+          "pairing_id": "arch__rev_accurate__toolrunner",
+          "promotion_decision": "PROMOTE_TO_CONFIRMATION",
+          "reviewer": "rev_accurate",
+          "reviewer_fa_rate": 0.0,
+          "reviewer_fr_rate": 0.0,
+          "transport_compliant": true,
+          "wall_clock_model": "single_reviewer"
+        },
+        {
+          "architect": null,
+          "confirmation_target_n": 100,
+          "consistency_rate": 0.75,
+          "cross_family": null,
+          "dominated_by": [
+            "arch__rev_accurate__toolrunner",
+            "arch__rev_fast__toolrunner"
+          ],
+          "effective_cost_ms": 3500.0,
+          "effective_transport": "placement_queue",
+          "grader": null,
+          "ineligibility_reasons": [],
+          "is_pareto_frontier": false,
+          "n_conclusive": 12,
+          "observation_only": true,
+          "pairing_id": "arch__rev_dom__toolrunner",
+          "promotion_decision": "REJECT_DOMINATED",
+          "reviewer": "rev_dom",
+          "reviewer_fa_rate": 0.2,
+          "reviewer_fr_rate": 0.285714,
+          "transport_compliant": true,
+          "wall_clock_model": "single_reviewer"
+        },
+        {
+          "architect": null,
+          "confirmation_target_n": 100,
+          "consistency_rate": 1.0,
+          "cross_family": null,
+          "dominated_by": [],
+          "effective_cost_ms": 900.0,
+          "effective_transport": "forced_direct_chat",
+          "grader": null,
+          "ineligibility_reasons": [
+            "EXEC_TRANSPORT_NOT_PLACEMENT_QUEUE:'forced_direct_chat'",
+            "FORCE_MODE_DIRECT",
+            "TRANSPORT_FORCED_DIRECT_CHAT",
+            "USES_CHAT_ENDPOINT_TRUE"
+          ],
+          "is_pareto_frontier": false,
+          "n_conclusive": 12,
+          "observation_only": true,
+          "pairing_id": "arch__rev_chat__toolrunner",
+          "promotion_decision": "INELIGIBLE",
+          "reviewer": "rev_chat",
+          "reviewer_fa_rate": 0.0,
+          "reviewer_fr_rate": 0.0,
+          "transport_compliant": false,
+          "wall_clock_model": "single_reviewer"
+        }
+      ],
+      "ineligible_pairings": [
+        "arch__rev_chat__toolrunner"
+      ],
+      "n_admissible": 3,
+      "n_candidates": 4,
+      "n_promoted": 2,
+      "policy": {
+        "confirmation_target_n": 100,
+        "max_cost_ms": 60000.0,
+        "max_fa_rate": 0.35,
+        "max_fr_rate": 0.5,
+        "max_parse_failure_rate": 0.05,
+        "min_conclusive_n": 12,
+        "require_placement_queue": true
+      },
+      "promoted_pairings": [
+        "arch__rev_fast__toolrunner",
+        "arch__rev_accurate__toolrunner"
+      ],
+      "ratified_in_measurement_md": false
+    }
+  },
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1574,
+      "path": "scripts/benchmark/rcp_control_plane_verifier.py",
+      "sha256": "28aa9ef590c51c94bd9772f9651bc1f69ca1f974ae2289cbbb3e7e00e8063d6c"
+    },
+    {
+      "lines": 464,
+      "path": "tests/test_rcp_control_plane_verifier.py",
+      "sha256": "8bdce266b39112f1a85331f899b72bbe9579b34df0a939fc503358906372d680"
+    }
+  ],
+  "verification": {
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_rcp_control_plane_verifier.py",
+    "pytest_failed": 0,
+    "pytest_passed": 8,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "ruff_check": "All checks passed! (0 errors)"
+  },
+  "verifier_version": "rcp-control-plane-verifier.v1",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-rcp-noninf-20261201"
+}
