@@ -216,6 +216,20 @@ def main():
     read_paths += [out/'stdout.jsonl',out/'stderr.txt',out/'residency.json',out/'physical-claim.json']
     reads=[{'path':str(path.resolve()),'sha256':sha(path)} for path in dict.fromkeys(read_paths)]
     row=seal_verifier(e,out,binary,build,receipt,rows,code,reads,fixture)
+    split_verifiers={}
+    if a.fixture:
+        from oracle_envelope import seal_split_propositions
+        base_fields={key:row[key] for key in ('schema','run_id','date','category','protocol_id','protocol_eligible','arm','comparator','backend','checker','fixture_sha256','read_set','read_set_sha256','identities')}
+        stderr_text=(out/'stderr.txt').read_text().strip()
+        mfma_reason=stderr_text or (f'returncode={code}' if code else None)
+        split_rows=seal_split_propositions(
+            e,out,base_fields,a.fixture,
+            gemv_output_path=out/'operator-output.gemv.f32',
+            mfma_output_path=out/'operator-output.mfma.f32',
+            mfma_failed_reason=mfma_reason,
+            contract_root=a.contract_root,
+        )
+        split_verifiers={prop:srow['row_id'] for prop,srow in split_rows.items()}
     measurement_ids=[]
     if a.microbench and code==0:
         for record in rows:
@@ -233,7 +247,7 @@ def main():
                 raw_vector=raw,aggregation='arithmetic_mean',
                 claim='Observed standalone operator latency for '+arm+' under the recorded route histogram')
             measured=e.write(out/'native',fields);e.project(measured);measurement_ids.append(measured['row_id'])
-    print(json.dumps({'returncode':code,'verifier':row['row_id'],'in_window_residency':in_window,'output':str(out),'measurements':measurement_ids}))
+    print(json.dumps({'returncode':code,'verifier':row['row_id'],'split_verifiers':split_verifiers,'in_window_residency':in_window,'output':str(out),'measurements':measurement_ids}))
     raise SystemExit(code)
 
 if __name__=='__main__':

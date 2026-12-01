@@ -1,0 +1,101 @@
+{
+  "schema": "epyc.non_inference_receipt.v1",
+  "task_id": "EXL3-3a",
+  "receipt_id": "EXL3-3A-MFMA-ORACLE-ENVELOPE",
+  "campaign": "c26-campaign-20261130",
+  "date_utc": "2026-12-01",
+  "handoff_ref": "/workspace/handoffs/active/quantization-and-low-bit.md#L64-L66",
+  "status": "OFFLINE_ENVELOPE_AND_PROPOSITION_SPLIT_COMPLETE_AWAITING_MI210_WINDOW",
+  "inference_executed": false,
+  "gpu_execution": false,
+  "root_cause": {
+    "wave64_gemv": "Compute::wave64_gemv (gemv<NHW> in kernels.hip) executes ascending-order FP32 fmaf(w, act[i], sum) per column with zero FP16 operand rounding and zero subnormal flush-to-zero, matching canonical golden (oracle.gemm) bit-for-bit (0.0 error on all 384 elements across real-mul1-k3, real-mul1-k4, real-mcg-k4).",
+    "mfma_prefill": "Compute::mfma_prefill (mfma_tiled<WIN> using __builtin_amdgcn_mfma_f32_16x16x16f16 on gfx90a) converts both A and B inputs to IEEE binary16 (u_fp16 = 2^-11) and flushes binary16 subnormals (0 < |v| < 2^-14) to zero on hardware. On the three real fixtures under materialized_weight_fp32_fma_v1, activations X are exact multiples of 1/16 in [-0.5, 0.5] (0 subnormals), while materialized weights W contain 58 (mul1-k3), 55 (mul1-k4), and 41 (mcg-k4) nonzero binary16 subnormals due to small |suh| (~0.0078..0.0224). Evaluating dot_fp32(ftz16(W), ftz16(X)) reproduces the recorded 2026-10-03 failing indices to < 4e-8 (print precision) and all 384 elements of the 2026-11-30 MI210 MFMA binaries to <= 1.49e-8 (< 1e-6).",
+    "why_legacy_envelope_failed": "Legacy abs=1e-5, rel=1e-4 * |y| scales with the cancelled dot-product output |y| (down to 2.16e-3 at real-mul1-k4 index 10) rather than the summand norm S_mag = sum|w_i * x_i| (~0.308..0.495)."
+  },
+  "propositions": {
+    "gemv_exact_fp32_envelope": {
+      "path": "wave64_gemv_materialized_fp32",
+      "comparator": "canonical_fp32_fma_oracle",
+      "tolerance": "abs=1e-5, rel=1e-4 (and exact 0.0 diagnostic)",
+      "independent_non_masking": true
+    },
+    "mfma_fp16_input_envelope": {
+      "path": "mfma_prefill_fp16_input_fp32_acc",
+      "comparator": "fp16_ftz_aware_k_scaled_oracle",
+      "analytical_bound": "(c_in * 2^-11 + K_dim * 2^-24) * sum|w_i * x_i| + sum_{subnormal(fl16(w_i)) or subnormal(fl16(x_i))} |w_i * x_i|",
+      "rms_guard": "rms_kern <= 3.0 * rms_comp (when rms_comp > 0)",
+      "fp16_ftz_host_oracle_tol": "1e-6 + K_dim * 2^-24 * sum|w_i * x_i|"
+    }
+  },
+  "real_fixture_replay": {
+    "real-mul1-k3": {
+      "artifact_sha256": "f189398706a86a4bb0aa10755716e9f794d85effa61b0d4704eef081ba1441b7",
+      "w_subnormals": 58,
+      "x_subnormals": 0,
+      "oct3_archived_gemv_max_abs_err": 0.0,
+      "oct3_fail_index": 9,
+      "oct3_golden": -0.01982659101486206,
+      "oct3_recorded_mfma": -0.0198101,
+      "host_fp16_no_ftz": -0.01982659101486206,
+      "host_fp16_ftz": -0.019810110330581665,
+      "abs_err_vs_fp16_ftz_at_idx9": 1.0330581664413918e-08,
+      "analytical_bound_at_idx9": 0.00016879140980563534,
+      "bound_ratio_at_idx9": 0.09770055763530536,
+      "planted_bitflip_max_abs_err": 0.0019493026733398438,
+      "planted_bitflip_rejected": true,
+      "planted_laneswap_max_abs_err": 0.2383471131324768,
+      "planted_laneswap_rejected": true
+    },
+    "real-mul1-k4": {
+      "artifact_sha256": "7dfeee0011fc13e8001c628aa47548e1094c784e497f006fcb812ca27ee03591",
+      "w_subnormals": 55,
+      "x_subnormals": 0,
+      "oct3_archived_gemv_max_abs_err": 0.0,
+      "oct3_fail_index": 10,
+      "oct3_golden": -0.0021618641912937164,
+      "oct3_recorded_mfma": -0.00217858,
+      "host_fp16_no_ftz": -0.0021618641912937164,
+      "host_fp16_ftz": -0.002178579568862915,
+      "abs_err_vs_fp16_ftz_at_idx10": 4.3113708480049806e-10,
+      "analytical_bound_at_idx10": 0.0001695581999854312,
+      "bound_ratio_at_idx10": 0.09858449020878769,
+      "planted_bitflip_max_abs_err": 0.000919736921787262,
+      "planted_bitflip_rejected": true,
+      "planted_laneswap_max_abs_err": 0.25323912501335144,
+      "planted_laneswap_rejected": true
+    },
+    "real-mcg-k4": {
+      "artifact_sha256": "a81cdba92cfe35b9b0db3e27e3ca1e89b209d53937bbd484016fd04eb21e28f1",
+      "w_subnormals": 41,
+      "x_subnormals": 0,
+      "oct3_archived_gemv_max_abs_err": 0.0,
+      "oct3_fail_index": 8,
+      "oct3_golden": 0.07607103884220123,
+      "oct3_recorded_mfma": 0.076089,
+      "host_fp16_no_ftz": 0.07607103884220123,
+      "host_fp16_ftz": 0.0760890394449234,
+      "abs_err_vs_fp16_ftz_at_idx8": 3.94449233970251e-08,
+      "analytical_bound_at_idx8": 0.00026342042713167757,
+      "bound_ratio_at_idx8": 0.06818437732542507,
+      "planted_bitflip_max_abs_err": 0.003182440996170044,
+      "planted_bitflip_rejected": true,
+      "planted_laneswap_max_abs_err": 0.31192266941070557,
+      "planted_laneswap_rejected": true
+    }
+  },
+  "artifacts": {
+    "oracle_envelope_py": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3_gfx90a/oracle_envelope.py",
+    "claimed_run_py": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/exl3_gfx90a/claimed_run.py",
+    "unit_tests_py": "/workspace/repos/epyc-inference-research/tests/test_exl3_3a_oracle_envelope.py",
+    "design_doc_md": "/workspace/docs/design/exl3-3a-mfma-oracle-envelope.md",
+    "receipt_json": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/EXL3-3A-MFMA-ORACLE-ENVELOPE.json"
+  },
+  "verification": {
+    "pytest_command": ".venv/bin/pytest -q -p no:cacheprovider tests/test_exl3_3a_oracle_envelope.py scripts/kernel_rnd/exl3_gfx90a/test_claimed_run.py",
+    "pytest_passed": 50,
+    "ruff_command": "ruff check scripts/kernel_rnd/exl3_gfx90a/oracle_envelope.py tests/test_exl3_3a_oracle_envelope.py",
+    "ruff_errors": 0
+  },
+  "remaining_work": "Run the three real fixtures via claimed_run.py on MI210 once an exclusive GPU window opens to seal live GPU gemv_exact_fp32_envelope and mfma_fp16_input_envelope verifier rows and close G3/G4."
+}
