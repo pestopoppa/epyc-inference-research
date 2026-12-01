@@ -1,0 +1,163 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "EV-24-GAIA-WEB-EGRESS-GUARD",
+  "handoff_source": "handoffs/active/eval-tower-program.md:91",
+  "intake_grounding": [
+    "intake-877"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "base_head_sha": "75ce0076b181d1b158ea90f5a96d803f059257e6",
+  "verdict": "PASS",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "typed_contracts": {
+    "GaiaEgressCheckRequest": [
+      "suite_name",
+      "execution_mode",
+      "role_name",
+      "role_web_access",
+      "allow_unsafe_override",
+      "network_egress_blocked"
+    ],
+    "GaiaEgressGuardResult": [
+      "allowed",
+      "suite_is_gaia",
+      "contaminated_combination",
+      "reason",
+      "role_name",
+      "execution_mode",
+      "web_access_enabled",
+      "remediation"
+    ],
+    "GaiaWebEgressError": "ValueError subclass raised fail-closed by assert_gaia_web_egress_safe"
+  },
+  "guard_invariants": {
+    "gaia_suite_detection": "case-insensitive token-boundary match on suite_name (gaia, gaia_val, gaia-validation, gaia_165, etc.)",
+    "direct_execution_modes": [
+      "direct",
+      "direct_completion"
+    ],
+    "fail_closed_conditions": [
+      "suite_is_gaia AND execution_mode not in {'direct', 'direct_completion'} AND web_access_enabled is True (without network_egress_blocked=True or allow_unsafe_override=True)",
+      "role_name == 'frontdoor' always resolves web_access_enabled=True fail-closed",
+      "missing, empty, null, or unknown role capability metadata resolves web_access_enabled=True fail-closed"
+    ],
+    "air_gapped_override": "network_egress_blocked=True permits execution cleanly with contaminated_combination=False and air-gapped provenance recorded in reason"
+  },
+  "model_registry_web_access_audit": {
+    "registry_path": "orchestration/model_registry.yaml",
+    "total_roles": 16,
+    "web_access_true_roles": [
+      "frontdoor"
+    ],
+    "explicit_web_access_false_roles": [
+      "worker_general"
+    ],
+    "implicit_no_tool_permissions_roles": [
+      "coder_escalation",
+      "ingest_long_context",
+      "architect_general",
+      "architect_critic",
+      "worker_math",
+      "worker_vision",
+      "vision_escalation",
+      "worker_summarize",
+      "toolrunner",
+      "draft_qwen25",
+      "draft_qwen3_coder_0_75b",
+      "qwen38_flash_next_ud_iq4xs_local",
+      "qwen38_27b_q8_local",
+      "qwen36_35b_a3b_mtp_q8_local"
+    ],
+    "effective_web_access_by_role": {
+      "frontdoor": true,
+      "coder_escalation": false,
+      "ingest_long_context": false,
+      "architect_general": false,
+      "architect_critic": false,
+      "worker_general": false,
+      "worker_math": false,
+      "worker_vision": false,
+      "vision_escalation": false,
+      "worker_summarize": false,
+      "toolrunner": false,
+      "draft_qwen25": false,
+      "draft_qwen3_coder_0_75b": false,
+      "qwen38_flash_next_ud_iq4xs_local": false,
+      "qwen38_27b_q8_local": false,
+      "qwen36_35b_a3b_mtp_q8_local": false
+    }
+  },
+  "runner_hooks": [
+    "scripts/benchmark/seeding_eval.py:_eval_single_config",
+    "scripts/benchmark/seeding_eval.py:evaluate_question_3way",
+    "scripts/benchmark/seeding_eval.py:evaluate_question_per_role",
+    "scripts/benchmark/seeding_legacy.py:evaluate_question",
+    "scripts/benchmark/seeding_legacy.py:run_batch",
+    "scripts/benchmark/seed_specialist_routing.py:run_batch_3way",
+    "scripts/benchmark/seed_specialist_routing_v2.py:run_batch_3way"
+  ],
+  "files_changed": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/security/gaia_egress_guard.py",
+      "change_type": "created",
+      "sha256": "8c2ea64aa38fc6e6ce1670911148d39df4b23e9ffdbb082512d29460def1d192"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/seeding_eval.py",
+      "change_type": "modified",
+      "sha256": "2adb1a652100a3b6c710a0714bde512e527e27ba76153feb84e5f91e2664a295"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/seeding_legacy.py",
+      "change_type": "modified",
+      "sha256": "52d22e0a35a864fa0af88ef14a0b15491e427d97f2e6051dd58ed58f8c893488"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/seed_specialist_routing.py",
+      "change_type": "modified",
+      "sha256": "9244a44854c9f29df339fbd9a6e36072a95252480d0c38fa44470a5f94bcfead"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/benchmark/seed_specialist_routing_v2.py",
+      "change_type": "modified",
+      "sha256": "41b841b293308aeed44f72c3f1d856f342672dce5daeb0249d5cd190e17afacd"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_ev24_gaia_web_egress_guard.py",
+      "change_type": "created",
+      "sha256": "905452c0b5b471d2f89214fae2599398e7cbc39b9f0b51e880c591df6700471b"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": ".venv/bin/ruff check src/security/gaia_egress_guard.py scripts/benchmark/seeding_eval.py scripts/benchmark/seeding_legacy.py scripts/benchmark/seed_specialist_routing.py scripts/benchmark/seed_specialist_routing_v2.py tests/unit/test_ev24_gaia_web_egress_guard.py",
+      "files_checked": 6,
+      "errors": 0
+    },
+    "pytest_new_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev24_gaia_web_egress_guard.py",
+      "collected": 80,
+      "passed": 80,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pytest_targeted_regression_suite": {
+      "command": ".venv/bin/pytest -q -p no:cacheprovider -m \"not asyncio\" tests/unit/test_ev24_gaia_web_egress_guard.py tests/unit/test_seeding_eval.py tests/unit/test_seeding_legacy.py tests/unit/test_seeding_orchestrator.py tests/unit/test_seed_specialist_routing_helpers.py tests/unit/test_seed_specialist_routing_main_and_retry.py tests/unit/test_seed_specialist_routing_v2_helpers.py tests/unit/test_seeding_consumers.py tests/unit/test_tool_registry.py tests/unit/test_registry_loader.py tests/unit/test_registry_validator.py",
+      "collected": 344,
+      "passed": 344,
+      "failed": 0,
+      "skipped": 0
+    }
+  }
+}
