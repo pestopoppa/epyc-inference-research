@@ -1,0 +1,467 @@
+{
+  "schema": "epyc.scg_priors_warm_and_draft_sel_2.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md",
+  "row_id": "RTG-36",
+  "repo_heads": {
+    "epyc_root": "a5d00b278",
+    "epyc_orchestrator_main": "ddf571b2",
+    "epyc_orchestrator_branch": "feat/dec01-scg-priors-warm",
+    "epyc_orchestrator_commit": "0184aedc9deba91d0b41111cad62ca6348a248dc",
+    "epyc_inference_research": "d83eab6f1"
+  },
+  "inference_executed": false,
+  "gpu_touched": false,
+  "patch_export": {
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_scg_priors_warm.patch",
+    "bytes": 63923,
+    "sha256": "d9364fa2c1fa7b45b417220f9e3e536de781d8ef4826d03625eb276a7b963e16"
+  },
+  "ratification_gate_check": {
+    "stackchg_hygiene_ratify_receipt_present": false,
+    "stack_priors_yaml_signed_section_present": false,
+    "stack_priors_yaml_modified": false,
+    "status": "Neither orchestration/derived/stack_priors.yaml nor any operator receipt carries a signed checksum gate for SCG-PRIORS-WARM; stack_priors.yaml already carries tier=warm on worker_vision/vision_escalation and was left untouched while compiler default_launch, pre-flag fallback, guard checks, and default-start readers were implemented and verified."
+  },
+  "boxes": {
+    "SCG-PRIORS-WARM": {
+      "status": "IMPLEMENTED_ON_BRANCH",
+      "changes": [
+        "Added stack_prior_default_launched() and live_stack_default_launch_role_records() in src/registry/stack_priors.py (keeps WARM roles in live_stack_role_records for ~40 declared/routing/lock consumers while separating default-start roles; pre-flag artifacts fall back to tier != 'warm').",
+        "Updated _stack_manifest_info() and _serving_record() in src/registry/stack_priors.py to derive default_launch from HOT_SERVERS ports (False for WARM and launcher_only_tenant).",
+        "Added default_launch consistency checks in scripts/validate/stack_change_guard.py (validate_launch_manifest_serving_alignment and validate_stack_priors) rejecting WARM roles marked default_launch=True.",
+        "Switched scripts/benchmark/seeding_types.py (_read_stack_prior_default_roles, _read_stack_prior_active_roles) to live_stack_default_launch_role_records()."
+      ]
+    },
+    "SCG-PRIORS-WARM-b": {
+      "status": "IMPLEMENTED_ON_BRANCH",
+      "consumers_switched": [
+        "src/api/routes/health.py (_stack_prior_backend_urls, _runtime_selected_backend_urls; dynamic default path resolution in _probe_core_backends)",
+        "src/cli_orch.py (_stack_status_targets)",
+        "scripts/server/stack_commands.py (_declared_non_optional_services)",
+        "scripts/autopilot/preflight_audit.py (_model_server_targets)",
+        "scripts/autopilot/host_health.py (_fallback_rewarm_ggufs_from_stack_priors and _stack_rewarm_ggufs HOT_SERVERS)",
+        "scripts/benchmark/corpus_quality_gate.py (_load_live_models)",
+        "scripts/autopilot/kv_compress.py (production_ports_from_stack_priors)",
+        "scripts/autopilot/autopilot.py (_slot_query_ports_from_stack_priors -> live_stack_slot_query_ports(..., default_launch_only=True))"
+      ]
+    },
+    "DRAFT-SEL-2": {
+      "status": "VALIDATED_AND_AUDITED_ON_BRANCH",
+      "changes": [
+        "Added deterministic audit_legacy_drafter_fields() and fail-closed check_legacy_drafter_conflicts() in src/registry/drafter_selection.py and wired into src/registry/registry_validator.py (_check_drafter_selection -> validate_all).",
+        "Aligned stale conflicting alias acceleration blocks on roles.worker_math, roles.toolrunner, and roles.worker_general in orchestration/model_registry.yaml to inherit frontdoor (draft-mtp, draft_max=4, draft_p_min=0.75, k=4) instead of obsolete draft_qwen25/draft_qwen3_coder_0_75b k=8.",
+        "Updated RegistryLoader._parse_role in src/registry/registry_loader.py to fall back to draft_max when k is omitted."
+      ],
+      "lean_registry_audit": {
+        "summary": {
+          "server_mode_count": 7,
+          "roles_count": 16,
+          "modern_drafters_models": 1,
+          "projected_servers": 3,
+          "legacy_hand_carried_servers": 3,
+          "legacy_hand_carried_roles": 7,
+          "deprecated_legacy_roles": 0,
+          "clean_roles": 5,
+          "conflicts_count": 0
+        },
+        "server_mode": {
+          "architect_critic": {
+            "classification": "modern_projected",
+            "model_role": "qwen38_27b_q8_local",
+            "host": null,
+            "model_role_has_drafters": true,
+            "has_drafter_selection_stamp": true,
+            "top_level": {
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf"
+            },
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99
+            }
+          },
+          "architect_general": {
+            "classification": "legacy_hand_carried",
+            "model_role": "qwen38_flash_next_ud_iq4xs_local",
+            "host": null,
+            "model_role_has_drafters": false,
+            "has_drafter_selection_stamp": false,
+            "top_level": {
+              "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+            },
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+              "draft_max": 4,
+              "draft_p_min": 0.5
+            }
+          },
+          "coder_escalation": {
+            "classification": "modern_projected",
+            "model_role": "qwen38_27b_q8_local",
+            "host": "architect_critic",
+            "model_role_has_drafters": true,
+            "has_drafter_selection_stamp": true,
+            "top_level": {},
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99
+            }
+          },
+          "frontdoor": {
+            "classification": "legacy_hand_carried",
+            "model_role": "qwen36_35b_a3b_mtp_q8_local",
+            "host": null,
+            "model_role_has_drafters": false,
+            "has_drafter_selection_stamp": false,
+            "top_level": {
+              "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf"
+            },
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_max": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "ingest_long_context": {
+            "classification": "modern_projected",
+            "model_role": "qwen38_27b_q8_local",
+            "host": "architect_critic",
+            "model_role_has_drafters": true,
+            "has_drafter_selection_stamp": true,
+            "top_level": {},
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99
+            }
+          },
+          "worker": {
+            "classification": "legacy_hand_carried",
+            "model_role": "qwen36_35b_a3b_mtp_q8_local",
+            "host": "frontdoor",
+            "model_role_has_drafters": false,
+            "has_drafter_selection_stamp": false,
+            "top_level": {},
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_max": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "worker_vision": {
+            "classification": "clean",
+            "model_role": "worker_vision",
+            "host": null,
+            "model_role_has_drafters": false,
+            "has_drafter_selection_stamp": false,
+            "top_level": {},
+            "acceleration": {}
+          }
+        },
+        "roles": {
+          "architect_critic": {
+            "classification": "modern_projected",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": true,
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99,
+              "p_split": 0
+            }
+          },
+          "architect_general": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "/mnt/raid0/llm/models/unsloth/Qwen3.8-Flash-Next-GGUF/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+              "draft_max": 4,
+              "k": 4,
+              "draft_p_min": 0.5,
+              "p_split": 0
+            }
+          },
+          "coder_escalation": {
+            "classification": "modern_projected",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": true,
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99
+            }
+          },
+          "draft_qwen25": {
+            "classification": "clean",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {}
+          },
+          "draft_qwen3_coder_0_75b": {
+            "classification": "clean",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {}
+          },
+          "frontdoor": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+              "draft_max": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "ingest_long_context": {
+            "classification": "modern_projected",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": true,
+            "acceleration": {
+              "spec_type": "draft-dflash",
+              "draft_model": "/mnt/raid0/llm/models/Qwen3.8-27B-DFlash2-Q8_0.gguf",
+              "draft_max": 7,
+              "k": 7,
+              "n_gpu_layers_draft": 99
+            }
+          },
+          "qwen36_35b_a3b_mtp_q8_local": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "native_mtp_candidate"
+            }
+          },
+          "qwen38_27b_q8_local": {
+            "classification": "modern_drafters_owner",
+            "deprecated": false,
+            "has_drafters": true,
+            "drafter_ids": [
+              "dflash2",
+              "mtp"
+            ],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "native_mtp_candidate"
+            }
+          },
+          "qwen38_flash_next_ud_iq4xs_local": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp"
+            }
+          },
+          "toolrunner": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+              "draft_max": 4,
+              "k": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "vision_escalation": {
+            "classification": "clean",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {}
+          },
+          "worker_general": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+              "draft_max": 4,
+              "k": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "worker_math": {
+            "classification": "legacy_hand_carried",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {
+              "spec_type": "draft-mtp",
+              "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+              "draft_max": 4,
+              "k": 4,
+              "draft_p_min": 0.75
+            }
+          },
+          "worker_summarize": {
+            "classification": "clean",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {}
+          },
+          "worker_vision": {
+            "classification": "clean",
+            "deprecated": false,
+            "has_drafters": false,
+            "drafter_ids": [],
+            "has_drafter_selection_stamp": false,
+            "acceleration": {}
+          }
+        },
+        "conflicts": []
+      },
+      "research_master_audit_summary": {
+        "server_mode_count": 19,
+        "roles_count": 189,
+        "modern_drafters_models": 1,
+        "projected_servers": 0,
+        "legacy_hand_carried_servers": 6,
+        "legacy_hand_carried_roles": 21,
+        "deprecated_legacy_roles": 24,
+        "clean_roles": 143,
+        "conflicts_count": 11
+      },
+      "research_master_conflicts": [
+        "legacy drafter conflict on 'architect_coding': server_mode.architect_coding.acceleration.draft_max=24 disagrees with roles.architect_coding.acceleration.k=16",
+        "legacy drafter conflict on 'architect_coding': one section uses draft_role while the other uses draft_model",
+        "legacy drafter conflict on 'qwen25_coder_32b_q4km': server_mode.qwen25_coder_32b_q4km.acceleration.draft_max=32 disagrees with roles.qwen25_coder_32b_q4km.acceleration.k=24",
+        "legacy drafter conflict on 'qwen25_coder_32b_q4km': one section uses draft_role while the other uses draft_model",
+        "legacy drafter conflict on 'reap_25b': one section uses draft_role while the other uses draft_model",
+        "legacy drafter conflict on alias 'toolrunner' (host 'frontdoor'): roles.toolrunner.acceleration.draft_role='draft_qwen3_coder_0_75b' conflicts with host drafter 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "legacy drafter conflict on alias 'toolrunner' (host 'frontdoor'): roles.toolrunner.acceleration.k=8 disagrees with host k=4",
+        "legacy drafter conflict on alias 'toolrunner' (host 'frontdoor'): roles.toolrunner.acceleration.k=8 disagrees with host draft_max=4",
+        "legacy drafter conflict on alias 'worker_math' (host 'frontdoor'): roles.worker_math.acceleration.draft_role='draft_qwen25' conflicts with host drafter 'Qwen3.6-35B-A3B-MTP-Q8_0.gguf'",
+        "legacy drafter conflict on alias 'worker_math' (host 'frontdoor'): roles.worker_math.acceleration.k=8 disagrees with host k=4",
+        "legacy drafter conflict on alias 'worker_math' (host 'frontdoor'): roles.worker_math.acceleration.k=8 disagrees with host draft_max=4"
+      ],
+      "live_lean_validate_all_errors": []
+    }
+  },
+  "validation": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check <15 python files>",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_serial": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_scg_priors_warm_and_draft_sel_2.py tests/unit/test_stack_change_guard.py tests/unit/test_registry_loader.py tests/unit/test_registry_validator.py tests/unit/test_drafter_selection.py tests/unit/test_draft_sel_2b_residuals.py tests/unit/test_stack_priors_compiler.py tests/unit/test_health_route.py tests/unit/test_cli_orch.py tests/unit/test_autopilot_preflight_audit.py tests/unit/test_host_health_pause_around_flush.py tests/unit/test_corpus_quality_gate.py tests/unit/test_kv_compress_adaptive.py tests/unit/test_autopilot_creativity.py tests/unit/test_seeding_types_state.py tests/unit/test_build_server_command_helpers.py tests/unit/test_stack_change_pipeline.py tests/unit/test_stack_change_pipeline_simulated_fixtures.py",
+      "passed": 592,
+      "failed": 0,
+      "new_tests_passed": 15,
+      "duration_s": 347.78
+    }
+  },
+  "changed_files": {
+    "orchestration/model_registry.yaml": {
+      "bytes": 205113,
+      "sha256": "8668b7d4e181e5854fb05a8ded87f643f6730f1f667ef6d26c1a721c300057ff"
+    },
+    "scripts/autopilot/autopilot.py": {
+      "bytes": 575082,
+      "sha256": "0f111e0e9f0fdabab624cf0cf2269152df289f5532f96a61c062e88d9fb3afed"
+    },
+    "scripts/autopilot/host_health.py": {
+      "bytes": 31392,
+      "sha256": "1f6ce8171e6a80aac9f76881b8f6c29d80b1342d9062d5e11b3747ec25981dcf"
+    },
+    "scripts/autopilot/kv_compress.py": {
+      "bytes": 24069,
+      "sha256": "967116b7156006d736f4cc93fcd01185a57df49f291a0128244da5f81fdcc019"
+    },
+    "scripts/autopilot/preflight_audit.py": {
+      "bytes": 36668,
+      "sha256": "cd224b182c9fd8b1158446e61003efc8793e75cdd4d848b312740596b612ebaf"
+    },
+    "scripts/benchmark/corpus_quality_gate.py": {
+      "bytes": 39105,
+      "sha256": "034e33563b6c37176b5985b2807eb8f6eb2ebd09ad762b351bbae11fe3c9a89a"
+    },
+    "scripts/benchmark/seeding_types.py": {
+      "bytes": 28333,
+      "sha256": "a0ae16dd7b8acb254c59378a17055b9c7ab74743a8a73b6945a22d5392ecd597"
+    },
+    "scripts/server/stack_commands.py": {
+      "bytes": 137457,
+      "sha256": "8a4f762187eca22213960175b3d6cf6c57b78f9cf7c7175f06a20d42ab797632"
+    },
+    "scripts/validate/stack_change_guard.py": {
+      "bytes": 146196,
+      "sha256": "e9db67d7cb1b5dc015ec297639a443182ce1bff740f1afbd9b00581ce675b6cc"
+    },
+    "src/api/routes/health.py": {
+      "bytes": 13130,
+      "sha256": "73db2590748c5652b8bf8177468382f28a08532637505f386a6333625e6b2913"
+    },
+    "src/cli_orch.py": {
+      "bytes": 6704,
+      "sha256": "2aaacd4a327f1633aa2ee1f9727247cb5bfb109034030f8685f9c3361d68c56c"
+    },
+    "src/registry/drafter_selection.py": {
+      "bytes": 37314,
+      "sha256": "c420c56024e9e8d96fa52ec8e0b31239ca61fe84851120f47c8d7209e016a42a"
+    },
+    "src/registry/registry_loader.py": {
+      "bytes": 43104,
+      "sha256": "fc20d0b542775e044f6ddb043cf8aa745a0f27a6f24594ab97643e163a6d8b5b"
+    },
+    "src/registry/registry_validator.py": {
+      "bytes": 30809,
+      "sha256": "74d9b5049ca07f8ce01692e6a0f51168951407d3a921a810af8d0a22c18cafd2"
+    },
+    "src/registry/stack_priors.py": {
+      "bytes": 146817,
+      "sha256": "fcd6fc58afd49e2e8da104f6c9153dfaaf1ac18e875cacac515ad152f88bd196"
+    },
+    "tests/unit/test_scg_priors_warm_and_draft_sel_2.py": {
+      "bytes": 21393,
+      "sha256": "121c5211f7ebcf952def89a4772f0e6b974c29e7668e7092c2a735fa39a7b338"
+    }
+  }
+}

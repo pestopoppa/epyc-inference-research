@@ -1,0 +1,1495 @@
+From 0184aedc9deba91d0b41111cad62ca6348a248dc Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 15:05:36 +0000
+Subject: [PATCH] stack(SCG-PRIORS-WARM,SCG-PRIORS-WARM-b,DRAFT-SEL-2): stamp
+ default_launch, switch default-start readers, align aliases & guard legacy
+ drafter conflicts (592/592 pytest)
+
+---
+ orchestration/model_registry.yaml             |  28 +-
+ scripts/autopilot/autopilot.py                |   2 +-
+ scripts/autopilot/host_health.py              |   8 +-
+ scripts/autopilot/kv_compress.py              |   3 +-
+ scripts/autopilot/preflight_audit.py          |   4 +-
+ scripts/benchmark/corpus_quality_gate.py      |   4 +-
+ scripts/benchmark/seeding_types.py            |  16 +-
+ scripts/server/stack_commands.py              |   3 +-
+ scripts/validate/stack_change_guard.py        |  30 +
+ src/api/routes/health.py                      |  15 +-
+ src/cli_orch.py                               |   4 +-
+ src/registry/drafter_selection.py             | 377 ++++++++++++
+ src/registry/registry_loader.py               |   5 +-
+ src/registry/registry_validator.py            |   9 +-
+ src/registry/stack_priors.py                  |  69 ++-
+ .../test_scg_priors_warm_and_draft_sel_2.py   | 539 ++++++++++++++++++
+ 16 files changed, 1076 insertions(+), 40 deletions(-)
+ create mode 100644 tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+
+diff --git a/orchestration/model_registry.yaml b/orchestration/model_registry.yaml
+index 41c6d839..5b31a709 100644
+--- a/orchestration/model_registry.yaml
++++ b/orchestration/model_registry.yaml
+@@ -3556,10 +3556,13 @@ roles:
+     - try_cheap_first
+     - coder
+     acceleration:
+-      type: speculative_decoding
++      type: none
++      inherits_spec_from: frontdoor
+       spec_type: draft-mtp
+       draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
+       draft_max: 4
++      draft_p_min: 0.75
++      k: 4
+     constraints:
+       forbid:
+       - prompt_lookup
+@@ -3630,9 +3633,13 @@ roles:
+     - worker
+     - thinking
+     acceleration:
+-      type: speculative_decoding
+-      draft_role: draft_qwen25
+-      k: 8
++      type: none
++      inherits_spec_from: frontdoor
++      spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
++      draft_max: 4
++      draft_p_min: 0.75
++      k: 4
+     performance:
+       baseline_tps: 12.44
+       optimized_tps: 48.5
+@@ -3929,11 +3936,14 @@ roles:
+     - worker
+     - general
+     acceleration:
+-      type: speculative_decoding
+-      draft_role: draft_qwen3_coder_0_75b
+-      k: 8
+-      p_split: 0
+-      lookup: true
++      type: none
++      inherits_spec_from: frontdoor
++      spec_type: draft-mtp
++      draft_model: Qwen3.6-35B-A3B-MTP-Q8_0.gguf
++      draft_max: 4
++      draft_p_min: 0.75
++      k: 4
++      lookup: false
+     performance:
+       baseline_tps: 43.4
+       optimized_tps: 43.4
+diff --git a/scripts/autopilot/autopilot.py b/scripts/autopilot/autopilot.py
+index ea80266f..3caab3bf 100755
+--- a/scripts/autopilot/autopilot.py
++++ b/scripts/autopilot/autopilot.py
+@@ -8690,7 +8690,7 @@ def _slot_query_ports_from_stack_priors(
+     stack_priors_path: Path = STACK_PRIORS_PATH,
+ ) -> dict[str, list[int]]:
+     """Return primary live llama-server ports by role from generated stack priors."""
+-    return live_stack_slot_query_ports(stack_priors_path)
++    return live_stack_slot_query_ports(stack_priors_path, default_launch_only=True)
+ 
+ 
+ def _slot_query_ports() -> dict[str, list[int]]:
+diff --git a/scripts/autopilot/host_health.py b/scripts/autopilot/host_health.py
+index c60dad31..2b40d195 100644
+--- a/scripts/autopilot/host_health.py
++++ b/scripts/autopilot/host_health.py
+@@ -36,7 +36,7 @@ from typing import Any, Callable
+ 
+ from src.registry.stack_priors import (
+     DEFAULT_OUTPUT as STACK_PRIORS_PATH,
+-    live_stack_role_records,
++    live_stack_default_launch_role_records,
+     stack_prior_serving,
+ )
+ 
+@@ -492,7 +492,7 @@ def _fallback_rewarm_ggufs_from_stack_priors(
+ ) -> tuple[str, ...]:
+     """Derive degraded rewarm GGUF paths from the generated stack priors."""
+     try:
+-        roles = live_stack_role_records(stack_priors_path)
++        roles = live_stack_default_launch_role_records(stack_priors_path)
+     except Exception as exc:
+         log.warning("using fallback rewarm GGUF list; stack priors unavailable: %s", exc)
+         return ()
+@@ -520,11 +520,11 @@ def _fallback_rewarm_ggufs_from_stack_priors(
+ def _stack_rewarm_ggufs() -> tuple[str, ...]:
+     """Return launcher-derived GGUF/MMProj prewarm targets for the live stack."""
+     from scripts.server.orchestrator_stack import build_server_command
+-    from scripts.server.stack_manifest import HOT_SERVERS, WARM_SERVERS
++    from scripts.server.stack_manifest import HOT_SERVERS
+     from scripts.server.stack_prewarm import collect_targets
+     from src.registry.registry_loader import RegistryLoader
+ 
+-    targets = collect_targets(HOT_SERVERS + WARM_SERVERS, build_server_command, RegistryLoader())
++    targets = collect_targets(HOT_SERVERS, build_server_command, RegistryLoader())
+     return tuple(
+         str(targets[key]["path"])
+         for key in sorted(
+diff --git a/scripts/autopilot/kv_compress.py b/scripts/autopilot/kv_compress.py
+index df00bec3..29582df2 100644
+--- a/scripts/autopilot/kv_compress.py
++++ b/scripts/autopilot/kv_compress.py
+@@ -24,6 +24,7 @@ from typing import Any
+ import httpx
+ 
+ from src.registry.stack_priors import (
++    live_stack_default_launch_role_records,
+     live_stack_role_records,
+     stack_prior_endpoint_port,
+     stack_prior_serving,
+@@ -580,7 +581,7 @@ def production_ports_from_stack_priors(
+     explicit operator-selected role lists.
+     """
+     ports: dict[str, int] = {}
+-    for role, record in live_stack_role_records(stack_priors_path).items():
++    for role, record in live_stack_default_launch_role_records(stack_priors_path).items():
+         serving = stack_prior_serving(record)
+         if not _is_slot_server(serving) or not _supports_slot_compaction(serving):
+             continue
+diff --git a/scripts/autopilot/preflight_audit.py b/scripts/autopilot/preflight_audit.py
+index 651f87f9..9c6d379d 100755
+--- a/scripts/autopilot/preflight_audit.py
++++ b/scripts/autopilot/preflight_audit.py
+@@ -22,7 +22,7 @@ from pathlib import Path
+ from urllib.parse import urlparse
+ 
+ from src.registry.stack_priors import (
+-    live_stack_role_records,
++    live_stack_default_launch_role_records,
+     stack_prior_primary_port,
+     stack_prior_serving,
+ )
+@@ -143,7 +143,7 @@ def _model_server_targets(
+     orchestrator_url: str = ORCHESTRATOR_URL,
+ ) -> list[tuple[str, str]]:
+     """Return health targets from generated stack priors, with degraded fallback."""
+-    roles = live_stack_role_records(stack_priors_path)
++    roles = live_stack_default_launch_role_records(stack_priors_path)
+     if not roles:
+         return _fallback_model_server_targets(orchestrator_url)
+ 
+diff --git a/scripts/benchmark/corpus_quality_gate.py b/scripts/benchmark/corpus_quality_gate.py
+index 01c5fb86..70d8d952 100644
+--- a/scripts/benchmark/corpus_quality_gate.py
++++ b/scripts/benchmark/corpus_quality_gate.py
+@@ -41,7 +41,7 @@ log = logging.getLogger(__name__)
+ PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ sys.path.insert(0, str(PROJECT_ROOT))
+ from src.registry.stack_priors import (
+-    live_stack_role_records,
++    live_stack_default_launch_role_records,
+     stack_prior_primary_port,
+     stack_prior_serving,
+ )
+@@ -61,7 +61,7 @@ def _preferred_fallback_model_roles() -> tuple[str, ...]:
+ 
+ 
+ def _load_live_models(path: Path = STACK_PRIORS_PATH) -> dict[str, dict]:
+-    roles = live_stack_role_records(path)
++    roles = live_stack_default_launch_role_records(path)
+ 
+     models: dict[str, dict] = {}
+     for role, record in roles.items():
+diff --git a/scripts/benchmark/seeding_types.py b/scripts/benchmark/seeding_types.py
+index 6ff00fd0..14def54e 100644
+--- a/scripts/benchmark/seeding_types.py
++++ b/scripts/benchmark/seeding_types.py
+@@ -84,6 +84,18 @@ def _load_live_stack_prior_roles(
+     return dict(sorted(live_stack_role_records(stack_priors_path).items()))
+ 
+ 
++def _load_default_launch_stack_prior_roles(
++    stack_priors_path: Path = STACK_PRIORS_PATH,
++) -> dict[str, dict[str, Any]]:
++    """Return live stack-prior roles launched by a default ``start``."""
++    try:
++        from src.registry.stack_priors import live_stack_default_launch_role_records
++    except ImportError:
++        return {}
++
++    return dict(sorted(live_stack_default_launch_role_records(stack_priors_path).items()))
++
++
+ def _read_stack_prior_default_roles(
+     stack_priors_path: Path = STACK_PRIORS_PATH,
+ ) -> list[str]:
+@@ -94,7 +106,7 @@ def _read_stack_prior_default_roles(
+     changes.
+     """
+     active: list[str] = []
+-    for role_name, record in _load_live_stack_prior_roles(stack_priors_path).items():
++    for role_name, record in _load_default_launch_stack_prior_roles(stack_priors_path).items():
+         if role_name in STACK_PRIOR_SEEDING_EXCLUDED_ROLES:
+             continue
+         serving = record.get("serving")
+@@ -142,7 +154,7 @@ def _read_stack_prior_active_roles(
+ ) -> list[dict[str, Any]]:
+     """Read active seeding role metadata from generated stack priors."""
+     active: list[dict[str, Any]] = []
+-    for role_name, record in _load_live_stack_prior_roles(stack_priors_path).items():
++    for role_name, record in _load_default_launch_stack_prior_roles(stack_priors_path).items():
+         if (
+             role_name in STACK_PRIOR_SEEDING_EXCLUDED_ROLES
+             or role_name in SEEDING_EXCLUDED_ROLES
+diff --git a/scripts/server/stack_commands.py b/scripts/server/stack_commands.py
+index 88318f3b..041994fe 100644
+--- a/scripts/server/stack_commands.py
++++ b/scripts/server/stack_commands.py
+@@ -64,6 +64,7 @@ from scripts.server.runtime_facts_manifest import (
+ from scripts.server.stack_state import ProcessInfo
+ from src.roles import Role
+ from src.registry.stack_priors import (
++    live_stack_default_launch_role_records,
+     live_stack_role_records,
+     stack_prior_serving,
+     stack_prior_serving_ports,
+@@ -2908,7 +2909,7 @@ def _declared_non_optional_services() -> list[tuple[str, int, str]]:
+     names_by_port: dict[int, set[str]] = {}
+     health_paths: dict[int, str] = {}
+ 
+-    for role, record in live_stack_role_records().items():
++    for role, record in live_stack_default_launch_role_records().items():
+         for port in stack_prior_serving_ports(stack_prior_serving(record)):
+             names_by_port.setdefault(port, set()).add(role)
+             health_paths.setdefault(port, "/health")
+diff --git a/scripts/validate/stack_change_guard.py b/scripts/validate/stack_change_guard.py
+index 3e7d7297..732f0d86 100644
+--- a/scripts/validate/stack_change_guard.py
++++ b/scripts/validate/stack_change_guard.py
+@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO_ROOT))
+ from src.registry.stack_priors import (  # noqa: E402
+     _launch_runtime_record,
+     _server_mode_launch_requirement_overrides,
++    stack_prior_default_launched,
+     validate_stack_priors_contract,
+ )
+ 
+@@ -1383,6 +1384,7 @@ def _launch_manifest_targets_or_error(
+                             "port": port,
+                             "ports": [],
+                             "tier": tier,
++                            "default_launch": tier == "hot",
+                             "effective_context_tokens": server_context,
+                             "launch_entries": [],
+                             "launch_requirements": {},
+@@ -1965,6 +1967,25 @@ def validate_launch_manifest_serving_alignment(
+                 f"role {role!r} serving.tier {serving.get('tier')!r} "
+                 f"does not match launch manifest tier {target_tier!r}"
+             )
++        if "default_launch" in serving:
++            declared_default_launch = serving.get("default_launch")
++            if not isinstance(declared_default_launch, bool):
++                errors.append(
++                    f"role {role!r} serving.default_launch must be a bool, "
++                    f"got {declared_default_launch!r}"
++                )
++            else:
++                target_default_launch = target.get("default_launch")
++                if not isinstance(target_default_launch, bool) and target_tier in ("hot", "warm"):
++                    target_default_launch = target_tier == "hot"
++                if (
++                    isinstance(target_default_launch, bool)
++                    and declared_default_launch != target_default_launch
++                ):
++                    errors.append(
++                        f"role {role!r} serving.default_launch {declared_default_launch!r} "
++                        f"does not match launch manifest default_launch {target_default_launch!r}"
++                    )
+         if (
+             isinstance(target_context, int)
+             and serving.get("effective_context_tokens") != target_context
+@@ -3148,6 +3169,15 @@ def validate_stack_priors(
+                 errors.append(
+                     f"live HOT role {role!r} has memory_cost={priors_block.get('memory_cost')!r}"
+                 )
++            if serving.get("tier") == "warm":
++                if serving.get("default_launch") is True:
++                    errors.append(
++                        f"live WARM role {role!r} must not set serving.default_launch=True"
++                    )
++                elif stack_prior_default_launched(record):
++                    errors.append(
++                        f"live WARM role {role!r} must not be classified as default_launch"
++                    )
+         if known_gaps:
+             undeclared = 0
+             for gap in known_gaps:
+diff --git a/src/api/routes/health.py b/src/api/routes/health.py
+index 7b48f3c9..d7c02fab 100644
+--- a/src/api/routes/health.py
++++ b/src/api/routes/health.py
+@@ -14,7 +14,7 @@ from src.api.models import HealthResponse
+ from src.config import get_config
+ from src.observability import classify_exception
+ from src.registry.stack_priors import (
+-    live_stack_role_records,
++    live_stack_default_launch_role_records,
+     stack_prior_serving,
+     stack_prior_serving_ports,
+ )
+@@ -153,7 +153,7 @@ def _stack_prior_backend_urls(
+     stack_priors_path: Path = _DEFAULT_STACK_PRIORS_PATH,
+ ) -> dict[str, str]:
+     """Return live backend probe targets from generated stack priors."""
+-    roles = live_stack_role_records(stack_priors_path)
++    roles = live_stack_default_launch_role_records(stack_priors_path)
+     if not roles:
+         logger.warning("Using fallback health probes; no live stack-prior backend roles found")
+         return {}
+@@ -213,7 +213,7 @@ def _runtime_selected_backend_urls(
+     if not selected_ports_by_role:
+         return None
+ 
+-    roles = live_stack_role_records(stack_priors_path)
++    roles = live_stack_default_launch_role_records(stack_priors_path)
+     if not roles:
+         return None
+     roles_by_url: dict[str, list[str]] = {}
+@@ -268,15 +268,18 @@ def _fallback_backend_urls() -> dict[str, str]:
+ 
+ 
+ async def _probe_core_backends(
+-    stack_priors_path: Path = _DEFAULT_STACK_PRIORS_PATH,
++    stack_priors_path: Path | None = None,
+ ) -> dict[str, Any]:
+     """Probe live backend roles for liveness."""
+-    runtime_resolution = _runtime_selected_backend_urls(stack_priors_path)
++    effective_priors_path = stack_priors_path or _DEFAULT_STACK_PRIORS_PATH
++    runtime_resolution = _runtime_selected_backend_urls(effective_priors_path)
+     missing_roles: set[str] = set()
+     if runtime_resolution is not None:
+         backend_urls, missing_roles = runtime_resolution
+     else:
+-        backend_urls = _stack_prior_backend_urls(stack_priors_path) or _fallback_backend_urls()
++        backend_urls = (
++            _stack_prior_backend_urls(effective_priors_path) or _fallback_backend_urls()
++        )
+     probes: dict[str, Any] = {}
+     tasks = []
+     role_list = []
+diff --git a/src/cli_orch.py b/src/cli_orch.py
+index c871a1ef..4d37ae2f 100644
+--- a/src/cli_orch.py
++++ b/src/cli_orch.py
+@@ -25,7 +25,7 @@ from pathlib import Path
+ 
+ from scripts.server.stack_manifest import HOT_SERVERS, ROLE_LAUNCH_META, WARM_SERVERS
+ from src.registry.stack_priors import (
+-    live_stack_role_records,
++    live_stack_default_launch_role_records,
+     stack_prior_primary_port,
+     stack_prior_serving,
+ )
+@@ -75,7 +75,7 @@ def _fallback_status_targets() -> list[tuple[str, int]]:
+ def _stack_status_targets(
+     stack_priors_path: Path = DEFAULT_STACK_PRIORS_PATH,
+ ) -> list[tuple[str, int]]:
+-    roles = live_stack_role_records(stack_priors_path)
++    roles = live_stack_default_launch_role_records(stack_priors_path)
+     if not roles:
+         return _fallback_status_targets()
+ 
+diff --git a/src/registry/drafter_selection.py b/src/registry/drafter_selection.py
+index 3b12ad94..e0595db6 100644
+--- a/src/registry/drafter_selection.py
++++ b/src/registry/drafter_selection.py
+@@ -441,3 +441,380 @@ def check_lean(lean: dict[str, Any], selection: dict[str, str]) -> list[str]:
+                 f"from roles.{model_role}.drafters.{expected_id} {want}"
+             )
+     return errors
++
++
++LEGACY_AUDIT_DRAFTER_FIELDS: tuple[str, ...] = tuple(
++    dict.fromkeys((*DRAFTER_FIELDS, "draft_role", "p_split", "speculative_decoding"))
++)
++
++_COMPARED_LEGACY_ACCEL_FIELDS: tuple[str, ...] = (
++    "spec_type",
++    "draft_model",
++    "draft_model_path",
++    "draft_role",
++    "draft_max",
++    "k",
++    "draft_min",
++    "draft_p_min",
++    "draft_p_split",
++    "p_split",
++    "n_gpu_layers_draft",
++    "threads_draft",
++)
++
++
++def _draft_models_conflict(left: Any, right: Any) -> bool:
++    if not isinstance(left, str) or not isinstance(right, str):
++        return left != right
++    sa, sb = left.strip(), right.strip()
++    if sa == sb:
++        return False
++    if "/" in sa and "/" in sb:
++        return True
++    return Path(sa).name != Path(sb).name
++
++
++def _load_topology_spec_overrides(topology_path: Path | None = None) -> dict[str, dict[str, Any]]:
++    path = topology_path or DEFAULT_TOPOLOGY_PATH
++    if not path.exists():
++        return {}
++    try:
++        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
++    except (OSError, yaml.YAMLError):
++        return {}
++    numa_cfg = data.get("numa_config") if isinstance(data, dict) else None
++    if not isinstance(numa_cfg, dict):
++        return {}
++    out: dict[str, dict[str, Any]] = {}
++    for role, cfg in sorted(numa_cfg.items()):
++        if isinstance(cfg, dict) and isinstance(cfg.get("spec_overrides"), dict):
++            out[str(role)] = dict(cfg["spec_overrides"])
++    return out
++
++
++def _effective_host_drafter_fields(host_entry: dict[str, Any]) -> dict[str, Any]:
++    accel = host_entry.get("acceleration")
++    eff: dict[str, Any] = {}
++    if isinstance(accel, dict):
++        for key in _COMPARED_LEGACY_ACCEL_FIELDS:
++            if key in accel and accel[key] is not None:
++                eff[key] = accel[key]
++    for key in ("draft_model", "draft_model_path"):
++        if key in host_entry and host_entry[key] is not None and key not in eff:
++            eff[key] = host_entry[key]
++    if "draft_max" in eff and "k" not in eff:
++        eff["k"] = eff["draft_max"]
++    if "k" in eff and "draft_max" not in eff:
++        eff["draft_max"] = eff["k"]
++    return eff
++
++
++def check_legacy_drafter_conflicts(
++    registry: dict[str, Any],
++    *,
++    topology_path: Path | None = None,
++) -> list[str]:
++    """Fail-closed check for silently conflicting legacy drafter fields.
++
++    Catches cross-section disagreements (`server_mode` vs `roles`), top-level
++    vs `acceleration` `draft_model` drift, intra-block `draft_max`/`k` or
++    `speculative_decoding` sub-dict conflicts, alias-vs-host drafter drift,
++    dangling `draft_role` targets on active roles, and `spec_overrides.draft_max`
++    mismatch against `stack_topology.yaml`.
++    """
++    errors: list[str] = []
++    server_mode = registry.get("server_mode") or {}
++    roles = registry.get("roles") or {}
++    if not isinstance(server_mode, dict) or not isinstance(roles, dict):
++        return errors
++
++    # 1. Intra-block checks on every server_mode and roles acceleration block.
++    for section_name, section in (("server_mode", server_mode), ("roles", roles)):
++        for role, cfg in sorted(section.items()):
++            if not isinstance(cfg, dict):
++                continue
++            acc = cfg.get("acceleration")
++            if not isinstance(acc, dict):
++                continue
++            if "draft_max" in acc and "k" in acc and acc["draft_max"] != acc["k"]:
++                errors.append(
++                    f"legacy drafter conflict on {section_name}.{role}.acceleration: "
++                    f"draft_max={acc['draft_max']!r} disagrees with k={acc['k']!r}"
++                )
++            spec_sub = acc.get("speculative_decoding")
++            if isinstance(spec_sub, dict):
++                for key in ("draft_role", "k", "draft_max", "spec_type", "draft_model"):
++                    if key in acc and key in spec_sub and acc[key] != spec_sub[key]:
++                        errors.append(
++                            f"legacy drafter conflict on {section_name}.{role}.acceleration: "
++                            f"{key}={acc[key]!r} disagrees with speculative_decoding.{key}={spec_sub[key]!r}"
++                        )
++            if (
++                acc.get("type") == "none"
++                and not acc.get("inherits_spec_from")
++                and any(
++                    acc.get(k) not in (None, "none")
++                    for k in ("draft_role", "draft_model", "draft_model_path", "draft_max", "k")
++                )
++            ):
++                errors.append(
++                    f"legacy drafter conflict on {section_name}.{role}.acceleration: "
++                    f"type='none' without inherits_spec_from still carries active drafter fields"
++                )
++
++    # 2. Server top-level draft_model* vs acceleration and cross-section parity.
++    for role, sm_cfg in sorted(server_mode.items()):
++        if not isinstance(sm_cfg, dict):
++            continue
++        sm_acc = sm_cfg.get("acceleration") if isinstance(sm_cfg.get("acceleration"), dict) else {}
++        role_cfg = roles.get(role) if isinstance(roles.get(role), dict) else None
++        role_acc = (
++            role_cfg.get("acceleration")
++            if isinstance(role_cfg, dict) and isinstance(role_cfg.get("acceleration"), dict)
++            else {}
++        )
++
++        top_dm = sm_cfg.get("draft_model")
++        top_dmp = sm_cfg.get("draft_model_path")
++        if top_dm is not None and top_dmp is not None and _draft_models_conflict(top_dm, top_dmp):
++            errors.append(
++                f"legacy drafter conflict on server_mode.{role}: "
++                f"draft_model={top_dm!r} disagrees with draft_model_path={top_dmp!r}"
++            )
++        for top_key, top_val in (("draft_model", top_dm), ("draft_model_path", top_dmp)):
++            if top_val is None:
++                continue
++            for label, acc_block in (
++                (f"server_mode.{role}.acceleration", sm_acc),
++                (f"roles.{role}.acceleration", role_acc),
++            ):
++                for acc_key in ("draft_model", "draft_model_path"):
++                    acc_val = acc_block.get(acc_key)
++                    if acc_val is not None and _draft_models_conflict(top_val, acc_val):
++                        errors.append(
++                            f"legacy drafter conflict: server_mode.{role}.{top_key}={top_val!r} "
++                            f"disagrees with {label}.{acc_key}={acc_val!r}"
++                        )
++
++        if role_cfg is not None and sm_acc and role_acc:
++            for key in _COMPARED_LEGACY_ACCEL_FIELDS:
++                if key in sm_acc and key in role_acc:
++                    s_val, r_val = sm_acc[key], role_acc[key]
++                    conflict = (
++                        _draft_models_conflict(s_val, r_val)
++                        if key in ("draft_model", "draft_model_path")
++                        else s_val != r_val
++                    )
++                    if conflict:
++                        errors.append(
++                            f"legacy drafter conflict on {role!r}: "
++                            f"server_mode.{role}.acceleration.{key}={s_val!r} disagrees with "
++                            f"roles.{role}.acceleration.{key}={r_val!r}"
++                        )
++            for left_key, right_key in (("draft_max", "k"), ("k", "draft_max")):
++                if (
++                    left_key in sm_acc
++                    and right_key in role_acc
++                    and sm_acc[left_key] != role_acc[right_key]
++                ):
++                    errors.append(
++                        f"legacy drafter conflict on {role!r}: "
++                        f"server_mode.{role}.acceleration.{left_key}={sm_acc[left_key]!r} "
++                        f"disagrees with roles.{role}.acceleration.{right_key}={role_acc[right_key]!r}"
++                    )
++            if (sm_acc.get("draft_role") and not role_acc.get("draft_role") and (
++                role_acc.get("draft_model") or role_acc.get("draft_model_path")
++            )) or (role_acc.get("draft_role") and not sm_acc.get("draft_role") and (
++                sm_acc.get("draft_model") or sm_acc.get("draft_model_path") or top_dm or top_dmp
++            )):
++                errors.append(
++                    f"legacy drafter conflict on {role!r}: one section uses draft_role while "
++                    f"the other uses draft_model"
++                )
++
++    # 3. Alias-vs-host parity (shared_with / alias_of).
++    aliases = _all_server_aliases(server_mode)
++    for alias, host in sorted(aliases.items()):
++        host_entry = server_mode.get(host)
++        if not isinstance(host_entry, dict):
++            continue
++        host_eff = _effective_host_drafter_fields(host_entry)
++        if not host_eff:
++            continue
++        alias_blocks = [
++            (f"server_mode.{alias}.acceleration", (server_mode.get(alias) or {}).get("acceleration")),
++            (f"roles.{alias}.acceleration", (roles.get(alias) or {}).get("acceleration")),
++        ]
++        for where, block in alias_blocks:
++            if not isinstance(block, dict) or not block:
++                continue
++            if block.get("draft_role") and "draft_role" not in host_eff:
++                errors.append(
++                    f"legacy drafter conflict on alias {alias!r} (host {host!r}): "
++                    f"{where}.draft_role={block['draft_role']!r} conflicts with host "
++                    f"drafter {host_eff.get('draft_model') or host_eff.get('spec_type')!r}"
++                )
++            for key in _COMPARED_LEGACY_ACCEL_FIELDS:
++                if key in block and key in host_eff and block[key] is not None:
++                    conflict = (
++                        _draft_models_conflict(block[key], host_eff[key])
++                        if key in ("draft_model", "draft_model_path")
++                        else block[key] != host_eff[key]
++                    )
++                    if conflict:
++                        errors.append(
++                            f"legacy drafter conflict on alias {alias!r} (host {host!r}): "
++                            f"{where}.{key}={block[key]!r} disagrees with host {key}={host_eff[key]!r}"
++                        )
++            for a_key, h_key in (("k", "draft_max"), ("draft_max", "k")):
++                if a_key in block and h_key in host_eff and block[a_key] != host_eff[h_key]:
++                    errors.append(
++                        f"legacy drafter conflict on alias {alias!r} (host {host!r}): "
++                        f"{where}.{a_key}={block[a_key]!r} disagrees with host {h_key}={host_eff[h_key]!r}"
++                    )
++
++    # 4. Dangling draft_role and drafters-vs-legacy mixing on roles.
++    for role, role_cfg in sorted(roles.items()):
++        if not isinstance(role_cfg, dict):
++            continue
++        acc = role_cfg.get("acceleration") if isinstance(role_cfg.get("acceleration"), dict) else {}
++        if role_cfg.get("drafters"):
++            if acc.get("draft_role") or acc.get("speculative_decoding"):
++                errors.append(
++                    f"legacy drafter conflict on roles.{role}: declares `drafters:` "
++                    f"alongside legacy draft_role/speculative_decoding"
++                )
++        if not role_cfg.get("deprecated") and isinstance(acc.get("draft_role"), str):
++            draft_role = acc["draft_role"]
++            if roles and draft_role not in roles:
++                errors.append(
++                    f"legacy drafter conflict on roles.{role}.acceleration: "
++                    f"draft_role={draft_role!r} is missing from roles"
++                )
++            if acc.get("draft_model") or acc.get("draft_model_path"):
++                errors.append(
++                    f"legacy drafter conflict on roles.{role}.acceleration: "
++                    f"carries both draft_role={draft_role!r} and draft_model*"
++                )
++
++    # 5. Topology spec_overrides.draft_max vs server_mode.<server>.acceleration.
++    for server, overrides in sorted(_load_topology_spec_overrides(topology_path).items()):
++        ov_max = overrides.get("draft_max")
++        if ov_max is None:
++            continue
++        sm_cfg = server_mode.get(server)
++        if not isinstance(sm_cfg, dict):
++            continue
++        sm_acc = sm_cfg.get("acceleration") if isinstance(sm_cfg.get("acceleration"), dict) else {}
++        for key in ("draft_max", "k"):
++            if key in sm_acc and sm_acc[key] != ov_max:
++                errors.append(
++                    f"legacy drafter conflict on {server!r}: topology "
++                    f"spec_overrides.draft_max={ov_max!r} disagrees with "
++                    f"server_mode.{server}.acceleration.{key}={sm_acc[key]!r}"
++                )
++
++    return errors
++
++
++def _extract_drafter_fields(block: Any) -> dict[str, Any]:
++    if not isinstance(block, dict):
++        return {}
++    return {k: block[k] for k in LEGACY_AUDIT_DRAFTER_FIELDS if k in block}
++
++
++def audit_legacy_drafter_fields(
++    registry: dict[str, Any],
++    *,
++    topology_path: Path | None = None,
++) -> dict[str, Any]:
++    """Deterministically audit every role in ``server_mode`` and ``roles`` for legacy drafter fields."""
++    server_mode = registry.get("server_mode") or {}
++    roles = registry.get("roles") or {}
++    aliases = _all_server_aliases(server_mode if isinstance(server_mode, dict) else {})
++    conflicts = check_legacy_drafter_conflicts(registry, topology_path=topology_path)
++
++    sm_report: dict[str, dict[str, Any]] = {}
++    for name, cfg in sorted((server_mode if isinstance(server_mode, dict) else {}).items()):
++        if not isinstance(cfg, dict):
++            continue
++        acc = cfg.get("acceleration") if isinstance(cfg.get("acceleration"), dict) else {}
++        top_fields = {k: cfg[k] for k in ("draft_model", "draft_model_path") if k in cfg}
++        acc_fields = _extract_drafter_fields(acc)
++        stamp = acc.get("drafter_selection")
++        model_role = _model_role_of(name, cfg)
++        mr_row = roles.get(model_role) if isinstance(roles, dict) else None
++        mr_has_drafters = isinstance(mr_row, dict) and bool(mr_row.get("drafters"))
++        if stamp:
++            classification = "modern_projected"
++        elif name in aliases and not top_fields and not acc_fields:
++            classification = "alias_clean"
++        elif top_fields or acc_fields:
++            classification = "legacy_hand_carried"
++        else:
++            classification = "clean"
++        sm_report[name] = {
++            "classification": classification,
++            "model_role": model_role,
++            "host": aliases.get(name),
++            "model_role_has_drafters": mr_has_drafters,
++            "has_drafter_selection_stamp": isinstance(stamp, dict),
++            "top_level": top_fields,
++            "acceleration": acc_fields,
++        }
++
++    roles_report: dict[str, dict[str, Any]] = {}
++    for name, cfg in sorted((roles if isinstance(roles, dict) else {}).items()):
++        if not isinstance(cfg, dict):
++            continue
++        acc = cfg.get("acceleration") if isinstance(cfg.get("acceleration"), dict) else {}
++        acc_fields = _extract_drafter_fields(acc)
++        drafters = cfg.get("drafters")
++        has_drafters = isinstance(drafters, dict) and bool(drafters)
++        stamp = acc.get("drafter_selection")
++        deprecated = bool(cfg.get("deprecated"))
++        if has_drafters:
++            classification = "modern_drafters_owner"
++        elif stamp:
++            classification = "modern_projected"
++        elif acc_fields:
++            classification = "deprecated_legacy" if deprecated else "legacy_hand_carried"
++        else:
++            classification = "clean"
++        roles_report[name] = {
++            "classification": classification,
++            "deprecated": deprecated,
++            "has_drafters": has_drafters,
++            "drafter_ids": sorted(drafters) if isinstance(drafters, dict) else [],
++            "has_drafter_selection_stamp": isinstance(stamp, dict),
++            "acceleration": acc_fields,
++        }
++
++    return {
++        "summary": {
++            "server_mode_count": len(sm_report),
++            "roles_count": len(roles_report),
++            "modern_drafters_models": sum(
++                1 for r in roles_report.values() if r["classification"] == "modern_drafters_owner"
++            ),
++            "projected_servers": sum(
++                1 for r in sm_report.values() if r["classification"] == "modern_projected"
++            ),
++            "legacy_hand_carried_servers": sum(
++                1 for r in sm_report.values() if r["classification"] == "legacy_hand_carried"
++            ),
++            "legacy_hand_carried_roles": sum(
++                1 for r in roles_report.values() if r["classification"] == "legacy_hand_carried"
++            ),
++            "deprecated_legacy_roles": sum(
++                1 for r in roles_report.values() if r["classification"] == "deprecated_legacy"
++            ),
++            "clean_roles": sum(
++                1 for r in roles_report.values() if r["classification"] == "clean"
++            ),
++            "conflicts_count": len(conflicts),
++        },
++        "server_mode": sm_report,
++        "roles": roles_report,
++        "conflicts": conflicts,
++    }
+diff --git a/src/registry/registry_loader.py b/src/registry/registry_loader.py
+index 68ec20b6..468ae6fe 100644
+--- a/src/registry/registry_loader.py
++++ b/src/registry/registry_loader.py
+@@ -448,10 +448,13 @@ class RegistryLoader:
+         # speculative_decoding sub-config, populate draft_role and k from it
+         draft_role = accel_data.get("draft_role")
+         draft_k = accel_data.get("k")
++        if draft_k is None:
++            draft_k = accel_data.get("draft_max")
+         spec_sub = accel_data.get("speculative_decoding", {})
+         if spec_sub:
+             draft_role = draft_role or spec_sub.get("draft_role")
+-            draft_k = draft_k or spec_sub.get("k")
++            if draft_k is None:
++                draft_k = spec_sub.get("k") if spec_sub.get("k") is not None else spec_sub.get("draft_max")
+         # Resolve lookup flag: check spec_sub first, then top-level
+         lookup = spec_sub.get("lookup", accel_data.get("lookup", False))
+         # Resolve corpus_retrieval: check runtime_defaults, then accel_data
+diff --git a/src/registry/registry_validator.py b/src/registry/registry_validator.py
+index 4f183425..cf0b2cf5 100644
+--- a/src/registry/registry_validator.py
++++ b/src/registry/registry_validator.py
+@@ -414,18 +414,21 @@ def _check_numa_ports_vs_topology(
+ def _check_drafter_selection(
+     registry: dict[str, Any], topology_path: Path | None = None
+ ) -> list[str]:
+-    """DRAFT-SEL-1 over the COMPILED lean registry (the file cmd_start validates).
++    """DRAFT-SEL-1/2 over the COMPILED lean registry (the file cmd_start validates).
+ 
+     * topology selects a drafter the model's `drafters` list does not contain -> error
+     * a launching server whose model lists >1 drafter and has no selection -> error
+     * the lean's projected drafter differs from what topology selects, or its spec
+       fields differ from the master recipe (stale or hand-edited lean) -> error
++    * conflicting legacy drafter fields across sections, aliases, `draft_max`/`k`,
++      or `spec_overrides` -> error
+ 
+     Hand-carried drafter fields are caught one hop earlier, in compile_lean, because
+     after projection they are indistinguishable from the projection's own output.
+     """
+     from src.registry.drafter_selection import (
+         DrafterSelectionError,
++        check_legacy_drafter_conflicts,
+         check_lean,
+         load_drafter_selection,
+     )
+@@ -434,7 +437,9 @@ def _check_drafter_selection(
+         selection = load_drafter_selection(topology_path)
+     except DrafterSelectionError as exc:
+         return [f"drafter_selection: {exc}"]
+-    return check_lean(registry, selection)
++    errors = check_lean(registry, selection)
++    errors.extend(check_legacy_drafter_conflicts(registry, topology_path=topology_path))
++    return errors
+ 
+ 
+ def artifact_pins_strict_from_env() -> bool:
+diff --git a/src/registry/stack_priors.py b/src/registry/stack_priors.py
+index c7c2e758..8f7ce0b4 100644
+--- a/src/registry/stack_priors.py
++++ b/src/registry/stack_priors.py
+@@ -299,6 +299,32 @@ def live_stack_role_records(path: Path = DEFAULT_OUTPUT) -> dict[str, dict[str,
+     return live
+ 
+ 
++def stack_prior_default_launched(record: dict[str, Any]) -> bool:
++    """Whether a default ``start`` launches the role represented by this record.
++
++    WARM roles remain ``live_stack`` (declared and routable once started), but do
++    not count as expected after default start. Pre-flag artifacts fall back to tier.
++    """
++    serving = record.get("serving") if isinstance(record, dict) else None
++    if not isinstance(serving, dict):
++        return False
++    flag = serving.get("default_launch")
++    if isinstance(flag, bool):
++        return flag
++    return serving.get("tier") != "warm"
++
++
++def live_stack_default_launch_role_records(
++    path: Path = DEFAULT_OUTPUT,
++) -> dict[str, dict[str, Any]]:
++    """Return live stack-prior role records whose serving process starts by default."""
++    return {
++        role: record
++        for role, record in live_stack_role_records(path).items()
++        if stack_prior_default_launched(record)
++    }
++
++
+ def launcher_tenant_role_records(path: Path = DEFAULT_OUTPUT) -> dict[str, dict[str, Any]]:
+     """Return launcher-tenant stack-prior role records keyed by role name.
+ 
+@@ -619,10 +645,19 @@ def _stack_prior_serves_llama_slots(serving: dict[str, Any]) -> bool:
+     return isinstance(binary_path, str) and Path(binary_path).name == "llama-server"
+ 
+ 
+-def live_stack_slot_query_ports(path: Path = DEFAULT_OUTPUT) -> dict[str, list[int]]:
++def live_stack_slot_query_ports(
++    path: Path = DEFAULT_OUTPUT,
++    *,
++    default_launch_only: bool = False,
++) -> dict[str, list[int]]:
+     """Return live llama-server slot-query ports keyed by canonical role."""
+     ports_by_role: dict[str, set[int]] = {}
+-    for role, record in live_stack_role_records(path).items():
++    records = (
++        live_stack_default_launch_role_records(path)
++        if default_launch_only
++        else live_stack_role_records(path)
++    )
++    for role, record in records.items():
+         serving = stack_prior_serving(record)
+         if not _stack_prior_serves_llama_slots(serving):
+             continue
+@@ -1306,6 +1341,16 @@ def _stack_manifest_info(
+                             launch_requirements,
+                         ),
+                     }
++    default_ports = {
++        server.get("port")
++        for server in _filter_by_numa_mode(HOT_SERVERS, numa_mode)
++        if isinstance(server, dict) and isinstance(server.get("port"), int)
++    }
++    for record in roles.values():
++        record["default_launch"] = bool(
++            not record.get("launcher_only_tenant")
++            and set(record.get("ports") or []) & default_ports
++        )
+     return aliases, roles
+ 
+ 
+@@ -2840,17 +2885,27 @@ def _serving_record(
+     else:
+         endpoint = None
+ 
++    resolved_tier = (
++        launch_cfg.get("tier")
++        if isinstance(launch_cfg, dict) and launch_cfg.get("tier") is not None
++        else server_cfg.get("tier")
++        if isinstance(server_cfg, dict)
++        else None
++    )
++    default_launch = (
++        bool(launch_cfg["default_launch"])
++        if isinstance(launch_cfg, dict) and "default_launch" in launch_cfg
++        else (resolved_tier != "warm" if isinstance(launch_cfg, dict) else False)
++    )
++
+     return {
+         "endpoint": endpoint,
+         "server_role": server_role,
+         "binding": binding,
+         "ports": sorted_ports,
+         "slots": slots if isinstance(slots, int) and slots > 0 else None,
+-        "tier": launch_cfg.get("tier")
+-        if isinstance(launch_cfg, dict) and launch_cfg.get("tier") is not None
+-        else server_cfg.get("tier")
+-        if isinstance(server_cfg, dict)
+-        else None,
++        "tier": resolved_tier,
++        "default_launch": default_launch,
+         "effective_context_tokens": launch_cfg.get("effective_context_tokens")
+         if isinstance(launch_cfg, dict)
+         and isinstance(launch_cfg.get("effective_context_tokens"), int)
+diff --git a/tests/unit/test_scg_priors_warm_and_draft_sel_2.py b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+new file mode 100644
+index 00000000..24b83685
+--- /dev/null
++++ b/tests/unit/test_scg_priors_warm_and_draft_sel_2.py
+@@ -0,0 +1,539 @@
++"""Tests for SCG-PRIORS-WARM, SCG-PRIORS-WARM-b, and DRAFT-SEL-2."""
++
++from __future__ import annotations
++
++import asyncio
++import copy
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import patch
++
++import pytest
++import yaml
++
++from scripts.autopilot import autopilot, host_health, kv_compress, preflight_audit
++from scripts.benchmark import corpus_quality_gate, seeding_types
++from scripts.server import stack_commands
++from scripts.validate import stack_change_guard as scg
++from src import cli_orch
++from src.api.routes import health as health_route
++from src.registry import registry_validator as rv
++from src.registry.drafter_selection import (
++    audit_legacy_drafter_fields,
++    check_legacy_drafter_conflicts,
++)
++from src.registry.registry_loader import RegistryLoader
++from src.registry.stack_priors import (
++    _serving_record,
++    _stack_manifest_info,
++    live_stack_default_launch_role_records,
++    live_stack_role_records,
++    live_stack_slot_query_ports,
++    stack_prior_default_launched,
++)
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++LIVE_REGISTRY_PATH = REPO_ROOT / "orchestration" / "model_registry.yaml"
++LIVE_TOPOLOGY_PATH = REPO_ROOT / "orchestration" / "stack_topology.yaml"
++
++
++def _write_yaml(path: Path, payload: dict) -> Path:
++    path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
++    return path
++
++
++def _priors_with_hot_and_warm(
++    tmp_path: Path,
++    *,
++    include_flag: bool = True,
++) -> Path:
++    def _serving(
++        *,
++        endpoint: str,
++        ports: list[int],
++        tier: str,
++        default_launch: bool,
++        model_path: str,
++        alias: bool = False,
++        primary_role: str,
++        slot_save_path: str | None = None,
++    ) -> dict:
++        block: dict = {
++            "endpoint": endpoint,
++            "server_role": primary_role,
++            "binding": "unit",
++            "ports": ports,
++            "slots": 1,
++            "tier": tier,
++            "effective_context_tokens": 32768,
++            "binary": "llama.cpp",
++            "binary_dir": None,
++            "numa_policy": "unit",
++            "shared_mmap": False,
++            "launch": {
++                "entries": [{"port": ports[0], "primary_role": primary_role, "mode": "default", "alias": alias}],
++                "primary_roles": [primary_role],
++                "modes": ["default"],
++                "requirements": {"model_path": model_path},
++                "runtime": {"cache": {"slot_save_path": slot_save_path}} if slot_save_path else {},
++            },
++        }
++        if include_flag:
++            block["default_launch"] = default_launch
++        return block
++
++    payload = {
++        "stack_priors_version": 4,
++        "contract": {"schema": "epyc.stack_priors", "version": 4},
++        "compiled_at": "2026-12-01T00:00:00Z",
++        "status": "compiled",
++        "coverage_scope": "unit",
++        "precedence_spec": "docs/reference/stack-truth-precedence.md",
++        "source_artifacts": {},
++        "known_global_gaps": {},
++        "roles": {
++            "frontdoor": {
++                "role": "frontdoor",
++                "deployment_status": "live_stack",
++                "status": "compiled",
++                "model_id": "qwen36-35b",
++                "display_name": "Frontdoor",
++                "serving": _serving(
++                    endpoint="http://localhost:8070",
++                    ports=[8070, 8080, 8180],
++                    tier="hot",
++                    default_launch=True,
++                    model_path="/models/frontdoor.gguf",
++                    primary_role="frontdoor",
++                    slot_save_path="/tmp/slots-frontdoor",
++                ),
++                "priors": {"throughput_tps": 40.0, "quality_overall": 0.8, "memory_cost": 1.0},
++                "acceleration": {},
++                "model": {"mem_gb": 35.2, "n_layers": 40},
++                "evidence": {},
++                "known_gaps": [],
++            },
++            "worker_general": {
++                "role": "worker_general",
++                "deployment_status": "live_stack",
++                "status": "compiled",
++                "model_id": "qwen36-35b",
++                "display_name": "Worker General",
++                "serving": _serving(
++                    endpoint="http://localhost:8070",
++                    ports=[8070, 8080, 8180],
++                    tier="hot",
++                    default_launch=True,
++                    model_path="/models/frontdoor.gguf",
++                    alias=True,
++                    primary_role="frontdoor",
++                    slot_save_path="/tmp/slots-frontdoor",
++                ),
++                "priors": {"throughput_tps": 40.0, "quality_overall": 0.8, "memory_cost": 1.0},
++                "acceleration": {},
++                "model": {"mem_gb": 35.2, "n_layers": 40},
++                "evidence": {},
++                "known_gaps": [],
++            },
++            "worker_vision": {
++                "role": "worker_vision",
++                "deployment_status": "live_stack",
++                "status": "compiled",
++                "model_id": "qwen3-vl-30b",
++                "display_name": "Worker Vision",
++                "serving": _serving(
++                    endpoint="http://localhost:8086",
++                    ports=[8086],
++                    tier="warm",
++                    default_launch=False,
++                    model_path="/models/vision.gguf",
++                    primary_role="worker_vision",
++                    slot_save_path="/tmp/slots-vision",
++                ),
++                "priors": {"throughput_tps": 20.0, "quality_overall": 0.7, "memory_cost": 2.0},
++                "acceleration": {},
++                "model": {"mem_gb": 18.3, "n_layers": 48},
++                "evidence": {},
++                "known_gaps": [],
++            },
++            "vision_escalation": {
++                "role": "vision_escalation",
++                "deployment_status": "live_stack",
++                "status": "compiled",
++                "model_id": "qwen3-vl-30b",
++                "display_name": "Vision Escalation",
++                "serving": _serving(
++                    endpoint="http://localhost:8086",
++                    ports=[8086],
++                    tier="warm",
++                    default_launch=False,
++                    model_path="/models/vision.gguf",
++                    alias=True,
++                    primary_role="worker_vision",
++                    slot_save_path="/tmp/slots-vision",
++                ),
++                "priors": {"throughput_tps": 20.0, "quality_overall": 0.7, "memory_cost": 2.0},
++                "acceleration": {},
++                "model": {"mem_gb": 18.3, "n_layers": 48},
++                "evidence": {},
++                "known_gaps": [],
++            },
++        },
++    }
++    return _write_yaml(tmp_path / "stack_priors.yaml", payload)
++
++
++# ---------------------------------------------------------------------------
++# SCG-PRIORS-WARM: compiler default_launch + seeding readers + guard checks
++# ---------------------------------------------------------------------------
++
++
++def test_compiler_stamps_default_launch_false_on_warm_and_true_on_hot() -> None:
++    from scripts.server.stack_manifest import HOT_SERVERS, _filter_by_numa_mode
++
++    _, roles = _stack_manifest_info(numa_mode="both")
++    assert roles
++    hot_ports = {
++        server["port"]
++        for server in _filter_by_numa_mode(HOT_SERVERS, "both")
++        if isinstance(server, dict) and isinstance(server.get("port"), int)
++    }
++    warm_roles = [r for r, cfg in roles.items() if cfg.get("tier") == "warm"]
++    assert {"worker_vision", "vision_escalation"} <= set(warm_roles)
++
++    for role, cfg in roles.items():
++        expected = bool(not cfg.get("launcher_only_tenant") and (set(cfg.get("ports") or []) & hot_ports))
++        assert cfg["default_launch"] is expected, role
++        serving = _serving_record(role, {}, None, role, None, "unit", cfg)
++        assert serving["default_launch"] is expected, role
++
++    for warm_role in warm_roles:
++        assert roles[warm_role]["default_launch"] is False
++
++
++def test_default_launch_helpers_preserve_live_stack_and_filter_warm(tmp_path: Path) -> None:
++    priors = _priors_with_hot_and_warm(tmp_path, include_flag=True)
++    assert set(live_stack_role_records(priors)) == {
++        "frontdoor",
++        "worker_general",
++        "worker_vision",
++        "vision_escalation",
++    }
++    assert set(live_stack_default_launch_role_records(priors)) == {
++        "frontdoor",
++        "worker_general",
++    }
++    assert seeding_types._read_stack_prior_default_roles(priors) == [
++        "frontdoor",
++        "worker_general",
++    ]
++    assert [r["name"] for r in seeding_types._read_stack_prior_active_roles(priors)] == [
++        "frontdoor",
++        "worker_general",
++    ]
++
++    # Pre-flag artifact falls back to tier != "warm"
++    legacy_dir = tmp_path / "legacy"
++    legacy_dir.mkdir()
++    legacy_priors = _priors_with_hot_and_warm(legacy_dir, include_flag=False)
++    assert set(live_stack_default_launch_role_records(legacy_priors)) == {
++        "frontdoor",
++        "worker_general",
++    }
++    assert stack_prior_default_launched({"serving": {"tier": "warm", "default_launch": True}}) is True
++    assert stack_prior_default_launched({"serving": {"tier": "hot", "default_launch": False}}) is False
++
++
++def test_guard_rejects_warm_role_marked_default_launch(tmp_path: Path) -> None:
++    priors_path = _priors_with_hot_and_warm(tmp_path, include_flag=True)
++    priors = yaml.safe_load(priors_path.read_text(encoding="utf-8"))
++    priors["roles"]["worker_vision"]["serving"]["default_launch"] = True
++
++    targets = {
++        "frontdoor": {
++            "port": 8070,
++            "ports": [8070, 8080, 8180],
++            "tier": "hot",
++            "default_launch": True,
++        },
++        "worker_vision": {
++            "port": 8086,
++            "ports": [8086],
++            "tier": "warm",
++            "default_launch": False,
++        },
++    }
++    align_errors = scg.validate_launch_manifest_serving_alignment(
++        priors,
++        launch_manifest_targets=targets,
++    )
++    assert any("worker_vision" in e and "default_launch" in e for e in align_errors), align_errors
++
++    bad_path = _write_yaml(tmp_path / "bad_priors.yaml", priors)
++    guard_res = scg.validate_stack_priors(
++        bad_path,
++        launch_manifest_targets=targets,
++        accepted_gaps_path=None,
++    )
++    assert any("live WARM role 'worker_vision'" in e for e in guard_res.errors), guard_res.errors
++
++
++# ---------------------------------------------------------------------------
++# SCG-PRIORS-WARM-b: 8 resident default-start consumers exclude WARM roles
++# ---------------------------------------------------------------------------
++
++
++def test_health_route_does_not_degrade_when_warm_vision_is_down_by_design(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    priors = _priors_with_hot_and_warm(tmp_path, include_flag=True)
++
++    # Simulate runtime_facts where only default-launched :8070 is running and :8086 is down.
++    monkeypatch.setitem(
++        sys.modules,
++        "scripts.server.runtime_facts_manifest",
++        SimpleNamespace(
++            read_runtime_stack_selected_servers=lambda: [
++                {"port": 8070, "roles": ["frontdoor", "worker_general"]},
++            ]
++        ),
++    )
++
++    urls, missing = health_route._runtime_selected_backend_urls(priors) or ({}, set())
++    assert urls == {"frontdoor/worker_general": "http://localhost:8070"}
++    assert missing == set()
++    assert health_route._stack_prior_backend_urls(priors) == {
++        "frontdoor/worker_general": "http://localhost:8070"
++    }
++
++    async def fake_probe(url: str, timeout: float = 2.0) -> dict:
++        return {
++            "ok": True,
++            "latency_ms": 1.0,
++            "url": url,
++            "status_code": 200,
++            "failure_reason": "",
++            "failure_detail": "",
++        }
++
++    monkeypatch.setattr(health_route, "_DEFAULT_STACK_PRIORS_PATH", priors)
++    monkeypatch.setattr(health_route, "_probe_backend", fake_probe)
++    monkeypatch.setattr(health_route, "_check_knowledge_tools", lambda: {})
++    tracker = SimpleNamespace(get_status=lambda: {})
++    resp = asyncio.run(health_route.health(tracker))
++    assert resp.status == "ok"
++    assert resp.models_loaded == 1
++
++
++def test_remaining_default_start_consumers_exclude_warm_roles(
++    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
++) -> None:
++    priors = _priors_with_hot_and_warm(tmp_path, include_flag=True)
++
++    # 1. cli_orch status
++    assert cli_orch._stack_status_targets(priors) == [("frontdoor/worker_general", 8070)]
++
++    # 2. stack_commands _declared_non_optional_services
++    with patch.object(
++        stack_commands,
++        "live_stack_default_launch_role_records",
++        return_value=live_stack_default_launch_role_records(priors),
++    ), patch.object(stack_commands, "DOCKER_SERVICES", []):
++        assert stack_commands._declared_non_optional_services() == [
++            ("frontdoor/worker_general", 8070, "/health"),
++            ("frontdoor/worker_general", 8080, "/health"),
++            ("frontdoor/worker_general", 8180, "/health"),
++        ]
++
++    # 3. autopilot/preflight_audit
++    preflight_targets = preflight_audit._model_server_targets(priors, "http://localhost:8000")
++    assert ("API", "http://localhost:8000/health") in preflight_targets
++    assert ("frontdoor/worker_general", "http://localhost:8070/health") in preflight_targets
++    assert all("8086" not in url for _, url in preflight_targets)
++
++    # 4. host_health fallback rewarm + _stack_rewarm_ggufs
++    assert host_health._fallback_rewarm_ggufs_from_stack_priors(priors) == ("/models/frontdoor.gguf",)
++    seen_server_ports: list[int] = []
++
++    def _fake_collect(servers, *_args, **_kwargs):
++        seen_server_ports.extend(s["port"] for s in servers if isinstance(s, dict))
++        return {"k": {"path": Path("/models/frontdoor.gguf"), "size_bytes": 100}}
++
++    monkeypatch.setattr("scripts.server.stack_prewarm.collect_targets", _fake_collect)
++    monkeypatch.setattr("scripts.server.orchestrator_stack.build_server_command", lambda *a, **k: [])
++    monkeypatch.setattr("src.registry.registry_loader.RegistryLoader", lambda *a, **k: SimpleNamespace())
++    assert host_health._stack_rewarm_ggufs() == ("/models/frontdoor.gguf",)
++    assert 8086 not in seen_server_ports
++
++    # 5. corpus_quality_gate
++    models = corpus_quality_gate._load_live_models(priors)
++    assert set(models) == {"frontdoor", "worker_general"}
++
++    # 6. kv_compress compress-all (while explicit role lookup still finds warm layer count)
++    assert kv_compress.production_ports_from_stack_priors(priors) == {"frontdoor": 8070}
++    assert kv_compress._stack_prior_layer_count_for_role("worker_vision", priors) == 48
++
++    # 7. autopilot /slots polling
++    assert live_stack_slot_query_ports(priors, default_launch_only=False) == {
++        "frontdoor": [8070],
++        "worker_vision": [8086],
++    }
++    assert autopilot._slot_query_ports_from_stack_priors(priors) == {"frontdoor": [8070]}
++
++
++# ---------------------------------------------------------------------------
++# DRAFT-SEL-2: deterministic audit + conflict validation
++# ---------------------------------------------------------------------------
++
++
++def test_live_lean_registry_passes_validation_and_audit_has_zero_conflicts() -> None:
++    assert rv.validate_all(LIVE_REGISTRY_PATH) == []
++    lean = yaml.safe_load(LIVE_REGISTRY_PATH.read_text(encoding="utf-8"))
++    report_a = audit_legacy_drafter_fields(lean, topology_path=LIVE_TOPOLOGY_PATH)
++    report_b = audit_legacy_drafter_fields(lean, topology_path=LIVE_TOPOLOGY_PATH)
++    assert report_a == report_b
++    assert report_a["summary"]["conflicts_count"] == 0
++    assert report_a["roles"]["qwen38_27b_q8_local"]["classification"] == "modern_drafters_owner"
++    assert report_a["server_mode"]["architect_critic"]["classification"] == "modern_projected"
++    # Frontdoor aliases must no longer carry stale draft_qwen25 / draft_qwen3_coder_0_75b fields
++    for alias in ("worker_math", "toolrunner", "worker_general"):
++        acc = lean["roles"][alias]["acceleration"]
++        assert "draft_role" not in acc
++        assert acc["inherits_spec_from"] == "frontdoor"
++        assert acc["draft_max"] == 4 and acc["k"] == 4
++
++
++def _base_legacy_registry() -> dict:
++    return {
++        "runtime_defaults": {},
++        "server_mode": {
++            "frontdoor": {
++                "port": 8070,
++                "model_role": "qwen36_local",
++                "model": "/models/frontdoor.gguf",
++                "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
++                "shared_with": ["worker_math"],
++                "acceleration": {
++                    "type": "speculative_decoding",
++                    "spec_type": "draft-mtp",
++                    "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
++                    "draft_max": 4,
++                    "k": 4,
++                },
++            }
++        },
++        "roles": {
++            "frontdoor": {
++                "model": {"path": "/models/frontdoor.gguf"},
++                "acceleration": {
++                    "type": "speculative_decoding",
++                    "spec_type": "draft-mtp",
++                    "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
++                    "draft_max": 4,
++                    "k": 4,
++                },
++            },
++            "worker_math": {
++                "model": {"path": "/models/frontdoor.gguf"},
++                "acceleration": {
++                    "type": "none",
++                    "inherits_spec_from": "frontdoor",
++                    "spec_type": "draft-mtp",
++                    "draft_model": "Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
++                    "draft_max": 4,
++                    "k": 4,
++                },
++            },
++            "qwen36_local": {"model": {"path": "/models/frontdoor.gguf"}},
++        },
++    }
++
++
++@pytest.mark.parametrize(
++    "mutator,expected_fragment",
++    [
++        (
++            lambda r: r["server_mode"]["frontdoor"].__setitem__("draft_model", "OTHER-DRAFT.gguf"),
++            "disagrees with server_mode.frontdoor.acceleration.draft_model",
++        ),
++        (
++            lambda r: r["roles"]["frontdoor"]["acceleration"].__setitem__("draft_max", 8),
++            "draft_max=8 disagrees with k=4",
++        ),
++        (
++            lambda r: r["roles"]["frontdoor"]["acceleration"].update({"draft_max": 8, "k": 8}),
++            "server_mode.frontdoor.acceleration.draft_max=4 disagrees with roles.frontdoor.acceleration.draft_max=8",
++        ),
++        (
++            lambda r: r["roles"]["worker_math"]["acceleration"].update(
++                {"type": "speculative_decoding", "draft_role": "draft_qwen25", "k": 8}
++            ),
++            "alias 'worker_math' (host 'frontdoor')",
++        ),
++        (
++            lambda r: r["roles"]["frontdoor"]["acceleration"].__setitem__(
++                "speculative_decoding", {"k": 16}
++            ),
++            "disagrees with speculative_decoding.k=16",
++        ),
++        (
++            lambda r: r["roles"].__setitem__(
++                "orphan",
++                {
++                    "model": {"path": "/models/x.gguf"},
++                    "acceleration": {"type": "speculative_decoding", "draft_role": "missing_draft", "k": 8},
++                },
++            ),
++            "draft_role='missing_draft' is missing from roles",
++        ),
++        (
++            lambda r: r["roles"]["worker_math"]["acceleration"].pop("inherits_spec_from"),
++            "type='none' without inherits_spec_from",
++        ),
++    ],
++)
++def test_conflicting_legacy_drafter_fields_fail_validation(
++    tmp_path: Path, mutator, expected_fragment: str
++) -> None:
++    reg = copy.deepcopy(_base_legacy_registry())
++    assert check_legacy_drafter_conflicts(reg, topology_path=tmp_path / "missing_topo.yaml") == []
++
++    mutator(reg)
++    errors = check_legacy_drafter_conflicts(reg, topology_path=tmp_path / "missing_topo.yaml")
++    assert any(expected_fragment in err for err in errors), errors
++
++    # Verify validate_all catches the conflict end-to-end too.
++    reg_path = _write_yaml(tmp_path / "registry.yaml", reg)
++    all_errors = rv.validate_all(reg_path, strict_artifact_pins=False)
++    assert any(expected_fragment in err for err in all_errors), all_errors
++
++
++def test_topology_spec_overrides_conflict_is_rejected(tmp_path: Path) -> None:
++    reg = _base_legacy_registry()
++    topo = _write_yaml(
++        tmp_path / "topology.yaml",
++        {"numa_config": {"frontdoor": {"spec_overrides": {"draft_max": 16}}}},
++    )
++    errors = check_legacy_drafter_conflicts(reg, topology_path=topo)
++    assert any("spec_overrides.draft_max=16" in err for err in errors), errors
++
++
++def test_registry_loader_reads_draft_max_when_k_is_omitted(tmp_path: Path) -> None:
++    (tmp_path / "m.gguf").touch()
++    reg_path = _write_yaml(
++        tmp_path / "reg.yaml",
++        {
++            "runtime_defaults": {"model_base_path": str(tmp_path)},
++            "roles": {
++                "frontdoor": {
++                    "tier": "A",
++                    "model": {"name": "m", "path": "m.gguf", "quant": "Q8_0", "size_gb": 1.0},
++                    "acceleration": {"type": "speculative_decoding", "draft_max": 4},
++                    "memory": {"residency": "hot"},
++                }
++            },
++        },
++    )
++    loader = RegistryLoader(reg_path, validate_paths=True)
++    assert loader.get_role("frontdoor").acceleration.k == 4
+-- 
+2.56.0
+
