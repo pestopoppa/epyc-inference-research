@@ -1,0 +1,117 @@
+{
+  "schema": "epyc.draft_head_svd_wire.v1",
+  "timestamp": "2026-12-01T09:33:52Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build": "cpu-20261201-dc7f6eb49-c27r3",
+  "region": "Nodes 2+3 48T (--cpunodebind=2,3 --interleave=2,3)",
+  "model": "Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf",
+  "draft_model": "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf",
+  "svd_factor_info": {
+    "gguf_name": "q38fn-mtp-head-svd-r256-q8_0.gguf",
+    "gguf_sha256": "fb8402f5778e06f43a2fbc0866c8cc5b1bbdbe75ac5c93cf0870a8238a8360f1",
+    "gguf_bytes": 70165024,
+    "rank": 256,
+    "C": 16384,
+    "a_type": "Q8_0",
+    "n_embd": 2560,
+    "n_vocab": 248320,
+    "full_vocab_r256_energy_ratio": 0.326996,
+    "sub32k_vocab_k": 32768,
+    "sub32k_r128_energy_ratio": 0.210327,
+    "sub32k_r256_energy_ratio": 0.291832,
+    "sub32k_r128_bytes_vs_sub32k_q6k_ratio": 0.0838,
+    "wall_s": 10.0
+  },
+  "stopped_early_futility": false,
+  "summary": {
+    "exact": {
+      "d1k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 25.634,
+        "stdev_tg_tps": 1.074,
+        "mean_acc": 0.7876,
+        "shas": [
+          "c25f50d3a381"
+        ]
+      },
+      "d32k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 17.107,
+        "stdev_tg_tps": 0.745,
+        "mean_acc": 0.7876,
+        "shas": [
+          "ab935cd63238"
+        ]
+      },
+      "witness": []
+    },
+    "draft_vocab_32k": {
+      "d1k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 29.455,
+        "stdev_tg_tps": 0.701,
+        "mean_acc": 0.7949,
+        "shas": [
+          "bee55f8c04ec"
+        ]
+      },
+      "d32k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 16.348,
+        "stdev_tg_tps": 0.848,
+        "mean_acc": 0.7458,
+        "shas": [
+          "ab935cd63238"
+        ]
+      },
+      "witness": [
+        "[mtp-vocab] INFO: LLAMA_MTP_DRAFT_VOCAB=/mnt/raid0/llm/tmp/q38fn-gemv2-20261125/vocab/draft_vocab_32k.txt ACTIVE: K 32768 of vocab 248320, head q6_K (68.8 MB sub-head)"
+      ]
+    },
+    "svd_r256_c16384": {
+      "d1k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 23.083,
+        "stdev_tg_tps": 1.628,
+        "mean_acc": 0.7478,
+        "shas": [
+          "54ad9f47e340"
+        ]
+      },
+      "d32k": {
+        "n_blocks": 4,
+        "mean_tg_tps": 17.889,
+        "stdev_tg_tps": 1.008,
+        "mean_acc": 0.8182,
+        "shas": [
+          "ab935cd63238"
+        ]
+      },
+      "witness": [
+        "[mtp-svd] ACTIVE: LLAMA_MTP_DRAFT_HEAD_SVD: /mnt/raid0/llm/tmp/c26-campaign-20261130/q38fn-mtp-head-svd-r256-q8_0.gguf rank 256, d 2560, vocab 248320, A q8_0, C 16384"
+      ]
+    }
+  },
+  "deltas_vs_exact": {
+    "draft_vocab_32k": {
+      "d1k_delta_pct": 14.91,
+      "d32k_delta_pct": -4.44,
+      "d1k_acc_drop": -0.0073,
+      "d32k_acc_drop": 0.0418,
+      "greedy_sha_exact_d1k": false,
+      "greedy_sha_exact_d32k": true,
+      "passes_adoption_rule": false
+    },
+    "svd_r256_c16384": {
+      "d1k_delta_pct": -9.95,
+      "d32k_delta_pct": 4.57,
+      "d1k_acc_drop": 0.0398,
+      "d32k_acc_drop": -0.0306,
+      "greedy_sha_exact_d1k": false,
+      "greedy_sha_exact_d32k": true,
+      "passes_adoption_rule": false
+    }
+  },
+  "winner": "exact",
+  "verdict": "KEEP_EXACT_BELOW_3PCT_GATE"
+}
