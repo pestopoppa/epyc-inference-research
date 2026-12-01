@@ -65,7 +65,8 @@ the falsifier state from the falsifier it carries and REFUSES to exist for (i) o
 `claim_for_hypothesis()` is the only route from a hypothesis to a resource claim and it
 accepts nothing else, so there is no path along which state (i) or (ii) reaches a claim
 — not by constructing a token, not by calling the acquirer directly from this module
-(`audit_falsifier_required_before_claim()` proves the second from this module's AST).
+(`test_hypotheses.audit_falsifier_required_before_claim()` proves the second from this
+module's AST).
 
 THE MEMORY PLANE IS CONSULTED BEFORE COMPUTE, NOT AFTER (2026-08-04)
 ---------------------------------------------------------------------
@@ -98,41 +99,19 @@ What the verdict does:
 acquirer without a verdict (`LedgerNotConsulted`) or with a FAIL edited into it is
 refused there as well.
 
-ADOPTION TRANSFERS OWNERSHIP (2026-08-04, operator-approved)
-------------------------------------------------------------
+ADOPTION IS A LEDGER RECORD, NOT A CODE PATH (C3-04, 2026-12-01)
+----------------------------------------------------------------
 *"if the agents choose to pick up one of my hypotheses, it should be removed from
-OperatorHypothesisStore since it becomes owned by the agents."* `adopt()` is that move,
-and it is a move between TWO DURABLE STORES with exactly three failure modes:
-
-* **LOST** — removed from the store, never recorded in the ledger. The operator's idea
-  vanishes with no trace. UNACCEPTABLE, and structurally impossible here: `adopt()`
-  opens an untracked hypothesis into the ledger before it touches the file at all.
-* **DUPLICATE** — recorded, not removed. Recoverable, and DETECTABLE by id
-  (`adoption_duplicates()`), repairable by id (`reconcile_adoptions()`).
-* **ORPHANED** — recorded and removed with nothing linking them. Prevented by writing
-  the operator's own entry BYTES and the full hypothesis content INLINE in the adoption
-  record, so the record stands alone if the file is never read again.
-
-**JOURNAL FIRST, THEN REMOVE**, and the ledger is the source of truth. A crash between
-the two leaves a DUPLICATE, which is the direction this is deliberately failed toward.
-
-Two further properties make removal acceptable at all:
+OperatorHypothesisStore since it becomes owned by the agents."* The write path that
+did this (`adopt()`, the byte splicer, the adoption lock, `reconcile_adoptions()`)
+had no non-test caller and was removed. What remains is READ-ONLY and must keep
+decoding old ledgers: the `Adoption` record, the `EVENT_ADOPTED` fold, `intake()`
+reporting `adopted_but_still_in_store`, and `trace()`.
 
 * **Operator traceability.** `trace()` resolves a `hypothesis_id` to its adoption, its
-  attempts, its claim authorizations and its resolution. Removal without a findable
-  trace is just deletion.
-* **The store is OPERATOR-OWNED.** The rewrite is a BYTE SPLICE — the entry's own text
-  span is cut out and every other entry is carried across unchanged, verified span by
-  span before the bytes are written — then `os.replace`d atomically. An operator who
-  opens their file after an adoption sees their own text, untouched, minus one entry.
-
-Two agents must not both adopt one hypothesis, and the store is a plain file with no
-lock. `OperatorHypothesisStore.adoption_lock()` uses the discipline
-`resource/device_claim.py` already established rather than inventing a second one:
-`flock(LOCK_EX|LOCK_NB)` on a never-unlinked sidecar, a holder payload from
-`device_claim.current_holder_identity()` (pid + `/proc` start ticks + boot id), and
-`device_claim.assess_holder_liveness()` to classify what it finds — where `unknown` is
-a third outcome and never a soft `dead`.
+  attempts, its claim authorizations and its resolution — the only way to ask what
+  happened to an entry that is no longer in the file.
+* **The store is OPERATOR-OWNED.** Nothing in this module rewrites it.
 
 THE GRADING IS THE SAFETY PROPERTY, AND IT IS STRUCTURAL
 --------------------------------------------------------
@@ -142,7 +121,7 @@ than intended:
 * `Hypothesis` has **no `evidence_grade` field** — it is a read-only property returning
   `entry_grade(origin)`, and `entry_grade` is total over `ORIGINS` and constant. A new
   origin that forgot to be `design_prior` cannot exist, because the function does not
-  branch on origin at all; `audit_no_origin_grade_promotion()` proves both facts from
+  branch on origin at all; `test_hypotheses.audit_no_origin_grade_promotion()` proves both facts from
   the objects.
 * The operator store **refuses an `evidence_grade` key outright** (`_REFUSED_ENTRY_KEYS`).
   A store that could state its own grade is a store that can launder a hunch into a
@@ -198,9 +177,7 @@ price at this scale; it is noted here rather than silently optimized.
 
 This module runs NO inference, NO benchmark and NO build; it starts, stops and signals
 NO process; it calls NO model. It writes the ledger under the controller root it is
-given, and — only along the adoption path, only under the adoption lock, and only ever
-by REMOVING one entry — the operator store file it is handed plus that store's sidecar
-lock. It acquires no resource claim itself: `claim_for_hypothesis()` takes the acquirer
+given, and never writes the operator store file it is handed. It acquires no resource claim itself: `claim_for_hypothesis()` takes the acquirer
 as an argument and is exercised against a fake one.
 
 Governing instrument: `measurement/protocols/kernel-research.md` (P-AK-SEARCH-1,
@@ -208,21 +185,15 @@ RATIFIED 2026-08-03). Nothing here ranks, banks, composes or contributes to read
 """
 from __future__ import annotations
 
-import ast
 import dataclasses
-import fcntl
 import json
 import os
 import re
-import tempfile
-import time
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Mapping, Optional, Protocol, Sequence
 
 from .. import journal, schemas
-from ..resource import device_claim as _device_claim
 from .shared import ControllerError
 # `state_machine.py` was removed with the rest of the AK4 strategy plane. It
 # owned exactly one thing this module needs: the base refusal class. Restoring
@@ -237,8 +208,6 @@ __all__ = [
     "HypothesisAlreadyTracked", "QuestionRewritten", "ResolutionEvidenceMissing",
     "FalsifierRequiredBeforeCompute", "FalsifierAlreadyStated",
     "LedgerNotConsulted", "RepeatsAReceiptedNegative",
-    "HypothesisAlreadyAdopted", "HypothesisNotInStore", "AdoptionLockUnavailable",
-    "AdoptionLockInconsistent", "StoreRewriteRefused",
     # vocabulary
     "ORIGIN_OPERATOR", "ORIGIN_PLANNER", "ORIGIN_CRITIC", "ORIGIN_CONTROLLER",
     "ORIGIN_IMPORT", "ORIGINS",
@@ -257,12 +226,11 @@ __all__ = [
     "MATCH_CLASS_CONDITIONAL_NEGATIVE", "MATCH_CLASS_CONFOUNDED_RESULT",
     "MATCH_CLASS_SUPERSEDED_FACT", "MATCH_CLASS_LOW_VALUE", "MATCH_CLASSES",
     "REJECTING_MATCH_CLASSES",
-    "STORE_SCHEMA", "ROUND_BLOCK_SCHEMA", "LEDGER_FILENAME", "ADOPTION_LOCK_SUFFIX",
+    "STORE_SCHEMA", "ROUND_BLOCK_SCHEMA", "LEDGER_FILENAME",
     # types
     "Hypothesis", "Attempt", "ResolutionEvidence", "TrackedHypothesis",
     "LedgerEvent", "LedgerRead", "IntakeReport", "LedgerMatch",
     "FalsifierProposal", "ClaimAuthorization", "Adoption", "HypothesisTrace",
-    "EntrySpan", "StoreRemoval",
     # seams
     "HypothesisRecorder", "DoNotRepeatLedger",
     # implementations
@@ -272,7 +240,6 @@ __all__ = [
     "entry_grade", "falsifier_optional_on_entry", "classify_falsifier",
     "fold_ledger", "check_do_not_repeat",
     "claim_for_hypothesis",
-    "audit_no_origin_grade_promotion", "audit_falsifier_required_before_claim",
 ]
 
 
@@ -372,40 +339,6 @@ class FalsifierAlreadyStated(HypothesisError):
     A second falsifier is a REWRITTEN falsifier, which is how any hypothesis becomes
     "confirmed" — the same defect `QuestionRewritten` names, reached from the other
     side.
-    """
-
-
-class HypothesisAlreadyAdopted(HypothesisError):
-    """Two agents tried to adopt one operator hypothesis.
-
-    Adoption transfers OWNERSHIP, so it happens exactly once. The loser of the race
-    gets this rather than a second adoption record.
-    """
-
-
-class HypothesisNotInStore(HypothesisStoreError):
-    """Adoption named an id the operator store does not carry."""
-
-
-class AdoptionLockUnavailable(HypothesisError):
-    """The store's adoption lock was held for the whole budget."""
-
-
-class AdoptionLockInconsistent(HypothesisError):
-    """The adoption lock was free but its recorded holder is alive or unverifiable.
-
-    Mirrors `device_claim.DeviceClaimInconsistent`: `unknown` is a third outcome and
-    never a soft `dead`, so nothing is taken.
-    """
-
-
-class StoreRewriteRefused(HypothesisStoreError):
-    """The operator store could not be rewritten with exactly one entry removed.
-
-    Raised BEFORE any byte is replaced. When it is raised after the adoption record is
-    already durable, the resulting state is a DUPLICATE (recorded, not removed) — the
-    direction this move is deliberately failed toward, detectable by
-    `HypothesisTracker.adoption_duplicates()`.
     """
 
 
@@ -536,11 +469,6 @@ ROUND_BLOCK_SCHEMA = "epyc.autokernel.hypothesis_round_block.v1"
 
 LEDGER_FILENAME = "hypotheses.jsonl"
 
-#: The adoption lock sits BESIDE the store and is never unlinked, for the reason
-#: `device_claim` spells out: create-and-unlink lockfiles let two processes hold
-#: `LOCK_EX` on two different inodes for one path, which is two holders and no error.
-ADOPTION_LOCK_SUFFIX = ".adopt.lock"
-
 _HYPOTHESIS_ID_RE = re.compile(r"^akh-[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
@@ -555,11 +483,8 @@ def _no_duplicate_keys(pairs):
       resolves by position is a key the operator believes had an effect, which is the
       rule `_ALLOWED_ENTRY_KEYS` already enforces for keys it does not know.
     * a second top-level `"hypotheses"` array makes the file readable two ways: the
-      PARSER takes the last, `_locate_hypotheses_array` scans to the first. Adoption
-      then recorded the transfer and spliced an entry out of the array nobody reads —
-      leaving the operator's entry in the file forever, with `reconcile_adoptions()`
-      unable to remove it. A file this module cannot read the same way twice is refused,
-      exactly as `entry_spans()` refuses a scanner/parser disagreement.
+      PARSER takes the last and a human reads the first. A file this module cannot read
+      the same way twice is refused.
     """
     seen: dict = {}
     for key, value in pairs:
@@ -585,8 +510,7 @@ _PLACEHOLDER_FALSIFIERS = frozenset({
 def entry_grade(origin: str) -> str:
     """The evidence grade a hypothesis ENTERS at. Constant, by construction.
 
-    The parameter exists so the constancy is ENUMERABLE — `audit_no_origin_grade_
-    promotion()` and the suite both range over `ORIGINS` and assert one value comes
+    The parameter exists so the constancy is ENUMERABLE — the grade audit in `test_hypotheses` and the suite both range over `ORIGINS` and assert one value comes
     back — and for no other reason: there is no branch on `origin` in this body, so a
     future origin cannot be given a higher grade without deleting this line, which the
     audit and the tests would both catch.
@@ -1321,25 +1245,6 @@ class ClaimAuthorization:
         )
 
 
-#: Names that ACQUIRE a resource claim. `audit_falsifier_required_before_claim()` walks
-#: this module's AST for them and requires every one to sit inside
-#: `claim_for_hypothesis` — one door, provable rather than promised.
-#: Frozen from the two acquiring modules on 2026-08-04 —
-#: `resource/device_claim.py` (`acquire_device_claim`, `gpu_device_claim`,
-#: `gpu_device_claims`) and `execution/cpu_region_claim.py`
-#: (`acquire_cpu_region_claim`, `cpu_region_claim`), plus the orchestrator-side
-#: `cpu_region_lock` name the CPU module is the research half of. Names, not types:
-#: the check is blunt on purpose, so this module simply does not use these words on
-#: anything outside the door.
-_CLAIM_ACQUISITION_NAMES = frozenset({
-    "acquire_device_claim", "gpu_device_claim", "gpu_device_claims",
-    "acquire_cpu_region_claim", "cpu_region_claim", "cpu_region_lock",
-})
-
-#: The one function allowed to call them.
-_CLAIM_DOOR = "claim_for_hypothesis"
-
-
 def claim_for_hypothesis(authorization: ClaimAuthorization, acquire, /, **kwargs):
     """The ONLY route from a hypothesis to a resource claim.
 
@@ -1547,156 +1452,6 @@ _REFUSED_ENTRY_KEYS: Mapping[str, str] = {
 }
 
 
-@dataclass(frozen=True)
-class EntrySpan:
-    """One store entry's own BYTE RANGE in the operator's file.
-
-    `start`/`end` are character offsets into the decoded text, `end` exclusive, with
-    trailing whitespace trimmed. The point of carrying offsets rather than parsed
-    objects is that removal is a SPLICE: every entry that is not the one being removed
-    is carried across as the operator typed it, comments-free JSON or not, whatever the
-    indentation, key order, spacing or unicode escaping they chose.
-    """
-
-    hypothesis_id: str
-    index: int
-    start: int
-    end: int
-
-    def text_of(self, store_text: str) -> str:
-        """The operator's own characters for this entry, out of the text scanned."""
-        return store_text[self.start:self.end]
-
-
-@dataclass(frozen=True)
-class StoreRemoval:
-    """What one atomic store rewrite did."""
-
-    store_path: str
-    hypothesis_id: str
-    entry_index: int
-    entry_text: str
-    sha256_before: str
-    sha256_after: str
-    remaining_ids: tuple = ()
-
-
-def _scan_string(text: str, index: int) -> int:
-    """Index just past the JSON string starting at `text[index] == '"'`."""
-    index += 1
-    while index < len(text):
-        char = text[index]
-        if char == "\\":
-            index += 2
-            continue
-        if char == '"':
-            return index + 1
-        index += 1
-    raise StoreRewriteRefused("unterminated string while scanning the store text")
-
-
-def _scan_value(text: str, index: int) -> int:
-    """Index just past the JSON value starting at `index`. Balanced, string-aware."""
-    while index < len(text) and text[index].isspace():
-        index += 1
-    if index >= len(text):
-        raise StoreRewriteRefused("store text ends where a value was expected")
-    if text[index] == '"':
-        return _scan_string(text, index)
-    if text[index] in "{[":
-        depth = 0
-        while index < len(text):
-            char = text[index]
-            if char == '"':
-                index = _scan_string(text, index)
-                continue
-            if char in "{[":
-                depth += 1
-            elif char in "}]":
-                depth -= 1
-                if depth == 0:
-                    return index + 1
-            index += 1
-        raise StoreRewriteRefused("unbalanced container while scanning the store text")
-    # A bare literal: number, true, false, null.
-    start = index
-    while index < len(text) and text[index] not in ",}]" and not text[index].isspace():
-        index += 1
-    if index == start:
-        raise StoreRewriteRefused(f"unreadable token at offset {start} in the store")
-    return index
-
-
-def _locate_hypotheses_array(text: str) -> int:
-    """Offset of the `[` that opens the top-level `hypotheses` array.
-
-    A structural walk of the top-level object rather than a regex: a regex for
-    `"hypotheses"` would happily match the same characters inside a statement, and the
-    statement is operator prose — the one field guaranteed to contain whatever it likes.
-    """
-    index = 0
-    while index < len(text) and text[index].isspace():
-        index += 1
-    if index >= len(text) or text[index] != "{":
-        raise StoreRewriteRefused("the store text is not a JSON object")
-    index += 1
-    while index < len(text):
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if index < len(text) and text[index] == "}":
-            break
-        if index >= len(text) or text[index] != '"':
-            raise StoreRewriteRefused(
-                f"expected a top-level key at offset {index} in the store"
-            )
-        key_end = _scan_string(text, index)
-        key = json.loads(text[index:key_end])
-        index = key_end
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if index >= len(text) or text[index] != ":":
-            raise StoreRewriteRefused(f"expected ':' after key {key!r} in the store")
-        index += 1
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if key == "hypotheses":
-            if index >= len(text) or text[index] != "[":
-                raise StoreRewriteRefused("'hypotheses' is not a JSON array")
-            return index
-        index = _scan_value(text, index)
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if index < len(text) and text[index] == ",":
-            index += 1
-    raise StoreRewriteRefused("the store text has no 'hypotheses' key")
-
-
-def _element_spans(text: str, array_start: int) -> tuple:
-    """`(start, end)` for every element of the array opening at `array_start`."""
-    spans: list = []
-    index = array_start + 1
-    while index < len(text):
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if index >= len(text):
-            break
-        if text[index] == "]":
-            return tuple(spans)
-        start = index
-        index = _scan_value(text, index)
-        spans.append((start, index))
-        while index < len(text) and text[index].isspace():
-            index += 1
-        if index < len(text) and text[index] == ",":
-            index += 1
-            continue
-        if index < len(text) and text[index] == "]":
-            return tuple(spans)
-        raise StoreRewriteRefused(
-            f"expected ',' or ']' at offset {index} in the store's hypotheses array"
-        )
-    raise StoreRewriteRefused("the store's hypotheses array is unterminated")
-
 
 class OperatorHypothesisStore:
     """The operator-editable file of stated hypotheses.
@@ -1726,11 +1481,10 @@ class OperatorHypothesisStore:
     precisely why every malformed input raises instead.
     """
 
-    __slots__ = ("path", "lock_path")
+    __slots__ = ("path",)
 
     def __init__(self, path: str) -> None:
         self.path = os.path.abspath(_require_text(path, "store path"))
-        self.lock_path = self.path + ADOPTION_LOCK_SUFFIX
 
     def exists(self) -> bool:
         """Whether the store file is there.
@@ -1914,369 +1668,6 @@ class OperatorHypothesisStore:
         except (TypeError, ValueError) as exc:
             raise HypothesisStoreError(f"{where}: {exc}") from exc
 
-    # ---- the operator's own bytes ------------------------------------------
-
-    def entry_spans(self) -> tuple:
-        """`(text, spans)`: the store's decoded text and one `EntrySpan` per entry.
-
-        The spans are VERIFIED against the parse, not trusted: each sliced span is
-        re-parsed and must equal the object `json.loads` found at that index. A scanner
-        that drifted by one character would otherwise produce a splice that removes the
-        wrong bytes from an operator-owned file, and would produce it silently.
-        """
-        raw = self.read_bytes()
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError as exc:
-            raise HypothesisStoreError(
-                f"{self.path}: operator hypothesis store is not valid UTF-8 ({exc})"
-            ) from exc
-        try:
-            parsed = json.loads(text, object_pairs_hook=_no_duplicate_keys)
-        except (json.JSONDecodeError, ValueError) as exc:
-            # The splice path refuses a duplicated key for a sharper reason than the
-            # loader does: a second `"hypotheses"` array is a file the parser and the
-            # scanner read differently, and a splice computed against the one they
-            # disagree about cuts bytes nobody is reading.
-            raise HypothesisStoreError(
-                f"{self.path}: unparseable operator hypothesis store: {exc}"
-            ) from exc
-        entries = (parsed or {}).get("hypotheses") if isinstance(parsed, Mapping) else None
-        if not isinstance(entries, Sequence) or isinstance(entries, (str, bytes)):
-            raise StoreRewriteRefused(
-                f"{self.path}: 'hypotheses' is not a list; refusing to splice a file "
-                "whose shape this module does not recognise"
-            )
-        offsets = _element_spans(text, _locate_hypotheses_array(text))
-        if len(offsets) != len(entries):
-            raise StoreRewriteRefused(
-                f"{self.path}: the scanner found {len(offsets)} entry span(s) but the "
-                f"parser found {len(entries)}; refusing to rewrite an operator-owned "
-                "file this module cannot read the same way twice"
-            )
-        spans: list = []
-        for index, ((start, end), entry) in enumerate(zip(offsets, entries)):
-            sliced = text[start:end]
-            try:
-                round_tripped = json.loads(sliced)
-            except json.JSONDecodeError as exc:
-                raise StoreRewriteRefused(
-                    f"{self.path}[{index}]: the scanned span does not parse ({exc})"
-                ) from exc
-            if round_tripped != entry:
-                raise StoreRewriteRefused(
-                    f"{self.path}[{index}]: the scanned span is not the parsed entry; "
-                    "the byte offsets have drifted and a splice would cut the wrong text"
-                )
-            if not isinstance(entry, Mapping) or not isinstance(
-                entry.get("hypothesis_id"), str
-            ):
-                raise StoreRewriteRefused(
-                    f"{self.path}[{index}]: entry has no string hypothesis_id"
-                )
-            spans.append(EntrySpan(
-                hypothesis_id=entry["hypothesis_id"], index=index, start=start, end=end,
-            ))
-        return text, tuple(spans)
-
-    def remove_entry(
-        self, hypothesis_id: str, *, expected_sha256: Optional[str] = None
-    ) -> StoreRemoval:
-        """Rewrite the store with EXACTLY ONE entry spliced out. Atomic.
-
-        Three properties, all checked rather than intended:
-
-        1. **Byte-for-byte for everything else.** The new text is the old text with one
-           span (and its separating comma) removed. Nothing is re-serialized, so key
-           order, indentation, spacing, unicode escaping and the operator's own line
-           breaks survive. The check that this HELD is span-by-span: after splicing, the
-           file is re-scanned and every remaining entry's text must equal its text
-           before.
-        2. **Atomic.** Written to a temp file in the same directory, fsynced, `os.replace`d,
-           and the directory fsynced. A crash never leaves a half-written store, which
-           for an operator-owned file would be the worst outcome available.
-        3. **Refused rather than approximated.** Every failure raises before any byte is
-           replaced. `expected_sha256`, when given, is the digest the caller computed
-           the removal against; a mismatch means the operator edited the file underneath
-           this operation, and their edit wins.
-        """
-        _require_text(hypothesis_id, "hypothesis_id")
-        text, spans = self.entry_spans()
-        digest_before = self._digest(text.encode("utf-8"))
-        if expected_sha256 is not None and digest_before != expected_sha256:
-            raise StoreRewriteRefused(
-                f"{self.path}: the store changed under this operation "
-                f"({digest_before} != {expected_sha256}); the operator's edit wins and "
-                "nothing was removed"
-            )
-        target = [s for s in spans if s.hypothesis_id == hypothesis_id]
-        if not target:
-            raise HypothesisNotInStore(
-                f"{self.path}: no entry with hypothesis_id {hypothesis_id!r}; present "
-                f"ids are {[s.hypothesis_id for s in spans]}"
-            )
-        if len(target) > 1:  # pragma: no cover - load() refuses a duplicated id first
-            raise StoreRewriteRefused(
-                f"{self.path}: {hypothesis_id!r} appears {len(target)} times; one id is "
-                "one question and this module will not guess which one to remove"
-            )
-        span = target[0]
-        entry_text = span.text_of(text)
-
-        position = span.index
-        if len(spans) == 1:
-            cut_from, cut_to = span.start, span.end
-        elif position < len(spans) - 1:
-            # Through the START of the next entry: this takes the separating comma and
-            # the whitespace before the next entry, so the next entry lands on exactly
-            # the indentation this one had.
-            cut_from, cut_to = span.start, spans[position + 1].start
-        else:
-            # The last entry: take the comma that PRECEDES it, back from the end of the
-            # previous entry, so no trailing comma is left behind.
-            cut_from, cut_to = spans[position - 1].end, span.end
-        new_text = text[:cut_from] + text[cut_to:]
-
-        remaining = self._verify_splice(new_text, spans, text, span)
-        raw_after = new_text.encode("utf-8")
-        self._atomic_write(raw_after)
-        return StoreRemoval(
-            store_path=self.path,
-            hypothesis_id=hypothesis_id,
-            entry_index=span.index,
-            entry_text=entry_text,
-            sha256_before=digest_before,
-            sha256_after=self._digest(raw_after),
-            remaining_ids=remaining,
-        )
-
-    def _verify_splice(
-        self, new_text: str, spans: tuple, old_text: str, removed: EntrySpan
-    ) -> tuple:
-        """Prove the spliced text is the old one minus exactly one entry. Pure."""
-        try:
-            parsed = json.loads(new_text)
-        except json.JSONDecodeError as exc:
-            raise StoreRewriteRefused(
-                f"{self.path}: the spliced store does not parse ({exc}); nothing was "
-                "written"
-            ) from exc
-        if not isinstance(parsed, Mapping) or parsed.get("schema") != STORE_SCHEMA:
-            raise StoreRewriteRefused(
-                f"{self.path}: the spliced store is not a {STORE_SCHEMA} document"
-            )
-        try:
-            new_spans = _element_spans(new_text, _locate_hypotheses_array(new_text))
-        except StoreRewriteRefused as exc:
-            raise StoreRewriteRefused(
-                f"{self.path}: the spliced store cannot be re-scanned ({exc})"
-            ) from exc
-        expected = [s for s in spans if s.index != removed.index]
-        if len(new_spans) != len(expected):
-            raise StoreRewriteRefused(
-                f"{self.path}: splicing removed {len(spans) - len(new_spans)} entries, "
-                "not 1; nothing was written"
-            )
-        for kept, (start, end) in zip(expected, new_spans):
-            before = old_text[kept.start:kept.end]
-            after = new_text[start:end]
-            if before != after:
-                raise StoreRewriteRefused(
-                    f"{self.path}: entry {kept.hypothesis_id!r} would be REWRITTEN by "
-                    "this removal. The store is operator-owned: an entry that is not "
-                    "being removed must come through byte for byte"
-                )
-        return tuple(s.hypothesis_id for s in expected)
-
-    def _atomic_write(self, raw: bytes) -> None:
-        """Temp file, fsync, `os.replace`, fsync the directory. Never in place.
-
-        THE RETURN VALUE OF `os.write` IS CHECKED, and it is not a formality.
-        `os.write` is `write(2)`: on a filesystem that fills mid-call it writes what it
-        can and RETURNS THE SHORT COUNT rather than raising, and the bytes it did not
-        write are simply gone. Unchecked, this method then fsynced a truncated file,
-        `os.replace`d it over the operator's store, and `remove_entry` RETURNED
-        SUCCESS — leaving a store that no longer parses and every hypothesis after the
-        cut permanently lost. Atomicity guarantees that the replacement is all-or-
-        nothing; it says nothing about whether the thing being put there is the whole
-        file.
-
-        `HypothesisLedger.append` already checks exactly this, for exactly this reason.
-        The store is the operator's OWN file and the only copy of anything they have
-        not yet had adopted, so the asymmetry ran the wrong way.
-
-        The write is retried from the short offset first, because a short write is not
-        by itself an error — a signal can cause one on a file that has plenty of room.
-        Only a write that cannot make progress is a refusal, and it refuses BEFORE
-        `os.replace`, so the store on disk is untouched.
-        """
-        directory = os.path.dirname(self.path) or "."
-        try:
-            mode = os.stat(self.path).st_mode & 0o7777
-        except OSError:  # pragma: no cover - the store was read moments ago
-            mode = 0o644
-        fd, tmp = tempfile.mkstemp(
-            dir=directory, prefix="." + os.path.basename(self.path) + ".", suffix=".tmp"
-        )
-        try:
-            written = 0
-            while written < len(raw):
-                just = os.write(fd, raw[written:])
-                if just <= 0:
-                    break
-                written += just
-            if written != len(raw):
-                raise StoreRewriteRefused(
-                    f"{self.path}: short write to the replacement store ({written} of "
-                    f"{len(raw)} bytes) — the filesystem could not take the whole file. "
-                    "Replacing the store with it would atomically install a TRUNCATED "
-                    "operator file and lose every hypothesis after the cut; nothing was "
-                    "written"
-                )
-            os.fsync(fd)
-        except BaseException:
-            os.close(fd)
-            try:
-                os.unlink(tmp)
-            except OSError:  # pragma: no cover
-                pass
-            raise
-        else:
-            os.close(fd)
-        try:
-            os.chmod(tmp, mode)
-            os.replace(tmp, self.path)
-        except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:  # pragma: no cover
-                pass
-            raise StoreRewriteRefused(
-                f"{self.path}: could not replace the store atomically ({exc})"
-            ) from exc
-        _fsync_dir(directory)
-
-    # ---- the adoption lock -------------------------------------------------
-
-    @contextmanager
-    def adoption_lock(self, *, timeout_s: float = 30.0, poll_s: float = 0.05):
-        """Exclude a second adopter. `flock` plus PID+start-time liveness, no heartbeat.
-
-        The same discipline as `resource/device_claim.py`, and deliberately not a second
-        idiom: `flock(LOCK_EX|LOCK_NB)` on a never-unlinked sidecar is the exclusion
-        fact, the kernel releases it on process death, and the holder payload
-        (`device_claim.current_holder_identity()` — pid, `/proc` start ticks, boot id,
-        host) exists only so a blocked adopter can SAY who is in front of it and so a
-        payload left by a crash can be classified. `device_claim.assess_holder_liveness`
-        does that classification, and `unknown` is a third outcome that never licenses
-        anything.
-
-        A payload naming a LIVE holder while the lock is FREE is the inconsistency
-        `device_claim` calls `DeviceClaimInconsistent`: two records disagree about who
-        holds the file, so nothing is taken.
-        """
-        if poll_s <= 0:
-            raise ValueError(f"poll_s must be positive, got {poll_s!r}")
-        directory = os.path.dirname(self.lock_path) or "."
-        os.makedirs(directory, exist_ok=True)
-        deadline = None if timeout_s is None else time.monotonic() + max(0.0, timeout_s)
-        single_attempt = timeout_s is not None and timeout_s <= 0
-        holder = _device_claim.current_holder_identity("autokernel.hypotheses.adopt")
-        while True:
-            fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT, 0o644)
-            acquired = False
-            try:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    acquired = True
-                except OSError:
-                    acquired = False
-                if acquired:
-                    self._check_stale_holder(fd, holder)
-                    os.ftruncate(fd, 0)
-                    os.lseek(fd, 0, os.SEEK_SET)
-                    os.write(fd, (schemas.canonical_json({
-                        "store_path": self.path,
-                        "holder": holder,
-                        "acquired_at": _iso_now(),
-                    }) + "\n").encode("utf-8"))
-                    os.fsync(fd)
-                    try:
-                        yield holder
-                    finally:
-                        try:
-                            os.ftruncate(fd, 0)
-                            os.fsync(fd)
-                        finally:
-                            fcntl.flock(fd, fcntl.LOCK_UN)
-                    return
-            finally:
-                # Closing the descriptor releases the flock as well; the explicit
-                # LOCK_UN above is so the release is visible in the code rather than
-                # implied by a close.
-                os.close(fd)
-            if single_attempt or (deadline is not None and time.monotonic() >= deadline):
-                raise AdoptionLockUnavailable(
-                    f"{self.lock_path}: the operator store's adoption lock was held for "
-                    f"the whole budget ({timeout_s}s). {self._holder_note()}"
-                )
-            time.sleep(poll_s)
-
-    def _check_stale_holder(self, fd: int, holder: Mapping[str, Any]) -> None:
-        """Refuse a lock whose recorded holder is alive or unverifiable."""
-        os.lseek(fd, 0, os.SEEK_SET)
-        raw = os.read(fd, 65536)
-        if not raw.strip():
-            return
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            payload = None
-        if not isinstance(payload, Mapping):
-            raise AdoptionLockInconsistent(
-                f"{self.lock_path}: the lock was free but its payload is unreadable; a "
-                "record this module cannot classify is not a record it will overwrite"
-            )
-        recorded = payload.get("holder")
-        # "That payload is MINE" — needed so a process interrupted between taking the
-        # lock and releasing it cannot lock ITSELF out of its own lock (it would assess
-        # its own live pid and refuse). It must be the WHOLE identity
-        # `current_holder_identity()` mints, HOST INCLUDED. Comparing only
-        # pid/start_ticks/boot_id made `host` the one field that says "another machine"
-        # and the one field not consulted — and containers sharing a kernel share
-        # `/proc/sys/kernel/random/boot_id` while each has its own PID namespace, so a
-        # (pid, start_ticks, boot_id) collision between two sessions on one store is
-        # ordinary rather than exotic. The effect was the worst available: the
-        # self-recognition path returns BEFORE `assess_holder_liveness`, so a LIVE
-        # holder's lock was taken silently and two adopters ran at once.
-        if isinstance(recorded, Mapping) and all(
-            recorded.get(field) == holder.get(field)
-            for field in ("pid", "start_ticks", "boot_id", "host")
-        ):
-            return
-        liveness = _device_claim.assess_holder_liveness(recorded)
-        if liveness.state == _device_claim.DEAD:
-            return
-        raise AdoptionLockInconsistent(
-            f"{self.lock_path}: the lock was free but its recorded holder is "
-            f"{liveness.state} ({liveness.reason}); 'unknown' is never a soft 'dead' "
-            "and nothing was taken"
-        )
-
-    def _holder_note(self) -> str:
-        """Who the lock file says is holding it, for a timeout message. Never raises."""
-        try:
-            with open(self.lock_path, "rb") as handle:
-                payload = json.loads(handle.read().decode("utf-8"))
-            recorded = payload.get("holder")
-            liveness = _device_claim.assess_holder_liveness(recorded)
-            return (
-                f"recorded holder pid={recorded.get('pid')} "
-                f"host={recorded.get('host')} liveness={liveness.state} "
-                f"({liveness.reason})"
-            )
-        except Exception:  # noqa: BLE001 - a diagnostic that raises is not a diagnostic
-            return "the lock file names no readable holder"
 
 
 # =============================================================================
@@ -2544,7 +1935,7 @@ class TrackedHypothesis:
     #: Beside the hypothesis, never folded into it — `Hypothesis.fingerprint` is the
     #: identity of the question and must not move when a falsifier is supplied.
     falsifier_proposal: Optional[FalsifierProposal] = None
-    #: Set once, by `adopt()`. Its presence IS agent ownership.
+    #: Set once, by an EVENT_ADOPTED record. Its presence IS agent ownership.
     adoption: Optional[Adoption] = None
     #: Every time compute was committed to this question, with the falsifier it was
     #: committed against.
@@ -3100,8 +2491,8 @@ class IntakeReport:
     #: reporting a designed outcome as an anomaly is how a report stops being read.
     open_but_absent_from_store: tuple = ()
     #: Adopted in the ledger and STILL in the store — the DUPLICATE left by a crash
-    #: between the adoption record and the removal. Detectable by id, repairable by
-    #: `HypothesisTracker.reconcile_adoptions()`, and never a loss.
+    #: between an adoption record and the removal of the entry. Detectable by id and
+    #: never a loss; the operator deletes the stale entry from their own file.
     adopted_but_still_in_store: tuple = ()
     #: Stated in the store with NO falsifier. Legal (2026-08-04), tracked, and unable
     #: to consume a resource claim until an agent proposes one. Surfaced so the loop
@@ -3907,156 +3298,6 @@ class HypothesisTracker:
             awaiting_falsifier=tuple(awaiting),
         )
 
-    # ---- adoption: ownership moves from the operator to the agents ---------
-
-    def adopt(
-        self,
-        hypothesis_id: str,
-        store: OperatorHypothesisStore,
-        *,
-        adopted_by: str,
-        reason: str,
-        lock_timeout_s: float = 30.0,
-    ) -> Adoption:
-        """Pick up an operator hypothesis: record the transfer, then remove the entry.
-
-        *"if the agents choose to pick up one of my hypotheses, it should be removed
-        from OperatorHypothesisStore since it becomes owned by the agents."*
-
-        THE ORDER IS THE DESIGN. This is a move between two durable stores, it has
-        exactly three failure modes, and this one is failed toward the recoverable one:
-
-        1. the adoption lock is taken (`flock` + PID/start-time liveness), so a second
-           adopter cannot interleave;
-        2. an UNTRACKED hypothesis is opened into the ledger first, so its content is
-           durable before the file is touched at all — this is what makes **LOST**
-           structurally impossible rather than unlikely;
-        3. the `HYPOTHESIS_ADOPTED` record is appended and fsynced, carrying the
-           hypothesis content AND the operator's own entry bytes INLINE — not a
-           reference into the file this call is about to rewrite, which is what makes
-           **ORPHANED** impossible;
-        4. and only then is the entry spliced out and the store atomically replaced.
-
-        A crash between 3 and 4 leaves the entry recorded AND present: a **DUPLICATE**.
-        It is detectable by id (`adoption_duplicates()`), repairable by id
-        (`reconcile_adoptions()`), and it is the direction to fail in — the operator's
-        idea is in two places rather than none.
-
-        Re-calling `adopt()` with the same `adopted_by` after such a crash COMPLETES the
-        removal without writing a second record; a DIFFERENT adopter is refused, because
-        adoption is a transfer of ownership and there is one owner.
-        """
-        _require_text(hypothesis_id, "hypothesis_id")
-        _require_text(adopted_by, "adopted_by")
-        _require_text(reason, "reason")
-        if not isinstance(store, OperatorHypothesisStore):
-            raise TypeError("store must be an OperatorHypothesisStore")
-
-        with store.adoption_lock(timeout_s=lock_timeout_s):
-            stated, store_sha = store.load_with_digest()
-            by_id = {h.hypothesis_id: h for h in stated}
-            text, spans = store.entry_spans()
-            span = next((s for s in spans if s.hypothesis_id == hypothesis_id), None)
-
-            with self._journal.write_lock():
-                tracked = self.state().get(hypothesis_id)
-                existing = tracked.adoption if tracked is not None else None
-                if existing is not None:
-                    if existing.adopted_by != adopted_by:
-                        raise HypothesisAlreadyAdopted(
-                            f"{hypothesis_id} was adopted by {existing.adopted_by!r} at "
-                            f"{existing.at}; ownership transfers ONCE. It is "
-                            + ("still in the operator store — a crash left a DUPLICATE; "
-                               "reconcile_adoptions() completes the removal"
-                               if span is not None else
-                               "already out of the operator store")
-                        )
-                    if span is None:
-                        return existing  # already complete; nothing to remove
-                    # Same adopter, entry still present: finish the interrupted removal
-                    # WITHOUT a second record.
-                    store.remove_entry(hypothesis_id, expected_sha256=store_sha)
-                    return existing
-
-                if span is None:
-                    raise HypothesisNotInStore(
-                        f"{store.path}: {hypothesis_id!r} is not in the operator store, "
-                        "so there is no ownership to transfer. Present ids: "
-                        f"{[s.hypothesis_id for s in spans]}"
-                    )
-                hypothesis = by_id[hypothesis_id]
-                if hypothesis.origin != ORIGIN_OPERATOR:  # pragma: no cover
-                    raise HypothesisError(
-                        f"{hypothesis_id}: the store produced a non-operator origin "
-                        f"{hypothesis.origin!r}"
-                    )
-                if tracked is None:
-                    # Journal-first, before a single byte of the operator's file moves.
-                    self.open_hypothesis(hypothesis)
-                elif tracked.hypothesis.fingerprint != hypothesis.fingerprint:
-                    raise QuestionRewritten(
-                        f"{hypothesis_id}: the store now states a DIFFERENT question "
-                        "under a tracked id; adopting it would transfer ownership of "
-                        "one question and remove the text of another"
-                    )
-                adoption = Adoption(
-                    hypothesis_id=hypothesis_id,
-                    adopted_by=adopted_by,
-                    reason=reason,
-                    store_path=store.path,
-                    store_sha256_before=store_sha,
-                    entry_index=span.index,
-                    entry_text=span.text_of(text),
-                    hypothesis=hypothesis.to_dict(),
-                    at=self._clock(),
-                )
-                self._record(EVENT_ADOPTED, hypothesis_id, {
-                    "adoption": adoption.to_dict(),
-                    "owner": OWNER_AGENTS,
-                    "entry_evidence_grade": hypothesis.evidence_grade,
-                })
-                # DURABLE from here. Everything below can fail, and the worst it
-                # produces is a duplicate.
-                store.remove_entry(hypothesis_id, expected_sha256=store_sha)
-                return adoption
-
-    def adoption_duplicates(self, store: OperatorHypothesisStore) -> tuple:
-        """Ids the ledger records as ADOPTED that are STILL in the operator store.
-
-        The detector for the one failure mode this move can produce. An empty tuple is
-        a real statement — the two stores agree — which is why a store that cannot be
-        read raises here rather than returning `()`.
-        """
-        if not isinstance(store, OperatorHypothesisStore):
-            raise TypeError("store must be an OperatorHypothesisStore")
-        stated = {h.hypothesis_id for h in store.load()}
-        return tuple(sorted(
-            t.hypothesis_id for t in self.state().values()
-            if t.adoption is not None and t.hypothesis_id in stated
-        ))
-
-    def reconcile_adoptions(self, store: OperatorHypothesisStore) -> tuple:
-        """Finish every interrupted adoption. Idempotent, and writes NO new record.
-
-        The adoption record is already durable for each of these — that is what makes
-        them detectable — so the repair is the removal alone. Re-recording would mint a
-        second transfer of one ownership, which `fold_ledger` refuses anyway.
-        """
-        if not isinstance(store, OperatorHypothesisStore):
-            raise TypeError("store must be an OperatorHypothesisStore")
-        repaired: list = []
-        with store.adoption_lock():
-            while True:
-                duplicates = self.adoption_duplicates(store)
-                if not duplicates:
-                    break
-                # One at a time and re-read between: every removal changes the byte
-                # offsets of everything after it, so a batch computed once would splice
-                # against spans that no longer describe the file.
-                store.remove_entry(duplicates[0])
-                repaired.append(duplicates[0])
-        return tuple(repaired)
-
     # ---- operator traceability --------------------------------------------
 
     def trace(
@@ -4196,298 +3437,3 @@ class HypothesisTracker:
         # compiler that will hash it.
         schemas.canonical_json(block)
         return block
-
-
-# =============================================================================
-# The structural audit (§8.4.0's safety property, checked from the objects)
-# =============================================================================
-
-#: The entry the audit hands the loader. Its falsifier is a real one-line predicted
-#: outcome so that a refusal can only be about the key under test.
-_AUDIT_PROBE_ENTRY: Mapping[str, Any] = {
-    "hypothesis_id": "akh-audit-probe",
-    "statement": "the operator store refuses to state its own evidence grade",
-    "falsifier": "a probe entry carrying a grade key loads without a refusal",
-}
-
-
-def _store_refuses_key(key: str) -> Optional[str]:
-    """`None` if the loader REFUSES an entry carrying `key`, else why that matters.
-
-    Behavioural, not declarative. Reading `_REFUSED_ENTRY_KEYS` proves a dict has a
-    string in it; it does not prove `_load_entry` consults the dict, so the whole
-    refusal could be deleted from the loader with the table left in place and the audit
-    would still have said PASS. This calls the loader.
-    """
-    probe = dict(_AUDIT_PROBE_ENTRY)
-    probe[key] = GRADE_PROTOCOL_BOUND
-    store = OperatorHypothesisStore("<audit-probe>")  # no I/O: _load_entry reads none
-    try:
-        store._load_entry(probe, 0, "<audit-probe>")
-    except HypothesisStoreError:
-        return None
-    except Exception as exc:  # noqa: BLE001 - any refusal is a refusal, but say so
-        return (
-            f"the operator store rejects a stated {key!r} with {type(exc).__name__} "
-            "rather than a HypothesisStoreError; the refusal is not the typed one a "
-            "caller can catch"
-        )
-    return (
-        f"the operator store LOADS an entry stating {key!r}; the one operator-editable "
-        "input in this system can state its own evidence grade, which is exactly the "
-        "laundering §8.4.0/AK-D38/§19.0 rule 4 forbid (the refusal table may still list "
-        "the key — a table is not an enforcement)"
-    )
-
-
-def _store_admits_a_clean_entry() -> Optional[str]:
-    """`None` if the probe entry WITHOUT a grade key loads.
-
-    The control that stops `_store_refuses_key` from passing vacuously: a loader that
-    refused everything — including every real operator hypothesis — would otherwise
-    look like the strongest possible enforcement.
-    """
-    store = OperatorHypothesisStore("<audit-probe>")
-    try:
-        store._load_entry(dict(_AUDIT_PROBE_ENTRY), 0, "<audit-probe>")
-    except Exception as exc:  # noqa: BLE001
-        return (
-            f"the operator store refuses a well-formed entry ({type(exc).__name__}: "
-            f"{exc}); the grade-refusal probes below cannot be told apart from a loader "
-            "that refuses everything"
-        )
-    return None
-
-
-def audit_no_origin_grade_promotion() -> schemas.Check:
-    """PASS / FAIL / COULD_NOT_CHECK on "can origin raise a hypothesis's grade?".
-
-    Proved from the objects rather than asserted in prose, in the shape of
-    `state_machine.audit_no_cached_control_state()`:
-
-    1. `entry_grade` returns `design_prior` for EVERY declared origin — enumerated,
-       so a new origin cannot arrive with a higher grade;
-    2. `Hypothesis` declares NO dataclass field whose name mentions a grade — the only
-       grade on it is a read-only property, so there is nothing to assign;
-    3. `Hypothesis` is frozen, so even the property's backing objects cannot be
-       reassigned after construction; and
-    4. the operator store REFUSES an `evidence_grade` key, so the one editable input in
-       the system cannot state its own.
-
-    COULD_NOT_CHECK is returned when introspection itself fails, never a soft PASS.
-    """
-    try:
-        grades = {origin: entry_grade(origin) for origin in sorted(ORIGINS)}
-        fields = {f.name for f in dataclasses.fields(Hypothesis)}
-        frozen = Hypothesis.__dataclass_params__.frozen
-    except Exception as exc:  # pragma: no cover - introspection failure is not a pass
-        return schemas.Check(schemas.COULD_NOT_CHECK, (
-            f"could not introspect the hypothesis contract ({type(exc).__name__}: "
-            f"{exc}); inability to evaluate is a third outcome",
-        ))
-
-    reasons: list = []
-    promoted = {o: g for o, g in grades.items() if g != ENTRY_GRADE}
-    if promoted:
-        reasons.append(
-            f"entry_grade() returns a non-{ENTRY_GRADE} grade for {promoted}; §8.4.0 — "
-            "a hypothesis can never be promoted by its origin"
-        )
-    grade_fields = sorted(f for f in fields if "grade" in f.lower())
-    if grade_fields:
-        reasons.append(
-            f"Hypothesis declares settable grade field(s) {grade_fields}; grade must "
-            "stay a derived property with nothing to assign to"
-        )
-    if not frozen:
-        reasons.append(
-            "Hypothesis is not a frozen dataclass; a mutable hypothesis can be "
-            "re-graded after it has been read"
-        )
-    if "evidence_grade" not in _REFUSED_ENTRY_KEYS:
-        reasons.append(
-            "the operator store no longer refuses an 'evidence_grade' key; the one "
-            "operator-editable input in this system could state its own grade"
-        )
-    # …and the refusal is EXERCISED, not read off a table. Point 4 used to be satisfied
-    # by the presence of a string in `_REFUSED_ENTRY_KEYS`, so deleting the loop in
-    # `_load_entry` that consults it left the audit reporting PASS while the store
-    # happily loaded `evidence_grade: protocol_bound`.
-    vacuous = _store_admits_a_clean_entry()
-    if vacuous is not None:
-        return schemas.Check(schemas.COULD_NOT_CHECK, tuple(reasons) + (vacuous,))
-    for key in ("evidence_grade", "grade"):
-        why = _store_refuses_key(key)
-        if why is not None:
-            reasons.append(why)
-    grade_attr = getattr(Hypothesis, "evidence_grade", None)
-    if not isinstance(grade_attr, property):
-        reasons.append(
-            "Hypothesis.evidence_grade is not a read-only property; a plain attribute "
-            "is a slot something can assign a promoted grade into"
-        )
-    elif grade_attr.fset is not None or grade_attr.fdel is not None:
-        reasons.append(
-            "Hypothesis.evidence_grade has a setter or deleter; the grade must have "
-            "no write path at all"
-        )
-
-    if reasons:
-        return schemas.Check(schemas.FAIL, tuple(reasons))
-    return schemas.Check(schemas.PASS)
-
-
-# =============================================================================
-# The claim-gate audit — "no route from state (i) or (ii) to a claim"
-# =============================================================================
-
-def _authorization_probe(falsifier: Optional[str]) -> Optional[Exception]:
-    """The exception constructing a `ClaimAuthorization` raises, or `None`."""
-    try:
-        ClaimAuthorization(
-            hypothesis_id="akh-audit-probe",
-            falsifier=falsifier,
-            falsifier_source=FALSIFIER_SOURCE_STATED,
-            origin=ORIGIN_OPERATOR,
-            purpose="audit probe",
-            authorized_by="audit",
-            authorized_at="2026-08-04T00:00:00.000000Z",
-            ledger_seq=1,
-            # The probe is about the FALSIFIER axis, so the memory axis is set to the
-            # value that lets a token exist: a PASS the audit did not have to earn.
-            # Leaving it unset would make every probe fail on the wrong field and the
-            # audit would report a claim gate that is shut for a reason nobody meant.
-            do_not_repeat_outcome=schemas.PASS,
-        )
-    except Exception as exc:  # noqa: BLE001 - the audit reports the type it got
-        return exc
-    return None
-
-
-def _claim_call_sites(source: str) -> tuple:
-    """Every call to a claim-acquiring name in `source`, with its enclosing function.
-
-    Behavioural in the only sense available to a static property: it parses THIS
-    module and reports where a claim could be acquired from, rather than asserting in
-    prose that only one place does.
-    """
-    tree = ast.parse(source)
-    sites: list = []
-
-    class Walker(ast.NodeVisitor):
-        def __init__(self) -> None:
-            self.scope: list = []
-
-        def _enter(self, node) -> None:
-            self.scope.append(node.name)
-            self.generic_visit(node)
-            self.scope.pop()
-
-        visit_FunctionDef = _enter
-        visit_AsyncFunctionDef = _enter
-        visit_ClassDef = _enter
-
-        def visit_Call(self, node) -> None:
-            func = node.func
-            name = (
-                func.attr if isinstance(func, ast.Attribute)
-                else func.id if isinstance(func, ast.Name) else None
-            )
-            if name in _CLAIM_ACQUISITION_NAMES:
-                sites.append((name, tuple(self.scope), node.lineno))
-            self.generic_visit(node)
-
-    Walker().visit(tree)
-    return tuple(sites)
-
-
-def audit_falsifier_required_before_claim(source: Optional[str] = None) -> schemas.Check:
-    """PASS / FAIL / COULD_NOT_CHECK on *"can compute be spent on a hypothesis with no
-    usable falsifier?"*
-
-    Four properties, and the third is the control that stops the other two from passing
-    vacuously:
-
-    1. a `ClaimAuthorization` for falsifier state `absent` REFUSES to be constructed,
-       with the typed `FalsifierRequiredBeforeCompute`;
-    2. one for state `placeholder` refuses too — separately, because the two states are
-       distinct all the way down and a single merged refusal would prove only that
-       something was rejected;
-    3. **one for a REAL falsifier CONSTRUCTS.** Without this, a token type that refused
-       everything — including every legitimate experiment — would look like the
-       strongest enforcement in the file;
-    4. `claim_for_hypothesis` refuses a non-token, and no claim-acquiring call appears
-       anywhere in this module outside it, proved from the AST rather than promised.
-
-    COULD_NOT_CHECK when the source cannot be read: inability to evaluate is a third
-    outcome, never a soft PASS.
-    """
-    reasons: list = []
-
-    absent = _authorization_probe(None)
-    if not isinstance(absent, FalsifierRequiredBeforeCompute):
-        reasons.append(
-            "a ClaimAuthorization with NO falsifier "
-            + (f"raises {type(absent).__name__} rather than "
-               "FalsifierRequiredBeforeCompute" if absent is not None else
-               "CONSTRUCTS; compute can be committed to a question nothing could refute")
-        )
-    placeholder = _authorization_probe("tbd")
-    if not isinstance(placeholder, FalsifierRequiredBeforeCompute):
-        reasons.append(
-            "a ClaimAuthorization with a PLACEHOLDER falsifier "
-            + (f"raises {type(placeholder).__name__} rather than "
-               "FalsifierRequiredBeforeCompute" if placeholder is not None else
-               "CONSTRUCTS; 'tbd' is an empty string wearing a hat and it stops nothing")
-        )
-    # The compliant-path control.
-    real = _authorization_probe("a current wall-share map shows the cluster under 20%")
-    if real is not None:
-        return schemas.Check(schemas.COULD_NOT_CHECK, tuple(reasons) + (
-            f"a ClaimAuthorization with a REAL falsifier also refuses to construct "
-            f"({type(real).__name__}: {real}); the two refusals above cannot be told "
-            "apart from a token type that refuses everything",
-        ))
-
-    try:
-        bypassed = claim_for_hypothesis("akh-not-a-token", lambda **kw: kw)
-    except FalsifierRequiredBeforeCompute:
-        bypassed = None
-    except Exception as exc:  # noqa: BLE001
-        reasons.append(
-            f"claim_for_hypothesis rejects a non-authorization with "
-            f"{type(exc).__name__} rather than the typed FalsifierRequiredBeforeCompute"
-        )
-        bypassed = None
-    if bypassed is not None:
-        reasons.append(
-            "claim_for_hypothesis ACCEPTS something that is not a ClaimAuthorization; "
-            "the token type is the gate, and a door that takes anything is not one"
-        )
-
-    if source is None:
-        try:
-            with open(__file__, "r", encoding="utf-8") as handle:
-                source = handle.read()
-        except OSError as exc:  # pragma: no cover - unreadable own source
-            return schemas.Check(schemas.COULD_NOT_CHECK, tuple(reasons) + (
-                f"could not read this module's source ({exc}); the one-door property "
-                "cannot be evaluated, which is not the same as holding",
-            ))
-    try:
-        sites = _claim_call_sites(source)
-    except SyntaxError as exc:  # pragma: no cover - unparseable own source
-        return schemas.Check(schemas.COULD_NOT_CHECK, tuple(reasons) + (
-            f"could not parse the source for claim call sites ({exc})",
-        ))
-    for name, scope, lineno in sites:
-        if _CLAIM_DOOR not in scope:
-            reasons.append(
-                f"line {lineno}: {name}() is called from {'.'.join(scope) or '<module>'}"
-                f", outside {_CLAIM_DOOR}(); a second route to a resource claim is a "
-                "route that does not pass the falsifier gate"
-            )
-
-    if reasons:
-        return schemas.Check(schemas.FAIL, tuple(reasons))
-    return schemas.Check(schemas.PASS)

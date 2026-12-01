@@ -24,13 +24,12 @@ but ultimately it's the agents that have to iterate on ideas / modifications /
 tweaks to find what works"* — and because a loop that cannot tell "tried and
 failed" from "never tried" re-runs dead ideas until someone notices.
 
-  * `hypotheses` — the operator-editable store, `Hypothesis`, `Attempt`, and the
-    adoption transfer. A falsifier is optional when the operator writes an entry
-    and mandatory before a claim is spent on it, so the discipline that stops an
-    agent chasing a dead idea does not become a barrier to writing one down.
-    Adoption REMOVES the entry from the store, because a hypothesis an agent has
-    picked up is the agents'. Journal first, then remove: a crash leaves a
-    detectable duplicate and never a loss.
+  * `hypotheses` — the operator-editable store (read-only here), `Hypothesis`,
+    `Attempt`, the ledger fold and `trace()`. A falsifier is optional when the
+    operator writes an entry and mandatory before a claim is spent on it, so the
+    discipline that stops an agent chasing a dead idea does not become a barrier to
+    writing one down. The adoption WRITE path was removed (C3-04, no callers); the
+    `Adoption` record and its fold remain so old ledgers still decode.
   * `do_not_repeat` — the ledger `check_do_not_repeat()` had always consumed and
     that nothing had ever built. A negative result against an anchor that has
     since moved is a SUPERSEDED_FACT, not a MATCHED_NEGATIVE; a measurement taken

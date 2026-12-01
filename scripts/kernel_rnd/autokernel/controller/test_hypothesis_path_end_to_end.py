@@ -397,9 +397,6 @@ class TheOperatorsIdeaTravelsTheWholePath(_PathCase):
             entry,
             _neighbour("akh-quarters", "quarter-fleet mode is worth it under 30B"),
         ))
-        before = self.store_text()
-        _scanned, spans_before = store.entry_spans()
-        self.assertEqual(_scanned, before)
 
         # ---- 1. intake tracks it, and names the work it owes the operator ----
         report = self.tracker.intake(store)
@@ -437,47 +434,32 @@ class TheOperatorsIdeaTravelsTheWholePath(_PathCase):
         self.assertEqual(tracked.hypothesis.statement, OPERATOR_STATEMENT)
         self.assertIsNone(tracked.hypothesis.falsifier)
 
-        # ---- 4. the agent adopts it: it LEAVES the store ---------------------
-        adoption = self.tracker.adopt(
-            "akh-g15-fusion", store,
-            adopted_by="mainA",
+        # ---- 4. ownership moved to the agents (replayed record) -------------
+        # The adoption WRITE path was removed (C3-04); a ledger that already carries
+        # an EVENT_ADOPTED must still fold, trace and intake correctly, so the record
+        # is written directly and the entry dropped from the operator's file by hand.
+        hypothesis = self.tracker.get("akh-g15-fusion").hypothesis
+        adoption = H.Adoption(
+            hypothesis_id="akh-g15-fusion", adopted_by="mainA",
             reason="taking this into the fusion campaign as our own",
+            store_path=store.path, store_sha256_before=store.content_sha256(),
+            entry_index=1, entry_text="{}", hypothesis=hypothesis.to_dict(),
+            at=self.tracker._clock(),
         )
-        self.assertEqual(adoption.adopted_by, "mainA")
+        with self.tracker.journal.write_lock():
+            self.tracker._record(H.EVENT_ADOPTED, "akh-g15-fusion", {
+                "adoption": adoption.to_dict(),
+                "owner": H.OWNER_AGENTS,
+                "entry_evidence_grade": hypothesis.evidence_grade,
+            })
+        doc = json.loads(self.store_text())
+        doc["hypotheses"] = [e for e in doc["hypotheses"]
+                             if e["hypothesis_id"] != "akh-g15-fusion"]
+        with open(store.path, "w", encoding="utf-8") as handle:
+            json.dump(doc, handle)
         self.assertEqual(self.tracker.get("akh-g15-fusion").owner, H.OWNER_AGENTS)
         self.assertEqual([h.hypothesis_id for h in store.load()],
                          ["akh-prefill-tail", "akh-quarters"])
-
-        # …and the file is BYTE-IDENTICAL apart from that entry. Not "parses to the
-        # same thing" — the operator opens this file in an editor.
-        after = self.store_text()
-        self.assertNotIn("akh-g15-fusion", after)
-        self.assertIn(adoption.entry_text, before)
-        # 1. every surviving entry, character for character, exactly as typed
-        for span in spans_before:
-            if span.hypothesis_id == "akh-g15-fusion":
-                continue
-            self.assertIn(span.text_of(before), after,
-                          f"{span.hypothesis_id} was reformatted by the removal")
-        # 2. the bytes BEFORE the first entry and AFTER the last one — the preamble and
-        #    the tail are where a rewrite-and-dump would show up first
-        first, last = spans_before[0], spans_before[-1]
-        self.assertEqual(before[:first.start], after[:first.start])
-        self.assertEqual(before[last.end:], after[len(after) - len(before[last.end:]):])
-        # 3. the deletion is ONE CONTIGUOUS REGION, and everything in it — once the
-        #    separating comma and its whitespace are set aside — came out of that one
-        #    entry. This is the assertion that would catch a rewrite-and-dump: a
-        #    re-serialized file diverges early and converges late, so its removed
-        #    region is the whole array, not one entry's characters.
-        prefix = os.path.commonprefix([before, after])
-        suffix = len(os.path.commonprefix([before[::-1], after[::-1]]))
-        removed_region = before[len(prefix):len(before) - suffix]
-        self.assertIn(
-            removed_region.strip(" \t\r\n,"), adoption.entry_text,
-            "the characters that left the file are not all from the adopted entry",
-        )
-        # anti-vacuity: a splice that removed nothing would satisfy the line above
-        self.assertGreater(len(removed_region), len(adoption.entry_text) * 0.9)
 
         # An adopted hypothesis is absent from the store BY DESIGN, and intake must
         # not report a designed outcome as an anomaly.

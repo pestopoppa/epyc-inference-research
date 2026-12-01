@@ -33,17 +33,16 @@ Run:
 """
 from __future__ import annotations
 
+import ast
 import dataclasses
-import fcntl
 import inspect
 import json
 import os
-import socket
 import sys
 import tempfile
-import threading
 import unittest
 from pathlib import Path
+from typing import Any, Mapping, Optional
 
 # Import through the PACKAGE so `hypotheses.schemas` is the same module object the
 # journal validates with (README, "Import convention").
@@ -54,9 +53,13 @@ if _KERNEL_RND not in sys.path:
 from autokernel import journal as J  # noqa: E402
 from autokernel import schemas as S  # noqa: E402
 from autokernel.controller import hypotheses as H  # noqa: E402
+from autokernel.controller.hypotheses import (  # noqa: E402  (audit helpers below)
+    ENTRY_GRADE, FALSIFIER_SOURCE_STATED, GRADE_PROTOCOL_BOUND, ORIGIN_OPERATOR,
+    ORIGINS, ClaimAuthorization, FalsifierRequiredBeforeCompute, Hypothesis,
+    HypothesisStoreError, OperatorHypothesisStore, claim_for_hypothesis, entry_grade,
+)
 from autokernel.controller import shared as SM  # noqa: E402  (was state_machine;
 # only ControllerError was ever used and it now lives in shared.py)
-from autokernel.resource import device_claim as _dc  # noqa: E402
 
 CAMPAIGN = "ak-llama_gpu-decode-20260803"
 
@@ -474,7 +477,7 @@ class OriginCannotRaiseGradeTest(_TempCase):
         self.assertNotIn("evidence_grade", entry)
 
     def test_audit_passes_on_the_shipped_contract(self):
-        check = H.audit_no_origin_grade_promotion()
+        check = audit_no_origin_grade_promotion()
         self.assertEqual(check.outcome, S.PASS, check.reasons)
         self.assertTrue(check.passed)
 
@@ -486,12 +489,12 @@ class OriginCannotRaiseGradeTest(_TempCase):
             k: v for k, v in original.items() if k != "evidence_grade"
         }
         try:
-            check = H.audit_no_origin_grade_promotion()
+            check = audit_no_origin_grade_promotion()
         finally:
             H._REFUSED_ENTRY_KEYS = original
         self.assertEqual(check.outcome, S.FAIL)
         self.assertTrue(any("evidence_grade" in r for r in check.reasons))
-        self.assertEqual(H.audit_no_origin_grade_promotion().outcome, S.PASS)
+        self.assertEqual(audit_no_origin_grade_promotion().outcome, S.PASS)
 
 
 # =============================================================================
@@ -1556,12 +1559,12 @@ class TheGradeAuditExercisesTheRefusalTest(_TempCase):
         original = H.OperatorHypothesisStore._load_entry
         H.OperatorHypothesisStore._load_entry = self._unenforcing_load_entry
         try:
-            check = H.audit_no_origin_grade_promotion()
+            check = audit_no_origin_grade_promotion()
         finally:
             H.OperatorHypothesisStore._load_entry = original
         self.assertEqual(check.outcome, S.FAIL)
         self.assertTrue(any("evidence_grade" in reason for reason in check.reasons))
-        self.assertEqual(H.audit_no_origin_grade_promotion().outcome, S.PASS)
+        self.assertEqual(audit_no_origin_grade_promotion().outcome, S.PASS)
 
     def test_a_loader_that_refuses_everything_cannot_pass_the_audit(self):
         # The control: refusing every entry, including every legitimate operator
@@ -1572,7 +1575,7 @@ class TheGradeAuditExercisesTheRefusalTest(_TempCase):
         original = H.OperatorHypothesisStore._load_entry
         H.OperatorHypothesisStore._load_entry = refuse_everything
         try:
-            check = H.audit_no_origin_grade_promotion()
+            check = audit_no_origin_grade_promotion()
         finally:
             H.OperatorHypothesisStore._load_entry = original
         self.assertEqual(check.outcome, S.COULD_NOT_CHECK)
@@ -1580,7 +1583,7 @@ class TheGradeAuditExercisesTheRefusalTest(_TempCase):
     def test_the_audit_probe_touches_no_filesystem(self):
         # It runs on every audit call, so it must not depend on a path existing.
         self.assertFalse(os.path.exists("<audit-probe>"))
-        self.assertEqual(H.audit_no_origin_grade_promotion().outcome, S.PASS)
+        self.assertEqual(audit_no_origin_grade_promotion().outcome, S.PASS)
 
 
 class UnreadableStoreIsATypedRefusalTest(_TempCase):
@@ -2034,7 +2037,7 @@ class ClaimGateAuditTest(unittest.TestCase):
 
     def test_the_module_passes_its_own_audit(self):
         self.assertEqual(
-            H.audit_falsifier_required_before_claim().outcome, S.PASS
+            audit_falsifier_required_before_claim().outcome, S.PASS
         )
 
     def test_a_second_route_to_a_claim_fails_the_audit(self):
@@ -2042,7 +2045,7 @@ class ClaimGateAuditTest(unittest.TestCase):
             "def something_else(device):\n"
             "    return acquire_device_claim(device, purpose='whatever')\n"
         )
-        check = H.audit_falsifier_required_before_claim(source=doctored)
+        check = audit_falsifier_required_before_claim(source=doctored)
         self.assertEqual(check.outcome, S.FAIL)
         self.assertIn("outside claim_for_hypothesis()", " ".join(check.reasons))
 
@@ -2053,17 +2056,17 @@ class ClaimGateAuditTest(unittest.TestCase):
             "    return acquire_device_claim(purpose=authorization.claim_purpose)\n"
         )
         self.assertEqual(
-            H.audit_falsifier_required_before_claim(source=compliant).outcome, S.PASS
+            audit_falsifier_required_before_claim(source=compliant).outcome, S.PASS
         )
 
     def test_the_audit_would_notice_a_token_type_that_refused_everything(self):
         # Vacuity control, exercised through the audit's own probe: if a REAL
         # falsifier stopped constructing, the two refusals above would prove nothing,
         # and the audit reports COULD_NOT_CHECK rather than PASS.
-        self.assertIsNone(H._authorization_probe(G15_FALSIFIER))
-        self.assertIsInstance(H._authorization_probe(None),
+        self.assertIsNone(_authorization_probe(G15_FALSIFIER))
+        self.assertIsInstance(_authorization_probe(None),
                               H.FalsifierRequiredBeforeCompute)
-        self.assertIsInstance(H._authorization_probe("tbd"),
+        self.assertIsInstance(_authorization_probe("tbd"),
                               H.FalsifierRequiredBeforeCompute)
 
 
@@ -2105,528 +2108,33 @@ ODD_STORE_TEXT = '''{
 '''
 
 
-class _SimulatedCrash(RuntimeError):
-    """A power cut between the adoption record and the store rewrite."""
+def _replay_legacy_adoption(tracker, store, hypothesis_id, *, adopted_by, reason):
+    """Write the EVENT_ADOPTED record a pre-C3-04 ledger carries, then drop the entry.
+
+    The adoption WRITE path is gone (C3-04); the fold and the trace still have to
+    decode ledgers that contain adoptions, so tests replay one record directly.
+    """
+    stated = {h.hypothesis_id: h for h in store.load()}
+    hypothesis = stated[hypothesis_id]
+    adoption = H.Adoption(
+        hypothesis_id=hypothesis_id, adopted_by=adopted_by, reason=reason,
+        store_path=store.path, store_sha256_before=store.content_sha256(),
+        entry_index=list(stated).index(hypothesis_id), entry_text="{}",
+        hypothesis=hypothesis.to_dict(), at=tracker._clock(),
+    )
+    with tracker._journal.write_lock():
+        tracker._record(H.EVENT_ADOPTED, hypothesis_id, {
+            "adoption": adoption.to_dict(),
+            "owner": H.OWNER_AGENTS,
+            "entry_evidence_grade": hypothesis.evidence_grade,
+        })
+    with open(store.path, encoding="utf-8") as handle:
+        doc = json.load(handle)
+    doc["hypotheses"] = [e for e in doc["hypotheses"] if e["hypothesis_id"] != hypothesis_id]
+    with open(store.path, "w", encoding="utf-8") as handle:
+        json.dump(doc, handle)
+    return adoption
 
-
-class _CrashingStore(H.OperatorHypothesisStore):
-    """A store whose rewrite never lands. Everything before it already has."""
-
-    __slots__ = ()
-
-    def remove_entry(self, hypothesis_id, *, expected_sha256=None):
-        raise _SimulatedCrash("the machine went away between the record and the write")
-
-
-class AdoptionTest(_TempCase):
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.tr = self.tracker()
-        self.store = self.write_store(ODD_STORE_TEXT)
-
-    def _kinds(self):
-        return [e.kind for e in self.tr.read().events]
-
-    def _text(self) -> str:
-        with open(self.store_path, "r", encoding="utf-8") as handle:
-            return handle.read()
-
-    # ---- the removal itself ------------------------------------------------
-
-    def test_adoption_removes_exactly_one_entry(self):
-        self.tr.intake(self.store)
-        adoption = self.tr.adopt("akh-middle", self.store, adopted_by="mainA",
-                                 reason="picking this up for the B=1 sweep")
-        self.assertEqual(adoption.hypothesis_id, "akh-middle")
-        self.assertEqual(
-            [h.hypothesis_id for h in self.store.load()], ["akh-first", "akh-last"]
-        )
-        self.assertNotIn("akh-middle", self._text())
-
-    def test_every_surviving_entry_comes_through_byte_for_byte(self):
-        before_text, before_spans = self.store.entry_spans()
-        kept = {s.hypothesis_id: s.text_of(before_text)
-                for s in before_spans if s.hypothesis_id != "akh-middle"}
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-
-        after_text, after_spans = self.store.entry_spans()
-        self.assertEqual([s.hypothesis_id for s in after_spans],
-                         ["akh-first", "akh-last"])
-        for span in after_spans:
-            with self.subTest(entry=span.hypothesis_id):
-                self.assertEqual(span.text_of(after_text), kept[span.hypothesis_id])
-                # and the operator's own characters are literally still there
-                self.assertIn(kept[span.hypothesis_id], after_text)
-        # The header the operator wrote, and their trailing newline, are untouched.
-        self.assertTrue(after_text.startswith(
-            '{\n  "schema": "epyc.autokernel.operator_hypotheses.v1",\n'
-        ))
-        self.assertTrue(after_text.endswith("}\n"))
-        self.assertIn('"regime": {"backend": "llama_gpu",   "phase": "decode"',
-                      after_text)
-
-    def test_a_unicode_escape_is_not_re_encoded_by_a_removal(self):
-        """`\\u2265` must still be `\\u2265`. A re-serializer would write `≥`.
-
-        This is the difference between a removal and a rewrite-that-removes, and it is
-        invisible in a `json.loads` comparison — which is why it is asserted on bytes.
-        """
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-last", self.store, adopted_by="mainA", reason="picked up")
-        self.assertIn("\\u2265", self._text())
-        self.assertNotIn("≥", self._text())
-
-    def test_removing_the_first_middle_last_and_only_entry_all_work(self):
-        for target, remaining in (("akh-first", ["akh-middle", "akh-last"]),
-                                  ("akh-middle", ["akh-first", "akh-last"]),
-                                  ("akh-last", ["akh-first", "akh-middle"])):
-            with self.subTest(target=target):
-                store = self.write_store(ODD_STORE_TEXT)
-                tracker = self.tracker(root=os.path.join(self.base, "c-" + target))
-                tracker.intake(store)
-                tracker.adopt(target, store, adopted_by="mainA", reason="picked up")
-                self.assertEqual([h.hypothesis_id for h in store.load()], remaining)
-                # No trailing comma, no orphaned separator: it parses.
-                json.loads(self._text())
-
-    def test_removing_the_only_entry_leaves_a_valid_empty_store(self):
-        store = self.write_store(_store_doc(_g15_entry()))
-        tracker = self.tracker(root=os.path.join(self.base, "solo"))
-        tracker.intake(store)
-        tracker.adopt("akh-g15-fusion", store, adopted_by="mainA", reason="picked up")
-        self.assertEqual(store.load(), ())
-
-    def test_the_store_is_replaced_atomically_and_leaves_no_temp_files(self):
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        leftovers = [n for n in os.listdir(self.base) if n.endswith(".tmp")]
-        self.assertEqual(leftovers, [])
-
-    def test_a_short_write_refuses_instead_of_installing_a_truncated_store(self):
-        """RED TEAM 2026-08-04. Atomicity is not integrity.
-
-        `os.write` is `write(2)`: on a filesystem that fills mid-call it writes what it
-        can and RETURNS the short count rather than raising. Unchecked, `_atomic_write`
-        fsynced the truncated file, `os.replace`d it over the operator's store and
-        `adopt()` RETURNED SUCCESS — a store that no longer parses, with every
-        hypothesis after the cut permanently gone. `HypothesisLedger.append` had
-        checked exactly this all along; the operator's own file had not.
-        """
-        real_write, real_atomic = os.write, H.OperatorHypothesisStore._atomic_write
-        depth = []
-
-        def short_write(fd, data):
-            return real_write(fd, data[:len(data) // 2]) if depth else real_write(fd, data)
-
-        def instrumented(inner_self, raw):
-            depth.append(1)
-            try:
-                return real_atomic(inner_self, raw)
-            finally:
-                depth.pop()
-
-        os.write = short_write
-        H.OperatorHypothesisStore._atomic_write = instrumented
-        self.addCleanup(setattr, os, "write", real_write)
-        self.addCleanup(setattr, H.OperatorHypothesisStore, "_atomic_write", real_atomic)
-        self.tr.intake(self.store)
-        with self.assertRaises(H.StoreRewriteRefused) as ctx:
-            self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="r")
-        self.assertIn("short write", str(ctx.exception))
-        os.write = real_write
-        # The operator's file is EXACTLY as it was, and nothing is left behind.
-        self.assertEqual(self._text(), ODD_STORE_TEXT)
-        self.assertEqual(
-            sorted(h.hypothesis_id for h in self.store.load()),
-            sorted(h.hypothesis_id for h in H.OperatorHypothesisStore(
-                self.store_path).load()),
-        )
-        self.assertEqual([n for n in os.listdir(self.base) if n.endswith(".tmp")], [])
-
-    def test_control_a_whole_write_still_removes_the_entry(self):
-        """The compliant-path control for the guard above: a normal write must still
-        go through, or the fix would be a store that can never be rewritten."""
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="r")
-        self.assertNotIn("akh-middle", [h.hypothesis_id for h in self.store.load()])
-
-    def test_a_recoverable_short_write_completes_rather_than_refusing(self):
-        """A short write is not by itself an error, and refusing one would be a fault.
-
-        `write(2)` can return early on a signal with the file perfectly writable, so
-        the guard above must not turn an interrupted write into a failed adoption. The
-        rule is: retry from the short offset, and refuse only a write that cannot make
-        progress. Without the retry loop this store is unwritable the first time a
-        signal lands mid-`os.write`.
-        """
-        real_write, real_atomic = os.write, H.OperatorHypothesisStore._atomic_write
-        depth, budget = [], [1]
-
-        def interrupted_once(fd, data):
-            if depth and budget[0]:
-                budget[0] -= 1
-                return real_write(fd, data[:1])
-            return real_write(fd, data)
-
-        def instrumented(inner_self, raw):
-            depth.append(1)
-            try:
-                return real_atomic(inner_self, raw)
-            finally:
-                depth.pop()
-
-        os.write = interrupted_once
-        H.OperatorHypothesisStore._atomic_write = instrumented
-        self.addCleanup(setattr, os, "write", real_write)
-        self.addCleanup(setattr, H.OperatorHypothesisStore, "_atomic_write", real_atomic)
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="r")
-        os.write = real_write
-        self.assertEqual(budget[0], 0, "control: the short write must have happened")
-        self.assertNotIn("akh-middle", [h.hypothesis_id for h in self.store.load()])
-        self.assertEqual([n for n in os.listdir(self.base) if n.endswith(".tmp")], [])
-
-    def test_the_store_is_never_written_in_place(self):
-        """`os.replace`, proved from the INODE rather than from the final bytes.
-
-        A truncate-then-write produces the same final content and a window in which
-        the operator's file is empty or half a document. Holding a descriptor on the
-        original inode across the removal is what tells the two apart: after a
-        replace the old inode still has every original byte, because it was never the
-        file that got written.
-        """
-        before = os.stat(self.store_path)
-        original = open(self.store_path, "rb")
-        self.addCleanup(original.close)
-        self.store.remove_entry("akh-middle")
-        self.assertEqual(original.read().decode("utf-8"), ODD_STORE_TEXT)
-        self.assertNotEqual(os.stat(self.store_path).st_ino, before.st_ino)
-        self.assertEqual(os.stat(self.store_path).st_mode, before.st_mode)
-
-    def test_the_splice_is_verified_before_a_byte_is_written(self):
-        """The verification must be ON the removal path, not merely present.
-
-        Asserted by making the check fail from a subclass: if `remove_entry` still
-        succeeds, the guard is a guard nothing consults — the shape this whole package
-        keeps producing.
-        """
-        class _Unverifiable(H.OperatorHypothesisStore):
-            __slots__ = ()
-
-            def _verify_splice(self, new_text, spans, old_text, removed):
-                raise H.StoreRewriteRefused("survivors would not come through unchanged")
-
-        store = _Unverifiable(self.store_path)
-        with self.assertRaises(H.StoreRewriteRefused):
-            store.remove_entry("akh-middle")
-        self.assertEqual(self._text(), ODD_STORE_TEXT)
-
-    def test_a_store_that_changed_underneath_wins(self):
-        text, spans = self.store.entry_spans()
-        stale = "0" * 64
-        with self.assertRaises(H.StoreRewriteRefused) as ctx:
-            self.store.remove_entry("akh-middle", expected_sha256=stale)
-        self.assertIn("the operator's edit wins", str(ctx.exception))
-        self.assertEqual(self._text(), text)
-
-    def test_removing_an_id_that_is_not_there_is_typed(self):
-        with self.assertRaises(H.HypothesisNotInStore):
-            self.store.remove_entry("akh-never-written")
-
-    # ---- journal first -----------------------------------------------------
-
-    def test_the_adoption_record_carries_the_content_inline(self):
-        self.tr.intake(self.store)
-        adoption = self.tr.adopt("akh-middle", self.store, adopted_by="mainA",
-                                 reason="picked up for the B=1 sweep")
-        event = [e for e in self.tr.read().events if e.kind == H.EVENT_ADOPTED][0]
-        record = event.payload["adoption"]
-        # ORPHANED is what this prevents: the record stands alone, with the operator's
-        # own bytes and the full structured content, so it survives the file it names.
-        self.assertEqual(record["hypothesis"]["statement"],
-                         "the ≥ 15% claim also holds at B=1")
-        self.assertIn("akh-middle", record["entry_text"])
-        self.assertEqual(json.loads(record["entry_text"])["hypothesis_id"],
-                         "akh-middle")
-        self.assertEqual(record["store_path"], self.store.path)
-        self.assertEqual(record["entry_index"], 1)
-        self.assertEqual(adoption.owner, H.OWNER_AGENTS)
-
-    def test_a_hypothesis_never_intaken_is_opened_before_the_file_is_touched(self):
-        """LOST is structurally impossible: the content is durable first."""
-        adoption = self.tr.adopt("akh-last", self.store, adopted_by="mainA",
-                                 reason="picked up")
-        self.assertEqual(self._kinds(), [H.EVENT_OPENED, H.EVENT_ADOPTED])
-        self.assertNotIn("akh-last", self._text())
-        # …and the question is answerable from the ledger alone.
-        trace = self.tr.trace("akh-last")
-        self.assertEqual(trace.adoption.adopted_by, "mainA")
-        self.assertEqual(adoption.hypothesis["statement"],
-                         "the dispatcher is the layer that explains the gap, "
-                         "not the kernel")
-
-    def test_a_crash_between_the_record_and_the_removal_leaves_a_duplicate(self):
-        crashing = _CrashingStore(self.store_path)
-        self.tr.intake(crashing)
-        with self.assertRaises(_SimulatedCrash):
-            self.tr.adopt("akh-middle", crashing, adopted_by="mainA", reason="picked up")
-        # DUPLICATE, not LOST: recorded AND still in the file.
-        self.assertIn(H.EVENT_ADOPTED, self._kinds())
-        self.assertIn("akh-middle", [h.hypothesis_id for h in self.store.load()])
-        # …and it is DETECTABLE by id.
-        self.assertEqual(self.tr.adoption_duplicates(self.store), ("akh-middle",))
-        report = self.tr.intake(self.store)
-        self.assertEqual(report.adopted_but_still_in_store, ("akh-middle",))
-        self.assertEqual(report.opened, ())
-
-    def test_a_duplicate_is_repaired_without_a_second_record(self):
-        crashing = _CrashingStore(self.store_path)
-        self.tr.intake(crashing)
-        with self.assertRaises(_SimulatedCrash):
-            self.tr.adopt("akh-middle", crashing, adopted_by="mainA", reason="picked up")
-        repaired = self.tr.reconcile_adoptions(self.store)
-        self.assertEqual(repaired, ("akh-middle",))
-        self.assertEqual(self.tr.adoption_duplicates(self.store), ())
-        self.assertEqual(self._kinds().count(H.EVENT_ADOPTED), 1)
-        self.assertEqual([h.hypothesis_id for h in self.store.load()],
-                         ["akh-first", "akh-last"])
-        # Idempotent: a second reconcile has nothing to do.
-        self.assertEqual(self.tr.reconcile_adoptions(self.store), ())
-
-    def test_the_same_adopter_retrying_completes_the_removal(self):
-        crashing = _CrashingStore(self.store_path)
-        self.tr.intake(crashing)
-        with self.assertRaises(_SimulatedCrash):
-            self.tr.adopt("akh-middle", crashing, adopted_by="mainA", reason="picked up")
-        again = self.tr.adopt("akh-middle", self.store, adopted_by="mainA",
-                              reason="picked up")
-        self.assertEqual(again.adopted_by, "mainA")
-        self.assertEqual(self._kinds().count(H.EVENT_ADOPTED), 1)
-        self.assertNotIn("akh-middle", self._text())
-
-    def test_a_different_adopter_is_refused_and_told_about_the_duplicate(self):
-        crashing = _CrashingStore(self.store_path)
-        self.tr.intake(crashing)
-        with self.assertRaises(_SimulatedCrash):
-            self.tr.adopt("akh-middle", crashing, adopted_by="mainA", reason="picked up")
-        with self.assertRaises(H.HypothesisAlreadyAdopted) as ctx:
-            self.tr.adopt("akh-middle", self.store, adopted_by="mainB", reason="mine")
-        self.assertIn("mainA", str(ctx.exception))
-        self.assertIn("DUPLICATE", str(ctx.exception))
-
-    def test_adopting_twice_after_a_clean_adoption_is_refused(self):
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        with self.assertRaises(H.HypothesisAlreadyAdopted) as ctx:
-            self.tr.adopt("akh-middle", self.store, adopted_by="mainB", reason="mine")
-        self.assertIn("already out of the operator store", str(ctx.exception))
-        self.assertEqual(self._kinds().count(H.EVENT_ADOPTED), 1)
-
-    def test_adopting_an_id_the_store_does_not_carry_is_refused(self):
-        with self.assertRaises(H.HypothesisNotInStore):
-            self.tr.adopt("akh-not-there", self.store, adopted_by="mainA",
-                          reason="picked up")
-        self.assertEqual(self._kinds(), [])
-
-    def test_the_fold_refuses_a_second_adoption_record(self):
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        event = [e for e in self.tr.read().events if e.kind == H.EVENT_ADOPTED][0]
-        forged = event.to_dict()
-        forged["seq"] = self.tr.read().events[-1].seq + 1
-        with open(os.path.join(self.root, H.LEDGER_FILENAME), "a",
-                  encoding="utf-8") as handle:
-            handle.write(json.dumps(forged) + "\n")
-        with self.assertRaises(H.HypothesisLedgerCorruption) as ctx:
-            self.tr.state()
-        self.assertIn("ownership transfers once", str(ctx.exception))
-
-    # ---- what adoption does and does NOT change ---------------------------
-
-    def test_adoption_moves_ownership_and_never_relabels_provenance(self):
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        tracked = self.tr.get("akh-middle")
-        # Origin is who HAD the idea, and it is frozen forever.
-        self.assertEqual(tracked.hypothesis.origin, H.ORIGIN_OPERATOR)
-        self.assertEqual(tracked.hypothesis.author, "operator")
-        # Ownership is who is working it, and adoption is the one thing that moves it.
-        self.assertEqual(tracked.owner, H.OWNER_AGENTS)
-        self.assertTrue(tracked.is_agent_owned)
-        # And adoption buys no evidence: still design_prior.
-        self.assertEqual(tracked.evidence_grade, H.GRADE_DESIGN_PRIOR)
-
-    def test_an_adopted_question_stays_open_and_keeps_its_history(self):
-        self.tr.intake(self.store)
-        self.tr.note_attempt("akh-middle", proposal_id="akp-1",
-                             disposition="build_failed", bears_on_falsifier=False,
-                             note="toolchain, unrelated to the question")
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        tracked = self.tr.get("akh-middle")
-        self.assertTrue(tracked.is_open)
-        self.assertEqual(len(tracked.attempts), 1)
-        self.assertIn("akh-middle", [t.hypothesis_id for t in self.tr.still_open()])
-
-    def test_an_adopted_question_is_not_reported_as_deleted_from_the_store(self):
-        """Absent BY DESIGN is not the same as the operator deleting a line."""
-        self.tr.intake(self.store)
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
-        report = self.tr.intake(self.store)
-        self.assertNotIn("akh-middle", report.open_but_absent_from_store)
-        self.assertEqual(report.opened, ())
-        self.assertNotIn("akh-middle", report.already_tracked)
-        # …and a genuine deletion IS still reported.
-        remaining = json.loads(self._text())
-        remaining["hypotheses"] = [e for e in remaining["hypotheses"]
-                                   if e["hypothesis_id"] != "akh-first"]
-        store = self.write_store(remaining)
-        report = self.tr.intake(store)
-        self.assertEqual(report.open_but_absent_from_store, ("akh-first",))
-
-    def test_adopting_a_rewritten_entry_is_refused(self):
-        self.tr.intake(self.store)
-        doc = json.loads(self._text())
-        for entry in doc["hypotheses"]:
-            if entry["hypothesis_id"] == "akh-middle":
-                entry["falsifier"] = "no delta at all, ever"
-        store = self.write_store(doc)
-        with self.assertRaises(H.QuestionRewritten):
-            self.tr.adopt("akh-middle", store, adopted_by="mainA", reason="picked up")
-
-    def test_adoption_refuses_a_store_that_is_not_a_store(self):
-        with self.assertRaises(TypeError):
-            self.tr.adopt("akh-middle", self.store_path, adopted_by="a", reason="r")
-        for missing in ("adopted_by", "reason"):
-            with self.subTest(missing=missing):
-                kwargs = {"adopted_by": "mainA", "reason": "picked up"}
-                kwargs[missing] = "   "
-                with self.assertRaises(ValueError):
-                    self.tr.adopt("akh-middle", self.store, **kwargs)
-
-
-# =============================================================================
-# 25. Two agents must not both adopt one hypothesis
-# =============================================================================
-
-class AdoptionConcurrencyTest(_TempCase):
-
-    def setUp(self) -> None:
-        super().setUp()
-        self.store = self.write_store(ODD_STORE_TEXT)
-        self.tracker().intake(self.store)
-
-    def _agent(self) -> H.HypothesisTracker:
-        """A SECOND process's view: its own Journal object, so its own flock fd."""
-        journal_ = J.Journal(self.journal_root, campaign_id=CAMPAIGN)
-        return H.HypothesisTracker(journal_=journal_, root=self.root,
-                                   campaign_id=CAMPAIGN)
-
-    def test_exactly_one_of_two_concurrent_adopters_wins(self):
-        barrier = threading.Barrier(2)
-        results: dict = {}
-
-        def attempt(name):
-            tracker = self._agent()
-            store = H.OperatorHypothesisStore(self.store_path)
-            barrier.wait(timeout=30)
-            try:
-                results[name] = tracker.adopt(
-                    "akh-middle", store, adopted_by=name, reason="picked up",
-                    lock_timeout_s=30.0,
-                )
-            except Exception as exc:  # noqa: BLE001 - the loser's refusal is the result
-                results[name] = exc
-
-        threads = [threading.Thread(target=attempt, args=(name,))
-                   for name in ("mainA", "mainB")]
-        for thread in threads:
-            thread.start()
-        for thread in threads:
-            thread.join(timeout=60)
-            self.assertFalse(thread.is_alive(), "an adopter never returned")
-
-        winners = [n for n, r in results.items() if isinstance(r, H.Adoption)]
-        losers = [r for r in results.values() if isinstance(r, Exception)]
-        self.assertEqual(len(winners), 1, f"expected one winner, got {results}")
-        self.assertEqual(len(losers), 1)
-        self.assertIsInstance(losers[0], H.HypothesisAlreadyAdopted)
-
-        tracker = self._agent()
-        events = [e for e in tracker.read().events if e.kind == H.EVENT_ADOPTED]
-        self.assertEqual(len(events), 1)
-        self.assertEqual(tracker.get("akh-middle").adoption.adopted_by, winners[0])
-        self.assertNotIn(
-            "akh-middle", [h.hypothesis_id for h in self.store.load()]
-        )
-
-    def test_a_held_lock_times_out_rather_than_racing(self):
-        fd = os.open(self.store.lock_path, os.O_RDWR | os.O_CREAT, 0o644)
-        self.addCleanup(os.close, fd)
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        self.addCleanup(fcntl.flock, fd, fcntl.LOCK_UN)
-        tracker = self._agent()
-        with self.assertRaises(H.AdoptionLockUnavailable) as ctx:
-            tracker.adopt("akh-middle", self.store, adopted_by="mainB",
-                          reason="picked up", lock_timeout_s=0)
-        self.assertIn("adoption lock", str(ctx.exception))
-        # Nothing was recorded and nothing was removed.
-        self.assertEqual(
-            [e.kind for e in tracker.read().events].count(H.EVENT_ADOPTED), 0
-        )
-        self.assertIn("akh-middle", [h.hypothesis_id for h in self.store.load()])
-
-    def test_a_free_lock_naming_a_live_holder_is_refused_not_taken(self):
-        """`device_claim`'s rule, not a second one: a live holder is never stolen from.
-
-        pid 1 is used because it is the one process guaranteed to be running and NOT
-        this one; only its `/proc/1/stat` start-tick field is read.
-        """
-        stat = _dc._read_proc_stat(1)
-        self.assertIsNotNone(stat)
-        planted = {
-            "store_path": self.store.path,
-            "holder": {"pid": 1, "start_ticks": stat[1],
-                       "boot_id": _dc._read_boot_id(),
-                       "host": socket.gethostname(), "label": "planted"},
-            "acquired_at": "2026-08-04T00:00:00.000000Z",
-        }
-        with open(self.store.lock_path, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(planted))
-        with self.assertRaises(H.AdoptionLockInconsistent) as ctx:
-            self.tracker().adopt("akh-middle", self.store, adopted_by="mainA",
-                                 reason="picked up")
-        self.assertIn("live", str(ctx.exception))
-        self.assertIn("akh-middle", [h.hypothesis_id for h in self.store.load()])
-
-    def test_a_free_lock_left_by_a_dead_holder_is_taken(self):
-        """The compliant-path control: a leftover payload must not lock us out."""
-        planted = {
-            "store_path": self.store.path,
-            "holder": {"pid": 424242, "start_ticks": 999,
-                       "boot_id": "00000000-0000-0000-0000-000000000000",
-                       "host": socket.gethostname(), "label": "crashed"},
-            "acquired_at": "2026-08-04T00:00:00.000000Z",
-        }
-        with open(self.store.lock_path, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps(planted))
-        adoption = self.tracker().adopt("akh-middle", self.store, adopted_by="mainA",
-                                        reason="picked up")
-        self.assertEqual(adoption.adopted_by, "mainA")
-
-    def test_an_unreadable_lock_payload_is_unknown_and_never_a_soft_dead(self):
-        with open(self.store.lock_path, "w", encoding="utf-8") as handle:
-            handle.write("not json at all")
-        with self.assertRaises(H.AdoptionLockInconsistent):
-            self.tracker().adopt("akh-middle", self.store, adopted_by="mainA",
-                                 reason="picked up")
-
-
-# =============================================================================
-# 26. "What happened to the hypothesis I wrote?" — the read-back that makes
-#     removal something other than deletion
-# =============================================================================
 
 class OperatorTraceabilityTest(_TempCase):
 
@@ -2637,8 +2145,7 @@ class OperatorTraceabilityTest(_TempCase):
         self.tr.intake(self.store)
 
     def test_the_trace_answers_for_a_hypothesis_that_left_the_store(self):
-        self.tr.adopt("akh-last", self.store, adopted_by="mainA",
-                      reason="taking this into the dispatcher campaign")
+        _replay_legacy_adoption(self.tr, self.store, "akh-last", adopted_by="mainA", reason="taking this into the dispatcher campaign")
         self.tr.propose_falsifier(
             "akh-last",
             falsifier="a dispatcher-only change moves decode by under 2%",
@@ -2677,7 +2184,7 @@ class OperatorTraceabilityTest(_TempCase):
         S.canonical_json(payload)
 
     def test_the_trace_does_not_need_the_store_to_answer(self):
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
+        _replay_legacy_adoption(self.tr, self.store, "akh-middle", adopted_by="mainA", reason="picked up")
         trace = self.tr.trace("akh-middle")
         self.assertIsNone(trace.in_store)
         self.assertIn("adopted by mainA", trace.answer)
@@ -2694,7 +2201,7 @@ class OperatorTraceabilityTest(_TempCase):
             self.tr.trace("akh-never")
 
     def test_the_round_block_names_the_new_owner(self):
-        self.tr.adopt("akh-middle", self.store, adopted_by="mainA", reason="picked up")
+        _replay_legacy_adoption(self.tr, self.store, "akh-middle", adopted_by="mainA", reason="picked up")
         block = self.tr.planner_round_block(round_id="r1")
         rendered = {e["hypothesis_id"]: e for e in block["still_open"]}
         self.assertEqual(rendered["akh-middle"]["owner"], H.OWNER_AGENTS)
@@ -2708,86 +2215,6 @@ class OperatorTraceabilityTest(_TempCase):
 # =============================================================================
 # 27. The store scanner: a splice that cannot read the file the same way twice
 #     must refuse rather than approximate
-# =============================================================================
-
-class StoreSpanScannerTest(_TempCase):
-
-    def test_spans_are_verified_against_the_parse(self):
-        store = self.write_store(ODD_STORE_TEXT)
-        text, spans = store.entry_spans()
-        self.assertEqual([s.hypothesis_id for s in spans],
-                         ["akh-first", "akh-middle", "akh-last"])
-        parsed = json.loads(text)["hypotheses"]
-        for span, entry in zip(spans, parsed):
-            with self.subTest(entry=span.hypothesis_id):
-                self.assertEqual(json.loads(span.text_of(text)), entry)
-
-    def test_the_hypotheses_key_is_found_structurally_not_by_search(self):
-        """An operator statement containing the literal `"hypotheses":` must not
-        capture the scanner — the statement is the one field guaranteed to contain
-        whatever the operator likes."""
-        doc = _store_doc(_g15_entry(
-            statement='my note about "hypotheses": [ and other punctuation'
-        ))
-        store = self.write_store(doc)
-        text, spans = store.entry_spans()
-        self.assertEqual([s.hypothesis_id for s in spans], ["akh-g15-fusion"])
-        self.assertEqual(json.loads(spans[0].text_of(text))["hypothesis_id"],
-                         "akh-g15-fusion")
-
-    def test_an_empty_store_scans_to_no_spans(self):
-        store = self.write_store(_store_doc())
-        _, spans = store.entry_spans()
-        self.assertEqual(spans, ())
-
-    def test_a_compact_store_splices_correctly(self):
-        store = self.write_store(
-            '{"schema":"epyc.autokernel.operator_hypotheses.v1","hypotheses":'
-            '[{"hypothesis_id":"akh-a","statement":"a","falsifier":"fa"},'
-            '{"hypothesis_id":"akh-b","statement":"b","falsifier":"fb"}]}'
-        )
-        removal = store.remove_entry("akh-a")
-        self.assertEqual(removal.remaining_ids, ("akh-b",))
-        with open(self.store_path, "r", encoding="utf-8") as handle:
-            after = handle.read()
-        self.assertEqual(
-            after,
-            '{"schema":"epyc.autokernel.operator_hypotheses.v1","hypotheses":'
-            '[{"hypothesis_id":"akh-b","statement":"b","falsifier":"fb"}]}'
-        )
-
-    def test_a_removal_that_would_rewrite_a_survivor_refuses(self):
-        """The guarantee, verified from the OUTSIDE of the splice.
-
-        `_verify_splice` is what stands between "removal" and "rewrite that happens to
-        remove"; handing it a spliced text that changed a survivor must refuse.
-        """
-        store = self.write_store(ODD_STORE_TEXT)
-        text, spans = store.entry_spans()
-        tampered = json.dumps(
-            {"schema": H.STORE_SCHEMA,
-             "hypotheses": [e for e in json.loads(text)["hypotheses"]
-                            if e["hypothesis_id"] != "akh-middle"]},
-            indent=2,
-        )
-        with self.assertRaises(H.StoreRewriteRefused) as ctx:
-            store._verify_splice(tampered, spans, text, spans[1])
-        self.assertIn("would be REWRITTEN", str(ctx.exception))
-
-    def test_the_control_a_real_splice_verifies(self):
-        store = self.write_store(ODD_STORE_TEXT)
-        text, spans = store.entry_spans()
-        spliced = text[:spans[1].start] + text[spans[2].start:]
-        self.assertEqual(
-            store._verify_splice(spliced, spans, text, spans[1]),
-            ("akh-first", "akh-last"),
-        )
-
-
-# =============================================================================
-# 22. The 2026-08-04 red team. Seven defects, found by execution, each with the
-#     mutation that makes its test bite and the compliant path that stops the test
-#     from passing vacuously.
 # =============================================================================
 
 class UnreadableLedgerIsNotAnEmptyLedgerTest(_TempCase):
@@ -3071,75 +2498,14 @@ class AMatchAboutAnotherRegimeDoesNotRejectTest(unittest.TestCase):
         self.assertEqual(entry["do_not_repeat"]["outcome"], S.COULD_NOT_CHECK)
 
 
-class AdoptionLockIdentityIncludesTheHostTest(_TempCase):
-    """The lock's "that payload is MINE" shortcut compared pid, start_ticks and boot_id
-    and NOT host — the one field that says "another machine" was the one field not
-    consulted.
-
-    Containers sharing a kernel share `/proc/sys/kernel/random/boot_id` while each has
-    its own PID namespace, so a (pid, start_ticks, boot_id) collision between two
-    sessions on one store is ordinary rather than exotic. The shortcut returns BEFORE
-    `assess_holder_liveness`, so the effect was the worst available: a LIVE holder's
-    lock taken silently, and two adopters running at once.
-    """
-
-    def _store_with_payload(self, holder):
-        store = self.write_store(_store_doc(_g15_entry()))
-        with open(store.lock_path, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps({
-                "store_path": store.path, "holder": holder,
-                "acquired_at": "2026-08-04T00:00:00.000000Z",
-            }) + "\n")
-        return store
-
-    def test_a_payload_from_another_host_is_never_taken_for_this_process(self):
-        alien = dict(_dc.current_holder_identity("autokernel.hypotheses.adopt"))
-        alien["host"] = alien["host"] + "-some-other-box"
-        store = self._store_with_payload(alien)
-        with self.assertRaises(H.AdoptionLockInconsistent) as ctx:
-            with store.adoption_lock(timeout_s=0.0):
-                pass  # pragma: no cover - the lock must not be granted
-        self.assertIn("unknown", str(ctx.exception))
-
-    def test_the_adoption_itself_is_refused_not_just_the_lock(self):
-        alien = dict(_dc.current_holder_identity("autokernel.hypotheses.adopt"))
-        alien["host"] = alien["host"] + "-elsewhere"
-        store = self._store_with_payload(alien)
-        tracker = self.tracker()
-        with self.assertRaises(H.AdoptionLockInconsistent):
-            tracker.adopt("akh-g15-fusion", store, adopted_by="agent-a", reason="r")
-        self.assertEqual([h.hypothesis_id for h in store.load()], ["akh-g15-fusion"])
-
-    def test_the_control_this_process_still_recognises_its_own_payload(self):
-        """Without the shortcut a process interrupted between taking the lock and
-        releasing it would assess its own LIVE pid and lock itself out forever."""
-        mine = dict(_dc.current_holder_identity("autokernel.hypotheses.adopt"))
-        store = self._store_with_payload(mine)
-        with store.adoption_lock(timeout_s=0.0) as holder:
-            self.assertEqual(holder["pid"], os.getpid())
-        tracker = self.tracker()
-        tracker.adopt("akh-g15-fusion", store, adopted_by="agent-a", reason="r")
-        self.assertEqual([h.hypothesis_id for h in store.load()], [])
-
-    def test_the_control_a_dead_holder_still_does_not_block(self):
-        dead = dict(_dc.current_holder_identity("autokernel.hypotheses.adopt"))
-        dead["start_ticks"] = int(dead["start_ticks"]) + 10_000_000  # PID recycled
-        store = self._store_with_payload(dead)
-        self.assertEqual(_dc.assess_holder_liveness(dead).state, _dc.DEAD)
-        self.tracker().adopt(
-            "akh-g15-fusion", store, adopted_by="agent-a", reason="r")
-        self.assertEqual([h.hypothesis_id for h in store.load()], [])
-
-
 class AStoreThisModuleReadsTwoWaysIsRefusedTest(_TempCase):
     """`json.loads` keeps the LAST value for a duplicated key; the span scanner walks to
     the FIRST.
 
     A store with two top-level `"hypotheses"` arrays was therefore readable two ways:
-    adoption recorded the transfer and spliced an entry out of the array nobody parses,
-    leaving the operator's entry in the file permanently — a duplicate
-    `reconcile_adoptions()` cannot clear. The same hook catches the sharper case inside
-    an entry, where a repeated `falsifier` means the predicate you can see is not
+    adoption recorded the transfer and spliced an entry out of the array nobody parses.
+    The loader now refuses the duplicate outright, and the same check catches the
+    sharper case inside an entry, where a repeated `falsifier` means the predicate you can see is not
     necessarily the one that took effect.
     """
 
@@ -3158,21 +2524,9 @@ class AStoreThisModuleReadsTwoWaysIsRefusedTest(_TempCase):
 
     def test_a_duplicated_hypotheses_key_is_refused_at_load(self):
         store = self.write_store(self.DUPLICATE_ARRAY)
-        for name, call in (("load", store.load),
-                           ("entry_spans", store.entry_spans)):
-            with self.subTest(call=name):
-                with self.assertRaises(H.HypothesisStoreError) as ctx:
-                    call()
-                self.assertIn("duplicate key", str(ctx.exception))
-
-    def test_adoption_cannot_record_a_transfer_it_cannot_perform(self):
-        store = self.write_store(self.DUPLICATE_ARRAY)
-        tracker = self.tracker()
-        with self.assertRaises(H.HypothesisStoreError):
-            tracker.adopt("akh-x", store, adopted_by="agent-a", reason="r")
-        self.assertEqual(tracker.state(), {})
-        with open(store.path, encoding="utf-8") as handle:
-            self.assertEqual(handle.read(), self.DUPLICATE_ARRAY)
+        with self.assertRaises(H.HypothesisStoreError) as ctx:
+            store.load()
+        self.assertIn("duplicate key", str(ctx.exception))
 
     def test_a_duplicated_falsifier_key_is_refused(self):
         store = self.write_store(self.DUPLICATE_FALSIFIER)
@@ -3183,8 +2537,6 @@ class AStoreThisModuleReadsTwoWaysIsRefusedTest(_TempCase):
     def test_the_control_a_store_with_no_repeated_key_loads(self):
         store = self.write_store(_store_doc(_g15_entry()))
         self.assertEqual([h.hypothesis_id for h in store.load()], ["akh-g15-fusion"])
-        _, spans = store.entry_spans()
-        self.assertEqual([s.hypothesis_id for s in spans], ["akh-g15-fusion"])
 
 
 class TheTokenIsReDerivedAtTheDoorTest(_TempCase):
@@ -3280,6 +2632,325 @@ class TornTailIsRepairableTest(_TempCase):
         self.assertEqual(tracker.repair_torn_tail(), 0)
         with open(tracker.ledger.path, "rb") as handle:
             self.assertEqual(handle.read(), durable)
+
+
+# =============================================================================
+# Structural audits (moved out of hypotheses.py by C3-04: only these tests call
+# them, so they no longer ship in production or in the module's __all__).
+# =============================================================================
+
+#: Names that ACQUIRE a resource claim. `audit_falsifier_required_before_claim()` walks
+#: this module's AST for them and requires every one to sit inside
+#: `claim_for_hypothesis` — one door, provable rather than promised.
+#: Frozen from the two acquiring modules on 2026-08-04 —
+#: `resource/device_claim.py` (`acquire_device_claim`, `gpu_device_claim`,
+#: `gpu_device_claims`) and `execution/cpu_region_claim.py`
+#: (`acquire_cpu_region_claim`, `cpu_region_claim`), plus the orchestrator-side
+#: `cpu_region_lock` name the CPU module is the research half of. Names, not types:
+#: the check is blunt on purpose, so this module simply does not use these words on
+#: anything outside the door.
+_CLAIM_ACQUISITION_NAMES = frozenset({
+    "acquire_device_claim", "gpu_device_claim", "gpu_device_claims",
+    "acquire_cpu_region_claim", "cpu_region_claim", "cpu_region_lock",
+})
+
+#: The one function allowed to call them.
+_CLAIM_DOOR = "claim_for_hypothesis"
+
+
+# =============================================================================
+# The structural audit (§8.4.0's safety property, checked from the objects)
+# =============================================================================
+
+#: The entry the audit hands the loader. Its falsifier is a real one-line predicted
+#: outcome so that a refusal can only be about the key under test.
+_AUDIT_PROBE_ENTRY: Mapping[str, Any] = {
+    "hypothesis_id": "akh-audit-probe",
+    "statement": "the operator store refuses to state its own evidence grade",
+    "falsifier": "a probe entry carrying a grade key loads without a refusal",
+}
+
+
+def _store_refuses_key(key: str) -> Optional[str]:
+    """`None` if the loader REFUSES an entry carrying `key`, else why that matters.
+
+    Behavioural, not declarative. Reading `H._REFUSED_ENTRY_KEYS` proves a dict has a
+    string in it; it does not prove `_load_entry` consults the dict, so the whole
+    refusal could be deleted from the loader with the table left in place and the audit
+    would still have said PASS. This calls the loader.
+    """
+    probe = dict(_AUDIT_PROBE_ENTRY)
+    probe[key] = GRADE_PROTOCOL_BOUND
+    store = OperatorHypothesisStore("<audit-probe>")  # no I/O: _load_entry reads none
+    try:
+        store._load_entry(probe, 0, "<audit-probe>")
+    except HypothesisStoreError:
+        return None
+    except Exception as exc:  # noqa: BLE001 - any refusal is a refusal, but say so
+        return (
+            f"the operator store rejects a stated {key!r} with {type(exc).__name__} "
+            "rather than a HypothesisStoreError; the refusal is not the typed one a "
+            "caller can catch"
+        )
+    return (
+        f"the operator store LOADS an entry stating {key!r}; the one operator-editable "
+        "input in this system can state its own evidence grade, which is exactly the "
+        "laundering §8.4.0/AK-D38/§19.0 rule 4 forbid (the refusal table may still list "
+        "the key — a table is not an enforcement)"
+    )
+
+
+def _store_admits_a_clean_entry() -> Optional[str]:
+    """`None` if the probe entry WITHOUT a grade key loads.
+
+    The control that stops `_store_refuses_key` from passing vacuously: a loader that
+    refused everything — including every real operator hypothesis — would otherwise
+    look like the strongest possible enforcement.
+    """
+    store = OperatorHypothesisStore("<audit-probe>")
+    try:
+        store._load_entry(dict(_AUDIT_PROBE_ENTRY), 0, "<audit-probe>")
+    except Exception as exc:  # noqa: BLE001
+        return (
+            f"the operator store refuses a well-formed entry ({type(exc).__name__}: "
+            f"{exc}); the grade-refusal probes below cannot be told apart from a loader "
+            "that refuses everything"
+        )
+    return None
+
+
+def audit_no_origin_grade_promotion() -> S.Check:
+    """PASS / FAIL / COULD_NOT_CHECK on "can origin raise a hypothesis's grade?".
+
+    Proved from the objects rather than asserted in prose, in the shape of
+    `state_machine.audit_no_cached_control_state()`:
+
+    1. `entry_grade` returns `design_prior` for EVERY declared origin — enumerated,
+       so a new origin cannot arrive with a higher grade;
+    2. `Hypothesis` declares NO dataclass field whose name mentions a grade — the only
+       grade on it is a read-only property, so there is nothing to assign;
+    3. `Hypothesis` is frozen, so even the property's backing objects cannot be
+       reassigned after construction; and
+    4. the operator store REFUSES an `evidence_grade` key, so the one editable input in
+       the system cannot state its own.
+
+    COULD_NOT_CHECK is returned when introspection itself fails, never a soft PASS.
+    """
+    try:
+        grades = {origin: entry_grade(origin) for origin in sorted(ORIGINS)}
+        fields = {f.name for f in dataclasses.fields(Hypothesis)}
+        frozen = Hypothesis.__dataclass_params__.frozen
+    except Exception as exc:  # pragma: no cover - introspection failure is not a pass
+        return S.Check(S.COULD_NOT_CHECK, (
+            f"could not introspect the hypothesis contract ({type(exc).__name__}: "
+            f"{exc}); inability to evaluate is a third outcome",
+        ))
+
+    reasons: list = []
+    promoted = {o: g for o, g in grades.items() if g != ENTRY_GRADE}
+    if promoted:
+        reasons.append(
+            f"entry_grade() returns a non-{ENTRY_GRADE} grade for {promoted}; §8.4.0 — "
+            "a hypothesis can never be promoted by its origin"
+        )
+    grade_fields = sorted(f for f in fields if "grade" in f.lower())
+    if grade_fields:
+        reasons.append(
+            f"Hypothesis declares settable grade field(s) {grade_fields}; grade must "
+            "stay a derived property with nothing to assign to"
+        )
+    if not frozen:
+        reasons.append(
+            "Hypothesis is not a frozen dataclass; a mutable hypothesis can be "
+            "re-graded after it has been read"
+        )
+    if "evidence_grade" not in H._REFUSED_ENTRY_KEYS:
+        reasons.append(
+            "the operator store no longer refuses an 'evidence_grade' key; the one "
+            "operator-editable input in this system could state its own grade"
+        )
+    # …and the refusal is EXERCISED, not read off a table. Point 4 used to be satisfied
+    # by the presence of a string in `H._REFUSED_ENTRY_KEYS`, so deleting the loop in
+    # `_load_entry` that consults it left the audit reporting PASS while the store
+    # happily loaded `evidence_grade: protocol_bound`.
+    vacuous = _store_admits_a_clean_entry()
+    if vacuous is not None:
+        return S.Check(S.COULD_NOT_CHECK, tuple(reasons) + (vacuous,))
+    for key in ("evidence_grade", "grade"):
+        why = _store_refuses_key(key)
+        if why is not None:
+            reasons.append(why)
+    grade_attr = getattr(Hypothesis, "evidence_grade", None)
+    if not isinstance(grade_attr, property):
+        reasons.append(
+            "Hypothesis.evidence_grade is not a read-only property; a plain attribute "
+            "is a slot something can assign a promoted grade into"
+        )
+    elif grade_attr.fset is not None or grade_attr.fdel is not None:
+        reasons.append(
+            "Hypothesis.evidence_grade has a setter or deleter; the grade must have "
+            "no write path at all"
+        )
+
+    if reasons:
+        return S.Check(S.FAIL, tuple(reasons))
+    return S.Check(S.PASS)
+
+
+# =============================================================================
+# The claim-gate audit — "no route from state (i) or (ii) to a claim"
+# =============================================================================
+
+def _authorization_probe(falsifier: Optional[str]) -> Optional[Exception]:
+    """The exception constructing a `ClaimAuthorization` raises, or `None`."""
+    try:
+        ClaimAuthorization(
+            hypothesis_id="akh-audit-probe",
+            falsifier=falsifier,
+            falsifier_source=FALSIFIER_SOURCE_STATED,
+            origin=ORIGIN_OPERATOR,
+            purpose="audit probe",
+            authorized_by="audit",
+            authorized_at="2026-08-04T00:00:00.000000Z",
+            ledger_seq=1,
+            # The probe is about the FALSIFIER axis, so the memory axis is set to the
+            # value that lets a token exist: a PASS the audit did not have to earn.
+            # Leaving it unset would make every probe fail on the wrong field and the
+            # audit would report a claim gate that is shut for a reason nobody meant.
+            do_not_repeat_outcome=S.PASS,
+        )
+    except Exception as exc:  # noqa: BLE001 - the audit reports the type it got
+        return exc
+    return None
+
+
+def _claim_call_sites(source: str) -> tuple:
+    """Every call to a claim-acquiring name in `source`, with its enclosing function.
+
+    Behavioural in the only sense available to a static property: it parses THIS
+    module and reports where a claim could be acquired from, rather than asserting in
+    prose that only one place does.
+    """
+    tree = ast.parse(source)
+    sites: list = []
+
+    class Walker(ast.NodeVisitor):
+        def __init__(self) -> None:
+            self.scope: list = []
+
+        def _enter(self, node) -> None:
+            self.scope.append(node.name)
+            self.generic_visit(node)
+            self.scope.pop()
+
+        visit_FunctionDef = _enter
+        visit_AsyncFunctionDef = _enter
+        visit_ClassDef = _enter
+
+        def visit_Call(self, node) -> None:
+            func = node.func
+            name = (
+                func.attr if isinstance(func, ast.Attribute)
+                else func.id if isinstance(func, ast.Name) else None
+            )
+            if name in _CLAIM_ACQUISITION_NAMES:
+                sites.append((name, tuple(self.scope), node.lineno))
+            self.generic_visit(node)
+
+    Walker().visit(tree)
+    return tuple(sites)
+
+
+def audit_falsifier_required_before_claim(source: Optional[str] = None) -> S.Check:
+    """PASS / FAIL / COULD_NOT_CHECK on *"can compute be spent on a hypothesis with no
+    usable falsifier?"*
+
+    Four properties, and the third is the control that stops the other two from passing
+    vacuously:
+
+    1. a `ClaimAuthorization` for falsifier state `absent` REFUSES to be constructed,
+       with the typed `FalsifierRequiredBeforeCompute`;
+    2. one for state `placeholder` refuses too — separately, because the two states are
+       distinct all the way down and a single merged refusal would prove only that
+       something was rejected;
+    3. **one for a REAL falsifier CONSTRUCTS.** Without this, a token type that refused
+       everything — including every legitimate experiment — would look like the
+       strongest enforcement in the file;
+    4. `claim_for_hypothesis` refuses a non-token, and no claim-acquiring call appears
+       anywhere in this module outside it, proved from the AST rather than promised.
+
+    COULD_NOT_CHECK when the source cannot be read: inability to evaluate is a third
+    outcome, never a soft PASS.
+    """
+    reasons: list = []
+
+    absent = _authorization_probe(None)
+    if not isinstance(absent, FalsifierRequiredBeforeCompute):
+        reasons.append(
+            "a ClaimAuthorization with NO falsifier "
+            + (f"raises {type(absent).__name__} rather than "
+               "FalsifierRequiredBeforeCompute" if absent is not None else
+               "CONSTRUCTS; compute can be committed to a question nothing could refute")
+        )
+    placeholder = _authorization_probe("tbd")
+    if not isinstance(placeholder, FalsifierRequiredBeforeCompute):
+        reasons.append(
+            "a ClaimAuthorization with a PLACEHOLDER falsifier "
+            + (f"raises {type(placeholder).__name__} rather than "
+               "FalsifierRequiredBeforeCompute" if placeholder is not None else
+               "CONSTRUCTS; 'tbd' is an empty string wearing a hat and it stops nothing")
+        )
+    # The compliant-path control.
+    real = _authorization_probe("a current wall-share map shows the cluster under 20%")
+    if real is not None:
+        return S.Check(S.COULD_NOT_CHECK, tuple(reasons) + (
+            f"a ClaimAuthorization with a REAL falsifier also refuses to construct "
+            f"({type(real).__name__}: {real}); the two refusals above cannot be told "
+            "apart from a token type that refuses everything",
+        ))
+
+    try:
+        bypassed = claim_for_hypothesis("akh-not-a-token", lambda **kw: kw)
+    except FalsifierRequiredBeforeCompute:
+        bypassed = None
+    except Exception as exc:  # noqa: BLE001
+        reasons.append(
+            f"claim_for_hypothesis rejects a non-authorization with "
+            f"{type(exc).__name__} rather than the typed FalsifierRequiredBeforeCompute"
+        )
+        bypassed = None
+    if bypassed is not None:
+        reasons.append(
+            "claim_for_hypothesis ACCEPTS something that is not a ClaimAuthorization; "
+            "the token type is the gate, and a door that takes anything is not one"
+        )
+
+    if source is None:
+        try:
+            with open(H.__file__, "r", encoding="utf-8") as handle:
+                source = handle.read()
+        except OSError as exc:  # pragma: no cover - unreadable own source
+            return S.Check(S.COULD_NOT_CHECK, tuple(reasons) + (
+                f"could not read this module's source ({exc}); the one-door property "
+                "cannot be evaluated, which is not the same as holding",
+            ))
+    try:
+        sites = _claim_call_sites(source)
+    except SyntaxError as exc:  # pragma: no cover - unparseable own source
+        return S.Check(S.COULD_NOT_CHECK, tuple(reasons) + (
+            f"could not parse the source for claim call sites ({exc})",
+        ))
+    for name, scope, lineno in sites:
+        if _CLAIM_DOOR not in scope:
+            reasons.append(
+                f"line {lineno}: {name}() is called from {'.'.join(scope) or '<module>'}"
+                f", outside {_CLAIM_DOOR}(); a second route to a resource claim is a "
+                "route that does not pass the falsifier gate"
+            )
+
+    if reasons:
+        return S.Check(S.FAIL, tuple(reasons))
+    return S.Check(S.PASS)
 
 
 if __name__ == "__main__":  # pragma: no cover
