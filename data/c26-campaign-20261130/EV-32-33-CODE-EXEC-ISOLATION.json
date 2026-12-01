@@ -1,0 +1,244 @@
+{
+  "schema": "epyc.ev32_ev33_code_exec_isolation.receipt.v1",
+  "task_ids": [
+    "EV-32",
+    "EV-33"
+  ],
+  "handoff_row": "EVL-15",
+  "handoff_path": "handoffs/active/eval-tower-program.md",
+  "handoff_lines": "344-353",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T06:46:39Z",
+  "status": "PARTIAL_BWRAP_USERNS_RESTRICTED",
+  "box_statuses": {
+    "EV-32": "CODE_COMPLETE_CGROUP_DELEGATION_HOST_BOUND",
+    "EV-33": "PARTIAL_BWRAP_USERNS_RESTRICTED"
+  },
+  "gpu_or_cpu_inference_executed": false,
+  "research_base_commit": "f3cbc74db0c98f3313cac9aa2fc4fa6e370ba3b9",
+  "host_capability_probe": {
+    "kernel_release": "6.8.0-149-generic",
+    "arch": "x86_64",
+    "uid": 1000,
+    "cgroup_v2": {
+      "parent": "/sys/fs/cgroup",
+      "mounted_cgroup2": true,
+      "parent_type": "domain",
+      "parent_controllers": [
+        "cpuset",
+        "cpu",
+        "io",
+        "memory",
+        "hugetlb",
+        "pids",
+        "rdma",
+        "misc"
+      ],
+      "parent_subtree_control": [],
+      "parent_internal_procs_count": 60,
+      "sibling_cgroups": [
+        "rowflow"
+      ],
+      "child_leaf_creatable": true,
+      "cgroup_kill_available": true,
+      "leaf_controllers": [],
+      "pids_delegated": false,
+      "memory_delegated": false,
+      "cpuset_delegated": false,
+      "undelegated_reason": "controllers ['pids', 'memory', 'cpuset'] are listed in /sys/fs/cgroup/cgroup.controllers but absent from cgroup.subtree_control; parent holds 60 internal process(es) and sibling cgroup(s) ['rowflow'], so domain delegation requires an empty delegated domain parent (e.g. CODEEXEC_CGROUP_PARENT)"
+    },
+    "bubblewrap": {
+      "bwrap_exe": "/usr/bin/bwrap",
+      "bwrap_present": false,
+      "bwrap_which": null,
+      "unshare_path": "/usr/bin/unshare",
+      "unprivileged_userns_clone": 1,
+      "apparmor_restrict_unprivileged_userns": 1,
+      "unprivileged_userns_usable": false,
+      "unprivileged_userns_error": "unshare: write failed /proc/self/uid_map: Operation not permitted",
+      "usable": false,
+      "error": "bwrap binary not found at /usr/bin/bwrap"
+    },
+    "landlock": {
+      "available": true,
+      "abi_version": 4,
+      "tcp_net_deny_supported": true
+    },
+    "seccomp_bpf": {
+      "available": true,
+      "arch": "x86_64",
+      "denied_syscalls": [
+        "accept",
+        "accept4",
+        "bind",
+        "connect",
+        "io_uring_enter",
+        "io_uring_register",
+        "io_uring_setup",
+        "listen",
+        "process_vm_readv",
+        "process_vm_writev",
+        "ptrace",
+        "sendmmsg",
+        "sendmsg",
+        "sendto",
+        "socket",
+        "socketpair"
+      ]
+    },
+    "sched_affinity": {
+      "available": true,
+      "cpu_count": 192,
+      "cpus_compact": "0-191",
+      "eval_quadrant_112_119_available": true
+    },
+    "recommended_backend": "landlock_seccomp"
+  },
+  "live_kernel_proofs": {
+    "ev32_cgroup_leaf_and_atomic_kill": {
+      "child_cgroup_observed": "0::/codeexec_1261958_a1c01100f956814d",
+      "detached_setsid_grandchild_killed": true,
+      "cgroup_leaf_used": true,
+      "cgroup_kill_used": true,
+      "cgroup_reaped": true,
+      "cgroup_removed": true,
+      "cgroup_pids_max_requested": 64,
+      "cgroup_pids_max_enforced": false,
+      "cgroup_undelegated_reason": "controllers ['pids', 'memory'] present on /sys/fs/cgroup (type=domain, subtree_control=[]) but undelegated because parent has 60 internal process(es) and sibling dir(s) ['rowflow'] (cgroup v2 no-internal-process rule blocks domain controller delegation; shared parent subtree_control is never mutated to avoid turning sibling domain cgroups into 'domain invalid')"
+    },
+    "ev32_eval_quadrant_112_119_affinity": {
+      "requested_cpuset": "112-119",
+      "observed_child_cpus": [
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ],
+      "cgroup_cpuset_enforced": false,
+      "sched_affinity_enforced": true
+    },
+    "ev32_strict_cgroup_fail_closed": {
+      "raised_sandbox_unavailable": true,
+      "error_summary": "strict cgroup enforcement failed: controllers ['pids', 'memory'] present on /sys/fs/cgroup (type=domain, subtree_control=[]) but undelegated because parent has 60 internal process(es) and sibling dir(s) ['rowflow'] (cgroup v2 no-internal-process rule blocks domain controller delegation; shared parent subtree_control is never mutated to avoid turning sibling domain cgroups into 'domain invalid')"
+    },
+    "ev32_host_delegation_note": {
+      "live_pids_max_blocker": "/sys/fs/cgroup holds live container session processes (cgroup.procs non-empty) and sibling domain cgroup rowflow; +memory returns EBUSY under cgroup v2 no-internal-process rule, and writing threaded +pids on the shared parent converts it to 'domain threaded' and turns sibling rowflow into 'domain invalid' (EOPNOTSUPP on cgroup.procs). Production code refuses to mutate shared parent subtree_control.",
+      "operator_enablement_path": "Delegate an empty domain cgroup subtree (e.g. /sys/fs/cgroup/eval-exec with '+pids +memory +cpuset' enabled in its parent subtree_control) and export CODEEXEC_CGROUP_PARENT=/sys/fs/cgroup/eval-exec (or evacuate container root processes into an init.scope leaf at container startup)."
+    },
+    "ev33_auto_fallback_backend": {
+      "requested_isolation": "auto",
+      "selected_backend": "landlock_seccomp",
+      "fallback_reason": "bwrap binary not found at /usr/bin/bwrap; kernel.apparmor_restrict_unprivileged_userns=1",
+      "landlock_abi": 4,
+      "landlock_enforced": true,
+      "landlock_net_denied": true,
+      "seccomp_enforced": true,
+      "seccomp_denied_syscalls": [
+        "accept",
+        "accept4",
+        "bind",
+        "connect",
+        "io_uring_enter",
+        "io_uring_register",
+        "io_uring_setup",
+        "listen",
+        "process_vm_readv",
+        "process_vm_writev",
+        "ptrace",
+        "sendmmsg",
+        "sendmsg",
+        "sendto",
+        "socket",
+        "socketpair"
+      ]
+    },
+    "ev33_live_fs_write_denials_outside_scratch": {
+      "verdicts": {
+        "create": "EACCES",
+        "overwrite": "EACCES",
+        "truncate": "EACCES",
+        "unlink": "EACCES"
+      },
+      "sentinel_intact": true,
+      "all_denied_eacces": true
+    },
+    "ev33_live_net_and_iouring_denials": {
+      "verdicts": {
+        "inet6_udp": "EACCES",
+        "inet_tcp": "EACCES",
+        "io_uring_setup": "EACCES",
+        "socketpair": "EACCES",
+        "unix_sock": "EACCES"
+      },
+      "all_denied_eacces": true
+    },
+    "ev33_live_landlock_abi4_independent_tcp_denials": {
+      "seccomp_disabled_for_defense_in_depth_proof": true,
+      "verdicts": {
+        "tcp_bind": "EACCES",
+        "tcp_connect": "EACCES"
+      },
+      "all_denied_eacces": true
+    },
+    "ev33_bwrap_wrapper_flags_verified": [
+      "--unshare-user",
+      "--unshare-pid",
+      "--unshare-net",
+      "--unshare-ipc",
+      "--unshare-uts",
+      "--die-with-parent",
+      "--new-session",
+      "--ro-bind (allowlist /usr or ro_root /)",
+      "--tmpfs (private scratch)"
+    ]
+  },
+  "files": [
+    {
+      "path": "scripts/benchmark/code_exec_isolation.py",
+      "action": "created",
+      "bytes": 47102,
+      "lines": 1168,
+      "sha256": "efe529153bacf6d28385f91f418264c3c54330a358d1795e6c5ff756858a91d0"
+    },
+    {
+      "path": "scripts/benchmark/code_exec_scorer.py",
+      "action": "modified",
+      "bytes": 33699,
+      "lines": 810,
+      "sha256": "4e7d9a49a9ab067c056fd4dc086ba9a78b5e0b7c1c6c8fcc3c1e73238c020cff"
+    },
+    {
+      "path": "scripts/benchmark/tests/test_code_exec_ev32_ev33.py",
+      "action": "created",
+      "bytes": 28992,
+      "lines": 740,
+      "sha256": "2f03eebda19e37bffc76ed0a7f92c6d399c248d9e1595f3db60e40566e11da9c"
+    }
+  ],
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check scripts/benchmark/code_exec_isolation.py scripts/benchmark/code_exec_scorer.py scripts/benchmark/tests/test_code_exec_isolation.py scripts/benchmark/tests/test_code_exec_ev32_ev33.py",
+    "ruff_errors": 0,
+    "pytest_isolation_suites": {
+      "files": [
+        "scripts/benchmark/tests/test_code_exec_isolation.py",
+        "scripts/benchmark/tests/test_code_exec_ev32_ev33.py"
+      ],
+      "passed": 30,
+      "skipped": 2,
+      "failed": 0,
+      "skip_reasons": [
+        "test_docker_actual_boundary_and_timeout: requires explicit CODEEXEC_TEST_DOCKER_IMAGE + CODEEXEC_TEST_CPUSET",
+        "test_live_cgroup_pids_max_blocks_fork_and_thread_bomb: requires delegated pids controller in parent cgroup.subtree_control"
+      ]
+    },
+    "pytest_all_related_scorer_suites": {
+      "passed": 60,
+      "skipped": 9,
+      "failed": 0
+    }
+  }
+}
