@@ -1,0 +1,160 @@
+{
+  "schema": "epyc.rtg_retrain_1_and_m20.v1",
+  "tasks": [
+    "RTG-RETRAIN-1",
+    "M-20"
+  ],
+  "handoffs": [
+    {
+      "task_id": "RTG-RETRAIN-1",
+      "handoff_path": "handoffs/active/routing-program.md",
+      "handoff_row": "RTG-09"
+    },
+    {
+      "task_id": "M-20",
+      "handoff_path": "handoffs/active/memory-program.md",
+      "handoff_row": "M-20"
+    }
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T17:43:26Z",
+  "verdict": "PASS",
+  "live_llm_inference_executed": false,
+  "orchestrator_base_commit": "0dbb4a4b",
+  "orchestrator_commit": "eec4b3c64488f764965585c6dfc7c7455b878f32",
+  "orchestrator_branch": "feat/dec01-rtg-retrain-m20",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-rtg-retrain-m20-20261201",
+  "patch": {
+    "path": "repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_rtg_retrain_m20.patch",
+    "range": "0dbb4a4b..eec4b3c64488f764965585c6dfc7c7455b878f32",
+    "sha256": "2c3d9b37a1a5e3782bef83d7facb905d8c1eb5fc2c879587cf2eb32ca42d2c2f"
+  },
+  "deliverables": {
+    "rtg_retrain_1": {
+      "manifest_path": "orchestration/routing_classifier_manifest.yaml",
+      "builder_script": "scripts/routing/rebuild_routing_classifiers.py",
+      "label_keying": "descriptor_v3_model_id",
+      "embedder": "embeddinggemma2@256",
+      "embedding_dim": 256,
+      "input_dim": 263,
+      "seed": 42,
+      "canonical_model_ids": [
+        "qwen3-vl-30b-a3b-q4_k_m",
+        "qwen3.6-35b-a3b-mtp-q8_0",
+        "qwen3.8-27b-q8_0",
+        "qwen3.8-flash-next-ud-iq4_xs"
+      ],
+      "retired_roles_in_label_map": 0,
+      "apply_ready_live": false,
+      "apply_blockers": [
+        "era_window.window_status is 'pending_operator_ratification' (must be 'ratified')",
+        "era_window start_utc/end_utc are null (awaiting operator window)",
+        "required input 'training_data' missing on disk: orchestration/repl_memory/training_data_eg2_256.npz",
+        "required input 'training_data' sha256 is null in manifest",
+        "required input 'episodic_db' missing on disk: orchestration/repl_memory/sessions/episodic.db",
+        "required input 'episodic_db' sha256 is null in manifest"
+      ],
+      "semantic_classifiers_and_routing_untouched": true
+    },
+    "m_20": {
+      "helper_module": "src/repl_environment/recall_telemetry.py",
+      "env_flag": "ORCHESTRATOR_RECALL_TELEMETRY",
+      "env_path": "ORCHESTRATOR_RECALL_TELEMETRY_PATH",
+      "default_enabled": false,
+      "zero_overhead_when_off": true,
+      "call_hooks": [
+        "src/repl_environment/routing.py:_recall",
+        "src/repl_environment/routing.py:_route_advice"
+      ],
+      "attribution_hooks": [
+        "src/repl_environment/recall_telemetry.py:record_recall_answer_attribution",
+        "src/graph/helpers.py:_execute_turn",
+        "src/api/routes/chat_pipeline/repl_executor.py:execute_repl_mode"
+      ],
+      "summary_cli": "src/repl_environment/recall_telemetry.py:summarize_recall_telemetry",
+      "decision_actions": [
+        "keep",
+        "re-prompt",
+        "remove"
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/routing_classifier_manifest.yaml",
+      "sha256": "54e1f8f60bdcd919176122152ad400cd5d063fad30d2f5854bf0536dd4576256"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/routing/__init__.py",
+      "sha256": "a4204f86ad5aa387489720770169442f2c761bf04eae5649a8318fa3f29a7879"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "scripts/routing/rebuild_routing_classifiers.py",
+      "sha256": "eed95780e10692babfd844c043278c25fcf8a0158187d7744fe950c84d7d282d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/recall_telemetry.py",
+      "sha256": "e570de9c9ead3a91b06a717c9cb26bcbca63c67e6ee72d2db452ca2d0a540ea7"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_rtg_retrain_1_and_m20.py",
+      "sha256": "b1bc50a7c6590ad0a7c4df1f04af46e741cebe8441f6520e2caa4143a354ee29"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/repl_memory/routing_classifier.py",
+      "sha256": "2090569f4c31e45e3fed1398dad1f0f307c781edc397d844afc446546d22e6c8"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/repl_environment/routing.py",
+      "sha256": "3680c06e9f77333fe311404f3aa7720e3271fc6aa2a110f11e66b2225c241d4f"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/graph/helpers.py",
+      "sha256": "a26a8cb98c1a17180c703c98c89eecf07eb2aac78a73cd208081fb3d5650f772"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat_pipeline/repl_executor.py",
+      "sha256": "97681d909a763184bb790bc56821684555754070002737044c8c002d6019d07f"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "passed": true,
+      "errors": 0,
+      "files_checked": 8
+    },
+    "pytest_serial": {
+      "passed": 314,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        "tests/unit/test_rtg_retrain_1_and_m20.py",
+        "tests/unit/test_repl_recall_telemetry.py",
+        "tests/unit/test_routing_models.py",
+        "tests/unit/test_repl_recall_v1.py",
+        "tests/unit/test_repl_routing.py",
+        "tests/unit/test_episodic_store.py",
+        "tests/unit/test_atomic_hotswap_canvas_skillbank.py",
+        "tests/unit/test_routing_classifier_rollout_window.py",
+        "tests/unit/test_graph_router_action_space.py",
+        "tests/unit/test_train_routing_classifier_kl.py",
+        "tests/unit/test_stack_change_guard.py"
+      ]
+    },
+    "manifest_cli": {
+      "validate_manifest_exit_code": 0,
+      "dry_run_exit_code": 0
+    }
+  }
+}

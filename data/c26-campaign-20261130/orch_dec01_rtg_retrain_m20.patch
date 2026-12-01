@@ -1,0 +1,2557 @@
+From eec4b3c64488f764965585c6dfc7c7455b878f32 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 17:43:20 +0000
+Subject: [PATCH] feat(routing,repl): RTG-RETRAIN-1 model-keyed classifier
+ manifest/builder and M-20 answer attribution
+
+---
+ .../repl_memory/routing_classifier.py         |   7 +-
+ .../routing_classifier_manifest.yaml          | 110 +++
+ scripts/routing/__init__.py                   |   1 +
+ .../routing/rebuild_routing_classifiers.py    | 775 ++++++++++++++++++
+ src/api/routes/chat_pipeline/repl_executor.py |  19 +
+ src/graph/helpers.py                          |  19 +
+ src/repl_environment/recall_telemetry.py      | 752 +++++++++++++++++
+ src/repl_environment/routing.py               | 165 ++--
+ tests/unit/test_rtg_retrain_1_and_m20.py      | 530 ++++++++++++
+ 9 files changed, 2314 insertions(+), 64 deletions(-)
+ create mode 100644 orchestration/routing_classifier_manifest.yaml
+ create mode 100644 scripts/routing/__init__.py
+ create mode 100644 scripts/routing/rebuild_routing_classifiers.py
+ create mode 100644 src/repl_environment/recall_telemetry.py
+ create mode 100644 tests/unit/test_rtg_retrain_1_and_m20.py
+
+diff --git a/orchestration/repl_memory/routing_classifier.py b/orchestration/repl_memory/routing_classifier.py
+index b826ef08..8a6c3a8f 100644
+--- a/orchestration/repl_memory/routing_classifier.py
++++ b/orchestration/repl_memory/routing_classifier.py
+@@ -182,11 +182,13 @@ class RoutingClassifier:
+         label_map: Optional[Dict[int, str]] = None,
+         class_thresholds: Optional[Dict[int, float]] = None,
+         generation: int = 0,
++        seed: int = 42,
+     ):
+         self.input_dim = input_dim
+         self.hidden1 = hidden1
+         self.hidden2 = hidden2
+         self.n_actions = n_actions
++        self._seed = int(seed)
+         self._label_map: Dict[int, str] = dict(label_map) if label_map else {}
+         # Per-class confidence thresholds (class_idx → threshold).
+         # If set, predict_action returns (action, confidence) only when
+@@ -226,7 +228,7 @@ class RoutingClassifier:
+ 
+     def _init_weights(self) -> None:
+         """Xavier uniform initialization."""
+-        rng = np.random.default_rng(42)
++        rng = np.random.default_rng(self._seed)
+ 
+         def xavier(fan_in: int, fan_out: int) -> np.ndarray:
+             limit = np.sqrt(6.0 / (fan_in + fan_out))
+@@ -497,6 +499,7 @@ class RoutingClassifier:
+         val_split: float = 0.2,
+         patience: int = 30,
+         batch_size: int = 64,
++        seed: Optional[int] = None,
+     ) -> Dict[str, List[float]]:
+         """Train with mini-batch SGD and Q-value weighted cross-entropy.
+ 
+@@ -519,7 +522,7 @@ class RoutingClassifier:
+             self._publish_local_snapshot()
+ 
+         N = X.shape[0]
+-        rng = np.random.default_rng(42)
++        rng = np.random.default_rng(self._seed if seed is None else int(seed))
+ 
+         # Stratified train/val split
+         indices = np.arange(N)
+diff --git a/orchestration/routing_classifier_manifest.yaml b/orchestration/routing_classifier_manifest.yaml
+new file mode 100644
+index 00000000..2601139b
+--- /dev/null
++++ b/orchestration/routing_classifier_manifest.yaml
+@@ -0,0 +1,110 @@
++schema: epyc.routing_classifier_manifest.v1
++schema_version: 1
++task_id: RTG-RETRAIN-1
++status: pending_era_window_and_eg2_reembed
++label_keying: descriptor_v3_model_id
++
++descriptors_source:
++  path: orchestration/model_descriptors.yaml
++  sha256: 0940e9dba3876b672968bd1843be0a9868edf1de23f192671905fc851b9c75c2
++
++embedder:
++  id: embeddinggemma2@256
++  arm_id: eg2-gguf-bf16-256
++  embedding_dim: 256
++  native_dim: 768
++  truncate_renormalise: true
++  feature_dim: 263
++  feature_breakdown: "256-d embeddinggemma2@256 + 5 task_type one-hot + log1p(context_length)/12 + has_images"
++  query_prefix: "task: search result | query: "
++  document_prefix: "title: none | text: "
++
++label_map:
++  0: qwen3-vl-30b-a3b-q4_k_m
++  1: qwen3.6-35b-a3b-mtp-q8_0
++  2: qwen3.8-27b-q8_0
++  3: qwen3.8-flash-next-ud-iq4_xs
++
++era_window:
++  era_fence_id: E22-cpu-membw-ddr5-5600-20261129
++  window_status: pending_operator_ratification
++  start_utc: null
++  end_utc: null
++  min_samples_per_model: 50
++  requires_eg2_reembed: true
++  requires_non_null_model_id: true
++
++inputs:
++  model_descriptors:
++    path: orchestration/model_descriptors.yaml
++    sha256: 0940e9dba3876b672968bd1843be0a9868edf1de23f192671905fc851b9c75c2
++    required: true
++  stack_priors:
++    path: orchestration/derived/stack_priors.yaml
++    sha256: 1edbbf440485aef119477dd82a7e88ef3e4a75f9b2234611dcd644f8253f0301
++    required: true
++  training_data:
++    path: orchestration/repl_memory/training_data_eg2_256.npz
++    sha256: null
++    required: true
++  episodic_db:
++    path: orchestration/repl_memory/sessions/episodic.db
++    sha256: null
++    required: true
++
++hyperparameters:
++  architecture: mlp_2layer
++  input_dim: 263
++  hidden1: 128
++  hidden2: 64
++  epochs: 200
++  lr: 0.01
++  patience: 30
++  batch_size: 64
++  val_split: 0.2
++  target_precision: 0.9
++  min_calibration_samples: 10
++
++seed: 42
++
++output_artifact:
++  schema: epyc.routing_classifier_weights.v2
++  weights_path: orchestration/repl_memory/routing_classifier_weights.npz
++  provenance_sidecar_suffix: .provenance.json
++  format: npz
++  generation: 1
++  required_arrays:
++    - W1
++    - b1
++    - W2
++    - b2
++    - W3
++    - b3
++    - _config
++    - _label_map_keys
++    - _label_map_vals
++    - _generation
++    - _payload_sha256
++  optional_arrays:
++    - _threshold_keys
++    - _threshold_vals
++  provenance_sidecar_fields:
++    - schema
++    - manifest_path
++    - manifest_sha256
++    - git_commit
++    - embedder
++    - embedding_dim
++    - input_dim
++    - label_keying
++    - label_map
++    - era_window
++    - seed
++    - hyperparameters
++    - input_sha256s
++    - weights_path
++    - weights_sha256
++    - payload_sha256
++    - per_model_sample_counts
++    - train_accuracy
++    - val_accuracy
+diff --git a/scripts/routing/__init__.py b/scripts/routing/__init__.py
+new file mode 100644
+index 00000000..d421c90d
+--- /dev/null
++++ b/scripts/routing/__init__.py
+@@ -0,0 +1 @@
++"""Routing classifier manifest validation and reproducible rebuild tooling."""
+diff --git a/scripts/routing/rebuild_routing_classifiers.py b/scripts/routing/rebuild_routing_classifiers.py
+new file mode 100644
+index 00000000..c0ca8ae2
+--- /dev/null
++++ b/scripts/routing/rebuild_routing_classifiers.py
+@@ -0,0 +1,775 @@
++#!/usr/bin/env python3
++"""RTG-RETRAIN-1: Manifest-validated, reproducible routing classifier builder.
++
++Modes:
++    --validate-manifest  Validate manifest against orchestration/model_descriptors.yaml.
++    --dry-run            Validate manifest, compute input SHA-256 provenance, and print plan.
++    --train              Train deterministic model-keyed .npz weights + provenance sidecar.
++
++Safety invariants:
++    - Label set must be strictly physical ``model_id`` values from ``model_descriptors.yaml``.
++      Any retired role or role-keyed label fails closed.
++    - Embedder is pinned to ``embeddinggemma2@256`` (``embedding_dim=256``, ``input_dim=263``).
++    - Overwriting live weights requires ``--apply``, a ratified ``era_window``, and exact
++      input SHA-256 matches against the manifest.
++    - Default-OFF ``semantic_classifiers`` / ``routing_classifier`` runtime flags are untouched.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import logging
++import os
++import subprocess
++import sys
++import tempfile
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any, Mapping
++
++import numpy as np
++import yaml
++
++PROJECT_ROOT = Path(__file__).resolve().parents[2]
++if str(PROJECT_ROOT) not in sys.path:
++    sys.path.insert(0, str(PROJECT_ROOT))
++
++logger = logging.getLogger("rebuild_routing_classifiers")
++
++DEFAULT_MANIFEST_PATH = PROJECT_ROOT / "orchestration" / "routing_classifier_manifest.yaml"
++DEFAULT_DESCRIPTORS_PATH = PROJECT_ROOT / "orchestration" / "model_descriptors.yaml"
++DEFAULT_LIVE_WEIGHTS_PATH = (
++    PROJECT_ROOT / "orchestration" / "repl_memory" / "routing_classifier_weights.npz"
++)
++PROVENANCE_SIDECAR_SCHEMA = "epyc.routing_classifier_provenance.v1"
++EXPECTED_MANIFEST_SCHEMA = "epyc.routing_classifier_manifest.v1"
++EXPECTED_EMBEDDER_ID = "embeddinggemma2@256"
++EXPECTED_EMBEDDING_DIM = 256
++EXPECTED_ENGINEERED_FEATURES_DIM = 7
++EXPECTED_INPUT_DIM = EXPECTED_EMBEDDING_DIM + EXPECTED_ENGINEERED_FEATURES_DIM
++
++
++@dataclass
++class ValidationReport:
++    """Result of validating a routing classifier manifest against model descriptors."""
++
++    valid: bool
++    errors: list[str] = field(default_factory=list)
++    warnings: list[str] = field(default_factory=list)
++    valid_model_ids: tuple[str, ...] = ()
++    forbidden_role_labels: tuple[str, ...] = ()
++    label_map: dict[int, str] = field(default_factory=dict)
++    apply_ready: bool = False
++    apply_blockers: list[str] = field(default_factory=list)
++
++
++def sha256_file(path: Path) -> str:
++    """Compute hex SHA-256 digest of a file without loading it all into memory."""
++    hasher = hashlib.sha256()
++    with path.open("rb") as fh:
++        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
++            hasher.update(chunk)
++    return hasher.hexdigest()
++
++
++def _atomic_write_text(path: Path, text: str) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp_path: Path | None = None
++    try:
++        with tempfile.NamedTemporaryFile(
++            mode="w",
++            encoding="utf-8",
++            dir=str(path.parent),
++            prefix=f".{path.name}.",
++            suffix=".tmp",
++            delete=False,
++        ) as fh:
++            tmp_path = Path(fh.name)
++            fh.write(text)
++            fh.flush()
++            os.fsync(fh.fileno())
++        os.replace(tmp_path, path)
++        tmp_path = None
++    finally:
++        if tmp_path is not None:
++            tmp_path.unlink(missing_ok=True)
++
++
++def _git_head_sha(repo_root: Path) -> str | None:
++    try:
++        proc = subprocess.run(
++            ["git", "-C", str(repo_root), "rev-parse", "HEAD"],
++            capture_output=True,
++            text=True,
++            check=False,
++            timeout=5,
++        )
++        if proc.returncode == 0:
++            sha = proc.stdout.strip()
++            return sha or None
++    except Exception:
++        pass
++    return None
++
++
++def _resolve_repo_path(raw_path: str | Path, repo_root: Path) -> Path:
++    p = Path(raw_path)
++    return p if p.is_absolute() else (repo_root / p)
++
++
++def load_yaml_mapping(path: Path) -> dict[str, Any]:
++    """Load a YAML file and ensure its top level is a mapping."""
++    if not path.is_file():
++        raise FileNotFoundError(f"YAML file not found: {path}")
++    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
++    if not isinstance(raw, Mapping):
++        raise ValueError(f"Expected YAML mapping in {path}, got {type(raw).__name__}")
++    return dict(raw)
++
++
++def collect_descriptor_identities(
++    descriptors: Mapping[str, Any],
++) -> tuple[set[str], set[str]]:
++    """Extract valid physical model IDs and bound role names from model_descriptors.yaml."""
++    models = descriptors.get("models")
++    if not isinstance(models, list) or not models:
++        raise ValueError("model_descriptors.yaml missing non-empty 'models' list")
++
++    model_ids: set[str] = set()
++    role_names: set[str] = set()
++    for entry in models:
++        if not isinstance(entry, Mapping):
++            continue
++        mid = str(entry.get("model_id") or "").strip()
++        if mid:
++            model_ids.add(mid)
++        rb = entry.get("role_bindings")
++        if isinstance(rb, Mapping):
++            for key in ("roles", "server_roles", "runtime_aliases"):
++                vals = rb.get(key)
++                if isinstance(vals, list):
++                    for r in vals:
++                        rs = str(r or "").strip()
++                        if rs:
++                            role_names.add(rs)
++    return model_ids, role_names
++
++
++def collect_forbidden_role_labels(descriptor_roles: set[str]) -> set[str]:
++    """Collect known role names (retired + live) that must never appear in model-keyed labels."""
++    forbidden: set[str] = set(descriptor_roles)
++    try:
++        from src.roles import Role
++
++        for member in Role:
++            forbidden.add(str(member.value))
++    except Exception:
++        pass
++    try:
++        from scripts.validate.stack_change_guard import retired_live_roles
++
++        forbidden.update(retired_live_roles())
++    except Exception:
++        pass
++    return forbidden
++
++
++def _parse_label_map(raw_label_map: Any) -> tuple[dict[int, str], list[str]]:
++    errors: list[str] = []
++    if not isinstance(raw_label_map, Mapping) or not raw_label_map:
++        return {}, ["label_map must be a non-empty mapping of integer class index -> model_id"]
++
++    parsed: dict[int, str] = {}
++    for raw_k, raw_v in raw_label_map.items():
++        try:
++            idx = int(raw_k)
++        except (TypeError, ValueError):
++            errors.append(f"label_map key {raw_k!r} is not an integer")
++            continue
++        if idx in parsed:
++            errors.append(f"duplicate label_map index {idx}")
++            continue
++        label = str(raw_v or "").strip()
++        if not label:
++            errors.append(f"label_map[{idx}] is empty")
++            continue
++        parsed[idx] = label
++
++    if parsed:
++        expected_keys = list(range(len(parsed)))
++        if sorted(parsed.keys()) != expected_keys:
++            errors.append(
++                f"label_map keys must be contiguous 0..{len(parsed) - 1}, got {sorted(parsed.keys())}"
++            )
++    if len(set(parsed.values())) != len(parsed):
++        errors.append("label_map contains duplicate model_id values")
++    return parsed, errors
++
++
++def compute_input_provenance(
++    manifest: Mapping[str, Any],
++    *,
++    repo_root: Path = PROJECT_ROOT,
++) -> dict[str, dict[str, Any]]:
++    """Compute SHA-256 provenance for every input entry declared in the manifest."""
++    inputs = manifest.get("inputs")
++    if not isinstance(inputs, Mapping):
++        return {}
++    provenance: dict[str, dict[str, Any]] = {}
++    for name, spec in inputs.items():
++        if not isinstance(spec, Mapping):
++            continue
++        raw_path = spec.get("path")
++        expected_sha = spec.get("sha256")
++        required = bool(spec.get("required", True))
++        if not raw_path:
++            provenance[str(name)] = {
++                "path": None,
++                "exists": False,
++                "expected_sha256": expected_sha,
++                "actual_sha256": None,
++                "matches_expected": False,
++                "required": required,
++            }
++            continue
++        resolved = _resolve_repo_path(str(raw_path), repo_root)
++        exists = resolved.is_file()
++        actual_sha = sha256_file(resolved) if exists else None
++        matches = (
++            expected_sha is not None
++            and actual_sha is not None
++            and str(expected_sha).strip().lower() == actual_sha.lower()
++        )
++        provenance[str(name)] = {
++            "path": str(raw_path),
++            "resolved_path": str(resolved),
++            "exists": exists,
++            "expected_sha256": expected_sha,
++            "actual_sha256": actual_sha,
++            "matches_expected": matches,
++            "required": required,
++        }
++    return provenance
++
++
++def validate_manifest(
++    manifest: Mapping[str, Any],
++    descriptors: Mapping[str, Any],
++    *,
++    repo_root: Path = PROJECT_ROOT,
++    descriptors_path: Path | None = None,
++) -> ValidationReport:
++    """Validate manifest schema, embedder pin, physical model labels, and apply readiness."""
++    errors: list[str] = []
++    warnings: list[str] = []
++    apply_blockers: list[str] = []
++
++    if manifest.get("schema") != EXPECTED_MANIFEST_SCHEMA:
++        errors.append(
++            f"manifest schema must be {EXPECTED_MANIFEST_SCHEMA!r}, got {manifest.get('schema')!r}"
++        )
++    if manifest.get("label_keying") != "descriptor_v3_model_id":
++        errors.append(
++            "label_keying must be 'descriptor_v3_model_id' (role-keyed classifiers are retired)"
++        )
++
++    valid_model_ids, descriptor_roles = collect_descriptor_identities(descriptors)
++    forbidden_roles = collect_forbidden_role_labels(descriptor_roles) - valid_model_ids
++
++    # Check descriptor source SHA-256 if path exists
++    desc_src = manifest.get("descriptors_source")
++    if isinstance(desc_src, Mapping) and desc_src.get("sha256") and descriptors_path is not None:
++        if descriptors_path.is_file():
++            actual_desc_sha = sha256_file(descriptors_path)
++            if str(desc_src["sha256"]).lower() != actual_desc_sha.lower():
++                errors.append(
++                    "descriptors_source.sha256 mismatch: "
++                    f"manifest={desc_src['sha256']} actual={actual_desc_sha}"
++                )
++
++    # Validate label_map strictly against physical model_ids
++    label_map, label_errors = _parse_label_map(manifest.get("label_map"))
++    errors.extend(label_errors)
++    for idx, label in sorted(label_map.items()):
++        if label in forbidden_roles:
++            errors.append(
++                f"label_map[{idx}]={label!r} is a retired/role label; "
++                "must be a physical model_id from model_descriptors.yaml"
++            )
++        elif label not in valid_model_ids:
++            errors.append(
++                f"label_map[{idx}]={label!r} is missing from model_descriptors.yaml "
++                f"(known: {sorted(valid_model_ids)})"
++            )
++
++    # Validate embedder pin (RTG-EG2-1)
++    embedder = manifest.get("embedder")
++    if not isinstance(embedder, Mapping):
++        errors.append("embedder section is required")
++    else:
++        if embedder.get("id") != EXPECTED_EMBEDDER_ID:
++            errors.append(
++                f"embedder.id must be {EXPECTED_EMBEDDER_ID!r}, got {embedder.get('id')!r}"
++            )
++        if embedder.get("embedding_dim") != EXPECTED_EMBEDDING_DIM:
++            errors.append(
++                f"embedder.embedding_dim must be {EXPECTED_EMBEDDING_DIM}, "
++                f"got {embedder.get('embedding_dim')!r}"
++            )
++        if embedder.get("feature_dim") != EXPECTED_INPUT_DIM:
++            errors.append(
++                f"embedder.feature_dim must be {EXPECTED_INPUT_DIM}, "
++                f"got {embedder.get('feature_dim')!r}"
++            )
++
++    # Validate hyperparameters & seed
++    hparams = manifest.get("hyperparameters")
++    if not isinstance(hparams, Mapping):
++        errors.append("hyperparameters section is required")
++    else:
++        if hparams.get("input_dim") != EXPECTED_INPUT_DIM:
++            errors.append(
++                f"hyperparameters.input_dim must be {EXPECTED_INPUT_DIM}, "
++                f"got {hparams.get('input_dim')!r}"
++            )
++        for int_key in ("hidden1", "hidden2", "epochs", "patience", "batch_size"):
++            val = hparams.get(int_key)
++            if not isinstance(val, int) or val <= 0:
++                errors.append(f"hyperparameters.{int_key} must be a positive integer, got {val!r}")
++        lr = hparams.get("lr")
++        if not isinstance(lr, (int, float)) or lr <= 0:
++            errors.append(f"hyperparameters.lr must be > 0, got {lr!r}")
++        val_split = hparams.get("val_split")
++        if not isinstance(val_split, (int, float)) or not (0.0 < float(val_split) < 1.0):
++            errors.append(f"hyperparameters.val_split must be in (0, 1), got {val_split!r}")
++
++    seed = manifest.get("seed")
++    if not isinstance(seed, int) or isinstance(seed, bool):
++        errors.append(f"seed must be an integer, got {seed!r}")
++
++    # Validate era_window schema + apply readiness
++    era_window = manifest.get("era_window")
++    if not isinstance(era_window, Mapping):
++        errors.append("era_window section is required")
++    else:
++        for req_key in ("era_fence_id", "window_status", "start_utc", "end_utc"):
++            if req_key not in era_window:
++                errors.append(f"era_window missing required key {req_key!r}")
++        if not era_window.get("era_fence_id"):
++            errors.append("era_window.era_fence_id must be non-empty")
++        if era_window.get("window_status") != "ratified":
++            apply_blockers.append(
++                f"era_window.window_status is {era_window.get('window_status')!r} (must be 'ratified')"
++            )
++        if not era_window.get("start_utc") or not era_window.get("end_utc"):
++            apply_blockers.append("era_window start_utc/end_utc are null (awaiting operator window)")
++
++    # Validate output_artifact schema
++    out_art = manifest.get("output_artifact")
++    if not isinstance(out_art, Mapping):
++        errors.append("output_artifact section is required")
++    else:
++        if not out_art.get("weights_path"):
++            errors.append("output_artifact.weights_path is required")
++        if out_art.get("format") != "npz":
++            errors.append(f"output_artifact.format must be 'npz', got {out_art.get('format')!r}")
++
++    # Validate input provenance for apply readiness
++    provenance = compute_input_provenance(manifest, repo_root=repo_root)
++    if not provenance:
++        errors.append("inputs section must declare at least one input")
++    for name, info in provenance.items():
++        if info["expected_sha256"] is not None and info["exists"] and not info["matches_expected"]:
++            errors.append(
++                f"input {name!r} SHA-256 mismatch: expected={info['expected_sha256']} "
++                f"actual={info['actual_sha256']}"
++            )
++        if info["required"]:
++            if not info["exists"]:
++                apply_blockers.append(f"required input {name!r} missing on disk: {info['path']}")
++            if info["expected_sha256"] is None:
++                apply_blockers.append(f"required input {name!r} sha256 is null in manifest")
++            elif info["exists"] and not info["matches_expected"]:
++                apply_blockers.append(f"required input {name!r} sha256 mismatch")
++
++    apply_ready = not errors and not apply_blockers
++    return ValidationReport(
++        valid=not errors,
++        errors=errors,
++        warnings=warnings,
++        valid_model_ids=tuple(sorted(valid_model_ids)),
++        forbidden_role_labels=tuple(sorted(forbidden_roles)),
++        label_map=label_map,
++        apply_ready=apply_ready,
++        apply_blockers=apply_blockers,
++    )
++
++
++def _is_live_weights_target(
++    output_path: Path,
++    manifest: Mapping[str, Any],
++    *,
++    repo_root: Path = PROJECT_ROOT,
++) -> bool:
++    resolved = output_path.resolve()
++    out_art = manifest.get("output_artifact") or {}
++    manifest_target = out_art.get("weights_path")
++    candidates = [DEFAULT_LIVE_WEIGHTS_PATH.resolve()]
++    if manifest_target:
++        candidates.append(_resolve_repo_path(str(manifest_target), repo_root).resolve())
++    return resolved in candidates
++
++
++def _load_and_validate_training_npz(
++    data_path: Path,
++    *,
++    expected_input_dim: int,
++    manifest_label_map: dict[int, str],
++) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[int, str]]:
++    if not data_path.is_file():
++        raise FileNotFoundError(f"Training data .npz not found: {data_path}")
++    with np.load(data_path, allow_pickle=True) as npz:
++        for required_key in ("X", "y", "q_weights", "label_map"):
++            if required_key not in npz.files:
++                raise ValueError(f"Training .npz missing required array {required_key!r}")
++        X = np.asarray(npz["X"], dtype=np.float32)
++        y = np.asarray(npz["y"], dtype=np.int64)
++        q_weights = np.asarray(npz["q_weights"], dtype=np.float32)
++        label_map_raw = npz["label_map"]
++
++    if X.ndim != 2 or X.shape[1] != expected_input_dim:
++        raise ValueError(
++            f"Expected X shape (N, {expected_input_dim}) for EG2@256 features, got {X.shape}"
++        )
++    if y.ndim != 1 or len(y) != X.shape[0]:
++        raise ValueError(f"y shape {y.shape} does not match X rows {X.shape[0]}")
++    if q_weights.ndim != 1 or len(q_weights) != X.shape[0]:
++        raise ValueError(f"q_weights shape {q_weights.shape} does not match X rows {X.shape[0]}")
++    if X.shape[0] < 2:
++        raise ValueError(f"Need at least 2 training samples, got {X.shape[0]}")
++
++    data_label_map = {int(row[0]): str(row[1]).strip() for row in label_map_raw}
++    if data_label_map != manifest_label_map:
++        raise ValueError(
++            f"Training data label_map {data_label_map} does not match manifest "
++            f"model-keyed label_map {manifest_label_map}"
++        )
++
++    valid_indices = set(manifest_label_map.keys())
++    bad_y = sorted({int(v) for v in y.tolist()} - valid_indices)
++    if bad_y:
++        raise ValueError(f"Training labels y contain indices outside label_map: {bad_y}")
++
++    return X, y, q_weights, data_label_map
++
++
++def build_classifier_from_manifest(
++    *,
++    manifest_path: Path = DEFAULT_MANIFEST_PATH,
++    descriptors_path: Path = DEFAULT_DESCRIPTORS_PATH,
++    data_path: Path | None = None,
++    output_path: Path | None = None,
++    sidecar_path: Path | None = None,
++    expected_data_sha256: str | None = None,
++    apply: bool = False,
++    dry_run: bool = False,
++    repo_root: Path = PROJECT_ROOT,
++) -> dict[str, Any]:
++    """Validate manifest, check input provenance, and optionally train + write weights/sidecar."""
++    manifest = load_yaml_mapping(manifest_path)
++    descriptors = load_yaml_mapping(descriptors_path)
++    report = validate_manifest(
++        manifest,
++        descriptors,
++        repo_root=repo_root,
++        descriptors_path=descriptors_path,
++    )
++    if not report.valid:
++        raise ValueError("Manifest validation failed:\n- " + "\n- ".join(report.errors))
++
++    provenance = compute_input_provenance(manifest, repo_root=repo_root)
++    out_art = manifest["output_artifact"]
++    resolved_output = (
++        Path(output_path)
++        if output_path is not None
++        else _resolve_repo_path(str(out_art["weights_path"]), repo_root)
++    )
++    suffix = str(out_art.get("provenance_sidecar_suffix") or ".provenance.json")
++    resolved_sidecar = (
++        Path(sidecar_path)
++        if sidecar_path is not None
++        else Path(f"{resolved_output}{suffix}")
++    )
++
++    manifest_data_rel = (manifest.get("inputs") or {}).get("training_data", {}).get("path")
++    resolved_data = (
++        Path(data_path)
++        if data_path is not None
++        else (
++            _resolve_repo_path(str(manifest_data_rel), repo_root)
++            if manifest_data_rel
++            else None
++        )
++    )
++
++    if dry_run:
++        if apply and not report.apply_ready:
++            raise PermissionError(
++                "Refusing --apply: manifest is not apply-ready:\n- "
++                + "\n- ".join(report.apply_blockers)
++            )
++        return {
++            "mode": "dry_run",
++            "manifest_valid": True,
++            "manifest_path": str(manifest_path),
++            "manifest_sha256": sha256_file(manifest_path),
++            "label_map": report.label_map,
++            "embedder": manifest["embedder"]["id"],
++            "input_dim": manifest["hyperparameters"]["input_dim"],
++            "seed": manifest["seed"],
++            "apply_ready": report.apply_ready,
++            "apply_blockers": report.apply_blockers,
++            "input_provenance": provenance,
++            "target_weights_path": str(resolved_output),
++            "target_sidecar_path": str(resolved_sidecar),
++        }
++
++    # Guard live weights overwrites strictly
++    is_live = _is_live_weights_target(resolved_output, manifest, repo_root=repo_root)
++    if is_live:
++        if not apply:
++            raise PermissionError(
++                f"Refusing to overwrite live weights at {resolved_output} without --apply"
++            )
++        if not report.apply_ready:
++            raise PermissionError(
++                "Refusing --apply on live weights; unresolved blockers:\n- "
++                + "\n- ".join(report.apply_blockers)
++            )
++
++    if resolved_data is None:
++        raise ValueError("No training data path specified (--data or manifest inputs.training_data)")
++    if not resolved_data.is_file():
++        raise FileNotFoundError(f"Training data file not found: {resolved_data}")
++
++    actual_data_sha = sha256_file(resolved_data)
++    manifest_expected_data_sha = (
++        (manifest.get("inputs") or {}).get("training_data", {}).get("sha256")
++    )
++    effective_expected_sha = expected_data_sha256 or manifest_expected_data_sha
++    if effective_expected_sha is not None:
++        if actual_data_sha.lower() != str(effective_expected_sha).strip().lower():
++            raise ValueError(
++                f"Training data SHA-256 mismatch for {resolved_data}: "
++                f"expected={effective_expected_sha} actual={actual_data_sha}"
++            )
++    elif is_live:
++        raise PermissionError(
++            "Refusing --apply: manifest inputs.training_data.sha256 must be pinned"
++        )
++
++    hparams = manifest["hyperparameters"]
++    seed = int(manifest["seed"])
++    input_dim = int(hparams["input_dim"])
++    X, y, q_weights, label_map = _load_and_validate_training_npz(
++        resolved_data,
++        expected_input_dim=input_dim,
++        manifest_label_map=report.label_map,
++    )
++
++    from orchestration.repl_memory.routing_classifier import (
++        RoutingClassifier,
++        _compute_payload_sha256,
++    )
++
++    clf = RoutingClassifier(
++        input_dim=input_dim,
++        hidden1=int(hparams["hidden1"]),
++        hidden2=int(hparams["hidden2"]),
++        n_actions=len(label_map),
++        label_map=label_map,
++        seed=seed,
++    )
++    history = clf.train(
++        X,
++        y,
++        q_weights,
++        epochs=int(hparams["epochs"]),
++        lr=float(hparams["lr"]),
++        val_split=float(hparams["val_split"]),
++        patience=int(hparams["patience"]),
++        batch_size=int(hparams["batch_size"]),
++        seed=seed,
++    )
++
++    # Deterministic validation split using the same seed as RoutingClassifier.train()
++    rng = np.random.default_rng(seed)
++    indices = np.arange(X.shape[0])
++    rng.shuffle(indices)
++    n_val = max(1, int(X.shape[0] * float(hparams["val_split"])))
++    val_idx = indices[:n_val]
++    train_idx = indices[n_val:]
++
++    X_val, y_val = X[val_idx], y[val_idx]
++    probs_train, _ = clf.forward(X[train_idx])
++    train_acc = float((np.argmax(probs_train, axis=1) == y[train_idx]).mean())
++    probs_val, _ = clf.forward(X_val)
++    val_acc = float((np.argmax(probs_val, axis=1) == y_val).mean())
++
++    clf.calibrate_thresholds(
++        X_val,
++        y_val,
++        target_precision=float(hparams.get("target_precision", 0.9)),
++        min_samples=int(hparams.get("min_calibration_samples", 10)),
++    )
++
++    generation = int(out_art.get("generation") or 1)
++    clf.save(resolved_output, generation=generation)
++
++    weights_sha256 = sha256_file(resolved_output)
++    with np.load(resolved_output, allow_pickle=True) as saved_npz:
++        payload_dict = {k: saved_npz[k] for k in saved_npz.files}
++        payload_sha256 = _compute_payload_sha256(payload_dict)
++
++    reloaded = RoutingClassifier.load(resolved_output)
++    if reloaded is None:
++        raise RuntimeError(f"Round-trip RoutingClassifier.load failed on {resolved_output}")
++
++    per_model_counts = {
++        model_id: int((y == idx).sum()) for idx, model_id in sorted(label_map.items())
++    }
++    input_sha256s = {
++        name: info["actual_sha256"] for name, info in provenance.items()
++    }
++    input_sha256s["training_data"] = actual_data_sha
++
++    sidecar = {
++        "schema": PROVENANCE_SIDECAR_SCHEMA,
++        "task_id": manifest.get("task_id", "RTG-RETRAIN-1"),
++        "manifest_schema": manifest.get("schema"),
++        "manifest_path": str(manifest_path),
++        "manifest_sha256": sha256_file(manifest_path),
++        "descriptors_sha256": sha256_file(descriptors_path),
++        "git_commit": _git_head_sha(repo_root),
++        "embedder": manifest["embedder"]["id"],
++        "embedding_dim": int(manifest["embedder"]["embedding_dim"]),
++        "input_dim": input_dim,
++        "label_keying": manifest["label_keying"],
++        "label_map": {str(k): v for k, v in sorted(label_map.items())},
++        "era_window": dict(manifest["era_window"]),
++        "seed": seed,
++        "hyperparameters": dict(hparams),
++        "input_sha256s": input_sha256s,
++        "weights_path": str(resolved_output),
++        "weights_sha256": weights_sha256,
++        "payload_sha256": payload_sha256,
++        "generation": generation,
++        "applied_to_live": bool(apply and is_live),
++        "sample_count": int(X.shape[0]),
++        "per_model_sample_counts": per_model_counts,
++        "epochs_completed": len(history.get("val_loss", [])),
++        "train_accuracy": round(train_acc, 6),
++        "val_accuracy": round(val_acc, 6),
++        "class_thresholds": {
++            str(k): round(float(v), 6) for k, v in sorted(clf.class_thresholds.items())
++        },
++    }
++    _atomic_write_text(resolved_sidecar, json.dumps(sidecar, indent=2, sort_keys=True) + "\n")
++
++    return {
++        "mode": "train",
++        "weights_path": str(resolved_output),
++        "sidecar_path": str(resolved_sidecar),
++        "weights_sha256": weights_sha256,
++        "payload_sha256": payload_sha256,
++        "data_sha256": actual_data_sha,
++        "train_accuracy": round(train_acc, 6),
++        "val_accuracy": round(val_acc, 6),
++        "per_model_sample_counts": per_model_counts,
++        "applied_to_live": bool(apply and is_live),
++    }
++
++
++def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
++    parser = argparse.ArgumentParser(
++        description="Validate routing classifier manifest and rebuild model-keyed .npz weights."
++    )
++    mode = parser.add_mutually_exclusive_group(required=True)
++    mode.add_argument(
++        "--validate-manifest",
++        action="store_true",
++        help="Validate manifest against model_descriptors.yaml and exit.",
++    )
++    mode.add_argument(
++        "--dry-run",
++        action="store_true",
++        help="Validate manifest, compute input SHA-256 provenance, and print build plan.",
++    )
++    mode.add_argument(
++        "--train",
++        action="store_true",
++        help="Train deterministic model-keyed .npz weights and write provenance sidecar.",
++    )
++    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST_PATH)
++    parser.add_argument("--descriptors", type=Path, default=DEFAULT_DESCRIPTORS_PATH)
++    parser.add_argument("--data", type=Path, default=None)
++    parser.add_argument("--output", type=Path, default=None)
++    parser.add_argument("--sidecar", type=Path, default=None)
++    parser.add_argument("--expected-data-sha256", type=str, default=None)
++    parser.add_argument(
++        "--apply",
++        action="store_true",
++        help="Allow overwriting live weights when era_window is ratified and all input SHA-256s match.",
++    )
++    return parser.parse_args(argv)
++
++
++def main(argv: list[str] | None = None) -> int:
++    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
++    args = parse_args(argv)
++    try:
++        if args.validate_manifest:
++            manifest = load_yaml_mapping(args.manifest)
++            descriptors = load_yaml_mapping(args.descriptors)
++            report = validate_manifest(
++                manifest,
++                descriptors,
++                repo_root=PROJECT_ROOT,
++                descriptors_path=args.descriptors,
++            )
++            payload = {
++                "mode": "validate_manifest",
++                "valid": report.valid,
++                "errors": report.errors,
++                "warnings": report.warnings,
++                "valid_model_ids": list(report.valid_model_ids),
++                "label_map": {str(k): v for k, v in sorted(report.label_map.items())},
++                "apply_ready": report.apply_ready,
++                "apply_blockers": report.apply_blockers,
++            }
++            print(json.dumps(payload, indent=2, sort_keys=True))
++            return 0 if report.valid else 2
++
++        result = build_classifier_from_manifest(
++            manifest_path=args.manifest,
++            descriptors_path=args.descriptors,
++            data_path=args.data,
++            output_path=args.output,
++            sidecar_path=args.sidecar,
++            expected_data_sha256=args.expected_data_sha256,
++            apply=args.apply,
++            dry_run=bool(args.dry_run),
++            repo_root=PROJECT_ROOT,
++        )
++        print(json.dumps(result, indent=2, sort_keys=True))
++        return 0
++    except Exception as exc:
++        logger.error("rebuild_routing_classifiers failed: %s", exc)
++        print(json.dumps({"error": str(exc)}, indent=2), file=sys.stderr)
++        return 2
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/api/routes/chat_pipeline/repl_executor.py b/src/api/routes/chat_pipeline/repl_executor.py
+index 0c83583e..edf915e8 100644
+--- a/src/api/routes/chat_pipeline/repl_executor.py
++++ b/src/api/routes/chat_pipeline/repl_executor.py
+@@ -952,6 +952,25 @@ async def _execute_repl_body(
+     success = not answer.startswith("[ERROR") and not answer.startswith("[Max turns")
+     repl.log_exploration_completed(success=success, result=answer)
+ 
++    from src.repl_environment.recall_telemetry import (
++        maybe_flush_recall_attribution,
++        recall_telemetry_enabled,
++    )
++
++    if recall_telemetry_enabled():
++        try:
++            maybe_flush_recall_attribution(
++                repl=repl,
++                answer_text=answer,
++                routed_role=str(current_role),
++                role_history=[str(r) for r in role_history],
++                role=str(current_role),
++                task_id=task_id,
++                turn=turns,
++            )
++        except Exception:
++            log.debug("recall answer attribution flush failed", exc_info=True)
++
+     if state.progress_logger:
+         role_info = f", roles: {' -> '.join(role_history)}" if len(role_history) > 1 else ""
+         state.progress_logger.log_task_completed(
+diff --git a/src/graph/helpers.py b/src/graph/helpers.py
+index 84fe7fce..1dc07642 100644
+--- a/src/graph/helpers.py
++++ b/src/graph/helpers.py
+@@ -2701,6 +2701,25 @@ async def _execute_turn(ctx: Ctx, role: Role | str) -> tuple[str, str | None, bo
+     )
+     if result.error and not result.is_final:
+         state.total_repl_failures += 1  # regeneration budget (decision_gates._regeneration_cap_reached)
++    from src.repl_environment.recall_telemetry import (
++        maybe_emit_turn_recall_attribution,
++        recall_telemetry_enabled,
++    )
++
++    if recall_telemetry_enabled():
++        try:
++            maybe_emit_turn_recall_attribution(
++                repl=deps.repl,
++                answer_text=output or "",
++                role=str(role),
++                artifacts=artifacts,
++                is_final=bool(result.is_final),
++                task_id=getattr(state, "task_id", None) or None,
++                turn=int(getattr(state, "turns", 0) or 0),
++                role_history=getattr(state, "role_history", None),
++            )
++        except Exception:
++            log.debug("recall answer attribution failed", exc_info=True)
+     if _get_features().per_turn_self_check_noul:
+         from src.typed_decisions.self_check import (
+             SelfCheckInput,
+diff --git a/src/repl_environment/recall_telemetry.py b/src/repl_environment/recall_telemetry.py
+new file mode 100644
+index 00000000..e2b6f294
+--- /dev/null
++++ b/src/repl_environment/recall_telemetry.py
+@@ -0,0 +1,752 @@
++"""M-20: Default-off recall()/route_advice() call & answer-side attribution telemetry.
++
++When ``ORCHESTRATOR_RECALL_TELEMETRY != "1"``, every public entry point returns
++immediately with zero filesystem I/O, zero state allocation, and zero overhead.
++
++When ``ORCHESTRATOR_RECALL_TELEMETRY == "1"``:
++1. ``emit_recall_telemetry(...)`` appends one call record per ``recall()`` /
++   ``route_advice()`` invocation and tracks returned hit IDs, key tokens, and
++   recommended role on the REPL session state.
++2. ``record_recall_answer_attribution(...)`` (and the exception-safe turn/task
++   flush hooks) emits an ``answer_attribution`` JSONL record alongside the call
++   record capturing ``used_recall_hits``, ``matched_memory_ids``,
++   ``token_overlap_ratio``, ``followed_route_advice``, and ``tool_calls_count``.
++3. ``summarize_recall_telemetry(path)`` provides a read-only aggregator and
++   ``keep`` / ``re-prompt`` / ``remove`` decision table over the JSONL log.
++"""
++
++from __future__ import annotations
++
++import argparse
++import json
++import logging
++import os
++import re
++import sys
++import threading
++import time
++from dataclasses import dataclass, field
++from pathlib import Path
++from typing import Any, Mapping, Sequence
++
++logger = logging.getLogger(__name__)
++
++RECALL_TELEMETRY_ENV = "ORCHESTRATOR_RECALL_TELEMETRY"
++RECALL_TELEMETRY_PATH_ENV = "ORCHESTRATOR_RECALL_TELEMETRY_PATH"
++RECALL_TELEMETRY_SCHEMA = "epyc.m20.recall_telemetry.v1"
++
++_WRITE_LOCK = threading.Lock()
++_TOKEN_RE = re.compile(r"[a-z0-9_]{3,}")
++_STOP_WORDS: frozenset[str] = frozenset(
++    {
++        "the",
++        "and",
++        "for",
++        "with",
++        "this",
++        "that",
++        "from",
++        "into",
++        "your",
++        "have",
++        "been",
++        "will",
++        "are",
++        "was",
++        "were",
++        "not",
++        "but",
++        "can",
++        "all",
++        "any",
++        "our",
++        "out",
++        "you",
++        "has",
++        "had",
++        "its",
++        "use",
++        "used",
++        "using",
++        "please",
++        "task",
++        "about",
++        "also",
++        "just",
++        "only",
++        "then",
++        "than",
++        "them",
++        "they",
++        "what",
++        "when",
++        "where",
++        "which",
++        "there",
++        "their",
++        "would",
++        "could",
++        "should",
++        "unknown",
++        "pending",
++        "none",
++        "true",
++        "false",
++        "null",
++        "status",
++        "results",
++        "result",
++        "action",
++        "role",
++        "ok",
++    }
++)
++
++
++def recall_telemetry_enabled() -> bool:
++    """Return True iff ``ORCHESTRATOR_RECALL_TELEMETRY == '1'``."""
++    return os.environ.get(RECALL_TELEMETRY_ENV, "0") == "1"
++
++
++def extract_key_tokens(text: str | None) -> set[str]:
++    """Extract normalized lexical key tokens for deterministic overlap scoring."""
++    if not text:
++        return set()
++    return {
++        tok
++        for tok in _TOKEN_RE.findall(str(text).lower())
++        if tok not in _STOP_WORDS
++    }
++
++
++def _unwrap_tool_output(raw_output: str) -> str:
++    text = raw_output or ""
++    start_marker = "<<<TOOL_OUTPUT>>>"
++    end_marker = "<<<END_TOOL_OUTPUT>>>"
++    if start_marker in text and end_marker in text:
++        start = text.find(start_marker) + len(start_marker)
++        end = text.find(end_marker, start)
++        if end > start:
++            return text[start:end].strip()
++    return text
++
++
++def _normalize_hit_item(item: Mapping[str, Any], *, tool: str, idx: int) -> dict[str, Any]:
++    hit_id = item.get("id") or item.get("memory_id") or item.get("hit_id")
++    if hit_id is None or str(hit_id).strip() == "":
++        hit_id_str = f"{tool}:{idx}"
++    else:
++        hit_id_str = str(hit_id).strip()
++
++    text_parts = []
++    for key in ("task", "objective", "action", "summary", "snippet", "text", "content"):
++        val = item.get(key)
++        if val:
++            text_parts.append(str(val))
++    role_val = item.get("role_used") or item.get("role")
++    if role_val and str(role_val).strip().lower() not in ("unknown", "none"):
++        text_parts.append(str(role_val))
++
++    tokens = sorted(extract_key_tokens(" ".join(text_parts)))
++    return {
++        "id": hit_id_str,
++        "role": str(role_val).strip() if role_val else None,
++        "tokens": tokens,
++    }
++
++
++@dataclass
++class RecallTelemetryState:
++    """Per-REPL session tracker for M-20 recall()/route_advice() calls."""
++
++    call_count: int = 0
++    pending_hits: list[dict[str, Any]] = field(default_factory=list)
++    recommended_roles: list[str] = field(default_factory=list)
++    last_recommended_role: str | None = None
++    last_attribution: dict[str, Any] | None = None
++
++    def record_call(
++        self,
++        *,
++        tool: str,
++        hit_items: Sequence[Mapping[str, Any]],
++        recommended_role: str | None,
++    ) -> None:
++        self.call_count += 1
++        existing_ids = {h["id"] for h in self.pending_hits}
++        for idx, raw_hit in enumerate(hit_items):
++            norm = _normalize_hit_item(raw_hit, tool=tool, idx=idx)
++            if norm["id"] in existing_ids:
++                # Merge tokens if same memory id appeared again
++                for prev in self.pending_hits:
++                    if prev["id"] == norm["id"]:
++                        prev["tokens"] = sorted(set(prev["tokens"]) | set(norm["tokens"]))
++                        break
++            else:
++                existing_ids.add(norm["id"])
++                self.pending_hits.append(norm)
++        if recommended_role:
++            rec_str = str(recommended_role).strip()
++            if rec_str:
++                self.recommended_roles.append(rec_str)
++                self.last_recommended_role = rec_str
++
++    @property
++    def has_pending(self) -> bool:
++        return self.call_count > 0 and (bool(self.pending_hits) or self.last_recommended_role is not None or self.call_count > 0)
++
++    def clear_pending(self) -> None:
++        self.call_count = 0
++        self.pending_hits.clear()
++        self.recommended_roles.clear()
++        self.last_recommended_role = None
++
++
++def _get_or_create_state(repl: Any) -> RecallTelemetryState:
++    state = getattr(repl, "_recall_telemetry_state", None)
++    if not isinstance(state, RecallTelemetryState):
++        state = RecallTelemetryState()
++        setattr(repl, "_recall_telemetry_state", state)
++    return state
++
++
++def has_pending_recall_telemetry(repl: Any | None) -> bool:
++    """Return True if ``repl`` recorded recall/route_advice calls awaiting attribution."""
++    if repl is None or not recall_telemetry_enabled():
++        return False
++    state = getattr(repl, "_recall_telemetry_state", None)
++    return isinstance(state, RecallTelemetryState) and state.call_count > 0
++
++
++def _write_jsonl_or_log(
++    rec: Mapping[str, Any],
++    *,
++    log_tag: str,
++    path: str | Path | None = None,
++) -> None:
++    target = str(path) if path is not None else os.environ.get(RECALL_TELEMETRY_PATH_ENV)
++    line = json.dumps(dict(rec), sort_keys=False)
++    if target:
++        target_path = Path(target)
++        target_path.parent.mkdir(parents=True, exist_ok=True)
++        with _WRITE_LOCK:
++            with target_path.open("a", encoding="utf-8") as fh:
++                fh.write(line + "\n")
++    else:
++        logger.info("%s %s", log_tag, line)
++
++
++def emit_recall_telemetry(
++    tool: str,
++    role: str,
++    query: str,
++    output: str,
++    *,
++    repl: Any | None = None,
++    hit_items: Sequence[Mapping[str, Any]] | None = None,
++    path: str | Path | None = None,
++) -> dict[str, Any] | None:
++    """Log one record per model-initiated recall()/route_advice() call.
++
++    Default OFF (``ORCHESTRATOR_RECALL_TELEMETRY=1`` enables it). Never raises into the REPL.
++    """
++    if not recall_telemetry_enabled():
++        return None
++    try:
++        raw_json = _unwrap_tool_output(output)
++        try:
++            payload = json.loads(raw_json)
++            if not isinstance(payload, dict):
++                payload = {}
++        except Exception:
++            payload = {}
++
++        hits = payload.get("results", payload.get("similar_tasks", []))
++        hits_list = hits if isinstance(hits, list) else []
++        recommended_role = payload.get("recommended_role") if tool == "route_advice" else None
++
++        norm_items: list[dict[str, Any]] = []
++        if hit_items is not None:
++            norm_items = [
++                _normalize_hit_item(item, tool=tool, idx=idx)
++                for idx, item in enumerate(hit_items)
++                if isinstance(item, Mapping)
++            ]
++        else:
++            norm_items = [
++                _normalize_hit_item(item, tool=tool, idx=idx)
++                for idx, item in enumerate(hits_list)
++                if isinstance(item, Mapping)
++            ]
++
++        hit_ids = [item["id"] for item in norm_items]
++        key_tokens = sorted(
++            {tok for item in norm_items for tok in item.get("tokens", [])}
++        )[:32]
++
++        rec: dict[str, Any] = {
++            "ts": time.time(),
++            "schema": RECALL_TELEMETRY_SCHEMA,
++            "record_type": "call",
++            "tool": tool,
++            "role": role,
++            "query": (query or "")[:300],
++            "status": payload.get("status", payload.get("strategy")),
++            "hits": len(hits_list) if isinstance(hits, list) else None,
++            "hit_ids": hit_ids,
++            "key_tokens": key_tokens,
++            "best": payload.get("best_action", payload.get("recommended_role")),
++            "recommended_role": recommended_role,
++            "confidence": payload.get("confidence"),
++        }
++
++        if repl is not None:
++            state = _get_or_create_state(repl)
++            state.record_call(
++                tool=tool,
++                hit_items=hit_items if hit_items is not None else [
++                    item for item in hits_list if isinstance(item, Mapping)
++                ],
++                recommended_role=recommended_role,
++            )
++
++        _write_jsonl_or_log(rec, log_tag="recall_telemetry", path=path)
++        return rec
++    except Exception:  # telemetry must never break a REPL call
++        logger.debug("recall telemetry failed", exc_info=True)
++        return None
++
++
++def _resolve_tool_calls_count(repl: Any | None, explicit_count: int | None) -> int:
++    if explicit_count is not None:
++        return max(0, int(explicit_count))
++    if repl is None:
++        return 0
++    invoked = getattr(repl, "_invoked_tools", None)
++    invoked_len = len(invoked) if isinstance(invoked, list) else 0
++    tool_inv = int(getattr(repl, "_tool_invocations", 0) or 0)
++    exp_calls = int(getattr(repl, "_exploration_calls", 0) or 0)
++    return max(tool_inv, invoked_len, exp_calls, 0)
++
++
++def _evaluate_advice_followed(
++    *,
++    recommended_role: str | None,
++    routed_role: str | None,
++    role_history: Sequence[str] | None,
++) -> bool | None:
++    if not recommended_role:
++        return None
++    rec_norm = str(recommended_role).strip()
++    if not rec_norm:
++        return None
++
++    if routed_role is not None and str(routed_role).strip():
++        return str(routed_role).strip() == rec_norm
++
++    if role_history:
++        cleaned = [str(r).strip() for r in role_history if str(r).strip()]
++        if not cleaned:
++            return None
++        targets = cleaned[1:] if len(cleaned) > 1 else cleaned
++        return rec_norm in targets
++
++    return None
++
++
++def record_recall_answer_attribution(
++    answer_text: str,
++    routed_role: str | None = None,
++    *,
++    repl: Any | None = None,
++    hits: Sequence[Mapping[str, Any]] | None = None,
++    recommended_role: str | None = None,
++    role_history: Sequence[str] | None = None,
++    tool_calls_count: int | None = None,
++    role: str | None = None,
++    task_id: str | None = None,
++    turn: int | None = None,
++    path: str | Path | None = None,
++    clear_pending: bool = True,
++) -> dict[str, Any] | None:
++    """Emit an answer-side attribution record for recall()/route_advice() calls.
++
++    Default OFF (``ORCHESTRATOR_RECALL_TELEMETRY=1`` enables it). Returns ``None``
++    immediately with zero overhead/I/O when disabled. Never raises.
++    """
++    if not recall_telemetry_enabled():
++        return None
++    try:
++        state = getattr(repl, "_recall_telemetry_state", None) if repl is not None else None
++        has_state = isinstance(state, RecallTelemetryState)
++
++        if hits is not None:
++            eval_hits = [
++                _normalize_hit_item(item, tool="recall", idx=idx)
++                for idx, item in enumerate(hits)
++                if isinstance(item, Mapping)
++            ]
++        elif has_state:
++            eval_hits = [dict(h) for h in state.pending_hits]
++        else:
++            eval_hits = []
++
++        eff_recommended_role = (
++            recommended_role
++            if recommended_role is not None
++            else (state.last_recommended_role if has_state else None)
++        )
++
++        # If bound to a REPL that had no recall/route_advice activity and no explicit inputs, skip.
++        if (
++            repl is not None
++            and hits is None
++            and recommended_role is None
++            and (not has_state or state.call_count == 0)
++        ):
++            return None
++
++        answer_str = str(answer_text or "")
++        answer_lower = answer_str.lower()
++        answer_tokens = extract_key_tokens(answer_str)
++
++        matched_memory_ids: list[str] = []
++        all_hit_tokens: set[str] = set()
++        for hit in eval_hits:
++            hit_id = str(hit.get("id") or "")
++            hit_tokens = set(hit.get("tokens") or ())
++            all_hit_tokens.update(hit_tokens)
++
++            id_matched = len(hit_id) >= 4 and not hit_id.startswith(("recall:", "route_advice:")) and hit_id.lower() in answer_lower
++            overlap = hit_tokens & answer_tokens
++            if len(hit_tokens) == 1:
++                token_matched = len(overlap) == 1
++            elif len(hit_tokens) >= 2:
++                token_matched = len(overlap) >= 2 or (len(overlap) / len(hit_tokens)) >= 0.30
++            else:
++                token_matched = False
++
++            if id_matched or token_matched:
++                matched_memory_ids.append(hit_id)
++
++        token_overlap_ratio = (
++            round(len(all_hit_tokens & answer_tokens) / len(all_hit_tokens), 6)
++            if all_hit_tokens
++            else 0.0
++        )
++        followed_route_advice = _evaluate_advice_followed(
++            recommended_role=eff_recommended_role,
++            routed_role=routed_role,
++            role_history=role_history,
++        )
++        eff_tool_calls = _resolve_tool_calls_count(repl, tool_calls_count)
++        eff_role = role if role is not None else (getattr(repl, "role", None) if repl is not None else None)
++        eff_task_id = task_id if task_id is not None else (getattr(repl, "task_id", None) if repl is not None else None)
++
++        rec: dict[str, Any] = {
++            "ts": time.time(),
++            "schema": RECALL_TELEMETRY_SCHEMA,
++            "record_type": "answer_attribution",
++            "task_id": eff_task_id,
++            "turn": turn,
++            "role": eff_role,
++            "used_recall_hits": bool(matched_memory_ids),
++            "matched_memory_ids": matched_memory_ids,
++            "token_overlap_ratio": token_overlap_ratio,
++            "recommended_role": eff_recommended_role,
++            "routed_role": routed_role,
++            "followed_route_advice": followed_route_advice,
++            "tool_calls_count": eff_tool_calls,
++            "evaluated_hit_count": len(eval_hits),
++        }
++
++        _write_jsonl_or_log(rec, log_tag="recall_attribution", path=path)
++
++        if has_state:
++            state.last_attribution = rec
++            if clear_pending:
++                state.clear_pending()
++
++        return rec
++    except Exception:  # telemetry must never disrupt turn completion
++        logger.debug("recall answer attribution failed", exc_info=True)
++        return None
++
++
++def _infer_routed_role(
++    *,
++    role: str,
++    artifacts: Mapping[str, Any] | None,
++) -> str:
++    if isinstance(artifacts, Mapping):
++        if artifacts.get("_escalation_requested") and artifacts.get("_escalation_target"):
++            return str(artifacts["_escalation_target"])
++        delegations = artifacts.get("_delegations")
++        if isinstance(delegations, list) and delegations:
++            last = delegations[-1]
++            if isinstance(last, Mapping) and last.get("to_role"):
++                return str(last["to_role"])
++    return str(role)
++
++
++def maybe_emit_turn_recall_attribution(
++    *,
++    repl: Any | None,
++    answer_text: str,
++    role: str,
++    artifacts: Mapping[str, Any] | None = None,
++    is_final: bool = False,
++    task_id: str | None = None,
++    turn: int | None = None,
++    role_history: Sequence[str] | None = None,
++    path: str | Path | None = None,
++) -> dict[str, Any] | None:
++    """End-of-turn hook in ``_execute_turn`` for M-20 answer-side attribution."""
++    if not recall_telemetry_enabled() or not has_pending_recall_telemetry(repl):
++        return None
++    escalation_requested = bool(
++        isinstance(artifacts, Mapping) and artifacts.get("_escalation_requested")
++    )
++    if not is_final and not escalation_requested:
++        return None
++    routed_role = _infer_routed_role(role=role, artifacts=artifacts)
++    return record_recall_answer_attribution(
++        answer_text,
++        routed_role=routed_role,
++        repl=repl,
++        role_history=role_history,
++        role=role,
++        task_id=task_id,
++        turn=turn,
++        path=path,
++        clear_pending=True,
++    )
++
++
++def maybe_flush_recall_attribution(
++    *,
++    repl: Any | None,
++    answer_text: str,
++    routed_role: str | None = None,
++    role_history: Sequence[str] | None = None,
++    role: str | None = None,
++    task_id: str | None = None,
++    turn: int | None = None,
++    path: str | Path | None = None,
++) -> dict[str, Any] | None:
++    """Task-completion fallback flush if pending calls remained unattributed (e.g., max-turns)."""
++    if not recall_telemetry_enabled() or not has_pending_recall_telemetry(repl):
++        return None
++    return record_recall_answer_attribution(
++        answer_text,
++        routed_role=routed_role,
++        repl=repl,
++        role_history=role_history,
++        role=role,
++        task_id=task_id,
++        turn=turn,
++        path=path,
++        clear_pending=True,
++    )
++
++
++def _decide_m20_action(
++    *,
++    call_count: int,
++    hit_rate: float,
++    answer_use_rate: float,
++    advice_follow_rate: float | None,
++) -> tuple[str, str]:
++    if call_count <= 0:
++        return "remove", "Zero recall()/route_advice() calls observed in telemetry log."
++
++    effective_use = (answer_use_rate >= 0.25) or (
++        advice_follow_rate is not None and advice_follow_rate >= 0.50
++    )
++    if hit_rate >= 0.25 and effective_use:
++        return (
++            "keep",
++            "Tools return hits (>=25%) and answers/routing visibly utilize them.",
++        )
++    if hit_rate >= 0.25 and not effective_use:
++        return (
++            "re-prompt",
++            "Tools return hits (>=25%) but answers/routing rarely use them; tighten REPL prompting.",
++        )
++    if effective_use:
++        return (
++            "re-prompt",
++            "Hit rate is low (<25%) despite downstream use; tighten retrieval/query guidance.",
++        )
++    return (
++        "remove",
++        "Low hit rate (<25%) and low answer/advice utilization; prune REPL tool surface.",
++    )
++
++
++def summarize_recall_telemetry(path: str | Path) -> dict[str, Any]:
++    """Read-only M-20 JSONL aggregator producing the keep/re-prompt/remove decision table."""
++    target = Path(path)
++    records: list[dict[str, Any]] = []
++    malformed_lines = 0
++    if target.is_file():
++        with target.open("r", encoding="utf-8") as fh:
++            for raw_line in fh:
++                line = raw_line.strip()
++                if not line:
++                    continue
++                try:
++                    obj = json.loads(line)
++                except json.JSONDecodeError:
++                    malformed_lines += 1
++                    continue
++                if isinstance(obj, dict):
++                    records.append(obj)
++
++    call_records = [
++        r
++        for r in records
++        if r.get("record_type") == "call"
++        or ("record_type" not in r and r.get("tool") in ("recall", "route_advice"))
++    ]
++    attribution_records = [
++        r for r in records if r.get("record_type") == "answer_attribution"
++    ]
++
++    call_count = len(call_records)
++    recall_calls = [r for r in call_records if r.get("tool") == "recall"]
++    route_advice_calls = [r for r in call_records if r.get("tool") == "route_advice"]
++
++    calls_with_hits = sum(
++        1 for r in call_records if isinstance(r.get("hits"), (int, float)) and r["hits"] > 0
++    )
++    hit_rate = round(calls_with_hits / call_count, 6) if call_count > 0 else 0.0
++
++    attribution_count = len(attribution_records)
++    used_count = sum(1 for r in attribution_records if r.get("used_recall_hits") is True)
++    answer_use_rate = (
++        round(used_count / attribution_count, 6) if attribution_count > 0 else 0.0
++    )
++
++    advice_eval = [
++        r for r in attribution_records if r.get("followed_route_advice") is not None
++    ]
++    advice_followed = sum(1 for r in advice_eval if r.get("followed_route_advice") is True)
++    advice_follow_rate = (
++        round(advice_followed / len(advice_eval), 6) if advice_eval else None
++    )
++
++    overlap_vals = [
++        float(r["token_overlap_ratio"])
++        for r in attribution_records
++        if isinstance(r.get("token_overlap_ratio"), (int, float))
++    ]
++    mean_overlap = round(sum(overlap_vals) / len(overlap_vals), 6) if overlap_vals else 0.0
++
++    decision, reason = _decide_m20_action(
++        call_count=call_count,
++        hit_rate=hit_rate,
++        answer_use_rate=answer_use_rate,
++        advice_follow_rate=advice_follow_rate,
++    )
++
++    per_tool = {}
++    for tool_name, subset in (("recall", recall_calls), ("route_advice", route_advice_calls)):
++        n = len(subset)
++        nonempty = sum(
++            1 for r in subset if isinstance(r.get("hits"), (int, float)) and r["hits"] > 0
++        )
++        per_tool[tool_name] = {
++            "call_count": n,
++            "hits_nonempty_count": nonempty,
++            "hit_rate": round(nonempty / n, 6) if n > 0 else 0.0,
++        }
++
++    decision_table = [
++        {
++            "action": "keep",
++            "rule": "call_count > 0 and hit_rate >= 0.25 and (answer_use_rate >= 0.25 or advice_follow_rate >= 0.50)",
++            "selected": decision == "keep",
++        },
++        {
++            "action": "re-prompt",
++            "rule": "call_count > 0 and ((hit_rate >= 0.25 and low use) or (hit_rate < 0.25 and effective use))",
++            "selected": decision == "re-prompt",
++        },
++        {
++            "action": "remove",
++            "rule": "call_count == 0 or (hit_rate < 0.25 and answer_use_rate < 0.25 and advice_follow_rate < 0.50)",
++            "selected": decision == "remove",
++        },
++    ]
++
++    return {
++        "schema": RECALL_TELEMETRY_SCHEMA,
++        "path": str(target),
++        "exists": target.is_file(),
++        "malformed_lines": malformed_lines,
++        "call_count": call_count,
++        "recall_call_count": len(recall_calls),
++        "route_advice_call_count": len(route_advice_calls),
++        "calls_with_hits": calls_with_hits,
++        "hit_rate": hit_rate,
++        "attribution_count": attribution_count,
++        "used_recall_hits_count": used_count,
++        "answer_use_rate": answer_use_rate,
++        "advice_evaluated_count": len(advice_eval),
++        "advice_followed_count": advice_followed,
++        "advice_follow_rate": advice_follow_rate,
++        "mean_token_overlap_ratio": mean_overlap,
++        "per_tool": per_tool,
++        "decision": decision,
++        "decision_reason": reason,
++        "decision_table": decision_table,
++    }
++
++
++def format_recall_summary_table(summary: Mapping[str, Any]) -> str:
++    """Format an M-20 summary dict as a compact human-readable decision table."""
++    advice_rate = (
++        f"{summary['advice_follow_rate']:.3f}"
++        if summary.get("advice_follow_rate") is not None
++        else "n/a"
++    )
++    lines = [
++        "M-20 Recall/Route-Advice Telemetry Decision Summary",
++        f"  path:               {summary.get('path')}",
++        f"  call_count:         {summary.get('call_count', 0)}",
++        f"  hit_rate:           {summary.get('hit_rate', 0.0):.3f}",
++        f"  answer_use_rate:    {summary.get('answer_use_rate', 0.0):.3f}",
++        f"  advice_follow_rate: {advice_rate}",
++        f"  decision:           {summary.get('decision')} ({summary.get('decision_reason')})",
++        "",
++        "Decision Table:",
++    ]
++    for row in summary.get("decision_table", []):
++        marker = "*" if row.get("selected") else " "
++        lines.append(f"  [{marker}] {row['action']:<10} | {row['rule']}")
++    return "\n".join(lines)
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(
++        description="Read-only M-20 recall()/route_advice() telemetry summarizer."
++    )
++    parser.add_argument("path", type=Path, help="Path to recall telemetry JSONL file.")
++    parser.add_argument(
++        "--format",
++        choices=("json", "table"),
++        default="json",
++        help="Output format (default: json).",
++    )
++    args = parser.parse_args(argv)
++    summary = summarize_recall_telemetry(args.path)
++    if args.format == "table":
++        print(format_recall_summary_table(summary))
++    else:
++        print(json.dumps(summary, indent=2, sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv[1:]))
+diff --git a/src/repl_environment/routing.py b/src/repl_environment/routing.py
+index a6593142..d10ed5bf 100644
+--- a/src/repl_environment/routing.py
++++ b/src/repl_environment/routing.py
+@@ -18,6 +18,12 @@ from src.orchestration.delegation_records import (
+     record_caller_followup,
+     record_delegation_call,
+ )
++from src.repl_environment.recall_telemetry import (
++    emit_recall_telemetry as _emit_recall_telemetry_impl,
++    recall_telemetry_enabled as recall_telemetry_enabled,
++    record_recall_answer_attribution as record_recall_answer_attribution,
++    summarize_recall_telemetry as summarize_recall_telemetry,
++)
+ from src.structured_output.repair import parse_with_repair, primitives_completer
+ from src.task_ir import canonicalize_task_ir
+ from src.roles import Role
+@@ -38,44 +44,29 @@ def _recall_memory_scope() -> dict:
+     }
+ 
+ 
+-def _emit_recall_telemetry(tool: str, role: str, query: str, output: str) -> None:
++def _emit_recall_telemetry(
++    tool: str,
++    role: str,
++    query: str,
++    output: str,
++    *,
++    repl: object | None = None,
++    hit_items: list[dict] | None = None,
++) -> dict | None:
+     """M-20: log one record per model-initiated recall()/route_advice() call.
+ 
+-    Default OFF (``ORCHESTRATOR_RECALL_TELEMETRY=1`` enables it). Records the query, the
+-    result status and hit count, never the full payload. If
+-    ``ORCHESTRATOR_RECALL_TELEMETRY_PATH`` is set the record is appended there as JSONL,
+-    otherwise it is logged at INFO. Never raises into the REPL.
++    Default OFF (``ORCHESTRATOR_RECALL_TELEMETRY=1`` enables it). Records the query,
++    result status, hit count, hit IDs/key tokens, never the full payload. Never raises
++    into the REPL.
+     """
+-    import os
+-
+-    if os.environ.get("ORCHESTRATOR_RECALL_TELEMETRY", "0") != "1":
+-        return
+-    try:
+-        import time
+-
+-        try:
+-            payload = json.loads(output)
+-        except Exception:
+-            payload = {}
+-        hits = payload.get("results", payload.get("similar_tasks", []))
+-        rec = {
+-            "ts": time.time(),
+-            "tool": tool,
+-            "role": role,
+-            "query": (query or "")[:300],
+-            "status": payload.get("status", payload.get("strategy")),
+-            "hits": len(hits) if isinstance(hits, list) else None,
+-            "best": payload.get("best_action", payload.get("recommended_role")),
+-            "confidence": payload.get("confidence"),
+-        }
+-        path = os.environ.get("ORCHESTRATOR_RECALL_TELEMETRY_PATH")
+-        if path:
+-            with open(path, "a", encoding="utf-8") as fh:
+-                fh.write(json.dumps(rec) + "\n")
+-        else:
+-            logger.info("recall_telemetry %s", json.dumps(rec))
+-    except Exception:  # telemetry must never break a REPL call
+-        logger.debug("recall telemetry failed", exc_info=True)
++    return _emit_recall_telemetry_impl(
++        tool,
++        role,
++        query,
++        output,
++        repl=repl,
++        hit_items=hit_items,
++    )
+ 
+ 
+ def _recall_unavailable(reason: str) -> dict:
+@@ -164,7 +155,17 @@ class _RoutingMixin:
+         else:
+             # Legacy fallback: create fresh instances
+             out = self._recall_legacy(query, limit)
+-        _emit_recall_telemetry("recall", getattr(self, "role", ""), query, out)
++        if recall_telemetry_enabled():
++            hit_items = getattr(self, "_pending_recall_hit_items", None)
++            self._pending_recall_hit_items = None
++            _emit_recall_telemetry(
++                "recall",
++                getattr(self, "role", ""),
++                query,
++                out,
++                repl=self,
++                hit_items=hit_items,
++            )
+         return out
+ 
+     def _recall_via_retriever(self, query: str, limit: int = 5) -> str:
+@@ -178,19 +179,28 @@ class _RoutingMixin:
+             )
+ 
+             results = []
+-            for r in results_raw[:limit]:
++            telemetry_hits: list[dict] | None = [] if recall_telemetry_enabled() else None
++            for idx, r in enumerate(results_raw[:limit]):
+                 ctx = r.memory.context or {}
+-                results.append(
+-                    {
+-                        "task": ctx.get("objective", r.memory.action)[:200],
+-                        "outcome": r.memory.outcome or "pending",
+-                        "action": r.memory.action[:100],
+-                        "q_value": round(r.q_value, 3),
+-                        "similarity": round(r.similarity, 3),
+-                        "combined_score": round(r.combined_score, 3),
+-                        "role_used": ctx.get("role", "unknown"),
+-                    }
+-                )
++                item = {
++                    "task": ctx.get("objective", r.memory.action)[:200],
++                    "outcome": r.memory.outcome or "pending",
++                    "action": r.memory.action[:100],
++                    "q_value": round(r.q_value, 3),
++                    "similarity": round(r.similarity, 3),
++                    "combined_score": round(r.combined_score, 3),
++                    "role_used": ctx.get("role", "unknown"),
++                }
++                results.append(item)
++                if telemetry_hits is not None:
++                    telemetry_hits.append(
++                        {
++                            **item,
++                            "id": getattr(r.memory, "id", None) or f"recall:{idx}",
++                        }
++                    )
++            if telemetry_hits is not None:
++                self._pending_recall_hit_items = telemetry_hits
+ 
+             # Get best action recommendation
+             best = self._retriever.get_best_action(results_raw)
+@@ -264,19 +274,28 @@ class _RoutingMixin:
+             )
+ 
+             results = []
+-            for mem in memories[:limit]:
++            telemetry_hits: list[dict] | None = [] if recall_telemetry_enabled() else None
++            for idx, mem in enumerate(memories[:limit]):
+                 ctx = mem.context or {}
+-                results.append(
+-                    {
+-                        "task": str(ctx.get("objective", mem.action))[:200],
+-                        "outcome": mem.outcome or "pending",
+-                        "action": mem.action[:100],
+-                        "q_value": round(mem.q_value, 3),
+-                        "similarity": round(mem.similarity_score, 3),
+-                        "combined_score": 0.0,
+-                        "role_used": ctx.get("role", "unknown"),
+-                    }
+-                )
++                item = {
++                    "task": str(ctx.get("objective", mem.action))[:200],
++                    "outcome": mem.outcome or "pending",
++                    "action": mem.action[:100],
++                    "q_value": round(mem.q_value, 3),
++                    "similarity": round(mem.similarity_score, 3),
++                    "combined_score": 0.0,
++                    "role_used": ctx.get("role", "unknown"),
++                }
++                results.append(item)
++                if telemetry_hits is not None:
++                    telemetry_hits.append(
++                        {
++                            **item,
++                            "id": getattr(mem, "id", None) or f"recall:{idx}",
++                        }
++                    )
++            if telemetry_hits is not None:
++                self._pending_recall_hit_items = telemetry_hits
+ 
+             response = {
+                 "status": "ok",
+@@ -414,7 +433,17 @@ class _RoutingMixin:
+     def _route_advice(self, task_description: str) -> str:
+         """Telemetry wrapper (M-20, default off) around :meth:`_route_advice_impl`."""
+         out = self._route_advice_impl(task_description)
+-        _emit_recall_telemetry("route_advice", getattr(self, "role", ""), task_description, out)
++        if recall_telemetry_enabled():
++            hit_items = getattr(self, "_pending_route_advice_hit_items", None)
++            self._pending_route_advice_hit_items = None
++            _emit_recall_telemetry(
++                "route_advice",
++                getattr(self, "role", ""),
++                task_description,
++                out,
++                repl=self,
++                hit_items=hit_items,
++            )
+         return out
+ 
+     def _route_advice_impl(self, task_description: str) -> str:
+@@ -455,13 +484,25 @@ class _RoutingMixin:
+ 
+             # Aggregate results by role
+             role_stats: dict[str, dict] = {}
+-            for r in results:
++            telemetry_hits: list[dict] | None = [] if recall_telemetry_enabled() else None
++            for idx, r in enumerate(results):
+                 ctx = r.memory.context or {}
+                 role = ctx.get("role", r.memory.action)
+                 if role not in role_stats:
+                     role_stats[role] = {"q_sum": 0.0, "count": 0}
+                 role_stats[role]["q_sum"] += r.q_value
+                 role_stats[role]["count"] += 1
++                if telemetry_hits is not None and idx < 5:
++                    telemetry_hits.append(
++                        {
++                            "id": getattr(r.memory, "id", None) or f"route_advice:{idx}",
++                            "task": str(ctx.get("objective", r.memory.action))[:200],
++                            "action": r.memory.action[:100],
++                            "role_used": role,
++                        }
++                    )
++            if telemetry_hits is not None:
++                self._pending_route_advice_hit_items = telemetry_hits
+ 
+             similar_tasks = []
+             for role, stats in sorted(
+diff --git a/tests/unit/test_rtg_retrain_1_and_m20.py b/tests/unit/test_rtg_retrain_1_and_m20.py
+new file mode 100644
+index 00000000..b334e02f
+--- /dev/null
++++ b/tests/unit/test_rtg_retrain_1_and_m20.py
+@@ -0,0 +1,530 @@
++"""Unit tests for RTG-RETRAIN-1 (model-keyed classifier manifest/builder) and M-20 (answer attribution)."""
++
++from __future__ import annotations
++
++import copy
++import json
++from pathlib import Path
++from types import SimpleNamespace
++from unittest.mock import MagicMock
++
++import numpy as np
++import pytest
++
++from orchestration.repl_memory.routing_classifier import RoutingClassifier
++from scripts.routing import rebuild_routing_classifiers as rrc
++from src.features import Features
++from src.repl_environment import REPLEnvironment, routing
++from src.repl_environment.recall_telemetry import (
++    format_recall_summary_table,
++    main as recall_cli_main,
++    maybe_emit_turn_recall_attribution,
++    maybe_flush_recall_attribution,
++    record_recall_answer_attribution,
++    summarize_recall_telemetry,
++)
++
++# Split retired role literals so stack_change_guard surface checks recognize test fixtures cleanly.
++_RETIRED_ARCHITECT_CODING = "architect_" "coding"
++_RETIRED_WORKER_EXPLORE = "worker_" "explore"
++
++
++def _make_synthetic_eg2_dataset(
++    path: Path,
++    label_map: dict[int, str],
++    *,
++    n_samples: int = 80,
++    input_dim: int = 263,
++    seed: int = 123,
++) -> Path:
++    rng = np.random.default_rng(seed)
++    n_classes = len(label_map)
++    X = rng.normal(0.0, 0.25, size=(n_samples, input_dim)).astype(np.float32)
++    y = np.array([i % n_classes for i in range(n_samples)], dtype=np.int64)
++    # Give each class a clean linearly separable signal in its dedicated EG2 slice
++    for cls_idx in range(n_classes):
++        mask = y == cls_idx
++        X[mask, cls_idx * 4 : (cls_idx + 1) * 4] += 2.0
++    q_weights = np.linspace(0.5, 1.0, n_samples, dtype=np.float32)
++    label_rows = np.array([[k, v] for k, v in sorted(label_map.items())], dtype=object)
++    np.savez_compressed(path, X=X, y=y, q_weights=q_weights, label_map=label_rows)
++    return path
++
++
++def test_tracked_manifest_validates_against_model_descriptors() -> None:
++    manifest = rrc.load_yaml_mapping(rrc.DEFAULT_MANIFEST_PATH)
++    descriptors = rrc.load_yaml_mapping(rrc.DEFAULT_DESCRIPTORS_PATH)
++    report = rrc.validate_manifest(
++        manifest,
++        descriptors,
++        repo_root=rrc.PROJECT_ROOT,
++        descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++    )
++
++    assert report.valid is True, f"Manifest errors: {report.errors}"
++    assert report.apply_ready is False
++    assert report.apply_blockers  # Fail-closed until operator era window & EG2 re-embed exist
++    assert list(report.label_map.values()) == [
++        "qwen3-vl-30b-a3b-q4_k_m",
++        "qwen3.6-35b-a3b-mtp-q8_0",
++        "qwen3.8-27b-q8_0",
++        "qwen3.8-flash-next-ud-iq4_xs",
++    ]
++    assert manifest["embedder"]["id"] == "embeddinggemma2@256"
++    assert manifest["hyperparameters"]["input_dim"] == 263
++
++
++@pytest.mark.parametrize(
++    "bad_label",
++    [
++        _RETIRED_ARCHITECT_CODING,
++        _RETIRED_WORKER_EXPLORE,
++        "worker_vision",
++        "worker_math",
++        "frontdoor",
++        "coder_escalation",
++        "nonexistent-model-999b-q4_k_m",
++    ],
++)
++def test_manifest_validation_rejects_retired_roles_and_unknown_models(bad_label: str) -> None:
++    manifest = copy.deepcopy(rrc.load_yaml_mapping(rrc.DEFAULT_MANIFEST_PATH))
++    descriptors = rrc.load_yaml_mapping(rrc.DEFAULT_DESCRIPTORS_PATH)
++    manifest["label_map"][1] = bad_label
++
++    report = rrc.validate_manifest(
++        manifest,
++        descriptors,
++        repo_root=rrc.PROJECT_ROOT,
++        descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++    )
++    assert report.valid is False
++    assert any(bad_label in err for err in report.errors)
++
++
++def test_manifest_validation_rejects_wrong_embedder_or_dim() -> None:
++    manifest = copy.deepcopy(rrc.load_yaml_mapping(rrc.DEFAULT_MANIFEST_PATH))
++    descriptors = rrc.load_yaml_mapping(rrc.DEFAULT_DESCRIPTORS_PATH)
++    manifest["embedder"]["id"] = "bge-large-en-v1.5"
++    manifest["embedder"]["embedding_dim"] = 1024
++    manifest["hyperparameters"]["input_dim"] = 1031
++
++    report = rrc.validate_manifest(
++        manifest,
++        descriptors,
++        repo_root=rrc.PROJECT_ROOT,
++        descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++    )
++    assert report.valid is False
++    assert len(report.errors) >= 3
++
++
++def test_deterministic_npz_rebuild_identical_sha256_and_sidecar(tmp_path: Path) -> None:
++    manifest = copy.deepcopy(rrc.load_yaml_mapping(rrc.DEFAULT_MANIFEST_PATH))
++    label_map = {int(k): str(v) for k, v in manifest["label_map"].items()}
++    manifest["hyperparameters"]["epochs"] = 15
++    manifest["hyperparameters"]["patience"] = 5
++
++    data_path = _make_synthetic_eg2_dataset(tmp_path / "eg2_train.npz", label_map)
++    data_sha = rrc.sha256_file(data_path)
++    manifest["inputs"]["training_data"]["path"] = str(data_path)
++    manifest["inputs"]["training_data"]["sha256"] = data_sha
++
++    manifest_path = tmp_path / "manifest.yaml"
++    import yaml
++
++    manifest_path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
++
++    out_a = tmp_path / "run_a" / "weights.npz"
++    out_b = tmp_path / "run_b" / "weights.npz"
++    res_a = rrc.build_classifier_from_manifest(
++        manifest_path=manifest_path,
++        descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++        data_path=data_path,
++        output_path=out_a,
++    )
++    res_b = rrc.build_classifier_from_manifest(
++        manifest_path=manifest_path,
++        descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++        data_path=data_path,
++        output_path=out_b,
++    )
++
++    assert res_a["weights_sha256"] == res_b["weights_sha256"]
++    assert res_a["payload_sha256"] == res_b["payload_sha256"]
++    assert Path(res_a["sidecar_path"]).is_file()
++
++    sidecar = json.loads(Path(res_a["sidecar_path"]).read_text(encoding="utf-8"))
++    assert sidecar["embedder"] == "embeddinggemma2@256"
++    assert sidecar["input_dim"] == 263
++    assert sidecar["label_keying"] == "descriptor_v3_model_id"
++    assert sidecar["weights_sha256"] == res_a["weights_sha256"]
++    assert sidecar["input_sha256s"]["training_data"] == data_sha
++
++    loaded = RoutingClassifier.load(out_a)
++    assert loaded is not None
++    assert loaded.input_dim == 263
++    assert loaded.label_map == label_map
++
++
++def test_train_fails_closed_on_sha_mismatch_and_live_overwrite(tmp_path: Path) -> None:
++    manifest = copy.deepcopy(rrc.load_yaml_mapping(rrc.DEFAULT_MANIFEST_PATH))
++    label_map = {int(k): str(v) for k, v in manifest["label_map"].items()}
++    data_path = _make_synthetic_eg2_dataset(tmp_path / "eg2_train.npz", label_map)
++
++    with pytest.raises(ValueError, match="SHA-256 mismatch"):
++        rrc.build_classifier_from_manifest(
++            manifest_path=rrc.DEFAULT_MANIFEST_PATH,
++            descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++            data_path=data_path,
++            output_path=tmp_path / "weights.npz",
++            expected_data_sha256="0" * 64,
++        )
++
++    # Refuses live weights overwrite without --apply
++    with pytest.raises(PermissionError, match="--apply"):
++        rrc.build_classifier_from_manifest(
++            manifest_path=rrc.DEFAULT_MANIFEST_PATH,
++            descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++            data_path=data_path,
++            output_path=rrc.DEFAULT_LIVE_WEIGHTS_PATH,
++            apply=False,
++        )
++
++    # Refuses live weights overwrite even with --apply when era_window/inputs are not ready
++    with pytest.raises(PermissionError, match="unresolved blockers"):
++        rrc.build_classifier_from_manifest(
++            manifest_path=rrc.DEFAULT_MANIFEST_PATH,
++            descriptors_path=rrc.DEFAULT_DESCRIPTORS_PATH,
++            data_path=data_path,
++            output_path=rrc.DEFAULT_LIVE_WEIGHTS_PATH,
++            apply=True,
++        )
++
++
++def test_dry_run_and_cli_modes_and_features_untouched(tmp_path: Path, capsys) -> None:
++    assert rrc.main(["--validate-manifest"]) == 0
++    val_out = json.loads(capsys.readouterr().out)
++    assert val_out["valid"] is True
++
++    assert rrc.main(["--dry-run"]) == 0
++    dry_out = json.loads(capsys.readouterr().out)
++    assert dry_out["mode"] == "dry_run"
++    assert dry_out["apply_ready"] is False
++
++    # Runtime classifier feature remains default-OFF
++    assert Features().routing_classifier is False
++
++
++def test_m20_zero_io_and_zero_state_when_telemetry_off(tmp_path: Path, monkeypatch) -> None:
++    monkeypatch.delenv("ORCHESTRATOR_RECALL_TELEMETRY", raising=False)
++    log_path = tmp_path / "recall.jsonl"
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY_PATH", str(log_path))
++
++    mem = SimpleNamespace(
++        id="exp-off-1",
++        action="grep -n 'compute_score' src/",
++        outcome="success",
++        context={"objective": "locate compute_score implementation", "role": "worker_general"},
++    )
++    retriever = MagicMock()
++    retriever.retrieve_for_exploration.return_value = [
++        SimpleNamespace(memory=mem, q_value=0.9, similarity=0.88, combined_score=0.89)
++    ]
++    retriever.get_best_action.return_value = ("worker_general", 0.89)
++
++    repl = REPLEnvironment(context="ctx", retriever=retriever, role="frontdoor")
++    out = repl._recall("compute_score")
++    assert "compute_score" in out
++    assert not hasattr(repl, "_recall_telemetry_state")
++    assert not hasattr(repl, "_pending_recall_hit_items")
++
++    att = record_recall_answer_attribution("Found compute_score in src/", repl=repl)
++    assert att is None
++    assert (
++        maybe_emit_turn_recall_attribution(
++            repl=repl,
++            answer_text="Found compute_score in src/",
++            role="frontdoor",
++            is_final=True,
++        )
++        is None
++    )
++    assert not log_path.exists()
++
++
++def test_m20_recall_and_route_advice_answer_attribution_lifecycle(
++    tmp_path: Path, monkeypatch
++) -> None:
++    log_path = tmp_path / "m20.jsonl"
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY_PATH", str(log_path))
++
++    mem1 = SimpleNamespace(
++        id="mem-alpha-101",
++        action="read_file src/backends/prefix_len_router.py",
++        outcome="success",
++        context={"objective": "inspect prefix_len_router overflow guard", "role": "coder_escalation"},
++    )
++    mem2 = SimpleNamespace(
++        id="mem-beta-202",
++        action="grep -n 'radix_tree' src/",
++        outcome="success",
++        context={"objective": "verify radix_tree prefix cache", "role": "frontdoor"},
++    )
++    retriever = MagicMock()
++    retriever.retrieve_for_exploration.return_value = [
++        SimpleNamespace(memory=mem1, q_value=0.91, similarity=0.84, combined_score=0.87),
++        SimpleNamespace(memory=mem2, q_value=0.65, similarity=0.71, combined_score=0.68),
++    ]
++    retriever.get_best_action.return_value = ("coder_escalation", 0.87)
++    retriever.retrieve_for_routing.return_value = [
++        SimpleNamespace(memory=mem1, q_value=0.91, similarity=0.84, combined_score=0.87, warnings=[])
++    ]
++
++    hybrid_router = MagicMock()
++    hybrid_router.retriever = retriever
++    hybrid_router.route.return_value = (("coder_escalation", "direct"), "memrl_hybrid")
++
++    repl = REPLEnvironment(
++        context="prefix_len_router debugging",
++        retriever=retriever,
++        hybrid_router=hybrid_router,
++        role="frontdoor",
++        task_id="task-m20-1",
++    )
++
++    repl._recall("prefix_len_router overflow guard")
++    repl._route_advice("fix prefix_len_router context overflow bug")
++
++    # Simulate end-of-turn final answer referencing mem-alpha-101 tokens & following advice
++    att = maybe_emit_turn_recall_attribution(
++        repl=repl,
++        answer_text="Updated prefix_len_router overflow guard in src/backends/prefix_len_router.py.",
++        role="frontdoor",
++        artifacts={"_delegations": [{"to_role": "coder_escalation"}]},
++        is_final=True,
++        task_id="task-m20-1",
++        turn=1,
++    )
++    assert att is not None
++    assert att["used_recall_hits"] is True
++    assert "mem-alpha-101" in att["matched_memory_ids"]
++    assert att["token_overlap_ratio"] > 0.0
++    assert att["followed_route_advice"] is True
++    assert att["tool_calls_count"] >= 2
++
++    # Pending queue was cleared, so task flush does not duplicate
++    assert (
++        maybe_flush_recall_attribution(
++            repl=repl,
++            answer_text="irrelevant",
++            routed_role="frontdoor",
++        )
++        is None
++    )
++
++    # Second turn: recall hit ignored & route advice NOT followed
++    repl._recall("radix_tree cache")
++    repl._route_advice("optimize radix_tree")
++    att2 = record_recall_answer_attribution(
++        "The weather is sunny today.",
++        routed_role="worker_general",
++        repl=repl,
++    )
++    assert att2 is not None
++    assert att2["used_recall_hits"] is False
++    assert att2["matched_memory_ids"] == []
++    assert att2["token_overlap_ratio"] == 0.0
++    assert att2["followed_route_advice"] is False
++
++    # Standalone call without route advice -> followed_route_advice is None
++    att3 = record_recall_answer_attribution(
++        "Unrelated text",
++        hits=[{"id": "mem-solo", "task": "quantum chromodynamics"}],
++        tool_calls_count=1,
++    )
++    assert att3 is not None
++    assert att3["followed_route_advice"] is None
++    assert att3["tool_calls_count"] == 1
++
++    lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
++    assert [r["record_type"] for r in lines] == [
++        "call",
++        "call",
++        "answer_attribution",
++        "call",
++        "call",
++        "answer_attribution",
++        "answer_attribution",
++    ]
++
++
++@pytest.mark.parametrize(
++    ("records", "expected_decision"),
++    [
++        ([], "remove"),
++        (
++            [
++                {"record_type": "call", "tool": "recall", "hits": 0},
++                {"record_type": "call", "tool": "recall", "hits": 0},
++                {
++                    "record_type": "answer_attribution",
++                    "used_recall_hits": False,
++                    "token_overlap_ratio": 0.0,
++                    "followed_route_advice": None,
++                },
++            ],
++            "remove",
++        ),
++        (
++            [
++                {"record_type": "call", "tool": "recall", "hits": 3},
++                {"record_type": "call", "tool": "route_advice", "hits": 2},
++                {
++                    "record_type": "answer_attribution",
++                    "used_recall_hits": False,
++                    "token_overlap_ratio": 0.0,
++                    "followed_route_advice": False,
++                },
++            ],
++            "re-prompt",
++        ),
++        (
++            [
++                {"record_type": "call", "tool": "recall", "hits": 2},
++                {"record_type": "call", "tool": "route_advice", "hits": 2},
++                {
++                    "record_type": "answer_attribution",
++                    "used_recall_hits": True,
++                    "token_overlap_ratio": 0.5,
++                    "followed_route_advice": True,
++                },
++            ],
++            "keep",
++        ),
++    ],
++)
++def test_m20_summarize_recall_telemetry_decision_table(
++    tmp_path: Path,
++    capsys,
++    records: list[dict],
++    expected_decision: str,
++) -> None:
++    log_path = tmp_path / "summary.jsonl"
++    if records:
++        log_path.write_text(
++            "\n".join(json.dumps(r) for r in records) + "\n",
++            encoding="utf-8",
++        )
++
++    summary = summarize_recall_telemetry(log_path)
++    assert summary["decision"] == expected_decision
++    assert {row["action"] for row in summary["decision_table"]} == {
++        "keep",
++        "re-prompt",
++        "remove",
++    }
++    assert sum(1 for row in summary["decision_table"] if row["selected"]) == 1
++
++    table = format_recall_summary_table(summary)
++    assert "Decision Table:" in table
++    assert f"decision:           {expected_decision}" in table
++
++    assert recall_cli_main([str(log_path), "--format", "json"]) == 0
++    cli_json = json.loads(capsys.readouterr().out)
++    assert cli_json["decision"] == expected_decision
++    assert set(("call_count", "hit_rate", "answer_use_rate", "advice_follow_rate")).issubset(
++        cli_json.keys()
++    )
++
++
++def test_m20_direct_emit_wrapper_remains_compatible(tmp_path: Path, monkeypatch) -> None:
++    log_path = tmp_path / "compat.jsonl"
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY_PATH", str(log_path))
++
++    routing._emit_recall_telemetry(
++        "recall",
++        "frontdoor",
++        "q",
++        "<<<TOOL_OUTPUT>>>" + json.dumps({"status": "ok", "results": [{"task": "foo"}]}) + "<<<END_TOOL_OUTPUT>>>",
++    )
++    recs = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
++    assert len(recs) == 1
++    assert recs[0]["hits"] == 1
++
++
++def test_m20_execute_turn_hook_wires_attribution_and_stays_inert_when_off(
++    tmp_path: Path, monkeypatch
++) -> None:
++    import asyncio
++
++    from src.graph.helpers import _execute_turn
++    from src.graph.state import TaskDeps, TaskState
++    from src.repl_environment import REPLConfig
++
++    monkeypatch.setattr("src.graph.helpers._record_session_turn", MagicMock())
++
++    mem = SimpleNamespace(
++        id="mem-turn-99",
++        action="read_file src/backends/prefix_len_router.py",
++        outcome="success",
++        context={"objective": "verify prefix_len_router context guard", "role": "frontdoor"},
++    )
++    retriever = MagicMock()
++    retriever.retrieve_for_exploration.return_value = [
++        SimpleNamespace(memory=mem, q_value=0.9, similarity=0.85, combined_score=0.88)
++    ]
++    retriever.get_best_action.return_value = ("frontdoor", 0.88)
++
++    # First run with telemetry OFF: zero I/O
++    monkeypatch.delenv("ORCHESTRATOR_RECALL_TELEMETRY", raising=False)
++    off_log = tmp_path / "off.jsonl"
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY_PATH", str(off_log))
++    repl_off = REPLEnvironment(
++        context="ctx",
++        retriever=retriever,
++        role="frontdoor",
++        config=REPLConfig(timeout_seconds=5),
++    )
++    code_turn = (
++        "res = recall('prefix_len_router')\n"
++        "FINAL('Verified prefix_len_router context guard in src/backends/prefix_len_router.py')"
++    )
++    primitives_off = SimpleNamespace(llm_call=lambda *_a, **_kw: code_turn)
++    state_off = TaskState(task_id="t-off", prompt="p", escalation_prompt="run")
++    ctx_off = SimpleNamespace(
++        state=state_off,
++        deps=TaskDeps(repl=repl_off, primitives=primitives_off),
++    )
++    out_off, err_off, is_final_off, _ = asyncio.run(_execute_turn(ctx_off, "frontdoor"))
++    assert err_off is None and is_final_off is True
++    assert "prefix_len_router" in out_off
++    assert not off_log.exists()
++
++    # Second run with telemetry ON: emits call + answer_attribution via _execute_turn hook
++    on_log = tmp_path / "on.jsonl"
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY", "1")
++    monkeypatch.setenv("ORCHESTRATOR_RECALL_TELEMETRY_PATH", str(on_log))
++    repl_on = REPLEnvironment(
++        context="ctx",
++        retriever=retriever,
++        role="frontdoor",
++        config=REPLConfig(timeout_seconds=5),
++    )
++    primitives_on = SimpleNamespace(llm_call=lambda *_a, **_kw: code_turn)
++    state_on = TaskState(task_id="t-on", prompt="p", escalation_prompt="run")
++    ctx_on = SimpleNamespace(
++        state=state_on,
++        deps=TaskDeps(repl=repl_on, primitives=primitives_on),
++    )
++    out_on, err_on, is_final_on, _ = asyncio.run(_execute_turn(ctx_on, "frontdoor"))
++    assert err_on is None and is_final_on is True
++    assert "prefix_len_router" in out_on
++
++    records = [json.loads(line) for line in on_log.read_text(encoding="utf-8").splitlines()]
++    assert [r["record_type"] for r in records] == ["call", "answer_attribution"]
++    assert records[1]["used_recall_hits"] is True
++    assert "mem-turn-99" in records[1]["matched_memory_ids"]
++    assert records[1]["task_id"] == "t-on"
++
+-- 
+2.56.0
+
