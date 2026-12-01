@@ -1,0 +1,142 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HS-OD-9-TD-1",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:64",
+    "handoffs/active/harness-program.md:66",
+    "handoffs/active/routing-program.md:103"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-hsod9-hstd1-20261201",
+  "branch": "feat/dec01-hsod9-hstd1",
+  "base_head_sha": "be18bda08cef054b71a3575386d186b48fc058e5",
+  "commit_sha": "f71db9849c3ac33edb76a8855c0407aa0358557f",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_hsod9_hstd1.patch",
+  "patch_sha256": "71268a063e034de60c7514520c879f9939a079831830936958fc6c219af8c81c",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "hs_od_9_contract": {
+    "feature_flag": "dynamic_queue_backpressure",
+    "env_vars": [
+      "ORCHESTRATOR_DYNAMIC_QUEUE_BACKPRESSURE",
+      "ORCHESTRATOR_FEATURE_DYNAMIC_QUEUE_BACKPRESSURE"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "src/scheduling/queue_backpressure.py",
+    "admission_ledger_interface": "src/api/admission.py::SlotCapacity,WaitEstimate,AdmissionController.expected_wait_s",
+    "behavior_when_off": "100% unchanged legacy constant Retry-After behavior (5s ContentionDenied/AdmissionDenied, 10s ContextOverflowError, 30s /chat 503), zero extra calls, zero overhead",
+    "behavior_when_on": {
+      "delay_source": "Single admission-ledger / DAR-LAT-1 expected_wait_s + SlotCapacity snapshot",
+      "bounded_delay_s": [0.25, 60.0],
+      "smoothing": "Per-channel EMA (alpha=0.4) with Schmitt-trigger hysteresis (enter_saturation=1.0, exit_saturation=0.75)",
+      "pass_through": "Zero-delay pass-through when below threshold",
+      "hold_vs_bounce": "Hold pre-stream via hold_in_queue_if_budget_fits when estimate <= wait_budget_s, else 503 bounce with Retry-After=ceil(s) and retry-after-ms",
+      "fallback_on_absent_or_stale": "Fail-safe fallback to static constant (retry_after_basis='constant') when DAR-LAT-1 metrics are absent, stale, or non-finite",
+      "telemetry": "Emits retry_after_ms, retry_after_basis ('estimate'|'constant'), and backpressure telemetry beside (never inside) epyc.failure_provenance.v1; writes VB-V1-BACKPRESSURE receipt per bounce"
+    }
+  },
+  "hs_td_1_contract": {
+    "feature_flag": "predispatch_risk_classifier",
+    "env_vars": [
+      "ORCHESTRATOR_PREDISPATCH_RISK_CLASSIFIER",
+      "ORCHESTRATOR_FEATURE_PREDISPATCH_RISK_CLASSIFIER"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "module": "src/typed_decisions/predispatch_classifier.py",
+    "closed_enums": {
+      "risk": ["low", "medium", "high"],
+      "intent": ["read", "edit", "execute", "external"],
+      "harness_posture": ["permissive", "restrictive"]
+    },
+    "schema_version": "hs_td1.predispatch.v1",
+    "behavior_when_off": "Zero imports, zero classifier calls, byte-identical /v1/chat/completions and /chat responses",
+    "behavior_when_on": {
+      "gating": false,
+      "backends": [
+        "injected local classifier_client callable",
+        "LLMPrimitives via run_typed_decisions",
+        "deterministic OfflineHeuristicClassifier (zero-inference)"
+      ],
+      "fail_closed_fallback": "Rejects unknown enum labels, duplicate JSON keys, missing/extra fields, invalid confidence, or client errors and falls back conservatively to risk='high', intent='external', proposed_decision='restrictive', confidence=0.0, is_fallback=True without blocking dispatch",
+      "telemetry_surfaces": [
+        "OpenAI /v1/chat/completions x_orchestrator_metadata.predispatch_classification (when x_show_routing=True)",
+        "ChatResponse.predispatch_classification (omitted when None)",
+        "ORCHESTRATOR_HS_TD1_SHADOW_LOG JSONL and progress_logger"
+      ]
+    }
+  },
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/scheduling/queue_backpressure.py",
+      "sha256": "8602189e4e137c39ad18b88dfd00d7503fbec4357b04f580c2e6722097f25f84"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/typed_decisions/predispatch_classifier.py",
+      "sha256": "6082f9f39852165b7621fd35ae076bc7a2e66135597398e992637f8ffe926ff9"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_hs_od_9_queue_backpressure.py",
+      "sha256": "f206787209e7e75d2fa4275efc1116ed57cb654d028d2528bf0d2e6d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_hs_td_1_predispatch_classifier.py",
+      "sha256": "cf49a8eb32173cb2fe131c8d4725a9b82141ac44379b9424c89622bdcc14efbc"
+    }
+  ],
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/features.py",
+      "sha256": "bfa616d4be483e0b43d3a950544d42eb430fba2e40fec6924f2aa9ba7dd17c25"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "orchestration/runtime_flags.spec.yaml",
+      "sha256": "5121ec7d246780ea5203a86a4d5b3c59b7b55b043acc0488bfae5da7e0ce1d02"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/admission.py",
+      "sha256": "6f300a8bba4d77a6b7eefb1e2ef28ebd88118faceb7de8efdd178f62f5901c25"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/__init__.py",
+      "sha256": "f288a6b433eb152930186408198b6971259ebfb6180b2accea9bc969fc884eea"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/models/responses.py",
+      "sha256": "6ece5c18f184e563bb465cb3fa582de48ad72f35ce69aab00c94381ba5f23bbd"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/chat.py",
+      "sha256": "73590df69c18951c259653b94e8fe77dba6b966a4f6b7a31134e52ff0b640970"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/openai_compat.py",
+      "sha256": "e508dceda4e861679ff3c4b05423237872db4fd4098ff724cb73517926e455db"
+    }
+  ],
+  "verification": {
+    "ruff_command": "/usr/local/bin/ruff check src/features.py src/api/admission.py src/scheduling/queue_backpressure.py src/typed_decisions/predispatch_classifier.py src/api/__init__.py src/api/models/responses.py src/api/routes/chat.py src/api/routes/openai_compat.py tests/unit/test_hs_od_9_queue_backpressure.py tests/unit/test_hs_td_1_predispatch_classifier.py",
+    "ruff_result": "All checks passed!",
+    "pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_hs_od_9_queue_backpressure.py tests/unit/test_hs_td_1_predispatch_classifier.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_admission.py tests/unit/test_contention_denied_503.py tests/unit/test_openai_compat_backend_failure_status.py tests/unit/test_v1_escalation_off_golden.py",
+    "pytest_result": "174 passed, 3 warnings in 56.63s"
+  }
+}

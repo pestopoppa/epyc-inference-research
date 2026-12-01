@@ -1,0 +1,355 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HS-TD-2-AND-HS-19-DECISION-PACKAGE",
+  "handoff_sources": [
+    "handoffs/active/harness-program.md:69-89",
+    "docs/design/hs19a-linked-subagents-20260927.md",
+    "docs/design/hs19-stage2-dispatch-20260927.md",
+    "docs/design/hs4-shell-and-orchestrator-features-20260916.md"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "network_downloads_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-hstd2-20261201",
+  "branch": "feat/dec01-hstd2-noul",
+  "base_head_sha": "be18bda08cef054b71a3575386d186b48fc058e5",
+  "commit_sha": "c635843331ecb4393f353f007b183a8d65a206d8",
+  "pushed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_hstd2_noul.patch",
+  "patch_sha256": "cf2774b7b639b0fdb67830e21dbd4a10258a87f13e6583da66427016c4bb9e42",
+  "verdict": "PASS",
+  "status": "COMMITTED_IN_WORKTREE_AND_READY_FOR_OPERATOR_DECISION",
+  "hs_td_2_per_turn_self_check": {
+    "feature_flag": "per_turn_self_check_noul",
+    "env_vars": [
+      "ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL",
+      "ORCHESTRATOR_FEATURE_PER_TURN_SELF_CHECK_NOUL"
+    ],
+    "default_test": false,
+    "default_prod": false,
+    "runtime_spec_synced": true,
+    "question_id": "turn_satisfied_task",
+    "question_kind": "noul",
+    "observe_only_contract": {
+      "gating_disabled_invariant": true,
+      "mutates_response": false,
+      "blocks_or_retries_turn": false,
+      "flag_off_behavior": "100% byte-identical legacy behavior with zero checker calls and zero log writes",
+      "fail_open_on_error_or_timeout": true
+    },
+    "telemetry_schema": {
+      "dataclass": "src.typed_decisions.self_check.SelfCheckTelemetry",
+      "required_fields": [
+        "satisfied",
+        "confidence",
+        "disagreement_flag",
+        "latency_ms",
+        "tokens_used",
+        "gating_disabled",
+        "fallback_reason"
+      ],
+      "jsonl_log_env": "ORCHESTRATOR_SELF_CHECK_LOG"
+    },
+    "checkers_supported": [
+      "offline_heuristic_self_check (zero-inference deterministic baseline)",
+      "injected sync/async callable with asyncio.wait_for timeout",
+      "build_primitives_self_check_checker (live worker noul bridge via run_typed_decisions)"
+    ],
+    "disagreement_summary_helper": "src.typed_decisions.self_check.summarize_self_check_disagreements",
+    "hooked_completion_paths": [
+      "src/api/routes/openai_compat.py:_observe_v1_turn_self_check (non-stream + stream final metadata)",
+      "src/api/routes/chat.py:chat (post-_handle_chat observe-only attachment onto ChatResponse.self_check)",
+      "src/graph/helpers.py:_execute_turn (per-REPL-turn observation into state.artifacts['_self_check_turns'])"
+    ],
+    "verification": {
+      "ruff_command": "/usr/local/bin/ruff check src/typed_decisions/self_check.py src/typed_decisions/__init__.py src/features.py src/api/models/responses.py src/api/routes/chat.py src/graph/helpers.py src/api/routes/openai_compat.py tests/unit/test_hs_td_2_per_turn_self_check.py",
+      "ruff_result": "All checks passed! (0 errors)",
+      "required_pytest_command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_hs_td_2_per_turn_self_check.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py",
+      "required_pytest_result": "86 passed in 24.35s (16 new HS-TD-2 tests + 48 features tests + 22 runtime_flag_spec tests)",
+      "golden_parity_pytest_result": "108 passed in 53.96s (including test_openai_compat_default_golden.py [14] and test_v1_escalation_off_golden.py [8])"
+    },
+    "files_changed": [
+      {
+        "repo": "epyc-orchestrator",
+        "path": "orchestration/runtime_flags.spec.yaml",
+        "change_type": "modified",
+        "sha256": "101cf250e5ef3eb52fcd46e97e1b0af00b66707932e16cacb3b808a9b81eadf0"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/api/models/responses.py",
+        "change_type": "modified",
+        "sha256": "26804be9d7612f5cae26597c3f11343494b8599dbaf04a9c79268867041e1f66"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/api/routes/chat.py",
+        "change_type": "modified",
+        "sha256": "40b43a03706357114d3909d480ee955d585d1111024e019a20067d8f5c2a14bd"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/api/routes/openai_compat.py",
+        "change_type": "modified",
+        "sha256": "cf017033bb533e037e106c02c62520e0c12d735b25e14d5cf470ad403462b712"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/features.py",
+        "change_type": "modified",
+        "sha256": "8404fda7a38cda11a444af84c85c9312ad8beec0badd55b25dc9e5c5c7eb9590"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/graph/helpers.py",
+        "change_type": "modified",
+        "sha256": "cec925a38cb01e00f5ba5190217087ba871bf66870b8386c107ceb8fdbb4c923"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/typed_decisions/__init__.py",
+        "change_type": "modified",
+        "sha256": "01d821ede141860d8bcf7df76a017296d9a5d2d0ce7fd851c55dd635ab83a56d"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "src/typed_decisions/self_check.py",
+        "change_type": "created",
+        "sha256": "d57e8088220a1d25acfa98a7786879182769aac47fa575b11c8a1ccb0b580fe8"
+      },
+      {
+        "repo": "epyc-orchestrator",
+        "path": "tests/unit/test_hs_td_2_per_turn_self_check.py",
+        "change_type": "created",
+        "sha256": "3da04d84cb9448d9b1a4fe6c4f1eb37d6e734dd79229c1956908432864ae2240"
+      }
+    ]
+  },
+  "hs_19_operator_decision_package": {
+    "package_id": "HS-19-INTERFACE-DECISION-PACKAGE",
+    "non_reopenable_posture": {
+      "hs4_thin_shell_one_router": "Settled 2026-09-16: OpenCode primary shell (earendil-works/pi fallback), features live in orchestrator, one router, no core shell patches.",
+      "operator_decisions_20260927": [
+        "The ORCHESTRATOR owns model selection for harness subagents; the harness never pins a model. OpenCode uses one logical model epyc-orchestrator/orchestrator for model and small_model; a task subagent is a concurrent /v1 request to that provider.",
+        "The only pin is x_force_model (and its canonical successor x_force_role per HS-OD-3), set by operators/evals for evaluation and debugging, never by the harness in normal use.",
+        "Build order: stage 1 Linked (live/accepted HS-19a) -> stage 2 Scheduled -> stage 2.5 shared context by pointer -> stage 3 full shared REPLs; HS-19b, HS-19c, and HS-19d.P1-P6 remain FROZEN pending UFH-13 A2 verdict."
+      ]
+    },
+    "tension_t1_summary": {
+      "name": "T1: Client-driven /v1 tool+task loop vs Orchestrator-driven /chat routing+REPL+delegation loop",
+      "code_audit": {
+        "v1_chat_completions": {
+          "file": "src/api/routes/openai_compat.py",
+          "anchors": {
+            "entrypoint": "L1662 openai_chat_completions",
+            "control_packets": "L1684-1714 (x_session_final, x_session_compacted)",
+            "role_resolution": "L1768-1773 (_resolve_role_override -> FRONTDOOR_MODEL_ALIASES -> normalize_ingress_role; model='orchestrator' maps directly to Role.FRONTDOOR without MemRL routing)",
+            "override_validation": "L1542-1572 (_resolve_role_override: x_force_role > x_force_model > x_orchestrator_role, 422 against _servable_role_names())",
+            "typed_keys": "L571-602 (_REQUEST_KEY_FIELDS + _request_keys); L609-611 (x_memory='on' recorded only, not acted on)",
+            "session_guard": "L632-673 (_enforce_client_session_guard behind default-True v1_client_session_guard)",
+            "subagent_link": "L676-694, L1796-1798, L1814-1820 (v1_subagent_link in src/api/routes/v1_subagent_link.py:1-403; record-only parent/child depth tree)",
+            "client_tool_mode": "L1794, L2112, L2673-2679 (_run_client_tool_completion forwards native tools/tool_choice to --jinja llama-server)",
+            "repl_bridge": "L2298-2418, L2720-2793 (single-request REPLEnvironment, 1..5 turns, no pydantic-graph, no error feedback across turns)",
+            "escalation_hook": "L1832-1838, L2421-2443, L2795-2816 (src/api/routes/v1_escalation.py:1-787, opt-in x_escalation behind default-False v1_escalation; direct stage only)",
+            "backpressure_today": "L2603-2607, L2825-2839 (pre-stream 503 with constant Retry-After=5, retry-after-ms=5000)",
+            "session_store": "L701-760, L1862-1990 (CS-15 opt-in ORCHESTRATOR_V1_SESSION_STORE, default False)"
+          }
+        },
+        "chat_pipeline": {
+          "file": "src/api/routes/chat.py",
+          "anchors": {
+            "entrypoint": "L225-373 chat()",
+            "pipeline_stages": "L822-1422 _handle_chat (_route_request, _preprocess, _execute_mock, _init_primitives, _plan_review_gate, _execute_vision, _execute_proactive, _run_scout_stage, _select_mode, try_cheap_first, delegated/react/edit/direct/repl)",
+            "deprecated_native_tools": "src/api/models/requests.py:349-374 & chat.py:250-257 (tools/tool_choice ignored on /chat)",
+            "scouts_gate": "chat.py:1060-1064 & requests.py:510-511 (requires task_root + request.scouts.enabled)",
+            "delegate_route": "src/api/routes/delegate.py:53-138 (/api/delegate gated by parallel_execution)"
+          }
+        },
+        "opencode_and_mcp_boundary": {
+          "anchors": {
+            "live_template": "harness/opencode-plugin/config/opencode.jsonc.template:16-112 (single model epyc-orchestrator/orchestrator, compaction off, task='deny', subagent_depth=0, mcp.orchestrator.enabled=false)",
+            "subagents_template": "harness/opencode-plugin/config/opencode.subagents.jsonc.template:1-144 (permission.task={'*':'deny','general':'allow'}, subagent_depth=1, stampAgentName=true)",
+            "plugin": "harness/opencode-plugin/src/index.ts:1-149 & lib.ts:1-244 (stamps x_session_id, x_user_id, x_tool_mode='client', optional x_agent_name; stamps MCP session_id; sends x_session_final/x_session_compacted)",
+            "config_lint": "harness/opencode-plugin/scripts/lint-config.ts:1-50 (forbids per-agent model and x_force_*)",
+            "mcp_server": "src/mcp_server.py:511-630 (orchestrator_chat and orchestrator_route_explain gated by default-False claude_code_mcp_chat in src/features.py:248,986)",
+            "pi_fallback_contract": "docs/design/hs4-harness-decision-package-20260916.md:82-101 (earendil-works/pi uses models.json samplingParams on /v1, has no core MCP and no subagents, requires container)"
+          }
+        },
+        "feature_flags_status": {
+          "file": "src/features.py",
+          "relevant_flags": {
+            "v1_client_session_guard": "test=True, prod=True (L252, L987)",
+            "v1_subagent_link": "test=False, prod=False (L258, L988)",
+            "v1_escalation": "test=False, prod=False (L266, L989)",
+            "claude_code_mcp_chat": "test=False, prod=False (L248, L986)",
+            "parallel_execution": "test=False, prod=True in registry / wave-gated in stack (L161, L868)",
+            "per_turn_self_check_noul": "test=False, prod=False (HS-TD-2)"
+          }
+        }
+      }
+    },
+    "questions": [
+      {
+        "id": "Q1",
+        "title": "Front-Door Convergence & Routing Parity across /v1, /chat, and MCP",
+        "tension": "How should thin shells (OpenCode primary, pi fallback) access orchestrator routing and multi-step capabilities across /v1 (Front Door B) vs /chat + MCP (Front Door A) without creating a second router or breaking golden /v1 client-tool semantics?",
+        "options": [
+          {
+            "option_id": "Q1-A",
+            "label": "Explicit Dual-Door Boundary (/v1 thin client-tool gateway + MCP Front Door A for orchestrator-planned work)",
+            "mechanism": "Keep POST /v1/chat/completions as the shell's OpenAI-compatible turn gateway (role=frontdoor default + opt-in v1_escalation + v1_subagent_link + HS-OD-9 backpressure), while routing multi-step orchestrator-owned planning/scouting through MCP tools (orchestrator_chat today, orchestrator_dispatch when thawed) wrapping /chat and returning text/artifacts only.",
+            "tradeoffs": {
+              "pros": [
+                "Preserves 100% golden /v1 client-tool behavior (test_openai_compat_default_golden.py, test_v1_escalation_off_golden.py) and clean tool-ownership separation (shell owns local workspace tools; orchestrator owns model/REPL delegation).",
+                "Pi fallback remains fully functional on /v1 alone without needing core MCP.",
+                "Respects the UFH-13 freeze on stage-2 dispatch (HS-19d.P1-P6)."
+              ],
+              "cons": [
+                "Two distinct ingress contracts (/v1 OpenAI messages vs /chat ChatRequest) remain to maintain; MCP timeout/progress contract (HS-17) is required whenever MCP control door is enabled.",
+                "Unkeyed OpenCode /v1 turns do not get automatic MemRL initial-role routing unless routed or escalated explicitly."
+              ]
+            }
+          },
+          {
+            "option_id": "Q1-B",
+            "label": "Full /chat routing parity inside POST /v1/chat/completions",
+            "mechanism": "Have model='orchestrator' on /v1 invoke _route_request (MemRL/rules classifier) and mode/delegation dispatch directly on /v1 requests.",
+            "tradeoffs": {
+              "pros": [
+                "Single ingress surface for OpenCode and pi; automatic specialist routing even on /v1 turns."
+              ],
+              "cons": [
+                "High risk to client-tool compatibility: specialist roles without --jinja tool-call templates break x_tool_mode='client', and /v1 REPL bridge differs structurally from /chat pydantic-graph (openai_compat.py:2720 vs chat.py:822).",
+                "Directly threatens golden-pinned /v1 trajectories unless carefully restricted to tool-capable roles and opt-in keys."
+              ]
+            }
+          },
+          {
+            "option_id": "Q1-C",
+            "label": "MCP-only orchestration (demote /v1 to stateless raw backend proxy)",
+            "mechanism": "Strip routing/escalation/session semantics from /v1 and force all orchestrator capabilities through MCP.",
+            "tradeoffs": {
+              "pros": [
+                "Simplest possible /v1 handler."
+              ],
+              "cons": [
+                "Breaks pi fallback (which has no core MCP per hs4-harness-decision-package-20260916.md:46) and invalidates HS-4 P0.1/P0.2/HS-19a/TE-1 investment."
+              ]
+            }
+          }
+        ],
+        "recommendation": {
+          "recommended_option": "Q1-A",
+          "rationale": "Preserves HS-4's thin-shell/one-router boundary and golden /v1 client-tool parity, keeps pi fallback viable on /v1, cleanly separates shell workspace-write ownership from orchestrator read/text delegation, and allows selective opt-in /v1 routing parity (HS-4-P4) only for --jinja tool-capable roles behind explicit flags without thawing HS-19d."
+        }
+      },
+      {
+        "id": "Q2",
+        "title": "Shared Context & REPL Hierarchy Boundary (HS-19b / Stage 2.5 vs Stage 3)",
+        "tension": "Each /chat and /v1 request currently allocates an isolated REPLEnvironment. When subagents run, how much state/context should pass between parent and child, and under what accounting?",
+        "options": [
+          {
+            "option_id": "Q2-A",
+            "label": "Strict per-request REPL isolation now; Stage 2.5 read-only pointer results ({ref, gist, size}) on UFH-13 unfreeze; defer Stage 3",
+            "mechanism": "Keep REPLEnvironment strictly per-request (openai_compat.py:2720, repl_executor.py:165) and HS-19b frozen behind UFH-13. When UFH-13 proves A2 pays, implement Stage 2.5 pointer publication ({ref, gist, size} via ContextBundle + UFH-12 SEARCH with OAB-12 pull budgets), never live shared mutable state.",
+            "tradeoffs": {
+              "pros": [
+                "Matches verbatim 2026-09-27 build order (Linked -> Scheduled -> 2.5 pointer -> 3 shared REPLs) and respects the HS-19b freeze.",
+                "Avoids DeLM-style shared-context bloat/pollution (intake-1803, intake-1820, intake-1821) and keeps ContextBundle pull accounting exact."
+              ],
+              "cons": [
+                "Child subagents cannot inspect parent in-memory REPL variables without explicit prompt/pointer passing until Stage 2.5 thaws."
+              ]
+            }
+          },
+          {
+            "option_id": "Q2-B",
+            "label": "Jump directly to live shared mutable REPL across parent/child sessions (Stage 3)",
+            "mechanism": "Key a shared REPLEnvironment namespace in-process by parent_session_id so concurrent child requests mutate shared globals.",
+            "tradeoffs": {
+              "pros": [
+                "Zero serialization overhead for intermediate Python objects."
+              ],
+              "cons": [
+                "Creates concurrency races across parallel OpenCode task children, breaks prefix-cache stability, leaks untrusted child mutations into parent state, and bypasses the UFH-13 freeze."
+              ]
+            }
+          },
+          {
+            "option_id": "Q2-C",
+            "label": "Permanent text-only isolation (never adopt Stage 2.5 pointer passing)",
+            "mechanism": "Keep <task_result> inline text only indefinitely, even if UFH-13 passes.",
+            "tradeoffs": {
+              "pros": [
+                "Zero new context-store plumbing."
+              ],
+              "cons": [
+                "Large multi-subagent outputs flood the parent's context window and prefill budget."
+              ]
+            }
+          }
+        ],
+        "recommendation": {
+          "recommended_option": "Q2-A",
+          "rationale": "Strict per-request REPL isolation today keeps concurrency deterministic and zero-risk while HS-19b stays frozen behind UFH-13; Stage 2.5 read-only pointer passing with OAB-12 pull accounting is the lowest-cost, evidence-aligned bridge if UFH-13 succeeds."
+        }
+      },
+      {
+        "id": "Q7",
+        "title": "Subagent Fan-Out Concurrency, Backpressure, and Model-Pin Governance",
+        "tension": "OpenCode's task tool fires unbounded concurrent child requests on /v1 (openai_compat.py bounces with static Retry-After: 5) while _resolve_role_override accepts x_force_role/x_force_model from any caller.",
+        "options": [
+          {
+            "option_id": "Q7-A",
+            "label": "Server-owned admission + DAR-LAT-1 HS-OD-9 dynamic Retry-After + eval-scoped pin enforcement + x_agent_name as type vocabulary",
+            "mechanism": "Keep orchestrator-owned model selection; consume DAR-LAT-1 expected_wait_s via HS-OD-9 for pre-stream hold/503 Retry-After + retry-after-ms (replacing constant 5s at openai_compat.py:2606, 2828); enforce eval-only posture on x_force_role/x_force_model (keep lint-forbidden in harness configs); map x_agent_name only to candidate-role tables when Stage 2 thaws.",
+            "tradeoffs": {
+              "pros": [
+                "Aligns 100% with 2026-09-27 operator rulings (orchestrator owns model selection; x_force_model is eval-only) and DAR-LAT-1 single-estimator rule.",
+                "Works natively with OpenCode's SessionRetry backoff (retry-after-ms / Retry-After) without client patches.",
+                "Unblocks HS-19d.P0 zero-inference corpus/tap verification while keeping P1-P6 frozen."
+              ],
+              "cons": [
+                "Requires HS-OD-9 to land before Front Door B per-parent in-flight capping (HS-19d.P4a) can thaw."
+              ]
+            }
+          },
+          {
+            "option_id": "Q7-B",
+            "label": "Client-side static concurrency cap inside OpenCode plugin/config",
+            "mechanism": "Add a fixed max-concurrent-task semaphore in harness/opencode-plugin/src/index.ts.",
+            "tradeoffs": {
+              "pros": [
+                "Immediate local fan-out bound without waiting for HS-OD-9."
+              ],
+              "cons": [
+                "Blind to live /slots and cross-session contention; starves idle slots or still stampedes when multiple sessions run concurrently; creates a second occupancy model."
+              ]
+            }
+          },
+          {
+            "option_id": "Q7-C",
+            "label": "Allow harness agent definitions to pin roles via x_orchestrator_role",
+            "mechanism": "Permit per-agent role pins in OpenCode markdown agent configs.",
+            "tradeoffs": {
+              "pros": [
+                "Trivial static mapping."
+              ],
+              "cons": [
+                "Directly violates the 2026-09-27 operator decision ('the orchestrator owns model selection; the harness never pins a model') and reintroduces a competing shell router."
+              ]
+            }
+          }
+        ],
+        "recommendation": {
+          "recommended_option": "Q7-A",
+          "rationale": "Preserves single-router and single-occupancy-estimator discipline (DAR-LAT-1 + HS-OD-9), enforces the operator's 2026-09-27 eval-only pin rule, keeps OpenCode and pi stateless with respect to backend capacity, and cleanly separates non-inference HS-19d.P0 preflight from UFH-13-gated HS-19d.P1-P6."
+        }
+      }
+    ],
+    "recommended_next_non_inference_step": "Operator reviews Q1-A / Q2-A / Q7-A; if ratified, keep HS-19b/HS-19c/HS-19d.P1-P6 frozen behind UFH-13, complete HS-OD-9 (DAR-LAT-1 backpressure) + HS-19d.P0 offline multi-tool-call & tap-join preflight."
+  }
+}

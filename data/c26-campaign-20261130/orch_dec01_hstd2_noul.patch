@@ -1,0 +1,1590 @@
+From c635843331ecb4393f353f007b183a8d65a206d8 Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 14:52:43 +0000
+Subject: [PATCH] feat(typed-decisions): add HS-TD-2 observe-only per-turn noul
+ self-check behind default-off flag
+
+---
+ orchestration/runtime_flags.spec.yaml         |   1 +
+ src/api/models/responses.py                   |   8 +
+ src/api/routes/chat.py                        |  23 +
+ src/api/routes/openai_compat.py               |  59 ++
+ src/features.py                               |   5 +
+ src/graph/helpers.py                          |  22 +
+ src/typed_decisions/__init__.py               |  24 +
+ src/typed_decisions/self_check.py             | 785 ++++++++++++++++++
+ .../unit/test_hs_td_2_per_turn_self_check.py  | 502 +++++++++++
+ 9 files changed, 1429 insertions(+)
+ create mode 100644 src/typed_decisions/self_check.py
+ create mode 100644 tests/unit/test_hs_td_2_per_turn_self_check.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 063f5318..7b4fc05f 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -131,6 +131,7 @@ flags:
+     expected: on
+     reason: "STACKCHG-OCR-LIGHTON-20261117 (operator-approved 2026-11-17): scripts/server/orchestrator_stack.py env.setdefault ORCHESTRATOR_PDF_ROUTE_LIGHTON=1 routes needs_ocr PDFs to the LightOnOCR-2-1B aux server. The code default stays off; revert by relaunch/reload with the env =0 or POST /config."
+     since: 2026-11-17
++  per_turn_self_check_noul: baseline
+   personas: baseline
+   plan_review: baseline
+   prefix_len_router: baseline
+diff --git a/src/api/models/responses.py b/src/api/models/responses.py
+index 2a05d8c0..f42afb74 100644
+--- a/src/api/models/responses.py
++++ b/src/api/models/responses.py
+@@ -349,6 +349,14 @@ class ChatResponse(BaseModel):
+         ),
+         **_omit_when_none(),
+     )
++    self_check: dict[str, Any] | None = Field(
++        default=None,
++        description=(
++            "HS-TD-2 observe-only per-turn noul self-check telemetry when "
++            "per_turn_self_check_noul is enabled; omitted when off."
++        ),
++        **_omit_when_none(),
++    )
+ 
+     @model_validator(mode="after")
+     def normalize_nonfinite_floats(self) -> "ChatResponse":
+diff --git a/src/api/routes/chat.py b/src/api/routes/chat.py
+index 351a715b..ddb36b4e 100644
+--- a/src/api/routes/chat.py
++++ b/src/api/routes/chat.py
+@@ -338,6 +338,29 @@ async def chat(
+             response.task_scope = task_scope.snapshot()
+         if quiescence_carrier is not None:
+             response.quiescence = quiescence_carrier.snapshot()
++        from src.typed_decisions.self_check import (
++            SelfCheckInput,
++            per_turn_self_check_enabled,
++            run_turn_self_check_async,
++        )
++
++        if per_turn_self_check_enabled():
++            sc = await run_turn_self_check_async(
++                SelfCheckInput(
++                    prompt=request.prompt,
++                    response_text=response.answer or "",
++                    role=str(response.routed_to or ""),
++                    turn=int(response.turns or 0),
++                    mode=str(response.mode or ""),
++                    finish_reason=response.finish_reason,
++                    error=response.error_detail,
++                    error_code=response.error_code,
++                ),
++                checker=getattr(state, "self_check_checker", None),
++                force_enable=True,
++            )
++            if sc is not None:
++                response.self_check = sc.to_dict()
+         # SC19 — persist the echoed verdict for the vidya belief kernel. Opt-in via
+         # ORCHESTRATOR_CONTENTION_GATE_CAPTURE, never raises; the JSONL capture is the
+         # durable bytes the adapter projects from. Both exits below (error JSONResponse
+diff --git a/src/api/routes/openai_compat.py b/src/api/routes/openai_compat.py
+index 9b591aa8..870c273e 100644
+--- a/src/api/routes/openai_compat.py
++++ b/src/api/routes/openai_compat.py
+@@ -567,6 +567,39 @@ def _apply_openai_tool_contract_metadata(
+     return meta
+ 
+ 
++async def _observe_v1_turn_self_check(
++    *,
++    enabled: bool,
++    prompt: str,
++    response_text: str,
++    role: Any,
++    client_mode: bool,
++    disable_repl: bool,
++    finish_reason: str | None,
++    tool_calls_count: int,
++    state: AppState,
++) -> dict[str, Any] | None:
++    """HS-TD-2: observe-only per-turn self-check before /v1 response handback."""
++    if not enabled:
++        return None
++    from src.typed_decisions.self_check import SelfCheckInput, run_turn_self_check_async
++
++    sc = await run_turn_self_check_async(
++        SelfCheckInput(
++            prompt=prompt,
++            response_text=response_text or "",
++            role=_role_name(role),
++            turn=1,
++            mode=("client_tool" if client_mode else "direct" if disable_repl else "repl"),
++            finish_reason=finish_reason,
++            tool_calls_count=tool_calls_count,
++        ),
++        checker=getattr(state, "self_check_checker", None),
++        force_enable=True,
++    )
++    return sc.to_dict() if sc is not None else None
++
++
+ # ── HS-4 P0.2: typed request keys ────────────────────────────────────────────
+ _REQUEST_KEY_FIELDS = (
+     "x_session_id",
+@@ -2512,6 +2545,17 @@ async def openai_chat_completions(
+             )
+             escalation_surface = escalation_response_surface(escalation_plan, chat_id=chat_id)
+             _persist_v1_assistant_turn(response_text, finish=finish_reason)
++            stream_self_check = await _observe_v1_turn_self_check(
++                enabled=bool(getattr(f, "per_turn_self_check_noul", False)),
++                prompt=prompt,
++                response_text=response_text or "",
++                role=role,
++                client_mode=client_mode,
++                disable_repl=disable_repl,
++                finish_reason=finish_reason,
++                tool_calls_count=len(client_tool_calls),
++                state=state,
++            )
+             # Final chunk with finish_reason
+             final_chunk = {
+                 "id": chat_id,
+@@ -2556,6 +2600,8 @@ async def openai_chat_completions(
+                     )
+                 if escalation_receipt is not None:
+                     meta["escalation"] = escalation_receipt
++                if stream_self_check is not None:
++                    meta["self_check"] = stream_self_check
+                 _apply_request_key_metadata(meta, request_keys)
+                 final_chunk["x_orchestrator_metadata"] = meta
+             yield f"data: {json.dumps(final_chunk)}\n\n"
+@@ -2857,6 +2903,17 @@ async def openai_chat_completions(
+             escalation_plan, chat_id=chat_id, request_keys=request_keys, primitives=primitives,
+         )
+         escalation_surface = escalation_response_surface(escalation_plan, chat_id=chat_id)
++        nonstream_self_check = await _observe_v1_turn_self_check(
++            enabled=bool(getattr(f, "per_turn_self_check_noul", False)),
++            prompt=prompt,
++            response_text=response_text or "",
++            role=role,
++            client_mode=client_mode,
++            disable_repl=disable_repl,
++            finish_reason=finish_reason,
++            tool_calls_count=len(client_tool_calls),
++            state=state,
++        )
+ 
+         if client_tool_calls:
+             response_message = OpenAIMessage(
+@@ -2896,6 +2953,8 @@ async def openai_chat_completions(
+                 )
+             if escalation_receipt is not None:
+                 response_meta["escalation"] = escalation_receipt
++            if nonstream_self_check is not None:
++                response_meta["self_check"] = nonstream_self_check
+             _apply_request_key_metadata(response_meta, request_keys)
+         else:
+             response_meta = None
+diff --git a/src/features.py b/src/features.py
+index 3042a391..7e8aebf4 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -574,6 +574,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # orchestrator tool-output path (src/security/datafilter_sanitizer.py).
+     # Default OFF in test and prod; off = zero-overhead no-op.
+     FeatureSpec("datafilter_tool_sanitizer", False, False, "DATAFILTER_TOOL_SANITIZER", "DATAFILTER-8B-PREP: DataFilter-8B short-instruction extractor + Llama-3.1 special-token round-trip guard running in shadow mode in front of the orchestrator tool-output path (default off)"),
++    # HS-TD-2 (2026-12-01): observe-only per-turn noul self-check asking whether
++    # the turn satisfied the task before handing back; logs confidence and never
++    # gates or mutates response. Default OFF in test and prod; off = 100% byte-identical.
++    FeatureSpec("per_turn_self_check_noul", False, False, "PER_TURN_SELF_CHECK_NOUL", "HS-TD-2: observe-only per-turn noul self-check before handing back; logs confidence and never gates or mutates response (default off)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1173,6 +1177,7 @@ class Features:
+     dar4_bilinear_predictor: bool = False  # DAR-4: descriptor-conditioned bilinear Q(prompt, model) predictor (default off)
+     explicit_repl_max_tokens_contract: bool = False  # HS-OD-4: cumulative request.max_tokens budget + explicit metadata in default text REPL mode (default off)
+     datafilter_tool_sanitizer: bool = False  # DATAFILTER-8B-PREP: shadow-mode DataFilter-8B tool-output sanitizer (default off)
++    per_turn_self_check_noul: bool = False  # HS-TD-2: observe-only per-turn noul self-check before handback; never gates (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/graph/helpers.py b/src/graph/helpers.py
+index c12ea781..84fe7fce 100644
+--- a/src/graph/helpers.py
++++ b/src/graph/helpers.py
+@@ -2701,6 +2701,28 @@ async def _execute_turn(ctx: Ctx, role: Role | str) -> tuple[str, str | None, bo
+     )
+     if result.error and not result.is_final:
+         state.total_repl_failures += 1  # regeneration budget (decision_gates._regeneration_cap_reached)
++    if _get_features().per_turn_self_check_noul:
++        from src.typed_decisions.self_check import (
++            SelfCheckInput,
++            run_turn_self_check_async,
++        )
++
++        sc = await run_turn_self_check_async(
++            SelfCheckInput(
++                prompt=state.prompt,
++                response_text=output or "",
++                role=str(role),
++                turn=int(state.turns),
++                mode="repl_turn",
++                finish_reason="stop" if result.is_final else None,
++                error=result.error if result.error else None,
++            ),
++            checker=getattr(deps, "self_check_checker", None),
++        )
++        if sc is not None:
++            turns_log = state.artifacts.setdefault("_self_check_turns", [])
++            if isinstance(turns_log, list):
++                turns_log.append(sc.to_dict())
+     return output, result.error if result.error else None, result.is_final, artifacts
+ 
+ 
+diff --git a/src/typed_decisions/__init__.py b/src/typed_decisions/__init__.py
+index 65f12499..4530dfb4 100644
+--- a/src/typed_decisions/__init__.py
++++ b/src/typed_decisions/__init__.py
+@@ -30,6 +30,19 @@ from __future__ import annotations
+ 
+ from src.typed_decisions.native import run_typed_decisions_native
+ from src.typed_decisions.runner import run_typed_decisions
++from src.typed_decisions.self_check import (
++    SelfCheckInput,
++    SelfCheckTelemetry,
++    SelfCheckVerdict,
++    build_primitives_self_check_checker,
++    build_self_check_question,
++    load_self_check_jsonl,
++    offline_heuristic_self_check,
++    per_turn_self_check_enabled,
++    run_turn_self_check,
++    run_turn_self_check_async,
++    summarize_self_check_disagreements,
++)
+ from src.typed_decisions.sidecar_profiles import (
+     ELEPHANT1_PROFILE,
+     KNOWLINE4B_PROFILE,
+@@ -69,13 +82,24 @@ __all__ = [
+     "QuestionKind",
+     "ROLE_DOMAIN",
+     "ROLE_PRIORITY",
++    "SelfCheckInput",
++    "SelfCheckTelemetry",
++    "SelfCheckVerdict",
+     "SidecarProfile",
+     "SidecarRouteResolution",
++    "build_primitives_self_check_checker",
++    "build_self_check_question",
+     "cpu_sidecar_enabled",
+     "get_sidecar_profile",
++    "load_self_check_jsonl",
++    "offline_heuristic_self_check",
+     "option_c_summary",
++    "per_turn_self_check_enabled",
+     "resolve_sidecar_route",
++    "run_turn_self_check",
++    "run_turn_self_check_async",
+     "run_typed_decisions",
+     "run_typed_decisions_native",
+     "split_questions_by_sidecar",
++    "summarize_self_check_disagreements",
+ ]
+diff --git a/src/typed_decisions/self_check.py b/src/typed_decisions/self_check.py
+new file mode 100644
+index 00000000..85e5b755
+--- /dev/null
++++ b/src/typed_decisions/self_check.py
+@@ -0,0 +1,785 @@
++"""HS-TD-2: observe-only per-turn self-check (``noul``).
++
++Asks a single typed ``noul`` question before handing back a turn:
++whether the turn satisfied the task/request cleanly and completely.
++
++Observe-only contract (strict):
++    * Gated behind the default-``False`` feature flag
++      ``per_turn_self_check_noul`` (``ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL`` /
++      ``ORCHESTRATOR_FEATURE_PER_TURN_SELF_CHECK_NOUL``).
++    * When the flag is ``False``, entry points return ``None`` immediately with
++      zero extra calls, zero I/O, and 100% byte-identical legacy responses.
++    * When the flag is ``True``, this module NEVER gates, blocks, retries, or
++      mutates the turn response. ``SelfCheckTelemetry.gating_disabled`` is
++      invariantly ``True``.
++    * Any checker exception, timeout, or malformed verdict fails open: a
++      structured ``SelfCheckTelemetry`` record with ``fallback_reason`` is
++      emitted and the turn proceeds untouched.
++"""
++
++from __future__ import annotations
++
++import asyncio
++import inspect
++import json
++import logging
++import math
++import os
++import random
++import re
++import threading
++import uuid
++from collections.abc import Awaitable, Callable, Mapping, Sequence
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any, Literal
++import time
++
++from src.features import features
++from src.typed_decisions.runner import run_typed_decisions
++from src.typed_decisions.types import Decision, DecisionResult, Question, QuestionKind
++
++logger = logging.getLogger(__name__)
++
++FEATURE_FLAG_NAME = "per_turn_self_check_noul"
++ENV_LOG_PATH = "ORCHESTRATOR_SELF_CHECK_LOG"
++SELF_CHECK_QUESTION_ID = "turn_satisfied_task"
++DEFAULT_SELF_CHECK_TIMEOUT_S = 1.0
++_MAX_STATE_CHARS = 4000
++_MAX_PROMPT_EXCERPT_CHARS = 1500
++_MAX_RESPONSE_EXCERPT_CHARS = 2500
++
++_SENTINEL_ERROR_PREFIXES = (
++    "[ERROR",
++    "[FAILED:",
++    "[Max turns",
++    "[FINAL() was called",
++    "[edit-transaction failed]",
++)
++
++_REFUSAL_PATTERNS = (
++    "i cannot ",
++    "i can't ",
++    "i am unable to",
++    "i'm unable to",
++    "cannot complete this",
++    "unable to complete",
++    "not enough information",
++)
++
++_STOPWORDS = frozenset(
++    {
++        "the", "and", "for", "with", "that", "this", "from", "into", "what",
++        "when", "where", "which", "have", "will", "your", "about", "there",
++        "their", "should", "could", "would", "please", "make", "only",
++    }
++)
++_WORD_RE = re.compile(r"[a-z0-9_]{3,}")
++_LOG_WRITE_LOCK = threading.Lock()
++
++
++def per_turn_self_check_enabled() -> bool:
++    """Return True only when the default-off ``per_turn_self_check_noul`` flag is on."""
++    return bool(features().per_turn_self_check_noul)
++
++
++def build_self_check_question() -> Question:
++    """Return the canonical ``noul`` Question for HS-TD-2."""
++    return Question(
++        id=SELF_CHECK_QUESTION_ID,
++        kind=QuestionKind.NOUL,
++        text="Did this turn satisfy the task cleanly and completely before handing back?",
++        criteria=(
++            "Answer true only if the turn output addresses the prompt without "
++            "unresolved errors or premature truncation.",
++            "Observe-only telemetry: never gates or alters the response.",
++        ),
++    )
++
++
++@dataclass(frozen=True)
++class SelfCheckInput:
++    """Immutable snapshot of a completed turn passed to the observe-only self-check."""
++
++    prompt: str
++    response_text: str
++    role: str = ""
++    turn: int = 0
++    mode: str = ""
++    finish_reason: str | None = None
++    error: str | None = None
++    error_code: int | None = None
++    tool_calls_count: int = 0
++    downstream_satisfied: bool | None = None
++    record_id: str = ""
++    metadata: Mapping[str, Any] = field(default_factory=dict)
++
++
++@dataclass(frozen=True)
++class SelfCheckVerdict:
++    """Normalized checker output prior to telemetry packaging."""
++
++    satisfied: bool
++    confidence: float
++    tokens_used: int = 0
++    probabilities: Mapping[str, float] = field(default_factory=dict)
++    checker_source: str = "injected"
++    fallback_reason: str | None = None
++
++
++@dataclass(frozen=True)
++class SelfCheckTelemetry:
++    """Structured HS-TD-2 telemetry record (always observe-only)."""
++
++    satisfied: bool
++    confidence: float
++    disagreement_flag: bool
++    latency_ms: float
++    tokens_used: int
++    gating_disabled: Literal[True] = True
++    fallback_reason: str | None = None
++    question_id: str = SELF_CHECK_QUESTION_ID
++    checker_source: str = "offline_heuristic"
++    role: str = ""
++    turn: int = 0
++    mode: str = ""
++    probabilities: Mapping[str, float] = field(default_factory=dict)
++    downstream_satisfied: bool | None = None
++    record_id: str = ""
++    ts: str = ""
++
++    def __post_init__(self) -> None:
++        if self.gating_disabled is not True:
++            raise ValueError("HS-TD-2 observe-only invariant violated: gating_disabled must be True")
++        object.__setattr__(self, "satisfied", bool(self.satisfied))
++        object.__setattr__(self, "confidence", _clamp_unit_float(self.confidence))
++        object.__setattr__(self, "disagreement_flag", bool(self.disagreement_flag))
++        object.__setattr__(self, "latency_ms", _nonneg_finite_float(self.latency_ms))
++        object.__setattr__(self, "tokens_used", max(0, int(self.tokens_used)))
++
++    def to_dict(self) -> dict[str, Any]:
++        """Serialize to a JSON-safe dictionary."""
++        return {
++            "question_id": self.question_id,
++            "satisfied": self.satisfied,
++            "confidence": round(self.confidence, 6),
++            "disagreement_flag": self.disagreement_flag,
++            "latency_ms": round(self.latency_ms, 3),
++            "tokens_used": self.tokens_used,
++            "gating_disabled": True,
++            "fallback_reason": self.fallback_reason,
++            "checker_source": self.checker_source,
++            "role": self.role,
++            "turn": self.turn,
++            "mode": self.mode,
++            "probabilities": dict(self.probabilities),
++            "downstream_satisfied": self.downstream_satisfied,
++            "record_id": self.record_id,
++            "ts": self.ts,
++        }
++
++
++SelfCheckCallable = Callable[
++    [SelfCheckInput],
++    SelfCheckVerdict | Decision | DecisionResult | Mapping[str, Any] | bool | Awaitable[Any],
++]
++
++
++def _clamp_unit_float(value: Any, *, default: float = 0.0) -> float:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        return default
++    val = float(value)
++    if not math.isfinite(val):
++        return default
++    return max(0.0, min(1.0, val))
++
++
++def _nonneg_finite_float(value: Any, *, default: float = 0.0) -> float:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        return default
++    val = float(value)
++    if not math.isfinite(val) or val < 0.0:
++        return default
++    return val
++
++
++def _utc_iso_now() -> str:
++    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
++
++
++def _noul_probabilities(satisfied: bool, confidence: float) -> dict[str, float]:
++    c = _clamp_unit_float(confidence, default=0.5)
++    p_true = c if satisfied else (1.0 - c)
++    p_false = 1.0 - p_true
++    return {"true": round(p_true, 6), "false": round(p_false, 6)}
++
++
++def _content_tokens(text: str) -> set[str]:
++    return {
++        tok
++        for tok in _WORD_RE.findall((text or "").lower())
++        if tok not in _STOPWORDS
++    }
++
++
++def offline_heuristic_self_check(check_input: SelfCheckInput) -> SelfCheckVerdict:
++    """Deterministic zero-inference self-check heuristic for offline & cost accounting."""
++    text = (check_input.response_text or "").strip()
++    finish = (check_input.finish_reason or "").strip().lower()
++    err_text = (check_input.error or "").strip()
++
++    if err_text or (check_input.error_code is not None and check_input.error_code >= 400):
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.92,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.92),
++            checker_source="offline_heuristic",
++        )
++    if finish in {"error", "content_filter"}:
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.90,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.90),
++            checker_source="offline_heuristic",
++        )
++    if any(text.startswith(prefix) for prefix in _SENTINEL_ERROR_PREFIXES):
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.90,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.90),
++            checker_source="offline_heuristic",
++        )
++    if not text:
++        if check_input.tool_calls_count > 0 and finish == "tool_calls":
++            return SelfCheckVerdict(
++                satisfied=True,
++                confidence=0.85,
++                tokens_used=0,
++                probabilities=_noul_probabilities(True, 0.85),
++                checker_source="offline_heuristic",
++            )
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.95,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.95),
++            checker_source="offline_heuristic",
++        )
++    if finish == "length":
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.72,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.72),
++            checker_source="offline_heuristic",
++        )
++
++    lowered = text.lower()
++    if len(text) < 240 and any(pat in lowered for pat in _REFUSAL_PATTERNS):
++        return SelfCheckVerdict(
++            satisfied=False,
++            confidence=0.68,
++            tokens_used=0,
++            probabilities=_noul_probabilities(False, 0.68),
++            checker_source="offline_heuristic",
++        )
++
++    prompt_terms = _content_tokens(check_input.prompt)
++    resp_terms = _content_tokens(text)
++    overlap = (
++        len(prompt_terms & resp_terms) / len(prompt_terms)
++        if prompt_terms
++        else 0.5
++    )
++    length_bonus = 0.07 if len(text) >= 24 else 0.0
++    conf = min(0.94, 0.76 + 0.11 * overlap + length_bonus)
++    return SelfCheckVerdict(
++        satisfied=True,
++        confidence=round(conf, 4),
++        tokens_used=0,
++        probabilities=_noul_probabilities(True, conf),
++        checker_source="offline_heuristic",
++    )
++
++
++def _format_self_check_state(check_input: SelfCheckInput) -> str:
++    prompt_excerpt = (check_input.prompt or "")[:_MAX_PROMPT_EXCERPT_CHARS]
++    resp_excerpt = (check_input.response_text or "")[:_MAX_RESPONSE_EXCERPT_CHARS]
++    state = (
++        f"role: {check_input.role or 'unknown'}\n"
++        f"mode: {check_input.mode or 'unknown'}\n"
++        f"turn: {check_input.turn}\n"
++        f"finish_reason: {check_input.finish_reason or 'none'}\n"
++        f"tool_calls_count: {check_input.tool_calls_count}\n"
++        f"error: {check_input.error or 'none'}\n"
++        f"prompt:\n{prompt_excerpt}\n\n"
++        f"response:\n{resp_excerpt}"
++    )
++    return state[:_MAX_STATE_CHARS]
++
++
++def build_primitives_self_check_checker(
++    primitives: Any,
++    *,
++    role: str = "worker_general",
++    mode: str = "json",
++) -> Callable[[SelfCheckInput], SelfCheckVerdict]:
++    """Build a checker callable backed by ``run_typed_decisions`` (for live worker use)."""
++    question = build_self_check_question()
++
++    def _check(check_input: SelfCheckInput) -> SelfCheckVerdict:
++        before_tokens = int(getattr(primitives, "total_tokens_generated", 0) or 0)
++        result = run_typed_decisions(
++            primitives,
++            state=_format_self_check_state(check_input),
++            questions=(question,),
++            role=role,
++            mode=mode,
++        )
++        after_tokens = int(getattr(primitives, "total_tokens_generated", before_tokens) or before_tokens)
++        tokens_delta = max(0, after_tokens - before_tokens)
++        if not result.decisions:
++            reason = result.failures[0].reason if result.failures else "no_decision"
++            return SelfCheckVerdict(
++                satisfied=False,
++                confidence=0.0,
++                tokens_used=tokens_delta,
++                probabilities={},
++                checker_source=f"typed_decisions:{mode}:{role}",
++                fallback_reason=f"typed_decision_failed:{reason}",
++            )
++        dec = result.decisions[0]
++        satisfied = bool(dec.value)
++        conf = _clamp_unit_float(
++            dec.confidence if dec.confidence is not None else 0.5,
++            default=0.5,
++        )
++        probs = {str(k): float(v) for k, v in dec.probabilities.items()}
++        return SelfCheckVerdict(
++            satisfied=satisfied,
++            confidence=conf,
++            tokens_used=tokens_delta,
++            probabilities=probs,
++            checker_source=f"typed_decisions:{dec.mode}:{role}",
++            fallback_reason=None,
++        )
++
++    return _check
++
++
++def _coerce_checker_result(raw: Any, *, default_source: str) -> SelfCheckVerdict:
++    if isinstance(raw, SelfCheckVerdict):
++        return raw
++    if isinstance(raw, DecisionResult):
++        if not raw.decisions:
++            reason = raw.failures[0].reason if raw.failures else "no_decision"
++            return SelfCheckVerdict(
++                satisfied=False,
++                confidence=0.0,
++                tokens_used=0,
++                probabilities={},
++                checker_source=default_source,
++                fallback_reason=f"typed_decision_failed:{reason}",
++            )
++        raw = raw.decisions[0]
++    if isinstance(raw, Decision):
++        if raw.kind is not QuestionKind.NOUL or not isinstance(raw.value, bool):
++            raise ValueError("Decision must be kind=noul with bool value")
++        conf = _clamp_unit_float(
++            raw.confidence if raw.confidence is not None else 0.5,
++            default=0.5,
++        )
++        return SelfCheckVerdict(
++            satisfied=bool(raw.value),
++            confidence=conf,
++            tokens_used=0,
++            probabilities={str(k): float(v) for k, v in raw.probabilities.items()},
++            checker_source=f"typed_decisions:{raw.mode}",
++        )
++    if isinstance(raw, bool):
++        return SelfCheckVerdict(
++            satisfied=raw,
++            confidence=1.0,
++            tokens_used=0,
++            probabilities=_noul_probabilities(raw, 1.0),
++            checker_source=default_source,
++        )
++    if isinstance(raw, Mapping):
++        if "satisfied" not in raw or not isinstance(raw["satisfied"], bool):
++            raise ValueError("Mapping checker result must include boolean 'satisfied'")
++        sat = raw["satisfied"]
++        conf = _clamp_unit_float(raw.get("confidence", 0.5), default=0.5)
++        raw_tokens = raw.get("tokens_used", 0)
++        if isinstance(raw_tokens, bool) or not isinstance(raw_tokens, (int, float)):
++            tokens = 0
++        else:
++            tokens = max(0, int(raw_tokens))
++        raw_probs = raw.get("probabilities")
++        probs = (
++            {str(k): float(v) for k, v in raw_probs.items() if isinstance(v, (int, float))}
++            if isinstance(raw_probs, Mapping)
++            else _noul_probabilities(sat, conf)
++        )
++        fb = raw.get("fallback_reason")
++        return SelfCheckVerdict(
++            satisfied=sat,
++            confidence=conf,
++            tokens_used=tokens,
++            probabilities=probs,
++            checker_source=str(raw.get("checker_source") or default_source),
++            fallback_reason=str(fb) if fb is not None else None,
++        )
++    raise ValueError(f"Unsupported self-check result type: {type(raw).__name__}")
++
++
++def _resolve_log_path(log_path: str | Path | None) -> Path | None:
++    candidate = str(log_path) if log_path is not None else os.environ.get(ENV_LOG_PATH, "").strip()
++    if not candidate:
++        return None
++    return Path(candidate)
++
++
++def _append_jsonl_fail_open(path: Path | None, telemetry: SelfCheckTelemetry) -> None:
++    if path is None:
++        return
++    try:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        line = json.dumps(telemetry.to_dict(), sort_keys=True) + "\n"
++        with _LOG_WRITE_LOCK:
++            with path.open("a", encoding="utf-8") as fh:
++                fh.write(line)
++    except OSError as exc:
++        logger.debug("HS-TD-2 self-check log write skipped (%s): %s", path, exc)
++
++
++def _package_telemetry(
++    check_input: SelfCheckInput,
++    verdict: SelfCheckVerdict,
++    *,
++    latency_ms: float,
++) -> SelfCheckTelemetry:
++    downstream = check_input.downstream_satisfied
++    disagreement = (
++        downstream is not None
++        and verdict.fallback_reason is None
++        and bool(verdict.satisfied) != bool(downstream)
++    )
++    rec_id = check_input.record_id or f"sc-{uuid.uuid4().hex[:12]}"
++    return SelfCheckTelemetry(
++        satisfied=verdict.satisfied,
++        confidence=verdict.confidence,
++        disagreement_flag=disagreement,
++        latency_ms=latency_ms,
++        tokens_used=verdict.tokens_used,
++        gating_disabled=True,
++        fallback_reason=verdict.fallback_reason,
++        question_id=SELF_CHECK_QUESTION_ID,
++        checker_source=verdict.checker_source,
++        role=check_input.role,
++        turn=check_input.turn,
++        mode=check_input.mode,
++        probabilities=verdict.probabilities,
++        downstream_satisfied=downstream,
++        record_id=rec_id,
++        ts=_utc_iso_now(),
++    )
++
++
++def _fallback_telemetry(
++    check_input: SelfCheckInput,
++    *,
++    reason: str,
++    latency_ms: float,
++    checker_source: str,
++) -> SelfCheckTelemetry:
++    verdict = SelfCheckVerdict(
++        satisfied=False,
++        confidence=0.0,
++        tokens_used=0,
++        probabilities={},
++        checker_source=checker_source,
++        fallback_reason=reason,
++    )
++    return _package_telemetry(check_input, verdict, latency_ms=latency_ms)
++
++
++def run_turn_self_check(
++    check_input: SelfCheckInput,
++    *,
++    checker: SelfCheckCallable | None = None,
++    log_path: str | Path | None = None,
++    force_enable: bool = False,
++) -> SelfCheckTelemetry | None:
++    """Synchronous observe-only per-turn self-check. Never raises; never gates."""
++    if not force_enable and not per_turn_self_check_enabled():
++        return None
++
++    started = time.perf_counter()
++    source = "offline_heuristic" if checker is None else "injected"
++    try:
++        if checker is None:
++            verdict = offline_heuristic_self_check(check_input)
++        else:
++            raw = checker(check_input)
++            if inspect.isawaitable(raw):
++                try:
++                    asyncio.get_running_loop()
++                except RuntimeError:
++                    async def _await_raw(awaitable: Any) -> Any:
++                        return await awaitable
++
++                    raw = asyncio.run(_await_raw(raw))
++                else:
++                    if inspect.iscoroutine(raw):
++                        raw.close()
++                    elapsed_ms = (time.perf_counter() - started) * 1000.0
++                    telemetry = _fallback_telemetry(
++                        check_input,
++                        reason="async_checker_in_running_loop",
++                        latency_ms=elapsed_ms,
++                        checker_source=source,
++                    )
++                    _append_jsonl_fail_open(_resolve_log_path(log_path), telemetry)
++                    return telemetry
++            verdict = _coerce_checker_result(raw, default_source=source)
++    except Exception as exc:
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        logger.debug("HS-TD-2 self-check failed open (%s): %s", type(exc).__name__, exc)
++        telemetry = _fallback_telemetry(
++            check_input,
++            reason=f"checker_error:{type(exc).__name__}",
++            latency_ms=elapsed_ms,
++            checker_source=source,
++        )
++    else:
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        telemetry = _package_telemetry(check_input, verdict, latency_ms=elapsed_ms)
++
++    _append_jsonl_fail_open(_resolve_log_path(log_path), telemetry)
++    logger.debug(
++        "HS-TD-2 self_check role=%s turn=%d satisfied=%s confidence=%.3f latency_ms=%.2f tokens=%d gating_disabled=%s",
++        telemetry.role,
++        telemetry.turn,
++        telemetry.satisfied,
++        telemetry.confidence,
++        telemetry.latency_ms,
++        telemetry.tokens_used,
++        telemetry.gating_disabled,
++    )
++    return telemetry
++
++
++async def run_turn_self_check_async(
++    check_input: SelfCheckInput,
++    *,
++    checker: SelfCheckCallable | None = None,
++    timeout_s: float = DEFAULT_SELF_CHECK_TIMEOUT_S,
++    log_path: str | Path | None = None,
++    force_enable: bool = False,
++) -> SelfCheckTelemetry | None:
++    """Async observe-only per-turn self-check with fail-open timeout handling."""
++    if not force_enable and not per_turn_self_check_enabled():
++        return None
++
++    started = time.perf_counter()
++    source = "offline_heuristic" if checker is None else "injected"
++    try:
++        if checker is None:
++            verdict = offline_heuristic_self_check(check_input)
++        else:
++            raw = checker(check_input)
++            if inspect.isawaitable(raw):
++                raw = await asyncio.wait_for(raw, timeout=max(0.001, float(timeout_s)))
++            verdict = _coerce_checker_result(raw, default_source=source)
++    except (TimeoutError, asyncio.TimeoutError):
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        logger.debug("HS-TD-2 self-check timed out after %.3fs; failing open", timeout_s)
++        telemetry = _fallback_telemetry(
++            check_input,
++            reason="timeout",
++            latency_ms=elapsed_ms,
++            checker_source=source,
++        )
++    except Exception as exc:
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        logger.debug("HS-TD-2 self-check failed open (%s): %s", type(exc).__name__, exc)
++        telemetry = _fallback_telemetry(
++            check_input,
++            reason=f"checker_error:{type(exc).__name__}",
++            latency_ms=elapsed_ms,
++            checker_source=source,
++        )
++    else:
++        elapsed_ms = (time.perf_counter() - started) * 1000.0
++        telemetry = _package_telemetry(check_input, verdict, latency_ms=elapsed_ms)
++
++    _append_jsonl_fail_open(_resolve_log_path(log_path), telemetry)
++    logger.debug(
++        "HS-TD-2 self_check role=%s turn=%d satisfied=%s confidence=%.3f latency_ms=%.2f tokens=%d gating_disabled=%s",
++        telemetry.role,
++        telemetry.turn,
++        telemetry.satisfied,
++        telemetry.confidence,
++        telemetry.latency_ms,
++        telemetry.tokens_used,
++        telemetry.gating_disabled,
++    )
++    return telemetry
++
++
++def load_self_check_jsonl(path: str | Path) -> list[dict[str, Any]]:
++    """Read persisted self-check JSONL records, skipping blank/corrupt lines."""
++    p = Path(path)
++    if not p.exists():
++        return []
++    rows: list[dict[str, Any]] = []
++    for raw_line in p.read_text(encoding="utf-8").splitlines():
++        line = raw_line.strip()
++        if not line:
++            continue
++        try:
++            obj = json.loads(line)
++        except json.JSONDecodeError:
++            continue
++        if isinstance(obj, dict):
++            rows.append(obj)
++    return rows
++
++
++def _percentile(sorted_values: Sequence[float], quantile: float) -> float:
++    if not sorted_values:
++        return 0.0
++    if len(sorted_values) == 1:
++        return float(sorted_values[0])
++    pos = quantile * (len(sorted_values) - 1)
++    lo = int(math.floor(pos))
++    hi = int(math.ceil(pos))
++    if lo == hi:
++        return float(sorted_values[lo])
++    frac = pos - lo
++    return float(sorted_values[lo] + frac * (sorted_values[hi] - sorted_values[lo]))
++
++
++def summarize_self_check_disagreements(
++    records: Sequence[SelfCheckTelemetry | Mapping[str, Any]],
++    *,
++    downstream_outcomes: Sequence[bool | None] | Mapping[str, bool] | None = None,
++    sample_size: int = 10,
++    seed: int = 0,
++) -> dict[str, Any]:
++    """Summarize per-turn overhead stats and sample self-check vs downstream disagreements."""
++    normalized: list[dict[str, Any]] = []
++    for idx, rec in enumerate(records):
++        row = rec.to_dict() if isinstance(rec, SelfCheckTelemetry) else dict(rec)
++        rec_id = str(row.get("record_id") or f"idx-{idx}")
++        downstream = row.get("downstream_satisfied")
++        if isinstance(downstream_outcomes, Mapping) and rec_id in downstream_outcomes:
++            downstream = downstream_outcomes[rec_id]
++        elif (
++            isinstance(downstream_outcomes, Sequence)
++            and not isinstance(downstream_outcomes, (str, bytes))
++            and idx < len(downstream_outcomes)
++        ):
++            downstream = downstream_outcomes[idx]
++
++        row["_norm_record_id"] = rec_id
++        row["_norm_downstream"] = downstream if isinstance(downstream, bool) else None
++        normalized.append(row)
++
++    latencies = sorted(_nonneg_finite_float(r.get("latency_ms", 0.0)) for r in normalized)
++    tokens = sorted(
++        max(0, int(r.get("tokens_used", 0)))
++        if not isinstance(r.get("tokens_used", 0), bool)
++        and isinstance(r.get("tokens_used", 0), (int, float))
++        else 0
++        for r in normalized
++    )
++    confidences = [_clamp_unit_float(r.get("confidence", 0.0)) for r in normalized]
++
++    satisfied_count = sum(1 for r in normalized if bool(r.get("satisfied")))
++    unsatisfied_count = len(normalized) - satisfied_count
++    fallback_turns = sum(1 for r in normalized if r.get("fallback_reason") is not None)
++
++    scored_rows = [r for r in normalized if r["_norm_downstream"] is not None]
++    agreed_confs: list[float] = []
++    disagreed_confs: list[float] = []
++    disagreements: list[dict[str, Any]] = []
++    fp_count = 0
++    fn_count = 0
++
++    for row in scored_rows:
++        sat = bool(row.get("satisfied"))
++        downstream = bool(row["_norm_downstream"])
++        conf = _clamp_unit_float(row.get("confidence", 0.0))
++        if sat == downstream:
++            agreed_confs.append(conf)
++            continue
++        disagreed_confs.append(conf)
++        if sat and not downstream:
++            fp_count += 1
++            disagreement_type = "false_positive"
++        else:
++            fn_count += 1
++            disagreement_type = "false_negative"
++        disagreements.append(
++            {
++                "record_id": row["_norm_record_id"],
++                "role": str(row.get("role") or ""),
++                "turn": int(row.get("turn") or 0),
++                "mode": str(row.get("mode") or ""),
++                "satisfied": sat,
++                "downstream_satisfied": downstream,
++                "disagreement_type": disagreement_type,
++                "confidence": round(conf, 6),
++                "latency_ms": round(_nonneg_finite_float(row.get("latency_ms", 0.0)), 3),
++                "tokens_used": int(row.get("tokens_used") or 0),
++                "fallback_reason": row.get("fallback_reason"),
++            }
++        )
++
++    bounded_n = max(0, int(sample_size))
++    if bounded_n == 0:
++        sampled: list[dict[str, Any]] = []
++    elif len(disagreements) <= bounded_n:
++        sampled = list(disagreements)
++    else:
++        rng = random.Random(seed)
++        indices = sorted(rng.sample(range(len(disagreements)), bounded_n))
++        sampled = [disagreements[i] for i in indices]
++
++    total = len(normalized)
++    scored = len(scored_rows)
++    disagreed = len(disagreements)
++    agreed = scored - disagreed
++
++    return {
++        "total_turns": total,
++        "scored_turns": scored,
++        "fallback_turns": fallback_turns,
++        "satisfied_count": satisfied_count,
++        "unsatisfied_count": unsatisfied_count,
++        "agreement_count": agreed,
++        "disagreement_count": disagreed,
++        "disagreement_rate": round(disagreed / scored, 6) if scored else None,
++        "false_positive_count": fp_count,
++        "false_negative_count": fn_count,
++        "latency_ms_p50": round(_percentile(latencies, 0.50), 3),
++        "latency_ms_p95": round(_percentile(latencies, 0.95), 3),
++        "latency_ms_mean": round(sum(latencies) / total, 3) if total else 0.0,
++        "tokens_used_total": sum(tokens),
++        "tokens_used_mean": round(sum(tokens) / total, 3) if total else 0.0,
++        "tokens_used_p50": round(_percentile([float(t) for t in tokens], 0.50), 3),
++        "tokens_used_p95": round(_percentile([float(t) for t in tokens], 0.95), 3),
++        "mean_confidence": round(sum(confidences) / total, 6) if total else 0.0,
++        "mean_confidence_agreed": (
++            round(sum(agreed_confs) / len(agreed_confs), 6) if agreed_confs else None
++        ),
++        "mean_confidence_disagreed": (
++            round(sum(disagreed_confs) / len(disagreed_confs), 6) if disagreed_confs else None
++        ),
++        "sampled_disagreements": sampled,
++    }
+diff --git a/tests/unit/test_hs_td_2_per_turn_self_check.py b/tests/unit/test_hs_td_2_per_turn_self_check.py
+new file mode 100644
+index 00000000..ccf10ca0
+--- /dev/null
++++ b/tests/unit/test_hs_td_2_per_turn_self_check.py
+@@ -0,0 +1,502 @@
++"""Unit tests for HS-TD-2: observe-only per-turn self-check (noul)."""
++
++from __future__ import annotations
++
++import asyncio
++import json
++from unittest.mock import MagicMock
++
++import pytest
++from fastapi.testclient import TestClient
++
++from src.api import app
++from src.api.state import get_state, reset_state
++from src.features import get_features, reset_features
++from src.typed_decisions import (
++    QuestionKind,
++    SelfCheckInput,
++    SelfCheckTelemetry,
++    SelfCheckVerdict,
++    build_primitives_self_check_checker,
++    build_self_check_question,
++    load_self_check_jsonl,
++    offline_heuristic_self_check,
++    per_turn_self_check_enabled,
++    run_turn_self_check,
++    run_turn_self_check_async,
++    summarize_self_check_disagreements,
++)
++
++
++@pytest.fixture(autouse=True)
++def _clean_env_and_state(monkeypatch, tmp_path):
++    monkeypatch.setenv(
++        "ORCHESTRATOR_RUNTIME_FLAGS_PATH",
++        str(tmp_path / "missing_runtime_flags.json"),
++    )
++    monkeypatch.delenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_FEATURE_PER_TURN_SELF_CHECK_NOUL", raising=False)
++    monkeypatch.delenv("ORCHESTRATOR_SELF_CHECK_LOG", raising=False)
++    reset_features()
++    reset_state()
++    yield
++    reset_features()
++    reset_state()
++
++
++class TestFlagDefaultsAndOffInvariance:
++    def test_flag_defaults_false_in_test_and_prod(self):
++        assert get_features(production=False).per_turn_self_check_noul is False
++        assert get_features(production=True).per_turn_self_check_noul is False
++        assert per_turn_self_check_enabled() is False
++
++    @pytest.mark.parametrize(
++        "env_name",
++        [
++            "ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL",
++            "ORCHESTRATOR_FEATURE_PER_TURN_SELF_CHECK_NOUL",
++        ],
++    )
++    def test_env_vars_enable_flag(self, monkeypatch, env_name):
++        monkeypatch.setenv(env_name, "1")
++        reset_features()
++        assert per_turn_self_check_enabled() is True
++
++    def test_flag_off_makes_zero_checker_calls_and_writes_no_log(self, tmp_path):
++        calls = 0
++
++        def _checker(_inp: SelfCheckInput) -> bool:
++            nonlocal calls
++            calls += 1
++            return True
++
++        log_path = tmp_path / "self_check.jsonl"
++        inp = SelfCheckInput(prompt="Summarize A", response_text="A is summarized.")
++        sync_res = run_turn_self_check(inp, checker=_checker, log_path=log_path)
++        async_res = asyncio.run(run_turn_self_check_async(inp, checker=_checker, log_path=log_path))
++
++        assert sync_res is None
++        assert async_res is None
++        assert calls == 0
++        assert not log_path.exists()
++
++    def test_v1_route_flag_off_byte_identical_no_self_check_metadata(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++        reset_features()
++        with TestClient(app, raise_server_exceptions=False) as client:
++            state = get_state()
++            state.registry = MagicMock()
++            primitives = MagicMock()
++            primitives.llm_call.return_value = "Direct answer"
++            primitives.total_tokens_generated = 5
++            import src.llm_primitives as llm_primitives_module
++
++            monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++            resp = client.post(
++                "/v1/chat/completions",
++                json={
++                    "model": "frontdoor",
++                    "messages": [{"role": "user", "content": "hi"}],
++                    "x_disable_repl": True,
++                    "x_show_routing": True,
++                },
++            )
++            assert resp.status_code == 200
++            body = resp.json()
++            assert body["choices"][0]["message"]["content"] == "Direct answer"
++            assert "self_check" not in body["x_orchestrator_metadata"]
++
++    def test_chat_route_flag_off_omits_self_check_field(self):
++        with TestClient(app, raise_server_exceptions=False) as client:
++            resp = client.post("/chat", json={"prompt": "Hello", "mock_mode": True})
++            assert resp.status_code == 200
++            data = resp.json()
++            assert "self_check" not in data
++
++
++class TestObserveOnlyAndFailOpenContract:
++    def test_gating_disabled_invariant_enforced(self):
++        with pytest.raises(ValueError, match="gating_disabled must be True"):
++            SelfCheckTelemetry(
++                satisfied=True,
++                confidence=0.9,
++                disagreement_flag=False,
++                latency_ms=1.0,
++                tokens_used=0,
++                gating_disabled=False,  # type: ignore[arg-type]
++            )
++
++    def test_question_is_noul(self):
++        q = build_self_check_question()
++        assert q.kind is QuestionKind.NOUL
++        assert q.id == "turn_satisfied_task"
++
++    def test_offline_heuristic_distinguishes_outcomes(self):
++        ok = offline_heuristic_self_check(
++            SelfCheckInput(
++                prompt="Explain binary search",
++                response_text="Binary search repeatedly halves a sorted array in O(log n).",
++                finish_reason="stop",
++            )
++        )
++        assert ok.satisfied is True
++        assert 0.7 <= ok.confidence <= 0.95
++        assert ok.tokens_used == 0
++
++        empty = offline_heuristic_self_check(
++            SelfCheckInput(prompt="Explain binary search", response_text="   ", finish_reason="stop")
++        )
++        assert empty.satisfied is False
++        assert empty.confidence >= 0.9
++
++        tool_turn = offline_heuristic_self_check(
++            SelfCheckInput(
++                prompt="Open foo.py",
++                response_text="",
++                finish_reason="tool_calls",
++                tool_calls_count=1,
++            )
++        )
++        assert tool_turn.satisfied is True
++
++        trunc = offline_heuristic_self_check(
++            SelfCheckInput(prompt="Write poem", response_text="Roses are", finish_reason="length")
++        )
++        assert trunc.satisfied is False
++
++        err = offline_heuristic_self_check(
++            SelfCheckInput(prompt="Test", response_text="[ERROR: backend down]", error_code=502)
++        )
++        assert err.satisfied is False
++
++    def test_flag_on_unsatisfied_never_mutates_or_blocks_v1_response(self, monkeypatch, tmp_path):
++        log_path = tmp_path / "v1_self_check.jsonl"
++        monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        monkeypatch.setenv("ORCHESTRATOR_SELF_CHECK_LOG", str(log_path))
++        reset_features()
++
++        with TestClient(app, raise_server_exceptions=False) as client:
++            state = get_state()
++            state.registry = MagicMock()
++
++            async def _negative_checker(_inp: SelfCheckInput) -> SelfCheckVerdict:
++                return SelfCheckVerdict(
++                    satisfied=False,
++                    confidence=0.91,
++                    tokens_used=19,
++                    checker_source="stub_worker",
++                )
++
++            state.self_check_checker = _negative_checker
++            primitives = MagicMock()
++            primitives.llm_call.return_value = "Original unmodified reply"
++            primitives.total_tokens_generated = 11
++            import src.llm_primitives as llm_primitives_module
++
++            monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++            resp = client.post(
++                "/v1/chat/completions",
++                json={
++                    "model": "frontdoor",
++                    "messages": [{"role": "user", "content": "Answer concisely"}],
++                    "x_disable_repl": True,
++                    "x_show_routing": True,
++                },
++            )
++            assert resp.status_code == 200
++            body = resp.json()
++            assert body["choices"][0]["message"]["content"] == "Original unmodified reply"
++            assert body["choices"][0]["finish_reason"] == "stop"
++
++            sc = body["x_orchestrator_metadata"]["self_check"]
++            assert sc["satisfied"] is False
++            assert sc["confidence"] == pytest.approx(0.91)
++            assert sc["tokens_used"] == 19
++            assert sc["gating_disabled"] is True
++            assert sc["fallback_reason"] is None
++
++        rows = load_self_check_jsonl(log_path)
++        assert len(rows) == 1
++        assert rows[0]["satisfied"] is False
++        assert rows[0]["gating_disabled"] is True
++
++    def test_flag_on_raising_checker_fails_open_on_v1_and_chat(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        reset_features()
++
++        def _exploding_checker(_inp: SelfCheckInput) -> bool:
++            raise RuntimeError("worker sidecar down")
++
++        with TestClient(app, raise_server_exceptions=False) as client:
++            state = get_state()
++            state.registry = MagicMock()
++            state.self_check_checker = _exploding_checker
++            primitives = MagicMock()
++            primitives.llm_call.return_value = "Preserved despite checker crash"
++            primitives.total_tokens_generated = 8
++            import src.llm_primitives as llm_primitives_module
++
++            monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++            resp = client.post(
++                "/v1/chat/completions",
++                json={
++                    "model": "frontdoor",
++                    "messages": [{"role": "user", "content": "Say hi"}],
++                    "x_disable_repl": True,
++                    "x_show_routing": True,
++                },
++            )
++            assert resp.status_code == 200
++            body = resp.json()
++            assert body["choices"][0]["message"]["content"] == "Preserved despite checker crash"
++            sc = body["x_orchestrator_metadata"]["self_check"]
++            assert sc["gating_disabled"] is True
++            assert sc["fallback_reason"] == "checker_error:RuntimeError"
++            assert sc["confidence"] == 0.0
++
++        # Also verify /chat mock mode fails open cleanly when checker raises
++        monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "true")
++        reset_features()
++        with TestClient(app, raise_server_exceptions=False) as client:
++            state = get_state()
++            state.self_check_checker = _exploding_checker
++            chat_resp = client.post("/chat", json={"prompt": "Hello", "mock_mode": True})
++            assert chat_resp.status_code == 200
++            data = chat_resp.json()
++            assert "[MOCK]" in data["answer"]
++            assert data["self_check"]["gating_disabled"] is True
++            assert data["self_check"]["fallback_reason"] == "checker_error:RuntimeError"
++
++    def test_async_timeout_fails_open(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        reset_features()
++
++        async def _slow_checker(_inp: SelfCheckInput) -> bool:
++            await asyncio.sleep(0.2)
++            return True
++
++        telemetry = asyncio.run(
++            run_turn_self_check_async(
++                SelfCheckInput(prompt="q", response_text="a"),
++                checker=_slow_checker,
++                timeout_s=0.01,
++            )
++        )
++        assert telemetry is not None
++        assert telemetry.gating_disabled is True
++        assert telemetry.fallback_reason == "timeout"
++        assert telemetry.satisfied is False
++        assert telemetry.confidence == 0.0
++
++    def test_invalid_checker_return_type_fails_open(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        reset_features()
++
++        telemetry = run_turn_self_check(
++            SelfCheckInput(prompt="q", response_text="a"),
++            checker=lambda _inp: "not-a-valid-verdict",  # type: ignore[arg-type, return-value]
++        )
++        assert telemetry is not None
++        assert telemetry.gating_disabled is True
++        assert telemetry.fallback_reason == "checker_error:ValueError"
++
++    def test_primitives_typed_decision_checker_bridge(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        reset_features()
++
++        class _FakePrimitives:
++            def __init__(self) -> None:
++                self.total_tokens_generated = 100
++
++            def llm_call(self, prompt: str, **kwargs):
++                assert "turn_satisfied_task" in prompt
++                assert kwargs.get("role") == "worker_general"
++                self.total_tokens_generated += 27
++                return json.dumps(
++                    {
++                        "answers": {
++                            "turn_satisfied_task": {
++                                "noul": False,
++                                "probabilities": {"true": 0.15, "false": 0.85},
++                                "confidence": 0.85,
++                            }
++                        }
++                    }
++                )
++
++        checker = build_primitives_self_check_checker(_FakePrimitives(), role="worker_general")
++        telemetry = run_turn_self_check(
++            SelfCheckInput(
++                prompt="Fix bug",
++                response_text="Could not locate file",
++                role="frontdoor",
++                turn=2,
++                downstream_satisfied=True,
++            ),
++            checker=checker,
++        )
++        assert telemetry is not None
++        assert telemetry.satisfied is False
++        assert telemetry.confidence == pytest.approx(0.70)
++        assert telemetry.tokens_used == 27
++        assert telemetry.disagreement_flag is True
++        assert telemetry.gating_disabled is True
++        assert telemetry.fallback_reason is None
++
++
++class TestDisagreementSamplingAndCostTelemetry:
++    def test_summarize_disagreements_and_per_turn_overhead(self, tmp_path):
++        records = [
++            SelfCheckTelemetry(
++                satisfied=True,
++                confidence=0.90,
++                disagreement_flag=False,
++                latency_ms=10.0,
++                tokens_used=20,
++                gating_disabled=True,
++                role="worker_general",
++                turn=1,
++                mode="repl",
++                downstream_satisfied=True,
++                record_id="r1",
++            ),
++            SelfCheckTelemetry(
++                satisfied=True,
++                confidence=0.80,
++                disagreement_flag=True,
++                latency_ms=20.0,
++                tokens_used=30,
++                gating_disabled=True,
++                role="worker_general",
++                turn=2,
++                mode="repl",
++                downstream_satisfied=False,
++                record_id="r2",
++            ),
++            SelfCheckTelemetry(
++                satisfied=False,
++                confidence=0.70,
++                disagreement_flag=True,
++                latency_ms=30.0,
++                tokens_used=40,
++                gating_disabled=True,
++                role="worker_general",
++                turn=3,
++                mode="repl",
++                downstream_satisfied=True,
++                record_id="r3",
++            ),
++            SelfCheckTelemetry(
++                satisfied=False,
++                confidence=0.60,
++                disagreement_flag=False,
++                latency_ms=40.0,
++                tokens_used=50,
++                gating_disabled=True,
++                role="worker_general",
++                turn=4,
++                mode="repl",
++                downstream_satisfied=False,
++                record_id="r4",
++            ),
++            SelfCheckTelemetry(
++                satisfied=False,
++                confidence=0.0,
++                disagreement_flag=False,
++                latency_ms=50.0,
++                tokens_used=0,
++                gating_disabled=True,
++                fallback_reason="timeout",
++                role="worker_general",
++                turn=5,
++                mode="repl",
++                downstream_satisfied=None,
++                record_id="r5",
++            ),
++        ]
++
++        summary_a = summarize_self_check_disagreements(records, sample_size=1, seed=42)
++        summary_b = summarize_self_check_disagreements(records, sample_size=1, seed=42)
++        assert summary_a == summary_b
++
++        assert summary_a["total_turns"] == 5
++        assert summary_a["scored_turns"] == 4
++        assert summary_a["fallback_turns"] == 1
++        assert summary_a["satisfied_count"] == 2
++        assert summary_a["unsatisfied_count"] == 3
++        assert summary_a["agreement_count"] == 2
++        assert summary_a["disagreement_count"] == 2
++        assert summary_a["disagreement_rate"] == pytest.approx(0.5)
++        assert summary_a["false_positive_count"] == 1
++        assert summary_a["false_negative_count"] == 1
++        assert summary_a["latency_ms_p50"] == pytest.approx(30.0)
++        assert summary_a["latency_ms_p95"] == pytest.approx(48.0)
++        assert summary_a["tokens_used_total"] == 140
++        assert summary_a["tokens_used_mean"] == pytest.approx(28.0)
++        assert summary_a["tokens_used_p50"] == pytest.approx(30.0)
++        assert summary_a["mean_confidence_agreed"] == pytest.approx(0.75)
++        assert summary_a["mean_confidence_disagreed"] == pytest.approx(0.75)
++        assert len(summary_a["sampled_disagreements"]) == 1
++        assert summary_a["sampled_disagreements"][0]["disagreement_type"] in {
++            "false_positive",
++            "false_negative",
++        }
++
++        # Also check JSONL round-trip with external downstream_outcomes mapping
++        log_file = tmp_path / "sc_summary.jsonl"
++        log_file.write_text(
++            "\n".join(json.dumps(r.to_dict()) for r in records) + "\n",
++            encoding="utf-8",
++        )
++        loaded = load_self_check_jsonl(log_file)
++        summary_from_jsonl = summarize_self_check_disagreements(
++            loaded,
++            downstream_outcomes={"r5": True},
++            sample_size=5,
++        )
++        assert summary_from_jsonl["scored_turns"] == 5
++        assert summary_from_jsonl["disagreement_count"] == 3
++        assert len(summary_from_jsonl["sampled_disagreements"]) == 3
++
++    def test_v1_streaming_flag_on_records_self_check_without_mutating_chunks(self, monkeypatch):
++        monkeypatch.setenv("ORCHESTRATOR_MOCK_MODE", "false")
++        monkeypatch.setenv("ORCHESTRATOR_PER_TURN_SELF_CHECK_NOUL", "1")
++        reset_features()
++
++        with TestClient(app, raise_server_exceptions=False) as client:
++            state = get_state()
++            state.registry = MagicMock()
++            state.self_check_checker = lambda _inp: {"satisfied": True, "confidence": 0.88, "tokens_used": 12}
++
++            primitives = MagicMock()
++            primitives.llm_call.return_value = "Streamed content intact"
++            primitives.total_tokens_generated = 9
++            import src.llm_primitives as llm_primitives_module
++
++            monkeypatch.setattr(llm_primitives_module, "LLMPrimitives", lambda **_kw: primitives)
++            resp = client.post(
++                "/v1/chat/completions",
++                json={
++                    "model": "frontdoor",
++                    "messages": [{"role": "user", "content": "Stream test"}],
++                    "x_disable_repl": True,
++                    "x_show_routing": True,
++                    "stream": True,
++                },
++            )
++            assert resp.status_code == 200
++            assert "Streamed content intact" in resp.text
++            data_lines = [
++                json.loads(ln[6:])
++                for ln in resp.text.splitlines()
++                if ln.startswith("data: ") and ln != "data: [DONE]"
++            ]
++            meta_chunks = [c for c in data_lines if "x_orchestrator_metadata" in c]
++            assert len(meta_chunks) == 1
++            sc = meta_chunks[0]["x_orchestrator_metadata"]["self_check"]
++            assert sc["satisfied"] is True
++            assert sc["confidence"] == pytest.approx(0.88)
++            assert sc["tokens_used"] == 12
++            assert sc["gating_disabled"] is True
+-- 
+2.56.0
+
