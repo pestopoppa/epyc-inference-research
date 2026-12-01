@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0.0",
+  "receipt_id": "DH-DI-NAMESPACE-SHAPE-EGRESS",
+  "created_at_utc": "2026-12-01T13:52:00Z",
+  "campaign": "c26-campaign-20261130",
+  "source_handoff": "handoffs/active/memory-program.md",
+  "source_items": [
+    {
+      "id": "D-h",
+      "lines": "255-265",
+      "title": "Namespace shape capture and bounded-preview grammar"
+    },
+    {
+      "id": "D-i",
+      "lines": "266-271",
+      "title": "Enumerate and bound every kernel-to-context egress channel; opt-in final-expr auto-render"
+    }
+  ],
+  "repo": {
+    "name": "epyc-orchestrator",
+    "worktree": "/mnt/raid0/llm/worktrees/orch-dec01-dh-di-repl-20261201",
+    "branch": "feat/dec01-dh-di-repl",
+    "base_sha": "907040b2",
+    "commit_sha": "71b7173bf4d532454a2ae2d51f1699de2fef7a6f",
+    "pushed": false,
+    "inference_executed": false,
+    "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dh_di_repl.patch",
+    "patch_sha256": "9c56e0bf44cf91d7e2dc47725edac7194a5e048aea320ab9a1d7b983bd8d7456"
+  },
+  "flags_added": [
+    {
+      "name": "repl_bounded_preview",
+      "env_var": "ORCHESTRATOR_REPL_BOUNDED_PREVIEW",
+      "default_test": false,
+      "default_prod": false,
+      "spec_entry": "orchestration/runtime_flags.spec.yaml::flags.repl_bounded_preview = baseline"
+    },
+    {
+      "name": "repl_explicit_egress_bounds",
+      "env_var": "ORCHESTRATOR_REPL_EXPLICIT_EGRESS_BOUNDS",
+      "default_test": false,
+      "default_prod": false,
+      "spec_entry": "orchestration/runtime_flags.spec.yaml::flags.repl_explicit_egress_bounds = baseline"
+    },
+    {
+      "name": "opt_in_final_expr_render",
+      "env_var": "ORCHESTRATOR_OPT_IN_FINAL_EXPR_RENDER",
+      "default_test": false,
+      "default_prod": false,
+      "spec_entry": "orchestration/runtime_flags.spec.yaml::flags.opt_in_final_expr_render = baseline"
+    }
+  ],
+  "d_h_namespace_shape_and_bounded_preview": {
+    "shape_helper": "src/repl_environment/state.py::capture_variable_shape",
+    "shape_fields": [
+      "type",
+      "len",
+      "shape",
+      "ndim",
+      "dtype",
+      "keys_count",
+      "picklable",
+      "size_summary"
+    ],
+    "namespace_tracking": [
+      "REPLEnvironment.get_namespace_shapes() captures shapes for all user globals including un-picklable objects",
+      "REPLEnvironment.checkpoint() embeds shape in variable_lineage for json, pickle, AND skipped/un-picklable variables (tier='skipped', skip_reason)"
+    ],
+    "bounded_preview_renderer": "src/repl_environment/state.py::format_bounded_preview",
+    "batch50_verification": {
+      "fixture": "tests/fixtures/repl_preview/batch50.json",
+      "exact_len_stated": 50,
+      "tail_returns_surfaced": "ord-048 (tag 'R', qty 58) included in last 3",
+      "matches_fixture_bounded_k3": true
+    }
+  },
+  "d_i_kernel_egress_channels": {
+    "registry": "src/repl_environment/egress.py::KERNEL_EGRESS_CHANNELS",
+    "channels": {
+      "stdout": {
+        "max_chars": 8192,
+        "max_bytes": 32768,
+        "opt_in_required": false
+      },
+      "stderr": {
+        "max_chars": 4096,
+        "max_bytes": 16384,
+        "opt_in_required": false
+      },
+      "final_expr_repr": {
+        "max_chars": 2048,
+        "max_bytes": 8192,
+        "opt_in_required": true
+      },
+      "traceback": {
+        "max_chars": 2048,
+        "max_bytes": 8192,
+        "aliases": ["exception"],
+        "opt_in_required": false
+      },
+      "state_summary": {
+        "max_chars": 8192,
+        "max_bytes": 32768,
+        "opt_in_required": false
+      },
+      "tool_output": {
+        "max_chars": 4096,
+        "max_bytes": 16384,
+        "opt_in_required": false
+      },
+      "artifact_summary": {
+        "max_chars": 2048,
+        "max_bytes": 8192,
+        "opt_in_required": false
+      }
+    },
+    "final_expr_auto_render_policy": "Suppressed by default (even when repl_explicit_egress_bounds=True); requires explicit opt-in via features().opt_in_final_expr_render, REPLConfig.opt_in_final_expr_render, or execute(..., render_final_expr=True)."
+  },
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/repl_environment/egress.py src/repl_environment/state.py src/repl_environment/environment.py src/repl_environment/types.py src/repl_environment/__init__.py src/features.py tests/unit/test_dh_di_namespace_shape_and_egress.py",
+      "exit_code": 0,
+      "summary": "All checks passed!"
+    },
+    "pytest": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_dh_di_namespace_shape_and_egress.py tests/unit/test_repl_preview_fixture.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_repl_state.py tests/unit/test_repl_state_extended.py tests/unit/test_repl_environment.py tests/unit/test_repl_spill_output.py",
+      "exit_code": 0,
+      "passed": 296,
+      "failed": 0,
+      "warnings": 3,
+      "duration_seconds": 169.48
+    }
+  },
+  "modified_files": [
+    "orchestration/runtime_flags.spec.yaml",
+    "src/features.py",
+    "src/repl_environment/__init__.py",
+    "src/repl_environment/egress.py",
+    "src/repl_environment/environment.py",
+    "src/repl_environment/state.py",
+    "src/repl_environment/types.py",
+    "tests/unit/test_dh_di_namespace_shape_and_egress.py"
+  ]
+}

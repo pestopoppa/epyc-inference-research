@@ -1,0 +1,1524 @@
+From 71b7173bf4d532454a2ae2d51f1699de2fef7a6f Mon Sep 17 00:00:00 2001
+From: pestopoppa <72076821+pestopoppa@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 13:51:43 +0000
+Subject: [PATCH] feat(repl): D-h namespace shape/bounded preview and D-i
+ kernel egress bounds
+
+---
+ orchestration/runtime_flags.spec.yaml         |   3 +
+ src/features.py                               |  10 +
+ src/repl_environment/__init__.py              |  15 +
+ src/repl_environment/egress.py                | 194 +++++++++
+ src/repl_environment/environment.py           | 207 ++++++++--
+ src/repl_environment/state.py                 | 289 ++++++++++++-
+ src/repl_environment/types.py                 |   8 +
+ .../test_dh_di_namespace_shape_and_egress.py  | 388 ++++++++++++++++++
+ 8 files changed, 1071 insertions(+), 43 deletions(-)
+ create mode 100644 src/repl_environment/egress.py
+ create mode 100644 tests/unit/test_dh_di_namespace_shape_and_egress.py
+
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 19c9b38a..7a6a5588 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -115,6 +115,7 @@ flags:
+   monty_repl: baseline
+   observed_dependency_logging: baseline
+   openai_compat: baseline
++  opt_in_final_expr_render: baseline
+   output_formalizer: baseline
+   output_spill_to_file: baseline
+   parallel_execution: baseline
+@@ -137,10 +138,12 @@ flags:
+   reasoning_runaway_retry: baseline
+   repl: baseline
+   repl_answer_force: baseline
++  repl_bounded_preview: baseline
+   repl_child_lane: baseline
+   repl_classify: baseline
+   repl_compaction: baseline
+   repl_embedding_pool: baseline
++  repl_explicit_egress_bounds: baseline
+   repl_explicit_final: baseline
+   repl_explicit_final_strict: baseline
+   repl_handles: baseline
+diff --git a/src/features.py b/src/features.py
+index 7d139eb9..cf9cd713 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -535,6 +535,13 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # and last-complete") storing state.provisional_answers; at max turns, selects the last
+     # provisional validating against output_schema. Default OFF in test and prod.
+     FeatureSpec("provisional_answer", False, False, "PROVISIONAL_ANSWER", "UFH14-B1e: expose non-terminal PROVISIONAL(answer) REPL primitive and rescue last schema-valid provisional answer at max turns (default off)"),
++    # D-h (2026-12-01): bounded-preview grammar in REPLEnvironment.get_state()
++    # (`name = type(len=N, first k: [...], last k: [...])` with true shape/length).
++    FeatureSpec("repl_bounded_preview", False, False, "REPL_BOUNDED_PREVIEW", "D-h: render REPL namespace variables in get_state() using bounded-preview grammar with true shape/length and head/tail slices (default off)", env_on="1", env_off="0"),
++    # D-i (2026-12-01): explicit per-channel caps across KERNEL_EGRESS_CHANNELS and
++    # opt-in cell final-expression auto-rendering.
++    FeatureSpec("repl_explicit_egress_bounds", False, False, "REPL_EXPLICIT_EGRESS_BOUNDS", "D-i: enforce explicit per-channel byte/char caps and deterministic truncation markers across all KERNEL_EGRESS_CHANNELS in REPL execution and state summaries (default off)", env_on="1", env_off="0"),
++    FeatureSpec("opt_in_final_expr_render", False, False, "OPT_IN_FINAL_EXPR_RENDER", "D-i: opt-in auto-rendering of a REPL cell's final expression value (bounded via KERNEL_EGRESS_CHANNELS['final_expr_repr']); suppressed when off (default off)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1121,6 +1128,9 @@ class Features:
+     ri25_delegation_record_capture: bool = False  # RI-25a: persist replayable per-delegate() JSONL records for RI-25 fold replay (default off)
+     patch_pre_gate_dispatch: bool = False  # EV-21 (EV-12): execution-free patch pre-gate before coder_escalation inference (default off)
+     provisional_answer: bool = False  # UFH14-B1e: non-terminal PROVISIONAL(answer) primitive + max-turns last-complete rescue (default off)
++    repl_bounded_preview: bool = False  # D-h: bounded-preview grammar with true shape/length in get_state() (default off)
++    repl_explicit_egress_bounds: bool = False  # D-i: explicit per-channel bounds across KERNEL_EGRESS_CHANNELS (default off)
++    opt_in_final_expr_render: bool = False  # D-i: opt-in auto-rendering of REPL cell final expression (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/repl_environment/__init__.py b/src/repl_environment/__init__.py
+index 4c9ca024..25e3c8df 100644
+--- a/src/repl_environment/__init__.py
++++ b/src/repl_environment/__init__.py
+@@ -26,6 +26,14 @@ from src.repl_environment.types import (
+     ExplorationLog,
+     REPLConfig,
+     ExecutionResult,
++    EgressChannelSpec,
++    KERNEL_EGRESS_CHANNELS,
++    bound_egress_channel,
++    get_egress_channel_spec,
++)
++from src.repl_environment.state import (
++    capture_variable_shape,
++    format_bounded_preview,
+ )
+ from src.repl_environment.security import ASTSecurityVisitor
+ from src.repl_environment.environment import (
+@@ -48,6 +56,13 @@ __all__ = [
+     "ExplorationLog",
+     "REPLConfig",
+     "ExecutionResult",
++    "EgressChannelSpec",
++    "KERNEL_EGRESS_CHANNELS",
++    "bound_egress_channel",
++    "get_egress_channel_spec",
++    # Shape & bounded preview (D-h)
++    "capture_variable_shape",
++    "format_bounded_preview",
+     # Security
+     "ASTSecurityVisitor",
+     # Core classes
+diff --git a/src/repl_environment/egress.py b/src/repl_environment/egress.py
+new file mode 100644
+index 00000000..e4fa18bf
+--- /dev/null
++++ b/src/repl_environment/egress.py
+@@ -0,0 +1,194 @@
++"""D-i: Canonical registry and explicit bounds for kernel-to-context egress channels.
++
++Every route through which the REPL kernel emits text into model context is
++enumerated in :data:`KERNEL_EGRESS_CHANNELS` with explicit character/byte caps
++and deterministic truncation markers:
++
++1. ``stdout``          — ``print()`` / ``sys.stdout`` captured during cell execution
++2. ``stderr``          — ``sys.stderr`` captured during cell execution
++3. ``final_expr_repr`` — opt-in auto-rendered ``repr()`` of a cell's final expression
++4. ``traceback``       — exception / traceback / syntax / security error text
++5. ``state_summary``   — ``REPLEnvironment.get_state()`` namespace digest
++6. ``tool_output``     — ``TOOL()`` / ``CALL()`` / structured observation / wrapped tool results
++7. ``artifact_summary`` — ``artifacts`` entries summarized into ``get_state()``
++
++When ``features().repl_explicit_egress_bounds`` is ``False`` (the default),
++legacy REPL output formatting is preserved unchanged. When enabled, every
++channel is strictly bounded to its declared ``max_chars`` and ``max_bytes``
++(including the truncation marker), and ``final_expr_repr`` remains suppressed
++unless explicitly opted in via ``features().opt_in_final_expr_render``,
++``REPLConfig.opt_in_final_expr_render``, or ``execute(..., render_final_expr=True)``.
++"""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class EgressChannelSpec:
++    """Bounds and policy metadata for one kernel-to-context egress channel."""
++
++    name: str
++    max_chars: int
++    max_bytes: int
++    truncation_marker_template: str
++    description: str
++    opt_in_required: bool = False
++    aliases: tuple[str, ...] = ()
++
++    def format_marker(self, omitted: int) -> str:
++        """Render the deterministic truncation marker for *omitted* characters."""
++        return self.truncation_marker_template.format(
++            channel=self.name,
++            omitted=max(0, int(omitted)),
++        )
++
++
++KERNEL_EGRESS_CHANNELS: dict[str, EgressChannelSpec] = {
++    "stdout": EgressChannelSpec(
++        name="stdout",
++        max_chars=8192,
++        max_bytes=32768,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Standard output captured during REPL cell execution.",
++    ),
++    "stderr": EgressChannelSpec(
++        name="stderr",
++        max_chars=4096,
++        max_bytes=16384,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Standard error captured during REPL cell execution.",
++    ),
++    "final_expr_repr": EgressChannelSpec(
++        name="final_expr_repr",
++        max_chars=2048,
++        max_bytes=8192,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Opt-in repr() of a cell's trailing expression statement.",
++        opt_in_required=True,
++    ),
++    "traceback": EgressChannelSpec(
++        name="traceback",
++        max_chars=2048,
++        max_bytes=8192,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Exception, syntax error, security error, or traceback text in ExecutionResult.error.",
++        aliases=("exception",),
++    ),
++    "state_summary": EgressChannelSpec(
++        name="state_summary",
++        max_chars=8192,
++        max_bytes=32768,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Namespace and state summary returned by REPLEnvironment.get_state().",
++    ),
++    "tool_output": EgressChannelSpec(
++        name="tool_output",
++        max_chars=4096,
++        max_bytes=16384,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Wrapped tool outputs and structured-mode tool observations.",
++    ),
++    "artifact_summary": EgressChannelSpec(
++        name="artifact_summary",
++        max_chars=2048,
++        max_bytes=8192,
++        truncation_marker_template="\n...[truncated {omitted} chars on channel '{channel}']",
++        description="Artifact preview lines rendered inside REPLEnvironment.get_state().",
++    ),
++}
++
++_CHANNEL_ALIASES: dict[str, str] = {
++    alias: canonical
++    for canonical, spec in KERNEL_EGRESS_CHANNELS.items()
++    for alias in spec.aliases
++}
++
++
++def get_egress_channel_spec(channel: str) -> EgressChannelSpec:
++    """Look up an :class:`EgressChannelSpec` by canonical name or alias."""
++    canonical = _CHANNEL_ALIASES.get(channel, channel)
++    if canonical not in KERNEL_EGRESS_CHANNELS:
++        known = ", ".join(sorted(KERNEL_EGRESS_CHANNELS))
++        raise KeyError(f"Unknown kernel egress channel {channel!r} (known: {known})")
++    return KERNEL_EGRESS_CHANNELS[canonical]
++
++
++def _truncate_utf8_prefix(text: str, max_chars: int, max_bytes: int) -> str:
++    """Return the longest prefix of *text* fitting within both char and UTF-8 byte caps."""
++    if max_chars <= 0 or max_bytes <= 0 or not text:
++        return ""
++    clipped = text[:max_chars]
++    if len(clipped.encode("utf-8")) <= max_bytes:
++        return clipped
++    lo, hi = 0, len(clipped)
++    while lo < hi:
++        mid = (lo + hi + 1) // 2
++        if len(clipped[:mid].encode("utf-8")) <= max_bytes:
++            lo = mid
++        else:
++            hi = mid - 1
++    return clipped[:lo]
++
++
++def bound_egress_channel(
++    channel: str,
++    text: str,
++    *,
++    max_chars: int | None = None,
++    max_bytes: int | None = None,
++) -> tuple[str, bool]:
++    """Enforce the per-channel char and UTF-8 byte bounds on *text*.
++
++    Guarantees that the returned string (including the truncation marker) is
++    within both ``max_chars`` and ``max_bytes``.
++
++    Returns:
++        ``(bounded_text, was_truncated)``.
++    """
++    spec = get_egress_channel_spec(channel)
++    cap_chars = spec.max_chars if max_chars is None else max(0, int(max_chars))
++    cap_bytes = spec.max_bytes if max_bytes is None else max(0, int(max_bytes))
++
++    if text is None:
++        text = ""
++    elif not isinstance(text, str):
++        text = str(text)
++
++    if len(text) <= cap_chars and len(text.encode("utf-8")) <= cap_bytes:
++        return text, False
++
++    worst_marker = spec.format_marker(len(text))
++    worst_marker_bytes = len(worst_marker.encode("utf-8"))
++    head_chars_budget = max(0, cap_chars - len(worst_marker))
++    head_bytes_budget = max(0, cap_bytes - worst_marker_bytes)
++
++    head = _truncate_utf8_prefix(text, head_chars_budget, head_bytes_budget)
++    marker = spec.format_marker(len(text) - len(head))
++    combined = head + marker
++
++    # Shrink head if marker somehow still exceeded cap (e.g., very tight custom caps).
++    while head and (len(combined) > cap_chars or len(combined.encode("utf-8")) > cap_bytes):
++        head = head[:-1]
++        marker = spec.format_marker(len(text) - len(head))
++        combined = head + marker
++
++    if len(combined) > cap_chars or len(combined.encode("utf-8")) > cap_bytes:
++        combined = _truncate_utf8_prefix(marker, cap_chars, cap_bytes)
++
++    return combined, True
++
++
++def egress_bounds_enabled() -> bool:
++    """Return True when strict per-channel egress bounding is enabled."""
++    from src.features import features
++
++    return bool(getattr(features(), "repl_explicit_egress_bounds", False))
++
++
++def final_expr_render_enabled() -> bool:
++    """Return True when cell final-expression auto-rendering is opted in via feature flag."""
++    from src.features import features
++
++    return bool(getattr(features(), "opt_in_final_expr_render", False))
+diff --git a/src/repl_environment/environment.py b/src/repl_environment/environment.py
+index 947a5a3b..762b7e4e 100644
+--- a/src/repl_environment/environment.py
++++ b/src/repl_environment/environment.py
+@@ -26,9 +26,17 @@ from src.repl_environment.types import (
+     REPLSecurityError,
+     REPLDeadline,
+     REPLTimeout,
++    TOOL_OUTPUT_START,
++    TOOL_OUTPUT_END,
+     wrap_tool_output,
+     neutralise_tool_markers,
+ )
++from src.repl_environment.egress import (
++    bound_egress_channel,
++    egress_bounds_enabled,
++    final_expr_render_enabled,
++    get_egress_channel_spec,
++)
+ from src.repl_environment.parallel_dispatch import (
+     _ParallelCall,
+     _eval_ast_arg,
+@@ -36,7 +44,11 @@ from src.repl_environment.parallel_dispatch import (
+     extract_tool_calls,
+     execute_parallel_calls,
+ )
+-from src.repl_environment.security import ASTSecurityVisitor, harden_exception_handlers
++from src.repl_environment.security import (
++    ASTSecurityVisitor,
++    _HandlerHardener,
++    harden_exception_handlers,
++)
+ from src.repl_environment.unicode_sanitizer import sanitize_code_unicode
+ from src.repl_environment import exception_schema as _exception_schema
+ from src import denial_hints as _denial_hints
+@@ -838,9 +850,22 @@ class REPLEnvironment(
+         content, and records the escaped form so the exact-string strip fallback
+         still matches what was emitted.
+         """
++        enforce_bounds = egress_bounds_enabled()
+         if self._deferred_tool_results:
++            if enforce_bounds:
++                output, _ = bound_egress_channel("tool_output", output)
+             return output
+         output = neutralise_tool_markers(output)
++        if enforce_bounds:
++            spec = get_egress_channel_spec("tool_output")
++            overhead_chars = len(TOOL_OUTPUT_START) + len(TOOL_OUTPUT_END)
++            overhead_bytes = len((TOOL_OUTPUT_START + TOOL_OUTPUT_END).encode("utf-8"))
++            output, _ = bound_egress_channel(
++                "tool_output",
++                output,
++                max_chars=max(0, spec.max_chars - overhead_chars),
++                max_bytes=max(0, spec.max_bytes - overhead_bytes),
++            )
+         self.artifacts.setdefault("_tool_outputs", []).append(output)
+         return wrap_tool_output(output)
+ 
+@@ -1021,9 +1046,77 @@ class REPLEnvironment(
+         routed through ``_spill_output(..., error=...)`` -> head+tail+peek, no worker."""
+         capped = self._bundle_cap_output(text)
+         if self._spill_error_preserve_enabled() and len(capped) > self.config.output_cap:
+-            return self._spill_output(capped, error=capped)
++            capped = self._spill_output(capped, error=capped)
++        if egress_bounds_enabled():
++            capped, _ = bound_egress_channel("traceback", capped)
+         return capped
+ 
++    def _bound_error(self, text: str) -> str:
++        """Bound an error/traceback string on the 'traceback' channel when egress bounds are active."""
++        if not egress_bounds_enabled():
++            return text
++        bounded, _ = bound_egress_channel("traceback", text)
++        return bounded
++
++    def _should_render_final_expr(self, render_final_expr: bool | None) -> bool:
++        """Return True only when cell final-expression auto-rendering is explicitly opted in."""
++        if render_final_expr is not None:
++            return bool(render_final_expr)
++        if getattr(self.config, "opt_in_final_expr_render", False):
++            return True
++        return final_expr_render_enabled()
++
++    def _exec_cell(self, code: str, *, render_final_expr: bool) -> str:
++        """Execute *code* in ``self._globals``; optionally render a trailing expression value."""
++        if not render_final_expr:
++            exec(harden_exception_handlers(code), self._globals)
++            return ""
++        tree = ast.parse(code, mode="exec")
++        tree = ast.fix_missing_locations(_HandlerHardener().visit(tree))
++        if tree.body and isinstance(tree.body[-1], ast.Expr):
++            prefix_body = tree.body[:-1]
++            if prefix_body:
++                prefix_mod = ast.Module(body=prefix_body, type_ignores=[])
++                ast.fix_missing_locations(prefix_mod)
++                exec(compile(prefix_mod, "<string>", "exec"), self._globals)
++            tail_expr = ast.Expression(body=tree.body[-1].value)
++            ast.fix_missing_locations(tail_expr)
++            expr_val = eval(compile(tail_expr, "<string>", "eval"), self._globals)
++            if expr_val is not None:
++                from src.repl_environment.redaction import redact_if_enabled
++
++                expr_repr = redact_if_enabled(repr(expr_val))
++                bounded_expr, _ = bound_egress_channel("final_expr_repr", expr_repr)
++                return bounded_expr
++            return ""
++        exec(compile(tree, "<string>", "exec"), self._globals)
++        return ""
++
++    @staticmethod
++    def _format_cell_output(
++        stdout_raw: str,
++        stderr_raw: str,
++        final_expr_out: str,
++        *,
++        egress_bounds: bool,
++    ) -> str:
++        """Combine stdout, optional opt-in final_expr_repr, and stderr with channel bounds."""
++        if egress_bounds:
++            stdout_part, _ = bound_egress_channel("stdout", stdout_raw)
++            stderr_part = bound_egress_channel("stderr", stderr_raw)[0] if stderr_raw else ""
++        else:
++            stdout_part = stdout_raw
++            stderr_part = stderr_raw
++
++        output = stdout_part
++        if final_expr_out:
++            if output and not output.endswith("\n"):
++                output += "\n"
++            output += final_expr_out
++        if stderr_part:
++            output += "\n[STDERR]\n" + stderr_part
++        return output
++
+     def _is_error_bearing(self, output: str, error: str | None) -> bool:
+         return bool(error) or bool(self._ERROR_MARKER_RE.search(output))
+ 
+@@ -1221,7 +1314,13 @@ class REPLEnvironment(
+         parts.append("--- End Hint ---")
+         return "\n".join(parts)
+ 
+-    def _execute_structured(self, code: str, start_time: float) -> ExecutionResult:
++    def _execute_structured(
++        self,
++        code: str,
++        start_time: float,
++        *,
++        render_final_expr: bool | None = None,
++    ) -> ExecutionResult:
+         """Execute in structured (React-style) mode: one tool call per turn.
+ 
+         This mode enforces the Thought/Action/Observation pattern:
+@@ -1252,7 +1351,7 @@ class REPLEnvironment(
+             return ExecutionResult(
+                 output="",
+                 is_final=False,
+-                error=str(e),
++                error=self._bound_error(str(e)),
+                 elapsed_seconds=time.perf_counter() - start_time,
+             )
+ 
+@@ -1510,15 +1609,20 @@ class REPLEnvironment(
+                     pass
+ 
+             try:
++                egress_bounds = egress_bounds_enabled()
++                render_final = self._should_render_final_expr(render_final_expr)
+                 with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
+-                    exec(harden_exception_handlers(code), self._globals)
++                    final_expr_out = self._exec_cell(code, render_final_expr=render_final)
+                 if _deadline_state["hit"]:
+                     # the deadline fired but model code swallowed it: still a timeout
+                     raise REPLDeadline(self.timeout_error)
+ 
+-                output = stdout_capture.getvalue()
+-                if stderr_capture.getvalue():
+-                    output += "\n[STDERR]\n" + stderr_capture.getvalue()
++                output = self._format_cell_output(
++                    stdout_capture.getvalue(),
++                    stderr_capture.getvalue(),
++                    final_expr_out,
++                    egress_bounds=egress_bounds,
++                )
+ 
+                 # Redact credentials before they enter model context
+                 from src.repl_environment.redaction import redact_if_enabled
+@@ -1531,12 +1635,17 @@ class REPLEnvironment(
+                 else:
+                     observation = "Observation: [No output]"
+ 
+-                # Spill large output to file with summary
+-                observation = self._spill_output(observation)
++                if egress_bounds:
++                    observation, _ = bound_egress_channel("tool_output", observation)
++                else:
++                    # Spill large output to file with summary
++                    observation = self._spill_output(observation)
+ 
+                 # S3a: Append contextual suggestions (feature-gated)
+                 _tool_name = tool_calls[0] if tool_calls else ""
+                 observation = self._maybe_append_suggestions(_tool_name, observation)
++                if egress_bounds:
++                    observation, _ = bound_egress_channel("tool_output", observation)
+ 
+                 return ExecutionResult(
+                     output=observation,
+@@ -1551,8 +1660,11 @@ class REPLEnvironment(
+                 return self._timeout_result(start_time)
+ 
+             except FinalSignal as e:
++                final_out = stdout_capture.getvalue()
++                if egress_bounds_enabled():
++                    final_out, _ = bound_egress_channel("stdout", final_out)
+                 return ExecutionResult(
+-                    output=stdout_capture.getvalue(),
++                    output=final_out,
+                     is_final=True,
+                     final_answer=e.answer,
+                     elapsed_seconds=time.perf_counter() - start_time,
+@@ -1563,7 +1675,7 @@ class REPLEnvironment(
+                 return ExecutionResult(
+                     output="",
+                     is_final=False,
+-                    error=f"SyntaxError: {e}{hint}",
++                    error=self._bound_error(f"SyntaxError: {e}{hint}"),
+                     elapsed_seconds=time.perf_counter() - start_time,
+                 )
+ 
+@@ -1572,10 +1684,13 @@ class REPLEnvironment(
+                     self.mark_timed_out()
+                     return self._timeout_result(start_time)
+                 hint = self._tool_hint_if_relevant(code, e)
++                err_out = stdout_capture.getvalue()
++                if egress_bounds_enabled():
++                    err_out, _ = bound_egress_channel("stdout", err_out)
+                 return ExecutionResult(
+-                    output=self._bundle_cap_output(stdout_capture.getvalue()),
++                    output=self._bundle_cap_output(err_out),
+                     is_final=False,
+-                    error=_exception_schema.format_exception(e, hint=hint),
++                    error=self._bound_error(_exception_schema.format_exception(e, hint=hint)),
+                     elapsed_seconds=time.perf_counter() - start_time,
+                 )
+ 
+@@ -1793,7 +1908,7 @@ class REPLEnvironment(
+             elapsed_seconds=time.perf_counter() - start_time,
+         )
+ 
+-    def execute(self, code: str) -> ExecutionResult:
++    def execute(self, code: str, *, render_final_expr: bool | None = None) -> ExecutionResult:
+         """Execute model code. Refuses re-entrant calls: a nested ``execute`` would
+         reset the outer call's SIGALRM deadline (``signal.alarm(0)`` in its ``finally``)."""
+         if getattr(self, "_in_execute", False):
+@@ -1818,7 +1933,7 @@ class REPLEnvironment(
+         if _hs is not None:
+             _hs.begin_cell()
+         try:
+-            _res = self._execute_impl(code)
++            _res = self._execute_impl(code, render_final_expr=render_final_expr)
+             if _hs is not None:  # CM-5: only a cell that succeeded may write handles
+                 _hs.rollback() if getattr(_res, "error", None) else _hs.commit()
+             return _res
+@@ -1829,11 +1944,19 @@ class REPLEnvironment(
+         finally:
+             self._in_execute = False
+ 
+-    def _execute_impl(self, code: str) -> ExecutionResult:
++    def _execute_impl(
++        self,
++        code: str,
++        *,
++        render_final_expr: bool | None = None,
++    ) -> ExecutionResult:
+         """Execute Python code in the sandboxed environment.
+ 
+         Args:
+             code: Python code to execute.
++            render_final_expr: Explicit per-call opt-in/out for trailing expression
++                auto-rendering. ``None`` delegates to ``REPLConfig.opt_in_final_expr_render``
++                and ``features().opt_in_final_expr_render`` (both default ``False``).
+ 
+         Returns:
+             ExecutionResult with output, is_final flag, and optional error.
+@@ -1849,7 +1972,9 @@ class REPLEnvironment(
+ 
+         # Structured mode: React-style one-tool-per-turn execution
+         if self._structured_mode:
+-            result = self._execute_structured(code, start_time)
++            result = self._execute_structured(
++                code, start_time, render_final_expr=render_final_expr
++            )
+             if self._context_bundle is not None:
+                 result.output = self._bundle_cap_output(result.output or "")
+                 if result.error:
+@@ -1868,7 +1993,7 @@ class REPLEnvironment(
+             return ExecutionResult(
+                 output="",
+                 is_final=False,
+-                error=str(e),
++                error=self._bound_error(str(e)),
+                 elapsed_seconds=time.perf_counter() - start_time,
+             )
+ 
+@@ -1903,15 +2028,20 @@ class REPLEnvironment(
+                     pass  # Not main thread — skip signal-based timeout
+ 
+             try:
++                egress_bounds = egress_bounds_enabled()
++                render_final = self._should_render_final_expr(render_final_expr)
+                 with redirect_stdout(stdout_capture), redirect_stderr(stderr_capture):
+-                    exec(harden_exception_handlers(code), self._globals)
++                    final_expr_out = self._exec_cell(code, render_final_expr=render_final)
+                 if _deadline_state["hit"]:
+                     # the deadline fired but model code swallowed it: still a timeout
+                     raise REPLDeadline(self.timeout_error)
+ 
+-                output = stdout_capture.getvalue()
+-                if stderr_capture.getvalue():
+-                    output += "\n[STDERR]\n" + stderr_capture.getvalue()
++                output = self._format_cell_output(
++                    stdout_capture.getvalue(),
++                    stderr_capture.getvalue(),
++                    final_expr_out,
++                    egress_bounds=egress_bounds,
++                )
+ 
+                 # Redact credentials before they enter model context
+                 from src.repl_environment.redaction import redact_if_enabled
+@@ -1921,9 +2051,13 @@ class REPLEnvironment(
+                 # INF-78 OAB-7: per-turn print cap while a context bundle is attached.
+                 output = self._bundle_cap_output(output)
+ 
+-                # Spill large output to file with summary
++                # Spill large output to file with summary (unless egress bounds already
++                # bounded single-channel output, or combined output exceeds config cap).
+                 output = self._spill_output(output)
+ 
++                if egress_bounds and not stderr_capture.getvalue() and not final_expr_out:
++                    output, _ = bound_egress_channel("stdout", output)
++
+                 return ExecutionResult(
+                     output=output,
+                     is_final=False,
+@@ -1937,7 +2071,10 @@ class REPLEnvironment(
+                 return self._timeout_result(start_time)
+ 
+             except FinalSignal as e:
+-                output = self._bundle_cap_output(stdout_capture.getvalue())
++                final_out = stdout_capture.getvalue()
++                if egress_bounds_enabled():
++                    final_out, _ = bound_egress_channel("stdout", final_out)
++                output = self._bundle_cap_output(final_out)
+                 return ExecutionResult(
+                     output=output,
+                     is_final=True,
+@@ -1950,7 +2087,7 @@ class REPLEnvironment(
+                 return ExecutionResult(
+                     output="",
+                     is_final=False,
+-                    error=f"SyntaxError: {e}{hint}",
++                    error=self._bound_error(f"SyntaxError: {e}{hint}"),
+                     elapsed_seconds=time.perf_counter() - start_time,
+                 )
+ 
+@@ -1959,11 +2096,14 @@ class REPLEnvironment(
+                     self.mark_timed_out()
+                     return self._timeout_result(start_time)
+                 hint = self._tool_hint_if_relevant(code, e)
++                err_out = stdout_capture.getvalue()
++                if egress_bounds_enabled():
++                    err_out, _ = bound_egress_channel("stdout", err_out)
+                 return ExecutionResult(
+                     # INF-78 OAB-7: the print cap holds on the error path too -- for the
+                     # printed output AND the exception text (`raise ValueError(context[...])`
+                     # would otherwise carry a pulled value into the root prompt uncapped).
+-                    output=self._bundle_cap_output(stdout_capture.getvalue()),
++                    output=self._bundle_cap_output(err_out),
+                     is_final=False,
+                     error=self._error_text_for_result(_exception_schema.format_exception(e, hint=hint)),
+                     elapsed_seconds=time.perf_counter() - start_time,
+@@ -2096,7 +2236,7 @@ class _RestrictedREPLEnvironment(REPLEnvironment):
+             llm_primitives=self.llm_primitives,
+         )
+ 
+-    def execute(self, code: str) -> ExecutionResult:
++    def execute(self, code: str, *, render_final_expr: bool | None = None) -> ExecutionResult:
+         """Execute using RestrictedPython.
+ 
+         Args:
+@@ -2113,7 +2253,7 @@ class _RestrictedREPLEnvironment(REPLEnvironment):
+         from src.repl_environment import child_lane as _child_lane
+ 
+         if _child_lane.enabled():  # D-RI-CONTAIN-T2: the contained lane has its own gates
+-            return REPLEnvironment.execute(self, code)
++            return REPLEnvironment.execute(self, code, render_final_expr=render_final_expr)
+ 
+         # Use the restricted executor
+         result = self._restricted_executor.execute(code)
+@@ -2130,11 +2270,18 @@ class _RestrictedREPLEnvironment(REPLEnvironment):
+ 
+             output = redact_if_enabled(output)
+ 
++        error = result.error
++        if egress_bounds_enabled():
++            if output:
++                output, _ = bound_egress_channel("stdout", output)
++            if error:
++                error, _ = bound_egress_channel("traceback", error)
++
+         # Convert to our ExecutionResult type
+         return ExecutionResult(
+             output=output,
+             is_final=result.is_final,
+             final_answer=result.final_answer,
+-            error=result.error,
++            error=error,
+             elapsed_seconds=result.elapsed_seconds,
+         )
+diff --git a/src/repl_environment/state.py b/src/repl_environment/state.py
+index 472c7db6..80af5adf 100644
+--- a/src/repl_environment/state.py
++++ b/src/repl_environment/state.py
+@@ -5,13 +5,19 @@ Provides mixin with: get_state, exploration log access, checkpoint, restore, res
+ 
+ from __future__ import annotations
+ 
++import collections
++import collections.abc
++import inspect
++import itertools
+ import json
+ import logging
++import pickle
+ import time
+ import types
+ from typing import Any, TYPE_CHECKING
+ 
+ from src.repl_environment import safe_pickle
++from src.repl_environment.egress import bound_egress_channel, egress_bounds_enabled
+ from src.repl_environment.types import ExplorationEvent, ExplorationLog, REPLTimeout
+ 
+ if TYPE_CHECKING:
+@@ -33,6 +39,222 @@ def _is_json_serializable(value: Any) -> bool:
+         return False
+ 
+ 
++def _safe_repr(value: Any, max_chars: int = 240) -> str:
++    """Best-effort bounded repr() that never raises on hostile objects."""
++    try:
++        text = repr(value)
++    except Exception as exc:
++        return f"<unrepresentable {type(value).__name__}: {type(exc).__name__}>"
++    if len(text) > max_chars:
++        return text[:max_chars] + "..."
++    return text
++
++
++def _is_picklable(value: Any) -> bool:
++    """Return True if *value* can be serialized via standard pickle without raising."""
++    try:
++        pickle.dumps(value, protocol=safe_pickle.PICKLE_PROTOCOL)
++        return True
++    except Exception:
++        return False
++
++
++def capture_variable_shape(val: Any) -> dict[str, Any]:
++    """D-h: capture truthful shape/length/picklability metadata for any REPL variable.
++
++    Never consumes generators or iterators, never fabricates a length, and safely
++    handles un-picklable objects (locks, open file handles, lambdas/closures).
++    """
++    type_name = type(val).__name__
++    is_type_obj = isinstance(val, type)
++    is_iterator = inspect.isgenerator(val) or isinstance(val, collections.abc.Iterator)
++
++    true_len: int | None = None
++    if not is_type_obj and hasattr(val, "__len__"):
++        try:
++            raw_len = len(val)
++            if isinstance(raw_len, int) and not isinstance(raw_len, bool):
++                true_len = int(raw_len)
++        except Exception:
++            true_len = None
++
++    shape_val: list[int] | None = None
++    if not is_type_obj:
++        try:
++            raw_shape = getattr(val, "shape", None)
++        except Exception:
++            raw_shape = None
++        if raw_shape is not None and not callable(raw_shape) and isinstance(raw_shape, (tuple, list)):
++            try:
++                shape_val = [int(d) for d in raw_shape]
++            except Exception:
++                shape_val = None
++
++    ndim_val: int | None = None
++    if not is_type_obj:
++        try:
++            raw_ndim = getattr(val, "ndim", None)
++        except Exception:
++            raw_ndim = None
++        if isinstance(raw_ndim, int) and not isinstance(raw_ndim, bool):
++            ndim_val = int(raw_ndim)
++        elif shape_val is not None:
++            ndim_val = len(shape_val)
++
++    dtype_val: str | None = None
++    if not is_type_obj:
++        try:
++            raw_dtype = getattr(val, "dtype", None)
++        except Exception:
++            raw_dtype = None
++        if raw_dtype is not None and not callable(raw_dtype):
++            try:
++                dtype_val = str(raw_dtype)[:64]
++            except Exception:
++                dtype_val = None
++
++    keys_count: int | None = None
++    if not is_type_obj and isinstance(val, collections.abc.Mapping):
++        keys_count = true_len
++
++    picklable = _is_picklable(val)
++
++    if shape_val is not None:
++        summary_parts = [f"shape={tuple(shape_val)}"]
++        if ndim_val is not None:
++            summary_parts.append(f"ndim={ndim_val}")
++        if dtype_val is not None:
++            summary_parts.append(f"dtype={dtype_val}")
++        size_summary = ", ".join(summary_parts)
++    elif keys_count is not None:
++        size_summary = f"keys={keys_count}"
++    elif true_len is not None:
++        size_summary = f"len={true_len}"
++    elif is_iterator:
++        size_summary = "unbounded/lazy iterator (len unknown)"
++    elif val is None or isinstance(val, (bool, int, float, complex)):
++        size_summary = "scalar"
++    elif callable(val):
++        size_summary = "callable (un-sized)"
++    else:
++        size_summary = "un-sized" if picklable else "un-sized (unpicklable)"
++
++    return {
++        "type": type_name,
++        "len": true_len,
++        "shape": shape_val,
++        "ndim": ndim_val,
++        "dtype": dtype_val,
++        "keys_count": keys_count,
++        "picklable": picklable,
++        "size_summary": size_summary,
++    }
++
++
++def format_bounded_preview(name: str, val: Any, k: int = 3) -> str:
++    """D-h / D-RI-PREVIEW-1: render a variable with true length/shape and head/tail slices.
++
++    For sequences of length ``N > 2*k``, produces::
++
++        name = type(len=N, first k: [...], last k: [...])
++
++    preserving both the exact length ``N`` and tail items so downstream consumers
++    never infer a whole-collection rule from only the leading slice.
++    """
++    k = max(1, int(k))
++    info = capture_variable_shape(val)
++    t = info["type"]
++
++    if inspect.isgenerator(val) or isinstance(val, collections.abc.Iterator):
++        return f"{name} = {t}(len=unknown, {info['size_summary']}, picklable={info['picklable']})"
++
++    if info["shape"] is not None:
++        parts = [f"shape={tuple(info['shape'])}"]
++        if info["ndim"] is not None:
++            parts.append(f"ndim={info['ndim']}")
++        if info["dtype"] is not None:
++            parts.append(f"dtype={info['dtype']}")
++        n = info["len"]
++        if n is not None:
++            parts.append(f"len={n}")
++            try:
++                if 0 < n <= 2 * k:
++                    items = val.tolist() if hasattr(val, "tolist") else list(val)
++                    parts.append(f"items={_safe_repr(items, max_chars=240)}")
++                elif n > 2 * k:
++                    head = val[:k]
++                    tail = val[-k:]
++                    head_obj = head.tolist() if hasattr(head, "tolist") else head
++                    tail_obj = tail.tolist() if hasattr(tail, "tolist") else tail
++                    parts.append(f"first {k}: {_safe_repr(head_obj, max_chars=180)}")
++                    parts.append(f"last {k}: {_safe_repr(tail_obj, max_chars=180)}")
++            except Exception:
++                pass
++        return f"{name} = {t}({', '.join(parts)})"
++
++    if isinstance(val, collections.abc.Mapping):
++        n = len(val)
++        if n == 0:
++            return f"{name} = {t}(len=0, {{}})"
++        if n <= 2 * k:
++            items = dict(itertools.islice(val.items(), n))
++            return f"{name} = {t}(len={n}, {_safe_repr(items, max_chars=480)})"
++        head = list(itertools.islice(val.items(), k))
++        tail = list(collections.deque(val.items(), maxlen=k))
++        return (
++            f"{name} = {t}(len={n}, first {k}: {_safe_repr(head, max_chars=480)}, "
++            f"last {k}: {_safe_repr(tail, max_chars=480)})"
++        )
++
++    if isinstance(val, (set, frozenset)):
++        n = len(val)
++        if n == 0:
++            return f"{name} = {t}(len=0, {t}())"
++        if n <= 2 * k:
++            return f"{name} = {t}(len={n}, {_safe_repr(list(val), max_chars=480)})"
++        head = list(itertools.islice(val, k))
++        tail = list(collections.deque(val, maxlen=k))
++        return (
++            f"{name} = {t}(len={n}, first {k}: {_safe_repr(head, max_chars=480)}, "
++            f"last {k}: {_safe_repr(tail, max_chars=480)})"
++        )
++
++    if isinstance(val, (str, bytes, bytearray)):
++        n = len(val)
++        slice_k = max(16, k * 12)
++        if n <= slice_k * 2:
++            return f"{name} = {t}(len={n}, {val!r})"
++        return (
++            f"{name} = {t}(len={n}, first {slice_k}: {val[:slice_k]!r}, "
++            f"last {slice_k}: {val[-slice_k:]!r})"
++        )
++
++    if isinstance(val, (list, tuple, range)) or (
++        isinstance(val, collections.abc.Sequence) and not isinstance(val, (str, bytes, bytearray))
++    ):
++        n = len(val)
++        if n == 0:
++            return f"{name} = {t}(len=0, [])"
++        if n <= 2 * k:
++            return f"{name} = {t}(len={n}, {_safe_repr(list(val), max_chars=480)})"
++        if isinstance(val, range):
++            head = [val[i] for i in range(k)]
++            tail = [val[i] for i in range(n - k, n)]
++        else:
++            head = list(val[:k])
++            tail = list(val[-k:])
++        head_r = repr(head) if len(repr(head)) <= 2000 else _safe_repr(head, max_chars=480)
++        tail_r = repr(tail) if len(repr(tail)) <= 2000 else _safe_repr(tail, max_chars=480)
++        return f"{name} = {t}(len={n}, first {k}: {head_r}, last {k}: {tail_r})"
++
++    preview = _safe_repr(val, max_chars=80)
++    if info["len"] is not None:
++        return f"{name} = {t}(len={info['len']}, picklable={info['picklable']}, {preview})"
++    if not info["picklable"]:
++        return f"{name} = {t}({info['size_summary']}, picklable=False, {preview})"
++    return f"{name} = {t}({preview})"
++
++
+ class _StateMixin:
+     """Mixin providing state inspection and persistence.
+ 
+@@ -58,12 +280,33 @@ class _StateMixin:
+         _build_globals: Callable[[], dict] — method to rebuild globals dict
+     """
+ 
++    def get_namespace_shapes(self) -> dict[str, dict[str, Any]]:
++        """Capture shape/length/picklability metadata for all user-defined globals.
++
++        Covers every user variable in ``self._globals`` including un-picklable objects
++        (locks, open file handles, generators, lambdas/closures).
++        """
++        globals_dict = getattr(self, "_globals", {})
++        builtin_keys = getattr(self, "_builtin_global_keys", frozenset())
++        shapes: dict[str, dict[str, Any]] = {}
++        for key, value in globals_dict.items():
++            if key in builtin_keys or key.startswith("_"):
++                continue
++            shapes[key] = capture_variable_shape(value)
++        return shapes
++
+     def get_state(self) -> str:
+         """Get a summary of current REPL state for the Root LM.
+ 
+         Returns:
+             String describing available variables and artifacts.
+         """
++        from src.features import features as _get_features
++
++        _feat = _get_features()
++        use_bounded_preview = bool(getattr(_feat, "repl_bounded_preview", False))
++        enforce_egress_bounds = egress_bounds_enabled()
++
+         deferred_mode = bool(getattr(self, "_deferred_tool_results", False))
+         artifact_keys = list(self.artifacts.keys()) if self.artifacts else []
+         if deferred_mode and "_tool_outputs" in artifact_keys:
+@@ -83,19 +326,26 @@ class _StateMixin:
+             f"artifacts: {artifact_keys if artifact_keys else '{}'}",
+         ]
+         if getattr(self, "_provisional_answers", None):
+-            from src.features import features as _get_features
+-
+-            if getattr(_get_features(), "provisional_answer", False) is True:
++            if getattr(_feat, "provisional_answer", False) is True:
+                 state_lines.append(f"provisional_answers: {len(self._provisional_answers)} recorded")
+ 
+-        # Show artifact previews
++        # Show artifact previews (bounded on channel 'artifact_summary' when egress bounds enabled)
++        artifact_lines: list[str] = []
+         for key, value in self.artifacts.items():
+             if deferred_mode and key == "_tool_outputs":
+                 continue
+             preview = str(value)[:100]
+             if len(str(value)) > 100:
+                 preview += "..."
+-            state_lines.append(f"  artifacts['{key}']: {preview}")
++            artifact_lines.append(f"  artifacts['{key}']: {preview}")
++        if artifact_lines:
++            if enforce_egress_bounds:
++                bounded_artifacts, _ = bound_egress_channel(
++                    "artifact_summary", "\n".join(artifact_lines)
++                )
++                state_lines.append(bounded_artifacts)
++            else:
++                state_lines.extend(artifact_lines)
+ 
+         # Show user-defined variables that persist across turns.
+         globals_dict = getattr(self, "_globals", {})
+@@ -104,11 +354,14 @@ class _StateMixin:
+         for key, value in globals_dict.items():
+             if key in builtin_keys or key.startswith("_"):
+                 continue
+-            type_name = type(value).__name__
+-            preview = repr(value)
+-            if len(preview) > 80:
+-                preview = preview[:80] + "..."
+-            user_vars.append(f"  {key} ({type_name}) = {preview}")
++            if use_bounded_preview:
++                user_vars.append(f"  {format_bounded_preview(key, value)}")
++            else:
++                type_name = type(value).__name__
++                preview = repr(value)
++                if len(preview) > 80:
++                    preview = preview[:80] + "..."
++                user_vars.append(f"  {key} ({type_name}) = {preview}")
+ 
+         if bundle is not None:
+             # INF-78 OAB-7: a variable's repr preview is the second route (after print)
+@@ -139,7 +392,10 @@ class _StateMixin:
+             state_lines.append("")
+             state_lines.append(self._research_context.render())
+ 
+-        return "\n".join(state_lines)
++        rendered = "\n".join(state_lines)
++        if enforce_egress_bounds:
++            rendered, _ = bound_egress_channel("state_summary", rendered)
++        return rendered
+ 
+     # ---- curation layer (D-d) ----
+ 
+@@ -471,14 +727,17 @@ class _StateMixin:
+ 
+         curated = self.get_curated()
+ 
+-        def _lineage(value: Any, tier: str, key: str) -> dict[str, Any]:
++        def _lineage(value: Any, tier: str, key: str, *, skip_reason: str | None = None) -> dict[str, Any]:
+             entry = {
+                 "role": getattr(self, "role", "unknown"),
+                 "saved_at_execution_count": self._execution_count,
+                 "saved_at_ts": time.time(),
+                 "value_type": type(value).__name__,
+                 "tier": tier,
++                "shape": capture_variable_shape(value),
+             }
++            if skip_reason is not None:
++                entry["skip_reason"] = skip_reason
+             if key in curated:
+                 entry["curated"] = True
+                 if curated[key]:
+@@ -499,8 +758,12 @@ class _StateMixin:
+                 pickled_globals[key] = safe_pickle.dumps(value)
+                 variable_lineage[key] = _lineage(value, "pickle", key)
+             except Exception as e:
++                reason = str(e)[:200]
+                 skipped_user_globals.append(key)
+-                skip_reasons[key] = str(e)[:200]
++                skip_reasons[key] = reason
++                # D-h: still record shape + lineage for un-picklable/skipped variables
++                # so namespace digests never omit them or lie about their shape.
++                variable_lineage[key] = _lineage(value, "skipped", key, skip_reason=reason)
+ 
+         curated_lost = [k for k in skipped_user_globals if k in curated]
+         if curated_lost:
+diff --git a/src/repl_environment/types.py b/src/repl_environment/types.py
+index c7c8feb5..a23b9b64 100644
+--- a/src/repl_environment/types.py
++++ b/src/repl_environment/types.py
+@@ -6,6 +6,12 @@ from dataclasses import dataclass, field
+ from typing import Any, TYPE_CHECKING
+ 
+ from src.config import _registry_timeout
++from src.repl_environment.egress import (  # noqa: F401
++    EgressChannelSpec,
++    KERNEL_EGRESS_CHANNELS,
++    bound_egress_channel,
++    get_egress_channel_spec,
++)
+ 
+ if TYPE_CHECKING:
+     pass
+@@ -329,6 +335,8 @@ class REPLConfig:
+     # When True, enforces single tool call per execute() and returns observation.
+     # Replaces separate React mode with unified REPL that can operate in structured fashion.
+     structured_mode: bool = False
++    # D-i: opt-in auto-rendering of a cell's final expression value (default False).
++    opt_in_final_expr_render: bool = False
+     allowed_builtins: frozenset[str] = field(
+         default_factory=lambda: frozenset(
+             {
+diff --git a/tests/unit/test_dh_di_namespace_shape_and_egress.py b/tests/unit/test_dh_di_namespace_shape_and_egress.py
+new file mode 100644
+index 00000000..69113c43
+--- /dev/null
++++ b/tests/unit/test_dh_di_namespace_shape_and_egress.py
+@@ -0,0 +1,388 @@
++"""Unit tests for D-h (namespace shape capture & bounded preview) and
++D-i (canonical kernel-to-context egress channels & opt-in final-expr render).
++"""
++
++from __future__ import annotations
++
++import json
++import sys
++import threading
++from pathlib import Path
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++
++from src.features import Features, reset_features, set_features
++from src.repl_environment import (
++    KERNEL_EGRESS_CHANNELS,
++    REPLConfig,
++    REPLEnvironment,
++    TOOL_OUTPUT_END,
++    TOOL_OUTPUT_START,
++    bound_egress_channel,
++    capture_variable_shape,
++    format_bounded_preview,
++)
++from src.repl_environment.egress import get_egress_channel_spec
++
++_REPO_ROOT = Path(__file__).resolve().parents[2]
++_BATCH50_PATH = _REPO_ROOT / "tests" / "fixtures" / "repl_preview" / "batch50.json"
++
++
++@pytest.fixture(autouse=True)
++def _clean_features():
++    reset_features()
++    yield
++    reset_features()
++
++
++# ---------------------------------------------------------------------------
++# D-h: Shape capture across picklable, array-like, generator, un-picklable
++# ---------------------------------------------------------------------------
++
++
++class TestCaptureVariableShape:
++    def test_containers_and_strings(self):
++        s_list = capture_variable_shape([1, 2, 3, 4])
++        assert s_list["type"] == "list"
++        assert s_list["len"] == 4
++        assert s_list["shape"] is None
++        assert s_list["ndim"] is None
++        assert s_list["dtype"] is None
++        assert s_list["keys_count"] is None
++        assert s_list["picklable"] is True
++        assert "len=4" in s_list["size_summary"]
++
++        s_dict = capture_variable_shape({"a": 1, "b": 2, "c": 3})
++        assert s_dict["type"] == "dict"
++        assert s_dict["len"] == 3
++        assert s_dict["keys_count"] == 3
++        assert s_dict["picklable"] is True
++        assert "keys=3" in s_dict["size_summary"]
++
++        s_set = capture_variable_shape({10, 20})
++        assert s_set["type"] == "set"
++        assert s_set["len"] == 2
++        assert s_set["picklable"] is True
++
++        s_str = capture_variable_shape("hello world")
++        assert s_str["type"] == "str"
++        assert s_str["len"] == 11
++        assert s_str["picklable"] is True
++
++    def test_numpy_and_array_like_shapes(self):
++        arr = np.zeros((3, 4), dtype=np.float64)
++        s_arr = capture_variable_shape(arr)
++        assert s_arr["type"] == "ndarray"
++        assert s_arr["len"] == 3
++        assert s_arr["shape"] == [3, 4]
++        assert s_arr["ndim"] == 2
++        assert s_arr["dtype"] == "float64"
++        assert s_arr["keys_count"] is None
++        assert s_arr["picklable"] is True
++        assert "shape=(3, 4)" in s_arr["size_summary"]
++
++        # Array-like custom object with shape/ndim/dtype
++        tensor_like = SimpleNamespace(shape=(2, 5, 8), ndim=3, dtype="bfloat16")
++        s_like = capture_variable_shape(tensor_like)
++        assert s_like["type"] == "SimpleNamespace"
++        assert s_like["shape"] == [2, 5, 8]
++        assert s_like["ndim"] == 3
++        assert s_like["dtype"] == "bfloat16"
++        assert "shape=(2, 5, 8)" in s_like["size_summary"]
++
++    def test_generator_is_not_consumed_and_does_not_lie(self):
++        gen = (i * 2 for i in range(5))
++        s_gen = capture_variable_shape(gen)
++        assert s_gen["type"] == "generator"
++        assert s_gen["len"] is None
++        assert s_gen["picklable"] is False
++        assert "unknown" in s_gen["size_summary"].lower()
++        # Crucial: inspecting shape must NOT drain the generator
++        assert list(gen) == [0, 2, 4, 6, 8]
++
++    def test_unpicklable_objects_locks_files_closures(self, tmp_path):
++        lock = threading.Lock()
++        s_lock = capture_variable_shape(lock)
++        assert s_lock["picklable"] is False
++        assert s_lock["len"] is None
++        assert "len=" not in s_lock["size_summary"]
++
++        sample_file = tmp_path / "open_handle.txt"
++        sample_file.write_text("line1\nline2\n")
++        with sample_file.open("r", encoding="utf-8") as fh:
++            s_fh = capture_variable_shape(fh)
++            assert s_fh["type"] == "TextIOWrapper"
++            assert s_fh["picklable"] is False
++            assert s_fh["len"] is None
++            assert "unknown" in s_fh["size_summary"].lower()
++
++        secret = 7
++        closure = lambda x: x + secret  # noqa: E731
++        s_fn = capture_variable_shape(closure)
++        assert s_fn["type"] == "function"
++        assert s_fn["picklable"] is False
++        assert s_fn["len"] is None
++        assert "callable" in s_fn["size_summary"].lower()
++
++    def test_checkpoint_lineage_and_namespace_shapes_include_unpicklables(self, tmp_path):
++        env = REPLEnvironment("ctx", config=REPLConfig())
++        sample_file = tmp_path / "data.txt"
++        sample_file.write_text("abc")
++        fh = sample_file.open("r", encoding="utf-8")
++        try:
++            env._globals["items"] = [1, 2, 3, 4, 5]
++            env._globals["my_lock"] = threading.Lock()
++            env._globals["my_file"] = fh
++            env._globals["my_gen"] = (x for x in range(4))
++            env._globals["my_fn"] = lambda v: v + 1
++
++            shapes = env.get_namespace_shapes()
++            assert shapes["items"]["len"] == 5
++            assert shapes["items"]["picklable"] is True
++            assert shapes["my_lock"]["picklable"] is False
++            assert shapes["my_file"]["picklable"] is False
++            assert shapes["my_gen"]["picklable"] is False
++            assert shapes["my_fn"]["picklable"] is False
++
++            cp = env.checkpoint()
++            # Must stay JSON-serializable despite un-picklable globals
++            json.dumps(cp)
++
++            lineage = cp["variable_lineage"]
++            assert lineage["items"]["shape"]["len"] == 5
++            for unpicklable_name in ("my_lock", "my_file", "my_gen", "my_fn"):
++                assert unpicklable_name in cp["skipped_user_globals"]
++                assert unpicklable_name in lineage
++                assert lineage[unpicklable_name]["tier"] == "skipped"
++                assert lineage[unpicklable_name]["shape"]["picklable"] is False
++                assert "skip_reason" in lineage[unpicklable_name]
++        finally:
++            fh.close()
++
++
++# ---------------------------------------------------------------------------
++# D-h: Bounded-preview grammar & batch50.json verification
++# ---------------------------------------------------------------------------
++
++
++class TestBoundedPreviewGrammar:
++    def test_batch50_fixture_matches_bounded_k3_and_surfaces_tail_returns(self):
++        assert _BATCH50_PATH.is_file(), f"Missing fixture {_BATCH50_PATH}"
++        fx = json.loads(_BATCH50_PATH.read_text(encoding="utf-8"))
++        batch = fx["batch"]
++
++        rendered = format_bounded_preview("batch", batch, k=3)
++        assert "len=50" in rendered
++        assert "first 3:" in rendered
++        assert "last 3:" in rendered
++        assert "ord-000" in rendered
++        assert "ord-048" in rendered
++        assert "'tag': 'R'" in rendered
++        # Exact parity with D-RI-PREVIEW-1 fixture's bounded_k3 contract
++        assert f"  {rendered}" == fx["renderings"]["bounded_k3"]
++
++    def test_get_state_respects_repl_bounded_preview_flag(self):
++        fx = json.loads(_BATCH50_PATH.read_text(encoding="utf-8"))
++        batch = fx["batch"]
++
++        env = REPLEnvironment("ctx", config=REPLConfig())
++        env._globals["batch"] = batch
++        env._globals["my_lock"] = threading.Lock()
++
++        # Default flag OFF -> legacy rendering preserved (no len=50)
++        legacy_state = env.get_state()
++        assert "batch (list) =" in legacy_state
++        assert "len=50" not in legacy_state
++
++        # Flag ON -> bounded_k3 grammar + true length + tail tag 'R' + unpicklable lock
++        set_features(Features(repl_bounded_preview=True))
++        bounded_state = env.get_state()
++        assert fx["renderings"]["bounded_k3"] in bounded_state
++        assert "len=50" in bounded_state
++        assert "ord-048" in bounded_state
++        assert "my_lock = lock(" in bounded_state
++        assert "picklable=False" in bounded_state
++
++    def test_format_bounded_preview_variants(self):
++        # Empty & short sequence
++        assert "len=0" in format_bounded_preview("empty_l", [])
++        assert "len=4" in format_bounded_preview("short_l", [1, 2, 3, 4])
++
++        # Large dict, set, str, ndarray, and generator (non-consuming)
++        big_dict = {f"k{i}": i for i in range(20)}
++        d_prev = format_bounded_preview("d", big_dict, k=3)
++        assert "len=20" in d_prev and "first 3:" in d_prev and "last 3:" in d_prev
++
++        big_set = set(range(20))
++        s_prev = format_bounded_preview("s", big_set, k=3)
++        assert "len=20" in s_prev and "first 3:" in s_prev and "last 3:" in s_prev
++
++        big_str = "a" * 60 + "z" * 60
++        str_prev = format_bounded_preview("txt", big_str, k=3)
++        assert "len=120" in str_prev and "aaaa" in str_prev and "zzzz" in str_prev
++
++        arr = np.arange(30).reshape(10, 3)
++        arr_prev = format_bounded_preview("arr", arr, k=3)
++        assert "shape=(10, 3)" in arr_prev and "len=10" in arr_prev and "dtype=" in arr_prev
++
++        gen = (i for i in range(5))
++        g_prev = format_bounded_preview("g", gen, k=3)
++        assert "len=unknown" in g_prev and "picklable=False" in g_prev
++        assert list(gen) == [0, 1, 2, 3, 4]
++
++
++# ---------------------------------------------------------------------------
++# D-i: Canonical KERNEL_EGRESS_CHANNELS & opt-in final-expression rendering
++# ---------------------------------------------------------------------------
++
++
++class TestKernelEgressChannelsAndOptInFinalExpr:
++    def test_all_seven_channels_registered_and_bounded_under_overshoot(self):
++        expected_channels = {
++            "stdout",
++            "stderr",
++            "final_expr_repr",
++            "traceback",
++            "state_summary",
++            "tool_output",
++            "artifact_summary",
++        }
++        assert expected_channels <= set(KERNEL_EGRESS_CHANNELS)
++        assert KERNEL_EGRESS_CHANNELS["final_expr_repr"].opt_in_required is True
++        assert get_egress_channel_spec("exception").name == "traceback"
++
++        for name, spec in KERNEL_EGRESS_CHANNELS.items():
++            assert spec.max_chars > 0
++            assert spec.max_bytes >= spec.max_chars
++            # ASCII overshoot
++            big_ascii = "X" * (spec.max_chars + 5000)
++            out_ascii, truncated = bound_egress_channel(name, big_ascii)
++            assert truncated is True
++            assert len(out_ascii) <= spec.max_chars
++            assert len(out_ascii.encode("utf-8")) <= spec.max_bytes
++            assert name in out_ascii
++
++            # Multi-byte UTF-8 overshoot (4 bytes/char)
++            big_utf8 = "\U0001f680" * (spec.max_bytes // 2)
++            out_utf8, truncated_u = bound_egress_channel(name, big_utf8)
++            assert truncated_u is True
++            assert len(out_utf8) <= spec.max_chars
++            assert len(out_utf8.encode("utf-8")) <= spec.max_bytes
++
++            # Small input passes untouched
++            small, not_trunc = bound_egress_channel(name, "ok")
++            assert small == "ok"
++            assert not_trunc is False
++
++    def test_final_expr_auto_render_is_opt_in(self):
++        # Default (flags off): trailing expression is NOT auto-rendered
++        env = REPLEnvironment("ctx", config=REPLConfig())
++        res_default = env.execute("x = 40 + 2\nx")
++        assert res_default.output == ""
++        assert res_default.error is None
++
++        # Explicit egress bounds ON without opt-in: still suppressed
++        set_features(Features(repl_explicit_egress_bounds=True, opt_in_final_expr_render=False))
++        res_bounded_no_opt = env.execute("y = 20 + 22\ny")
++        assert res_bounded_no_opt.output == ""
++        assert res_bounded_no_opt.error is None
++
++        # Per-call opt-in: renders trailing expression and bounds overshoot
++        res_opted_in = env.execute("z = 100 + 23\nz", render_final_expr=True)
++        assert res_opted_in.output == "123"
++        assert res_opted_in.error is None
++
++        res_overshoot_expr = env.execute("'A' * 10000", render_final_expr=True)
++        cap = KERNEL_EGRESS_CHANNELS["final_expr_repr"].max_chars
++        assert len(res_overshoot_expr.output) <= cap
++        assert "final_expr_repr" in res_overshoot_expr.output
++
++        # Print returns None -> does not double-render "None"
++        res_print_only = env.execute("print('hello')", render_final_expr=True)
++        assert res_print_only.output == "hello\n"
++
++        # Feature-flag opt-in: auto-renders unless explicitly suppressed per call
++        set_features(Features(repl_explicit_egress_bounds=True, opt_in_final_expr_render=True))
++        assert env.execute("7 * 6").output == "42"
++        assert env.execute("7 * 6", render_final_expr=False).output == ""
++
++    def test_repl_execution_channels_strictly_bounded_when_enabled(self):
++        set_features(Features(repl_explicit_egress_bounds=True))
++        # Use a large config.output_cap so we directly test channel caps (not spill)
++        env = REPLEnvironment("ctx", config=REPLConfig(output_cap=100_000))
++
++        # 1. stdout overshoot (normal, FinalSignal, Exception)
++        res_out = env.execute("print('S' * 25000)")
++        assert res_out.error is None
++        assert len(res_out.output) <= KERNEL_EGRESS_CHANNELS["stdout"].max_chars
++        assert "channel 'stdout'" in res_out.output
++
++        res_final_stdout = env.execute("print('F' * 25000); FINAL('done')")
++        assert res_final_stdout.is_final is True
++        assert len(res_final_stdout.output) <= KERNEL_EGRESS_CHANNELS["stdout"].max_chars
++        assert "channel 'stdout'" in res_final_stdout.output
++
++        # 2. stderr overshoot
++        env._globals["write_stderr"] = lambda s: sys.stderr.write(s)
++        res_err_stream = env.execute("write_stderr('E' * 15000)")
++        assert res_err_stream.error is None
++        assert "[STDERR]\n" in res_err_stream.output
++        stderr_body = res_err_stream.output.split("[STDERR]\n", 1)[1]
++        assert len(stderr_body) <= KERNEL_EGRESS_CHANNELS["stderr"].max_chars
++        assert "channel 'stderr'" in stderr_body
++
++        # 3. traceback/exception overshoot (RuntimeError + SyntaxError + SecurityError)
++        res_exc = env.execute("print('P' * 20000); raise RuntimeError('R' * 10000)")
++        assert res_exc.error is not None
++        assert len(res_exc.output) <= KERNEL_EGRESS_CHANNELS["stdout"].max_chars
++        assert len(res_exc.error) <= KERNEL_EGRESS_CHANNELS["traceback"].max_chars
++        assert "channel 'traceback'" in res_exc.error
++
++        res_syn = env.execute("x = '" + "Q" * 10000)
++        assert res_syn.error is not None
++        assert len(res_syn.error) <= KERNEL_EGRESS_CHANNELS["traceback"].max_chars
++
++        # 4. tool_output overshoot (wrapped delimiter preserved inside cap + deferred mode)
++        wrapped = env._maybe_wrap_tool_output("T" * 20000)
++        assert wrapped.startswith(TOOL_OUTPUT_START)
++        assert wrapped.endswith(TOOL_OUTPUT_END)
++        assert len(wrapped) <= KERNEL_EGRESS_CHANNELS["tool_output"].max_chars
++        assert "channel 'tool_output'" in wrapped
++
++        env._deferred_tool_results = True
++        deferred_out = env._maybe_wrap_tool_output("D" * 20000)
++        assert len(deferred_out) <= KERNEL_EGRESS_CHANNELS["tool_output"].max_chars
++        assert "channel 'tool_output'" in deferred_out
++        env._deferred_tool_results = False
++
++        # 5. artifact_summary & state_summary overshoot in get_state()
++        for i in range(60):
++            env.artifacts[f"art_{i:02d}"] = "A" * 200
++        for i in range(20):
++            env._globals[f"var_{i:02d}"] = "V" * 1000
++        state_str = env.get_state()
++        assert len(state_str) <= KERNEL_EGRESS_CHANNELS["state_summary"].max_chars
++        # Check artifact_summary cap specifically with huge artifacts and no user vars
++        env_art = REPLEnvironment("ctx", config=REPLConfig())
++        for i in range(60):
++            env_art.artifacts[f"a{i:02d}"] = "Z" * 150
++        art_state = env_art.get_state()
++        assert "channel 'artifact_summary'" in art_state
++        # Artifact section itself is bounded by artifact_summary.max_chars
++        assert len(art_state) <= (
++            len("context: str (3 chars)\nartifacts: ...\n")
++            + len(repr(list(env_art.artifacts.keys())))
++            + KERNEL_EGRESS_CHANNELS["artifact_summary"].max_chars
++            + 32
++        )
++
++    def test_structured_mode_channels_bounded_when_enabled(self):
++        set_features(Features(repl_explicit_egress_bounds=True))
++        env = REPLEnvironment("ctx", config=REPLConfig(), structured_mode=True)
++
++        res = env.execute("print('M' * 20000)")
++        assert res.error is None
++        assert len(res.output) <= KERNEL_EGRESS_CHANNELS["tool_output"].max_chars
++        assert "channel 'tool_output'" in res.output
+-- 
+2.56.0
+
