@@ -1,0 +1,67 @@
+{
+  "task_id": "DCP-6",
+  "title": "DCP-6 Delegation Assembly Telemetry Preparation",
+  "handoff": "handoffs/active/context-and-token-economy.md",
+  "handoff_section": "2026-11-01 telemetry preparation",
+  "repo": "epyc-orchestrator",
+  "base_commit_sha": "d7c0239d08a047e1f273582000008f2e1453be55",
+  "commit_sha": "143fe89d62c443e279a4a8876b4b10750a0a2f95",
+  "commit_short_sha": "143fe89d",
+  "branch": "feat/dec01-dcp6-telemetry",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-dcp6-telemetry-20261201",
+  "patch_path": "data/c26-campaign-20261130/orch_dec01_dcp6_telemetry.patch",
+  "patch_sha256": "be58cc94dc67328f76f6f155530f0efa9486a307206762c858868d9159a70b81",
+  "files_changed": [
+    "scripts/benchmark/dcp_j7_ab.py",
+    "src/api/routes/chat_delegation.py",
+    "src/api/routes/chat_pipeline/delegation_stage.py",
+    "tests/unit/test_dcp6_seed_telemetry.py"
+  ],
+  "telemetry_design": {
+    "seed_statuses": [
+      "disabled",
+      "empty",
+      "failed",
+      "succeeded"
+    ],
+    "monotonic_timings_ms": [
+      "dcp_assembly_ms",
+      "dcp_render_ms",
+      "dcp_total_ms",
+      "dcp_seed_duration_ms"
+    ],
+    "seed_metrics": [
+      "dcp_seed_status",
+      "dcp_seed_duration_ms",
+      "dcp_seed_tokens",
+      "dcp_seed_files_count",
+      "dcp_seed_discovery_calls"
+    ],
+    "top_up_contract": {
+      "top_up_count": null,
+      "top_up_observable": false,
+      "reactive_search_read_calls_separate": true,
+      "excludes_seed_discovery": true
+    },
+    "request_scoped_isolation": true,
+    "shared_primitives_mutation": false,
+    "toc_cmp13_prior_decisions_preserved": true
+  },
+  "verification": {
+    "ruff_check_errors": 0,
+    "pytest_serial_single_process": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_dcp6_seed_telemetry.py tests/unit/test_dcp_j7_ab.py tests/unit/test_dcp4_wiring.py tests/unit/test_toc_cmp9_and_cmp13.py tests/unit/test_chat_delegation.py tests/unit/test_architect_delegation.py",
+      "total_passed": 172,
+      "total_failed": 0,
+      "duration_seconds": 145.19,
+      "per_file_passed": {
+        "tests/unit/test_dcp6_seed_telemetry.py": 10,
+        "tests/unit/test_dcp_j7_ab.py": 8,
+        "tests/unit/test_dcp4_wiring.py": 7,
+        "tests/unit/test_toc_cmp9_and_cmp13.py": 47,
+        "tests/unit/test_chat_delegation.py": 57,
+        "tests/unit/test_architect_delegation.py": 43
+      }
+    }
+  }
+}
