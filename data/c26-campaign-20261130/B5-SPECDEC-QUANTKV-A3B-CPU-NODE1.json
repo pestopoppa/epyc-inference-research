@@ -1,0 +1,258 @@
+{
+  "schema": "b5_specdec_quantkv_a3b_cpu.v2",
+  "timestamp": "2026-12-01T10:17:34Z",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "build": "/mnt/raid0/llm/kernels/builds/cpu-20261201-dc7f6eb49-c27r3/bin",
+  "commit": "dc7f6eb49",
+  "region": "Node 1 (cores 24-47, 24T, --cpunodebind=1 --membind=1)",
+  "spec_config": "--spec-type draft-mtp --spec-draft-n-max 4 --spec-draft-p-min 0.50",
+  "summary_by_kv": {
+    "f16": {
+      "d1k_mean_tg_tps": 32.462,
+      "d8k_mean_tg_tps": 24.496,
+      "total_draft_n": 417,
+      "total_draft_accepted": 335,
+      "weighted_acceptance_rate": 0.8034,
+      "greedy_exact_vs_f16": "4/4",
+      "ppl_kld": {
+        "kv_type": "f16",
+        "wall_s": 25.39,
+        "ppl": 7.3382,
+        "ppl_err": 0.29481,
+        "mean_kld": null,
+        "mean_kld_err": null,
+        "max_kld": null,
+        "p95_kld": null,
+        "same_top_p_pct": null
+      }
+    },
+    "q8_0": {
+      "d1k_mean_tg_tps": 32.4,
+      "d8k_mean_tg_tps": 26.172,
+      "total_draft_n": 426,
+      "total_draft_accepted": 338,
+      "weighted_acceptance_rate": 0.7934,
+      "greedy_exact_vs_f16": "0/4",
+      "ppl_kld": {
+        "kv_type": "q8_0",
+        "wall_s": 27.45,
+        "ppl": null,
+        "ppl_err": null,
+        "mean_kld": 0.004319,
+        "mean_kld_err": null,
+        "max_kld": 0.703927,
+        "p95_kld": null,
+        "same_top_p_pct": null
+      }
+    },
+    "q4_0": {
+      "d1k_mean_tg_tps": 30.562,
+      "d8k_mean_tg_tps": 20.639,
+      "total_draft_n": 422,
+      "total_draft_accepted": 334,
+      "weighted_acceptance_rate": 0.7915,
+      "greedy_exact_vs_f16": "0/4",
+      "ppl_kld": {
+        "kv_type": "q4_0",
+        "wall_s": 28.39,
+        "ppl": null,
+        "ppl_err": null,
+        "mean_kld": 0.00935,
+        "mean_kld_err": null,
+        "max_kld": 0.898228,
+        "p95_kld": null,
+        "same_top_p_pct": null
+      }
+    }
+  },
+  "per_prompt": {
+    "f16": {
+      "d1k_code": {
+        "prompt_n": 1507,
+        "predicted_n": 128,
+        "tg_tps": 30.891,
+        "draft_n": 113,
+        "draft_n_accepted": 89,
+        "acceptance_rate": 0.7876,
+        "sha12": "ebd0055c4c14",
+        "content_preview": "1. Search for a target value in a sorted list.\n2. Return the index of the target if found, else return -1.\n3. Handle edge cases: empty list,"
+      },
+      "d1k_math": {
+        "prompt_n": 1518,
+        "predicted_n": 128,
+        "tg_tps": 34.034,
+        "draft_n": 106,
+        "draft_n_accepted": 93,
+        "acceptance_rate": 0.8774,
+        "sha12": "f0391e9c3662",
+        "content_preview": "1. Identify numbers divisible by 3: 3, 6, 9, ..., 99.\n2. Identify numbers divisible by 5: 5, 10, 15, ..., 100.\n3. Identify numbers divisible"
+      },
+      "d8k_code": {
+        "prompt_n": 11182,
+        "predicted_n": 128,
+        "tg_tps": 25.22,
+        "draft_n": 101,
+        "draft_n_accepted": 80,
+        "acceptance_rate": 0.7921,
+        "sha12": "614a85352a43",
+        "content_preview": "1.  **Thread Safety**: Use `threading.Lock` to ensure atomic operations.\n2.  **OrderedDict**: Use `collections.OrderedDict` to maintain inse"
+      },
+      "d8k_reason": {
+        "prompt_n": 11181,
+        "predicted_n": 128,
+        "tg_tps": 23.773,
+        "draft_n": 97,
+        "draft_n_accepted": 73,
+        "acceptance_rate": 0.7526,
+        "sha12": "78896047e68a",
+        "content_preview": "1. Hash collisions: Two different inputs produce the same hash, leading to identical Merkle roots.\n2. Data tampering: Any modification to a "
+      }
+    },
+    "q8_0": {
+      "d1k_code": {
+        "prompt_n": 1507,
+        "predicted_n": 128,
+        "tg_tps": 29.985,
+        "draft_n": 110,
+        "draft_n_accepted": 84,
+        "acceptance_rate": 0.7636,
+        "sha12": "a3f0556b4db8",
+        "content_preview": "1. Search for a target value in a sorted list.\n2. Handle empty lists, single-element lists, and lists with duplicates.\n3. return the index o"
+      },
+      "d1k_math": {
+        "prompt_n": 1518,
+        "predicted_n": 128,
+        "tg_tps": 34.815,
+        "draft_n": 106,
+        "draft_n_accepted": 92,
+        "acceptance_rate": 0.8679,
+        "sha12": "fe02d5981dc6",
+        "content_preview": "1. Identify numbers divisible by 3: 3, 6, 9, ..., 99.\n2. Identify numbers divisible by 5: 5, 10, 15, ..., 100.\n3. Identify numbers divisible"
+      },
+      "d8k_code": {
+        "prompt_n": 11182,
+        "predicted_n": 128,
+        "tg_tps": 28.689,
+        "draft_n": 106,
+        "draft_n_accepted": 87,
+        "acceptance_rate": 0.8208,
+        "sha12": "b0939716821e",
+        "content_preview": "    - get(key) -> value or None\n    - put(key, value) -> None\n    - maxsize: int\n\n<think>\n\n</think>\n\n```python\nfrom collections import Order"
+      },
+      "d8k_reason": {
+        "prompt_n": 11181,
+        "predicted_n": 128,
+        "tg_tps": 23.654,
+        "draft_n": 104,
+        "draft_n_accepted": 75,
+        "acceptance_rate": 0.7212,
+        "sha12": "168d13802555",
+        "content_preview": "1. Hash collisions: Two different inputs produce the same hash, leading to identical Merkle roots.\n2. Data tampering: Any modification to a "
+      }
+    },
+    "q4_0": {
+      "d1k_code": {
+        "prompt_n": 1507,
+        "predicted_n": 128,
+        "tg_tps": 27.718,
+        "draft_n": 114,
+        "draft_n_accepted": 82,
+        "acceptance_rate": 0.7193,
+        "sha12": "ee47741e17e2",
+        "content_preview": "1. Search for a target in a sorted list.\n2. Handle empty list, single-element list, and duplicate elements.\n<think>\nHere's a thinking proces"
+      },
+      "d1k_math": {
+        "prompt_n": 1518,
+        "predicted_n": 128,
+        "tg_tps": 33.406,
+        "draft_n": 104,
+        "draft_n_accepted": 93,
+        "acceptance_rate": 0.8942,
+        "sha12": "58fccc67bda7",
+        "content_preview": "1. Identify numbers divisible by 3: 3, 6, 9, ..., 99.\n2. Identify numbers divisible by 5: 5, 10, 15, ..., 100.\n3. Identify numbers divisible"
+      },
+      "d8k_code": {
+        "prompt_n": 11182,
+        "predicted_n": 128,
+        "tg_tps": 21.592,
+        "draft_n": 108,
+        "draft_n_accepted": 79,
+        "acceptance_rate": 0.7315,
+        "sha12": "38df95a47007",
+        "content_preview": "1.  **Thread Safety**: Use `threading.Lock` to protect all operations.\n2.  **OrderedDict**: Use `collections.OrderedDict` to maintain insert"
+      },
+      "d8k_reason": {
+        "prompt_n": 11181,
+        "predicted_n": 128,
+        "tg_tps": 19.685,
+        "draft_n": 96,
+        "draft_n_accepted": 80,
+        "acceptance_rate": 0.8333,
+        "sha12": "49e4d1abc853",
+        "content_preview": "1. Hash collisions: Two different inputs produce the same hash, leading to identical Merkle roots.\n2. Hash collisions: Two different inputs "
+      }
+    }
+  },
+  "ppl_raw_tails": {
+    "f16": [
+      "0.00.774.026 W model has unused tensor blk.40.nextn.hnorm.weight (size = 8192 bytes) -- ignoring",
+      "0.00.774.038 W model has unused tensor blk.40.nextn.shared_head_norm.weight (size = 8192 bytes) -- ignoring",
+      "[iqk] ACTIVE: ik_llama GEMM kernels engaged (first mul_mat type=8 activation=97 ne00=2048)",
+      "[iqk] ACTIVE: Q8_0 Zen5 ZMM VNNI route (GGML_IQK_Q8_0_ZMM=1, min_rows=2, repack_min=9, first rows=2)",
+      "[iqk] INFO: GGML_IQK_SLAB_WEIGHTED_ALL=1 (weighted MoE slabs for all IQK types when n_tok>1)",
+      "[iqk] ACTIVE: MoE mul_mat_id via ik kernels (type=8 activation=97 n_as=256)",
+      "[moe-wsum-fold] engaged: 1",
+      "0.02.009.737 I",
+      "0.02.009.890 I system_info: n_threads = 24 (n_threads_batch = 24) / 192 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | IQK_FA = 1 |",
+      "0.02.009.997 I perplexity: saving all logits to /mnt/raid0/llm/tmp/c26-campaign-20261130/b5_a3b_f16_ref.kld",
+      "0.02.010.005 I perplexity: tokenizing the input ..",
+      "0.02.249.943 I perplexity: tokenization took 239.929 ms",
+      "0.02.250.061 I perplexity: calculating perplexity over 16 chunks, n_ctx=512, batch_size=2048, n_seq=4",
+      "[iqk] ACTIVE: Q8_0 prefill route (iqk_q8_0_prefill GGML_IQK_Q8_0_PREFILL_MIN_ROWS=32, iqk_q8_0_act=Q8_2_X4_H fp16-scale q8_0-rounding, first rows=512)",
+      "0.07.035.031 I perplexity: 4.76 seconds per pass - ETA 0.32 minutes",
+      "[1]4.3353,[2]6.0901,[3]5.5141,[4]5.3571,[5]5.5127,[6]5.6883,[7]5.8762,[8]6.4704,[9]6.9571,[10]7.3420,[11]7.3013,[12]7.4112,[13]7.8535,[14]7.4157,[15]7.3821,[16]7.3382,",
+      "0.24.814.936 I Final estimate: PPL = 7.3382 +/- 0.29481",
+      "llama_device_accept: lazy_skipped=1 flushed=0"
+    ],
+    "q8_0": [
+      "95.0%   \u0394p:  2.112%",
+      "90.0%   \u0394p:  1.214%",
+      "75.0%   \u0394p:  0.311%",
+      "Median  \u0394p:  0.001%",
+      "25.0%   \u0394p: -0.242%",
+      "10.0%   \u0394p: -1.222%",
+      "5.0%   \u0394p: -2.130%",
+      "1.0%   \u0394p: -5.308%",
+      "0.1%   \u0394p: -13.038%",
+      "Minimum \u0394p: -43.743%",
+      "RMS \u0394p    :  1.805 \u00b1 0.144 %",
+      "Same top p: 97.108 \u00b1 0.262 %",
+      "====== EAR statistics ======",
+      "EAR full vocab   :  97.638532 \u00b1   0.041710 %",
+      "EAR top10 renorm :  97.895930 \u00b1   0.040572 %",
+      "EAR Pinsker floor:  95.352734 %",
+      "EAR Pinsker check: pass",
+      "llama_device_accept: lazy_skipped=1 flushed=0"
+    ],
+    "q4_0": [
+      "95.0%   \u0394p:  3.407%",
+      "90.0%   \u0394p:  1.945%",
+      "75.0%   \u0394p:  0.424%",
+      "Median  \u0394p: -0.000%",
+      "25.0%   \u0394p: -0.453%",
+      "10.0%   \u0394p: -2.025%",
+      "5.0%   \u0394p: -3.361%",
+      "1.0%   \u0394p: -7.355%",
+      "0.1%   \u0394p: -18.232%",
+      "Minimum \u0394p: -26.489%",
+      "RMS \u0394p    :  2.694 \u00b1 0.194 %",
+      "Same top p: 95.466 \u00b1 0.326 %",
+      "====== EAR statistics ======",
+      "EAR full vocab   :  96.361296 \u00b1   0.058004 %",
+      "EAR top10 renorm :  96.754713 \u00b1   0.056512 %",
+      "EAR Pinsker floor:  93.162650 %",
+      "EAR Pinsker check: pass",
+      "llama_device_accept: lazy_skipped=1 flushed=0"
+    ]
+  }
+}
