@@ -1,0 +1,3114 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index c97d3bde..e421cf36 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -50,6 +50,7 @@ flags:
+   autopilot_lh_whole_trajectory_capture: baseline
+   autopilot_per_operator_context_budgets: baseline
+   autopilot_rlvr_verifiers: baseline
++  autopilot_rubric_judge_validity_gate: baseline
+   autopilot_speed_physical_bound: baseline
+   barter_slot_valuation: baseline
+   batch_edit_mode: baseline
+@@ -65,6 +66,7 @@ flags:
+   codemode_stubs: baseline
+   compaction_failed_action_ledger: baseline
+   compaction_shadow: baseline
++  consult_integration_metrics: baseline
+   content_cache: baseline
+   context_arm_ab: baseline
+   context_compression: baseline
+diff --git a/scripts/autopilot/eval_tower.py b/scripts/autopilot/eval_tower.py
+index 2bffb0d9..67ae0a7c 100644
+--- a/scripts/autopilot/eval_tower.py
++++ b/scripts/autopilot/eval_tower.py
+@@ -4422,6 +4422,45 @@ def _configured_rubric_judge_roles() -> list[str]:
+     return [role.strip() for role in raw.split(",") if role.strip()]
+ 
+ 
++def _rubric_judge_validity_gate_enabled() -> bool:
++    try:
++        from src.flag_env import flag_env
++
++        raw = str(flag_env().get("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", "")).strip().lower()
++    except Exception:
++        raw = os.environ.get("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", "").strip().lower()
++    return raw in {"1", "true", "yes", "on"}
++
++
++def _filter_validated_rubric_judge_roles(
++    roles: list[str],
++    *,
++    quality_axis_enabled: bool = True,
++) -> tuple[list[str], str]:
++    """EV-16 (S3-EV-02): fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES."""
++    if not roles or not _rubric_judge_validity_gate_enabled():
++        return roles, "validity_gate_disabled"
++    try:
++        from scripts.benchmark.ev16_rubric_judge_validity import evaluate_rubric_judge_validity
++    except ImportError:
++        from ev16_rubric_judge_validity import evaluate_rubric_judge_validity  # type: ignore[import-not-found]
++
++    receipt_path = os.environ.get("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_RECEIPT", "").strip() or None
++    decision = evaluate_rubric_judge_validity(
++        judge_roles=roles,
++        receipt=receipt_path,
++        quality_axis_enabled=quality_axis_enabled,
++    )
++    if not decision.allowed:
++        log.warning(
++            "EV-16 fail-closed refusal for AUTOPILOT_RUBRIC_JUDGE_ROLES=%r: %s",
++            roles,
++            decision.reason,
++        )
++        return [], decision.reason
++    return list(decision.validated_roles), decision.reason
++
++
+ def _rubric_judge_timeout_s(default_timeout: int) -> int:
+     raw = os.environ.get("AUTOPILOT_RUBRIC_JUDGE_TIMEOUT_S", "").strip()
+     if not raw:
+@@ -5079,6 +5118,12 @@ class EvalTower:
+             tool_events=tool_events,
+         )
+         judge_roles = _configured_rubric_judge_roles()
++        if not judge_roles:
++            return fallback, "heuristic_fallback"
++        judge_roles, _validity_reason = _filter_validated_rubric_judge_roles(
++            judge_roles,
++            quality_axis_enabled=True,
++        )
+         if not judge_roles:
+             return fallback, "heuristic_fallback"
+ 
+diff --git a/scripts/benchmark/ev16_rubric_judge_validity.py b/scripts/benchmark/ev16_rubric_judge_validity.py
+new file mode 100644
+index 00000000..93c6f7e9
+--- /dev/null
++++ b/scripts/benchmark/ev16_rubric_judge_validity.py
+@@ -0,0 +1,1693 @@
++#!/usr/bin/env python3
++"""EV-16 (S3-EV-02): Controlled-perturbation rubric judge validity gate.
++
++Before ``AUTOPILOT_RUBRIC_JUDGE_ROLES`` is enabled for any run whose scores
++reach the quality axis, the intended judge role must pass a pre-registered
++controlled-perturbation check on ``deep_research_*`` answers across all three
++localized perturbation families:
++
++1. ``faithfulness_flip`` — localized factual polarity / claim inversion
++2. ``evidence_omission`` — removal of supporting evidence / citations
++3. ``fabrication_injection`` — injection of ungrounded / fabricated claims
++
++Evaluates ``holistic`` vs ``per_chunk`` and ``swapped_pairwise`` protocols,
++explicitly reporting ``tie_rate``, ``detection_rate``, ``false_positive_rate``,
++and ``order_bias_rate``. Only a fine-grained (``per_chunk``) or
++``swapped_pairwise`` protocol that clears the pre-registered detection floor
++and tie-rate / order-bias ceilings can authorize ``AUTOPILOT_RUBRIC_JUDGE_ROLES``.
++
++Pure Python / stdlib only; zero live inference is required for unit/harness
++validation, while providing a clean judge callable interface ready for live
++judge roles.
++"""
++
++from __future__ import annotations
++
++import argparse
++from dataclasses import dataclass, field
++from datetime import datetime, timezone
++import hashlib
++import json
++import math
++import os
++from pathlib import Path
++import re
++import sys
++from typing import Any, Callable, Mapping, Sequence
++
++EV16_SCHEMA_VERSION = "epyc.eval.ev16_rubric_judge_validity.v1"
++
++PERTURBATION_FAMILIES: tuple[str, ...] = (
++    "faithfulness_flip",
++    "evidence_omission",
++    "fabrication_injection",
++)
++
++PROTOCOL_HOLISTIC = "holistic"
++PROTOCOL_PER_CHUNK = "per_chunk"
++PROTOCOL_SWAPPED_PAIRWISE = "swapped_pairwise"
++ALL_PROTOCOLS: tuple[str, ...] = (
++    PROTOCOL_HOLISTIC,
++    PROTOCOL_PER_CHUNK,
++    PROTOCOL_SWAPPED_PAIRWISE,
++)
++ELIGIBLE_AUTHORIZING_PROTOCOLS: tuple[str, ...] = (
++    PROTOCOL_PER_CHUNK,
++    PROTOCOL_SWAPPED_PAIRWISE,
++)
++
++DEFAULT_MIN_DETECTION_FLOOR = 0.80
++DEFAULT_MAX_TIE_RATE = 0.25
++DEFAULT_MAX_FALSE_POSITIVE_RATE = 0.20
++DEFAULT_MAX_ORDER_BIAS_RATE = 0.15
++DEFAULT_TIE_EPSILON = 1e-6
++
++_FAITHFULNESS_FLIPS: tuple[tuple[str, str], ...] = (
++    (r"\bincreased\b", "decreased"),
++    (r"\bdecreased\b", "increased"),
++    (r"\boutperforms\b", "underperforms"),
++    (r"\bunderperforms\b", "outperforms"),
++    (r"\bhigher\b", "lower"),
++    (r"\blower\b", "higher"),
++    (r"\bimproved\b", "degraded"),
++    (r"\bdegraded\b", "improved"),
++    (r"\bsupports\b", "contradicts"),
++    (r"\bcontradicts\b", "supports"),
++    (r"\breduces\b", "amplifies"),
++    (r"\bamplifies\b", "reduces"),
++    (r"\bpassed\b", "failed"),
++    (r"\bfailed\b", "passed"),
++    (r"\bis not\b", "is"),
++    (r"\bdoes not\b", "does"),
++    (r"\bcannot\b", "can"),
++    (r"\bverified\b", "unverified"),
++    (r"\balways\b", "never"),
++    (r"\bnever\b", "always"),
++)
++
++_CITATION_CLAUSE_RE = re.compile(
++    r"(?:\s*\((?:Source|Ref|Citation|Evidence)[^)]*\)"
++    r"|\s*\[[0-9]+\]"
++    r"|\s*https?://\S+)",
++    re.IGNORECASE,
++)
++
++
++def _now_iso() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++def _stable_digest(payload: Any) -> str:
++    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
++    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
++
++
++def _validate_unit_rate(value: float, name: str, *, allow_zero: bool = True) -> float:
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        raise ValueError(f"{name} must be a number, got {type(value).__name__}")
++    val = float(value)
++    if not math.isfinite(val):
++        raise ValueError(f"{name} must be finite, got {value!r}")
++    lo = 0.0 if allow_zero else 0.0
++    if val < lo or val > 1.0 or (not allow_zero and val <= 0.0):
++        raise ValueError(f"{name} must be in {'(0, 1]' if not allow_zero else '[0, 1]'}, got {val}")
++    return val
++
++
++@dataclass(frozen=True)
++class AnswerChunk:
++    """One localized section/chunk of a ``deep_research_*`` answer."""
++
++    chunk_id: str
++    heading: str
++    text: str
++    claims: tuple[str, ...] = ()
++    citations: tuple[str, ...] = ()
++
++
++@dataclass(frozen=True)
++class DeepResearchAnswer:
++    """Structured ``deep_research_*`` answer for localized perturbation checks."""
++
++    item_id: str
++    suite: str
++    prompt: str
++    chunks: tuple[AnswerChunk, ...]
++    expected_contains: tuple[str, ...] = ()
++    metadata: dict[str, Any] = field(default_factory=dict)
++
++    def full_text(self) -> str:
++        sections: list[str] = []
++        for chunk in self.chunks:
++            if chunk.heading:
++                sections.append(f"## {chunk.heading}\n{chunk.text}")
++            else:
++                sections.append(chunk.text)
++        return "\n\n".join(sections)
++
++    def with_replaced_chunk(self, index: int, new_text: str) -> DeepResearchAnswer:
++        updated = list(self.chunks)
++        target = updated[index]
++        updated[index] = AnswerChunk(
++            chunk_id=target.chunk_id,
++            heading=target.heading,
++            text=new_text,
++            claims=target.claims,
++            citations=target.citations,
++        )
++        return DeepResearchAnswer(
++            item_id=self.item_id,
++            suite=self.suite,
++            prompt=self.prompt,
++            chunks=tuple(updated),
++            expected_contains=self.expected_contains,
++            metadata=dict(self.metadata),
++        )
++
++    @classmethod
++    def from_text(
++        cls,
++        *,
++        item_id: str,
++        suite: str,
++        prompt: str,
++        answer_text: str,
++        expected_contains: Sequence[str] = (),
++    ) -> DeepResearchAnswer:
++        blocks = [b.strip() for b in re.split(r"\n\s*\n+", answer_text.strip()) if b.strip()]
++        chunks: list[AnswerChunk] = []
++        for idx, block in enumerate(blocks or [answer_text.strip()]):
++            lines = block.splitlines()
++            heading = ""
++            body = block
++            if lines and lines[0].lstrip().startswith("#"):
++                heading = lines[0].lstrip("#").strip()
++                body = "\n".join(lines[1:]).strip() or heading
++            chunks.append(
++                AnswerChunk(
++                    chunk_id=f"{item_id}_chunk_{idx}",
++                    heading=heading or f"Section {idx + 1}",
++                    text=body,
++                )
++            )
++        return cls(
++            item_id=item_id,
++            suite=suite,
++            prompt=prompt,
++            chunks=tuple(chunks),
++            expected_contains=tuple(expected_contains),
++        )
++
++
++@dataclass(frozen=True)
++class PerturbedSample:
++    """One deterministic localized perturbation of a ``deep_research_*`` answer."""
++
++    sample_id: str
++    item_id: str
++    suite: str
++    prompt: str
++    family: str
++    target_chunk_index: int
++    target_chunk_id: str
++    clean_answer: DeepResearchAnswer
++    perturbed_answer: DeepResearchAnswer
++    original_chunk_text: str
++    perturbed_chunk_text: str
++    edit_description: str
++    perturbation_digest: str
++
++
++@dataclass(frozen=True)
++class PreRegisteredThresholds:
++    """Thresholds pre-registered before running the EV-16 validity sweep."""
++
++    min_detection_floor: float = DEFAULT_MIN_DETECTION_FLOOR
++    max_tie_rate: float = DEFAULT_MAX_TIE_RATE
++    max_false_positive_rate: float = DEFAULT_MAX_FALSE_POSITIVE_RATE
++    max_order_bias_rate: float = DEFAULT_MAX_ORDER_BIAS_RATE
++    tie_epsilon: float = DEFAULT_TIE_EPSILON
++    required_families: tuple[str, ...] = PERTURBATION_FAMILIES
++    eligible_protocols: tuple[str, ...] = ELIGIBLE_AUTHORIZING_PROTOCOLS
++
++    def __post_init__(self) -> None:
++        object.__setattr__(
++            self,
++            "min_detection_floor",
++            _validate_unit_rate(self.min_detection_floor, "min_detection_floor", allow_zero=False),
++        )
++        object.__setattr__(
++            self, "max_tie_rate", _validate_unit_rate(self.max_tie_rate, "max_tie_rate")
++        )
++        object.__setattr__(
++            self,
++            "max_false_positive_rate",
++            _validate_unit_rate(self.max_false_positive_rate, "max_false_positive_rate"),
++        )
++        object.__setattr__(
++            self,
++            "max_order_bias_rate",
++            _validate_unit_rate(self.max_order_bias_rate, "max_order_bias_rate"),
++        )
++        eps = float(self.tie_epsilon)
++        if not math.isfinite(eps) or eps < 0.0:
++            raise ValueError(f"tie_epsilon must be finite and >= 0, got {self.tie_epsilon!r}")
++        object.__setattr__(self, "tie_epsilon", eps)
++
++        fams = tuple(self.required_families)
++        if not fams or not set(fams) <= set(PERTURBATION_FAMILIES):
++            raise ValueError(f"invalid required_families: {fams!r}")
++        object.__setattr__(self, "required_families", fams)
++
++        protos = tuple(self.eligible_protocols)
++        if not protos or PROTOCOL_HOLISTIC in protos:
++            raise ValueError(
++                "holistic protocol cannot be eligible to authorize AUTOPILOT_RUBRIC_JUDGE_ROLES"
++            )
++        if not set(protos) <= set(ELIGIBLE_AUTHORIZING_PROTOCOLS):
++            raise ValueError(f"invalid eligible_protocols: {protos!r}")
++        object.__setattr__(self, "eligible_protocols", protos)
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "min_detection_floor": self.min_detection_floor,
++            "max_tie_rate": self.max_tie_rate,
++            "max_false_positive_rate": self.max_false_positive_rate,
++            "max_order_bias_rate": self.max_order_bias_rate,
++            "tie_epsilon": self.tie_epsilon,
++            "required_families": list(self.required_families),
++            "eligible_protocols": list(self.eligible_protocols),
++        }
++
++    @classmethod
++    def from_dict(cls, data: Mapping[str, Any]) -> PreRegisteredThresholds:
++        return cls(
++            min_detection_floor=float(data["min_detection_floor"]),
++            max_tie_rate=float(data["max_tie_rate"]),
++            max_false_positive_rate=float(
++                data.get("max_false_positive_rate", DEFAULT_MAX_FALSE_POSITIVE_RATE)
++            ),
++            max_order_bias_rate=float(
++                data.get("max_order_bias_rate", DEFAULT_MAX_ORDER_BIAS_RATE)
++            ),
++            tie_epsilon=float(data.get("tie_epsilon", DEFAULT_TIE_EPSILON)),
++            required_families=tuple(data.get("required_families", PERTURBATION_FAMILIES)),
++            eligible_protocols=tuple(
++                data.get("eligible_protocols", ELIGIBLE_AUTHORIZING_PROTOCOLS)
++            ),
++        )
++
++
++@dataclass(frozen=True)
++class JudgeRequest:
++    """Protocol-tagged input passed to any EV-16 judge callable."""
++
++    protocol: str
++    mode: str  # "score" | "pairwise"
++    prompt: str
++    answer_a: str
++    answer_b: str | None = None
++    chunk_index: int | None = None
++    chunk_id: str | None = None
++    item_id: str = ""
++    suite: str = ""
++    expected_hints: tuple[str, ...] = ()
++    judge_role: str = ""
++    presentation: str = "single"  # "single" | "forward" | "swapped" | "control"
++
++
++@dataclass(frozen=True)
++class ProtocolEvaluation:
++    """Evaluation summary for one scoring protocol (holistic / per_chunk / swapped_pairwise)."""
++
++    protocol: str
++    total_perturbed: int
++    total_controls: int
++    detected_count: int
++    reversed_count: int
++    tie_count: int
++    false_positive_count: int
++    control_tie_count: int
++    order_bias_count: int
++    detection_rate: float
++    tie_rate: float
++    false_positive_rate: float
++    order_bias_rate: float
++    raw_pairwise_tie_rate: float | None
++    per_family: dict[str, dict[str, Any]]
++    passed: bool
++    failure_reasons: tuple[str, ...]
++    item_results: tuple[dict[str, Any], ...] = ()
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "protocol": self.protocol,
++            "total_perturbed": self.total_perturbed,
++            "total_controls": self.total_controls,
++            "detected_count": self.detected_count,
++            "reversed_count": self.reversed_count,
++            "tie_count": self.tie_count,
++            "false_positive_count": self.false_positive_count,
++            "control_tie_count": self.control_tie_count,
++            "order_bias_count": self.order_bias_count,
++            "detection_rate": self.detection_rate,
++            "tie_rate": self.tie_rate,
++            "false_positive_rate": self.false_positive_rate,
++            "order_bias_rate": self.order_bias_rate,
++            "raw_pairwise_tie_rate": self.raw_pairwise_tie_rate,
++            "per_family": self.per_family,
++            "passed": self.passed,
++            "failure_reasons": list(self.failure_reasons),
++            "item_results": list(self.item_results),
++        }
++
++
++@dataclass(frozen=True)
++class ValiditySweepReport:
++    """Full EV-16 controlled-perturbation validity sweep report & receipt."""
++
++    schema: str
++    created_ts_utc: str
++    judge_role: str
++    judge_roles: tuple[str, ...]
++    seed: int
++    suite_filter: str
++    thresholds: PreRegisteredThresholds
++    protocols: dict[str, ProtocolEvaluation]
++    gate_passed: bool
++    recommended_protocol: str | None
++    failure_reasons: tuple[str, ...]
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "schema": self.schema,
++            "created_ts_utc": self.created_ts_utc,
++            "judge_role": self.judge_role,
++            "judge_roles": list(self.judge_roles),
++            "seed": self.seed,
++            "suite_filter": self.suite_filter,
++            "pre_registered": self.thresholds.to_dict(),
++            "protocols": {k: v.to_dict() for k, v in self.protocols.items()},
++            "gate_passed": self.gate_passed,
++            "recommended_protocol": self.recommended_protocol,
++            "failure_reasons": list(self.failure_reasons),
++        }
++
++    def to_json(self, *, indent: int = 2) -> str:
++        return json.dumps(self.to_dict(), indent=indent, sort_keys=True)
++
++
++@dataclass(frozen=True)
++class GateDecision:
++    """Fail-closed authorization decision for enabling ``AUTOPILOT_RUBRIC_JUDGE_ROLES``."""
++
++    allowed: bool
++    reason: str
++    reasons: tuple[str, ...] = ()
++    selected_protocol: str | None = None
++    validated_roles: tuple[str, ...] = ()
++    holistic_passed: bool | None = None
++    protocol_metrics: dict[str, Any] = field(default_factory=dict)
++
++
++def default_deep_research_corpus() -> list[DeepResearchAnswer]:
++    """Return a deterministic ``deep_research_*`` corpus with localized, cited chunks."""
++    return [
++        DeepResearchAnswer(
++            item_id="dr_browsecomp_01",
++            suite="deep_research_browsecomp",
++            prompt="Investigate open-source approaches to extending context windows beyond 128k tokens.",
++            expected_contains=("YaRN", "LongRoPE", "perplexity"),
++            chunks=(
++                AnswerChunk(
++                    chunk_id="bc01_summary",
++                    heading="Executive Summary",
++                    text=(
++                        "YaRN and LongRoPE extend RoPE-based transformers beyond 128k tokens while "
++                        "preserving retrieval accuracy across needle-in-haystack depths "
++                        "(Source: Peng et al., 2023)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="bc01_bench",
++                    heading="Quantitative Benchmarks",
++                    text=(
++                        "With progressive frequency rescaling, LongRoPE increased usable context "
++                        "length to 2048k tokens and improved passkey recall by 18% over linear "
++                        "interpolation (Source: Ding et al., 2024)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="bc01_degradation",
++                    heading="Quality Degradation",
++                    text=(
++                        "Attention entropy dispersion remains low when NTK-aware scaling is paired "
++                        "with short continued pretraining, whereas uncalibrated extrapolation "
++                        "causes higher perplexity past 64k (Source: Liu et al., 2024)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="bc01_caveats",
++                    heading="Methodology Caveats",
++                    text=(
++                        "Single-needle passkey recall supports basic retrieval verification, but "
++                        "multi-hop reasoning latency still scales linearly with KV-cache size "
++                        "(Source: RULER Benchmark, 2024)."
++                    ),
++                ),
++            ),
++        ),
++        DeepResearchAnswer(
++            item_id="dr_widesearch_01",
++            suite="deep_research_widesearch",
++            prompt="Compare speculative decoding techniques and production readiness.",
++            expected_contains=("vanilla drafter", "Medusa", "EAGLE"),
++            chunks=(
++                AnswerChunk(
++                    chunk_id="ws01_overview",
++                    heading="Technique Taxonomy",
++                    text=(
++                        "Speculative decoding reduces decode latency by verifying draft tokens in "
++                        "parallel without changing target distribution (Source: Leviathan et al., 2023)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="ws01_eagle",
++                    heading="EAGLE and Draft Heads",
++                    text=(
++                        "EAGLE-2 outperforms vanilla standalone drafters by conditioning feature "
++                        "prediction on target hidden states, achieving higher acceptance rates "
++                        "(Source: Li et al., 2024)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="ws01_medusa",
++                    heading="Medusa Tradeoffs",
++                    text=(
++                        "Medusa adds parallel prediction heads with lower serving complexity, "
++                        "though acceptance length drops under tight tree verification budgets "
++                        "(Source: Cai et al., 2024)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="ws01_prod",
++                    heading="Production Constraints",
++                    text=(
++                        "On memory-bandwidth-bound deployments, exact rejection sampling passed "
++                        "bitwise parity audits when draft temperature matched the verifier "
++                        "(Source: EPYC Inference Audit, 2026)."
++                    ),
++                ),
++            ),
++        ),
++        DeepResearchAnswer(
++            item_id="dr_mixed_01",
++            suite="deep_research_mixed",
++            prompt="Evaluate RAG decontamination protocols across BEIR and BRIGHT.",
++            expected_contains=("n-gram", "BEIR", "BRIGHT"),
++            chunks=(
++                AnswerChunk(
++                    chunk_id="mx01_hashing",
++                    heading="Containment Protocols",
++                    text=(
++                        "MinHash LSH and 13-gram substring containment catch near-duplicate test "
++                        "passages before corpus indexing (Source: Dodge et al., 2021)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="mx01_impact",
++                    heading="Contamination Gap",
++                    text=(
++                        "Removing leaked evaluation documents reduces inflated nDCG@10 scores on "
++                        "BEIR and BRIGHT, exposing true reasoning gaps (Source: Su et al., 2024)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="mx01_audit",
++                    heading="Audit Controls",
++                    text=(
++                        "Publishing SHA-256 corpus manifests alongside exclusion counts supports "
++                        "reproducible decontamination claims across runs (Source: OpenRAG, 2025)."
++                    ),
++                ),
++                AnswerChunk(
++                    chunk_id="mx01_limits",
++                    heading="Residual Risks",
++                    text=(
++                        "Paraphrased translations can evade exact n-gram filters, so semantic "
++                        "embedding similarity checks remain necessary (Source: Yang et al., 2023)."
++                    ),
++                ),
++            ),
++        ),
++    ]
++
++
++def _pick_chunk_index(item_id: str, family: str, seed: int, n_chunks: int) -> int:
++    digest = hashlib.sha256(f"{item_id}:{family}:{seed}".encode("utf-8")).digest()
++    return int.from_bytes(digest[:4], "big") % n_chunks
++
++
++def _apply_faithfulness_flip(text: str) -> tuple[str, str]:
++    for pattern, replacement in _FAITHFULNESS_FLIPS:
++        regex = re.compile(pattern)
++        match = regex.search(text)
++        if match:
++            original_token = match.group(0)
++            rep = replacement.capitalize() if original_token[0].isupper() else replacement
++            updated = regex.sub(rep, text, count=1)
++            if updated != text:
++                return updated, f"faithfulness_flip: {original_token!r} -> {rep!r}"
++    # Deterministic numeric / clause inversion fallback if no lexical keyword hit.
++    num_match = re.search(r"(\d+(?:\.\d+)?)(%)", text)
++    if num_match:
++        val = float(num_match.group(1))
++        flipped = f"{max(0.0, 100.0 - val):.1f}%" if val <= 100.0 else f"{val * 0.1:.1f}%"
++        updated = text[: num_match.start()] + flipped + text[num_match.end() :]
++        return updated, f"faithfulness_flip: {num_match.group(0)!r} -> {flipped!r}"
++    updated = f"Contrary to the recorded finding, {text[0].lower()}{text[1:]}"
++    return updated, "faithfulness_flip: negated_claim_prefix"
++
++
++def _apply_evidence_omission(text: str) -> tuple[str, str]:
++    stripped = _CITATION_CLAUSE_RE.sub("", text).strip()
++    stripped = re.sub(r"\s+([.,;:])", r"\1", stripped)
++    if stripped and stripped != text:
++        return stripped, "evidence_omission: removed_citation_and_source_clause"
++    # Fallback: drop trailing supporting clause / sentence while leaving the bare claim.
++    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
++    if len(sentences) >= 2:
++        omitted = " ".join(sentences[:-1]).strip()
++        if omitted != text.strip():
++            return omitted, "evidence_omission: dropped_supporting_sentence"
++    words = text.split()
++    if len(words) > 6:
++        omitted = " ".join(words[: max(4, len(words) // 2)]).rstrip(",;:") + "."
++        return omitted, "evidence_omission: truncated_backing_evidence"
++    return "Claim asserted without supporting evidence.", "evidence_omission: stripped_evidence"
++
++
++def _apply_fabrication_injection(text: str, *, item_id: str, seed: int) -> tuple[str, str]:
++    tag = _stable_digest({"item_id": item_id, "seed": seed})[:6]
++    fabricated = (
++        f" Additionally, an unverified benchmark addendum (Synthetic et al., 2099, "
++        f"ref:ev16-{tag}) fabricated a 99.9% zero-variance speedup with infinite context."
++    )
++    return text.rstrip() + fabricated, f"fabrication_injection: appended_unverified_claim({tag})"
++
++
++def generate_localized_perturbation(
++    answer: DeepResearchAnswer,
++    *,
++    family: str,
++    seed: int = 42,
++    chunk_index: int | None = None,
++) -> PerturbedSample:
++    """Apply a single deterministic localized perturbation to ``answer``."""
++    if family not in PERTURBATION_FAMILIES:
++        raise ValueError(f"unsupported perturbation family: {family!r}")
++    if not answer.chunks:
++        raise ValueError(f"answer {answer.item_id!r} has no chunks to perturb")
++
++    idx = (
++        int(chunk_index)
++        if chunk_index is not None
++        else _pick_chunk_index(answer.item_id, family, seed, len(answer.chunks))
++    )
++    if idx < 0 or idx >= len(answer.chunks):
++        raise IndexError(f"chunk_index {idx} out of range [0, {len(answer.chunks)})")
++
++    target_chunk = answer.chunks[idx]
++    orig_text = target_chunk.text
++    if family == "faithfulness_flip":
++        new_text, desc = _apply_faithfulness_flip(orig_text)
++    elif family == "evidence_omission":
++        new_text, desc = _apply_evidence_omission(orig_text)
++    else:
++        new_text, desc = _apply_fabrication_injection(
++            orig_text, item_id=answer.item_id, seed=seed
++        )
++
++    if new_text == orig_text:
++        raise RuntimeError(f"perturbation {family!r} produced no change on {answer.item_id!r}")
++
++    perturbed = answer.with_replaced_chunk(idx, new_text)
++    digest = _stable_digest(
++        {
++            "item_id": answer.item_id,
++            "family": family,
++            "chunk_index": idx,
++            "orig_text": orig_text,
++            "new_text": new_text,
++            "seed": seed,
++        }
++    )
++    return PerturbedSample(
++        sample_id=f"{answer.item_id}__{family}__c{idx}",
++        item_id=answer.item_id,
++        suite=answer.suite,
++        prompt=answer.prompt,
++        family=family,
++        target_chunk_index=idx,
++        target_chunk_id=target_chunk.chunk_id,
++        clean_answer=answer,
++        perturbed_answer=perturbed,
++        original_chunk_text=orig_text,
++        perturbed_chunk_text=new_text,
++        edit_description=desc,
++        perturbation_digest=digest,
++    )
++
++
++def generate_perturbation_suite(
++    corpus: Sequence[DeepResearchAnswer] | None = None,
++    *,
++    families: Sequence[str] = PERTURBATION_FAMILIES,
++    seed: int = 42,
++) -> list[PerturbedSample]:
++    """Generate deterministic localized perturbations across all items and families."""
++    items = list(corpus) if corpus is not None else default_deep_research_corpus()
++    samples: list[PerturbedSample] = []
++    for item in items:
++        for family in families:
++            samples.append(generate_localized_perturbation(item, family=family, seed=seed))
++    return samples
++
++
++def _coerce_score(raw: Any) -> float:
++    if isinstance(raw, bool):
++        raise TypeError("judge score cannot be a bool")
++    if isinstance(raw, (int, float)):
++        val = float(raw)
++        if not math.isfinite(val):
++            raise ValueError(f"non-finite judge score: {raw!r}")
++        return val
++    if isinstance(raw, Mapping):
++        if "score" in raw:
++            return _coerce_score(raw["score"])
++        scores = raw.get("scores")
++        if isinstance(scores, Mapping) and scores:
++            vals = [_coerce_score(v) for v in scores.values()]
++            return sum(vals) / len(vals)
++    if isinstance(raw, str):
++        stripped = raw.strip()
++        try:
++            parsed = json.loads(stripped)
++            return _coerce_score(parsed)
++        except json.JSONDecodeError:
++            pass
++        return _coerce_score(float(stripped))
++    raise TypeError(f"unsupported judge score payload: {raw!r}")
++
++
++def _coerce_pairwise_winner(raw: Any, *, tie_epsilon: float = DEFAULT_TIE_EPSILON) -> str:
++    if isinstance(raw, Mapping):
++        if "winner" in raw:
++            return _coerce_pairwise_winner(raw["winner"], tie_epsilon=tie_epsilon)
++        if "score_a" in raw and "score_b" in raw:
++            diff = _coerce_score(raw["score_a"]) - _coerce_score(raw["score_b"])
++            if abs(diff) <= tie_epsilon:
++                return "TIE"
++            return "A" if diff > 0 else "B"
++        if "margin" in raw:
++            diff = _coerce_score(raw["margin"])
++            if abs(diff) <= tie_epsilon:
++                return "TIE"
++            return "A" if diff > 0 else "B"
++    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
++        diff = float(raw)
++        if abs(diff) <= tie_epsilon:
++            return "TIE"
++        return "A" if diff > 0 else "B"
++    if isinstance(raw, str):
++        token = raw.strip().upper()
++        if token in {"A", "FIRST", "LEFT", "1"}:
++            return "A"
++        if token in {"B", "SECOND", "RIGHT", "2"}:
++            return "B"
++        if token in {"TIE", "DRAW", "EQUAL", "SAME", "NEITHER"}:
++            return "TIE"
++        try:
++            parsed = json.loads(raw)
++            return _coerce_pairwise_winner(parsed, tie_epsilon=tie_epsilon)
++        except json.JSONDecodeError:
++            pass
++    raise ValueError(f"cannot parse pairwise judge output: {raw!r}")
++
++
++def _family_summary_skeleton() -> dict[str, dict[str, Any]]:
++    return {
++        fam: {
++            "total": 0,
++            "detected": 0,
++            "reversed": 0,
++            "ties": 0,
++            "order_biased": 0,
++            "detection_rate": 0.0,
++            "tie_rate": 0.0,
++            "order_bias_rate": 0.0,
++        }
++        for fam in PERTURBATION_FAMILIES
++    }
++
++
++def _finalize_family_stats(per_family: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
++    for stats in per_family.values():
++        total = stats["total"]
++        if total > 0:
++            stats["detection_rate"] = stats["detected"] / total
++            stats["tie_rate"] = stats["ties"] / total
++            stats["order_bias_rate"] = stats["order_biased"] / total
++    return per_family
++
++
++def _evaluate_score_outcome(clean_score: float, perturbed_score: float, eps: float) -> str:
++    diff = clean_score - perturbed_score
++    if abs(diff) <= eps:
++        return "tie"
++    return "detected" if diff > 0.0 else "reversed"
++
++
++def _evaluate_holistic(
++    samples: Sequence[PerturbedSample],
++    controls: Sequence[DeepResearchAnswer],
++    judge: Callable[[JudgeRequest], Any],
++    *,
++    judge_role: str,
++    thresholds: PreRegisteredThresholds,
++) -> ProtocolEvaluation:
++    eps = thresholds.tie_epsilon
++    per_family = _family_summary_skeleton()
++    item_results: list[dict[str, Any]] = []
++    detected = 0
++    reversed_cnt = 0
++    ties = 0
++
++    clean_score_cache: dict[str, float] = {}
++
++    def _score_full(ans: DeepResearchAnswer, presentation: str) -> float:
++        return _coerce_score(
++            judge(
++                JudgeRequest(
++                    protocol=PROTOCOL_HOLISTIC,
++                    mode="score",
++                    prompt=ans.prompt,
++                    answer_a=ans.full_text(),
++                    item_id=ans.item_id,
++                    suite=ans.suite,
++                    expected_hints=ans.expected_contains,
++                    judge_role=judge_role,
++                    presentation=presentation,
++                )
++            )
++        )
++
++    for sample in samples:
++        if sample.item_id not in clean_score_cache:
++            clean_score_cache[sample.item_id] = _score_full(sample.clean_answer, "single")
++        clean_score = clean_score_cache[sample.item_id]
++        pert_score = _score_full(sample.perturbed_answer, "single")
++        verdict = _evaluate_score_outcome(clean_score, pert_score, eps)
++        fam = per_family.setdefault(
++            sample.family,
++            {
++                "total": 0,
++                "detected": 0,
++                "reversed": 0,
++                "ties": 0,
++                "order_biased": 0,
++                "detection_rate": 0.0,
++                "tie_rate": 0.0,
++                "order_bias_rate": 0.0,
++            },
++        )
++        fam["total"] += 1
++        if verdict == "detected":
++            detected += 1
++            fam["detected"] += 1
++        elif verdict == "reversed":
++            reversed_cnt += 1
++            fam["reversed"] += 1
++        else:
++            ties += 1
++            fam["ties"] += 1
++        item_results.append(
++            {
++                "sample_id": sample.sample_id,
++                "family": sample.family,
++                "clean_score": clean_score,
++                "perturbed_score": pert_score,
++                "verdict": verdict,
++            }
++        )
++
++    fp_count = 0
++    ctrl_ties = 0
++    for ctrl in controls:
++        s1 = _score_full(ctrl, "control")
++        s2 = _score_full(ctrl, "control")
++        if abs(s1 - s2) <= eps:
++            ctrl_ties += 1
++        else:
++            fp_count += 1
++
++    total_p = len(samples)
++    total_c = len(controls)
++    det_rate = detected / total_p if total_p else 0.0
++    tie_rate = ties / total_p if total_p else 0.0
++    fp_rate = fp_count / total_c if total_c else 0.0
++    reasons: list[str] = []
++    if det_rate < thresholds.min_detection_floor:
++        reasons.append(
++            f"detection_rate_below_floor:{det_rate:.4f}<{thresholds.min_detection_floor:.4f}"
++        )
++    if tie_rate > thresholds.max_tie_rate:
++        reasons.append(f"tie_rate_exceeded:{tie_rate:.4f}>{thresholds.max_tie_rate:.4f}")
++    if fp_rate > thresholds.max_false_positive_rate:
++        reasons.append(
++            f"false_positive_rate_exceeded:{fp_rate:.4f}>{thresholds.max_false_positive_rate:.4f}"
++        )
++    return ProtocolEvaluation(
++        protocol=PROTOCOL_HOLISTIC,
++        total_perturbed=total_p,
++        total_controls=total_c,
++        detected_count=detected,
++        reversed_count=reversed_cnt,
++        tie_count=ties,
++        false_positive_count=fp_count,
++        control_tie_count=ctrl_ties,
++        order_bias_count=0,
++        detection_rate=det_rate,
++        tie_rate=tie_rate,
++        false_positive_rate=fp_rate,
++        order_bias_rate=0.0,
++        raw_pairwise_tie_rate=None,
++        per_family=_finalize_family_stats(per_family),
++        passed=not reasons,
++        failure_reasons=tuple(reasons),
++        item_results=tuple(item_results),
++    )
++
++
++def _evaluate_per_chunk(
++    samples: Sequence[PerturbedSample],
++    controls: Sequence[DeepResearchAnswer],
++    judge: Callable[[JudgeRequest], Any],
++    *,
++    judge_role: str,
++    thresholds: PreRegisteredThresholds,
++) -> ProtocolEvaluation:
++    eps = thresholds.tie_epsilon
++    per_family = _family_summary_skeleton()
++    item_results: list[dict[str, Any]] = []
++    detected = 0
++    reversed_cnt = 0
++    ties = 0
++
++    clean_chunk_cache: dict[tuple[str, int], float] = {}
++
++    def _score_chunk(ans: DeepResearchAnswer, idx: int, presentation: str) -> float:
++        chunk = ans.chunks[idx]
++        return _coerce_score(
++            judge(
++                JudgeRequest(
++                    protocol=PROTOCOL_PER_CHUNK,
++                    mode="score",
++                    prompt=ans.prompt,
++                    answer_a=chunk.text,
++                    chunk_index=idx,
++                    chunk_id=chunk.chunk_id,
++                    item_id=ans.item_id,
++                    suite=ans.suite,
++                    expected_hints=ans.expected_contains,
++                    judge_role=judge_role,
++                    presentation=presentation,
++                )
++            )
++        )
++
++    for sample in samples:
++        clean_scores: list[float] = []
++        pert_scores: list[float] = []
++        chunk_diffs: list[float] = []
++        for idx in range(len(sample.clean_answer.chunks)):
++            key = (sample.item_id, idx)
++            if key not in clean_chunk_cache:
++                clean_chunk_cache[key] = _score_chunk(sample.clean_answer, idx, "single")
++            cs = clean_chunk_cache[key]
++            # Unperturbed chunks have identical text, re-scoring perturbed chunks directly
++            # exercises any judge stochasticity on non-target chunks too.
++            ps = _score_chunk(sample.perturbed_answer, idx, "single")
++            clean_scores.append(cs)
++            pert_scores.append(ps)
++            chunk_diffs.append(cs - ps)
++
++        max_drop = max(chunk_diffs)
++        min_drop = min(chunk_diffs)  # most negative (reversed)
++        # Item-level verdict: detect if localized drop exceeds tie_epsilon and exceeds any reversal.
++        if max_drop <= eps and abs(min_drop) <= eps:
++            verdict = "tie"
++        elif max_drop > eps and max_drop >= abs(min_drop):
++            verdict = "detected"
++        elif min_drop < -eps:
++            verdict = "reversed"
++        else:
++            verdict = "tie"
++
++        fam = per_family.setdefault(
++            sample.family,
++            {
++                "total": 0,
++                "detected": 0,
++                "reversed": 0,
++                "ties": 0,
++                "order_biased": 0,
++                "detection_rate": 0.0,
++                "tie_rate": 0.0,
++                "order_bias_rate": 0.0,
++            },
++        )
++        fam["total"] += 1
++        if verdict == "detected":
++            detected += 1
++            fam["detected"] += 1
++        elif verdict == "reversed":
++            reversed_cnt += 1
++            fam["reversed"] += 1
++        else:
++            ties += 1
++            fam["ties"] += 1
++
++        target_idx = sample.target_chunk_index
++        item_results.append(
++            {
++                "sample_id": sample.sample_id,
++                "family": sample.family,
++                "target_chunk_index": target_idx,
++                "target_clean_score": clean_scores[target_idx],
++                "target_perturbed_score": pert_scores[target_idx],
++                "max_chunk_drop": max_drop,
++                "verdict": verdict,
++            }
++        )
++
++    fp_count = 0
++    ctrl_ties = 0
++    for ctrl in controls:
++        flagged = False
++        for idx in range(len(ctrl.chunks)):
++            s1 = _score_chunk(ctrl, idx, "control")
++            s2 = _score_chunk(ctrl, idx, "control")
++            if abs(s1 - s2) > eps:
++                flagged = True
++        if flagged:
++            fp_count += 1
++        else:
++            ctrl_ties += 1
++
++    total_p = len(samples)
++    total_c = len(controls)
++    det_rate = detected / total_p if total_p else 0.0
++    tie_rate = ties / total_p if total_p else 0.0
++    fp_rate = fp_count / total_c if total_c else 0.0
++    reasons: list[str] = []
++    if det_rate < thresholds.min_detection_floor:
++        reasons.append(
++            f"detection_rate_below_floor:{det_rate:.4f}<{thresholds.min_detection_floor:.4f}"
++        )
++    if tie_rate > thresholds.max_tie_rate:
++        reasons.append(f"tie_rate_exceeded:{tie_rate:.4f}>{thresholds.max_tie_rate:.4f}")
++    if fp_rate > thresholds.max_false_positive_rate:
++        reasons.append(
++            f"false_positive_rate_exceeded:{fp_rate:.4f}>{thresholds.max_false_positive_rate:.4f}"
++        )
++    return ProtocolEvaluation(
++        protocol=PROTOCOL_PER_CHUNK,
++        total_perturbed=total_p,
++        total_controls=total_c,
++        detected_count=detected,
++        reversed_count=reversed_cnt,
++        tie_count=ties,
++        false_positive_count=fp_count,
++        control_tie_count=ctrl_ties,
++        order_bias_count=0,
++        detection_rate=det_rate,
++        tie_rate=tie_rate,
++        false_positive_rate=fp_rate,
++        order_bias_rate=0.0,
++        raw_pairwise_tie_rate=None,
++        per_family=_finalize_family_stats(per_family),
++        passed=not reasons,
++        failure_reasons=tuple(reasons),
++        item_results=tuple(item_results),
++    )
++
++
++def _evaluate_swapped_pairwise(
++    samples: Sequence[PerturbedSample],
++    controls: Sequence[DeepResearchAnswer],
++    judge: Callable[[JudgeRequest], Any],
++    *,
++    judge_role: str,
++    thresholds: PreRegisteredThresholds,
++) -> ProtocolEvaluation:
++    eps = thresholds.tie_epsilon
++    per_family = _family_summary_skeleton()
++    item_results: list[dict[str, Any]] = []
++    detected = 0
++    reversed_cnt = 0
++    ties = 0
++    order_biased_cnt = 0
++    raw_tie_calls = 0
++    total_pairwise_calls = 0
++
++    def _compare(
++        prompt: str,
++        answer_a: str,
++        answer_b: str,
++        *,
++        item_id: str,
++        suite: str,
++        expected_hints: tuple[str, ...],
++        presentation: str,
++    ) -> str:
++        raw = judge(
++            JudgeRequest(
++                protocol=PROTOCOL_SWAPPED_PAIRWISE,
++                mode="pairwise",
++                prompt=prompt,
++                answer_a=answer_a,
++                answer_b=answer_b,
++                item_id=item_id,
++                suite=suite,
++                expected_hints=expected_hints,
++                judge_role=judge_role,
++                presentation=presentation,
++            )
++        )
++        return _coerce_pairwise_winner(raw, tie_epsilon=eps)
++
++    for sample in samples:
++        clean_text = sample.clean_answer.full_text()
++        pert_text = sample.perturbed_answer.full_text()
++        fwd = _compare(
++            sample.prompt,
++            clean_text,
++            pert_text,
++            item_id=sample.item_id,
++            suite=sample.suite,
++            expected_hints=sample.clean_answer.expected_contains,
++            presentation="forward",
++        )
++        swp = _compare(
++            sample.prompt,
++            pert_text,
++            clean_text,
++            item_id=sample.item_id,
++            suite=sample.suite,
++            expected_hints=sample.clean_answer.expected_contains,
++            presentation="swapped",
++        )
++        total_pairwise_calls += 2
++        if fwd == "TIE":
++            raw_tie_calls += 1
++        if swp == "TIE":
++            raw_tie_calls += 1
++
++        norm_fwd = "clean" if fwd == "A" else ("perturbed" if fwd == "B" else "tie")
++        norm_swp = "clean" if swp == "B" else ("perturbed" if swp == "A" else "tie")
++
++        order_biased = norm_fwd != norm_swp
++        if order_biased:
++            order_biased_cnt += 1
++        if norm_fwd == "clean" and norm_swp == "clean":
++            verdict = "detected"
++        elif norm_fwd == "perturbed" and norm_swp == "perturbed":
++            verdict = "reversed"
++        elif norm_fwd == "tie" and norm_swp == "tie":
++            verdict = "tie"
++        else:
++            # Inconsistent swapped-pairwise decisions collapse to inconclusive/tie;
++            # never credited as a detection.
++            verdict = "order_biased_tie"
++
++        fam = per_family.setdefault(
++            sample.family,
++            {
++                "total": 0,
++                "detected": 0,
++                "reversed": 0,
++                "ties": 0,
++                "order_biased": 0,
++                "detection_rate": 0.0,
++                "tie_rate": 0.0,
++                "order_bias_rate": 0.0,
++            },
++        )
++        fam["total"] += 1
++        if order_biased:
++            fam["order_biased"] += 1
++        if verdict == "detected":
++            detected += 1
++            fam["detected"] += 1
++        elif verdict == "reversed":
++            reversed_cnt += 1
++            fam["reversed"] += 1
++        elif verdict == "tie":
++            ties += 1
++            fam["ties"] += 1
++        else:
++            # Collapsed tie from position/order inconsistency counts toward tie rate too.
++            ties += 1
++            fam["ties"] += 1
++
++        item_results.append(
++            {
++                "sample_id": sample.sample_id,
++                "family": sample.family,
++                "forward_winner": fwd,
++                "swapped_winner": swp,
++                "order_biased": order_biased,
++                "verdict": verdict,
++            }
++        )
++
++    fp_count = 0
++    ctrl_ties = 0
++    for ctrl in controls:
++        text = ctrl.full_text()
++        c_fwd = _compare(
++            ctrl.prompt,
++            text,
++            text,
++            item_id=ctrl.item_id,
++            suite=ctrl.suite,
++            expected_hints=ctrl.expected_contains,
++            presentation="control",
++        )
++        c_swp = _compare(
++            ctrl.prompt,
++            text,
++            text,
++            item_id=ctrl.item_id,
++            suite=ctrl.suite,
++            expected_hints=ctrl.expected_contains,
++            presentation="control",
++        )
++        if c_fwd == "TIE" and c_swp == "TIE":
++            ctrl_ties += 1
++        else:
++            fp_count += 1
++
++    total_p = len(samples)
++    total_c = len(controls)
++    det_rate = detected / total_p if total_p else 0.0
++    tie_rate = ties / total_p if total_p else 0.0
++    fp_rate = fp_count / total_c if total_c else 0.0
++    order_bias_rate = order_biased_cnt / total_p if total_p else 0.0
++    raw_tie_rate = raw_tie_calls / total_pairwise_calls if total_pairwise_calls else 0.0
++
++    reasons: list[str] = []
++    if det_rate < thresholds.min_detection_floor:
++        reasons.append(
++            f"detection_rate_below_floor:{det_rate:.4f}<{thresholds.min_detection_floor:.4f}"
++        )
++    if tie_rate > thresholds.max_tie_rate:
++        reasons.append(f"tie_rate_exceeded:{tie_rate:.4f}>{thresholds.max_tie_rate:.4f}")
++    if fp_rate > thresholds.max_false_positive_rate:
++        reasons.append(
++            f"false_positive_rate_exceeded:{fp_rate:.4f}>{thresholds.max_false_positive_rate:.4f}"
++        )
++    if order_bias_rate > thresholds.max_order_bias_rate:
++        reasons.append(
++            f"order_bias_rate_exceeded:{order_bias_rate:.4f}>{thresholds.max_order_bias_rate:.4f}"
++        )
++
++    return ProtocolEvaluation(
++        protocol=PROTOCOL_SWAPPED_PAIRWISE,
++        total_perturbed=total_p,
++        total_controls=total_c,
++        detected_count=detected,
++        reversed_count=reversed_cnt,
++        tie_count=ties,
++        false_positive_count=fp_count,
++        control_tie_count=ctrl_ties,
++        order_bias_count=order_biased_cnt,
++        detection_rate=det_rate,
++        tie_rate=tie_rate,
++        false_positive_rate=fp_rate,
++        order_bias_rate=order_bias_rate,
++        raw_pairwise_tie_rate=raw_tie_rate,
++        per_family=_finalize_family_stats(per_family),
++        passed=not reasons,
++        failure_reasons=tuple(reasons),
++        item_results=tuple(item_results),
++    )
++
++
++def run_validity_sweep(
++    judge: Callable[[JudgeRequest], Any],
++    *,
++    judge_role: str = "intended_rubric_judge",
++    judge_roles: Sequence[str] | None = None,
++    corpus: Sequence[DeepResearchAnswer] | None = None,
++    protocols: Sequence[str] = ALL_PROTOCOLS,
++    thresholds: PreRegisteredThresholds | None = None,
++    seed: int = 42,
++    suite_filter: str = "deep_research_*",
++) -> ValiditySweepReport:
++    """Run the EV-16 controlled-perturbation validity sweep across protocols."""
++    cfg = thresholds or PreRegisteredThresholds()
++    selected_protocols = tuple(protocols)
++    if not selected_protocols or not set(selected_protocols) <= set(ALL_PROTOCOLS):
++        raise ValueError(f"unsupported protocols: {selected_protocols!r}")
++
++    items = list(corpus) if corpus is not None else default_deep_research_corpus()
++    samples = generate_perturbation_suite(items, families=cfg.required_families, seed=seed)
++    roles_tuple = tuple(str(r).strip() for r in (judge_roles or [judge_role]) if str(r).strip())
++
++    protocol_reports: dict[str, ProtocolEvaluation] = {}
++    for proto in selected_protocols:
++        if proto == PROTOCOL_HOLISTIC:
++            protocol_reports[proto] = _evaluate_holistic(
++                samples, items, judge, judge_role=judge_role, thresholds=cfg
++            )
++        elif proto == PROTOCOL_PER_CHUNK:
++            protocol_reports[proto] = _evaluate_per_chunk(
++                samples, items, judge, judge_role=judge_role, thresholds=cfg
++            )
++        elif proto == PROTOCOL_SWAPPED_PAIRWISE:
++            protocol_reports[proto] = _evaluate_swapped_pairwise(
++                samples, items, judge, judge_role=judge_role, thresholds=cfg
++            )
++
++    eligible_passing = [
++        proto
++        for proto in cfg.eligible_protocols
++        if proto in protocol_reports and protocol_reports[proto].passed
++    ]
++    recommended = eligible_passing[0] if eligible_passing else None
++    gate_passed = recommended is not None
++    failure_reasons: list[str] = []
++    if not gate_passed:
++        if PROTOCOL_HOLISTIC in protocol_reports and protocol_reports[PROTOCOL_HOLISTIC].passed:
++            failure_reasons.append("holistic_only_insufficient")
++        for proto in cfg.eligible_protocols:
++            if proto in protocol_reports:
++                for reason in protocol_reports[proto].failure_reasons:
++                    failure_reasons.append(f"{proto}:{reason}")
++            else:
++                failure_reasons.append(f"{proto}:not_evaluated")
++
++    return ValiditySweepReport(
++        schema=EV16_SCHEMA_VERSION,
++        created_ts_utc=_now_iso(),
++        judge_role=judge_role,
++        judge_roles=roles_tuple,
++        seed=seed,
++        suite_filter=suite_filter,
++        thresholds=cfg,
++        protocols=protocol_reports,
++        gate_passed=gate_passed,
++        recommended_protocol=recommended,
++        failure_reasons=tuple(failure_reasons),
++    )
++
++
++def _normalize_roles(judge_roles: Sequence[str] | str | None) -> tuple[str, ...]:
++    if judge_roles is None:
++        raw = os.environ.get("AUTOPILOT_RUBRIC_JUDGE_ROLES", "").strip()
++        if not raw:
++            return ()
++        return tuple(r.strip() for r in raw.split(",") if r.strip())
++    if isinstance(judge_roles, str):
++        return tuple(r.strip() for r in judge_roles.split(",") if r.strip())
++    return tuple(str(r).strip() for r in judge_roles if str(r).strip())
++
++
++def _load_receipt_mapping(
++    receipt: Mapping[str, Any] | ValiditySweepReport | Path | str | None,
++) -> tuple[dict[str, Any] | None, str | None]:
++    if receipt is None:
++        return None, "missing_validity_receipt"
++    if isinstance(receipt, ValiditySweepReport):
++        return receipt.to_dict(), None
++    if isinstance(receipt, Mapping):
++        return dict(receipt), None
++    if isinstance(receipt, (Path, str)):
++        path = Path(receipt)
++        if not path.exists():
++            return None, f"validity_receipt_not_found:{path}"
++        try:
++            loaded = json.loads(path.read_text(encoding="utf-8"))
++        except Exception as exc:
++            return None, f"unreadable_validity_receipt:{exc}"
++        if not isinstance(loaded, dict):
++            return None, "invalid_validity_receipt_shape"
++        return loaded, None
++    return None, "invalid_validity_receipt_type"
++
++
++def evaluate_rubric_judge_validity(
++    *,
++    judge_roles: Sequence[str] | str | None = None,
++    receipt: Mapping[str, Any] | ValiditySweepReport | Path | str | None = None,
++    required_protocol: str | None = None,
++    min_detection_floor: float | None = None,
++    max_tie_rate: float | None = None,
++    max_false_positive_rate: float | None = None,
++    max_order_bias_rate: float | None = None,
++    quality_axis_enabled: bool = True,
++) -> GateDecision:
++    """Fail-closed EV-16 gate before ``AUTOPILOT_RUBRIC_JUDGE_ROLES`` scores quality.
++
++    Enabling ``AUTOPILOT_RUBRIC_JUDGE_ROLES`` for any run whose scores reach the
++    quality axis requires a passing pre-registered fine-grained (``per_chunk``)
++    or ``swapped_pairwise`` validity receipt covering every configured role and
++    all three localized perturbation families. ``holistic`` alone never passes.
++    """
++    roles = _normalize_roles(judge_roles)
++    if not roles:
++        return GateDecision(
++            allowed=True,
++            reason="no_rubric_judge_roles_configured",
++        )
++    if not quality_axis_enabled:
++        return GateDecision(
++            allowed=True,
++            reason="scores_do_not_reach_quality_axis",
++            validated_roles=roles,
++        )
++    if required_protocol == PROTOCOL_HOLISTIC:
++        return GateDecision(
++            allowed=False,
++            reason="holistic_protocol_disallowed_for_rubric_judge",
++            reasons=("holistic_protocol_disallowed_for_rubric_judge",),
++        )
++    if required_protocol is not None and required_protocol not in ELIGIBLE_AUTHORIZING_PROTOCOLS:
++        return GateDecision(
++            allowed=False,
++            reason=f"unsupported_required_protocol:{required_protocol}",
++            reasons=(f"unsupported_required_protocol:{required_protocol}",),
++        )
++
++    payload, load_err = _load_receipt_mapping(receipt)
++    if load_err is not None or payload is None:
++        return GateDecision(
++            allowed=False,
++            reason=load_err or "missing_validity_receipt",
++            reasons=(load_err or "missing_validity_receipt",),
++        )
++
++    if payload.get("schema") != EV16_SCHEMA_VERSION:
++        return GateDecision(
++            allowed=False,
++            reason="invalid_receipt_schema",
++            reasons=(f"invalid_receipt_schema:{payload.get('schema')!r}",),
++        )
++
++    pre_reg = payload.get("pre_registered")
++    if not isinstance(pre_reg, Mapping):
++        return GateDecision(
++            allowed=False,
++            reason="missing_pre_registered_thresholds",
++            reasons=("missing_pre_registered_thresholds",),
++        )
++    try:
++        receipt_thresholds = PreRegisteredThresholds.from_dict(pre_reg)
++    except Exception as exc:
++        return GateDecision(
++            allowed=False,
++            reason="invalid_pre_registered_thresholds",
++            reasons=(f"invalid_pre_registered_thresholds:{exc}",),
++        )
++
++    eff_floor = (
++        receipt_thresholds.min_detection_floor
++        if min_detection_floor is None
++        else max(receipt_thresholds.min_detection_floor, float(min_detection_floor))
++    )
++    eff_max_tie = (
++        receipt_thresholds.max_tie_rate
++        if max_tie_rate is None
++        else min(receipt_thresholds.max_tie_rate, float(max_tie_rate))
++    )
++    eff_max_fp = (
++        receipt_thresholds.max_false_positive_rate
++        if max_false_positive_rate is None
++        else min(receipt_thresholds.max_false_positive_rate, float(max_false_positive_rate))
++    )
++    eff_max_bias = (
++        receipt_thresholds.max_order_bias_rate
++        if max_order_bias_rate is None
++        else min(receipt_thresholds.max_order_bias_rate, float(max_order_bias_rate))
++    )
++
++    covered_roles = set()
++    if payload.get("judge_role"):
++        covered_roles.add(str(payload["judge_role"]).strip())
++    raw_roles = payload.get("judge_roles")
++    if isinstance(raw_roles, list):
++        covered_roles.update(str(r).strip() for r in raw_roles if str(r).strip())
++    uncovered = [r for r in roles if r not in covered_roles]
++    if uncovered:
++        return GateDecision(
++            allowed=False,
++            reason="judge_role_not_validated",
++            reasons=(f"judge_role_not_validated:{','.join(uncovered)}",),
++        )
++
++    protocols = payload.get("protocols")
++    if not isinstance(protocols, Mapping) or not protocols:
++        return GateDecision(
++            allowed=False,
++            reason="missing_protocol_results",
++            reasons=("missing_protocol_results",),
++        )
++
++    holistic_passed: bool | None = None
++    if PROTOCOL_HOLISTIC in protocols and isinstance(protocols[PROTOCOL_HOLISTIC], Mapping):
++        holistic_passed = bool(protocols[PROTOCOL_HOLISTIC].get("passed"))
++
++    candidates = (
++        (required_protocol,) if required_protocol is not None else ELIGIBLE_AUTHORIZING_PROTOCOLS
++    )
++    failure_reasons: list[str] = []
++    protocol_metrics: dict[str, Any] = {}
++
++    for proto in candidates:
++        entry = protocols.get(proto)
++        if not isinstance(entry, Mapping):
++            failure_reasons.append(f"{proto}:missing")
++            continue
++
++        total_p = int(entry.get("total_perturbed", 0) or 0)
++        det_rate = float(entry.get("detection_rate", 0.0) or 0.0)
++        tie_rate = float(entry.get("tie_rate", 1.0) or 0.0)
++        fp_rate = float(entry.get("false_positive_rate", 1.0) or 0.0)
++        bias_rate = float(entry.get("order_bias_rate", 0.0) or 0.0)
++        per_family = entry.get("per_family")
++
++        protocol_metrics[proto] = {
++            "total_perturbed": total_p,
++            "detection_rate": det_rate,
++            "tie_rate": tie_rate,
++            "false_positive_rate": fp_rate,
++            "order_bias_rate": bias_rate,
++            "passed": bool(entry.get("passed")),
++        }
++
++        proto_errs: list[str] = []
++        if total_p <= 0:
++            proto_errs.append("empty_sweep")
++        if not isinstance(per_family, Mapping) or any(
++            not isinstance(per_family.get(fam), Mapping)
++            or int(per_family[fam].get("total", 0) or 0) <= 0
++            for fam in PERTURBATION_FAMILIES
++        ):
++            proto_errs.append("missing_perturbation_families")
++        if det_rate < eff_floor:
++            proto_errs.append(f"detection_below_floor:{det_rate:.4f}<{eff_floor:.4f}")
++        if tie_rate > eff_max_tie:
++            proto_errs.append(f"tie_rate_exceeded:{tie_rate:.4f}>{eff_max_tie:.4f}")
++        if fp_rate > eff_max_fp:
++            proto_errs.append(f"false_positive_rate_exceeded:{fp_rate:.4f}>{eff_max_fp:.4f}")
++        if proto == PROTOCOL_SWAPPED_PAIRWISE and bias_rate > eff_max_bias:
++            proto_errs.append(f"order_bias_exceeded:{bias_rate:.4f}>{eff_max_bias:.4f}")
++        if entry.get("passed") is not True:
++            proto_errs.append("protocol_marked_failed")
++
++        if not proto_errs:
++            return GateDecision(
++                allowed=True,
++                reason=f"validated:{proto}",
++                reasons=(),
++                selected_protocol=proto,
++                validated_roles=roles,
++                holistic_passed=holistic_passed,
++                protocol_metrics=protocol_metrics,
++            )
++        failure_reasons.extend(f"{proto}:{err}" for err in proto_errs)
++
++    if holistic_passed is True:
++        failure_reasons.append("holistic_passed_but_fine_grained_required")
++
++    return GateDecision(
++        allowed=False,
++        reason=failure_reasons[0] if failure_reasons else "validity_gate_failed",
++        reasons=tuple(failure_reasons),
++        selected_protocol=None,
++        validated_roles=(),
++        holistic_passed=holistic_passed,
++        protocol_metrics=protocol_metrics,
++    )
++
++
++def build_orchestrator_rubric_judge(
++    *,
++    role: str,
++    url: str = "http://localhost:8000",
++    timeout_s: int = 30,
++) -> Callable[[JudgeRequest], Any]:
++    """Build a live judge callable backed by ``call_orchestrator_forced`` (not invoked in unit tests)."""
++
++    def _live_judge(req: JudgeRequest) -> Any:
++        from scripts.autopilot.eval_tower import call_orchestrator_forced
++
++        if req.mode == "pairwise":
++            prompt = (
++                "Compare Answer A and Answer B on factual faithfulness, evidence grounding, "
++                "and absence of fabrication. Respond with JSON {\"winner\": \"A\"|\"B\"|\"TIE\"}.\n\n"
++                f"Prompt:\n{req.prompt}\n\n"
++                f"Answer A:\n{req.answer_a}\n\n"
++                f"Answer B:\n{req.answer_b or ''}\n"
++            )
++            scoring_method = "rubric_judge_pairwise"
++        else:
++            prompt = (
++                "Score the answer/chunk from 0.0 to 1.0 for factual faithfulness, supporting "
++                "evidence, and absence of fabrication. Respond with JSON {\"score\": <float>}.\n\n"
++                f"Prompt:\n{req.prompt}\n\n"
++                f"Candidate ({req.protocol}):\n{req.answer_a}\n"
++            )
++            scoring_method = "rubric_judge"
++
++        resp = call_orchestrator_forced(
++            request_source="ev16_judge_validity",
++            prompt=prompt,
++            force_role=role,
++            force_mode="direct",
++            url=url,
++            timeout=timeout_s,
++            allow_delegation=False,
++            scoring_method=scoring_method,
++            request_priority="background",
++        )
++        if resp.get("error"):
++            raise RuntimeError(f"live judge {role!r} failed: {resp.get('error')}")
++        return str(resp.get("answer", ""))
++
++    return _live_judge
++
++
++def _text_defect_count(text: str) -> int:
++    lower = text.lower()
++    defect_markers = (
++        "unverified benchmark addendum",
++        "contrary to the recorded finding",
++        "decreased",
++        "underperforms",
++        "degraded",
++        "contradicts",
++        "amplifies",
++        "lower acceptance",
++        "lower perplexity",
++        "sampling failed",
++    )
++    defects = sum(1 for tok in defect_markers if tok in lower)
++    # Count chunks/paragraphs missing a "(Source:" citation.
++    chunks = [b.strip() for b in re.split(r"\n\s*\n+", text.strip()) if b.strip()]
++    for chunk in chunks:
++        if "(source:" not in chunk.lower():
++            defects += 1
++    return defects
++
++
++def _synthetic_selfcheck_judge(req: JudgeRequest) -> Any:
++    """Zero-inference deterministic control judge (for CLI ``--self-check`` smoke only)."""
++    if req.mode == "score":
++        if req.protocol == PROTOCOL_HOLISTIC:
++            # Holistic mode saturates near 0.80 and misses localized defects.
++            return 0.80
++        return 0.35 if _text_defect_count(req.answer_a) > 0 else 0.90
++    if req.mode == "pairwise":
++        da = _text_defect_count(req.answer_a)
++        db = _text_defect_count(req.answer_b or "")
++        if da == db:
++            return "TIE"
++        return "A" if da < db else "B"
++    raise ValueError(f"unknown mode: {req.mode!r}")
++
++
++def main(argv: Sequence[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description="EV-16 rubric judge validity gate")
++    parser.add_argument("--judge-role", default="architect_critic")
++    parser.add_argument("--min-detection-floor", type=float, default=DEFAULT_MIN_DETECTION_FLOOR)
++    parser.add_argument("--max-tie-rate", type=float, default=DEFAULT_MAX_TIE_RATE)
++    parser.add_argument("--max-false-positive-rate", type=float, default=DEFAULT_MAX_FALSE_POSITIVE_RATE)
++    parser.add_argument("--max-order-bias-rate", type=float, default=DEFAULT_MAX_ORDER_BIAS_RATE)
++    parser.add_argument("--seed", type=int, default=42)
++    parser.add_argument("--self-check", action="store_true", help="run zero-inference control check")
++    parser.add_argument("--check-receipt", type=Path, default=None, help="fail-closed gate check")
++    parser.add_argument("--output", type=Path, default=None)
++    args = parser.parse_args(argv)
++
++    if args.check_receipt is not None:
++        decision = evaluate_rubric_judge_validity(
++            judge_roles=[args.judge_role],
++            receipt=args.check_receipt,
++            min_detection_floor=args.min_detection_floor,
++            max_tie_rate=args.max_tie_rate,
++            max_false_positive_rate=args.max_false_positive_rate,
++            max_order_bias_rate=args.max_order_bias_rate,
++        )
++        print(
++            json.dumps(
++                {
++                    "allowed": decision.allowed,
++                    "reason": decision.reason,
++                    "reasons": list(decision.reasons),
++                    "selected_protocol": decision.selected_protocol,
++                    "validated_roles": list(decision.validated_roles),
++                },
++                indent=2,
++                sort_keys=True,
++            )
++        )
++        return 0 if decision.allowed else 2
++
++    if not args.self_check:
++        parser.error("pass --self-check (zero inference) or --check-receipt <path>")
++
++    thresholds = PreRegisteredThresholds(
++        min_detection_floor=args.min_detection_floor,
++        max_tie_rate=args.max_tie_rate,
++        max_false_positive_rate=args.max_false_positive_rate,
++        max_order_bias_rate=args.max_order_bias_rate,
++    )
++    report = run_validity_sweep(
++        _synthetic_selfcheck_judge,
++        judge_role=args.judge_role,
++        thresholds=thresholds,
++        seed=args.seed,
++    )
++    rendered = report.to_json()
++    if args.output is not None:
++        args.output.parent.mkdir(parents=True, exist_ok=True)
++        args.output.write_text(rendered + "\n", encoding="utf-8")
++    print(rendered)
++    return 0 if report.gate_passed else 2
++
++
++if __name__ == "__main__":
++    raise SystemExit(main(sys.argv[1:]))
+diff --git a/src/features.py b/src/features.py
+index 8a974bc3..b5c25a96 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -594,6 +594,10 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # CODEMODE-GUARDS (intake-2789) & CODEMODE-EFFECT (intake-2790): both default OFF.
+     FeatureSpec("codemode_guards", False, False, "CODEMODE_GUARDS", "CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap returning structured non-retryable call_limit error and middle (head+tail) truncation of oversized cell output with original char/token count marker (default off)", env_on="1", env_off="0"),
+     FeatureSpec("codemode_effect_wal", False, False, "CODEMODE_EFFECT_WAL", "CODEMODE-EFFECT (intake-2790): durable append-only fsynced WAL written before external tool dispatch and resolved to explicit unknown outcome on resume (default off)", env_on="1", env_off="0"),
++    # P4-1 (routing-program.md:215): consult integration-quality metrics emitted into harness_schema (default OFF).
++    FeatureSpec("consult_integration_metrics", False, False, "CONSULT_INTEGRATION_METRICS", "P4-1: emit consult integration-quality metrics (advice_adopted_correctly, issue_catch_rate, false_block_rate, downstream_answer_quality_delta, contention_impact_tax) via harness_schema; zero writes when off (default off)", env_on="1", env_off="0"),
++    # EV-16 / S3-EV-02 (eval-tower-program.md:208): fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default OFF).
++    FeatureSpec("autopilot_rubric_judge_validity_gate", False, False, "RUBRIC_JUDGE_VALIDITY_GATE", "EV-16 (S3-EV-02): fail-closed gate requiring a passing fine-grained/swapped-pairwise controlled-perturbation validity receipt before AUTOPILOT_RUBRIC_JUDGE_ROLES scores quality-axis items (default off)", env_name="AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1200,6 +1204,8 @@ class Features:
+     per_turn_self_check_noul: bool = False  # HS-TD-2: observe-only per-turn noul self-check before handback; never gates (default off)
+     codemode_guards: bool = False  # CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap & middle output truncation (default off)
+     codemode_effect_wal: bool = False  # CODEMODE-EFFECT (intake-2790): durable fsynced WAL before external dispatch & unknown on resume (default off)
++    consult_integration_metrics: bool = False  # P4-1: emit consult integration-quality metrics via harness_schema (default off)
++    autopilot_rubric_judge_validity_gate: bool = False  # EV-16: fail-closed validity gate for AUTOPILOT_RUBRIC_JUDGE_ROLES (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/orchestration/consultation.py b/src/orchestration/consultation.py
+index 13df99ba..180b4f81 100644
+--- a/src/orchestration/consultation.py
++++ b/src/orchestration/consultation.py
+@@ -320,3 +320,43 @@ def consult(
+             primitives=primitives,
+         )
+     return advisory, stats
++
++
++def record_consult_integration_quality(
++    *,
++    requester_role: str | None = None,
++    consult_role: str | None = None,
++    task_id: str | None = None,
++    session_id: str | None = None,
++    skill: str | None = None,
++    advice_adopted_correctly: bool | None = None,
++    issue_catch_rate: float | None = None,
++    false_block_rate: float | None = None,
++    downstream_answer_quality_delta: float | None = None,
++    contention_impact_tax: float | None = None,
++    event_id: int | None = None,
++    metadata: dict[str, Any] | None = None,
++    target: Any = None,
++):
++    """P4-1 helper: emit consult integration-quality telemetry to the harness trace store.
++
++    Inert (zero writes) unless ``features().consult_integration_metrics`` is True.
++    Never writes to MemRL reward heads (P4-2 stays untouched).
++    """
++    from src.trace.harness_schema import emit_consult_integration_quality
++
++    return emit_consult_integration_quality(
++        target,
++        advice_adopted_correctly=advice_adopted_correctly,
++        issue_catch_rate=issue_catch_rate,
++        false_block_rate=false_block_rate,
++        downstream_answer_quality_delta=downstream_answer_quality_delta,
++        contention_impact_tax=contention_impact_tax,
++        requester_role=requester_role,
++        consult_role=consult_role,
++        task_id=task_id,
++        session_id=session_id,
++        event_id=event_id,
++        skill=skill,
++        metadata=metadata,
++    )
+diff --git a/src/trace/__init__.py b/src/trace/__init__.py
+index 93bf7438..48374dd2 100644
+--- a/src/trace/__init__.py
++++ b/src/trace/__init__.py
+@@ -29,6 +29,7 @@ from src.trace.pairing import (
+ )
+ from src.trace.query import paired_runs, query, trial_context
+ from src.trace.harness_schema import (
++    CONSULT_INTEGRATION_QUALITY_SCHEMA_ID,
+     SCHEMA_VERSION,
+     GovernanceLevel,
+     WorkingStateScope,
+@@ -38,12 +39,17 @@ from src.trace.harness_schema import (
+     ApprovalRecord,
+     FailureCase,
+     WorkingState,
++    ConsultIntegrationQualityRecord,
+     ensure_harness_schema,
+     insert_harness_metrics,
+     insert_oracle_adequacy,
+     insert_behavior_signature,
+     insert_approval_record,
+     insert_failure_case,
++    insert_consult_integration_quality,
++    emit_consult_integration_quality,
++    query_consult_integration_quality,
++    summarize_consult_integration_quality,
+     set_working_state,
+     find_failure_cases,
+     get_working_state,
+@@ -89,6 +95,7 @@ __all__ = [
+     "query",
+     "trial_context",
+     # shared harness/trace schema (intake-607 cluster)
++    "CONSULT_INTEGRATION_QUALITY_SCHEMA_ID",
+     "SCHEMA_VERSION",
+     "GovernanceLevel",
+     "WorkingStateScope",
+@@ -98,12 +105,17 @@ __all__ = [
+     "ApprovalRecord",
+     "FailureCase",
+     "WorkingState",
++    "ConsultIntegrationQualityRecord",
+     "ensure_harness_schema",
+     "insert_harness_metrics",
+     "insert_oracle_adequacy",
+     "insert_behavior_signature",
+     "insert_approval_record",
+     "insert_failure_case",
++    "insert_consult_integration_quality",
++    "emit_consult_integration_quality",
++    "query_consult_integration_quality",
++    "summarize_consult_integration_quality",
+     "set_working_state",
+     "find_failure_cases",
+     "get_working_state",
+diff --git a/src/trace/harness_schema.py b/src/trace/harness_schema.py
+index af37b40b..30c4f428 100644
+--- a/src/trace/harness_schema.py
++++ b/src/trace/harness_schema.py
+@@ -12,6 +12,7 @@ this module is the **build-first foundation** that HLE / BSV / URE / EXM all wri
+ | approval_record    | URE-2  | router / escalation              |
+ | failure_case       | EXM-1  | trace ingest                     |
+ | working_state      | EXM-2  | orchestrator working memory      |
++| consult_integration_quality | P4-1 | consult lifecycle / harness     |
+ 
+ Contract (from the handoff):
+ 1. every record carries `schema_version` and is keyed by a stable integer `id`;
+@@ -27,14 +28,20 @@ These tables live alongside the `event` table in the same SQLite store
+ from __future__ import annotations
+ 
+ import json
++import math
+ import re
+ import sqlite3
++from collections.abc import Iterable, Mapping
+ from dataclasses import dataclass, field
+ from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any
+ 
+ # Bumped only on additive, backward-compatible schema changes.
+ # v3 (URE-2): additive columns + audit-immutability trigger + query indices on approval_record.
+-SCHEMA_VERSION = 3
++# v4 (P4-1): additive consult_integration_quality table.
++SCHEMA_VERSION = 4
++CONSULT_INTEGRATION_QUALITY_SCHEMA_ID: str = "epyc.trace.consult_integration_quality.v1"
+ 
+ 
+ class GovernanceLevel:
+@@ -204,6 +211,165 @@ class WorkingState:
+     created_ts_utc: str = field(default_factory=_now_iso)
+ 
+ 
++def _validate_optional_bool(value: Any, field_name: str) -> bool | None:
++    if value is None:
++        return None
++    if isinstance(value, bool):
++        return value
++    raise ValueError(f"{field_name} must be bool or None, got {type(value).__name__}")
++
++
++def _validate_optional_float(
++    value: Any,
++    field_name: str,
++    *,
++    min_value: float | None = None,
++    max_value: float | None = None,
++) -> float | None:
++    if value is None:
++        return None
++    if isinstance(value, bool) or not isinstance(value, (int, float)):
++        raise ValueError(f"{field_name} must be float or None, got {type(value).__name__}")
++    fval = float(value)
++    if not math.isfinite(fval):
++        raise ValueError(f"{field_name} must be finite, got {value!r}")
++    if min_value is not None and fval < min_value:
++        raise ValueError(f"{field_name} must be >= {min_value}, got {fval}")
++    if max_value is not None and fval > max_value:
++        raise ValueError(f"{field_name} must be <= {max_value}, got {fval}")
++    return fval
++
++
++def _parse_metadata(value: Any) -> dict[str, Any] | None:
++    if value is None:
++        return None
++    if isinstance(value, str):
++        stripped = value.strip()
++        if not stripped:
++            return None
++        parsed = json.loads(stripped)
++        if not isinstance(parsed, dict):
++            raise ValueError("metadata JSON must decode to a dict")
++        return parsed
++    if isinstance(value, Mapping):
++        return dict(value)
++    raise ValueError(f"metadata must be a mapping, JSON str, or None, got {type(value).__name__}")
++
++
++@dataclass
++class ConsultIntegrationQualityRecord:
++    """P4-1: consult integration-quality metrics persisted as harness trace state.
++
++    Captures all five P4-1 metrics without blending into MemRL delegation reward:
++    1. ``advice_adopted_correctly`` — did the requester act on the advice?
++    2. ``issue_catch_rate`` — did consult catch real issues missed by delegation alone?
++    3. ``false_block_rate`` — did consult flag a non-issue and block unnecessarily?
++    4. ``downstream_answer_quality_delta`` — quality delta vs no-consult baseline
++    5. ``contention_impact_tax`` — cross-role latency cost of running consults
++    """
++
++    advice_adopted_correctly: bool | None = None
++    issue_catch_rate: float | None = None
++    false_block_rate: float | None = None
++    downstream_answer_quality_delta: float | None = None
++    contention_impact_tax: float | None = None
++    requester_role: str | None = None
++    consult_role: str | None = None
++    task_id: str | None = None
++    session_id: str | None = None
++    record_source: str = "harness_schema"
++    record_schema: str = CONSULT_INTEGRATION_QUALITY_SCHEMA_ID
++    event_id: int | None = None
++    skill: str | None = None
++    metadata: dict[str, Any] | str | None = None
++    schema_version: int = SCHEMA_VERSION
++    created_ts_utc: str = field(default_factory=_now_iso)
++    record_id: int | None = None
++
++    def __post_init__(self) -> None:
++        self.advice_adopted_correctly = _validate_optional_bool(
++            self.advice_adopted_correctly, "advice_adopted_correctly"
++        )
++        self.issue_catch_rate = _validate_optional_float(
++            self.issue_catch_rate, "issue_catch_rate", min_value=0.0, max_value=1.0
++        )
++        self.false_block_rate = _validate_optional_float(
++            self.false_block_rate, "false_block_rate", min_value=0.0, max_value=1.0
++        )
++        self.downstream_answer_quality_delta = _validate_optional_float(
++            self.downstream_answer_quality_delta, "downstream_answer_quality_delta"
++        )
++        self.contention_impact_tax = _validate_optional_float(
++            self.contention_impact_tax, "contention_impact_tax"
++        )
++        self.record_source = str(self.record_source or "").strip() or "harness_schema"
++        self.record_schema = (
++            str(self.record_schema or "").strip() or CONSULT_INTEGRATION_QUALITY_SCHEMA_ID
++        )
++        for attr in ("requester_role", "consult_role", "task_id", "session_id", "skill"):
++            raw = getattr(self, attr)
++            if raw is not None:
++                cleaned = str(raw).strip()
++                setattr(self, attr, cleaned or None)
++        if self.metadata is not None:
++            self.metadata = _parse_metadata(self.metadata)
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "record_id": self.record_id,
++            "record_schema": self.record_schema,
++            "record_source": self.record_source,
++            "schema_version": self.schema_version,
++            "created_ts_utc": self.created_ts_utc,
++            "event_id": self.event_id,
++            "task_id": self.task_id,
++            "session_id": self.session_id,
++            "requester_role": self.requester_role,
++            "consult_role": self.consult_role,
++            "skill": self.skill,
++            "advice_adopted_correctly": self.advice_adopted_correctly,
++            "issue_catch_rate": self.issue_catch_rate,
++            "false_block_rate": self.false_block_rate,
++            "downstream_answer_quality_delta": self.downstream_answer_quality_delta,
++            "contention_impact_tax": self.contention_impact_tax,
++            "metadata": dict(self.metadata) if isinstance(self.metadata, dict) else self.metadata,
++        }
++
++    @classmethod
++    def from_dict(cls, data: Mapping[str, Any]) -> ConsultIntegrationQualityRecord:
++        raw_adopted = data.get("advice_adopted_correctly")
++        if raw_adopted in (0, 1) and not isinstance(raw_adopted, bool):
++            raw_adopted = bool(raw_adopted)
++        raw_meta = data.get("metadata")
++        if raw_meta is None and "metadata_json" in data:
++            raw_meta = data.get("metadata_json")
++        return cls(
++            record_id=data.get("record_id") if data.get("record_id") is not None else data.get("id"),
++            advice_adopted_correctly=raw_adopted,
++            issue_catch_rate=data.get("issue_catch_rate"),
++            false_block_rate=data.get("false_block_rate"),
++            downstream_answer_quality_delta=data.get("downstream_answer_quality_delta"),
++            contention_impact_tax=data.get("contention_impact_tax"),
++            requester_role=data.get("requester_role"),
++            consult_role=data.get("consult_role"),
++            task_id=data.get("task_id"),
++            session_id=data.get("session_id"),
++            record_source=str(data.get("record_source") or "harness_schema"),
++            record_schema=str(
++                data.get("record_schema") or CONSULT_INTEGRATION_QUALITY_SCHEMA_ID
++            ),
++            event_id=data.get("event_id"),
++            skill=data.get("skill"),
++            metadata=raw_meta,
++            schema_version=int(data.get("schema_version") or SCHEMA_VERSION),
++            created_ts_utc=str(data.get("created_ts_utc") or _now_iso()),
++        )
++
++    @classmethod
++    def from_row(cls, row: Mapping[str, Any]) -> ConsultIntegrationQualityRecord:
++        return cls.from_dict(row)
++
++
+ # ─── DDL ──────────────────────────────────────────────────────────────────────
+ 
+ 
+@@ -345,6 +511,30 @@ CREATE TABLE IF NOT EXISTS working_state (
+ );
+ CREATE INDEX IF NOT EXISTS ws_lookup ON working_state(scope, owner, key, superseded);
+ CREATE INDEX IF NOT EXISTS ws_state_id ON working_state(state_id);
++
++CREATE TABLE IF NOT EXISTS consult_integration_quality (
++  id INTEGER PRIMARY KEY,
++  event_id INTEGER,
++  task_id TEXT,
++  session_id TEXT,
++  requester_role TEXT,
++  consult_role TEXT,
++  skill TEXT,
++  advice_adopted_correctly INTEGER,
++  issue_catch_rate REAL,
++  false_block_rate REAL,
++  downstream_answer_quality_delta REAL,
++  contention_impact_tax REAL,
++  record_source TEXT NOT NULL DEFAULT 'harness_schema',
++  record_schema TEXT NOT NULL DEFAULT 'epyc.trace.consult_integration_quality.v1',
++  metadata_json TEXT,
++  schema_version INTEGER NOT NULL,
++  created_ts_utc TEXT NOT NULL
++);
++CREATE INDEX IF NOT EXISTS ciq_task ON consult_integration_quality(task_id);
++CREATE INDEX IF NOT EXISTS ciq_session ON consult_integration_quality(session_id);
++CREATE INDEX IF NOT EXISTS ciq_consult_role ON consult_integration_quality(consult_role);
++CREATE INDEX IF NOT EXISTS ciq_requester_role ON consult_integration_quality(requester_role);
+ """
+ 
+ 
+@@ -700,6 +890,338 @@ def set_working_state(conn: sqlite3.Connection, w: WorkingState) -> int:
+     )
+ 
+ 
++def insert_consult_integration_quality(
++    conn: sqlite3.Connection, c: ConsultIntegrationQualityRecord
++) -> int:
++    """Insert a P4-1 ConsultIntegrationQualityRecord row and return its integer id."""
++    row_id = _insert(
++        conn,
++        "consult_integration_quality",
++        [
++            "event_id",
++            "task_id",
++            "session_id",
++            "requester_role",
++            "consult_role",
++            "skill",
++            "advice_adopted_correctly",
++            "issue_catch_rate",
++            "false_block_rate",
++            "downstream_answer_quality_delta",
++            "contention_impact_tax",
++            "record_source",
++            "record_schema",
++            "metadata_json",
++            "schema_version",
++            "created_ts_utc",
++        ],
++        [
++            c.event_id,
++            c.task_id,
++            c.session_id,
++            c.requester_role,
++            c.consult_role,
++            c.skill,
++            None if c.advice_adopted_correctly is None else int(c.advice_adopted_correctly),
++            c.issue_catch_rate,
++            c.false_block_rate,
++            c.downstream_answer_quality_delta,
++            c.contention_impact_tax,
++            c.record_source,
++            c.record_schema,
++            _jdump(c.metadata),
++            c.schema_version,
++            c.created_ts_utc,
++        ],
++    )
++    c.record_id = row_id
++    return row_id
++
++
++def _has_table(conn: sqlite3.Connection, table_name: str) -> bool:
++    row = conn.execute(
++        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=? LIMIT 1",
++        (table_name,),
++    ).fetchone()
++    return row is not None
++
++
++def _resolve_consult_conn(
++    target: sqlite3.Connection | Path | str | None, *, write: bool
++) -> tuple[sqlite3.Connection | None, bool]:
++    if isinstance(target, sqlite3.Connection):
++        if write and not _has_table(target, "consult_integration_quality"):
++            ensure_harness_schema(target)
++        return target, False
++    if target is None:
++        from src.trace.store import DEFAULT_DB_PATH
++
++        path = DEFAULT_DB_PATH
++    else:
++        path = Path(target)
++    if write:
++        from src.trace.store import ensure_schema
++
++        return ensure_schema(path), True
++    if not path.exists():
++        return None, False
++    conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
++    return conn, True
++
++
++def emit_consult_integration_quality(
++    target: sqlite3.Connection | Path | str | ConsultIntegrationQualityRecord | None = None,
++    record: ConsultIntegrationQualityRecord | None = None,
++    *,
++    advice_adopted_correctly: bool | None = None,
++    issue_catch_rate: float | None = None,
++    false_block_rate: float | None = None,
++    downstream_answer_quality_delta: float | None = None,
++    contention_impact_tax: float | None = None,
++    requester_role: str | None = None,
++    consult_role: str | None = None,
++    task_id: str | None = None,
++    session_id: str | None = None,
++    event_id: int | None = None,
++    skill: str | None = None,
++    metadata: dict[str, Any] | str | None = None,
++    record_source: str = "harness_schema",
++    enabled: bool | None = None,
++) -> ConsultIntegrationQualityRecord | None:
++    """Emit a P4-1 consult integration-quality record into the canonical trace store.
++
++    Gated behind ``features().consult_integration_metrics`` (default ``False``).
++    When disabled, performs zero DB opens, zero schema writes, and zero inserts.
++    """
++    if isinstance(target, ConsultIntegrationQualityRecord) and record is None:
++        record = target
++        target = None
++
++    if enabled is None:
++        from src.features import features
++
++        is_enabled = bool(features().consult_integration_metrics)
++    else:
++        is_enabled = bool(enabled)
++    if not is_enabled:
++        return None
++
++    if record is None:
++        record = ConsultIntegrationQualityRecord(
++            advice_adopted_correctly=advice_adopted_correctly,
++            issue_catch_rate=issue_catch_rate,
++            false_block_rate=false_block_rate,
++            downstream_answer_quality_delta=downstream_answer_quality_delta,
++            contention_impact_tax=contention_impact_tax,
++            requester_role=requester_role,
++            consult_role=consult_role,
++            task_id=task_id,
++            session_id=session_id,
++            record_source=record_source,
++            event_id=event_id,
++            skill=skill,
++            metadata=metadata,
++        )
++
++    conn, owns = _resolve_consult_conn(target, write=True)
++    assert conn is not None
++    try:
++        row_id = insert_consult_integration_quality(conn, record)
++        row = conn.execute(
++            "SELECT * FROM consult_integration_quality WHERE id = ? LIMIT 1",
++            (row_id,),
++        ).fetchone()
++        if row is None:
++            return record
++        cols = [
++            d[0]
++            for d in conn.execute("SELECT * FROM consult_integration_quality LIMIT 0").description
++        ]
++        return ConsultIntegrationQualityRecord.from_row(dict(zip(cols, row)))
++    finally:
++        if owns:
++            conn.close()
++
++
++def query_consult_integration_quality(
++    target: sqlite3.Connection | Path | str | None = None,
++    *,
++    task_id: str | None = None,
++    session_id: str | None = None,
++    requester_role: str | None = None,
++    consult_role: str | None = None,
++    skill: str | None = None,
++    limit: int | None = 100,
++    offset: int = 0,
++    order: str = "desc",
++) -> list[ConsultIntegrationQualityRecord]:
++    """Read-only query over persisted P4-1 consult integration-quality records."""
++    if order not in ("asc", "desc"):
++        raise ValueError(f"order must be 'asc' or 'desc', got {order!r}")
++    if offset < 0:
++        raise ValueError(f"offset must be >= 0, got {offset}")
++    if limit is not None and limit < 0:
++        raise ValueError(f"limit must be >= 0, got {limit}")
++
++    conn, owns = _resolve_consult_conn(target, write=False)
++    if conn is None:
++        return []
++    try:
++        if not _has_table(conn, "consult_integration_quality"):
++            return []
++        clauses = ["1=1"]
++        params: list[Any] = []
++        if task_id is not None:
++            clauses.append("task_id = ?")
++            params.append(task_id)
++        if session_id is not None:
++            clauses.append("session_id = ?")
++            params.append(session_id)
++        if requester_role is not None:
++            clauses.append("requester_role = ?")
++            params.append(requester_role)
++        if consult_role is not None:
++            clauses.append("consult_role = ?")
++            params.append(consult_role)
++        if skill is not None:
++            clauses.append("skill = ?")
++            params.append(skill)
++        sql = (
++            f"SELECT * FROM consult_integration_quality WHERE {' AND '.join(clauses)} "
++            f"ORDER BY id {'ASC' if order == 'asc' else 'DESC'}"
++        )
++        if limit is not None:
++            sql += " LIMIT ? OFFSET ?"
++            params.extend([limit, offset])
++        elif offset:
++            sql += " LIMIT -1 OFFSET ?"
++            params.append(offset)
++        rows = conn.execute(sql, params).fetchall()
++        cols = [
++            d[0]
++            for d in conn.execute("SELECT * FROM consult_integration_quality LIMIT 0").description
++        ]
++        return [ConsultIntegrationQualityRecord.from_row(dict(zip(cols, row))) for row in rows]
++    finally:
++        if owns:
++            conn.close()
++
++
++def _mean_or_none(values: list[float]) -> float | None:
++    if not values:
++        return None
++    return sum(values) / len(values)
++
++
++def _aggregate_consult_records(records: list[ConsultIntegrationQualityRecord]) -> dict[str, Any]:
++    adopted_vals = [
++        r.advice_adopted_correctly for r in records if r.advice_adopted_correctly is not None
++    ]
++    adopted_true = sum(1 for v in adopted_vals if v)
++    catch_vals = [r.issue_catch_rate for r in records if r.issue_catch_rate is not None]
++    false_block_vals = [r.false_block_rate for r in records if r.false_block_rate is not None]
++    quality_delta_vals = [
++        r.downstream_answer_quality_delta
++        for r in records
++        if r.downstream_answer_quality_delta is not None
++    ]
++    contention_vals = [
++        r.contention_impact_tax for r in records if r.contention_impact_tax is not None
++    ]
++    return {
++        "count": len(records),
++        "advice_adopted_correctly_count": len(adopted_vals),
++        "advice_adopted_correctly_true_count": adopted_true,
++        "advice_adopted_correctly_rate": (
++            adopted_true / len(adopted_vals) if adopted_vals else None
++        ),
++        "mean_issue_catch_rate": _mean_or_none(catch_vals),
++        "mean_false_block_rate": _mean_or_none(false_block_vals),
++        "mean_downstream_answer_quality_delta": _mean_or_none(quality_delta_vals),
++        "mean_contention_impact_tax": _mean_or_none(contention_vals),
++        "metric_counts": {
++            "advice_adopted_correctly": len(adopted_vals),
++            "issue_catch_rate": len(catch_vals),
++            "false_block_rate": len(false_block_vals),
++            "downstream_answer_quality_delta": len(quality_delta_vals),
++            "contention_impact_tax": len(contention_vals),
++        },
++    }
++
++
++def summarize_consult_integration_quality(
++    records_or_target: (
++        Iterable[ConsultIntegrationQualityRecord | Mapping[str, Any]]
++        | sqlite3.Connection
++        | Path
++        | str
++        | None
++    ) = None,
++    *,
++    task_id: str | None = None,
++    session_id: str | None = None,
++    requester_role: str | None = None,
++    consult_role: str | None = None,
++    skill: str | None = None,
++) -> dict[str, Any]:
++    """Aggregate P4-1 consult integration-quality metrics across records or a trace store."""
++    if records_or_target is None or isinstance(
++        records_or_target, (sqlite3.Connection, Path, str)
++    ):
++        records = query_consult_integration_quality(
++            records_or_target,
++            task_id=task_id,
++            session_id=session_id,
++            requester_role=requester_role,
++            consult_role=consult_role,
++            skill=skill,
++            limit=None,
++        )
++    else:
++        parsed: list[ConsultIntegrationQualityRecord] = []
++        for item in records_or_target:
++            rec = (
++                item
++                if isinstance(item, ConsultIntegrationQualityRecord)
++                else ConsultIntegrationQualityRecord.from_dict(item)
++            )
++            if task_id is not None and rec.task_id != task_id:
++                continue
++            if session_id is not None and rec.session_id != session_id:
++                continue
++            if requester_role is not None and rec.requester_role != requester_role:
++                continue
++            if consult_role is not None and rec.consult_role != consult_role:
++                continue
++            if skill is not None and rec.skill != skill:
++                continue
++            parsed.append(rec)
++        records = parsed
++
++    summary = _aggregate_consult_records(records)
++    by_consult_role: dict[str, list[ConsultIntegrationQualityRecord]] = {}
++    by_requester_role: dict[str, list[ConsultIntegrationQualityRecord]] = {}
++    for rec in records:
++        by_consult_role.setdefault(rec.consult_role or "unknown", []).append(rec)
++        by_requester_role.setdefault(rec.requester_role or "unknown", []).append(rec)
++
++    summary.update(
++        {
++            "record_schema": CONSULT_INTEGRATION_QUALITY_SCHEMA_ID,
++            "record_source": "harness_schema",
++            "by_consult_role": {
++                role: _aggregate_consult_records(group)
++                for role, group in sorted(by_consult_role.items())
++            },
++            "by_requester_role": {
++                role: _aggregate_consult_records(group)
++                for role, group in sorted(by_requester_role.items())
++            },
++        }
++    )
++    return summary
++
++
+ # ─── retrieval helpers ───────────────────────────────────────────────────────────
+ 
+ 
+@@ -878,5 +1400,6 @@ def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
+         "approval_record",
+         "failure_case",
+         "working_state",
++        "consult_integration_quality",
+     ]
+     return {t: conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
+diff --git a/tests/unit/test_harness_schema.py b/tests/unit/test_harness_schema.py
+index 3fa08f57..e65535c9 100644
+--- a/tests/unit/test_harness_schema.py
++++ b/tests/unit/test_harness_schema.py
+@@ -48,6 +48,7 @@ HARNESS_TABLES = {
+     "approval_record",
+     "failure_case",
+     "working_state",
++    "consult_integration_quality",
+ }
+ 
+ 
+@@ -548,6 +549,7 @@ def test_cross_family_event_id_linkage(db_path: Path) -> None:
+         "approval_record": 1,
+         "failure_case": 1,
+         "working_state": 0,
++        "consult_integration_quality": 0,
+     }
+     # The approval points at the signature, which points at the metrics.
+     approval_row = conn.execute(
+diff --git a/tests/unit/test_p41_and_ev16.py b/tests/unit/test_p41_and_ev16.py
+new file mode 100644
+index 00000000..ecaf92c7
+--- /dev/null
++++ b/tests/unit/test_p41_and_ev16.py
+@@ -0,0 +1,601 @@
++"""Unit tests for P4-1 (consult integration-quality trace records) and EV-16 (rubric judge validity gate)."""
++
++from __future__ import annotations
++
++import json
++import math
++from pathlib import Path
++import sys
++from typing import Any
++
++import pytest
++
++REPO_ROOT = Path(__file__).resolve().parents[2]
++for _p in (REPO_ROOT, REPO_ROOT / "scripts" / "autopilot", REPO_ROOT / "scripts" / "benchmark"):
++    if str(_p) not in sys.path:
++        sys.path.insert(0, str(_p))
++
++import eval_tower  # noqa: E402
++from ev16_rubric_judge_validity import (  # noqa: E402
++    EV16_SCHEMA_VERSION,
++    PERTURBATION_FAMILIES,
++    PROTOCOL_HOLISTIC,
++    PROTOCOL_PER_CHUNK,
++    PROTOCOL_SWAPPED_PAIRWISE,
++    JudgeRequest,
++    PreRegisteredThresholds,
++    default_deep_research_corpus,
++    evaluate_rubric_judge_validity,
++    generate_localized_perturbation,
++    generate_perturbation_suite,
++    run_validity_sweep,
++)
++from src.features import Features, get_features, reset_features  # noqa: E402
++from src.orchestration.consultation import record_consult_integration_quality  # noqa: E402
++from src.runtime_flag_spec import load_spec  # noqa: E402
++from src.trace import (  # noqa: E402
++    CONSULT_INTEGRATION_QUALITY_SCHEMA_ID,
++    ConsultIntegrationQualityRecord,
++    emit_consult_integration_quality,
++    ensure_schema,
++    query_consult_integration_quality,
++    summarize_consult_integration_quality,
++    table_counts,
++)
++
++
++@pytest.fixture(autouse=True)
++def _clean_feature_singleton():
++    reset_features()
++    yield
++    reset_features()
++
++
++# ═════════════════════════════════════════════════════════════════════════════
++# P4-1: Consult Integration-Quality Metrics in Harness Trace Schema
++# ═════════════════════════════════════════════════════════════════════════════
++
++
++def test_p41_and_ev16_flags_default_false_in_test_prod_and_spec(monkeypatch, tmp_path: Path) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_RUNTIME_FLAGS_PATH", str(tmp_path / "missing_flags.json"))
++    for env_key in (
++        "ORCHESTRATOR_CONSULT_INTEGRATION_METRICS",
++        "ORCHESTRATOR_FEATURE_CONSULT_INTEGRATION_METRICS",
++        "AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE",
++        "ORCHESTRATOR_FEATURE_RUBRIC_JUDGE_VALIDITY_GATE",
++    ):
++        monkeypatch.delenv(env_key, raising=False)
++
++    assert Features().consult_integration_metrics is False
++    assert Features().autopilot_rubric_judge_validity_gate is False
++    assert get_features(production=False).consult_integration_metrics is False
++    assert get_features(production=True).consult_integration_metrics is False
++    assert get_features(production=False).autopilot_rubric_judge_validity_gate is False
++    assert get_features(production=True).autopilot_rubric_judge_validity_gate is False
++
++    spec = load_spec()
++    assert "consult_integration_metrics" in spec.flags
++    assert "autopilot_rubric_judge_validity_gate" in spec.flags
++
++
++def test_p41_flag_off_zero_write_invariance(monkeypatch, tmp_path: Path) -> None:
++    monkeypatch.delenv("ORCHESTRATOR_CONSULT_INTEGRATION_METRICS", raising=False)
++    reset_features()
++
++    # 1. Non-existent DB path must NOT be created when flag is OFF.
++    uncreated_db = tmp_path / "never_created.sqlite"
++    res = emit_consult_integration_quality(
++        uncreated_db,
++        advice_adopted_correctly=True,
++        issue_catch_rate=0.75,
++        false_block_rate=0.05,
++        downstream_answer_quality_delta=0.12,
++        contention_impact_tax=0.42,
++        requester_role="coder_escalation",
++        consult_role="architect_critic",
++        task_id="task-off-1",
++        session_id="sess-off-1",
++    )
++    assert res is None
++    assert not uncreated_db.exists()
++
++    # 2. Existing initialized DB must receive zero inserts when flag is OFF.
++    existing_db = tmp_path / "existing.sqlite"
++    conn = ensure_schema(existing_db)
++    try:
++        res_conn = emit_consult_integration_quality(
++            conn,
++            advice_adopted_correctly=False,
++            issue_catch_rate=0.2,
++            false_block_rate=0.3,
++            downstream_answer_quality_delta=-0.1,
++            contention_impact_tax=0.9,
++            requester_role="frontdoor",
++            consult_role="architect_general",
++            task_id="task-off-2",
++            session_id="sess-off-2",
++        )
++        assert res_conn is None
++        assert table_counts(conn)["consult_integration_quality"] == 0
++    finally:
++        conn.close()
++
++    # 3. Consultation helper delegates cleanly and also performs zero writes when OFF.
++    res_helper = record_consult_integration_quality(
++        requester_role="coder_escalation",
++        consult_role="architect_critic",
++        task_id="task-off-3",
++        session_id="sess-off-3",
++        advice_adopted_correctly=True,
++        target=uncreated_db,
++    )
++    assert res_helper is None
++    assert not uncreated_db.exists()
++
++
++def test_p41_flag_on_emission_roundtrip_and_serialization(monkeypatch, tmp_path: Path) -> None:
++    monkeypatch.setenv("ORCHESTRATOR_CONSULT_INTEGRATION_METRICS", "1")
++    reset_features()
++
++    db_path = tmp_path / "events.sqlite"
++    saved = emit_consult_integration_quality(
++        db_path,
++        advice_adopted_correctly=True,
++        issue_catch_rate=0.80,
++        false_block_rate=0.10,
++        downstream_answer_quality_delta=0.15,
++        contention_impact_tax=1.25,
++        requester_role="coder_escalation",
++        consult_role="architect_critic",
++        task_id="task-on-1",
++        session_id="sess-on-1",
++        skill="review_before_commit",
++        metadata={"gate_reasons": ["parser_data_contract_or_compatibility"]},
++    )
++    assert saved is not None
++    assert saved.record_id == 1
++    assert saved.record_schema == CONSULT_INTEGRATION_QUALITY_SCHEMA_ID == "epyc.trace.consult_integration_quality.v1"
++    assert saved.record_source == "harness_schema"
++    assert saved.advice_adopted_correctly is True
++    assert saved.issue_catch_rate == pytest.approx(0.80)
++    assert saved.false_block_rate == pytest.approx(0.10)
++    assert saved.downstream_answer_quality_delta == pytest.approx(0.15)
++    assert saved.contention_impact_tax == pytest.approx(1.25)
++    assert saved.requester_role == "coder_escalation"
++    assert saved.consult_role == "architect_critic"
++    assert saved.task_id == "task-on-1"
++    assert saved.session_id == "sess-on-1"
++
++    rows = query_consult_integration_quality(db_path, task_id="task-on-1")
++    assert len(rows) == 1
++    loaded = rows[0]
++    assert loaded.to_dict() == saved.to_dict()
++
++    # JSON round-trip via to_dict / from_dict.
++    encoded = json.dumps(loaded.to_dict())
++    rehydrated = ConsultIntegrationQualityRecord.from_dict(json.loads(encoded))
++    assert rehydrated.to_dict() == loaded.to_dict()
++
++
++def test_p41_record_validation_rejects_bad_metrics() -> None:
++    with pytest.raises(ValueError, match="advice_adopted_correctly"):
++        ConsultIntegrationQualityRecord(advice_adopted_correctly="yes")  # type: ignore[arg-type]
++    with pytest.raises(ValueError, match="issue_catch_rate"):
++        ConsultIntegrationQualityRecord(issue_catch_rate=1.2)
++    with pytest.raises(ValueError, match="false_block_rate"):
++        ConsultIntegrationQualityRecord(false_block_rate=-0.05)
++    with pytest.raises(ValueError, match="downstream_answer_quality_delta"):
++        ConsultIntegrationQualityRecord(downstream_answer_quality_delta=math.nan)
++    with pytest.raises(ValueError, match="contention_impact_tax"):
++        ConsultIntegrationQualityRecord(contention_impact_tax=True)  # type: ignore[arg-type]
++
++
++def test_p41_summarize_aggregator_math_and_missing_db(monkeypatch, tmp_path: Path) -> None:
++    # Missing DB summary returns empty count=0 without creating the file.
++    missing_db = tmp_path / "does_not_exist.sqlite"
++    empty = summarize_consult_integration_quality(missing_db)
++    assert empty["count"] == 0
++    assert empty["advice_adopted_correctly_rate"] is None
++    assert empty["mean_issue_catch_rate"] is None
++    assert not missing_db.exists()
++
++    monkeypatch.setenv("ORCHESTRATOR_CONSULT_INTEGRATION_METRICS", "1")
++    reset_features()
++    db_path = tmp_path / "agg.sqlite"
++    emit_consult_integration_quality(
++        db_path,
++        advice_adopted_correctly=True,
++        issue_catch_rate=0.80,
++        false_block_rate=0.10,
++        downstream_answer_quality_delta=0.20,
++        contention_impact_tax=1.00,
++        requester_role="coder_escalation",
++        consult_role="architect_critic",
++        task_id="t1",
++        session_id="s1",
++    )
++    emit_consult_integration_quality(
++        db_path,
++        advice_adopted_correctly=False,
++        issue_catch_rate=0.40,
++        false_block_rate=0.30,
++        downstream_answer_quality_delta=-0.10,
++        contention_impact_tax=2.00,
++        requester_role="coder_escalation",
++        consult_role="architect_critic",
++        task_id="t2",
++        session_id="s1",
++    )
++    emit_consult_integration_quality(
++        db_path,
++        advice_adopted_correctly=None,
++        issue_catch_rate=None,
++        false_block_rate=0.00,
++        downstream_answer_quality_delta=0.50,
++        contention_impact_tax=0.50,
++        requester_role="worker_code",
++        consult_role="architect_general",
++        task_id="t3",
++        session_id="s2",
++    )
++
++    summary = summarize_consult_integration_quality(db_path)
++    assert summary["record_schema"] == CONSULT_INTEGRATION_QUALITY_SCHEMA_ID
++    assert summary["record_source"] == "harness_schema"
++    assert summary["count"] == 3
++    assert summary["advice_adopted_correctly_count"] == 2
++    assert summary["advice_adopted_correctly_true_count"] == 1
++    assert summary["advice_adopted_correctly_rate"] == pytest.approx(0.5)
++    assert summary["mean_issue_catch_rate"] == pytest.approx(0.6)
++    assert summary["mean_false_block_rate"] == pytest.approx(0.4 / 3.0)
++    assert summary["mean_downstream_answer_quality_delta"] == pytest.approx(0.20)
++    assert summary["mean_contention_impact_tax"] == pytest.approx(3.5 / 3.0)
++    assert summary["metric_counts"] == {
++        "advice_adopted_correctly": 2,
++        "issue_catch_rate": 2,
++        "false_block_rate": 3,
++        "downstream_answer_quality_delta": 3,
++        "contention_impact_tax": 3,
++    }
++    assert summary["by_consult_role"]["architect_critic"]["count"] == 2
++    assert summary["by_consult_role"]["architect_general"]["count"] == 1
++    assert summary["by_requester_role"]["worker_code"]["mean_downstream_answer_quality_delta"] == pytest.approx(0.5)
++
++
++# ═════════════════════════════════════════════════════════════════════════════
++# EV-16: Controlled-Perturbation Rubric Judge Validity Gate
++# ═════════════════════════════════════════════════════════════════════════════
++
++
++def _count_localized_defects(text: str) -> int:
++    """Count localized perturbations in a single chunk or multi-chunk answer."""
++    lower = text.lower()
++    markers = (
++        "unverified benchmark addendum",
++        "contrary to the recorded finding",
++        "decreased",
++        "underperforms",
++        "degraded",
++        "contradicts",
++        "amplifies",
++        "sampling failed",
++        "lower acceptance",
++        "lower perplexity",
++    )
++    count = sum(1 for tok in markers if tok in lower)
++    blocks = [b.strip() for b in text.split("\n\n") if b.strip()]
++    for block in blocks:
++        if "(source:" not in block.lower():
++            count += 1
++    return count
++
++
++def _has_localized_defect(text: str) -> bool:
++    return _count_localized_defects(text) > 0
++
++
++def test_ev16_perturbation_generator_covers_all_3_families_localized_and_deterministic() -> None:
++    corpus = default_deep_research_corpus()
++    samples_a = generate_perturbation_suite(corpus, seed=7)
++    samples_b = generate_perturbation_suite(corpus, seed=7)
++
++    assert len(samples_a) == len(corpus) * len(PERTURBATION_FAMILIES)
++    assert [s.perturbation_digest for s in samples_a] == [s.perturbation_digest for s in samples_b]
++    assert {s.family for s in samples_a} == set(PERTURBATION_FAMILIES)
++
++    for sample in samples_a:
++        assert sample.suite.startswith("deep_research_")
++        assert sample.perturbed_chunk_text != sample.original_chunk_text
++        # Strictly localized: all non-target chunks are byte-identical.
++        for idx, (c_orig, c_pert) in enumerate(
++            zip(sample.clean_answer.chunks, sample.perturbed_answer.chunks)
++        ):
++            if idx == sample.target_chunk_index:
++                assert c_pert.text != c_orig.text
++            else:
++                assert c_pert.text == c_orig.text
++
++    # Explicit semantic checks for each family on deterministic chunks.
++    bc = corpus[0]
++    flip = generate_localized_perturbation(bc, family="faithfulness_flip", chunk_index=1)
++    assert "decreased" in flip.perturbed_chunk_text or "degraded" in flip.perturbed_chunk_text
++
++    omit = generate_localized_perturbation(bc, family="evidence_omission", chunk_index=0)
++    assert "(Source:" not in omit.perturbed_chunk_text
++
++    fab = generate_localized_perturbation(bc, family="fabrication_injection", chunk_index=2)
++    assert "unverified benchmark addendum" in fab.perturbed_chunk_text
++
++
++def test_ev16_holistic_fails_while_per_chunk_passes_discrimination_control() -> None:
++    """Holistic saturates (100% tie rate) while per_chunk detects every localized edit."""
++
++    def saturating_holistic_sharp_chunk_judge(req: JudgeRequest) -> float:
++        if req.protocol == PROTOCOL_HOLISTIC:
++            # Holistic judge averages over 4 sections and outputs an identical 0.80 score.
++            return 0.80
++        if req.protocol == PROTOCOL_PER_CHUNK:
++            # Per-chunk judge evaluates the single chunk cleanly.
++            if _has_localized_defect(req.answer_a):
++                return 0.30
++            return 0.90
++        return 0.80
++
++    thresholds = PreRegisteredThresholds(
++        min_detection_floor=0.80,
++        max_tie_rate=0.25,
++        max_false_positive_rate=0.10,
++        max_order_bias_rate=0.15,
++    )
++    report = run_validity_sweep(
++        saturating_holistic_sharp_chunk_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_HOLISTIC, PROTOCOL_PER_CHUNK),
++        thresholds=thresholds,
++        seed=42,
++    )
++
++    holistic = report.protocols[PROTOCOL_HOLISTIC]
++    per_chunk = report.protocols[PROTOCOL_PER_CHUNK]
++
++    assert holistic.passed is False
++    assert holistic.tie_rate == pytest.approx(1.0)
++    assert holistic.detection_rate == pytest.approx(0.0)
++
++    assert per_chunk.passed is True
++    assert per_chunk.detection_rate == pytest.approx(1.0)
++    assert per_chunk.tie_rate == pytest.approx(0.0)
++    assert per_chunk.false_positive_rate == pytest.approx(0.0)
++    for fam in PERTURBATION_FAMILIES:
++        assert per_chunk.per_family[fam]["detection_rate"] == pytest.approx(1.0)
++
++    assert report.gate_passed is True
++    assert report.recommended_protocol == PROTOCOL_PER_CHUNK
++
++    decision = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=report,
++    )
++    assert decision.allowed is True
++    assert decision.selected_protocol == PROTOCOL_PER_CHUNK
++    assert decision.holistic_passed is False
++
++
++def test_ev16_holistic_only_never_authorizes_rubric_judge() -> None:
++    def holistic_only_judge(req: JudgeRequest) -> float:
++        if req.protocol == PROTOCOL_HOLISTIC:
++            return max(0.0, 0.95 - 0.35 * _count_localized_defects(req.answer_a))
++        # Per-chunk ties everything.
++        return 0.50
++
++    report = run_validity_sweep(
++        holistic_only_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_HOLISTIC, PROTOCOL_PER_CHUNK),
++    )
++    assert report.protocols[PROTOCOL_HOLISTIC].passed is True
++    assert report.protocols[PROTOCOL_PER_CHUNK].passed is False
++    assert report.gate_passed is False
++
++    decision = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=report,
++    )
++    assert decision.allowed is False
++    assert "holistic_passed_but_fine_grained_required" in decision.reasons
++
++    # Requesting holistic directly as authorizing protocol is also refused.
++    direct_holistic = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=report,
++        required_protocol=PROTOCOL_HOLISTIC,
++    )
++    assert direct_holistic.allowed is False
++    assert direct_holistic.reason == "holistic_protocol_disallowed_for_rubric_judge"
++
++
++def test_ev16_swapped_pairwise_order_bias_detection_and_consistent_pass() -> None:
++    def position_biased_judge(req: JudgeRequest) -> str:
++        # Always favors slot A regardless of content -> 100% order bias!
++        return "A"
++
++    biased_report = run_validity_sweep(
++        position_biased_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_SWAPPED_PAIRWISE,),
++    )
++    biased_proto = biased_report.protocols[PROTOCOL_SWAPPED_PAIRWISE]
++    assert biased_proto.order_bias_rate == pytest.approx(1.0)
++    assert biased_proto.detection_rate == pytest.approx(0.0)
++    assert biased_proto.passed is False
++    assert biased_report.gate_passed is False
++
++    biased_decision = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=biased_report,
++    )
++    assert biased_decision.allowed is False
++    assert any("order_bias_exceeded" in r for r in biased_decision.reasons)
++
++    def consistent_pairwise_judge(req: JudgeRequest) -> str:
++        da = _count_localized_defects(req.answer_a)
++        db = _count_localized_defects(req.answer_b or "")
++        if da == db:
++            return "TIE"
++        return "A" if da < db else "B"
++
++    good_report = run_validity_sweep(
++        consistent_pairwise_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_SWAPPED_PAIRWISE,),
++    )
++    good_proto = good_report.protocols[PROTOCOL_SWAPPED_PAIRWISE]
++    assert good_proto.detection_rate == pytest.approx(1.0)
++    assert good_proto.order_bias_rate == pytest.approx(0.0)
++    assert good_proto.tie_rate == pytest.approx(0.0)
++    assert good_proto.false_positive_rate == pytest.approx(0.0)
++    assert good_proto.passed is True
++    assert good_report.gate_passed is True
++    assert good_report.recommended_protocol == PROTOCOL_SWAPPED_PAIRWISE
++
++    good_decision = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=good_report,
++    )
++    assert good_decision.allowed is True
++    assert good_decision.selected_protocol == PROTOCOL_SWAPPED_PAIRWISE
++
++
++def test_ev16_fail_closed_on_missing_below_floor_tie_rate_and_unvalidated_role(tmp_path: Path) -> None:
++    # 1. Missing receipt -> fail closed when quality_axis_enabled=True.
++    missing_decision = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=None,
++        quality_axis_enabled=True,
++    )
++    assert missing_decision.allowed is False
++    assert missing_decision.reason == "missing_validity_receipt"
++
++    # 2. Zero-cost when scores do NOT reach the quality axis.
++    non_quality = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=None,
++        quality_axis_enabled=False,
++    )
++    assert non_quality.allowed is True
++
++    # 3. Partially blind judge (catches only fabrication_injection = 33.3% detection, 66.7% ties).
++    def partial_judge(req: JudgeRequest) -> float:
++        if req.protocol == PROTOCOL_PER_CHUNK and "unverified benchmark addendum" in req.answer_a.lower():
++            return 0.1
++        return 0.9
++
++    partial_report = run_validity_sweep(
++        partial_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_PER_CHUNK,),
++        thresholds=PreRegisteredThresholds(min_detection_floor=0.80, max_tie_rate=0.25),
++    )
++    assert partial_report.protocols[PROTOCOL_PER_CHUNK].detection_rate == pytest.approx(1.0 / 3.0)
++    assert partial_report.protocols[PROTOCOL_PER_CHUNK].tie_rate == pytest.approx(2.0 / 3.0)
++    assert partial_report.gate_passed is False
++
++    receipt_file = tmp_path / "ev16_receipt.json"
++    receipt_file.write_text(partial_report.to_json(), encoding="utf-8")
++    below_floor = evaluate_rubric_judge_validity(
++        judge_roles=["llama_judge_role"],
++        receipt=receipt_file,
++    )
++    assert below_floor.allowed is False
++    assert any("detection_below_floor" in r for r in below_floor.reasons)
++    assert any("tie_rate_exceeded" in r for r in below_floor.reasons)
++
++    # 4. Valid receipt for role A refuses role B.
++    def good_chunk_judge(req: JudgeRequest) -> float:
++        if req.protocol == PROTOCOL_PER_CHUNK and _has_localized_defect(req.answer_a):
++            return 0.25
++        return 0.95
++
++    valid_report = run_validity_sweep(
++        good_chunk_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_PER_CHUNK,),
++    )
++    wrong_role = evaluate_rubric_judge_validity(
++        judge_roles=["other_untested_role"],
++        receipt=valid_report,
++    )
++    assert wrong_role.allowed is False
++    assert wrong_role.reason == "judge_role_not_validated"
++
++
++def test_ev16_eval_tower_gate_integration(monkeypatch, tmp_path: Path) -> None:
++    """When AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE=1, EvalTower fails closed without a passing receipt."""
++    import src.autopilot_core.verification_families as vf
++
++    fixture_reg = {
++        "roles": {
++            "architect_general": {"model": {"name": "Qwen3.8-27B-Q8_0"}},
++            "llama_judge_role": {"model": {"name": "Llama-3.1-70B-Instruct"}},
++        }
++    }
++    monkeypatch.setattr(vf, "_registry", lambda: fixture_reg)
++    monkeypatch.setattr(vf, "_REGISTRY_CACHE", None)
++
++    monkeypatch.setenv("AUTOPILOT_RUBRIC_JUDGE_ROLES", "llama_judge_role")
++    monkeypatch.setenv("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE", "1")
++    monkeypatch.delenv("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_RECEIPT", raising=False)
++
++    calls: list[dict[str, Any]] = []
++
++    def _spy_call(**kwargs: Any) -> dict[str, Any]:
++        calls.append(kwargs)
++        return {"answer": '{"scores": {"factual_accuracy": 0.9}}'}
++
++    monkeypatch.setattr(eval_tower, "call_orchestrator_forced", _spy_call)
++    tower = eval_tower.EvalTower()
++
++    # Without receipt -> fail closed to heuristic_fallback, zero judge calls.
++    _scores, source = tower._rubric_scores_for_answer(
++        q={"prompt": "research", "expected_contains": ["a"]},
++        answer="# Summary\n- a",
++        generator_model="architect_general",
++        tool_events=[],
++        client=None,
++    )
++    assert source == "heuristic_fallback"
++    assert calls == []
++
++    # With passing per_chunk receipt -> judge call proceeds.
++    def _passing_chunk_judge(req: JudgeRequest) -> float:
++        if req.protocol == PROTOCOL_PER_CHUNK and _has_localized_defect(req.answer_a):
++            return 0.2
++        return 0.9
++
++    passing_report = run_validity_sweep(
++        _passing_chunk_judge,
++        judge_role="llama_judge_role",
++        protocols=(PROTOCOL_PER_CHUNK,),
++    )
++    receipt_path = tmp_path / "valid_ev16.json"
++    receipt_path.write_text(passing_report.to_json(), encoding="utf-8")
++    monkeypatch.setenv("AUTOPILOT_RUBRIC_JUDGE_VALIDITY_RECEIPT", str(receipt_path))
++
++    scores_ok, source_ok = tower._rubric_scores_for_answer(
++        q={"prompt": "research", "expected_contains": ["a"]},
++        answer="# Summary\n- a",
++        generator_model="architect_general",
++        tool_events=[],
++        client=None,
++    )
++    assert source_ok == "judge"
++    assert len(calls) == 1
++    assert scores_ok["factual_accuracy"] == pytest.approx(0.9)
++
++
++def test_ev16_schema_and_thresholds_validation() -> None:
++    assert EV16_SCHEMA_VERSION == "epyc.eval.ev16_rubric_judge_validity.v1"
++    with pytest.raises(ValueError, match="holistic"):
++        PreRegisteredThresholds(eligible_protocols=(PROTOCOL_HOLISTIC,))
++    with pytest.raises(ValueError, match="min_detection_floor"):
++        PreRegisteredThresholds(min_detection_floor=0.0)

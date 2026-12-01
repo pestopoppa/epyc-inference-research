@@ -1,0 +1,162 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "P41-AND-EV16-JUDGE-VALIDITY",
+  "handoff_sources": [
+    "handoffs/active/routing-program.md:215",
+    "handoffs/active/eval-tower-program.md:208"
+  ],
+  "task_class": "non-inference",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "date_utc": "2026-12-01",
+  "gpu_or_cpu_inference_executed": false,
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-p41-ev16-20261201",
+  "branch": "feat/dec01-p41-ev16",
+  "base_head_sha": "aa870d57",
+  "commit_sha": "4051b4b35546fc975b3f131302911adbe6809d10",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_p41_ev16.patch",
+  "patch_sha256": "3e7400ad711293c2e73e05b4a48daf7b14a32e873768eabc973e6224bde6084b",
+  "status": "IMPLEMENTED_AND_VERIFIED",
+  "feature_flags": {
+    "consult_integration_metrics": {
+      "env_var": "ORCHESTRATOR_CONSULT_INTEGRATION_METRICS",
+      "default_test": false,
+      "default_prod": false,
+      "synced_in_runtime_flags_spec": true
+    },
+    "autopilot_rubric_judge_validity_gate": {
+      "env_var": "AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE",
+      "default_test": false,
+      "default_prod": false,
+      "synced_in_runtime_flags_spec": true
+    }
+  },
+  "p4_1_implementation": {
+    "record_class": "ConsultIntegrationQualityRecord",
+    "record_schema": "epyc.trace.consult_integration_quality.v1",
+    "record_source": "harness_schema",
+    "harness_schema_version": 4,
+    "table_name": "consult_integration_quality",
+    "metrics": [
+      "advice_adopted_correctly",
+      "issue_catch_rate",
+      "false_block_rate",
+      "downstream_answer_quality_delta",
+      "contention_impact_tax"
+    ],
+    "join_keys": [
+      "requester_role",
+      "consult_role",
+      "task_id",
+      "session_id",
+      "event_id",
+      "skill"
+    ],
+    "helpers": [
+      "src.trace.harness_schema.insert_consult_integration_quality",
+      "src.trace.harness_schema.emit_consult_integration_quality",
+      "src.trace.harness_schema.query_consult_integration_quality",
+      "src.trace.harness_schema.summarize_consult_integration_quality",
+      "src.orchestration.consultation.record_consult_integration_quality"
+    ],
+    "memrl_p4_2_untouched": true,
+    "flag_off_zero_writes_verified": true
+  },
+  "ev_16_implementation": {
+    "module": "scripts/benchmark/ev16_rubric_judge_validity.py",
+    "schema": "epyc.eval.ev16_rubric_judge_validity.v1",
+    "perturbation_families": [
+      "faithfulness_flip",
+      "evidence_omission",
+      "fabrication_injection"
+    ],
+    "evaluated_protocols": [
+      "holistic",
+      "per_chunk",
+      "swapped_pairwise"
+    ],
+    "authorizing_protocols_only": [
+      "per_chunk",
+      "swapped_pairwise"
+    ],
+    "holistic_alone_disallowed": true,
+    "gate_helper": "evaluate_rubric_judge_validity",
+    "eval_tower_integration": "scripts/autopilot/eval_tower.py::_filter_validated_rubric_judge_roles (flag-gated by AUTOPILOT_RUBRIC_JUDGE_VALIDITY_GATE, default false)",
+    "zero_inference_self_check": {
+      "judge_role": "llama_judge_role",
+      "gate_passed": true,
+      "recommended_protocol": "per_chunk",
+      "protocols": {
+        "holistic": {
+          "passed": false,
+          "detection_rate": 0.0,
+          "tie_rate": 1.0,
+          "false_positive_rate": 0.0,
+          "order_bias_rate": 0.0
+        },
+        "per_chunk": {
+          "passed": true,
+          "detection_rate": 1.0,
+          "tie_rate": 0.0,
+          "false_positive_rate": 0.0,
+          "order_bias_rate": 0.0
+        },
+        "swapped_pairwise": {
+          "passed": true,
+          "detection_rate": 1.0,
+          "tie_rate": 0.0,
+          "false_positive_rate": 0.0,
+          "order_bias_rate": 0.0
+        }
+      }
+    }
+  },
+  "touched_files": [
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/autopilot/eval_tower.py",
+    "scripts/benchmark/ev16_rubric_judge_validity.py",
+    "src/features.py",
+    "src/orchestration/consultation.py",
+    "src/trace/__init__.py",
+    "src/trace/harness_schema.py",
+    "tests/unit/test_harness_schema.py",
+    "tests/unit/test_p41_and_ev16.py"
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check on all 8 python files",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "pytest_primary_suite": {
+      "files": [
+        "tests/unit/test_p41_and_ev16.py",
+        "tests/unit/test_harness_schema.py",
+        "tests/unit/test_consultation.py",
+        "tests/unit/test_review_consult_gate.py",
+        "tests/unit/test_ure2_escalation_trace_state.py",
+        "tests/unit/test_features.py",
+        "tests/unit/test_runtime_flag_spec.py",
+        "tests/unit/test_ev5_launcher_guard_parity.py",
+        "tests/unit/test_ev6b_cross_family_fail_closed.py",
+        "tests/unit/test_eval_pipeline_scoring.py",
+        "tests/unit/test_e5_eval_tower_lows.py",
+        "tests/unit/test_rubric_scoring.py",
+        "tests/unit/test_td21_judge_output_shape.py",
+        "tests/unit/test_eval_tower_concurrency_metrics.py"
+      ],
+      "passed": 342,
+      "failed": 0,
+      "skipped": 0,
+      "wall_s": 126.35
+    },
+    "pytest_bitwise_spec_filtered": {
+      "file": "tests/unit/test_spec_off_bitwise_roles.py",
+      "filter": "not test_no_serving_path_opts_in",
+      "passed": 32,
+      "deselected": 1,
+      "failed": 0,
+      "note": "test_no_serving_path_opts_in fails pre-existing on HEAD aa870d57 because untouched src/llm_primitives/inference.py matches its needle"
+    }
+  }
+}
