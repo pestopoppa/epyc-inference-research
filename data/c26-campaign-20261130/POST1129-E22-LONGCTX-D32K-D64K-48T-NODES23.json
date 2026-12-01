@@ -154,7 +154,57 @@
           }
         ]
       }
+    },
+    "35B_A3B_mtp_D5_p85": {
+      "d32k": {
+        "mean_tg_tps": 23.663307,
+        "mean_pp_tps": 454.404602,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 30918,
+            "tg_tps": 23.484911,
+            "pp_tps": 437.803634,
+            "draft_acc": 0.925926,
+            "sha12": "0x9f522b3d93f4",
+            "wall_s": 73.374561
+          },
+          {
+            "rep": 2,
+            "prompt_n": 30918,
+            "tg_tps": 23.841703,
+            "pp_tps": 471.005569,
+            "draft_acc": 0.925926,
+            "sha12": "0x9f522b3d93f4",
+            "wall_s": 68.343918
+          }
+        ]
+      },
+      "d64k": {
+        "mean_tg_tps": 18.491504,
+        "mean_pp_tps": 353.627777,
+        "reps": [
+          {
+            "rep": 1,
+            "prompt_n": 61875,
+            "tg_tps": 18.528185,
+            "pp_tps": 352.547026,
+            "draft_acc": 1.0,
+            "sha12": "0x88ce58da7b16",
+            "wall_s": 178.990936
+          },
+          {
+            "rep": 2,
+            "prompt_n": 61875,
+            "tg_tps": 18.454824,
+            "pp_tps": 354.708529,
+            "draft_acc": 1.0,
+            "sha12": "0x88ce58da7b16",
+            "wall_s": 177.932869
+          }
+        ]
+      }
     }
   },
-  "verdict": "IN_PROGRESS"
+  "verdict": "PASS_E22_LONGCTX_D32K_D64K_48T_NODES23"
 }
