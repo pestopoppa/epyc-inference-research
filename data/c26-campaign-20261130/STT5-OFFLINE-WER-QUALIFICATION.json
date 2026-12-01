@@ -1,0 +1,1381 @@
+{
+  "base_commit_sha": "0be974398981ac054bf74493b3cde359a4b578d9",
+  "box_id": "CS-8.STT5",
+  "branch": "feat/dec01-stt5-wer-qual",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "c3bee68ec6bef13224fbbbe13d55b472e4887e05",
+  "date_utc": "2026-12-01T20:04:07Z",
+  "disjointness_untouched": [
+    "scripts/benchmark/dar_lat_*",
+    "scripts/benchmark/ap_dgm_sel_*",
+    "scripts/benchmark/ev14_*",
+    "scripts/benchmark/ev15a_*",
+    "scripts/benchmark/ev16_*",
+    "scripts/benchmark/ev31_*",
+    "scripts/benchmark/ap_alfworld_*",
+    "scripts/kernel_rnd/autokernel/loop/",
+    "scripts/coordination/",
+    "handoffs/"
+  ],
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_source": "handoffs/active/speech-and-multimodal.md:230-262",
+  "live_llama_server_launched": false,
+  "live_speech_server_launched": false,
+  "network_downloads_executed": false,
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_stt5_wer_qual.patch",
+  "patch_sha256": "9bd629336f3f6496b157d40805e28eaa539ecd0d3393be217c58f0741695d608",
+  "pushed": false,
+  "receipt_id": "STT5-OFFLINE-WER-QUALIFICATION",
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "retained_transcript_audits": {
+    "nemotron_en_filed_score_audit": {
+      "cells": {
+        "r0|auto|stt_norm/v1|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 44,
+            "ok": 324,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 9.885978
+        },
+        "r0|auto|stt_norm/v2|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 44,
+            "ok": 324,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 9.81677
+        },
+        "r13|auto|stt_norm/v1|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 43,
+            "ok": 325,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 8.357593
+        },
+        "r13|auto|stt_norm/v2|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 43,
+            "ok": 325,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 8.312098
+        },
+        "r1|auto|stt_norm/v1|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 43,
+            "ok": 325,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 9.243086
+        },
+        "r1|auto|stt_norm/v2|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 43,
+            "ok": 325,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 9.185778
+        },
+        "r6|auto|stt_norm/v1|en": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 1,
+            "numeral_uncovered": 44,
+            "ok": 323,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 8.818535
+        },
+        "r6|auto|stt_norm/v2|en": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 1,
+            "numeral_uncovered": 44,
+            "ok": 323,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 8.761073
+        }
+      },
+      "cells_count": 8,
+      "metric_definition": "campaign-deletion-inclusive-WER",
+      "present": true,
+      "schema": "cs8-stt5-validation-score/v1",
+      "schema_errors": 0,
+      "source_label": "/workspace/artifacts/compute/codex3-stt5-nemo-en-rescore-20261101/validation-score.json",
+      "status": "PASS"
+    },
+    "parakeet_filed_score_audit": {
+      "cells": {
+        "parakeet|auto|stt_norm/v1|de": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 3,
+            "numeral_uncovered": 49,
+            "ok": 289,
+            "unknown_marker": 22
+          },
+          "n": 363,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 6.383266
+        },
+        "parakeet|auto|stt_norm/v1|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 42,
+            "ok": 326,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 6.841339
+        },
+        "parakeet|auto|stt_norm/v1|fr": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 38,
+            "ok": 234,
+            "unknown_marker": 17
+          },
+          "n": 289,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 8.329635
+        },
+        "parakeet|auto|stt_norm/v1|it": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 1,
+            "numeral_uncovered": 44,
+            "ok": 313,
+            "unknown_marker": 33
+          },
+          "n": 391,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 3.591381
+        },
+        "parakeet|auto|stt_norm/v2|de": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 3,
+            "numeral_uncovered": 36,
+            "ok": 302,
+            "unknown_marker": 22
+          },
+          "n": 363,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 6.720648
+        },
+        "parakeet|auto|stt_norm/v2|en": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 42,
+            "ok": 326,
+            "unknown_marker": 26
+          },
+          "n": 394,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 6.795292
+        },
+        "parakeet|auto|stt_norm/v2|fr": {
+          "checks_passed": true,
+          "classes": {
+            "numeral_uncovered": 35,
+            "ok": 237,
+            "unknown_marker": 17
+          },
+          "n": 289,
+          "taxonomy_outcome": "PASS",
+          "wer_percent": 5.659241
+        },
+        "parakeet|auto|stt_norm/v2|it": {
+          "checks_passed": true,
+          "classes": {
+            "decode_error": 1,
+            "numeral_uncovered": 34,
+            "ok": 323,
+            "unknown_marker": 33
+          },
+          "n": 391,
+          "taxonomy_outcome": "FAIL",
+          "wer_percent": 3.542048
+        }
+      },
+      "cells_count": 8,
+      "metric_definition": "campaign-deletion-inclusive-WER",
+      "present": true,
+      "schema": "cs8-stt5-validation-score/v1",
+      "schema_errors": 0,
+      "source_label": "/workspace/artifacts/compute/handoff-stt5-parakeet-validation-score-20261101/validation-score.json",
+      "status": "PASS"
+    },
+    "unified_en_native_ledger": {
+      "cells": {
+        "c13r13|auto|stt_norm/v1|en": {
+          "cer_percent": 3.572093,
+          "errors": 549,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 44,
+            "ok": 324,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.659389
+        },
+        "c13r13|auto|stt_norm/v2|en": {
+          "cer_percent": 3.567961,
+          "errors": 545,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 44,
+            "ok": 324,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.613275
+        },
+        "c1r0|auto|stt_norm/v1|en": {
+          "cer_percent": 15.182943,
+          "errors": 1654,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 9,
+            "empty": 0,
+            "numeral_uncovered": 44,
+            "ok": 315,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 20.063076
+        },
+        "c1r0|auto|stt_norm/v2|en": {
+          "cer_percent": 15.178811,
+          "errors": 1651,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 9,
+            "empty": 0,
+            "numeral_uncovered": 44,
+            "ok": 315,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 20.033976
+        },
+        "c1r1|auto|stt_norm/v1|en": {
+          "cer_percent": 6.06574,
+          "errors": 881,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 10.68656
+        },
+        "c1r1|auto|stt_norm/v2|en": {
+          "cer_percent": 6.061608,
+          "errors": 876,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 10.629778
+        },
+        "c2r2|auto|stt_norm/v1|en": {
+          "cer_percent": 4.518315,
+          "errors": 697,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 8.454634
+        },
+        "c2r2|auto|stt_norm/v2|en": {
+          "cer_percent": 4.514183,
+          "errors": 692,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 8.397039
+        },
+        "c2r4|auto|stt_norm/v1|en": {
+          "cer_percent": 4.264199,
+          "errors": 649,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 25
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 7.872392
+        },
+        "c2r4|auto|stt_norm/v2|en": {
+          "cer_percent": 4.260067,
+          "errors": 644,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 25
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 7.814586
+        },
+        "c7r7|auto|stt_norm/v1|en": {
+          "cer_percent": 3.739438,
+          "errors": 581,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 7.04755
+        },
+        "c7r7|auto|stt_norm/v2|en": {
+          "cer_percent": 3.735306,
+          "errors": 577,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 7.001577
+        }
+      },
+      "cells_count": 12,
+      "filed_summary_mismatches": 0,
+      "hygiene_passed": true,
+      "mode": "replay_dir",
+      "output_hash_mismatches": 0,
+      "rc0_empty_decode_failures": 11,
+      "replay_kind": "native_stt5_unified_en_ledger",
+      "retained_transcripts_present": true,
+      "schema_version": "epyc.stt5_offline_wer_qualifier.v1",
+      "scored_utterances": 4728,
+      "source_label": "sanitized:stt5-unified-en-scorer-rebind-draft-20261101/validation-results#29b3c55fc1",
+      "status": "PASS",
+      "units_checked": 2370,
+      "unknown_units_preserved": 0
+    },
+    "unified_en_score_output_realignment": {
+      "alignment_mismatches": 0,
+      "filed_cell_mismatches": 0,
+      "filed_cells_present": 12,
+      "files": [
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c13r13-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c13r13-v2.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c1r0-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c1r0-v2.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c1r1-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c1r1-v2.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c2r2-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c2r2-v2.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c2r4-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c2r4-v2.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c7r7-v1.json",
+          "utterances": 394
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-c7r7-v2.json",
+          "utterances": 394
+        }
+      ],
+      "hygiene_passed": true,
+      "mode": "replay_dir",
+      "per_utterance_files_count": 12,
+      "replay_kind": "score_output_realignment",
+      "retained_transcripts_present": true,
+      "schema_version": "epyc.stt5_offline_wer_qualifier.v1",
+      "scored_utterances": 4728,
+      "source_label": "sanitized:unified-score-20261119/score-output#d88b7a4e86",
+      "status": "PASS"
+    },
+    "whisper_baseline_native_ledger": {
+      "cells": {
+        "large|auto|stt_norm/v1|de": {
+          "cer_percent": 1.709605,
+          "errors": 355,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 51,
+            "ok": 289,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 4.790823
+        },
+        "large|auto|stt_norm/v1|en": {
+          "cer_percent": 3.07419,
+          "errors": 483,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.858806
+        },
+        "large|auto|stt_norm/v1|fr": {
+          "cer_percent": 2.290586,
+          "errors": 545,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6759,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 227,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 8.063323
+        },
+        "large|auto|stt_norm/v1|it": {
+          "cer_percent": 0.903685,
+          "errors": 257,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8771,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 42,
+            "ok": 316,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.930111
+        },
+        "large|auto|stt_norm/v2|de": {
+          "cer_percent": 1.901985,
+          "errors": 375,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 41,
+            "ok": 299,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.060729
+        },
+        "large|auto|stt_norm/v2|en": {
+          "cer_percent": 3.067992,
+          "errors": 477,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.788133
+        },
+        "large|auto|stt_norm/v2|fr": {
+          "cer_percent": 2.522856,
+          "errors": 359,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6644,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 37,
+            "ok": 235,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.403371
+        },
+        "large|auto|stt_norm/v2|it": {
+          "cer_percent": 1.321188,
+          "errors": 256,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8752,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 35,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.925046
+        },
+        "large|forced|stt_norm/v1|de": {
+          "cer_percent": 1.648123,
+          "errors": 349,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 51,
+            "ok": 289,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 4.709852
+        },
+        "large|forced|stt_norm/v1|en": {
+          "cer_percent": 3.070058,
+          "errors": 482,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.846676
+        },
+        "large|forced|stt_norm/v1|fr": {
+          "cer_percent": 2.290586,
+          "errors": 545,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6759,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 227,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 8.063323
+        },
+        "large|forced|stt_norm/v1|it": {
+          "cer_percent": 0.892841,
+          "errors": 255,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8771,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 42,
+            "ok": 316,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.907308
+        },
+        "large|forced|stt_norm/v2|de": {
+          "cer_percent": 1.840503,
+          "errors": 369,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 41,
+            "ok": 299,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 4.979757
+        },
+        "large|forced|stt_norm/v2|en": {
+          "cer_percent": 3.06386,
+          "errors": 476,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 46,
+            "ok": 322,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.775998
+        },
+        "large|forced|stt_norm/v2|fr": {
+          "cer_percent": 2.522856,
+          "errors": 359,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6644,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 37,
+            "ok": 235,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.403371
+        },
+        "large|forced|stt_norm/v2|it": {
+          "cer_percent": 1.310344,
+          "errors": 254,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8752,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 35,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.902194
+        },
+        "turbo|auto|stt_norm/v1|de": {
+          "cer_percent": 1.935701,
+          "errors": 389,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 51,
+            "ok": 288,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 16,
+          "unknown_utterances": 1,
+          "wer_percent": 5.249663
+        },
+        "turbo|auto|stt_norm/v1|en": {
+          "cer_percent": 3.382022,
+          "errors": 523,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.344008
+        },
+        "turbo|auto|stt_norm/v1|fr": {
+          "cer_percent": 3.291327,
+          "errors": 648,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6759,
+          "taxonomy": {
+            "decode_error": 2,
+            "empty": 0,
+            "numeral_uncovered": 43,
+            "ok": 227,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 42,
+          "unknown_utterances": 2,
+          "wer_percent": 9.587217
+        },
+        "turbo|auto|stt_norm/v1|it": {
+          "cer_percent": 0.717526,
+          "errors": 257,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8771,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 38,
+            "ok": 320,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.930111
+        },
+        "turbo|auto|stt_norm/v2|de": {
+          "cer_percent": 2.130065,
+          "errors": 408,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 1,
+            "empty": 0,
+            "numeral_uncovered": 41,
+            "ok": 298,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 16,
+          "unknown_utterances": 1,
+          "wer_percent": 5.506073
+        },
+        "turbo|auto|stt_norm/v2|en": {
+          "cer_percent": 3.375824,
+          "errors": 517,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.27351
+        },
+        "turbo|auto|stt_norm/v2|fr": {
+          "cer_percent": 3.523598,
+          "errors": 468,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6644,
+          "taxonomy": {
+            "decode_error": 2,
+            "empty": 0,
+            "numeral_uncovered": 38,
+            "ok": 232,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "FAIL",
+          "unknown_reference_tokens": 42,
+          "unknown_utterances": 2,
+          "wer_percent": 7.043949
+        },
+        "turbo|auto|stt_norm/v2|it": {
+          "cer_percent": 1.205516,
+          "errors": 260,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8752,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 34,
+            "ok": 324,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.97075
+        },
+        "turbo|forced|stt_norm/v1|de": {
+          "cer_percent": 1.689772,
+          "errors": 373,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 51,
+            "ok": 289,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.033738
+        },
+        "turbo|forced|stt_norm/v1|en": {
+          "cer_percent": 3.382022,
+          "errors": 523,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8244,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.344008
+        },
+        "turbo|forced|stt_norm/v1|fr": {
+          "cer_percent": 2.574747,
+          "errors": 613,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6759,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 43,
+            "ok": 229,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 9.069389
+        },
+        "turbo|forced|stt_norm/v1|it": {
+          "cer_percent": 0.706682,
+          "errors": 255,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8771,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 38,
+            "ok": 320,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.907308
+        },
+        "turbo|forced|stt_norm/v2|de": {
+          "cer_percent": 1.884136,
+          "errors": 392,
+          "matches_filed_summary": true,
+          "n": 363,
+          "reference_tokens": 7410,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 41,
+            "ok": 299,
+            "repetition_loop": 0,
+            "unknown_marker": 23
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 5.290148
+        },
+        "turbo|forced|stt_norm/v2|en": {
+          "cer_percent": 3.375824,
+          "errors": 517,
+          "matches_filed_summary": true,
+          "n": 394,
+          "reference_tokens": 8241,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 45,
+            "ok": 323,
+            "repetition_loop": 0,
+            "unknown_marker": 26
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.27351
+        },
+        "turbo|forced|stt_norm/v2|fr": {
+          "cer_percent": 2.807018,
+          "errors": 433,
+          "matches_filed_summary": true,
+          "n": 289,
+          "reference_tokens": 6644,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 38,
+            "ok": 234,
+            "repetition_loop": 0,
+            "unknown_marker": 17
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 6.517158
+        },
+        "turbo|forced|stt_norm/v2|it": {
+          "cer_percent": 1.194672,
+          "errors": 258,
+          "matches_filed_summary": true,
+          "n": 391,
+          "reference_tokens": 8752,
+          "taxonomy": {
+            "decode_error": 0,
+            "empty": 0,
+            "numeral_uncovered": 34,
+            "ok": 324,
+            "repetition_loop": 0,
+            "unknown_marker": 33
+          },
+          "taxonomy_outcome": "PASS",
+          "unknown_reference_tokens": 0,
+          "unknown_utterances": 0,
+          "wer_percent": 2.947898
+        }
+      },
+      "cells_count": 32,
+      "filed_summary_mismatches": 0,
+      "hygiene_passed": true,
+      "mode": "replay_dir",
+      "output_hash_mismatches": 0,
+      "rc0_empty_decode_failures": 0,
+      "replay_kind": "native_stt5_baseline_ledger",
+      "retained_transcripts_present": true,
+      "schema_version": "epyc.stt5_offline_wer_qualifier.v1",
+      "scored_utterances": 11496,
+      "source_label": "/mnt/raid0/llm/archive/scratch-evidence-20261125/codex3-cs8-stt5-validation-baseline-r2-20261030/validation-results",
+      "status": "PASS",
+      "units_checked": 5792,
+      "unknown_units_preserved": 3
+    },
+    "whisper_baseline_score_output_realignment": {
+      "alignment_mismatches": 0,
+      "filed_cell_mismatches": 0,
+      "filed_cells_present": 32,
+      "files": [
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-large-auto-v1.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-large-auto-v2.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-large-forced-v1.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-large-forced-v2.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-turbo-auto-v1.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-turbo-auto-v2.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-turbo-forced-v1.json",
+          "utterances": 1437
+        },
+        {
+          "alignment_mismatches": 0,
+          "file": "per-utterance-turbo-forced-v2.json",
+          "utterances": 1437
+        }
+      ],
+      "hygiene_passed": true,
+      "mode": "replay_dir",
+      "per_utterance_files_count": 8,
+      "replay_kind": "score_output_realignment",
+      "retained_transcripts_present": true,
+      "schema_version": "epyc.stt5_offline_wer_qualifier.v1",
+      "scored_utterances": 11496,
+      "source_label": "sanitized:baseline-score-20261119/score-output#e871bd2ba7",
+      "status": "PASS"
+    }
+  },
+  "row_id": "INF-79",
+  "self_test_qualification": {
+    "alignment_and_edge_checks": {
+      "all_passed": true,
+      "empty_hypothesis_ok": true,
+      "empty_reference_ok": true,
+      "identical_ok": true,
+      "insertion_100pct_ok": true,
+      "normalization_features_ok": true,
+      "sdi_exact_ok": true
+    },
+    "all_passed": true,
+    "era": "E22-cpu-membw-ddr5-5600-20261129",
+    "hygiene_passed": true,
+    "hygiene_self_checks": {
+      "rejects_belief_tag": true,
+      "rejects_gt6_decimals": true,
+      "rejects_long_digits": true,
+      "rejects_tmp": true
+    },
+    "inference_executed": false,
+    "mode": "self_test",
+    "normalizer_invariants": {
+      "v1": {
+        "checked_pairs": 5,
+        "deterministic": true,
+        "idempotent": true,
+        "normaliser_id": "stt_norm/v1",
+        "passed": true,
+        "symmetric_outside_step6": true,
+        "violations": []
+      },
+      "v2": {
+        "checked_pairs": 5,
+        "deterministic": true,
+        "idempotent": true,
+        "normaliser_id": "stt_norm/v2",
+        "passed": true,
+        "symmetric_outside_step6": true,
+        "violations": []
+      }
+    },
+    "planted_bug_regression": {
+      "all_passed": true,
+      "checks": [
+        {
+          "buggy_behavior_observed": "raised ValueError on valid FAIL taxonomy",
+          "handoff_ref": "speech-and-multimodal.md:242-243 (Unified/Nemotron score caller bug)",
+          "name": "taxonomy_fail_rejected_as_malformed",
+          "passed": true,
+          "qualified_behavior_observed": "schema valid, outcome=FAIL, deletions=3"
+        },
+        {
+          "buggy_behavior_observed": "trusted rc==0 and marked decode_status=ok",
+          "handoff_ref": "stt5-unified-validation-score-20261119.md:27 (11 rc=0 empty decodes)",
+          "name": "rc0_empty_decode_masked",
+          "passed": true,
+          "qualified_behavior_observed": "flagged class=decode_error, errors=4/4 (100% deletion)"
+        },
+        {
+          "buggy_behavior_observed": "dropped missing result from denominator (n=1)",
+          "handoff_ref": "speech-and-multimodal.md:253-254 (3 turbo-auto unknowns retained)",
+          "name": "unknown_dropped_or_relabeled",
+          "passed": true,
+          "qualified_behavior_observed": "retained n=2, unknown=1/3tok, sensitivity_wer=60.0%"
+        },
+        {
+          "buggy_behavior_observed": "wildcard bracket stripping hid tokens (errors=1)",
+          "handoff_ref": "P-STT-1 §1.3 / stt_norm.py:111-113 (closed markers vs unknown brackets)",
+          "name": "wildcard_bracket_deletion",
+          "passed": true,
+          "qualified_behavior_observed": "flagged class=unknown_marker, preserved errors=2"
+        },
+        {
+          "buggy_behavior_observed": "unweighted mean WER=50.0%",
+          "handoff_ref": "P-STT-1 §1.4 / whisper_stt.py:1388-1392 (pooled ratio vs unweighted mean)",
+          "name": "unweighted_mean_vs_pooled_wer",
+          "passed": true,
+          "qualified_behavior_observed": "pooled corpus WER=5.0%"
+        },
+        {
+          "buggy_behavior_observed": "mixing v1/v2 reference counts or reference-aware rewrite",
+          "handoff_ref": "speech-and-multimodal.md:242,253 (v1 vs v2 separation, blind normaliser)",
+          "name": "cross_normalizer_and_rewrite_refusal",
+          "passed": true,
+          "qualified_behavior_observed": "ref_rewrite_refused=True, cross_norm_refused=True"
+        },
+        {
+          "buggy_behavior_observed": "scored missing chunk gap as model deletion (errors=1)",
+          "handoff_ref": "P-STT-1 §1.5 / scorer.py:381-422 (missing chunk is VOID harness fault)",
+          "name": "noncontiguous_chunks_not_voided",
+          "passed": true,
+          "qualified_behavior_observed": "classified VOID (non_contiguous_chunk_indices), excluded from pooled WER"
+        },
+        {
+          "buggy_behavior_observed": "accepted bool/negative/mismatched taxonomy or all-zero digest",
+          "handoff_ref": "stt5-unified-validation-score-20261119.md:23 (placeholder digest & taxonomy schema)",
+          "name": "malformed_taxonomy_and_placeholder_digest",
+          "passed": true,
+          "qualified_behavior_observed": "rejected 6/6 malformed taxonomies + placeholder_refused=True"
+        }
+      ],
+      "passed": 8,
+      "total": 8
+    },
+    "schema_version": "epyc.stt5_offline_wer_qualifier.v1",
+    "stt_bakeoff_parity": {
+      "available": true,
+      "checked_comparisons": 27,
+      "mismatches": 0,
+      "passed": true
+    }
+  },
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1975,
+      "path": "scripts/benchmark/stt5_offline_wer_qualifier.py",
+      "sha256": "50fa749437ed38ffcf95c4db8b31616a41b182c1a862dfc3f2f1f0dedf5be187"
+    },
+    {
+      "lines": 374,
+      "path": "tests/test_stt5_offline_wer_qualifier.py",
+      "sha256": "9cd82409ded4d7042ea240e03aa5d6f004a37cb3a7532fed2b67a6f513d71013"
+    }
+  ],
+  "verification": {
+    "hygiene_passed": true,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_stt5_offline_wer_qualifier.py",
+    "pytest_failed": 0,
+    "pytest_passed": 9,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/stt5_offline_wer_qualifier.py tests/test_stt5_offline_wer_qualifier.py",
+    "ruff_errors": 0
+  },
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-stt5-wer-qual-20261201"
+}
