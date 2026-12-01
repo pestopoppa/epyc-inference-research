@@ -1,0 +1,248 @@
+{
+  "schema": "epyc.cs15_conversation_store.receipt.v1",
+  "task_id": "CS-15",
+  "handoff_row": "INF-79",
+  "handoff_path": "handoffs/active/speech-and-multimodal.md",
+  "handoff_lines": "72-75",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "verified_at_utc": "2026-12-01T07:12:26Z",
+  "verdict": "PASS",
+  "gpu_or_cpu_inference_executed": false,
+  "orchestrator_base_commit": "5221e21534fea244ca0353d6e9128bfdac4ad870",
+  "overlap_audit": {
+    "single_store_decision": "Extend the single canonical SQLiteSessionStore (src/session/sqlite_store.py) table session_messages and session_conversation_summaries in-place; do NOT create a second competing conversation table or parallel SQLite DB.",
+    "preexisting_foundation": {
+      "commits": [
+        "f7aa20dd525c494d71071914adb531bb579e9072",
+        "6e8ef922f0a7214efc5443807142f193a7711870",
+        "ee58e8394832e6b3de2a3de9bcb65f947e4b6b05"
+      ],
+      "existing_tables": [
+        "session_messages",
+        "session_conversation_summaries"
+      ],
+      "existing_gaps_closed_by_cs15": [
+        "Active count-based and age-TTL retention policy (enforce_conversation_retention + optional store/per-call retention caps)",
+        "Deterministic zero-inference summary-refresh mode returning compact semantic state for CS-25 interlocutor context trimming",
+        "Additive metadata_json column + turn-id lookup index + cursor pagination (after_turn_id / after_message_id)",
+        "Header/body x_session_id standalone resolution and POST /v1/voice/summary-refresh on voice route plus /sessions/{id}/messages & /sessions/{id}/summary/refresh",
+        "Opt-in /v1/chat/completions x_session_id persistence & multi-turn recall behind ORCHESTRATOR_V1_SESSION_STORE=1 (default OFF)"
+      ]
+    },
+    "inspected_surfaces": [
+      {
+        "surface": "src/trace/navigation.py & src/trace/store.py",
+        "db_path": "data/trace/events.sqlite",
+        "role": "Read-only (mode=ro) FTS5/BM25+RRF navigation over append-only observational trace events keyed by (source_path, source_line) for ms.search/ms.expand (trace_navigation_tools).",
+        "overlap_verdict": "complementary_non_overlapping",
+        "rationale": "Trace store is an append-only retrospective audit/search index without live session turn mutations, spoken vs display separation, lease fencing, or active retention/context-trim state."
+      },
+      {
+        "surface": "HS-4 P1 (handoffs/active/harness-program.md [UFH-01], docs/design/hs4-shell-and-orchestrator-features-20260916.md §3.6, src/context_compression.py [B2], src/graph/compaction.py)",
+        "role": "Server-side prefix-stable fold caching for stateless /v1 message arrays (B2) and intra-task TaskState.context externalization to context_N.md files.",
+        "overlap_verdict": "complementary_non_overlapping",
+        "rationale": "Neither persists cross-turn (role, text, spoken_text, display, turn_id) transcripts; opt-in /v1 session store keys on the identical HS-4 P0.2 x_session_id contract so HS-4 P1/P2/P5 share one session-keyed store."
+      },
+      {
+        "surface": "HS-4 P3 (docs/design/hs4-shell-and-orchestrator-features-20260916.md §3.3, UTM-P1/UTM-B1, src/trace/mcp_tools.py)",
+        "role": "Planned FTS5 session_search write-side pushing source=v1_session events with UTM-P1 pairing keys into data/trace/events.sqlite for cross-session snippet retrieval.",
+        "overlap_verdict": "complementary_non_overlapping",
+        "rationale": "Observational search projection stays in events.sqlite; live session-keyed conversation turns remain exclusively in SQLiteSessionStore.session_messages."
+      },
+      {
+        "surface": "src/graph/session_summary.py, src/graph/session_log.py, src/graph/persistence.py",
+        "role": "Per-task intra-REPL markdown journal (session.md), trajectory JSONL, TurnMemory, and deprecated write-only SQLiteStatePersistence (TM-7).",
+        "overlap_verdict": "non_overlapping",
+        "rationale": "Task-scoped REPL execution telemetry, not a cross-turn voice or /v1 conversation transcript store."
+      }
+    ]
+  },
+  "store_contract": {
+    "canonical_table": "session_messages",
+    "summary_table": "session_conversation_summaries",
+    "columns": [
+      "id (INTEGER PRIMARY KEY AUTOINCREMENT)",
+      "session_id (TEXT NOT NULL)",
+      "turn_id (TEXT NOT NULL)",
+      "role (TEXT NOT NULL)",
+      "text (TEXT NOT NULL)",
+      "spoken_text (TEXT)",
+      "display_json (TEXT)",
+      "metadata_json (TEXT, additive migration)",
+      "created_at (TEXT NOT NULL, UTC ISO-8601)",
+      "updated_at (TEXT NOT NULL, UTC ISO-8601)"
+    ],
+    "indexes": [
+      "idx_session_messages_session_created ON session_messages(session_id, created_at, id)",
+      "idx_session_messages_session_turn ON session_messages(session_id, turn_id, id)"
+    ],
+    "migration_safety": "Idempotent CREATE TABLE IF NOT EXISTS + PRAGMA table_info additive ALTER TABLE for metadata_json (session_messages) and covered_count (session_conversation_summaries); preserves all existing sessions, findings, checkpoints, documents, and legacy transcript rows.",
+    "crud_methods": [
+      "ensure_session(session_id, *, name=None, project=None) -> Session",
+      "append_message(...) -> SessionMessage (backward-compatible, extended with optional metadata, updated_at, auto_create_session, per-call/store retention)",
+      "append_conversation_turn(session_id, role, text, *, turn_id=None, spoken_text=None, display=None, metadata=None, created_at=None, updated_at=None, fencing_token=None, auto_create_session=False, max_turns_per_session=None, max_age_days=None) -> SessionMessage",
+      "get_messages(session_id, *, limit=200) -> list[SessionMessage]",
+      "get_conversation_turns(session_id, *, limit=200, after_turn_id=None, after_message_id=None) -> list[SessionMessage]"
+    ],
+    "retention_policy": {
+      "method": "enforce_conversation_retention(session_id=None, *, max_turns_per_session=None, max_age_days=None, now=None, fencing_token=None) -> ConversationRetentionReport",
+      "store_constructor_defaults": {
+        "conversation_retention_max_turns": null,
+        "conversation_retention_max_age_days": null,
+        "note": "Default None preserves existing append-only backlog tests unless explicitly configured on store or passed per-call; enforce_conversation_retention() defaults to MAX_CONVERSATION_MESSAGES (200) when called with no explicit bounds."
+      },
+      "order_of_operations": "Age-TTL expiry runs first (UTC parsed datetime < now - timedelta(days=max_age_days)), then deterministic count-cap pruning keeps newest max_turns_per_session rows ordered by (created_at DESC, id DESC).",
+      "lease_safety": "Single-session retention enforces check_fence(conn, session_id, fencing_token); global sweeps (session_id=None) skip actively leased sessions and report skipped_leased_sessions."
+    },
+    "summary_refresh_contract": {
+      "method": "refresh_conversation_summary(session_id, summarize=None, *, max_chars=1200, keep_recent_turns=4, fencing_token=None)",
+      "callback_mode": "When summarize callable is supplied, preserves exact incremental (previous, unseen_suffix) -> SessionConversationSummary | None contract and SummaryBacklogExceeded guard.",
+      "deterministic_cs25_mode": {
+        "return_type": "ConversationSemanticState",
+        "fields": [
+          "session_id",
+          "turn_count",
+          "retained_turn_ids",
+          "compact_summary",
+          "recent_turns",
+          "last_turn_id",
+          "through_message_id",
+          "refreshed_at"
+        ],
+        "properties": [
+          "Zero inference / pure deterministic text compression strictly bounded by len(compact_summary) <= max_chars",
+          "Idempotent across repeated refreshes with identical turns (no double-nested Prior prefixes)",
+          "Persists through_message_id = max(id of older_turns) so voice and /v1 history tail (id > through_message_id) aligns exactly with recent_turns without duplication",
+          "Preserves prior semantic summary when earlier summarized rows were pruned by retention (tracked via covered_count)"
+        ]
+      }
+    }
+  },
+  "route_wiring": {
+    "voice_route": {
+      "file": "src/api/routes/voice.py",
+      "endpoints": [
+        "POST /v1/voice/turn (gated by existing features().voice_turn)",
+        "POST /v1/voice/summary-refresh (gated by existing features().voice_turn)"
+      ],
+      "x_session_id_contract": "Honors session_id in body, x_session_id in body, and X-Session-Id header (any single source or matching combination); refuses mismatches with 400 and blank/missing identity with 422; acquires HeldSessionLease and persists user + completed assistant turns with spoken_text/display separation."
+    },
+    "sessions_route": {
+      "file": "src/api/routes/sessions.py",
+      "endpoints": [
+        "GET /sessions/{session_id}/messages (supports limit and after_turn_id)",
+        "POST /sessions/{session_id}/summary/refresh (lease-conflict -> 409, returns ConversationSemanticState JSON)"
+      ]
+    },
+    "v1_openai_compat_route": {
+      "file": "src/api/routes/openai_compat.py",
+      "endpoint": "POST /v1/chat/completions",
+      "opt_in_env_flag": "ORCHESTRATOR_V1_SESSION_STORE",
+      "default_state": "OFF (False)",
+      "optional_retention_env_vars": [
+        "ORCHESTRATOR_V1_SESSION_MAX_TURNS",
+        "ORCHESTRATOR_V1_SESSION_MAX_AGE_DAYS"
+      ],
+      "features_py_untouched": true,
+      "flag_off_parity": "Zero store lookups, zero SQLite opens/writes, 100% byte-identical golden parity across streaming and non-streaming.",
+      "flag_on_behavior": "Resolves x_session_id from body x_session_id or header X-Session-Id (400 on mismatch, 422 on invalid header); acquires HeldSessionLease (409 on conflict); ensures session exists; recalls persisted summary + tail turns into context/client_messages only when client omits prior history (len(messages) == 1) with CT-12.3c control-token neutralisation; persists accepted user turn before inference and completed assistant turn only on clean completion (non-streaming and streaming); releases lease on all exit/error paths."
+    }
+  },
+  "files_modified": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/session/models.py",
+      "bytes": 21721,
+      "lines": 604,
+      "sha256": "7ec90fa9f962db226e54727c62a22c197f0f0ba1fa1bb9f74375fad8b3c8e312"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/session/__init__.py",
+      "bytes": 1639,
+      "lines": 64,
+      "sha256": "4f79ea294866f01b80dc5d371f989e6978d6212b1458f384c49fb3166e9c129a"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/session/sqlite_store.py",
+      "bytes": 101354,
+      "lines": 2506,
+      "sha256": "76cd63dd9924ad4deb7b4744960379640cc706a945f9fedbc4fb73aec7d31df8"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/voice.py",
+      "bytes": 20971,
+      "lines": 484,
+      "sha256": "171e545a20c909de6d8dac0e350966f5bad3b43d6be8fa1e825c8b9ec7073a8d"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/sessions.py",
+      "bytes": 17366,
+      "lines": 513,
+      "sha256": "04aee1f765019aa140ec2709989a46fa5b6b7fa0dd7ff23f07fdb81e9ebe6a4c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/api/routes/openai_compat.py",
+      "bytes": 113147,
+      "lines": 2606,
+      "sha256": "33c86c8100387ac6f15df617e7f3f82a168f0c8f7f3ae71d576059e6cc9316dc"
+    }
+  ],
+  "files_created": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_cs15_conversation_store.py",
+      "bytes": 31160,
+      "lines": 846,
+      "sha256": "31b0ad90b1bcabaa4a60d702836008d680fdd3d7042f90e752fb482a7dd68915"
+    }
+  ],
+  "verification": {
+    "ruff": {
+      "command": "/usr/local/bin/ruff check src/session/models.py src/session/__init__.py src/session/sqlite_store.py src/api/routes/voice.py src/api/routes/sessions.py src/api/routes/openai_compat.py tests/unit/test_cs15_conversation_store.py",
+      "exit_code": 0,
+      "files_checked": 7,
+      "errors": 0,
+      "output": "All checks passed!"
+    },
+    "pytest_new_suite": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -v tests/unit/test_cs15_conversation_store.py",
+      "exit_code": 0,
+      "passed": 16,
+      "failed": 0
+    },
+    "pytest_targeted_regression": {
+      "command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_cs15_conversation_store.py tests/unit/test_session_conversation_messages.py tests/unit/test_session_lease.py tests/unit/test_session_models.py tests/unit/test_session_protocol.py tests/unit/test_session_analytics.py tests/unit/test_session_scratchpad.py tests/unit/test_sqlite_store_extended.py tests/unit/test_sqlite_store_embedding_refusal.py tests/unit/test_voice_route_contract.py tests/unit/test_voice_cancellation_races.py tests/unit/test_voice_controller_contract.py tests/unit/test_voice_http_clients.py tests/unit/test_openai_compat_default_golden.py tests/unit/test_openai_compat_backend_failure_status.py tests/unit/test_openai_compat_bare_name_final.py tests/unit/test_openai_compat_compression_fallback.py tests/unit/test_openai_client_tool_mode.py tests/unit/test_runtime_flag_spec.py",
+      "exit_code": 0,
+      "suites": 19,
+      "passed": 375,
+      "failed": 0
+    },
+    "pytest_openai_compat_roles": {
+      "non_asyncio_command": "ORCHESTRATOR_CONTEXT_LIMITS_LIVE=off .venv/bin/pytest -q tests/unit/test_openai_compat_roles.py -k 'not test_openai_vision_completion_uses_existing_vision_handler'",
+      "non_asyncio_passed": 15,
+      "non_asyncio_failed": 0,
+      "asyncio_direct_check": "PASS (test_openai_vision_completion_uses_existing_vision_handler executed via asyncio.run because pytest-asyncio plugin is not installed in .venv)",
+      "note": "Pre-existing pytest.mark.asyncio tests in test_session_summary.py (11 tests) and test_openai_compat_roles.py (1 test) require pytest-asyncio plugin absent from .venv; all 391 runnable tests across the 20 suites passed with 0 failures."
+    }
+  },
+  "hygiene_checks": {
+    "src_features_py_untouched": true,
+    "src_features_py_sha256": "52944ce17bb677d4e13d71f6f50095b152347e5ff0cc4d983ab6bb083eb79398",
+    "runtime_flags_spec_untouched": true,
+    "runtime_flags_spec_sha256": "f715559629ea79ed2136cf029581018e3695af0dbf8b5ea48ba98bfceafd656c",
+    "gguf_graft_untouched": true,
+    "gguf_graft_sha256": "0db62b3b7b97264c548270e5452fa89205508901510d05687afe41a52002522e",
+    "proactive_delegation_untouched": true,
+    "verification_untouched": true,
+    "tools_and_tool_registry_untouched": true,
+    "handoffs_active_untouched_by_task": true,
+    "sha256sums_untouched": true,
+    "coordination_untouched_by_task": true,
+    "no_git_commit_executed": true
+  }
+}
