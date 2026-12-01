@@ -1,0 +1,80 @@
+{
+  "schema": "codemode_guards_and_effect_receipt_v1",
+  "tasks": [
+    {
+      "id": "CODEMODE-GUARDS",
+      "handoff": "harness-program.md:261",
+      "intake": "intake-2789",
+      "status": "implemented_and_tested"
+    },
+    {
+      "id": "CODEMODE-EFFECT",
+      "handoff": "harness-program.md:258",
+      "intake": "intake-2790",
+      "status": "implemented_and_tested"
+    }
+  ],
+  "repo": "epyc-orchestrator",
+  "base_commit": "015ce039e5b11023bc4b17837601c39d53120548",
+  "branch": "feat/dec01-codemode-guards-effect",
+  "commit": "085028c72356360574a42ed088061752d7b55ab5",
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-codemode-guards-effect-20261201",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_codemode_guards_effect.patch",
+  "patch_lines": 2343,
+  "feature_flags": {
+    "codemode_guards": {
+      "default_test": false,
+      "default_prod": false,
+      "env_var": "ORCHESTRATOR_CODEMODE_GUARDS",
+      "autopilot_hot_swap": true,
+      "runtime_flags_spec": "baseline",
+      "numeric_knobs": {
+        "codemode.per_tool_call_cap": "ORCHESTRATOR_CODEMODE_PER_TOOL_CALL_CAP",
+        "codemode.output_max_chars": "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_CHARS",
+        "codemode.output_max_tokens": "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_TOKENS"
+      }
+    },
+    "codemode_effect_wal": {
+      "default_test": false,
+      "default_prod": false,
+      "env_var": "ORCHESTRATOR_CODEMODE_EFFECT_WAL",
+      "autopilot_hot_swap": true,
+      "runtime_flags_spec": "baseline",
+      "wal_path_env": "ORCHESTRATOR_CODEMODE_EFFECT_WAL_PATH"
+    }
+  },
+  "files_changed": [
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/autopilot/config_applicator.py",
+    "scripts/autopilot/species/numeric_swarm.py",
+    "src/features.py",
+    "src/registry/effect_wal.py",
+    "src/registry/tool_registry.py",
+    "src/repl_environment/child_lane.py",
+    "src/repl_environment/codemode_guards.py",
+    "src/repl_environment/context.py",
+    "src/repl_environment/environment.py",
+    "src/repl_environment/monty_adapter.py",
+    "src/repl_environment/state.py",
+    "src/repl_environment/types.py",
+    "tests/unit/test_codemode_guards.py",
+    "tests/unit/test_tool_effect_recovery.py"
+  ],
+  "verification": {
+    "ruff_check_modified_and_new_ex_child_lane_preexisting_math": {
+      "exit_code": 0,
+      "note": "All checks passed on the 13 checked modified/new files; src/repl_environment/child_lane.py retains pre-existing F401 unused import math on line 70"
+    },
+    "pytest_targeted_final": {
+      "command": "taskset -c 1 /workspace/repos/epyc-orchestrator/.venv/bin/pytest -q -p no:cacheprovider tests/unit/test_codemode_guards.py tests/unit/test_tool_effect_recovery.py tests/unit/test_features.py tests/unit/test_runtime_flag_spec.py tests/unit/test_flag_surface.py tests/unit/test_tool_registry.py tests/unit/test_dg_side_effect_journal.py tests/unit/test_codemode_repl_tools.py tests/unit/test_autopilot_controller_io.py tests/unit/test_autopilot_numeric_apply.py",
+      "passed": 318,
+      "failed": 0,
+      "duration_seconds": 77.79
+    },
+    "pytest_repl_suite_broader": {
+      "passed": 688,
+      "failed": 2,
+      "pre_final_fix_note": "In the 690-test broader REPL run, test_codemode_repl_tools.py::test_read_only_tools_never_return_bare_string failed on _effect_wal missing on ToolRegistry.__new__ and was fixed and re-verified passing (11/11); test_repl_tool_arg_validation.py::test_missing_and_extra_arguments_keep_python_errors (peek(1,2,3,4)) is pre-existing on base main 015ce039 due to commit 2de09d6c adding a 4th parameter length to _peek."
+    }
+  }
+}

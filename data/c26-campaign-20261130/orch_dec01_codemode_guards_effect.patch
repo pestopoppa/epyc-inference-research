@@ -1,0 +1,2343 @@
+diff --git a/orchestration/runtime_flags.spec.yaml b/orchestration/runtime_flags.spec.yaml
+index 3d16dc15..c97d3bde 100644
+--- a/orchestration/runtime_flags.spec.yaml
++++ b/orchestration/runtime_flags.spec.yaml
+@@ -59,6 +59,8 @@ flags:
+   cascading_tool_policy: baseline
+   chat_finish_reason: baseline
+   claude_code_mcp_chat: baseline
++  codemode_effect_wal: baseline
++  codemode_guards: baseline
+   codemode_prompt_v2: baseline
+   codemode_stubs: baseline
+   compaction_failed_action_ledger: baseline
+diff --git a/scripts/autopilot/config_applicator.py b/scripts/autopilot/config_applicator.py
+index cd1b6a23..cbcf76af 100644
+--- a/scripts/autopilot/config_applicator.py
++++ b/scripts/autopilot/config_applicator.py
+@@ -115,6 +115,8 @@ HOT_SWAP_FEATURES = {
+     # CTE-CFAB-A8 (2026-11-24): digest-catalog / unfold context arms, default off. The flag is read live by features(); the
+     # arm itself is selected by ORCHESTRATOR_CONTEXT_ARM, which is an env var and needs an API restart (and context_arm_ab).
+     "context_fold_digest",
++    # CODEMODE-GUARDS & CODEMODE-EFFECT (2026-12-01, intake-2789/2790): both default off.
++    "codemode_guards", "codemode_effect_wal",
+ }
+ 
+ # Parameters applied via env vars (require API restart)
+@@ -167,6 +169,9 @@ ENV_PARAMS["codemode"] = {
+     "max_regenerations": "ORCHESTRATOR_REPL_MAX_REGENERATIONS",  # task-wide failed-turn regeneration cap (default 8, 0 disables)
+     "turn_memory_n": "ORCHESTRATOR_REPL_TURN_MEMORY",            # turns carried when repl_turn_memory is on (default 4 on a runtime flip)
+     "classify_budget": "ORCHESTRATOR_REPL_CLASSIFY_BUDGET",      # classify() items per REPL session (default 2000)
++    "per_tool_call_cap": "ORCHESTRATOR_CODEMODE_PER_TOOL_CALL_CAP",    # per-cell per-tool call cap when codemode_guards is on (default 25)
++    "output_max_chars": "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_CHARS",      # max chars before middle truncation when codemode_guards is on (default 8192)
++    "output_max_tokens": "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_TOKENS",    # max estimated tokens before middle truncation when codemode_guards is on (0 disables)
+ }
+ ENV_PARAMS["tool_selector"] = {
+     "k": "ORCHESTRATOR_TOOL_SELECTOR_K",
+diff --git a/scripts/autopilot/species/numeric_swarm.py b/scripts/autopilot/species/numeric_swarm.py
+index 06565f44..83948ac3 100644
+--- a/scripts/autopilot/species/numeric_swarm.py
++++ b/scripts/autopilot/species/numeric_swarm.py
+@@ -98,6 +98,9 @@ SURFACES: dict[str, list[ParamSpec]] = {
+         ParamSpec("codemode.max_regenerations", 2, 16, "int"),
+         # Meaningful only while repl_turn_memory is on (the same convention as repl.worker_call_budget_cap).
+         ParamSpec("codemode.turn_memory_n", 1, 8, "int"),
++        # Meaningful only while codemode_guards is on (intake-2789).
++        ParamSpec("codemode.per_tool_call_cap", 3, 100, "int"),
++        ParamSpec("codemode.output_max_chars", 512, 32768, "int"),
+     ],
+     "tool_selector_picker": [
+         # Meaningful only while tool_selector (+ repl_embedding_pool) is on. Recall-sensitive: watch the picker's
+diff --git a/src/features.py b/src/features.py
+index c3722013..8a974bc3 100644
+--- a/src/features.py
++++ b/src/features.py
+@@ -591,6 +591,9 @@ _FEATURE_REGISTRY: tuple[FeatureSpec, ...] = (
+     # the turn satisfied the task before handing back; logs confidence and never
+     # gates or mutates response. Default OFF in test and prod; off = 100% byte-identical.
+     FeatureSpec("per_turn_self_check_noul", False, False, "PER_TURN_SELF_CHECK_NOUL", "HS-TD-2: observe-only per-turn noul self-check before handing back; logs confidence and never gates or mutates response (default off)", env_on="1", env_off="0"),
++    # CODEMODE-GUARDS (intake-2789) & CODEMODE-EFFECT (intake-2790): both default OFF.
++    FeatureSpec("codemode_guards", False, False, "CODEMODE_GUARDS", "CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap returning structured non-retryable call_limit error and middle (head+tail) truncation of oversized cell output with original char/token count marker (default off)", env_on="1", env_off="0"),
++    FeatureSpec("codemode_effect_wal", False, False, "CODEMODE_EFFECT_WAL", "CODEMODE-EFFECT (intake-2790): durable append-only fsynced WAL written before external tool dispatch and resolved to explicit unknown outcome on resume (default off)", env_on="1", env_off="0"),
+     # Debug/Development
+     FeatureSpec("mock_mode", True, False, "MOCK_MODE", "Mock mode for safety"),
+ )
+@@ -1195,6 +1198,8 @@ class Features:
+     dynamic_queue_backpressure: bool = False  # HS-OD-9: dynamic queue-state backpressure delay from admission-ledger / DAR-LAT-1 (default off)
+     predispatch_risk_classifier: bool = False  # HS-TD-1: pre-dispatch typed risk/intent classification over closed sets (default off)
+     per_turn_self_check_noul: bool = False  # HS-TD-2: observe-only per-turn noul self-check before handback; never gates (default off)
++    codemode_guards: bool = False  # CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap & middle output truncation (default off)
++    codemode_effect_wal: bool = False  # CODEMODE-EFFECT (intake-2790): durable fsynced WAL before external dispatch & unknown on resume (default off)
+ 
+     # Debug/Development
+     mock_mode: bool = True  # Default to mock mode for safety
+diff --git a/src/registry/effect_wal.py b/src/registry/effect_wal.py
+new file mode 100644
+index 00000000..625c21ab
+--- /dev/null
++++ b/src/registry/effect_wal.py
+@@ -0,0 +1,414 @@
++"""CODEMODE-EFFECT (intake-2790): Retry-safety effect classes and durable append-only WAL.
++
++Classifies tools into ``{none, idempotent, external}`` from ``SideEffect`` metadata
++(failing closed to ``external`` when undeclared or unknown), writes and ``os.fsync``s
++an append-only JSONL write-ahead record BEFORE dispatching any ``external`` call,
++finalizes after completion, and resolves any open (unfinalized) ``external`` call
++on resume to an explicit ``unknown`` outcome record so it is never silently
++re-dispatched.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import threading
++from dataclasses import dataclass
++from datetime import datetime, timezone
++from enum import Enum
++from pathlib import Path
++from typing import Any, Sequence
++
++ENV_EFFECT_WAL_PATH = "ORCHESTRATOR_CODEMODE_EFFECT_WAL_PATH"
++
++_VALID_SIDE_EFFECTS = frozenset({
++    "local_exec",
++    "calls_llm",
++    "modifies_files",
++    "network_access",
++    "system_state",
++    "read_only",
++})
++
++
++class EffectClass(str, Enum):
++    """Retry-safety effect class for tool invocations."""
++
++    NONE = "none"
++    IDEMPOTENT = "idempotent"
++    EXTERNAL = "external"
++
++
++def effect_wal_enabled() -> bool:
++    """Return True when the ``codemode_effect_wal`` feature flag is active."""
++    from src.features import features
++
++    return bool(getattr(features(), "codemode_effect_wal", False))
++
++
++def _coerce_effect_class(value: EffectClass | str | None) -> EffectClass | None:
++    if value is None:
++        return None
++    if isinstance(value, EffectClass):
++        return value
++    try:
++        return EffectClass(str(value).strip().lower())
++    except ValueError:
++        return None
++
++
++def classify_effect_class(
++    side_effects: Sequence[Any] | None,
++    *,
++    destructive: bool = False,
++    explicit_effect_class: EffectClass | str | None = None,
++) -> EffectClass:
++    """Derive ``EffectClass`` from ``SideEffect`` metadata, failing closed to ``external``.
++
++    Rules:
++    - ``destructive=True`` is always ``EffectClass.EXTERNAL``.
++    - Any unknown/invalid ``SideEffect`` value fails closed to ``EffectClass.EXTERNAL``.
++    - If ``explicit_effect_class`` is provided:
++        - Invalid string/value fails closed to ``EffectClass.EXTERNAL``.
++        - Otherwise returns the coerced ``EffectClass`` (unless ``destructive`` or
++          ``side_effects`` contains an unknown value).
++    - Undeclared/empty ``side_effects`` fails closed to ``EffectClass.EXTERNAL``.
++    - Strictly ``{"read_only"}`` maps to ``EffectClass.NONE``.
++    - Any external/mutating effect (``local_exec``, ``calls_llm``, ``modifies_files``,
++      ``network_access``, ``system_state``) maps to ``EffectClass.EXTERNAL`` unless
++      explicitly declared ``idempotent``.
++    """
++    if destructive:
++        return EffectClass.EXTERNAL
++
++    normalized_effects: list[str] = []
++    if side_effects is not None:
++        for item in side_effects:
++            val = item.value if isinstance(item, Enum) else str(item)
++            if val not in _VALID_SIDE_EFFECTS:
++                return EffectClass.EXTERNAL
++            normalized_effects.append(val)
++
++    if explicit_effect_class is not None:
++        coerced = _coerce_effect_class(explicit_effect_class)
++        if coerced is None:
++            return EffectClass.EXTERNAL
++        return coerced
++
++    if not normalized_effects:
++        return EffectClass.EXTERNAL
++
++    if set(normalized_effects) == {"read_only"}:
++        return EffectClass.NONE
++
++    return EffectClass.EXTERNAL
++
++
++def _hash_args(args: Any) -> str:
++    payload = {} if args is None else args
++    encoded = json.dumps(
++        payload,
++        sort_keys=True,
++        separators=(",", ":"),
++        ensure_ascii=True,
++        default=str,
++    )
++    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
++
++
++def _utc_now_iso() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++@dataclass(frozen=True)
++class ToolEffectRecord:
++    """One append-only record in the tool-effect write-ahead log."""
++
++    seq: int
++    record_type: str  # "intent" | "finalize" | "outcome"
++    call_id: str
++    session_id: str
++    tool_name: str
++    effect_class: str
++    args_hash: str
++    status: str  # "open" | "completed" | "failed" | "unknown" | "retry_safe"
++    outcome: str | None
++    retryable: bool
++    attempt: int
++    ts: str
++    reason: str | None = None
++    error: str | None = None
++
++    def to_dict(self) -> dict[str, Any]:
++        return {
++            "seq": self.seq,
++            "record_type": self.record_type,
++            "call_id": self.call_id,
++            "session_id": self.session_id,
++            "tool_name": self.tool_name,
++            "effect_class": self.effect_class,
++            "args_hash": self.args_hash,
++            "status": self.status,
++            "outcome": self.outcome,
++            "retryable": self.retryable,
++            "attempt": self.attempt,
++            "ts": self.ts,
++            "reason": self.reason,
++            "error": self.error,
++        }
++
++    @classmethod
++    def from_dict(cls, data: dict[str, Any]) -> "ToolEffectRecord":
++        return cls(
++            seq=int(data["seq"]),
++            record_type=str(data["record_type"]),
++            call_id=str(data["call_id"]),
++            session_id=str(data["session_id"]),
++            tool_name=str(data["tool_name"]),
++            effect_class=str(data["effect_class"]),
++            args_hash=str(data["args_hash"]),
++            status=str(data["status"]),
++            outcome=data.get("outcome"),
++            retryable=bool(data["retryable"]),
++            attempt=int(data["attempt"]),
++            ts=str(data["ts"]),
++            reason=data.get("reason"),
++            error=data.get("error"),
++        )
++
++
++class UnknownToolEffectError(RuntimeError):
++    """Raised when an open or ``unknown`` external tool call cannot be safely re-dispatched."""
++
++    outcome: str = "unknown"
++    retryable: bool = False
++
++    def __init__(self, record: ToolEffectRecord, message: str | None = None) -> None:
++        self.record = record
++        self.call_id = record.call_id
++        self.tool_name = record.tool_name
++        self.outcome = "unknown"
++        self.retryable = False
++        super().__init__(
++            message
++            or (
++                f"Refusing redispatch of external tool call {record.call_id!r} "
++                f"(tool={record.tool_name!r}, status={record.status!r}, outcome={record.outcome!r})"
++            )
++        )
++
++
++class ToolEffectWAL:
++    """Durable append-only JSONL WAL with explicit flush + ``os.fsync``."""
++
++    def __init__(self, wal_path: Path | str) -> None:
++        self.wal_path = Path(wal_path)
++        self.wal_path.parent.mkdir(parents=True, exist_ok=True)
++        self._lock = threading.RLock()
++        self._seq = self._scan_max_seq()
++
++    def _scan_max_seq(self) -> int:
++        if not self.wal_path.exists():
++            return 0
++        records = self.read_records()
++        return max((r.seq for r in records), default=0)
++
++    def _append_record(self, record: ToolEffectRecord) -> ToolEffectRecord:
++        line = json.dumps(record.to_dict(), sort_keys=True, ensure_ascii=True) + "\n"
++        with open(self.wal_path, "a", encoding="utf-8") as fh:
++            fh.write(line)
++            fh.flush()
++            os.fsync(fh.fileno())
++        return record
++
++    def read_records(self) -> list[ToolEffectRecord]:
++        """Read all WAL records in append order."""
++        with self._lock:
++            if not self.wal_path.exists():
++                return []
++            out: list[ToolEffectRecord] = []
++            with open(self.wal_path, "r", encoding="utf-8") as fh:
++                for raw in fh:
++                    stripped = raw.strip()
++                    if not stripped:
++                        continue
++                    out.append(ToolEffectRecord.from_dict(json.loads(stripped)))
++            return out
++
++    def latest_by_call_id(self, session_id: str | None = None) -> dict[str, ToolEffectRecord]:
++        """Return the latest record per ``call_id`` (optionally filtered by ``session_id``)."""
++        latest: dict[str, ToolEffectRecord] = {}
++        for rec in self.read_records():
++            if session_id is not None and rec.session_id != session_id:
++                continue
++            latest[rec.call_id] = rec
++        return latest
++
++    def get_latest(self, call_id: str) -> ToolEffectRecord | None:
++        """Return the latest record for *call_id*, if any."""
++        latest: ToolEffectRecord | None = None
++        for rec in self.read_records():
++            if rec.call_id == call_id:
++                latest = rec
++        return latest
++
++    def can_dispatch(
++        self,
++        call_id: str,
++        effect_class: EffectClass | str = EffectClass.EXTERNAL,
++    ) -> tuple[bool, str]:
++        """Return ``(allowed, reason)`` for dispatching *call_id*."""
++        eff = _coerce_effect_class(effect_class) or EffectClass.EXTERNAL
++        latest = self.get_latest(call_id)
++        if latest is None:
++            return True, "new_call"
++        rec_eff = _coerce_effect_class(latest.effect_class) or EffectClass.EXTERNAL
++        if eff == EffectClass.EXTERNAL or rec_eff == EffectClass.EXTERNAL:
++            if latest.status in ("open", "unknown") or latest.outcome == "unknown":
++                return False, "unknown"
++            return False, f"external_{latest.status}"
++        return True, "retry_safe"
++
++    def begin_call(
++        self,
++        *,
++        call_id: str,
++        tool_name: str,
++        effect_class: EffectClass | str | None,
++        args: Any = None,
++        session_id: str = "default",
++    ) -> ToolEffectRecord:
++        """Persist and fsync an ``open`` intent record BEFORE tool dispatch."""
++        eff = _coerce_effect_class(effect_class) or EffectClass.EXTERNAL
++        args_hash = _hash_args(args)
++        with self._lock:
++            existing = self.get_latest(call_id)
++            if existing is not None:
++                rec_eff = _coerce_effect_class(existing.effect_class) or EffectClass.EXTERNAL
++                if eff == EffectClass.EXTERNAL or rec_eff == EffectClass.EXTERNAL:
++                    raise UnknownToolEffectError(existing)
++                attempt = existing.attempt + 1
++            else:
++                attempt = 1
++
++            self._seq += 1
++            rec = ToolEffectRecord(
++                seq=self._seq,
++                record_type="intent",
++                call_id=call_id,
++                session_id=session_id,
++                tool_name=tool_name,
++                effect_class=eff.value,
++                args_hash=args_hash,
++                status="open",
++                outcome=None,
++                retryable=(eff != EffectClass.EXTERNAL),
++                attempt=attempt,
++                ts=_utc_now_iso(),
++            )
++            return self._append_record(rec)
++
++    def finalize_call(
++        self,
++        call_id: str,
++        *,
++        status: str = "completed",
++        outcome: str | None = None,
++        error: str | None = None,
++    ) -> ToolEffectRecord:
++        """Append and fsync a terminal finalization record AFTER tool dispatch."""
++        with self._lock:
++            latest = self.get_latest(call_id)
++            if latest is None:
++                raise KeyError(f"Cannot finalize unknown call_id {call_id!r}")
++            eff = _coerce_effect_class(latest.effect_class) or EffectClass.EXTERNAL
++            self._seq += 1
++            rec = ToolEffectRecord(
++                seq=self._seq,
++                record_type="finalize",
++                call_id=latest.call_id,
++                session_id=latest.session_id,
++                tool_name=latest.tool_name,
++                effect_class=eff.value,
++                args_hash=latest.args_hash,
++                status=status,
++                outcome=outcome or status,
++                retryable=(eff != EffectClass.EXTERNAL),
++                attempt=latest.attempt,
++                ts=_utc_now_iso(),
++                error=error,
++            )
++            return self._append_record(rec)
++
++    def recover_on_resume(self, session_id: str | None = None) -> list[ToolEffectRecord]:
++        """Resolve all open calls on resume.
++
++        Any open (unfinalized) ``external`` call appends and fsyncs an explicit
++        ``outcome="unknown"``, ``retryable=False`` record and is never silently
++        re-dispatched. Open ``none`` / ``idempotent`` calls resolve to
++        ``outcome="retry_safe"``, ``retryable=True``.
++        """
++        with self._lock:
++            latest_map = self.latest_by_call_id(session_id=session_id)
++            resolutions: list[ToolEffectRecord] = []
++            for rec in latest_map.values():
++                if rec.status != "open":
++                    continue
++                eff = _coerce_effect_class(rec.effect_class) or EffectClass.EXTERNAL
++                self._seq += 1
++                if eff == EffectClass.EXTERNAL:
++                    resolved = ToolEffectRecord(
++                        seq=self._seq,
++                        record_type="outcome",
++                        call_id=rec.call_id,
++                        session_id=rec.session_id,
++                        tool_name=rec.tool_name,
++                        effect_class=eff.value,
++                        args_hash=rec.args_hash,
++                        status="unknown",
++                        outcome="unknown",
++                        retryable=False,
++                        attempt=rec.attempt,
++                        ts=_utc_now_iso(),
++                        reason="crash_recovery:unfinalized_external_call",
++                    )
++                else:
++                    resolved = ToolEffectRecord(
++                        seq=self._seq,
++                        record_type="outcome",
++                        call_id=rec.call_id,
++                        session_id=rec.session_id,
++                        tool_name=rec.tool_name,
++                        effect_class=eff.value,
++                        args_hash=rec.args_hash,
++                        status="retry_safe",
++                        outcome="retry_safe",
++                        retryable=True,
++                        attempt=rec.attempt,
++                        ts=_utc_now_iso(),
++                        reason="crash_recovery:retry_safe_effect",
++                    )
++                resolutions.append(self._append_record(resolved))
++            return resolutions
++
++    def unknown_calls(self, session_id: str | None = None) -> list[ToolEffectRecord]:
++        """Return all calls whose latest resolved outcome is ``unknown``."""
++        return [
++            rec
++            for rec in self.latest_by_call_id(session_id=session_id).values()
++            if rec.status == "unknown" or rec.outcome == "unknown"
++        ]
++
++
++def default_effect_wal_path() -> Path:
++    """Resolve default WAL path from env or ``artifacts_dir``."""
++    override = os.environ.get(ENV_EFFECT_WAL_PATH)
++    if override and override.strip():
++        return Path(override.strip())
++    try:
++        from src.config import get_config
++
++        return get_config().paths.artifacts_dir / "tool_effect_wal.jsonl"
++    except Exception:
++        return Path("/mnt/raid0/llm/tmp/tool_effect_wal.jsonl")
+diff --git a/src/registry/tool_registry.py b/src/registry/tool_registry.py
+index 53639496..378e4ec0 100644
+--- a/src/registry/tool_registry.py
++++ b/src/registry/tool_registry.py
+@@ -25,6 +25,7 @@ from __future__ import annotations
+ import hashlib
+ import logging
+ import os
++import uuid
+ from collections import deque
+ from dataclasses import dataclass, field
+ from enum import Enum
+@@ -34,6 +35,15 @@ from typing import Any, Callable
+ 
+ import yaml
+ 
++from src.registry.effect_wal import (
++    EffectClass,
++    ToolEffectWAL,
++    UnknownToolEffectError,
++    classify_effect_class,
++    default_effect_wal_path,
++    effect_wal_enabled,
++)
++
+ logger = logging.getLogger(__name__)
+ 
+ #: Hard cap on the registry's diagnostic invocation ring.
+@@ -148,6 +158,27 @@ class Tool:
+     side_effects: list[str] = field(default_factory=list)  # SideEffect values
+     destructive: bool = False  # Whether tool modifies state irreversibly
+     allowed_callers: list[str] = field(default_factory=lambda: ["direct"])
++    effect_class: EffectClass | str | None = None
++    _explicit_effect_class: EffectClass | str | None = field(
++        default=None, init=False, repr=False, compare=False,
++    )
++
++    def __post_init__(self) -> None:
++        self._explicit_effect_class = self.effect_class
++        self.effect_class = self.resolve_effect_class()
++
++    def resolve_effect_class(self) -> EffectClass:
++        """Derive retry-safety ``EffectClass`` from ``side_effects`` (fail-closed to ``external``)."""
++        return classify_effect_class(
++            self.side_effects,
++            destructive=self.destructive,
++            explicit_effect_class=self._explicit_effect_class,
++        )
++
++    @property
++    def is_retry_safe(self) -> bool:
++        """Return True when tool is ``none`` or ``idempotent``."""
++        return self.resolve_effect_class() in (EffectClass.NONE, EffectClass.IDEMPOTENT)
+ 
+     def validate_args(self, args: dict[str, Any]) -> list[str]:
+         """Validate arguments against parameter schema.
+@@ -262,7 +293,7 @@ class ToolRegistry:
+     Supports both native Python handlers and MCP server backends.
+     """
+ 
+-    def __init__(self):
++    def __init__(self, *, effect_wal: ToolEffectWAL | None = None):
+         """Initialize an empty tool registry."""
+         self._tools: dict[str, Tool] = {}
+         self._permissions: dict[str, ToolPermissions] = {}
+@@ -282,6 +313,36 @@ class ToolRegistry:
+         # Cascading tool policy (used when features().cascading_tool_policy is True)
+         self._global_policies: list = []
+         self._role_policies: dict[str, list] = {}
++        self._effect_wal: ToolEffectWAL | None = effect_wal
++
++    @property
++    def effect_wal(self) -> ToolEffectWAL | None:
++        """Return the attached ``ToolEffectWAL`` store, if any."""
++        return getattr(self, "_effect_wal", None)
++
++    def attach_effect_wal(self, wal: ToolEffectWAL | None) -> None:
++        """Attach or detach an explicit ``ToolEffectWAL`` store."""
++        self._effect_wal = wal
++
++    def _resolve_effect_wal(self) -> ToolEffectWAL | None:
++        wal = getattr(self, "_effect_wal", None)
++        if wal is not None:
++            return wal
++        if effect_wal_enabled():
++            self._effect_wal = ToolEffectWAL(default_effect_wal_path())
++            return self._effect_wal
++        return None
++
++    def get_effect_class(self, tool_name: str) -> EffectClass:
++        """Return ``EffectClass`` for *tool_name*, failing closed to ``external`` if undeclared."""
++        tool = self._tools.get(tool_name)
++        if tool is None:
++            return EffectClass.EXTERNAL
++        return tool.resolve_effect_class()
++
++    def is_retry_safe(self, tool_name: str) -> bool:
++        """Return True iff *tool_name* is classified ``none`` or ``idempotent``."""
++        return self.get_effect_class(tool_name) in (EffectClass.NONE, EffectClass.IDEMPOTENT)
+ 
+     def register_tool(self, tool: Tool, update: bool = False) -> None:
+         """Register a tool in the registry.
+@@ -312,6 +373,7 @@ class ToolRegistry:
+         destructive: bool = False,
+         allowed_callers: list[str] | None = None,
+         update: bool = True,
++        effect_class: EffectClass | str | None = None,
+     ) -> Callable[[Callable], Callable]:
+         """Decorator to register a function as a tool handler.
+ 
+@@ -351,6 +413,7 @@ class ToolRegistry:
+                 side_effects=list(side_effects or []),
+                 destructive=destructive,
+                 allowed_callers=list(allowed_callers or ["direct"]),
++                effect_class=effect_class,
+             )
+             self.register_tool(tool, update=update)
+             return func
+@@ -607,7 +670,55 @@ class ToolRegistry:
+                 metadata={"tool_name": tool_name, "args": kwargs},
+             )
+ 
+-        # Execute
++        # Execute (with optional CODEMODE-EFFECT write-ahead log before dispatch)
++        wal = self._resolve_effect_wal()
++        wal_call_id: str | None = None
++        eff_class = self.get_effect_class(tool_name)
++        if wal is not None:
++            ctx_map = context if isinstance(context, dict) else {}
++            raw_call_id = ctx_map.get("effect_call_id") or ctx_map.get("idempotency_key")
++            wal_call_id = str(raw_call_id) if raw_call_id else f"call_{uuid.uuid4().hex}"
++            wal_session_id = str(ctx_map.get("session_id") or role)
++            try:
++                wal.begin_call(
++                    call_id=wal_call_id,
++                    tool_name=tool_name,
++                    effect_class=eff_class,
++                    args=kwargs,
++                    session_id=wal_session_id,
++                )
++            except UnknownToolEffectError as exc:
++                elapsed = (time.perf_counter() - start) * 1000
++                self._record_invocation(
++                    ToolInvocation(
++                        tool_name=tool_name,
++                        args=kwargs,
++                        role=role,
++                        success=False,
++                        result=None,
++                        error=str(exc),
++                        elapsed_ms=elapsed,
++                        caller_type=caller_type,
++                        chain_id=chain_id,
++                        chain_index=chain_index,
++                    )
++                )
++                if use_structured:
++                    return ToolOutput(
++                        ok=False,
++                        status="unknown",
++                        output=str(exc),
++                        side_effects_declared=tool.side_effects,
++                        metadata={
++                            "elapsed_ms": elapsed,
++                            "outcome": "unknown",
++                            "retryable": False,
++                            "call_id": wal_call_id,
++                            "effect_class": eff_class.value,
++                        },
++                    )
++                raise
++
+         try:
+             if tool.handler is not None:
+                 result = tool.handler(**kwargs)
+@@ -616,6 +727,9 @@ class ToolRegistry:
+             else:
+                 raise RuntimeError(f"Tool '{tool_name}' has no handler")
+ 
++            if wal is not None and wal_call_id is not None:
++                wal.finalize_call(wal_call_id, status="completed", outcome="completed")
++
+             # Redact credentials from string results
+             if isinstance(result, str):
+                 from src.repl_environment.redaction import redact_if_enabled
+@@ -650,6 +764,13 @@ class ToolRegistry:
+             return result
+ 
+         except Exception as e:
++            if wal is not None and wal_call_id is not None:
++                wal.finalize_call(
++                    wal_call_id,
++                    status="failed",
++                    outcome="failed",
++                    error=str(e)[:500],
++                )
+             elapsed = (time.perf_counter() - start) * 1000
+ 
+             self._record_invocation(
+@@ -984,6 +1105,7 @@ def load_from_yaml(
+                 side_effects=side_effects,
+                 destructive=tool_spec.get("destructive", False),
+                 allowed_callers=allowed_callers,
++                effect_class=tool_spec.get("effect_class"),
+             )
+ 
+             registry.register_tool(tool)
+diff --git a/src/repl_environment/child_lane.py b/src/repl_environment/child_lane.py
+index 5e6803ab..aa35eddb 100644
+--- a/src/repl_environment/child_lane.py
++++ b/src/repl_environment/child_lane.py
+@@ -1290,18 +1290,23 @@ def execute_in_lane(env: Any, code: str, start_time: float):
+         hint = env._tool_hint_if_relevant(code, None)
+         return ExecutionResult(output="", is_final=False, error=f"SyntaxError: {done.get('emsg')}{hint}", elapsed_seconds=elapsed)
+     if status == "error":
+-        hint = env._tool_hint_if_relevant(code, None)
+-        text = exception_schema.format_exception(done.get("etype") or "Exception", done.get("emsg") or "", _origin(done), hint)
++        from src.repl_environment.codemode_guards import parse_call_limit_error_detail
++
++        etype, emsg = done.get("etype") or "Exception", done.get("emsg") or ""
++        error_detail = parse_call_limit_error_detail(etype, emsg)
++        hint = "" if error_detail is not None else env._tool_hint_if_relevant(code, None)
++        text = exception_schema.format_exception(etype, emsg, _origin(done), hint)
+         return ExecutionResult(
+             output=env._bundle_cap_output(stdout), is_final=False,
+             error=env._error_text_for_result(text), elapsed_seconds=elapsed,
++            error_detail=error_detail,
+         )
+     output = stdout
+     if stderr:
+         output += "\n[STDERR]\n" + stderr
+     output = redact_if_enabled(output)
+     output = env._bundle_cap_output(output)
+-    output = env._spill_output(output)
++    output = getattr(env, "_finalize_cell_output", env._spill_output)(output)
+     return ExecutionResult(output=output, is_final=False, elapsed_seconds=elapsed)
+ 
+ 
+@@ -1328,15 +1333,25 @@ def execute_structured_in_lane(env: Any, code: str, start_time: float, tool_call
+             hint = env._tool_hint_if_relevant(code, None)
+             return ExecutionResult(output="", is_final=False, error=f"SyntaxError: {done.get('emsg')}{hint}", elapsed_seconds=elapsed)
+         if status == "error":
+-            hint = env._tool_hint_if_relevant(code, None)
+-            text = exception_schema.format_exception(done.get("etype") or "Exception", done.get("emsg") or "", _origin(done), hint)
+-            return ExecutionResult(output=env._bundle_cap_output(stdout), is_final=False, error=text, elapsed_seconds=elapsed)
++            from src.repl_environment.codemode_guards import parse_call_limit_error_detail
++
++            etype, emsg = done.get("etype") or "Exception", done.get("emsg") or ""
++            error_detail = parse_call_limit_error_detail(etype, emsg)
++            hint = "" if error_detail is not None else env._tool_hint_if_relevant(code, None)
++            text = exception_schema.format_exception(etype, emsg, _origin(done), hint)
++            return ExecutionResult(
++                output=env._bundle_cap_output(stdout),
++                is_final=False,
++                error=text,
++                elapsed_seconds=elapsed,
++                error_detail=error_detail,
++            )
+         output = stdout
+         if stderr:
+             output += "\n[STDERR]\n" + stderr
+         output = redact_if_enabled(output)
+         observation = f"Observation: {output.strip()}" if output else "Observation: [No output]"
+-        observation = env._spill_output(observation)
++        observation = getattr(env, "_finalize_cell_output", env._spill_output)(observation)
+         tool_name = tool_calls[0] if tool_calls else ""
+         observation = env._maybe_append_suggestions(tool_name, observation)
+         return ExecutionResult(output=observation, is_final=False, elapsed_seconds=elapsed)
+diff --git a/src/repl_environment/codemode_guards.py b/src/repl_environment/codemode_guards.py
+new file mode 100644
+index 00000000..ae419e12
+--- /dev/null
++++ b/src/repl_environment/codemode_guards.py
+@@ -0,0 +1,266 @@
++"""CODEMODE-GUARDS (intake-2789): per-cell per-tool call cap and middle output truncation.
++
++All behavior in this module is gated behind the default-OFF ``codemode_guards``
++feature flag (``ORCHESTRATOR_CODEMODE_GUARDS`` / ``ORCHESTRATOR_FEATURE_CODEMODE_GUARDS``).
++When ``codemode_guards`` is False, callers must preserve 100% byte-identical
++legacy REPL behavior.
++"""
++
++from __future__ import annotations
++
++import json
++from typing import Any
++
++from src.flag_env import flag_env
++from src.repl_environment.types import REPLError
++
++ENV_PER_TOOL_CALL_CAP = "ORCHESTRATOR_CODEMODE_PER_TOOL_CALL_CAP"
++ENV_OUTPUT_MAX_CHARS = "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_CHARS"
++ENV_OUTPUT_MAX_TOKENS = "ORCHESTRATOR_CODEMODE_OUTPUT_MAX_TOKENS"
++
++DEFAULT_PER_TOOL_CALL_CAP = 25
++DEFAULT_OUTPUT_MAX_CHARS = 8192
++DEFAULT_OUTPUT_MAX_TOKENS = 0  # 0 disables independent token cap unless configured
++CHARS_PER_TOKEN = 4
++
++
++class CodemodeCallLimitError(REPLError):
++    """Structured non-retryable refusal raised when a cell exceeds a per-tool call cap."""
++
++    error_type: str = "call_limit"
++    retryable: bool = False
++
++    def __init__(self, tool_name: str, cap: int, observed_count: int) -> None:
++        self.tool_name = str(tool_name)
++        self.cap = int(cap)
++        self.observed_count = int(observed_count)
++        self.error_type = "call_limit"
++        self.retryable = False
++        super().__init__(
++            json.dumps(
++                {
++                    "error_type": self.error_type,
++                    "retryable": self.retryable,
++                    "tool_name": self.tool_name,
++                    "cap": self.cap,
++                    "observed_count": self.observed_count,
++                },
++                sort_keys=True,
++            )
++        )
++
++    def to_dict(self) -> dict[str, Any]:
++        """Return the structured non-retryable ``call_limit`` error payload."""
++        return {
++            "ok": False,
++            "error_type": self.error_type,
++            "retryable": self.retryable,
++            "tool_name": self.tool_name,
++            "cap": self.cap,
++            "observed_count": self.observed_count,
++            "message": (
++                f"Per-cell call cap exceeded for tool {self.tool_name!r}: "
++                f"{self.observed_count} > {self.cap}"
++            ),
++        }
++
++
++def enabled() -> bool:
++    """Return True when the ``codemode_guards`` feature flag is active."""
++    from src.features import features
++
++    return bool(getattr(features(), "codemode_guards", False))
++
++
++def _read_nonneg_int_env(name: str, default: int) -> int:
++    raw = flag_env().get(name)
++    if raw is None or str(raw).strip() == "":
++        return default
++    try:
++        return max(0, int(str(raw).strip()))
++    except ValueError:
++        return default
++
++
++def resolve_per_tool_call_cap(config: Any | None = None) -> int:
++    """Resolve the configured per-cell per-tool call cap (0 disables)."""
++    cfg_val = getattr(config, "codemode_per_tool_call_cap", None) if config is not None else None
++    if cfg_val is not None:
++        return max(0, int(cfg_val))
++    return _read_nonneg_int_env(ENV_PER_TOOL_CALL_CAP, DEFAULT_PER_TOOL_CALL_CAP)
++
++
++def resolve_output_limits(config: Any | None = None) -> tuple[int, int]:
++    """Resolve ``(max_chars, max_tokens)`` for middle cell-output truncation."""
++    cfg_chars = getattr(config, "codemode_output_max_chars", None) if config is not None else None
++    if cfg_chars is not None:
++        max_chars = max(0, int(cfg_chars))
++    else:
++        raw_chars = flag_env().get(ENV_OUTPUT_MAX_CHARS)
++        if raw_chars is not None and str(raw_chars).strip() != "":
++            max_chars = _read_nonneg_int_env(ENV_OUTPUT_MAX_CHARS, DEFAULT_OUTPUT_MAX_CHARS)
++        else:
++            output_cap = getattr(config, "output_cap", None) if config is not None else None
++            if output_cap is not None:
++                max_chars = max(0, min(DEFAULT_OUTPUT_MAX_CHARS, int(output_cap)))
++            else:
++                max_chars = DEFAULT_OUTPUT_MAX_CHARS
++
++    cfg_tokens = getattr(config, "codemode_output_max_tokens", None) if config is not None else None
++    if cfg_tokens is not None:
++        max_tokens = max(0, int(cfg_tokens))
++    else:
++        max_tokens = _read_nonneg_int_env(ENV_OUTPUT_MAX_TOKENS, DEFAULT_OUTPUT_MAX_TOKENS)
++
++    return max_chars, max_tokens
++
++
++def check_and_increment_tool_call(
++    counts: dict[str, int],
++    tool_name: str,
++    cap: int,
++) -> int:
++    """Increment per-cell count for *tool_name* and enforce *cap* before dispatch."""
++    observed = counts.get(tool_name, 0) + 1
++    counts[tool_name] = observed
++    if cap > 0 and observed > cap:
++        raise CodemodeCallLimitError(tool_name, cap, observed)
++    return observed
++
++
++def estimate_tokens(text: str, *, chars_per_token: int = CHARS_PER_TOKEN) -> int:
++    """Deterministic character-based token estimate (ceiling division)."""
++    if not text:
++        return 0
++    step = max(1, int(chars_per_token))
++    return (len(text) + step - 1) // step
++
++
++def _format_middle_marker(
++    orig_chars: int,
++    orig_tokens: int,
++    head_len: int,
++    tail_len: int,
++    *,
++    chars_per_token: int = CHARS_PER_TOKEN,
++) -> str:
++    omitted_chars = max(0, orig_chars - head_len - tail_len)
++    step = max(1, int(chars_per_token))
++    omitted_tokens = (omitted_chars + step - 1) // step if omitted_chars else 0
++    span_end = orig_chars - tail_len
++    return (
++        f"\n...[truncated middle: {omitted_chars} chars (~{omitted_tokens} tokens) omitted "
++        f"(span {head_len}:{span_end}); original {orig_chars} chars (~{orig_tokens} tokens)]...\n"
++    )
++
++
++def truncate_middle_output(
++    text: str,
++    *,
++    max_chars: int | None = None,
++    max_tokens: int | None = None,
++    chars_per_token: int = CHARS_PER_TOKEN,
++) -> tuple[str, bool]:
++    """Perform deterministic head+tail truncation with an original-count/span marker.
++
++    Returns:
++        ``(output_text, was_truncated)``
++    """
++    if not text:
++        return text, False
++
++    orig_chars = len(text)
++    orig_tokens = estimate_tokens(text, chars_per_token=chars_per_token)
++
++    char_cap = int(max_chars) if max_chars is not None and int(max_chars) > 0 else None
++    token_cap = int(max_tokens) if max_tokens is not None and int(max_tokens) > 0 else None
++
++    exceeds_chars = char_cap is not None and orig_chars > char_cap
++    exceeds_tokens = token_cap is not None and orig_tokens > token_cap
++    if not exceeds_chars and not exceeds_tokens:
++        return text, False
++
++    step = max(1, int(chars_per_token))
++    caps: list[int] = []
++    if char_cap is not None:
++        caps.append(char_cap)
++    if token_cap is not None:
++        caps.append(token_cap * step)
++    budget = min(caps)
++
++    probe_marker = _format_middle_marker(
++        orig_chars,
++        orig_tokens,
++        budget // 2,
++        budget // 2,
++        chars_per_token=step,
++    )
++    avail = budget - len(probe_marker)
++    if avail <= 0:
++        return probe_marker[:budget], True
++
++    head_len = (avail + 1) // 2 if avail >= 2 else avail
++    tail_len = avail - head_len
++
++    for _ in range(4):
++        marker = _format_middle_marker(
++            orig_chars,
++            orig_tokens,
++            head_len,
++            tail_len,
++            chars_per_token=step,
++        )
++        total = head_len + len(marker) + tail_len
++        if total <= budget:
++            break
++        overflow = total - budget
++        trim_tail = min(tail_len - 1 if tail_len > 1 else tail_len, (overflow + 1) // 2)
++        tail_len -= trim_tail
++        rem = overflow - trim_tail
++        if rem > 0:
++            trim_head = min(head_len - 1 if head_len > 1 else head_len, rem)
++            head_len -= trim_head
++
++    marker = _format_middle_marker(
++        orig_chars,
++        orig_tokens,
++        head_len,
++        tail_len,
++        chars_per_token=step,
++    )
++    head = text[:head_len] if head_len > 0 else ""
++    tail = text[orig_chars - tail_len :] if tail_len > 0 else ""
++    combined = f"{head}{marker}{tail}"
++    if len(combined) > budget:
++        combined = marker[:budget]
++    return combined, True
++
++
++def truncate_cell_output(text: str, *, config: Any | None = None) -> tuple[str, bool]:
++    """Apply middle truncation using configured ``codemode_guards`` char/token limits."""
++    max_chars, max_tokens = resolve_output_limits(config)
++    return truncate_middle_output(text, max_chars=max_chars, max_tokens=max_tokens)
++
++
++def parse_call_limit_error_detail(etype: str | None, emsg: str | None) -> dict[str, Any] | None:
++    """Reconstruct ``CodemodeCallLimitError.to_dict()`` from serialized error fields if applicable."""
++    if etype != "CodemodeCallLimitError" or not emsg:
++        return None
++    try:
++        data = json.loads(emsg)
++    except (TypeError, ValueError):
++        return None
++    if not isinstance(data, dict) or data.get("error_type") != "call_limit":
++        return None
++    return {
++        "ok": False,
++        "error_type": "call_limit",
++        "retryable": bool(data.get("retryable", False)),
++        "tool_name": str(data.get("tool_name", "")),
++        "cap": int(data.get("cap", 0)),
++        "observed_count": int(data.get("observed_count", 0)),
++        "message": (
++            f"Per-cell call cap exceeded for tool {data.get('tool_name', '')!r}: "
++            f"{data.get('observed_count', 0)} > {data.get('cap', 0)}"
++        ),
++    }
+diff --git a/src/repl_environment/context.py b/src/repl_environment/context.py
+index 864401f7..933e5667 100644
+--- a/src/repl_environment/context.py
++++ b/src/repl_environment/context.py
+@@ -936,6 +936,18 @@ class _ContextMixin:
+         # registered as direct REPL functions, not in the tool registry.
+         outcome = {"status": "error", "detail": "not_dispatched"}
+         try:
++            invoke_ctx = getattr(self, "tool_context", None)
++            _active_wal = getattr(self, "_effect_wal", None)
++            if _active_wal is None and hasattr(self.tool_registry, "_resolve_effect_wal"):
++                _active_wal = self.tool_registry._resolve_effect_wal()
++            if _active_wal is not None:
++                invoke_ctx = dict(invoke_ctx) if isinstance(invoke_ctx, dict) else {}
++                invoke_ctx.setdefault(
++                    "session_id",
++                    str(getattr(self, "_session_id", None) or getattr(self, "task_id", "default")),
++                )
++                if getattr(self, "_active_effect_call_id", None):
++                    invoke_ctx["effect_call_id"] = self._active_effect_call_id
+             try:
+                 result = self.tool_registry.invoke(
+                     tool_name,
+@@ -943,13 +955,42 @@ class _ContextMixin:
+                     caller_type=caller_type,
+                     chain_id=chain_id,
+                     chain_index=chain_index,
+-                    context=getattr(self, "tool_context", None),
++                    context=invoke_ctx,
+                     **kwargs,
+                 )
+             except ValueError:
+                 repl_globals = getattr(self, "_globals", None)
+                 if repl_globals and tool_name in repl_globals and callable(repl_globals[tool_name]):
+-                    result = repl_globals[tool_name](**kwargs)
++                    if _active_wal is not None:
++                        import uuid as _uuid
++
++                        from src.registry.effect_wal import EffectClass
++
++                        _call_id = str(
++                            (invoke_ctx or {}).get("effect_call_id")
++                            or f"call_{_uuid.uuid4().hex}"
++                        )
++                        _sess = str((invoke_ctx or {}).get("session_id") or "default")
++                        _active_wal.begin_call(
++                            call_id=_call_id,
++                            tool_name=tool_name,
++                            effect_class=EffectClass.EXTERNAL,  # undeclared global => fail closed
++                            args=kwargs,
++                            session_id=_sess,
++                        )
++                        try:
++                            result = repl_globals[tool_name](**kwargs)
++                        except Exception as _exc:
++                            _active_wal.finalize_call(
++                                _call_id,
++                                status="failed",
++                                outcome="failed",
++                                error=str(_exc)[:500],
++                            )
++                            raise
++                        _active_wal.finalize_call(_call_id, status="completed", outcome="completed")
++                    else:
++                        result = repl_globals[tool_name](**kwargs)
+                 else:
+                     raise
+             if prepared is not None:
+diff --git a/src/repl_environment/environment.py b/src/repl_environment/environment.py
+index 40d81052..dbeaa85d 100644
+--- a/src/repl_environment/environment.py
++++ b/src/repl_environment/environment.py
+@@ -187,6 +187,7 @@ class REPLEnvironment(
+         # Structured mode for React-style execution
+         structured_mode: bool = False,
+         tool_context: dict[str, Any] | None = None,
++        effect_wal: Any | None = None,
+     ):
+         """Initialize the REPL environment.
+ 
+@@ -215,6 +216,14 @@ class REPLEnvironment(
+         self.script_registry = script_registry
+         self.role = role or "worker_general"  # Default to restricted role
+         self.tool_context = tool_context or {}
++        self._effect_wal = effect_wal
++        if (
++            effect_wal is not None
++            and self.tool_registry is not None
++            and hasattr(self.tool_registry, "attach_effect_wal")
++            and getattr(self.tool_registry, "effect_wal", None) is None
++        ):
++            self.tool_registry.attach_effect_wal(effect_wal)
+ 
+         # A timed-out REPL request may leave its worker thread running. Keep
+         # this environment terminal so its late mutations cannot be executed
+@@ -255,6 +264,8 @@ class REPLEnvironment(
+         self._session_read_artifacts: dict[str, tuple[str, int, int, int, int]] = {}
+         self._last_spill_summary: str | None = None  # Rolling summary across spills
+         self._tool_invocations = 0  # Count of TOOL()/CALL() invocations
++        self._cell_tool_call_counts: dict[str, int] = {}
++        self._active_counted_tool: str | None = None
+         # Request-local invocation records (SimpleNamespace with tool_name,
+         # elapsed_ms, success, chain_id, caller_type, result) captured at the
+         # single _invoke_tool chokepoint (context.py), in call order. This is the
+@@ -668,6 +679,24 @@ class REPLEnvironment(
+                 f"Tool-call budget exceeded: more than {cap} tool calls in one snippet "
+                 f"(at {name}); split the work across turns or batch it."
+             )
++        from src.repl_environment import codemode_guards as _cm_guards
++
++        if _cm_guards.enabled():
++            if getattr(self, "_active_counted_tool", None) == name:
++                return
++            per_tool_cap = _cm_guards.resolve_per_tool_call_cap(getattr(self, "config", None))
++            lock = getattr(self, "_state_lock", None)
++            if lock is not None:
++                with lock:
++                    counts = getattr(self, "_cell_tool_call_counts", None)
++                    if counts is None:
++                        counts = self._cell_tool_call_counts = {}
++                    _cm_guards.check_and_increment_tool_call(counts, name, per_tool_cap)
++            else:
++                counts = getattr(self, "_cell_tool_call_counts", None)
++                if counts is None:
++                    counts = self._cell_tool_call_counts = {}
++                _cm_guards.check_and_increment_tool_call(counts, name, per_tool_cap)
+ 
+     def _count_tool_calls(self, globals_dict: dict) -> None:
+         """Wrap REPL-exposed bound-method tools so each call is charged to the snippet.
+@@ -686,7 +715,12 @@ class REPLEnvironment(
+                 @_ft.wraps(f)
+                 def counted(*a, **kw):
+                     self._charge_tool_call(k)
+-                    return f(*a, **kw)
++                    prev = getattr(self, "_active_counted_tool", None)
++                    self._active_counted_tool = k
++                    try:
++                        return f(*a, **kw)
++                    finally:
++                        self._active_counted_tool = prev
+                 return counted
+ 
+             globals_dict[key] = _make(key, fn)
+@@ -1256,6 +1290,16 @@ class REPLEnvironment(
+         parts.append(footer)
+         return "\n".join(parts)
+ 
++    def _finalize_cell_output(self, output: str, error: str | None = None) -> str:
++        """Apply codemode_guards middle truncation when enabled; otherwise legacy _spill_output."""
++        from src.repl_environment import codemode_guards as _cm_guards
++
++        if _cm_guards.enabled():
++            truncated, did_truncate = _cm_guards.truncate_cell_output(output, config=self.config)
++            if did_truncate:
++                return truncated
++        return self._spill_output(output, error=error)
++
+     # ------------------------------------------------------------------
+     # Tool-hint injection for failed code that looks like a tool call
+     # ------------------------------------------------------------------
+@@ -1648,7 +1692,7 @@ class REPLEnvironment(
+                     observation, _ = bound_egress_channel("tool_output", observation)
+                 else:
+                     # Spill large output to file with summary
+-                    observation = self._spill_output(observation)
++                    observation = self._finalize_cell_output(observation)
+ 
+                 # S3a: Append contextual suggestions (feature-gated)
+                 _tool_name = tool_calls[0] if tool_calls else ""
+@@ -1692,7 +1736,10 @@ class REPLEnvironment(
+                 if isinstance(e, REPLTimeout):
+                     self.mark_timed_out()
+                     return self._timeout_result(start_time)
+-                hint = self._tool_hint_if_relevant(code, e)
++                from src.repl_environment.codemode_guards import CodemodeCallLimitError
++
++                error_detail = e.to_dict() if isinstance(e, CodemodeCallLimitError) else None
++                hint = "" if error_detail is not None else self._tool_hint_if_relevant(code, e)
+                 err_out = stdout_capture.getvalue()
+                 if egress_bounds_enabled():
+                     err_out, _ = bound_egress_channel("stdout", err_out)
+@@ -1701,6 +1748,7 @@ class REPLEnvironment(
+                     is_final=False,
+                     error=self._bound_error(_exception_schema.format_exception(e, hint=hint)),
+                     elapsed_seconds=time.perf_counter() - start_time,
++                    error_detail=error_detail,
+                 )
+ 
+         finally:
+@@ -1938,6 +1986,7 @@ class REPLEnvironment(
+             self._tool_surface_cap_on = bool(getattr(_tsf(), "tool_surface_cap", False))
+             _ts.record_turn(self, self._tool_surface_turn)
+         self._snippet_tool_calls = 0
++        self._cell_tool_call_counts = {}
+         _hs = getattr(self, "_handle_store", None)
+         if _hs is not None:
+             _hs.begin_cell()
+@@ -2062,7 +2111,7 @@ class REPLEnvironment(
+ 
+                 # Spill large output to file with summary (unless egress bounds already
+                 # bounded single-channel output, or combined output exceeds config cap).
+-                output = self._spill_output(output)
++                output = self._finalize_cell_output(output)
+ 
+                 if egress_bounds and not stderr_capture.getvalue() and not final_expr_out:
+                     output, _ = bound_egress_channel("stdout", output)
+@@ -2104,7 +2153,10 @@ class REPLEnvironment(
+                 if isinstance(e, REPLTimeout):
+                     self.mark_timed_out()
+                     return self._timeout_result(start_time)
+-                hint = self._tool_hint_if_relevant(code, e)
++                from src.repl_environment.codemode_guards import CodemodeCallLimitError
++
++                error_detail = e.to_dict() if isinstance(e, CodemodeCallLimitError) else None
++                hint = "" if error_detail is not None else self._tool_hint_if_relevant(code, e)
+                 err_out = stdout_capture.getvalue()
+                 if egress_bounds_enabled():
+                     err_out, _ = bound_egress_channel("stdout", err_out)
+@@ -2116,6 +2168,7 @@ class REPLEnvironment(
+                     is_final=False,
+                     error=self._error_text_for_result(_exception_schema.format_exception(e, hint=hint)),
+                     elapsed_seconds=time.perf_counter() - start_time,
++                    error_detail=error_detail,
+                 )
+ 
+         finally:
+diff --git a/src/repl_environment/monty_adapter.py b/src/repl_environment/monty_adapter.py
+index 43d574fc..3dad1144 100644
+--- a/src/repl_environment/monty_adapter.py
++++ b/src/repl_environment/monty_adapter.py
+@@ -1270,6 +1270,7 @@ class MontyREPLAdapter:
+         hs = getattr(p, "_handle_store", None)
+         p._in_execute = True
+         p._snippet_tool_calls = 0
++        p._cell_tool_call_counts = {}
+         if hs is not None:
+             hs.begin_cell()
+         cell = self._cell = _Cell()
+@@ -1376,14 +1377,23 @@ class MontyREPLAdapter:
+                 return ExecutionResult(output=p._bundle_cap_output(stdout), is_final=True,
+                                        final_answer=self._final[0], elapsed_seconds=time.perf_counter() - start)
+             if error is not None:
++                from src.repl_environment.codemode_guards import parse_call_limit_error_detail
++
++                error_detail = None
++                if error.startswith("CodemodeCallLimitError: "):
++                    error_detail = parse_call_limit_error_detail(
++                        "CodemodeCallLimitError",
++                        error.split(": ", 1)[1],
++                    )
+                 return ExecutionResult(output=p._bundle_cap_output(stdout), is_final=False,
+                                        error=p._error_text_for_result(error),
+-                                       elapsed_seconds=time.perf_counter() - start)
++                                       elapsed_seconds=time.perf_counter() - start,
++                                       error_detail=error_detail)
+             from src.repl_environment.redaction import redact_if_enabled
+ 
+             out = redact_if_enabled(out)
+             out = p._bundle_cap_output(out)
+-            out = p._spill_output(out)
++            out = getattr(p, "_finalize_cell_output", p._spill_output)(out)
+             return ExecutionResult(output=out, is_final=False, elapsed_seconds=time.perf_counter() - start)
+         finally:
+             p._in_execute = False
+diff --git a/src/repl_environment/state.py b/src/repl_environment/state.py
+index 80af5adf..e18eee6a 100644
+--- a/src/repl_environment/state.py
++++ b/src/repl_environment/state.py
+@@ -781,6 +781,10 @@ class _StateMixin:
+                 ", ".join(skipped_user_globals[:10]),
+             )
+ 
++        _wal = getattr(self, "_effect_wal", None)
++        if _wal is None and hasattr(getattr(self, "tool_registry", None), "_resolve_effect_wal"):
++            _wal = self.tool_registry._resolve_effect_wal()
++
+         return {
+             "version": 1,  # Schema version for future compatibility
+             "artifacts": sanitize_artifacts(self.artifacts),
+@@ -798,6 +802,7 @@ class _StateMixin:
+             "code_log_metrics": self.code_log_metrics(),
+             **({"handle_store": self._handle_store.snapshot()} if getattr(self, "_handle_store", None) is not None else {}),
+             **({"provisional_answers": list(self._provisional_answers), "provisional_seq": int(getattr(self, "_provisional_seq", 0))} if getattr(self, "_provisional_answers", None) else {}),
++            **({"effect_wal_path": str(_wal.wal_path), "effect_wal_session_id": str(getattr(self, "_session_id", self.task_id))} if _wal is not None else {}),
+             "user_globals": user_globals,
+             "pickled_globals": pickled_globals,
+             "variable_lineage": variable_lineage,
+@@ -945,6 +950,27 @@ class _StateMixin:
+             "claimed": len(claimed_names),
+             "dropped_at_save": list(checkpoint.get("skipped_user_globals", []) or []),
+         }
++        _wal = getattr(self, "_effect_wal", None)
++        if _wal is None and hasattr(getattr(self, "tool_registry", None), "_resolve_effect_wal"):
++            _wal = self.tool_registry._resolve_effect_wal()
++        if _wal is None and "effect_wal_path" in checkpoint:
++            from src.registry.effect_wal import ToolEffectWAL, effect_wal_enabled
++
++            if effect_wal_enabled():
++                _wal = ToolEffectWAL(checkpoint["effect_wal_path"])
++                self._effect_wal = _wal
++                if (
++                    getattr(self, "tool_registry", None) is not None
++                    and hasattr(self.tool_registry, "attach_effect_wal")
++                ):
++                    self.tool_registry.attach_effect_wal(_wal)
++        if _wal is not None:
++            _wal_sess = checkpoint.get("effect_wal_session_id")
++            _resolved = _wal.recover_on_resume(session_id=_wal_sess)
++            _unknown = _wal.unknown_calls(session_id=_wal_sess)
++            reconciliation["effect_wal_recovery"] = [r.to_dict() for r in _resolved]
++            reconciliation["effect_wal_unknown"] = [r.to_dict() for r in _unknown]
++            self._effect_wal_recovery = list(_resolved)
+         self._restore_reconciliation = reconciliation
+ 
+         if restored_names or unavailable:
+diff --git a/src/repl_environment/types.py b/src/repl_environment/types.py
+index a23b9b64..603ad446 100644
+--- a/src/repl_environment/types.py
++++ b/src/repl_environment/types.py
+@@ -337,6 +337,10 @@ class REPLConfig:
+     structured_mode: bool = False
+     # D-i: opt-in auto-rendering of a cell's final expression value (default False).
+     opt_in_final_expr_render: bool = False
++    # CODEMODE-GUARDS (intake-2789): optional overrides (None => env/default).
++    codemode_per_tool_call_cap: int | None = None
++    codemode_output_max_chars: int | None = None
++    codemode_output_max_tokens: int | None = None
+     allowed_builtins: frozenset[str] = field(
+         default_factory=lambda: frozenset(
+             {
+@@ -418,3 +422,4 @@ class ExecutionResult:
+     final_answer: str | None = None
+     error: str | None = None
+     elapsed_seconds: float = 0.0
++    error_detail: dict[str, Any] | None = None
+diff --git a/tests/unit/test_codemode_guards.py b/tests/unit/test_codemode_guards.py
+new file mode 100644
+index 00000000..5ea3c67f
+--- /dev/null
++++ b/tests/unit/test_codemode_guards.py
+@@ -0,0 +1,366 @@
++"""Unit tests for CODEMODE-GUARDS (intake-2789).
++
++Tests:
++- Default-OFF flag invariance (100% byte-identical behavior when disabled)
++- Per-cell per-tool call cap enforcement, per-tool isolation, and reset between cells
++- Structured non-retryable ``call_limit`` error payload without re-dispatching
++- Middle (head+tail) truncation on char/token limits with original char/token count & span marker
++- Autopilot hot-swap/numeric surface and ``runtime_flags.spec.yaml`` registration
++"""
++
++from __future__ import annotations
++
++import json
++import re
++from pathlib import Path
++
++import pytest
++
++from src.features import Features, _REGISTRY_BY_NAME, get_features, reset_features, set_features
++from src.repl_environment import REPLConfig, REPLEnvironment
++from src.repl_environment.codemode_guards import (
++    ENV_OUTPUT_MAX_CHARS,
++    ENV_OUTPUT_MAX_TOKENS,
++    ENV_PER_TOOL_CALL_CAP,
++    CodemodeCallLimitError,
++    estimate_tokens,
++    truncate_middle_output,
++)
++from src.tool_registry import SideEffect, Tool, ToolCategory, ToolPermissions, ToolRegistry
++
++
++@pytest.fixture(autouse=True)
++def _clean_flags(monkeypatch):
++    for key in (
++        "ORCHESTRATOR_CODEMODE_GUARDS",
++        "ORCHESTRATOR_FEATURE_CODEMODE_GUARDS",
++        ENV_PER_TOOL_CALL_CAP,
++        ENV_OUTPUT_MAX_CHARS,
++        ENV_OUTPUT_MAX_TOKENS,
++    ):
++        monkeypatch.delenv(key, raising=False)
++    reset_features()
++    yield
++    reset_features()
++
++
++def _enable_guards() -> None:
++    set_features(get_features(override={"codemode_guards": True}))
++
++
++def _make_registry_with_echo() -> tuple[ToolRegistry, dict[str, int]]:
++    calls = {"echo": 0, "other": 0}
++    reg = ToolRegistry()
++
++    def echo(msg: str) -> str:
++        calls["echo"] += 1
++        return f"echo:{msg}"
++
++    def other(val: int) -> int:
++        calls["other"] += 1
++        return val + 1
++
++    reg.register_tool(
++        Tool(
++            name="echo",
++            description="Echo a message",
++            category=ToolCategory.DATA,
++            parameters={"msg": {"type": "string", "required": True}},
++            handler=echo,
++            side_effects=[SideEffect.READ_ONLY.value],
++        )
++    )
++    reg.register_tool(
++        Tool(
++            name="other",
++            description="Increment an integer",
++            category=ToolCategory.MATH,
++            parameters={"val": {"type": "integer", "required": True}},
++            handler=other,
++            side_effects=[SideEffect.READ_ONLY.value],
++        )
++    )
++    reg.set_role_permissions(
++        "worker_general",
++        ToolPermissions(allowed_categories=[ToolCategory.DATA, ToolCategory.MATH]),
++    )
++    return reg, calls
++
++
++# ── Flag & autopilot / spec registration ──────────────────────────────────────
++
++
++def test_flag_defaults_off_and_registered_on_autopilot_and_spec():
++    from scripts.autopilot.config_applicator import ENV_PARAMS, HOT_SWAP_FEATURES, classify_params
++    from scripts.autopilot.species.numeric_swarm import SURFACES
++    from src.runtime_flag_spec import load_spec, spec_coverage
++
++    assert Features().codemode_guards is False
++    spec = _REGISTRY_BY_NAME["codemode_guards"]
++    assert spec.default_test is False
++    assert spec.default_prod is False
++
++    # Autopilot hot-swap + numeric surface
++    assert "codemode_guards" in HOT_SWAP_FEATURES
++    assert classify_params({"codemode_guards": True})["hot_swap"] == {"codemode_guards": True}
++    assert ENV_PARAMS["codemode"]["per_tool_call_cap"] == ENV_PER_TOOL_CALL_CAP
++    assert ENV_PARAMS["codemode"]["output_max_chars"] == ENV_OUTPUT_MAX_CHARS
++    assert ENV_PARAMS["codemode"]["output_max_tokens"] == ENV_OUTPUT_MAX_TOKENS
++
++    bound_names = {p.name for p in SURFACES["codemode_bounds"]}
++    assert "codemode.per_tool_call_cap" in bound_names
++    assert "codemode.output_max_chars" in bound_names
++
++    # Spec sync
++    missing, unknown = spec_coverage()
++    assert not missing
++    assert not unknown
++    assert "codemode_guards" in load_spec().flags
++
++
++# ── Flag-OFF invariance ───────────────────────────────────────────────────────
++
++
++def test_flag_off_is_byte_identical_for_calls_and_oversized_output(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv(ENV_PER_TOOL_CALL_CAP, "2")
++    monkeypatch.setenv(ENV_OUTPUT_MAX_CHARS, "120")
++
++    reg1, calls1 = _make_registry_with_echo()
++    env1 = REPLEnvironment(
++        context="alpha beta gamma " * 40,
++        config=REPLConfig(output_cap=200, spill_dir=str(tmp_path / "spill1")),
++        tool_registry=reg1,
++        task_id="off-1",
++    )
++    res1 = env1.execute(
++        "out = [TOOL('echo', msg=str(i)) for i in range(6)]\n"
++        "print('HEAD_' + ('M' * 400) + '_TAIL')"
++    )
++    assert res1.error is None
++    assert res1.error_detail is None
++    assert calls1["echo"] == 6
++    assert "truncated middle" not in res1.output
++
++    # Compare against an explicit codemode_guards=False override to verify byte-identity
++    set_features(get_features(override={"codemode_guards": False}))
++    reg2, calls2 = _make_registry_with_echo()
++    env2 = REPLEnvironment(
++        context="alpha beta gamma " * 40,
++        config=REPLConfig(output_cap=200, spill_dir=str(tmp_path / "spill1")),
++        tool_registry=reg2,
++        task_id="off-1",
++    )
++    res2 = env2.execute(
++        "out = [TOOL('echo', msg=str(i)) for i in range(6)]\n"
++        "print('HEAD_' + ('M' * 400) + '_TAIL')"
++    )
++    assert res1.output == res2.output
++    assert res1.error == res2.error
++    assert res1.error_detail == res2.error_detail
++    assert calls1 == calls2
++
++
++# ── Per-cell per-tool call cap ────────────────────────────────────────────────
++
++
++def test_per_cell_tool_cap_enforced_and_structured_error_returned(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv(ENV_PER_TOOL_CALL_CAP, "3")
++    _enable_guards()
++    reg, calls = _make_registry_with_echo()
++    env = REPLEnvironment(
++        context="hello world",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg,
++        task_id="cap-1",
++    )
++
++    res = env.execute("for i in range(6):\n    TOOL('echo', msg=str(i))")
++    assert res.is_final is False
++    # Dispatched only up to cap=3; 4th call blocked before underlying handler ran
++    assert calls["echo"] == 3
++    assert res.error is not None
++    assert res.error_detail is not None
++    assert res.error_detail == {
++        "ok": False,
++        "error_type": "call_limit",
++        "retryable": False,
++        "tool_name": "echo",
++        "cap": 3,
++        "observed_count": 4,
++        "message": "Per-cell call cap exceeded for tool 'echo': 4 > 3",
++    }
++    parsed = json.loads(res.error.split(": ", 1)[1])
++    assert parsed["error_type"] == "call_limit"
++    assert parsed["retryable"] is False
++    assert parsed["tool_name"] == "echo"
++    assert parsed["cap"] == 3
++    assert parsed["observed_count"] == 4
++
++
++def test_per_cell_tool_cap_swallowed_exception_never_redispatches(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv(ENV_PER_TOOL_CALL_CAP, "2")
++    _enable_guards()
++    reg, calls = _make_registry_with_echo()
++    env = REPLEnvironment(
++        context="hello",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg,
++        task_id="cap-swallow",
++    )
++
++    res = env.execute(
++        "caught = []\n"
++        "for i in range(8):\n"
++        "    try:\n"
++        "        CALL('echo', msg=str(i))\n"
++        "    except Exception as exc:\n"
++        "        caught.append(str(exc))\n"
++        "print(len(caught), caught[0])\n"
++    )
++    assert res.error is None
++    assert calls["echo"] == 2
++    assert "6 " in res.output
++    assert '"error_type": "call_limit"' in res.output
++    assert '"retryable": false' in res.output
++
++
++def test_per_cell_tool_cap_isolated_across_tools_and_resets_between_cells(
++    tmp_path: Path, monkeypatch
++):
++    monkeypatch.setenv(ENV_PER_TOOL_CALL_CAP, "2")
++    _enable_guards()
++    reg, calls = _make_registry_with_echo()
++    env = REPLEnvironment(
++        context="0123456789" * 20,
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg,
++        task_id="cap-reset",
++    )
++
++    # Cell 1: 2 calls to echo + 2 calls to other + 2 calls to builtin peek -> all allowed
++    res1 = env.execute(
++        "a = [TOOL('echo', msg=str(i)) for i in range(2)]\n"
++        "b = [TOOL('other', val=i) for i in range(2)]\n"
++        "c = [peek(5) for _ in range(2)]\n"
++        "print(len(a), len(b), len(c))"
++    )
++    assert res1.error is None
++    assert "2 2 2" in res1.output
++    assert calls == {"echo": 2, "other": 2}
++
++    # Cell 2: counter resets at cell boundary, so 2 more calls to echo succeed
++    res2 = env.execute("print(TOOL('echo', msg='a'), TOOL('echo', msg='b'))")
++    assert res2.error is None
++    assert "echo:a echo:b" in res2.output
++    assert calls["echo"] == 4
++
++    # Cell 3: hitting call_limit on builtin peek raises CodemodeCallLimitError for 'peek'
++    res3 = env.execute("for _ in range(4):\n    peek(3)")
++    assert res3.error_detail is not None
++    assert res3.error_detail["error_type"] == "call_limit"
++    assert res3.error_detail["retryable"] is False
++    assert res3.error_detail["tool_name"] == "peek"
++    assert res3.error_detail["cap"] == 2
++    assert res3.error_detail["observed_count"] == 3
++
++
++def test_read_session_file_counts_once_per_call(tmp_path: Path, monkeypatch):
++    """read_file() delegates internally to _invoke_tool('read_file'); count once, not twice."""
++    monkeypatch.setenv(ENV_PER_TOOL_CALL_CAP, "2")
++    _enable_guards()
++    sample = tmp_path / "note.txt"
++    sample.write_text("hello")
++    reg = ToolRegistry()
++    dispatch_count = {"read_file": 0}
++
++    def read_file_handler(path: str) -> dict:
++        dispatch_count["read_file"] += 1
++        return {"success": True, "content": Path(path).read_text()}
++
++    reg.register_tool(
++        Tool(
++            name="read_file",
++            description="Read file",
++            category=ToolCategory.FILE,
++            parameters={"path": {"type": "string", "required": True}},
++            handler=read_file_handler,
++            side_effects=[SideEffect.READ_ONLY.value],
++        )
++    )
++    reg.set_role_permissions("worker_general", ToolPermissions(allowed_categories=[ToolCategory.FILE]))
++
++    env = REPLEnvironment(
++        context="",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg,
++        task_id="rf-1",
++    )
++    env._session_read_artifacts[str(sample.resolve())] = ("sha", 5, 1, 0, 0)
++
++    res = env.execute(f"r1 = read_file({str(sample)!r})\nr2 = read_file({str(sample)!r})\nprint(r1, r2)")
++    assert res.error is None
++    assert dispatch_count["read_file"] == 2
++
++
++# ── Middle (head+tail) truncation ─────────────────────────────────────────────
++
++
++def test_middle_truncation_helper_preserves_head_tail_and_records_tokens():
++    text = "HEAD_ANCHOR:" + ("x" * 1000) + ":TAIL_ANCHOR"
++    orig_chars = len(text)
++    orig_tokens = estimate_tokens(text)
++
++    truncated, did_truncate = truncate_middle_output(text, max_chars=280)
++    assert did_truncate is True
++    assert len(truncated) <= 280
++    assert truncated.startswith("HEAD_ANCHOR:")
++    assert truncated.endswith(":TAIL_ANCHOR")
++    assert f"original {orig_chars} chars (~{orig_tokens} tokens)" in truncated
++
++    m = re.search(r"span (\d+):(\d+)\)", truncated)
++    assert m is not None
++    span_start, span_end = int(m.group(1)), int(m.group(2))
++    assert span_start > 0 and span_end < orig_chars
++    assert f"{span_end - span_start} chars" in truncated
++
++    # Determinism
++    truncated2, _ = truncate_middle_output(text, max_chars=280)
++    assert truncated == truncated2
++
++
++def test_cell_output_middle_truncation_by_chars_and_tokens(tmp_path: Path, monkeypatch):
++    monkeypatch.setenv(ENV_OUTPUT_MAX_CHARS, "320")
++    _enable_guards()
++    env = REPLEnvironment(
++        context="",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        task_id="trunc-1",
++    )
++
++    body = "BEGIN_MARKER_" + ("ABCD" * 300) + "_END_MARKER"
++    res = env.execute(f"print({body!r}, end='')")
++    assert res.error is None
++    assert len(res.output) <= 320
++    assert res.output.startswith("BEGIN_MARKER_")
++    assert res.output.endswith("_END_MARKER")
++    assert f"original {len(body)} chars (~{estimate_tokens(body)} tokens)" in res.output
++
++    # Token cap tighter than char cap
++    monkeypatch.setenv(ENV_OUTPUT_MAX_CHARS, "4000")
++    monkeypatch.setenv(ENV_OUTPUT_MAX_TOKENS, "70")  # 70 * 4 = 280 chars
++    res_tok = env.execute(f"print({body!r}, end='')")
++    assert res_tok.error is None
++    assert len(res_tok.output) <= 280
++    assert res_tok.output.startswith("BEGIN_MARKER_")
++    assert res_tok.output.endswith("_END_MARKER")
++    assert f"(~{estimate_tokens(body)} tokens)" in res_tok.output
++
++
++def test_call_limit_error_is_explicitly_non_retryable():
++    err = CodemodeCallLimitError("web_search", 5, 6)
++    payload = err.to_dict()
++    assert payload["error_type"] == "call_limit"
++    assert payload["retryable"] is False
++    assert payload["tool_name"] == "web_search"
++    assert payload["cap"] == 5
++    assert payload["observed_count"] == 6
+diff --git a/tests/unit/test_tool_effect_recovery.py b/tests/unit/test_tool_effect_recovery.py
+new file mode 100644
+index 00000000..16d1ad8d
+--- /dev/null
++++ b/tests/unit/test_tool_effect_recovery.py
+@@ -0,0 +1,597 @@
++"""Unit tests for CODEMODE-EFFECT (intake-2790).
++
++Tests:
++- EffectClass {none, idempotent, external} derivation from SideEffect (fail-closed on undeclared/unknown)
++- Default-OFF flag invariance and autopilot/spec registration
++- Durable append-only WAL written & fsynced BEFORE external tool dispatch, finalized after
++- Crash recovery on resume: open external calls resolve to explicit ``unknown`` outcome (never re-dispatched);
++  ``none`` and ``idempotent`` calls remain retry-safe
++- REPL checkpoint/restore integration
++- Seeded crash-injection suite + planted-mutation detection proving all 3 planted mutations are caught:
++  1. Planted redispatch of an open external call
++  2. Planted flush-order mutation where dispatch runs before WAL write/fsync
++  3. Planted undeclared-tool misclassification
++"""
++
++from __future__ import annotations
++
++import os
++import random
++from pathlib import Path
++from typing import Any, Callable
++
++import pytest
++
++from src.features import Features, _REGISTRY_BY_NAME, get_features, reset_features, set_features
++from src.registry.effect_wal import (
++    ENV_EFFECT_WAL_PATH,
++    EffectClass,
++    ToolEffectWAL,
++    UnknownToolEffectError,
++    classify_effect_class,
++)
++from src.repl_environment import REPLConfig, REPLEnvironment
++from src.tool_registry import SideEffect, Tool, ToolCategory, ToolPermissions, ToolRegistry
++
++
++class _SimulatedProcessCrash(BaseException):
++    """Non-Exception crash injected mid-dispatch to leave WAL entries unfinalized."""
++
++
++@pytest.fixture(autouse=True)
++def _clean_flags(monkeypatch):
++    for key in (
++        "ORCHESTRATOR_CODEMODE_EFFECT_WAL",
++        "ORCHESTRATOR_FEATURE_CODEMODE_EFFECT_WAL",
++        ENV_EFFECT_WAL_PATH,
++    ):
++        monkeypatch.delenv(key, raising=False)
++    reset_features()
++    yield
++    reset_features()
++
++
++# ── Effect classification ─────────────────────────────────────────────────────
++
++
++def test_effect_class_derivation_and_fail_closed_defaults():
++    # Pure read-only -> none
++    assert classify_effect_class([SideEffect.READ_ONLY.value]) == EffectClass.NONE
++    assert classify_effect_class([SideEffect.READ_ONLY]) == EffectClass.NONE
++
++    # Explicit idempotent -> idempotent
++    assert (
++        classify_effect_class(
++            [SideEffect.MODIFIES_FILES.value],
++            explicit_effect_class=EffectClass.IDEMPOTENT,
++        )
++        == EffectClass.IDEMPOTENT
++    )
++    assert (
++        classify_effect_class([], explicit_effect_class="idempotent") == EffectClass.IDEMPOTENT
++    )
++
++    # Mutating / external SideEffects -> external
++    for eff in (
++        SideEffect.LOCAL_EXEC,
++        SideEffect.CALLS_LLM,
++        SideEffect.MODIFIES_FILES,
++        SideEffect.NETWORK_ACCESS,
++        SideEffect.SYSTEM_STATE,
++    ):
++        assert classify_effect_class([eff.value]) == EffectClass.EXTERNAL
++
++    # Mixed read_only + network_access -> external (fail closed)
++    assert (
++        classify_effect_class([SideEffect.READ_ONLY.value, SideEffect.NETWORK_ACCESS.value])
++        == EffectClass.EXTERNAL
++    )
++
++    # Destructive overrides even read_only or explicit idempotent -> external
++    assert classify_effect_class([SideEffect.READ_ONLY.value], destructive=True) == EffectClass.EXTERNAL
++    assert (
++        classify_effect_class([], destructive=True, explicit_effect_class="idempotent")
++        == EffectClass.EXTERNAL
++    )
++
++    # Undeclared / empty / unknown -> fail closed to external
++    assert classify_effect_class([]) == EffectClass.EXTERNAL
++    assert classify_effect_class(None) == EffectClass.EXTERNAL
++    assert classify_effect_class(["unrecognized_effect"]) == EffectClass.EXTERNAL
++    assert classify_effect_class(["read_only"], explicit_effect_class="bogus") == EffectClass.EXTERNAL
++
++
++def test_tool_registry_exposes_effect_class_without_breaking_callers():
++    reg = ToolRegistry()
++    t_read = Tool(
++        name="read_doc",
++        description="Read doc",
++        category=ToolCategory.FILE,
++        parameters={},
++        side_effects=[SideEffect.READ_ONLY.value],
++        handler=lambda: "ok",
++    )
++    t_idem = Tool(
++        name="put_kv",
++        description="Idempotent KV put",
++        category=ToolCategory.DATA,
++        parameters={},
++        side_effects=[SideEffect.SYSTEM_STATE.value],
++        effect_class=EffectClass.IDEMPOTENT,
++        handler=lambda: "ok",
++    )
++    t_undeclared = Tool(
++        name="mystery_op",
++        description="No declared side effects",
++        category=ToolCategory.SPECIALIZED,
++        parameters={},
++        handler=lambda: "ok",
++    )
++    reg.register_tool(t_read)
++    reg.register_tool(t_idem)
++    reg.register_tool(t_undeclared)
++
++    assert t_read.effect_class == EffectClass.NONE
++    assert t_read.is_retry_safe is True
++    assert t_idem.effect_class == EffectClass.IDEMPOTENT
++    assert t_idem.is_retry_safe is True
++    assert t_undeclared.effect_class == EffectClass.EXTERNAL
++    assert t_undeclared.is_retry_safe is False
++
++    assert reg.get_effect_class("read_doc") == EffectClass.NONE
++    assert reg.is_retry_safe("read_doc") is True
++    assert reg.get_effect_class("put_kv") == EffectClass.IDEMPOTENT
++    assert reg.is_retry_safe("put_kv") is True
++    assert reg.get_effect_class("mystery_op") == EffectClass.EXTERNAL
++    assert reg.is_retry_safe("mystery_op") is False
++    # Unregistered tool fails closed to external
++    assert reg.get_effect_class("not_registered") == EffectClass.EXTERNAL
++    assert reg.is_retry_safe("not_registered") is False
++
++
++def test_flag_defaults_off_and_registered_and_off_invariance(tmp_path: Path):
++    from scripts.autopilot.config_applicator import HOT_SWAP_FEATURES
++    from src.runtime_flag_spec import load_spec, spec_coverage
++
++    assert Features().codemode_effect_wal is False
++    spec = _REGISTRY_BY_NAME["codemode_effect_wal"]
++    assert spec.default_test is False
++    assert spec.default_prod is False
++    assert "codemode_effect_wal" in HOT_SWAP_FEATURES
++    missing, unknown = spec_coverage()
++    assert not missing and not unknown
++    assert "codemode_effect_wal" in load_spec().flags
++
++    wal_path = tmp_path / "unused_wal.jsonl"
++    reg = ToolRegistry()
++    reg.register_tool(
++        Tool(
++            name="ext_op",
++            description="External op",
++            category=ToolCategory.SYSTEM,
++            parameters={"x": {"type": "integer", "required": True}},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            handler=lambda x: x * 2,
++        )
++    )
++    reg.set_role_permissions("worker", ToolPermissions(allowed_categories=[ToolCategory.SYSTEM]))
++    assert reg.invoke("ext_op", "worker", x=7) == 14
++    assert not wal_path.exists()
++
++
++# ── Write-ahead fsync order + crash recovery ──────────────────────────────────
++
++
++def test_wal_written_and_fsynced_before_external_dispatch(tmp_path: Path, monkeypatch):
++    wal_path = tmp_path / "wal.jsonl"
++    wal = ToolEffectWAL(wal_path)
++    reg = ToolRegistry(effect_wal=wal)
++
++    events: list[str] = []
++    real_fsync = os.fsync
++
++    def tracked_fsync(fd: int) -> None:
++        events.append("wal_fsync")
++        real_fsync(fd)
++
++    monkeypatch.setattr(os, "fsync", tracked_fsync)
++
++    def external_handler(payload: str) -> str:
++        # At dispatch time, the open intent record MUST already be flushed & fsynced on disk
++        events.append("handler_dispatch")
++        on_disk = wal.read_records()
++        assert len(on_disk) == 1
++        assert on_disk[0].record_type == "intent"
++        assert on_disk[0].status == "open"
++        assert on_disk[0].effect_class == EffectClass.EXTERNAL.value
++        assert on_disk[0].call_id == "call-order-1"
++        return f"sent:{payload}"
++
++    reg.register_tool(
++        Tool(
++            name="send_webhook",
++            description="Send external webhook",
++            category=ToolCategory.WEB,
++            parameters={"payload": {"type": "string", "required": True}},
++            side_effects=[SideEffect.NETWORK_ACCESS.value],
++            handler=external_handler,
++        )
++    )
++    reg.set_role_permissions(
++        "worker",
++        ToolPermissions(web_access=True, allowed_categories=[ToolCategory.WEB]),
++    )
++
++    out = reg.invoke(
++        "send_webhook",
++        "worker",
++        context={"effect_call_id": "call-order-1", "session_id": "s1"},
++        payload="hi",
++    )
++    assert out == "sent:hi"
++    assert events == ["wal_fsync", "handler_dispatch", "wal_fsync"]
++    recs = wal.read_records()
++    assert [r.record_type for r in recs] == ["intent", "finalize"]
++    assert recs[-1].status == "completed"
++    assert recs[-1].outcome == "completed"
++
++
++def test_resume_marks_open_external_unknown_and_keeps_none_idempotent_retry_safe(
++    tmp_path: Path,
++):
++    wal_path = tmp_path / "crash_wal.jsonl"
++    wal1 = ToolEffectWAL(wal_path)
++    reg1 = ToolRegistry(effect_wal=wal1)
++
++    counts = {"read": 0, "idem": 0, "ext": 0}
++
++    def read_h() -> str:
++        counts["read"] += 1
++        raise _SimulatedProcessCrash("crash during read")
++
++    def idem_h() -> str:
++        counts["idem"] += 1
++        raise _SimulatedProcessCrash("crash during idem")
++
++    def ext_h() -> str:
++        counts["ext"] += 1
++        raise _SimulatedProcessCrash("crash during external")
++
++    reg1.register_tool(
++        Tool(
++            name="r_tool",
++            description="Read",
++            category=ToolCategory.DATA,
++            parameters={},
++            side_effects=[SideEffect.READ_ONLY.value],
++            handler=read_h,
++        )
++    )
++    reg1.register_tool(
++        Tool(
++            name="i_tool",
++            description="Idempotent",
++            category=ToolCategory.DATA,
++            parameters={},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            effect_class=EffectClass.IDEMPOTENT,
++            handler=idem_h,
++        )
++    )
++    reg1.register_tool(
++        Tool(
++            name="x_tool",
++            description="External",
++            category=ToolCategory.SYSTEM,
++            parameters={},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            handler=ext_h,
++        )
++    )
++    reg1.set_role_permissions(
++        "worker",
++        ToolPermissions(allowed_categories=[ToolCategory.DATA, ToolCategory.SYSTEM]),
++    )
++
++    for tool_name, cid in (("r_tool", "c-read"), ("i_tool", "c-idem"), ("x_tool", "c-ext")):
++        with pytest.raises(_SimulatedProcessCrash):
++            reg1.invoke(tool_name, "worker", context={"effect_call_id": cid, "session_id": "s1"})
++
++    assert counts == {"read": 1, "idem": 1, "ext": 1}
++
++    # Simulated restart: fresh WAL + fresh ToolRegistry
++    wal2 = ToolEffectWAL(wal_path)
++    resolutions = wal2.recover_on_resume(session_id="s1")
++    by_cid = {r.call_id: r for r in resolutions}
++    assert by_cid["c-ext"].outcome == "unknown"
++    assert by_cid["c-ext"].status == "unknown"
++    assert by_cid["c-ext"].retryable is False
++    assert by_cid["c-read"].outcome == "retry_safe"
++    assert by_cid["c-read"].retryable is True
++    assert by_cid["c-idem"].outcome == "retry_safe"
++    assert by_cid["c-idem"].retryable is True
++
++    reg2 = ToolRegistry(effect_wal=wal2)
++    reg2.register_tool(
++        Tool(
++            name="r_tool",
++            description="Read",
++            category=ToolCategory.DATA,
++            parameters={},
++            side_effects=[SideEffect.READ_ONLY.value],
++            handler=lambda: counts.__setitem__("read", counts["read"] + 1) or "read_ok",
++        )
++    )
++    reg2.register_tool(
++        Tool(
++            name="i_tool",
++            description="Idempotent",
++            category=ToolCategory.DATA,
++            parameters={},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            effect_class=EffectClass.IDEMPOTENT,
++            handler=lambda: counts.__setitem__("idem", counts["idem"] + 1) or "idem_ok",
++        )
++    )
++    reg2.register_tool(
++        Tool(
++            name="x_tool",
++            description="External",
++            category=ToolCategory.SYSTEM,
++            parameters={},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            handler=lambda: counts.__setitem__("ext", counts["ext"] + 1) or "ext_ok",
++        )
++    )
++    reg2.set_role_permissions(
++        "worker",
++        ToolPermissions(allowed_categories=[ToolCategory.DATA, ToolCategory.SYSTEM]),
++    )
++
++    # none and idempotent are retry-safe on resume
++    assert reg2.invoke("r_tool", "worker", context={"effect_call_id": "c-read", "session_id": "s1"}) == "read_ok"
++    assert reg2.invoke("i_tool", "worker", context={"effect_call_id": "c-idem", "session_id": "s1"}) == "idem_ok"
++    # external MUST refuse silent redispatch
++    with pytest.raises(UnknownToolEffectError) as exc_info:
++        reg2.invoke("x_tool", "worker", context={"effect_call_id": "c-ext", "session_id": "s1"})
++    assert exc_info.value.outcome == "unknown"
++    assert exc_info.value.retryable is False
++    assert counts["ext"] == 1  # Never re-dispatched!
++
++    # Structured output mode also surfaces explicit unknown status without raising
++    set_features(get_features(override={"structured_tool_output": True}))
++    env_res = reg2.invoke("x_tool", "worker", context={"effect_call_id": "c-ext", "session_id": "s1"})
++    assert env_res.ok is False
++    assert env_res.status == "unknown"
++    assert env_res.metadata["outcome"] == "unknown"
++    assert env_res.metadata["retryable"] is False
++    assert counts["ext"] == 1
++
++
++def test_repl_checkpoint_restore_recovers_open_external_to_unknown(
++    tmp_path: Path, monkeypatch
++):
++    wal_path = tmp_path / "repl_wal.jsonl"
++    monkeypatch.setenv(ENV_EFFECT_WAL_PATH, str(wal_path))
++    set_features(get_features(override={"codemode_effect_wal": True}))
++
++    reg1 = ToolRegistry()
++    reg1.register_tool(
++        Tool(
++            name="deploy_ping",
++            description="External side effect",
++            category=ToolCategory.SYSTEM,
++            parameters={"tag": {"type": "string", "required": True}},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            handler=lambda tag: f"deployed:{tag}",
++        )
++    )
++    reg1.set_role_permissions("worker_general", ToolPermissions(allowed_categories=[ToolCategory.SYSTEM]))
++    env1 = REPLEnvironment(
++        context="ctx",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg1,
++        task_id="sess-repl-wal",
++    )
++    res1 = env1.execute("print(TOOL('deploy_ping', tag='v1'))")
++    assert res1.error is None
++    assert "deployed:v1" in res1.output
++
++    checkpoint = env1.checkpoint()
++    assert checkpoint["effect_wal_path"] == str(wal_path)
++
++    # Simulate an unfinalized external call right before crash
++    wal_raw = ToolEffectWAL(wal_path)
++    wal_raw.begin_call(
++        call_id="c-crash-99",
++        tool_name="deploy_ping",
++        effect_class=EffectClass.EXTERNAL,
++        args={"tag": "v2"},
++        session_id=checkpoint["effect_wal_session_id"],
++    )
++
++    # Resume into fresh REPL environment via checkpoint restore
++    reg2 = ToolRegistry()
++    ext_calls = {"n": 0}
++    reg2.register_tool(
++        Tool(
++            name="deploy_ping",
++            description="External side effect",
++            category=ToolCategory.SYSTEM,
++            parameters={"tag": {"type": "string", "required": True}},
++            side_effects=[SideEffect.SYSTEM_STATE.value],
++            handler=lambda tag: ext_calls.__setitem__("n", ext_calls["n"] + 1) or f"deployed:{tag}",
++        )
++    )
++    reg2.set_role_permissions("worker_general", ToolPermissions(allowed_categories=[ToolCategory.SYSTEM]))
++    env2 = REPLEnvironment(
++        context="ctx",
++        config=REPLConfig(spill_dir=str(tmp_path / "spill")),
++        tool_registry=reg2,
++        task_id="sess-repl-wal",
++    )
++    recon = env2.restore(checkpoint)
++    assert len(recon["effect_wal_unknown"]) == 1
++    assert recon["effect_wal_unknown"][0]["call_id"] == "c-crash-99"
++    assert recon["effect_wal_unknown"][0]["outcome"] == "unknown"
++    assert recon["effect_wal_unknown"][0]["retryable"] is False
++
++    # Re-invoking the crashed call_id via restored registry refuses redispatch
++    with pytest.raises(UnknownToolEffectError):
++        reg2.invoke(
++            "deploy_ping",
++            "worker_general",
++            context={"effect_call_id": "c-crash-99", "session_id": checkpoint["effect_wal_session_id"]},
++            tag="v2",
++        )
++    assert ext_calls["n"] == 0
++
++
++# ── Seeded crash-injection simulator & planted-mutation verification ──────────
++
++
++def _run_crash_injection_invariant_check(
++    tmp_path: Path,
++    seed: int,
++    *,
++    classifier_fn: Callable[..., EffectClass] = classify_effect_class,
++    allow_open_external_redispatch: bool = False,
++    dispatch_before_wal: bool = False,
++) -> None:
++    """Execute a seeded sequence of tool calls with crash injection and assert ALL invariants.
++
++    Used both to validate the real implementation across many seeds AND to prove
++    every planted mutation is caught by the invariant assertions.
++    """
++    rng = random.Random(seed)
++    wal = ToolEffectWAL(tmp_path / f"sim_{seed}_{allow_open_external_redispatch}_{dispatch_before_wal}.jsonl")
++    tool_specs = [
++        ("read_t", [SideEffect.READ_ONLY.value], None),
++        ("idem_t", [SideEffect.SYSTEM_STATE.value], EffectClass.IDEMPOTENT),
++        ("ext_t", [SideEffect.NETWORK_ACCESS.value], None),
++        ("undeclared_t", [], None),
++    ]
++
++    # Invariant 1: undeclared tool MUST classify fail-closed as EXTERNAL
++    undeclared_cls = classifier_fn([])
++    assert undeclared_cls == EffectClass.EXTERNAL, (
++        f"Undeclared tool misclassified as {undeclared_cls}"
++    )
++
++    dispatch_counts: dict[str, int] = {}
++    open_external_ids: set[str] = set()
++    open_safe_ids: set[str] = set()
++    fsync_calls: list[str] = []
++    real_fsync = os.fsync
++
++    for idx in range(12):
++        tname, se, exp_cls = rng.choice(tool_specs)
++        eff = classifier_fn(se, explicit_effect_class=exp_cls)
++        cid = f"sim-{seed}-{idx}"
++        crash_here = rng.random() < 0.45
++        step_events: list[str] = []
++
++        def tracked_fsync(fd: int, _events=step_events) -> None:
++            _events.append("wal_fsync")
++            fsync_calls.append(cid)
++            real_fsync(fd)
++
++        orig_fsync = os.fsync
++        os.fsync = tracked_fsync  # type: ignore[assignment]
++        try:
++            if dispatch_before_wal:
++                # Planted flush-order bug: dispatch runs BEFORE WAL intent + fsync
++                step_events.append("dispatch")
++                dispatch_counts[cid] = dispatch_counts.get(cid, 0) + 1
++                if crash_here:
++                    if eff == EffectClass.EXTERNAL:
++                        open_external_ids.add(cid)
++                    else:
++                        open_safe_ids.add(cid)
++                    # Check WAL before continuing -> mutated code lost crash intent!
++                    assert step_events.index("wal_fsync") < step_events.index("dispatch") if "wal_fsync" in step_events else False, (
++                        "Flush-order invariant violated: dispatch ran without prior WAL write+fsync"
++                    )
++                    continue
++                wal.begin_call(call_id=cid, tool_name=tname, effect_class=eff, args={"i": idx})
++                wal.finalize_call(cid, status="completed", outcome="completed")
++            else:
++                wal.begin_call(call_id=cid, tool_name=tname, effect_class=eff, args={"i": idx})
++                # Invariant 2: WAL intent MUST be on disk and fsynced BEFORE dispatch
++                latest = wal.get_latest(cid)
++                assert latest is not None and latest.status == "open"
++                assert "wal_fsync" in step_events
++                step_events.append("dispatch")
++                assert step_events.index("wal_fsync") < step_events.index("dispatch")
++                dispatch_counts[cid] = dispatch_counts.get(cid, 0) + 1
++                if crash_here:
++                    if eff == EffectClass.EXTERNAL:
++                        open_external_ids.add(cid)
++                    else:
++                        open_safe_ids.add(cid)
++                    continue
++                wal.finalize_call(cid, status="completed", outcome="completed")
++        finally:
++            os.fsync = orig_fsync  # type: ignore[assignment]
++
++    # Resume recovery
++    wal_reopened = ToolEffectWAL(wal.wal_path)
++    resolutions = wal_reopened.recover_on_resume()
++    res_by_id = {r.call_id: r for r in resolutions}
++
++    # Invariant 3: every open external call MUST resolve to explicit 'unknown' and NEVER redispatch
++    for cid in open_external_ids:
++        assert cid in res_by_id
++        assert res_by_id[cid].outcome == "unknown"
++        assert res_by_id[cid].retryable is False
++        pre_count = dispatch_counts[cid]
++        if allow_open_external_redispatch:
++            # Planted redispatch mutation: silently re-dispatches open external call
++            dispatch_counts[cid] += 1
++        else:
++            allowed, reason = wal_reopened.can_dispatch(cid, EffectClass.EXTERNAL)
++            assert allowed is False and reason == "unknown"
++            with pytest.raises(UnknownToolEffectError):
++                wal_reopened.begin_call(call_id=cid, tool_name="ext_t", effect_class=EffectClass.EXTERNAL)
++        assert dispatch_counts[cid] == pre_count, (
++            f"Open external call {cid} was silently re-dispatched on resume!"
++        )
++
++    # Invariant 4: open none / idempotent calls remain retry-safe
++    for cid in open_safe_ids:
++        assert cid in res_by_id
++        assert res_by_id[cid].outcome == "retry_safe"
++        assert res_by_id[cid].retryable is True
++        allowed, reason = wal_reopened.can_dispatch(cid, EffectClass.IDEMPOTENT)
++        assert allowed is True and reason == "retry_safe"
++
++
++@pytest.mark.parametrize("seed", list(range(20)))
++def test_seeded_crash_injection_preserves_all_effect_invariants(tmp_path: Path, seed: int):
++    _run_crash_injection_invariant_check(tmp_path, seed)
++
++
++def test_planted_mutation_redispatch_open_external_is_caught(tmp_path: Path):
++    with pytest.raises(AssertionError, match="silently re-dispatched"):
++        _run_crash_injection_invariant_check(
++            tmp_path, seed=7, allow_open_external_redispatch=True
++        )
++
++
++def test_planted_mutation_flush_order_dispatch_before_wal_is_caught(tmp_path: Path):
++    with pytest.raises(AssertionError, match="Flush-order invariant violated"):
++        _run_crash_injection_invariant_check(
++            tmp_path, seed=7, dispatch_before_wal=True
++        )
++
++
++def test_planted_mutation_undeclared_tool_misclassification_is_caught(tmp_path: Path):
++    def buggy_classifier(side_effects: Any, **_kw: Any) -> EffectClass:
++        if not side_effects:
++            return EffectClass.NONE  # Planted bug: undeclared treated as none/retry-safe
++        return classify_effect_class(side_effects, **_kw)
++
++    with pytest.raises(AssertionError, match="Undeclared tool misclassified"):
++        _run_crash_injection_invariant_check(
++            tmp_path, seed=7, classifier_fn=buggy_classifier
++        )
