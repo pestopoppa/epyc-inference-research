@@ -1,0 +1,176 @@
+{
+  "schema": "epyc.scg_test_order_verification.v1",
+  "generated_date": "2026-12-01",
+  "handoff_source": "handoffs/active/stack-lifecycle-program.md",
+  "box_id": "SCG-TEST-ORDER",
+  "status": "VERIFIED_NO_CODE_EDITS_NEEDED",
+  "inference_executed": false,
+  "git_commit_created": false,
+  "git_push_executed": false,
+  "xdist_used": false,
+  "single_process_serial": true,
+  "repo_heads": {
+    "epyc_root": "3eddc0e7d46a20f1812e58216c8316f0f49ffe3b",
+    "epyc_inference_research": "909ab79da51161a3180156093843702541b84dce",
+    "epyc_orchestrator_start": "16220699",
+    "epyc_orchestrator_head": "907040b27c9b98f34f907aba3131b8095d572278"
+  },
+  "ancestor_commits": {
+    "2f5c05013ccc80d549635878f260bddf0c172452": {
+      "subject": "Restore promotion guard provider after loop startup tests",
+      "is_ancestor_of_head": true,
+      "files": [
+        "tests/unit/test_autopilot_sequential_wiring.py"
+      ],
+      "mechanism": "Autouse _restore_promotion_guard_provider fixture preserves safety_gate._PROMOTION_GUARD_PROVIDER and safety_gate._LEGACY_GUARD_FALLBACK_WARNED in a private pytest.MonkeyPatch.context() across _run_loop_inner tests."
+    },
+    "1fc5eb1ac21aa400bdc6425a06e4cf8dbc0d6806": {
+      "subject": "Fix AP54 fake request headers fixture",
+      "is_ancestor_of_head": true,
+      "files": [
+        "tests/unit/test_ap54_eval_knowledge_fence.py"
+      ],
+      "mechanism": "Adds headers: dict[str, str] = {} on _FakeHttpRequest so full-suite collection/execution reaches past AP54."
+    }
+  },
+  "target_test": {
+    "module": "tests/unit/test_safety_gate_baseline_eligibility.py",
+    "test_name": "test_reproduced_promotion_uses_representative_median_and_refreshes_frontdoor_speed",
+    "module_test_count": 15,
+    "unchanged_between_start_and_head": true
+  },
+  "order_independence_proofs": {
+    "predecessor_pair": {
+      "modules": [
+        "tests/unit/test_autopilot_sequential_wiring.py",
+        "tests/unit/test_safety_gate_baseline_eligibility.py"
+      ],
+      "forward": {
+        "command": ".venv/bin/pytest -q -p no:randomly -p no:cacheprovider tests/unit/test_autopilot_sequential_wiring.py tests/unit/test_safety_gate_baseline_eligibility.py",
+        "exit_code": 0,
+        "collected": 71,
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 26.56
+      },
+      "reverse": {
+        "command": ".venv/bin/pytest -q -p no:randomly -p no:cacheprovider tests/unit/test_safety_gate_baseline_eligibility.py tests/unit/test_autopilot_sequential_wiring.py",
+        "exit_code": 0,
+        "collected": 71,
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 41.42
+      }
+    },
+    "frontier_and_multitier_group": {
+      "modules": [
+        "tests/unit/test_gate_frontier_c_and_b.py",
+        "tests/unit/test_gate_frontier_live_scope.py",
+        "tests/unit/test_multitier_mutation_candidates.py",
+        "tests/unit/test_safety_gate_baseline_eligibility.py"
+      ],
+      "forward": {
+        "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/pytest -q -p no:randomly -p no:cacheprovider tests/unit/test_gate_frontier_c_and_b.py tests/unit/test_gate_frontier_live_scope.py tests/unit/test_multitier_mutation_candidates.py tests/unit/test_safety_gate_baseline_eligibility.py",
+        "exit_code": 0,
+        "collected": 139,
+        "passed": 138,
+        "failed": 0,
+        "skipped": 1,
+        "wall_seconds": 58.76
+      },
+      "reverse": {
+        "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 .venv/bin/pytest -q -p no:randomly -p no:cacheprovider tests/unit/test_safety_gate_baseline_eligibility.py tests/unit/test_multitier_mutation_candidates.py tests/unit/test_gate_frontier_live_scope.py tests/unit/test_gate_frontier_c_and_b.py",
+        "exit_code": 0,
+        "collected": 139,
+        "passed": 138,
+        "failed": 0,
+        "skipped": 1,
+        "wall_seconds": 60.55
+      }
+    },
+    "all_safety_gate_and_autopilot_modules": {
+      "module_glob": "tests/unit/test_*safety_gate*.py tests/unit/test_*autopilot*.py",
+      "module_count": 52,
+      "forward": {
+        "command": "FILES=$(ls -1 tests/unit/test_*safety_gate*.py tests/unit/test_*autopilot*.py | sort) && .venv/bin/pytest -q -p no:randomly -p no:cacheprovider $FILES",
+        "exit_code": 0,
+        "collected": 1131,
+        "passed": 1131,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 318.13
+      },
+      "reverse": {
+        "command": "REV_FILES=$(ls -1 tests/unit/test_*safety_gate*.py tests/unit/test_*autopilot*.py | sort | tac) && .venv/bin/pytest -q -p no:randomly -p no:cacheprovider $REV_FILES",
+        "exit_code": 0,
+        "collected": 1131,
+        "passed": 1131,
+        "failed": 0,
+        "skipped": 0,
+        "wall_seconds": 310.98
+      }
+    }
+  },
+  "full_unit_run": {
+    "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TORCH_NUM_THREADS=1 .venv/bin/pytest tests/unit/ -q -p no:randomly -p no:cacheprovider -m \"not asyncio\" --durations=20 -ra",
+    "exit_code": 1,
+    "collected": 24388,
+    "deselected": 442,
+    "selected": 23946,
+    "passed": 23738,
+    "failed": 104,
+    "skipped": 104,
+    "xfailed": 6,
+    "warnings": 289,
+    "wall_seconds": 11561.20,
+    "wall_hms": "3:12:41",
+    "target_module_inside_full_run": {
+      "file": "tests/unit/test_safety_gate_baseline_eligibility.py",
+      "output_line": "tests/unit/test_safety_gate_baseline_eligibility.py ...............      [ 77%]",
+      "passed": 15,
+      "failed": 0
+    },
+    "safety_gate_autopilot_gate_frontier_failures": 0,
+    "unrelated_failure_notes": {
+      "total_failed": 104,
+      "async_def_without_asyncio_marker_and_missing_pytest_asyncio": 71,
+      "other_unrelated_unit_failures": 33,
+      "failed_counts_by_file": {
+        "tests/unit/test_action_outcome_scorer.py": 1,
+        "tests/unit/test_control_token_assemblers.py": 2,
+        "tests/unit/test_cs14_token_streaming.py": 1,
+        "tests/unit/test_embedding_pool_client.py": 21,
+        "tests/unit/test_embedding_pool_scheduler.py": 5,
+        "tests/unit/test_grammar_guard.py": 2,
+        "tests/unit/test_harness_loop_skeleton.py": 1,
+        "tests/unit/test_journal_segment_snapshots.py": 4,
+        "tests/unit/test_journal_snapshot_replay.py": 2,
+        "tests/unit/test_llama_server.py": 2,
+        "tests/unit/test_memrl_service.py": 2,
+        "tests/unit/test_mutation_diagnostics.py": 2,
+        "tests/unit/test_mutation_guards_seam_s2.py": 2,
+        "tests/unit/test_openai_client_tool_mode.py": 6,
+        "tests/unit/test_passthrough_route.py": 3,
+        "tests/unit/test_progress_logger_interaction.py": 1,
+        "tests/unit/test_prompt_forge_eval_identity.py": 1,
+        "tests/unit/test_prompt_forge_mutation_safety.py": 1,
+        "tests/unit/test_prompt_layout.py": 1,
+        "tests/unit/test_repl_tool_arg_validation.py": 1,
+        "tests/unit/test_session_summary.py": 11,
+        "tests/unit/test_spec_off_bitwise_roles.py": 1,
+        "tests/unit/test_stream_degeneration_guard.py": 4,
+        "tests/unit/test_structured_output_repair.py": 7,
+        "tests/unit/test_worker_pool_extended.py": 20
+      }
+    }
+  },
+  "files_edited_in_epyc_orchestrator": [],
+  "ruff_check": {
+    "command": ".venv/bin/ruff check tests/unit/test_safety_gate_baseline_eligibility.py tests/unit/test_autopilot_sequential_wiring.py tests/unit/test_ap54_eval_knowledge_fence.py",
+    "exit_code": 0,
+    "errors": 0,
+    "output": "All checks passed!"
+  }
+}
