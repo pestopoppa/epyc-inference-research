@@ -643,17 +643,26 @@ def _verify_cor_build(path, worktree, commit: str, *, experimental: bool,
                                    allow_unverified=allow_unverified)
 
 
+def _cor_mismatch_refusal(cor_commit: str, anchor_commit: str) -> str:
+    """Shared live and dry-run refusal text when stored COR != resolved anchor."""
+    return (
+        "REFUSED: restored champion of record "
+        f"{cor_commit[:12]} differs from current anchor "
+        f"{anchor_commit[:12]}; supply its original --cor-build or "
+        "--resume-run, never relabel the tip build. Remedies: "
+        "(a) start a fresh store (DS41-C13 fresh-store route, e.g. --new-store), "
+        "or (b) rebind the anchor to the champion of record "
+        f"({cor_commit[:12]})"
+    )
+
+
 def _dry_run_check_cor(args, cor_commit: str, *, anchor_commit: str, experimental: bool) -> None:
     """Read-only copy of the live champion-of-record check, for a known restored COR."""
     if args.cor_build is None and cor_commit == anchor_commit:
         print(f"cor       (dry) champion of record {anchor_commit[:12]} = current anchor")
         return
     if args.cor_build is None:
-        raise champion.StartupRefused(
-            "REFUSED (dry run): restored champion of record "
-            f"{cor_commit[:12]} differs from current anchor "
-            f"{anchor_commit[:12]}; supply its original --cor-build or "
-            "--resume-run, never relabel the tip build")
+        raise champion.StartupRefused(_cor_mismatch_refusal(cor_commit, anchor_commit))
     _verify_cor_build(args.cor_build, args.worktree, cor_commit,
                       experimental=experimental,
                       allow_unverified=args.allow_unverified_anchor)
@@ -7558,11 +7567,7 @@ def _main(argv: list[str] | None = None) -> int:
             # it the parent reports only "published neither held-resource evidence
             # nor a pre-claim failure marker" and the reason is lost.
             _verify_before_claim(
-                lambda: _refuse(
-                    "REFUSED: restored champion of record "
-                    f"{cor_commit[0][:12]} differs from current anchor "
-                    f"{anchor_commit[:12]}; supply its original --cor-build or "
-                    "--resume-run, never relabel the tip build"),
+                lambda: _refuse(_cor_mismatch_refusal(cor_commit[0], anchor_commit)),
                 out=args.out, scheduler_selection=scheduler_selection,
                 target=selected_identity)
         if (resumed is not None and resumed["cor_anchor"] is not None

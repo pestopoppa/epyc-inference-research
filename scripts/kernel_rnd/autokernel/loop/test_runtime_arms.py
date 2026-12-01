@@ -751,7 +751,8 @@ def test_main_keep_grade_arm_is_adopted_then_restored_into_a_new_epoch(monkeypat
 
         def invoke(argv):
             argv += options + ["--serving-pairs", "5", "--serving-instrument",
-                               serving.MATCHED_INSTRUMENT, "--runtime-arms", str(arms_path)]
+                               serving.MATCHED_INSTRUMENT, "--runtime-arms", str(arms_path),
+                               "--no-node-profile"]
             if reference_file.exists():
                 argv += ["--runtime-recipe-reference", str(reference_file)]
             with mock.patch.object(run.claim, "hold_cpu", hold), \

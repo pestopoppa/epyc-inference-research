@@ -154,7 +154,8 @@ def _inputs(fixture):
     resolved = campaign.resolve_manifest(campaign.CampaignManifest.from_dict(declaration),
                                          registry_snapshot=registry)
     prompts = _manifest(_request())
-    options = ["--target-id", "selected", "--experimental-branch", branch, "--serving-pairs", "2"]
+    options = ["--target-id", "selected", "--experimental-branch", branch, "--serving-pairs", "2",
+               "--no-node-profile"]
     for flag, name, body in (("--cpu-serving-launch", "cpu.json", launch.to_dict()),
                              ("--frozen-prompts", "prompts.json", prompts.to_dict()),
                              ("--resolved-campaign", "campaign.json", resolved.to_dict())):

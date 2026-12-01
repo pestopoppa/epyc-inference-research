@@ -277,14 +277,15 @@ def build_parser(original_argv, *, description, run_module):
                         help="declared host reference (installed live_controls reference by default), not current maxfreq")
     parser.add_argument("--cpu-profiler", type=Path, default=Path("/usr/bin/perf"),
                         help="perf executable for separate observational CPU request profiling")
-    # Opt-in, not default-on: enabling it adds a full instrumented llama.cpp build and a
-    # SECOND server launch to every reprofile. That cost, and an extra launch inside the
-    # profile window, must be asked for rather than appear in a run nobody configured for
-    # it. With it off the profile stage is byte-for-byte what it was.
-    parser.add_argument("--node-profile", action="store_true",
+    # Default-on (DS41-C14): every CPU campaign collects the out-of-band instrumented
+    # sibling node/host/engram profile unless explicitly opted out via `--no-node-profile`.
+    # Hermetic fixtures that mock compiles/launches without node_profile pass `--no-node-profile`.
+    parser.add_argument("--node-profile", action=argparse.BooleanOptionalAction,
+                        default=True,
                         help="also run the out-of-band instrumented sibling profile "
                              "(per-node CPU wall, host phases, engram gather counters) "
-                             "after every anchor/keep; the perf capture is unaffected")
+                             "after every anchor/keep (default: on; --no-node-profile "
+                             "opts out); the perf capture is unaffected")
     # Default 2, not 1: level 2 is the only level at which minflt/majflt are measured at
     # all, and the fault mix is what decides the residency question the engram levers all
     # hang on. Its ~0.2-0.5%/token overhead prices nothing here -- this sibling never

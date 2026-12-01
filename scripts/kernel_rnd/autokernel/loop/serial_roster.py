@@ -120,7 +120,8 @@ def build_targets(resolved_path, owned_path, *, target_root, common_path=None, s
                   # serial_run.FLOOR_REGISTRY_FLAGS). Both are lineage policy, never an identity.
                   *sr.ANCHOR_EPOCH_FLAGS, *sr.FLOOR_REGISTRY_FLAGS}
         # Bare switches: instruments and rankers, never identities.
-        switches = {"--rank-prior-experiments", "--no-rank-prior-experiments", "--node-profile",
+        switches = {"--rank-prior-experiments", "--no-rank-prior-experiments",
+                    "--node-profile", "--no-node-profile",
                     "--require-serving-floor", "--serving-calibration-only",
                     *sr.RUNTIME_PROTOCOL_SWITCHES, *sr.FLOOR_REGISTRY_SWITCHES}
         iterator = iter(extra)

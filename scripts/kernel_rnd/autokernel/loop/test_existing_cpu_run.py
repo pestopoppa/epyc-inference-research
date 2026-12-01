@@ -245,7 +245,8 @@ def test_existing_main_cpu_five_iterations_preserves_canonical_champion(
             argv += ["--cpu-serving-launch", str(launch_file), "--frozen-prompts", str(prompt_file),
                      "--experimental-branch", branch, "--iterations", "5", "--serving-pairs", "2",
                      "--cpu-calibrate-serving", "3", "--out", str(fixture.root / "result"),
-                     "--allow-untested-actor-seats", "synthetic fixture actors"]
+                     "--allow-untested-actor-seats", "synthetic fixture actors",
+                     "--no-node-profile"]
             if runtime_declaration:
                 argv += ["--runtime-statistics", str(statistical_file),
                          "--runtime-calibration-max-launches", "800"]

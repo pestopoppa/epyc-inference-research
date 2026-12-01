@@ -1,0 +1,117 @@
+{
+  "schema": "epyc.autokernel.ds41_w17_w19_receipt.v1",
+  "tasks": [
+    "DS41-W-19 (DS41-C27)",
+    "DS41-W-17 (DS41-C14)"
+  ],
+  "handoff_anchor": "handoffs/active/deepseek-v41-flash-evaluation.md:172-193",
+  "recorded_at_utc": "2026-12-01T11:51:00Z",
+  "repo": "/workspace/repos/epyc-inference-research",
+  "repo_head_sha": "422c8d31f7ce97253a27c4007d1689204dfaf54e",
+  "root_head_sha": "c43176d18bbda83765dd1d3cf5c7ec9c53f85668",
+  "zero_live_inference": true,
+  "op_ak_hold_respected": true,
+  "ds41_w19_dry_run_cor_check": {
+    "summary": "Extracted shared `_cor_mismatch_refusal(cor_commit, anchor_commit)` in `run.py` used identically by `_dry_run_check_cor` (invoked by `_dry_run_accumulator_and_resume` and `_dry_run_cor_for_restore`) and live preflight. When stored COR != resolved anchor without `--cor-build`, `--dry-run` exits non-zero (rc=1) with the same COR-mismatch refusal text as live preflight, preserves `--cor-build` / `--resume-run` compatibility, and names both remedies: (a) DS41-C13 fresh-store route (`--new-store`) and (b) rebinding the anchor to the champion of record.",
+    "helper": "scripts/kernel_rnd/autokernel/loop/run.py:_cor_mismatch_refusal"
+  },
+  "ds41_w17_node_profile_default_on": {
+    "summary": "Flipped `--node-profile` in `run_args.py` to `argparse.BooleanOptionalAction` with `default=True` (`--no-node-profile` opts out), added `--no-node-profile` to `serial_roster.py` common-args `switches`, and passed `--no-node-profile` explicitly in CPU hermetic fixtures (`test_existing_cpu_run.py`, `test_cpu_screen.py`, `test_runtime_arms.py`, `test_matched_serving.py`).",
+    "default_value": true,
+    "opt_out_flag": "--no-node-profile"
+  },
+  "files_created": [
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_ds41_w19_w17_dryrun_and_node_profile.py",
+      "sha256": "9b121bb030bec029cf10077fd9ddd865efea78212198324c4bae5c73fdfe635f"
+    }
+  ],
+  "files_modified": [
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run.py",
+      "sha256": "f53eeda9790672d46b6dbfedf91512a16867bb20ecf668e8c9b5f6e658abf20a"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run_args.py",
+      "sha256": "f5e7740e94ea0faf87326f6d53496bdb4dc77c52c4df6d417b4da0b0224cd0e7"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/serial_roster.py",
+      "sha256": "c5a3879d61212ac3fdfab668a2907a287cb824aad20059d3603d86a52303143f"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_existing_cpu_run.py",
+      "sha256": "86c143e7d1f44588621d658be6fffb0c697c3ba611c89aab98b095c8d597c81e"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_cpu_screen.py",
+      "sha256": "d7fa88e622d6c8218e680186f0435a1320e0812aa3003e1df7ffc257bdcf8c56"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_runtime_arms.py",
+      "sha256": "928670a12a5d081738205df6dfc16d6b1171e40a8bb155883609fec175a5b731"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_matched_serving.py",
+      "sha256": "d58492e31ea7019df4c37813e238846f84cf9c308359941d6406801b64d1fbcf"
+    },
+    {
+      "path": "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py",
+      "sha256": "ced3bbfe53847d53d1655f869fd02f14ca8eb52b8ece9c9fbb25b9e84ca3ad02"
+    }
+  ],
+  "verification": {
+    "pytest_new_and_args_and_dryrun": {
+      "command": "python3 -m pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_ds41_w19_w17_dryrun_and_node_profile.py scripts/kernel_rnd/autokernel/loop/test_run_args_split.py scripts/kernel_rnd/autokernel/loop/test_dry_run_live_gates.py",
+      "passed": 80,
+      "failed": 0,
+      "duration_s": 1.35
+    },
+    "pytest_discard_invariant_selected": {
+      "command": "python3 -m pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py -k \"run.py or run_args.py\"",
+      "passed": 2,
+      "failed": 0,
+      "deselected": 24,
+      "duration_s": 0.43
+    },
+    "pytest_serial_run_cor_selected": {
+      "command": "python3 -m pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_serial_run.py -k \"test_actual_cpu_experimental_keep_then_resumed_batch_restores_original_cor or test_existing_run_emits_actual_current_and_cor_then_resumes_without_anchor_rebuild or test_actual_cpu_post_keep_resume_rebinds_original_launch_without_recalibration\"",
+      "passed": 4,
+      "failed": 0,
+      "deselected": 70,
+      "duration_s": 24.76
+    },
+    "pytest_serial_run_full": {
+      "command": "python3 -m pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_serial_run.py",
+      "passed": 70,
+      "failed": 4,
+      "duration_s": 74.81,
+      "failing_tests_note": "All 4 failures are pre-existing parametrized variants of test_actual_cpu_keep_cross_target_then_older_history_uses_latest_source failing in serving_beliefs.export (ValueError: prospective serving capture does not rederive), unrelated to DS41-W-17/W-19."
+    },
+    "pytest_cpu_fixture_callers": {
+      "command": "python3 -m pytest -q -p no:cacheprovider scripts/kernel_rnd/autokernel/loop/test_runtime_calibration.py scripts/kernel_rnd/autokernel/loop/test_runtime_progress.py scripts/kernel_rnd/autokernel/loop/test_cpu_interference.py scripts/kernel_rnd/autokernel/loop/test_cpu_window.py",
+      "passed": 49,
+      "failed": 0,
+      "duration_s": 129.33
+    },
+    "ruff_new_and_clean_modified": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run_args.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/serial_roster.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_existing_cpu_run.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_cpu_screen.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_matched_serving.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py /workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_ds41_w19_w17_dryrun_and_node_profile.py",
+      "exit_code": 0,
+      "errors": 0
+    },
+    "ruff_all_modified_and_new": {
+      "command": "/workspace/repos/epyc-orchestrator/.venv/bin/ruff check ... (including run.py and test_runtime_arms.py)",
+      "exit_code": 1,
+      "new_errors_on_diff": 0,
+      "preexisting_errors": 5,
+      "preexisting_locations": [
+        "run.py:101 F401 unused .pipeline",
+        "run.py:793 F401 unused .serial_run",
+        "run.py:5814 F841 unused guard_scratch",
+        "test_runtime_arms.py:132 E731 lambda assignment",
+        "test_runtime_arms.py:637 F401 unused dataclasses.replace"
+      ]
+    }
+  },
+  "git_commit_or_push": false
+}
