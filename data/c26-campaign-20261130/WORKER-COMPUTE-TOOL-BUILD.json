@@ -1,0 +1,331 @@
+{
+  "schema": "epyc.worker_compute_tool_build.v1",
+  "generated_date": "2026-12-01",
+  "backlog_box": "NO DETERMINISTIC COMPUTE TOOL EXISTS",
+  "track": "EVL-02",
+  "handoff_source": "handoffs/active/model-evaluation-queue.md:112",
+  "epyc_root_head": "6a9121577",
+  "epyc_orchestrator_head": "dc3be6bb",
+  "epyc_inference_research_head": "08f58838c",
+  "inference_executed": false,
+  "git_commit_created": false,
+  "forbidden_paths_modified": [],
+  "build_status": "NON_INFERENCE_BUILD_AND_DETERMINISTIC_VERIFICATION_PASS",
+  "live_inference_followup": "Live worker-model inference re-scoring of the 5 wg-lfm-1-20260812 reference prompts (previously 3/5 without a compute tool: Q2=17*23 and Q5=3*4*6 failed by model recall) with deterministic_compute available remains a small follow-up inference pass; zero GPU/CPU inference was executed in this build pass.",
+  "tool": {
+    "name": "deterministic_compute",
+    "module": "src.tools.compute",
+    "path": "src/tools/compute.py",
+    "category": "math",
+    "side_effects": [
+      "read_only"
+    ],
+    "allowed_callers": [
+      "direct",
+      "chain"
+    ],
+    "effect_contract_reuse_allowed": true,
+    "zero_eval_ast_sandbox": true,
+    "whitelisted_functions": [
+      "Decimal",
+      "Fraction",
+      "abs",
+      "ceil",
+      "comb",
+      "cos",
+      "exp",
+      "factorial",
+      "floor",
+      "gcd",
+      "lcm",
+      "log",
+      "log10",
+      "log2",
+      "max",
+      "min",
+      "perm",
+      "pow",
+      "round",
+      "sin",
+      "sqrt",
+      "sum",
+      "tan"
+    ],
+    "whitelisted_constants": [
+      "e",
+      "pi",
+      "tau"
+    ],
+    "sandbox_limits": {
+      "max_expression_length": 2048,
+      "max_paren_depth": 32,
+      "max_ast_depth": 32,
+      "max_ast_nodes": 256,
+      "max_exponent": 1000,
+      "max_factorial": 170,
+      "max_combinatorial_n": 1000,
+      "max_int_bits": 4096
+    }
+  },
+  "registered_roles": [
+    "worker_general",
+    "worker_math",
+    "worker_explore",
+    "worker_summarize",
+    "worker_vision",
+    "worker_fast",
+    "toolrunner",
+    "worker",
+    "frontdoor",
+    "coder_escalation",
+    "architect_general",
+    "architect_critic",
+    "ingest_long_context"
+  ],
+  "least_privilege_checks": {
+    "worker_general_denied_tools": [
+      "write_file",
+      "run_shell",
+      "web_search",
+      "python_eval",
+      "calculate"
+    ],
+    "worker_math_explore_summarize_only_tool": [
+      "deterministic_compute"
+    ],
+    "unknown_role_denied": true,
+    "explicit_forbidden_tools_respected": true,
+    "cascading_policy_read_only_no_web_allowed": true
+  },
+  "reference_prompts": {
+    "source": "repos/epyc-inference-research/benchmarks/results/scout/wg-lfm-1-20260812/correctness2_q0.sh",
+    "total_prompts_in_reference_set": 5,
+    "non_arithmetic_prompts_prior_score": "3/3 (Q1 Tokyo, Q3 first five primes, Q4 Ada JSON)",
+    "arithmetic_prompts_prior_score_without_tool": "0/2 (LFM2.5-1.2B Q4/Q8 failed Q2 and Q5)",
+    "arithmetic_prompts_deterministic_tool_score": "2/2",
+    "items": [
+      {
+        "prompt_id": "Q2",
+        "prompt_text": "Compute 17 * 23. Reply with only the number.",
+        "expression": "17 * 23",
+        "expected_value": 391,
+        "prior_lfm12b_wrong_answers": [
+          "4931",
+          "4935"
+        ],
+        "deterministic_tool_pass": true,
+        "verified_via_roles": {
+          "worker_general": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_math": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_explore": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_summarize": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "frontdoor": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "coder_escalation": {
+            "success": true,
+            "value": 391,
+            "exact": "391",
+            "decimal": "391",
+            "result_type": "int",
+            "production_envelope_ok": true
+          }
+        }
+      },
+      {
+        "prompt_id": "Q5",
+        "prompt_text": "A shelf holds 3 boxes. Each box holds 4 jars. Each jar holds 6 marbles. How many marbles in total? Reply with only the number.",
+        "expression": "3 * 4 * 6",
+        "expected_value": 72,
+        "prior_lfm12b_wrong_answers": [
+          "360",
+          "456"
+        ],
+        "deterministic_tool_pass": true,
+        "verified_via_roles": {
+          "worker_general": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_math": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_explore": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "worker_summarize": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "frontdoor": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          },
+          "coder_escalation": {
+            "success": true,
+            "value": 72,
+            "exact": "72",
+            "decimal": "72",
+            "result_type": "int",
+            "production_envelope_ok": true
+          }
+        }
+      }
+    ]
+  },
+  "sandbox_negative_controls": {
+    "total_tested": 59,
+    "total_refused": 59,
+    "refusal_rate": "100%",
+    "error_type_breakdown": {
+      "sandbox_violation": 57,
+      "syntax_error": 2
+    },
+    "static_ast_zero_eval_exec_compile_getattr_audit": "PASS"
+  },
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check src/tools/compute.py src/tools/__init__.py src/registry/tool_registry.py src/builtin_tools.py src/tool_policy.py tests/unit/test_deterministic_compute_tool.py",
+      "files_checked": 6,
+      "errors": 0,
+      "status": "PASS"
+    },
+    "pytest_new_suite": {
+      "file": "tests/unit/test_deterministic_compute_tool.py",
+      "passed": 163,
+      "failed": 0,
+      "status": "PASS"
+    },
+    "pytest_regression_suite": {
+      "files": [
+        "tests/unit/test_deterministic_compute_tool.py",
+        "tests/unit/test_tool_registry.py",
+        "tests/unit/test_tool_registry_handlers_resolve.py",
+        "tests/unit/test_tool_policy.py",
+        "tests/unit/test_effect_contracts.py",
+        "tests/unit/test_tools_package.py",
+        "tests/unit/test_builtin_tools_registration.py",
+        "tests/unit/test_tool_surface.py",
+        "tests/unit/test_replay_payload_and_registries.py",
+        "tests/unit/test_typed_decisions_tool_args_integration.py",
+        "tests/unit/test_tool_denial_names_allowed.py",
+        "tests/unit/test_tool_chaining.py",
+        "tests/unit/test_tool_picker_hardening.py",
+        "tests/unit/test_tool_picker_wiring.py",
+        "tests/unit/test_tool_validation_observer.py"
+      ],
+      "passed": 448,
+      "failed": 0,
+      "status": "PASS"
+    }
+  },
+  "files_created": [
+    "src/tools/compute.py",
+    "tests/unit/test_deterministic_compute_tool.py"
+  ],
+  "files_modified": [
+    "src/tools/__init__.py",
+    "src/registry/tool_registry.py",
+    "src/builtin_tools.py",
+    "src/tool_policy.py",
+    "orchestration/tool_registry.yaml",
+    "orchestration/tool_effect_contracts.yaml"
+  ],
+  "files_sha256": {
+    "src/tools/compute.py": {
+      "status": "created",
+      "sha256": "befd3b5e593fe91ba878f5899354c44152f38a80fee315b271041fd1b7887496",
+      "bytes": 49023
+    },
+    "tests/unit/test_deterministic_compute_tool.py": {
+      "status": "created",
+      "sha256": "a9f72f44c3775b2107fc31af6a36046b48974110f8f64cc359387d91e9c7d824",
+      "bytes": 20074
+    },
+    "src/tools/__init__.py": {
+      "status": "modified",
+      "sha256": "6cd8b24532fd064178f24f9f1514c91598f8b56ce41f7a5977e58a86af3c8700",
+      "bytes": 2448
+    },
+    "src/registry/tool_registry.py": {
+      "status": "modified",
+      "sha256": "6423c42d4c345237b8d602da4b7b6fb3198b6ed37853c7708c01caff119a41ef",
+      "bytes": 36411
+    },
+    "src/builtin_tools.py": {
+      "status": "modified",
+      "sha256": "8c15b1cbf6a36d703657e79e3c1ec64f575a8dd518b4dabef7af9550ee5482cb",
+      "bytes": 22036
+    },
+    "src/tool_policy.py": {
+      "status": "modified",
+      "sha256": "19aea723dcb8722fae336d1717607efbb857dd6f88e736ce87e23499fb2cd521",
+      "bytes": 6638
+    },
+    "orchestration/tool_registry.yaml": {
+      "status": "modified",
+      "sha256": "7df4bca479ab413ffa4b2512c19f9e6da997dae077f5bf68b37f80f96c3d5fd3",
+      "bytes": 38996
+    },
+    "orchestration/tool_effect_contracts.yaml": {
+      "status": "modified",
+      "sha256": "aee8a17ca3a095fb2b5337e9801ee3549f8248f2fdeceab18a31e3754d6664f1",
+      "bytes": 10842
+    }
+  }
+}
