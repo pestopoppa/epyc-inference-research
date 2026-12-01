@@ -1,0 +1,139 @@
+{
+  "schema": "epyc.wave6.cpu35g_quants_abba.48t.nodes23.v1",
+  "timestamp_utc": "2026-12-01T19:57:34Z",
+  "commit": "0xff20a60cb",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "threads": 48,
+  "models": {
+    "35B_A3B_Q8": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "tg_tps": 28.39515,
+          "pp_tps": 349.25451,
+          "sha12": "0x1443a8912b33",
+          "wall_s": 6.461607
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "tg_tps": 27.857269,
+          "pp_tps": 351.37382,
+          "sha12": "0x1443a8912b33",
+          "wall_s": 6.537189
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "tg_tps": 29.435762,
+          "pp_tps": 372.200227,
+          "sha12": "0x1443a8912b33",
+          "wall_s": 6.183275
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "tg_tps": 28.785993,
+          "pp_tps": 322.555211,
+          "sha12": "0x1443a8912b33",
+          "wall_s": 6.561037
+        }
+      ],
+      "off_tg_tps": 28.590572,
+      "on_tg_tps": 28.646515,
+      "tg_ratio": 1.001957,
+      "off_pp_tps": 335.90486,
+      "on_pp_tps": 361.787024,
+      "pp_ratio": 1.077052,
+      "sha_match": true
+    },
+    "VL_30B_A3B_Q4KM": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "tg_tps": 50.558813,
+          "pp_tps": 359.51247,
+          "sha12": "0xd8c14c462d2e",
+          "wall_s": 3.840842
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "tg_tps": 49.695113,
+          "pp_tps": 410.575373,
+          "sha12": "0xd8c14c462d2e",
+          "wall_s": 3.722167
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "tg_tps": 50.333261,
+          "pp_tps": 397.530574,
+          "sha12": "0xd8c14c462d2e",
+          "wall_s": 3.727287
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "tg_tps": 50.107163,
+          "pp_tps": 410.149364,
+          "sha12": "0xd8c14c462d2e",
+          "wall_s": 3.702243
+        }
+      ],
+      "off_tg_tps": 50.332988,
+      "on_tg_tps": 50.014187,
+      "tg_ratio": 0.993666,
+      "off_pp_tps": 384.830917,
+      "on_pp_tps": 404.052974,
+      "pp_ratio": 1.049949,
+      "sha_match": true
+    },
+    "Q38FN_125B_IQ4XS": {
+      "arms": [
+        {
+          "arm": "A1_off",
+          "fuse": "0",
+          "tg_tps": 15.218465,
+          "pp_tps": 100.235458,
+          "sha12": "0x5af4cecc6824",
+          "wall_s": 13.151796
+        },
+        {
+          "arm": "B1_on",
+          "fuse": "1",
+          "tg_tps": 14.986774,
+          "pp_tps": 131.931812,
+          "sha12": "0x5af4cecc6824",
+          "wall_s": 12.150857
+        },
+        {
+          "arm": "B2_on",
+          "fuse": "1",
+          "tg_tps": 15.021692,
+          "pp_tps": 132.904952,
+          "sha12": "0x5af4cecc6824",
+          "wall_s": 12.104375
+        },
+        {
+          "arm": "A2_off",
+          "fuse": "0",
+          "tg_tps": 14.926299,
+          "pp_tps": 133.088857,
+          "sha12": "0x5af4cecc6824",
+          "wall_s": 12.154429
+        }
+      ],
+      "off_tg_tps": 15.072382,
+      "on_tg_tps": 15.004233,
+      "tg_ratio": 0.995479,
+      "off_pp_tps": 116.662157,
+      "on_pp_tps": 132.418382,
+      "pp_ratio": 1.135059,
+      "sha_match": true
+    }
+  },
+  "verdict": "PASS_WAVE6_CPU35G_48T_ALL3_MODELS_NODES23"
+}

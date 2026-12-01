@@ -1,0 +1,147 @@
+{
+  "schema": "epyc.rope_extrap_smoke1.256k.mi210.v1",
+  "timestamp_utc": "2026-12-01T19:30:07Z",
+  "commit": "0x857d70ad1",
+  "model": "Qwen3.8-27B-Q8_0.gguf",
+  "gguf_native_ctx": 262144,
+  "niah_arms": {
+    "native": {
+      "hits": 3,
+      "total": 3,
+      "rows": [
+        {
+          "target_k": 192,
+          "pos_frac": 0.5,
+          "prompt_n": 189616,
+          "pp_tps": 744.029623,
+          "tg_tps": 15.092024,
+          "hit": true,
+          "reply": "ZEBRA-7419-DELTA",
+          "wall_s": 255.809999,
+          "vram_gib": 38.042965
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.25,
+          "prompt_n": 237028,
+          "pp_tps": 662.311117,
+          "tg_tps": 12.333384,
+          "hit": true,
+          "reply": "COBALT-5832-OMEGA",
+          "wall_s": 362.557048,
+          "vram_gib": 38.042965
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.75,
+          "prompt_n": 237028,
+          "pp_tps": 656.225764,
+          "tg_tps": 16.276572,
+          "hit": true,
+          "reply": "QUARTZ-9164-SIGMA",
+          "wall_s": 362.463404,
+          "vram_gib": 38.042965
+        }
+      ]
+    },
+    "yarn_s2": {
+      "hits": 3,
+      "total": 3,
+      "rows": [
+        {
+          "target_k": 192,
+          "pos_frac": 0.5,
+          "prompt_n": 189616,
+          "pp_tps": 735.916642,
+          "tg_tps": 19.021171,
+          "hit": true,
+          "reply": "ZEBRA-7419-DELTA",
+          "wall_s": 258.457505,
+          "vram_gib": 38.042965
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.25,
+          "prompt_n": 237028,
+          "pp_tps": 669.53851,
+          "tg_tps": 19.201505,
+          "hit": true,
+          "reply": "COBALT-5832-OMEGA",
+          "wall_s": 355.792125,
+          "vram_gib": 38.042965
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.75,
+          "prompt_n": 237028,
+          "pp_tps": 671.376771,
+          "tg_tps": 19.079934,
+          "hit": true,
+          "reply": "QUARTZ-9164-SIGMA",
+          "wall_s": 354.124613,
+          "vram_gib": 38.042965
+        }
+      ]
+    },
+    "yarn_s4": {
+      "hits": 3,
+      "total": 3,
+      "rows": [
+        {
+          "target_k": 192,
+          "pos_frac": 0.5,
+          "prompt_n": 189616,
+          "pp_tps": 742.951581,
+          "tg_tps": 18.284628,
+          "hit": true,
+          "reply": "ZEBRA-7419-DELTA",
+          "wall_s": 256.053576,
+          "vram_gib": 38.042961
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.25,
+          "prompt_n": 237028,
+          "pp_tps": 673.184074,
+          "tg_tps": 18.267398,
+          "hit": true,
+          "reply": "COBALT-5832-OMEGA",
+          "wall_s": 353.877403,
+          "vram_gib": 38.042961
+        },
+        {
+          "target_k": 240,
+          "pos_frac": 0.75,
+          "prompt_n": 237028,
+          "pp_tps": 673.540119,
+          "tg_tps": 19.041151,
+          "hit": true,
+          "reply": "QUARTZ-9164-SIGMA",
+          "wall_s": 353.1722,
+          "vram_gib": 38.042961
+        }
+      ]
+    }
+  },
+  "ppl_64k": {
+    "native": {
+      "rc": 0,
+      "ppl": 5.8323,
+      "stderr_val": 0.05507,
+      "wall_s": 148.615528
+    },
+    "yarn_s2": {
+      "rc": 0,
+      "ppl": 5.8688,
+      "stderr_val": 0.0555,
+      "wall_s": 149.314045
+    },
+    "yarn_s4": {
+      "rc": 0,
+      "ppl": 5.8831,
+      "stderr_val": 0.05569,
+      "wall_s": 148.54494
+    }
+  },
+  "verdict": "PASS_ROPE_EXTRAP_SMOKE1_256K_MI210"
+}

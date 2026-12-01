@@ -1,0 +1,154 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "WG-TOOLPERM-DRIFT-FIX",
+  "date_utc": "2026-12-01T20:33:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_sources": [
+    "handoffs/active/engineering-hygiene-backlog.md:258-262"
+  ],
+  "box_ids": [
+    "WG-TOOLPERM-DRIFT"
+  ],
+  "task_class": "non-inference",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "network_downloads_executed": false,
+  "pushed": false,
+  "status": "COMMITTED_IN_WORKTREE_AND_VERIFIED",
+  "canonical_repo": "epyc-orchestrator",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-wg-toolperm-drift-fix-20261201",
+  "branch": "feat/dec01-wg-toolperm-drift-fix",
+  "base_commit_sha": "942bd4be4f214c13231dacfd8137d4d0abc3c627",
+  "commit_sha": "1d83a885ee83749dfa8d257a8ce4984e79d389a7",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_wg_toolperm_drift_fix.patch",
+  "patch_sha256": "d2bce9cd8d4ebbf712f3837d48db362ef7934d5dd70ff566e7071ed75d236fe6",
+  "touched_files": [
+    {
+      "path": "orchestration/tools/executor.py",
+      "sha256": "7bb2a37a78fb63c0ac23bd55415c383b31297c3cbd525d3be4dd718dadfd27cb",
+      "lines": 370
+    },
+    {
+      "path": "tests/unit/test_wg_toolperm_drift.py",
+      "sha256": "f90aba9bc42fa85f23b8181f63bf05a9c054b2f6d4547a0a2b78da61f5118d80",
+      "lines": 148
+    }
+  ],
+  "disjointness_untouched": [
+    "orchestration/model_registry.yaml",
+    "src/registry/tool_registry.py",
+    "scripts/audit/",
+    "scripts/server/",
+    "scripts/autopilot/",
+    "src/features.py",
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/coordination/",
+    "src/typed_decisions/gguf_graft.py"
+  ],
+  "root_cause_and_fix": {
+    "production_enforcement_path": "orchestration/model_registry.yaml (roles.*.tool_permissions) -> src/registry/production.py -> src/registry/tool_registry.py",
+    "legacy_surface": "orchestration/tools/executor.py (ToolRegistry.ROLE_PERMISSIONS, off serving path)",
+    "worker_general_before": [
+      "data",
+      "llm",
+      "math",
+      "web"
+    ],
+    "worker_general_after": [
+      "data",
+      "file"
+    ],
+    "frontdoor_before": [
+      "data",
+      "llm",
+      "web"
+    ],
+    "frontdoor_after": [
+      "data",
+      "file",
+      "web"
+    ],
+    "registry_worker_general": {
+      "web_access": false,
+      "allowed_categories": [
+        "file",
+        "data"
+      ],
+      "forbidden_tools": [
+        "write_file"
+      ]
+    }
+  },
+  "verification": {
+    "ruff_check": "All checks passed! (0 errors)",
+    "pii_precommit": "PASS (exit 0 on staged files)",
+    "registry_validator": "PASS (validate_or_raise('orchestration/model_registry.yaml'))",
+    "dedicated_pytest": {
+      "command": "PYTHONPATH=. /workspace/repos/epyc-orchestrator/.venv/bin/python -m pytest -q -p no:cacheprovider -o addopts=\"\" tests/unit/test_wg_toolperm_drift.py",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "serial": true
+    },
+    "core_permission_and_registry_pytest": {
+      "files": [
+        "tests/unit/test_wg_toolperm_drift.py",
+        "tests/unit/test_orchestration_tool_executor_permissions.py",
+        "tests/unit/test_tool_registry.py",
+        "tests/unit/test_tool_policy.py",
+        "tests/unit/test_registry_validator.py",
+        "tests/unit/test_ev24_gaia_web_egress_guard.py",
+        "tests/unit/test_ufh14_tool_surface_cap.py",
+        "tests/unit/test_no_web_tool_context.py"
+      ],
+      "passed": 183,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0,
+      "serial": true
+    },
+    "extended_15_file_pytest": {
+      "note": "All 505 executed tests passed and 1 pre-existing non-Unix test skipped (tests/unit/test_tools_base.py:189); process exited 1 on conftest checkout-cleanliness check due to pre-existing exec_containment write of logs/tool_audit_seen_hosts.txt during handler/surface tests (cleaned afterward).",
+      "passed": 505,
+      "failed": 0,
+      "skipped": 1,
+      "includes_test_autokernel_enrollment": true,
+      "serial": true
+    },
+    "offline_auditor_tests": {
+      "file": "tests/test_eng_hygiene_offline_auditor.py",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0
+    }
+  },
+  "offline_auditor_snapshot": {
+    "box_id": "WG-TOOLPERM-DRIFT",
+    "executor_roles_count": 7,
+    "registry_roles_count": 14,
+    "restricted_roles": [
+      "frontdoor",
+      "worker_general"
+    ],
+    "executor_only_roles": [],
+    "web_drifts_count": 0,
+    "web_drifts": [],
+    "category_drifts_count": 0,
+    "category_drifts": [],
+    "unrestricted_roles_count_deferred_to_toolperm_deny_default": 12,
+    "self_test_all_passed": true
+  },
+  "done_when_audit": {
+    "traced_production_chat_and_repl_enforcement_source": true,
+    "executor_role_permissions_aligned_with_model_registry": true,
+    "legacy_off_serving_path_documented_in_executor": true,
+    "worker_general_web_access_false_verified": true,
+    "eng_hygiene_offline_auditor_web_drifts_zero": true,
+    "eng_hygiene_offline_auditor_category_drifts_zero": true,
+    "compile_lean_and_registry_validator_parity_preserved": true,
+    "separate_externally_gated_followup": "TOOLPERM-DENY-DEFAULT (12 unrestricted roles without tool_permissions; gated on production relaunch + contention_matrix.yaml refresh)"
+  }
+}

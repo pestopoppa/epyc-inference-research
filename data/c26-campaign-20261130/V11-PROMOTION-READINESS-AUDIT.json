@@ -1,0 +1,500 @@
+{
+  "schema": "epyc.v11_promotion_readiness_audit.v1",
+  "generated_at_utc": "2026-12-01T20:34:21Z",
+  "candidate": "C27-r5-20261201-unified",
+  "candidate_commit": "857d70ad1cfb95ec9aed6a604894b0291de08d07",
+  "candidate_llama_version": "10855",
+  "wave5_commit": "cc512e8cdae2119f0f4fc251480dda9d86558f44",
+  "wave6_commit": "ff20a60cbea21332c9e65603a43a90386e1ae74a",
+  "inference_executed": false,
+  "builds_executed": false,
+  "frozen_production_untouched": true,
+  "pushed": false,
+  "promotion_authorized": false,
+  "promotion_authorization_status": "false (operator_hold_active)",
+  "promotion_ready": false,
+  "operator_hold_active": true,
+  "hold_evidence": [
+    "HOLD \u2014 OPERATOR GATE",
+    "**Status**: HOLD (operator gate)",
+    "v11 is **not** being promoted"
+  ],
+  "checklist_summary": {
+    "total_checkboxes": 12,
+    "checked_checkboxes": 1,
+    "open_checkboxes": 11,
+    "carry_in_entries_count": 4
+  },
+  "manifest_summary": {
+    "total_rows": 146,
+    "status_counts": {
+      "IN": 103,
+      "PEND": 28,
+      "CAND": 5,
+      "EXCL": 7,
+      "SUPER": 3
+    },
+    "no_fold_exclusions": [
+      "feature/tree-draft-v6",
+      "inf70/sync17-fix2",
+      "2516c9807",
+      "inf70/retest1-fix1",
+      "GGML_SCALE_SPLIT",
+      "GGML_SOLO_YIELD_ROWCOL",
+      "retest1-fix1"
+    ]
+  },
+  "promotion_gates_yaml_required": [
+    "speed",
+    "quality",
+    "serving_floor",
+    "load_only_preflight",
+    "gpu_isa_audit",
+    "relocatable_runtime",
+    "binary_set_parity",
+    "rollback_rehearsal"
+  ],
+  "artifact_inventory": {
+    "C27-R5-UNIFIED-BUILD-MANIFEST.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-UNIFIED-BUILD-MANIFEST.json",
+      "sha256": "1229d50323acb01e8dacb05351898c82a43c21109b3869a73ea7798cdbe41575",
+      "error": null
+    },
+    "C27-R5-MI210-CHAMPION-GATE.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json",
+      "sha256": "54798f43a6a5ca5311f6b642959530104046545824e4da8bf3f8e7dfdf0c2a02",
+      "error": null
+    },
+    "C27-R5-CPU24T-E22-SERVED-NODE1.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json",
+      "sha256": "88aafa9e4bc4ba50281692243fb7fce7ff154bafb69496f0e32642b7cee6359c",
+      "error": null
+    },
+    "C27-R5-CPU48T-E22-SERVED-NODES23.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU48T-E22-SERVED-NODES23.json",
+      "sha256": "d0eb403f314c98d71522b7a44573668e5cf3f52b8d2f379656a2286d9ceb056b",
+      "error": null
+    },
+    "C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json",
+      "sha256": "3296d2627771940382082954082113c0ae91d042abb32b8555cb9aca36a06532",
+      "error": null
+    },
+    "C27-R6-WAVE5-BUILD-AND-TESTS.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE5-BUILD-AND-TESTS.json",
+      "sha256": "901c0bb6bee614dc3a1e04980c9972e878cc49826341521edac71adb991f2d69",
+      "error": null
+    },
+    "C27-R6-WAVE6-BUILD-AND-TESTS.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE6-BUILD-AND-TESTS.json",
+      "sha256": "4e7f2b909bc99b05dbcef8dc3c544044daef94db13c1de4101c59eeb1c566ecd",
+      "error": null
+    },
+    "WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json",
+      "sha256": "733695eea35dbb92406cbcef9b4be825023d620aa7b21bdf874197d6ae93049f",
+      "error": null
+    },
+    "C27-R5-CANONICAL-SERVING-CONFIGS.json": {
+      "exists": true,
+      "path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CANONICAL-SERVING-CONFIGS.json",
+      "sha256": "9ff576609fbc617c2c9b8208017f7629dac7cfda6eecae20336adac4fbf1b82d",
+      "error": null
+    }
+  },
+  "gate_summary_counts": {
+    "SATISFIED": 11,
+    "PARTIAL": 8,
+    "PENDING_OPERATOR_HOLD": 4,
+    "MISSING": 4,
+    "TOTAL": 27
+  },
+  "gates": [
+    {
+      "gate_id": "STORE-SHA256SUMS-C27R5",
+      "source": "C27-R5-UNIFIED-BUILD-MANIFEST.json",
+      "category": "kernel_store",
+      "status": "SATISFIED",
+      "detail": "CPU store 56/56 verified; GPU store 25/25 verified; BUILD-IDENTITY source_sha_match=True.",
+      "evidence_paths": [
+        "/mnt/raid0/llm/kernels/builds/cpu-20261201-857d70ad1-c27r5/SHA256SUMS",
+        "/mnt/raid0/llm/kernels/builds/gpu-20261201-857d70ad1-c27r5/SHA256SUMS"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "GGML-LINKAGE-C27R5-AND-WAVES",
+      "source": "C27-R5 / Wave5 / Wave6",
+      "category": "linkage_relocatability",
+      "status": "SATISFIED",
+      "detail": "Manifest linkage C27-r5=True, Wave5=True, Wave6=True; live ELF CPU RUNPATH=$ORIGIN linkage=True; GPU RUNPATH=$ORIGIN:/opt/rocm/lib linkage=True.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-UNIFIED-BUILD-MANIFEST.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE5-BUILD-AND-TESTS.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE6-BUILD-AND-TESTS.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "HIP-STATIC-RESOURCES-ZERO-SPILLS",
+      "source": "C27-R5 / Wave5 / Wave6",
+      "category": "hip_static_gate",
+      "status": "SATISFIED",
+      "detail": "C27-r5 matched=6762 violations=0 new_spills=0 dynstack=0; Wave5 matched=6777 (+24 kernels, 0 spills); Wave6 matched=6801 (0 violations, 0 spills); resources_json_sha_match=True.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-UNIFIED-BUILD-MANIFEST.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE5-BUILD-AND-TESTS.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE6-BUILD-AND-TESTS.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "MI210-CHAMPION-GATE-C27R5",
+      "source": "C27-R5-MI210-CHAMPION-GATE.json + WAVE5",
+      "category": "served_gpu_gate",
+      "status": "SATISFIED",
+      "detail": "ROCm0 TBO=6215/6215; ABBA ink2=True q27b=True; Wave5 MUL_MAT_ID=854/854 sha_match_all=True.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-MI210-CHAMPION-GATE.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/WAVE5-INK2-MMID-COMPACT-FUSION-MI210.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "CPU24T-E22-SERVED-GATE",
+      "source": "C27-R5-CPU24T-E22-SERVED-NODE1.json",
+      "category": "served_cpu_gate",
+      "status": "SATISFIED",
+      "detail": "era=E22-cpu-membw-ddr5-5600-20261129 commit=0x857d70ad1 models_present=4/4.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU24T-E22-SERVED-NODE1.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "CPU48T-E22-SERVED-GATE",
+      "source": "C27-R5-CPU48T-E22-SERVED-NODES23.json",
+      "category": "served_cpu_gate",
+      "status": "SATISFIED",
+      "detail": "verdict=PASS_UNIFIED_C27R5_CPU48T_E22_SERVED era=E22-cpu-membw-ddr5-5600-20261129 models_present=4/4.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CPU48T-E22-SERVED-NODES23.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "C25-CPU-P0-3PAIR-ABBA",
+      "source": "C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json",
+      "category": "served_cpu_gate",
+      "status": "SATISFIED",
+      "detail": "verdict=PASS_C27R4_CPU_P0_P1_P2_STACK_CONFIRMED_48T_3PAIR arm_B=C27r4_e46ef8f8a d64k_mean_B_over_A=1.123157.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C25-CPU-P0-STACK-CONFIRM-48T-NODES23.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "TRAVELLING-UNIT-TESTS-C27R5-WAVES",
+      "source": "C27-R5 / Wave5 / Wave6",
+      "category": "travelling_tests",
+      "status": "SATISFIED",
+      "detail": "C27-r5=22/22 PASS; Wave5=6 suites PASS; Wave6=9 suites PASS (failed=0).",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-UNIFIED-BUILD-MANIFEST.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE5-BUILD-AND-TESTS.json",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R6-WAVE6-BUILD-AND-TESTS.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "CANONICAL-SERVING-CONFIGS-AND-NOFOLD",
+      "source": "kernel-manifests + C27-R5-CANONICAL-SERVING-CONFIGS.json",
+      "category": "serving_config_and_manifest",
+      "status": "SATISFIED",
+      "detail": "artifact_links=13/13 sha256_verified; manifest_serving_cfg_sync=True; no_fold_hits=0.",
+      "evidence_paths": [
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CANONICAL-SERVING-CONFIGS.json",
+        "/workspace/docs/reference/kernel-manifests/serving-configs/C27-r5.serving-config.json"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "LLAMA-TREE-OVERLAY-PRESENCE",
+      "source": "docs/reference/agent-config/llama-tree-overlay/CLAUDE.md",
+      "category": "overlay_and_freeze",
+      "status": "PARTIAL",
+      "detail": "Candidate CLAUDE.md present (sha256=08526da36816) but carries staged comment drift vs epyc-root overlay (sha256=fb642a6e5585); must bake overlay before v11 freeze.",
+      "evidence_paths": [
+        "/workspace/docs/reference/agent-config/llama-tree-overlay/CLAUDE.md",
+        "/mnt/raid0/llm/worktrees-cow/worktrees/c27r5-unified-20261201/CLAUDE.md"
+      ],
+      "blockers": [
+        "candidate CLAUDE.md differs from staged llama-tree-overlay/CLAUDE.md"
+      ]
+    },
+    {
+      "gate_id": "ROLLBACK-ANCHOR-V9-V10-INTEGRITY",
+      "source": "kernels/{production,archive} + ratify_v10",
+      "category": "rollback_and_production",
+      "status": "SATISFIED",
+      "detail": "v10 CPU=105/105 GPU=106/106 ratify_hash_ok=True frozen_tree_ok=True; v9 archive CPU=119/119 GPU=120/120.",
+      "evidence_paths": [
+        "/workspace/artifacts/operator/ratify_v10_final_freeze_20260922.json",
+        "/mnt/raid0/llm/kernels/builds/cpu-20260921-ffc1bac82/SHA256SUMS",
+        "/mnt/raid0/llm/kernels/builds/cpu-20260810-0db32c06e/SHA256SUMS"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "OPERATOR-RATIFICATION-V11-HOLD",
+      "source": "v11-promotion-checklist.md + artifacts/operator",
+      "category": "operator_ratification",
+      "status": "PENDING_OPERATOR_HOLD",
+      "detail": "promotion_authorized=false (operator_hold_active); valid_ratifications=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md",
+        "/workspace/artifacts/operator"
+      ],
+      "blockers": [
+        "false (operator_hold_active)"
+      ]
+    },
+    {
+      "gate_id": "MANIFEST-V11-PENDING-ROWS",
+      "source": "docs/reference/kernel-manifests/llama-v11-manifest.md",
+      "category": "kernel_manifest",
+      "status": "PARTIAL",
+      "detail": "total_rows=146 counts={'IN': 103, 'PEND': 28, 'CAND': 5, 'EXCL': 7, 'SUPER': 3}.",
+      "evidence_paths": [
+        "/workspace/docs/reference/kernel-manifests/llama-v11-manifest.md"
+      ],
+      "blockers": [
+        "llama-v11-manifest.md retains PEND=28 and CAND=5 rows to resolve before freeze"
+      ]
+    },
+    {
+      "gate_id": "PROMOTION-GATES-QUALITY-MMLU-GPQA",
+      "source": "promotion_gates.yaml",
+      "category": "promotion_floor",
+      "status": "MISSING",
+      "detail": "Incumbent v10 quality floor requires mmlu_pro(n=200) + gpqa(n=195) with truncation_audit; c27r5_quality_receipts=0.",
+      "evidence_paths": [
+        "/workspace/.claude/skills/kernel-promotion/promotion_gates.yaml"
+      ],
+      "blockers": [
+        "missing C27-r5 truncation-audited MMLU-Pro + GPQA quality gate receipt"
+      ]
+    },
+    {
+      "gate_id": "PROMOTION-GATES-BINARY-SET-PARITY",
+      "source": "promotion_gates.yaml",
+      "category": "promotion_floor",
+      "status": "PARTIAL",
+      "detail": "Executables vs v10 anchor: CPU=43/91, GPU=11/91.",
+      "evidence_paths": [
+        "/workspace/.claude/skills/kernel-promotion/promotion_gates.yaml"
+      ],
+      "blockers": [
+        "C27-r5 preview store omits examples/mtmd/full companion executables vs v10 anchor"
+      ]
+    },
+    {
+      "gate_id": "V11-122-PROMOTE",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PARTIAL",
+      "detail": "git_ancestor=True, cmake_LLAMA_LLGUIDANCE=OFF, llg_symbol=False.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "C27-r5 preview store built with LLAMA_LLGUIDANCE=OFF; rebuild with -DLLAMA_LLGUIDANCE=ON before v11 promotion"
+      ]
+    },
+    {
+      "gate_id": "V11-122-PROMOTE-FLAG",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PENDING_OPERATOR_HOLD",
+      "detail": "Flip ORCHESTRATOR_GRAMMAR_LLGUIDANCE=ON at promotion cutover only (must not flip while v10 serves).",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "blocked by operator hold until v11 cutover"
+      ]
+    },
+    {
+      "gate_id": "V11-122-GATE",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "MISSING",
+      "detail": "llg_flag_on=False, c27r5_llg_gate_receipts=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "requires LLAMA_LLGUIDANCE=ON build and 3-pair AB/BA llg vs nollg bench"
+      ]
+    },
+    {
+      "gate_id": "CH-17",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PARTIAL",
+      "detail": "Canonical C27-r5 serving configs cover 7 role profiles with drafters; stack_topology.yaml receipt_count=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md",
+        "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/C27-R5-CANONICAL-SERVING-CONFIGS.json"
+      ],
+      "blockers": [
+        "freeze-time stack_topology.yaml drafter_selection receipt owed at promotion"
+      ]
+    },
+    {
+      "gate_id": "CH-24",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PARTIAL",
+      "detail": "C27-r5 libllama.so trace-gating symbols cpu=True gpu=True, c27r5_fused_on_receipts=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "fused-ON runtime scratch-write test not re-run on C27-r5 (last run C6 smoke); operator ticks at promotion"
+      ]
+    },
+    {
+      "gate_id": "V6R-4a",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PARTIAL",
+      "detail": "fast-loader commits in ancestry=True, test-repack-parallel_in_c27r5_tests=False, v6r4a_receipts=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "run test-repack-parallel + CPU load vs v10 + full-pair decode A/B on promotion build"
+      ]
+    },
+    {
+      "gate_id": "V6R-4c",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "SATISFIED",
+      "detail": "checklist_checked=True, git_ancestor_98ab72f85=True.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": []
+    },
+    {
+      "gate_id": "FD-OFF-PROD",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PENDING_OPERATOR_HOLD",
+      "detail": "champion_commits_in_c27r5=True, GGML_FUSED_DECODE_ON_symbol=True.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "resolved in champion code (default-OFF); box closes when v11 replaces v10"
+      ]
+    },
+    {
+      "gate_id": "V11-MI210-PREFILL-RUNBOOK",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "MISSING",
+      "detail": "Q38FN GPU-prefill + concurrent :8083 co-residency receipts=0.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "missing concurrent :8083 + Q38FN 32k prefill co-residency measurement"
+      ]
+    },
+    {
+      "gate_id": "V11-POST-PADDLE",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PENDING_OPERATOR_HOLD",
+      "detail": "Post-promotion trigger PIP02-PADDLE-STACK-ENTRY executes after v11 freeze.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "post-promotion step under operator hold"
+      ]
+    },
+    {
+      "gate_id": "CH-18",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "PARTIAL",
+      "detail": "C27-r5 KPF restore/refused tests present=True; upstream watch-list PRs & Gemma restore checks remain partial.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "complete full-build CH-18 checks (KVU-12.2 gate b, Gemma restore, upstream watch-list reconciliation)"
+      ]
+    },
+    {
+      "gate_id": "CH-18.d",
+      "source": "v11-promotion-checklist.md",
+      "category": "checklist_gate",
+      "status": "MISSING",
+      "detail": "upstream_speech_commits_in_c27r5=False, cmake_LLAMA_BUILD_MTMD=OFF.",
+      "evidence_paths": [
+        "/workspace/handoffs/active/v11-promotion-checklist.md"
+      ],
+      "blockers": [
+        "#28957/#30629/#30636 absent from C27-r5 ancestry and LLAMA_BUILD_MTMD=OFF"
+      ]
+    }
+  ],
+  "self_test": {
+    "total": 6,
+    "passed": 6,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "operator_hold_blocks_promotion",
+        "passed": true
+      },
+      {
+        "name": "fail_closed_missing_ratification",
+        "passed": true
+      },
+      {
+        "name": "positive_authorized_ratification",
+        "passed": true
+      },
+      {
+        "name": "tampered_store_detected_partial",
+        "passed": true
+      },
+      {
+        "name": "missing_mi210_artifact_detected",
+        "passed": true
+      },
+      {
+        "name": "hip_spill_and_overlay_drift_detected",
+        "passed": true
+      }
+    ]
+  },
+  "json_hygiene": {
+    "clean": true,
+    "issues": []
+  }
+}

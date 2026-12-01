@@ -1,0 +1,174 @@
+{
+  "base_commit_sha": "b98cc6a0b8cb93c31449cf2c1df0c891df6ab453",
+  "box_ids": [
+    "KEEPER-GRANT-CAP",
+    "AKPL-P1",
+    "AKPL-P5",
+    "AKPL-P6"
+  ],
+  "branch": "feat/dec01-churn-akpl-verifier",
+  "canonical_repo": "epyc-inference-research",
+  "commit_sha": "e704f32d65ed49d6a20dc0675ab25e037029cecd",
+  "date_utc": "2026-12-01T20:33:08Z",
+  "disjointness_untouched": [
+    "v11_promotion_*",
+    "scripts/coordination/**",
+    "scripts/kernel_rnd/autokernel/loop/**",
+    "handoffs/"
+  ],
+  "done_when_audit": {
+    "akpl_p1_pure_gate_evaluator_and_verdict_filer_zero_llm": true,
+    "akpl_p5_mechanical_handback_verifier_and_failrule_router": true,
+    "akpl_p6_promotion_ratification_excluded": true,
+    "akpl_p6_readonly_decision_detector_3_option_packages": true,
+    "keeper_grant_cap_non_resumable_12h_max_verified": true,
+    "keeper_grant_cap_unmeasured_estimate_warning_verified": true,
+    "zero_disjoint_boundary_violations": true
+  },
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "gpu_or_cpu_inference_executed": false,
+  "gpu_touches": 0,
+  "handoff_sources": [
+    "handoffs/active/churn-pipeline.md:87-101",
+    "docs/design/autokernel-parallel-loop.md"
+  ],
+  "hygiene": {
+    "belief_tag_count": 0,
+    "excess_decimal_count": 0,
+    "hygiene_passed": true,
+    "long_digit_token_count": 0,
+    "pushed_is_false_or_absent": true,
+    "tmp_path_count": 0
+  },
+  "live_llama_server_launched": false,
+  "network_downloads_executed": false,
+  "on_disk_audit": {
+    "akpl_p6_workspace_scan": {
+      "all_packages_valid": true,
+      "contract_error_count": 0,
+      "counts_by_subkind": {
+        "cap_limit_boundary": 4,
+        "d9_ack_pending": 8,
+        "gate_open": 23,
+        "gate_unknown": 23,
+        "hold_all_rows_or_boxes": 1,
+        "hold_loop_launch": 6,
+        "operator_decision_non_promotion": 15
+      },
+      "counts_by_trigger_class": {
+        "active_hold": 7,
+        "cap_or_d9_boundary": 27,
+        "unresolved_gate": 46
+      },
+      "excluded_promotion_count": 21,
+      "handoffs_dir_present": true,
+      "scanned_handoff_files": 28,
+      "scanned_holds": 8,
+      "scanned_open_boxes": 1071,
+      "total_events": 80
+    },
+    "graph_kld_policy": {
+      "cpu_models": [
+        "q38_27b",
+        "q38fn"
+      ],
+      "gpu_models": [
+        "q38_27b",
+        "q38fn"
+      ],
+      "policy_sha256": "d3342abd6b31b329abb817f1d433df1b93da0735947b9abd2ba1716ba2e19d4a",
+      "present": true,
+      "ratification": "RATIFY-AK-GRAPH-KLD-THRESHOLDS-20261118",
+      "schema": "epyc.autokernel.graph_kld_policy.v1"
+    },
+    "prior_campaign_receipts": {
+      "akpl_p1_d9_boundary_clean": true,
+      "akpl_p1_evaluator_schema": "epyc.akpl.verdict.v1",
+      "akpl_p1_receipt_present": true,
+      "akpl_p1_sha256": "fd3689a7069bd4472b86aa39181149eb42dcfbb693b9017d010e031c794d82c2",
+      "akpl_p5_dryrun_top_coverage": 0.9682,
+      "akpl_p5_p6_receipt_present": true,
+      "akpl_p5_p6_sha256": "b84d947b9cde315b5aefd705ea34648248d5c1f05fb8137b6819e15c28d2e800",
+      "akpl_p5_result_coverage": 0.9749,
+      "akpl_p6_recorded_events": null,
+      "akpl_p6_recorded_excluded_promo": null
+    }
+  },
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_churn_akpl_verifier.patch",
+  "patch_sha256": "0a632507e74954ab6ba3f7fb9370e73b29ff97f44943c012f106f2a244a7c87d",
+  "pushed": false,
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "synthetic_checks": {
+    "akpl_p1": {
+      "fail_kld_gate_id": "kld.27b.max",
+      "fail_kld_verdict": "FAIL",
+      "filed_roundtrip_verdict": "PASS",
+      "futility_harness_gate_id": "declared.harness_failure",
+      "futility_harness_verdict": "FUTILITY",
+      "llm_turns": 0,
+      "noise_verdict": "NOISE",
+      "pass_gate_id": "all_gates_pass",
+      "pass_verdict": "PASS"
+    },
+    "akpl_p5": {
+      "candidate_tbo_klass": "correctness_gate",
+      "candidate_tbo_side": "candidate",
+      "fallback_used_only_on_unclassified": true,
+      "handback_empty_stamp": "UNVERIFIED",
+      "handback_positive_stamp": "VERIFIED",
+      "handback_prod_guard_rules": [
+        "HB-PROD-TREE-UNTOUCHED"
+      ],
+      "handback_prod_guard_stamp": "UNVERIFIED",
+      "harness_consumes_main_turn": false,
+      "harness_fail_side": "harness",
+      "harness_route_target": "pipeline_inbox"
+    },
+    "akpl_p6": {
+      "never_sends": true,
+      "promotion_signing_excluded": true,
+      "read_only": true,
+      "synthetic_all_packages_valid": true,
+      "synthetic_counts_by_trigger_class": {
+        "active_hold": 1,
+        "cap_or_d9_boundary": 1,
+        "unresolved_gate": 1
+      },
+      "synthetic_excluded_promotion_count": 1,
+      "synthetic_total_events": 3,
+      "synthetic_traceability_done_when_met": true
+    },
+    "all_synthetic_checks_passed": true,
+    "keeper_grant_cap": {
+      "margin_40000s_capped_s": 43200,
+      "non_resumable_52h_keeper_capped_s": 43200,
+      "non_resumable_52h_publish_reason_code": "NON_RESUMABLE_ESTIMATE_EXCEEDS_MAX_GRANT_S",
+      "non_resumable_52h_publish_refused": true,
+      "resumable_52h_admitted": true,
+      "resumable_52h_uncapped": true
+    }
+  },
+  "task_class": "non-inference",
+  "touched_files": [
+    {
+      "lines": 1030,
+      "path": "scripts/benchmark/churn_akpl_offline_verifier.py",
+      "sha256": "4ebe8cf0ff8fdae04f05e9d45dd0af84d678a665d8e5c74f0e31381e5fdc22c9"
+    },
+    {
+      "lines": 463,
+      "path": "tests/test_churn_akpl_offline_verifier.py",
+      "sha256": "8b75687c8d8476d81b1c7f9e9aa917f66c137e8ba16bfc599dfb01a6ffb44353"
+    }
+  ],
+  "verification": {
+    "pytest_command": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_churn_akpl_offline_verifier.py",
+    "pytest_failed": 0,
+    "pytest_passed": 6,
+    "pytest_skipped": 0,
+    "regrowth_guard_violations": 0,
+    "ruff_check": "All checks passed! (0 errors)"
+  },
+  "verifier_version": "epyc.churn_akpl_offline_verifier.v1",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-churn-akpl-verifier-20261201"
+}
