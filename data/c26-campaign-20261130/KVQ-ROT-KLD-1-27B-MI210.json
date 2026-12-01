@@ -1,0 +1,87 @@
+{
+  "schema": "epyc.kvq_rot_kld_1.mi210.v1",
+  "timestamp_utc": "2026-12-01T13:00:02.364542+00:00",
+  "commit": "efc36f1b9",
+  "model": "/mnt/raid0/llm/models/Qwen3.8-27B-Q8_0.gguf",
+  "chunks": 16,
+  "arms": {
+    "f16_kv_ref": {
+      "rc": 0,
+      "ctk": "f16",
+      "ctv": "f16",
+      "env": {},
+      "wall_s": 16.69,
+      "ppl": 7.4663,
+      "ppl_err": 0.29449,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "max_kld": null,
+      "same_top_p": null
+    },
+    "q8_0_kv": {
+      "rc": 0,
+      "ctk": "q8_0",
+      "ctv": "q8_0",
+      "env": {},
+      "wall_s": 15.88,
+      "ppl": 7.465456,
+      "ppl_err": 0.294416,
+      "mean_kld": 5.1e-05,
+      "mean_kld_err": 1.4e-05,
+      "max_kld": 0.043577,
+      "same_top_p": 99.779,
+      "ppl_base": 7.46212,
+      "median_kld": 1.1e-05,
+      "mean_delta_p_pct": 0.001,
+      "mean_delta_p_err_pct": 0.002,
+      "same_top_p_err": 0.073
+    },
+    "q4_0_kv_rot_on": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {},
+      "wall_s": 16.51,
+      "ppl": 7.491759,
+      "ppl_err": 0.295483,
+      "mean_kld": 0.002452,
+      "mean_kld_err": 0.000206,
+      "max_kld": 0.659885,
+      "same_top_p": 97.892,
+      "ppl_base": 7.46212,
+      "median_kld": 0.001026,
+      "mean_delta_p_pct": -0.076,
+      "mean_delta_p_err_pct": 0.019,
+      "same_top_p_err": 0.225
+    },
+    "q4_0_kv_rot_off": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {
+        "LLAMA_ATTN_ROT_DISABLE": "1"
+      },
+      "wall_s": 16.52,
+      "ppl": 7.484066,
+      "ppl_err": 0.294626,
+      "mean_kld": 0.003349,
+      "mean_kld_err": 0.000129,
+      "max_kld": 0.257514,
+      "same_top_p": 97.01,
+      "ppl_base": 7.46212,
+      "median_kld": 0.001659,
+      "mean_delta_p_pct": -0.082,
+      "mean_delta_p_err_pct": 0.024,
+      "same_top_p_err": 0.267
+    }
+  },
+  "summary": {
+    "q8_0_mean_kld": 5.1e-05,
+    "q4_0_rot_on_mean_kld": 0.002452,
+    "q4_0_rot_off_mean_kld": 0.003349,
+    "rot_kld_reduction_pct": 26.78,
+    "q4_0_rot_on_same_top_p": 97.892,
+    "q4_0_rot_off_same_top_p": 97.01,
+    "verdict": "PASS_ROTATION_REDUCES_Q4_KLD"
+  }
+}

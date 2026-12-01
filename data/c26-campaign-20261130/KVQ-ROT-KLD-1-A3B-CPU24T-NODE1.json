@@ -1,0 +1,156 @@
+{
+  "schema": "epyc.kvq_rot_kld_1.cpu24t.v2",
+  "timestamp_utc": "2026-12-01T12:58:20.769534+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build_sha": "dc7f6eb49",
+  "model": "/mnt/raid0/llm/models/Qwen3.6-35B-A3B-MTP-Q8_0.gguf",
+  "wikitext": "/mnt/raid0/llm/datasets/wikitext-2-raw/wiki.test.raw",
+  "chunks": 16,
+  "numa_node": 1,
+  "threads": 24,
+  "arms": {
+    "f16_kv_ref": {
+      "rc": 0,
+      "ctk": "f16",
+      "ctv": "f16",
+      "env": {},
+      "wall_s": 44.17,
+      "ppl": 7.3261,
+      "ppl_err": 0.29403,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "same_top_p": null
+    },
+    "q8_0_kv": {
+      "rc": 0,
+      "ctk": "q8_0",
+      "ctv": "q8_0",
+      "env": {},
+      "wall_s": 43.9,
+      "ppl": 7.329512,
+      "ppl_err": 0.294217,
+      "mean_kld": 0.004494,
+      "mean_kld_err": 0.000442,
+      "same_top_p": 97.598,
+      "ppl_base": 7.316805,
+      "median_kld": 0.001411,
+      "max_kld": 1.595812,
+      "mean_delta_p_pct": -0.008,
+      "mean_delta_p_err_pct": 0.03,
+      "same_top_p_err": 0.24
+    },
+    "q4_0_kv_rot_on": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {},
+      "wall_s": 43.47,
+      "ppl": 7.339515,
+      "ppl_err": 0.294925,
+      "mean_kld": 0.009637,
+      "mean_kld_err": 0.000568,
+      "same_top_p": 95.049,
+      "ppl_base": 7.316805,
+      "median_kld": 0.003875,
+      "max_kld": 1.494538,
+      "mean_delta_p_pct": 0.012,
+      "mean_delta_p_err_pct": 0.044,
+      "same_top_p_err": 0.34
+    },
+    "q4_0_kv_rot_off": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {
+        "LLAMA_ATTN_ROT_DISABLE": "1"
+      },
+      "wall_s": 44.77,
+      "ppl": 7.398167,
+      "ppl_err": 0.297548,
+      "mean_kld": 0.013015,
+      "mean_kld_err": 0.000822,
+      "same_top_p": 94.853,
+      "ppl_base": 7.316805,
+      "median_kld": 0.005967,
+      "max_kld": 2.835051,
+      "mean_delta_p_pct": -0.167,
+      "mean_delta_p_err_pct": 0.05,
+      "same_top_p_err": 0.346
+    }
+  },
+  "p2_sumrows_baseline_24t": {
+    "rc": 0,
+    "output": "[moe-wsum-fold] MOE_WSUM_FOLD enabled\nTesting 1 devices\n\nBackend 1/1: CPU\n  Device description: AMD EPYC 9655 96-Core Processor\n  Device memory: 1160618 MB (1160618 MB free)\n\n  SUM_ROWS(type=f32,ne=[8192,1,1,1],permute=0,slice=0):               188393 runs -     5.49 us/run -       32 kB/run - \u001b[1;34m   5.56 GB/s\u001b[0m\n  SUM_ROWS(type=f32,ne=[8192,8192,1,1],permute=0,slice=0):                32 runs - 42208.84 us/run -   262176 kB/run - \u001b[1;34m   6.11 GB/s\u001b[0m\n  SUM_ROWS(type=f32,ne=[128,8192,1,1],permute=0,slice=0):               4066 runs -   412.66 us/run -     4128 kB/run - \u001b[1;34m   9.54 GB/s\u001b[0m\n  Backend CPU: \u001b[1;32mOK\u001b[0m\n1/1 backends passed\n\u001b[1;32mOK\u001b[0m\n"
+  },
+  "kld_arms": {
+    "f16_kv_ref": {
+      "rc": 0,
+      "ctk": "f16",
+      "ctv": "f16",
+      "env": {},
+      "extra_args": [],
+      "wall_s": 44.82,
+      "ppl": 7.3261,
+      "ppl_err": 0.29403,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "max_kld": null,
+      "same_top_p": null
+    },
+    "q8_0_kv": {
+      "rc": 0,
+      "ctk": "q8_0",
+      "ctv": "q8_0",
+      "env": {},
+      "extra_args": [],
+      "wall_s": 49.63,
+      "ppl": null,
+      "ppl_err": null,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "max_kld": 1.595812,
+      "same_top_p": 97.598
+    },
+    "q4_0_kv_rot_on": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {},
+      "extra_args": [],
+      "wall_s": 50.61,
+      "ppl": null,
+      "ppl_err": null,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "max_kld": 1.494538,
+      "same_top_p": 95.049
+    },
+    "q4_0_kv_rot_off": {
+      "rc": 0,
+      "ctk": "q4_0",
+      "ctv": "q4_0",
+      "env": {
+        "LLAMA_ATTN_ROT_DISABLE": "1"
+      },
+      "extra_args": [],
+      "wall_s": 49.82,
+      "ppl": null,
+      "ppl_err": null,
+      "mean_kld": null,
+      "mean_kld_err": null,
+      "max_kld": 2.835051,
+      "same_top_p": 94.853
+    }
+  },
+  "summary": {
+    "q8_0_mean_kld": 0.004494,
+    "q4_0_rot_on_mean_kld": 0.009637,
+    "q4_0_rot_off_mean_kld": 0.013015,
+    "rot_kld_reduction_pct": 25.95,
+    "q4_0_rot_on_max_kld": 1.494538,
+    "q4_0_rot_off_max_kld": 2.835051,
+    "q4_0_rot_on_ppl": 7.339515,
+    "q4_0_rot_off_ppl": 7.398167,
+    "verdict": "PASS_ROTATION_REDUCES_Q4_KLD_AND_PPL"
+  }
+}
