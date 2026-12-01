@@ -74,7 +74,7 @@ KNOB_DEFAULT_FLIP_ON = diff("ggml/src/ggml-cpu/ggml-cpu.c", """-    ggml_cpu_fix
 
 # --- fixture adapter over the production classifier (AKX-P1e) ------------------------
 from ..loop.blast_radius import (WorkloadRecord, classify as _classify,  # noqa: E402
-                                 _static_types, exercised_knob_flips, is_no_op)
+                                 _static_types, exercised_knob_flips, is_no_op)  # noqa: E402,F401  (re-exported: tests use C.<name>)
 
 
 def workload(wid: str, *, types=None, **kw: Any) -> WorkloadRecord:
