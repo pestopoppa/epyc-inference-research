@@ -1,0 +1,55 @@
+{
+  "schema": "epyc.cpu_sumrows_mt_avx512_1m.nodes23_48t.v1",
+  "timestamp_utc": "2026-12-01T16:32:38Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build_sha": "e46ef8f8a",
+  "threads": 48,
+  "tbo_sum_rows_cpu_bit_identical": true,
+  "shapes": {
+    "1048576x4": {
+      "off_mean_us": 1287.45,
+      "on_mean_us": 21.951,
+      "speedup_x": 58.65,
+      "on_gbps": 955.39,
+      "checksum_abs_diff": 0.0
+    },
+    "1048576x8": {
+      "off_mean_us": 1813.896,
+      "on_mean_us": 31.377,
+      "speedup_x": 57.81,
+      "on_gbps": 1203.06,
+      "checksum_abs_diff": 0.0
+    },
+    "1048576x16": {
+      "off_mean_us": 3700.867,
+      "on_mean_us": 87.792,
+      "speedup_x": 42.15,
+      "on_gbps": 812.18,
+      "checksum_abs_diff": 2e-06
+    },
+    "2097152x4": {
+      "off_mean_us": 2596.971,
+      "on_mean_us": 30.609,
+      "speedup_x": 84.84,
+      "on_gbps": 1370.28,
+      "checksum_abs_diff": 0.0
+    },
+    "1x1048576": {
+      "off_mean_us": 517.852,
+      "on_mean_us": 37.669,
+      "speedup_x": 13.75,
+      "on_gbps": 111.35,
+      "checksum_abs_diff": 0.110352
+    },
+    "1x8192": {
+      "off_mean_us": 4.347,
+      "on_mean_us": 0.425,
+      "speedup_x": 10.23,
+      "on_gbps": 77.03,
+      "checksum_abs_diff": 3.1e-05
+    }
+  },
+  "all_1m_x_4_16_ge_5x": true,
+  "single_row_zero_regression": true,
+  "verdict": "PASS_CLOSE_CPU_SUMROWS_MT_AVX512_1"
+}

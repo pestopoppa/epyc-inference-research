@@ -1,0 +1,41 @@
+{
+  "schema": "epyc.q38fn_48t_c27r4_df2_peak.nodes23.v1",
+  "timestamp_utc": "2026-12-01T16:41:55Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "build_sha": "e46ef8f8a",
+  "depths": {
+    "d1k": {
+      "prompt_n": 980,
+      "med_pp_tps": 187.0,
+      "med_tg_tps": 24.77,
+      "peak_tg_tps": 25.09,
+      "med_acc": 0.5179,
+      "shas": [
+        "0xae077b8fedd2",
+        "0xae077b8fedd2"
+      ]
+    },
+    "d16k": {
+      "prompt_n": 15560,
+      "med_pp_tps": 211.56,
+      "med_tg_tps": 18.6,
+      "peak_tg_tps": 18.87,
+      "med_acc": 0.5577,
+      "shas": [
+        "0xb42cfd06facc",
+        "0xb42cfd06facc"
+      ]
+    },
+    "d32k": {
+      "prompt_n": 31139,
+      "med_pp_tps": 186.38,
+      "med_tg_tps": 12.47,
+      "peak_tg_tps": 13.48,
+      "med_acc": 0.4716,
+      "shas": [
+        "0xb3192e61655a",
+        "0xb3192e61655a"
+      ]
+    }
+  }
+}
