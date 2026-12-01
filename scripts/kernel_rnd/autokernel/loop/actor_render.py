@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Mapping, Sequence
 
 from . import gpu_counter_signals
@@ -347,8 +348,9 @@ def render_context(context: Mapping[str, Any], *, limit: int = 12,
     # Critic-ACCEPTED hypotheses whose patches failed and which are queued to be
     # re-authored (loop.PATCH_ROUNDS_EXHAUSTED / SCOPE_BLOCKED): the next draws resume
     # them BEFORE the planner is asked, so proposing one again duplicates queued work.
-    pending = [row for row in (context.get("pending_accepted_hypotheses") or [])
-               if isinstance(row, Mapping)][:limit]
+    pending_all = [row for row in (context.get("pending_accepted_hypotheses") or [])
+                   if isinstance(row, Mapping)]
+    pending = pending_all[:limit]
     if pending:
         lines.append("## Accepted hypotheses pending authoring — do NOT re-propose these")
         lines.append("Each was accepted by the critic; its patches failed on authoring or "
@@ -365,8 +367,15 @@ def render_context(context: Mapping[str, Any], *, limit: int = 12,
                             if row.get("blocked_reason") else ""))
         lines.append("")
 
-    superseded = [row for row in (context.get("prior_experiments") or [])
-                  if row.get("status") == "superseded"][:limit]
+    superseded = _unmeasured_superseded_rows(
+        context.get("prior_experiments") or [],
+        already_at_head=already_at_head,
+        kept_rows=kept_rows,
+        pending_rows=pending_all,
+        runtime_rows=[row for row in (context.get("runtime_treatments_observed") or [])
+                      if isinstance(row, Mapping)],
+        limit=limit,
+    )
     if superseded:
         lines.append("## Formed but never measured — consider these FIRST")
         lines.append("Each was authored against a champion that moved before it could "
@@ -953,3 +962,104 @@ def _mechanism_family(row: Mapping[str, Any]) -> str | None:
         if any(needle in text for needle in needles):
             return family
     return None
+
+
+def _norm_text(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    collapsed = re.sub(r"\s+", " ", value.strip().lower())
+    return collapsed or None
+
+
+def _idea_tokens(row: Mapping[str, Any]) -> tuple[str | None, str | None, str | None, str | None]:
+    """Canonical identity tokens for deduplicating/filtering superseded ideas (DS41-C91)."""
+    mech = _norm_text(row.get("mechanism_id"))
+    fp = next((_norm_text(row.get(k)) for k in (
+        "fingerprint", "hypothesis_fingerprint", "idea_fingerprint", "hypothesis_id")
+        if _norm_text(row.get(k))), None)
+    title = next((_norm_text(row.get(k)) for k in ("canonical_title", "title")
+                  if _norm_text(row.get(k))), None)
+    stmt = _norm_text(row.get("statement"))
+    return mech, fp, title, stmt
+
+
+def _ideas_match(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
+    ma, fa, ta, sa = _idea_tokens(a)
+    mb, fb, tb, sb = _idea_tokens(b)
+    if ma and mb and ma == mb:
+        return True
+    if fa and fb and fa == fb:
+        return True
+    if ta and tb and ta == tb:
+        return True
+    if sa and sb and sa == sb and (len(sa) >= 16 or not (ma and mb)):
+        return True
+    return False
+
+
+def _row_is_stale_epoch(row: Mapping[str, Any]) -> bool:
+    return bool(row.get("stale_epoch")) or row.get("same_epoch") is False
+
+
+def _unmeasured_superseded_rows(
+    prior_experiments: Sequence[Any],
+    *,
+    already_at_head: Sequence[str],
+    kept_rows: Sequence[Mapping[str, Any]],
+    pending_rows: Sequence[Mapping[str, Any]],
+    runtime_rows: Sequence[Mapping[str, Any]],
+    limit: int,
+) -> list[Mapping[str, Any]]:
+    """DS41-C91: return superseded rows still genuinely unmeasured on the current champion.
+
+    Drops any superseded row already implemented at head, queued in pending authoring,
+    observed in runtime treatments, explicitly linked via superseded_by/supersedes, or
+    already re-proposed/recorded on the current champion, and deduplicates repeats before
+    applying `limit`.
+    """
+    prior = [row for row in prior_experiments if isinstance(row, Mapping)]
+    head_mechs = {m.strip().lower() for m in already_at_head if isinstance(m, str) and m.strip()}
+    superseding_ids = {row.get("supersedes") for row in prior if row.get("supersedes")}
+    settled_others = [
+        row for row in prior
+        if row.get("status") not in ("superseded", "abstained")
+    ]
+    blocked_refs = [*kept_rows, *pending_rows, *runtime_rows]
+
+    kept: list[Mapping[str, Any]] = []
+    for row in prior:
+        if row.get("status") != "superseded":
+            continue
+        if row.get("superseded_by"):
+            continue
+        aid = row.get("attempt_id")
+        if aid and aid in superseding_ids:
+            continue
+        mech, *_ = _idea_tokens(row)
+        if mech and mech in head_mechs:
+            continue
+        if any(_ideas_match(row, ref) for ref in blocked_refs):
+            continue
+        row_ts = str(row.get("recorded_at") or "")
+        already_reproposed = False
+        for other in settled_others:
+            if other is row or not _ideas_match(row, other):
+                continue
+            other_ts = str(other.get("recorded_at") or "")
+            if row_ts and other_ts:
+                if other_ts >= row_ts:
+                    already_reproposed = True
+                    break
+                continue
+            if _row_is_stale_epoch(other) and not _row_is_stale_epoch(row):
+                continue
+            already_reproposed = True
+            break
+        if already_reproposed:
+            continue
+        if any(_ideas_match(row, prev) for prev in kept):
+            continue
+        kept.append(row)
+        if len(kept) >= limit:
+            break
+    return kept

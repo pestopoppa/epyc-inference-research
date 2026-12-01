@@ -22,7 +22,9 @@ import threading
 import time
 from typing import Iterator, Mapping
 
-DEVICE_LOCK = Path("/mnt/raid0/llm/tmp/gpu_device.mi210_0.lock")
+DEFAULT_DEVICE_LOCK = Path("/mnt/raid0/llm/tmp/gpu_device.mi210_0.lock")
+DEVICE_LOCK_ENV = "AUTOKERNEL_GPU_DEVICE_LOCK"
+DEVICE_LOCK = Path(os.environ.get(DEVICE_LOCK_ENV) or DEFAULT_DEVICE_LOCK)
 DEVICE_ID = "mi210_0"
 
 
@@ -1193,7 +1195,8 @@ class WindowDeviceHold:
         return True
 
 
-__all__ = ["ClaimRefused", "CpuClaimLease", "DEVICE_ID", "DEVICE_LOCK", "GPU_QUIET_ROLE",
+__all__ = ["ClaimRefused", "CpuClaimLease", "DEFAULT_DEVICE_LOCK", "DEVICE_ID", "DEVICE_LOCK",
+           "DEVICE_LOCK_ENV", "GPU_QUIET_ROLE",
            "device_claim_refusal",
            "INHERITED_DEVICE_LOCK_ENV", "WindowDeviceHold",
            "gpu_quiet_preflight", "hold", "hold_cpu", "hold_gpu_quiet_measurement",

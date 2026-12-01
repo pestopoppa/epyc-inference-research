@@ -370,3 +370,45 @@ def test_real_owner_exclusive_hold_is_a_gpu_only_device_receipt(real_gpu_quiet, 
         f":{lock.stat().st_ino}")
     with quiet.gpu_quiet_lock("shared", role="autokernel-cpu", request_tag="t"):
         assert claim.gpu_quiet_exclusive_holder(claim.observe_gpu_quiet(lock)) is None
+
+
+def test_device_lock_fixture_isolates_in_process_and_subprocess(tmp_path, real_device_lock):
+    """DS41-W-30 (DS41-C82): pytest fixtures redirect claim.DEVICE_LOCK and its env
+    override to a private per-test path (in-process and in subprocesses) while
+    `real_device_lock` / `claim.DEFAULT_DEVICE_LOCK` exposes the production constant."""
+    import os
+    import subprocess
+    prod_dir = Path("/mnt/raid0/llm/tmp")
+    assert real_device_lock == claim.DEFAULT_DEVICE_LOCK == prod_dir / "gpu_device.mi210_0.lock"
+    assert claim.DEVICE_LOCK != real_device_lock
+    assert claim.DEVICE_LOCK.parent != prod_dir
+    assert not claim.DEVICE_LOCK.match("/mnt/raid0/llm/tmp/gpu_device.*.lock")
+    env_lock = Path(os.environ[claim.DEVICE_LOCK_ENV])
+    assert env_lock == claim.DEVICE_LOCK
+    assert env_lock.parent != prod_dir
+
+    # Subprocesses launched inside a test inherit the private lock via env, never the live host lock.
+    repo = Path(__file__).resolve().parents[4]
+    out = subprocess.check_output(
+        [sys.executable, "-c",
+         "from scripts.kernel_rnd.autokernel.loop import claim; print(claim.DEVICE_LOCK)"],
+        cwd=repo, env={**os.environ, "PYTHONPATH": str(repo)}, text=True, timeout=30).strip()
+    assert Path(out) == claim.DEVICE_LOCK and Path(out) != real_device_lock
+
+
+def test_exclusive_sentinel_flock_does_not_block_default_fixture_device_lock(tmp_path):
+    """DS41-W-30 (DS41-C82): holding an exclusive flock on a sentinel lock path
+    representing a live loop's lock does not block or contend with default pytest
+    fixture execution (`claim.hold()`, `device_claim_refusal()`, `WindowDeviceHold`)."""
+    sentinel = tmp_path / "sentinel-live-loop.gpu_device.mi210_0.lock"
+    with sentinel.open("a") as held:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert claim.DEVICE_LOCK != sentinel
+        assert claim.device_claim_refusal() is None
+        with claim.hold() as receipt:
+            assert Path(receipt["lock_path"]) == claim.DEVICE_LOCK
+            assert receipt.observe()["status"] == "held"
+        window_file = tmp_path / "window.json"
+        window_file.write_text('{"state":"idle"}', encoding="utf-8")
+        whold = claim.WindowDeviceHold(window_path=window_file)
+        assert whold.lock_path == claim.DEVICE_LOCK and whold.lock_path != sentinel

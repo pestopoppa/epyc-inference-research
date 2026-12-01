@@ -40,6 +40,7 @@ _ORCHESTRATOR_CANDIDATES = (Path("/workspace/repos/epyc-orchestrator"),
 
 _REAL_GPU_QUIET = {"hold_gpu_quiet_measurement": claim.hold_gpu_quiet_measurement,
                    "gpu_quiet_preflight": claim.gpu_quiet_preflight}
+_REAL_DEVICE_LOCK = claim.DEFAULT_DEVICE_LOCK
 
 
 @pytest.fixture(autouse=True)
@@ -59,10 +60,12 @@ def _isolate_host_claims(tmp_path_factory):
             holds.append("exit")
 
     with pytest.MonkeyPatch.context() as patch:
+        device_lock = root / "gpu_device.mi210_0.lock"
         patch.setenv("ORCHESTRATOR_TMP_DIR", str(root / "orchestrator-locks"))
         patch.setenv("AUTOKERNEL_CURRENT_SERIAL_RUN_POINTER", str(root / "current-serial-run.json"))
         patch.setenv("AUTOKERNEL_CURRENT_SERIAL_RUN_TRUSTED_ROOT", str(tmp_path_factory.getbasetemp()))
-        patch.setattr(claim, "DEVICE_LOCK", root / "gpu_device.mi210_0.lock")
+        patch.setenv(claim.DEVICE_LOCK_ENV, str(device_lock))
+        patch.setattr(claim, "DEVICE_LOCK", device_lock)
         patch.setattr(claim, "hold_gpu_quiet_measurement", hold_gpu_quiet_measurement)
         patch.setattr(claim, "gpu_quiet_preflight", lambda: root / "gpu_quiet.lock")
         # G1: the MI210 window file, schedule and session bus are live shared state;
@@ -125,6 +128,12 @@ def gpu_quiet_holds(_isolate_host_claims):
 @pytest.fixture
 def real_gpu_quiet():
     return dict(_REAL_GPU_QUIET)
+
+
+@pytest.fixture
+def real_device_lock():
+    """Explicit opt-in to the real production device-lock path constant."""
+    return _REAL_DEVICE_LOCK
 
 
 def belief_ready_answer(target=None, *, evidence=None, sync_action="already-fresh", **extra):

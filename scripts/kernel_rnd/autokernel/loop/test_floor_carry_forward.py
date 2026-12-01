@@ -768,3 +768,111 @@ def test_claim_other_oserror_raises_rather_than_silently_skipping(tmp_path, monk
     assert "PermissionError" in str(caught.value)
     assert recipe.recipe_hash[:12] in str(caught.value)
     assert pending.is_file()  # the request was never silently dropped
+
+
+# ---------------------------------------------------------------------------------
+# DS41-W-32 (DS41-C92, operator decision 2026-11-02): after an anchor advance,
+# prefer a valid, clean carried lineage floor over a contaminated/wider, suspect,
+# or unguarded COR exact floor.
+# ---------------------------------------------------------------------------------
+
+def _calibrated_gap(store: Path, recipe, build: str, *, gap_frac: float,
+                    window_end: float, suspect: bool = False, guarded: bool = True):
+    """Calibrate a replay-valid matched floor whose real pair spread yields ~gap_frac."""
+    from unittest import mock
+    calls = []
+
+    def gap_measure(_recipe, _build_dir, _port, *, evidence, **_kwargs):
+        calls.append(1)
+        evidence.append({"schema": serving.RESIDENCY_SCHEMA, "backend": "cpu",
+                         "status": "not_applicable", "window_start": window_end - 1.0,
+                         "window_end": window_end, "samples": 0})
+        idx = len(calls) - 1
+        pair_idx, side = divmod(idx, 2)
+        hi = 10.0 * (1.0 + gap_frac)
+        return (10.0 if side == 0 else hi) if pair_idx % 2 == 0 else (hi if side == 0 else 10.0)
+
+    launch = _launch(recipe, build)
+    with mock.patch.object(serving, "_measure_once", gap_measure):
+        row = serving.calibrate_floor(recipe, Path(build), samples=24,
+                                      resolved_recipe=launch, frozen_requests=REQUESTS,
+                                      **MODE)
+    row = dict(row)
+    row["residency"] = {**row["residency"], "window_end": window_end}
+    row["suspect"] = suspect
+    if guarded:
+        row["outlier_guard"] = {
+            **row["outlier_guard"],
+            "schema": serving.OUTLIER_GUARD_SCHEMA_V2,
+            "semantics": serving.OUTLIER_GUARD_EVIDENCE_BASED,
+            "applied": True,
+            "suspect": suspect,
+        }
+    else:
+        row["outlier_guard"] = {
+            "schema": "epyc.autokernel.serving_floor_outlier_guard.v1",
+            "applied": True,
+        }
+    row["content_sha256"] = serving._digest(
+        {k: v for k, v in row.items() if k not in {"content_sha256", "conditions"}})
+    path = _write_custom_floor(store, recipe, launch, row)
+    return launch, json.loads(path.read_text()), path
+
+
+def _write_custom_floor(store: Path, recipe, launch, row: dict) -> Path:
+    floor_store = run._source_floor_store(store, recipe, launch,
+                                          instrument=serving.MATCHED_INSTRUMENT)
+    target = serving.floor_path(floor_store, recipe, frozen_requests=REQUESTS, **MODE)
+    if target.exists():
+        target.unlink()
+    return Path(run._write_new_source_floor(
+        floor_store, recipe, launch, row,
+        frozen_requests=REQUESTS, instrument=serving.MATCHED_INSTRUMENT, pairs=5))
+
+
+def test_c92_prefers_clean_carried_floor_over_contaminated_wider_cor_floor_after_anchor_advance(
+        tmp_path, monkeypatch, capsys):
+    """DS41-C92 (operator 2026-11-02): COR exact floor ~4.533% (contaminated/wider) vs
+    ~1.876% clean carried lineage floor -> carried floor wins after anchor advance."""
+    recipe = _recipe()
+    cor, cor_row, _cor_path = _calibrated_gap(
+        tmp_path, recipe, "/cor", gap_frac=0.04533, window_end=1000.0, suspect=False, guarded=True)
+    _parent, clean_row, clean_path = _calibrated_gap(
+        tmp_path, recipe, "/parent", gap_frac=0.01876, window_end=2000.0, suspect=False, guarded=True)
+    assert cor_row["floor_pct"] > 4.0 and clean_row["floor_pct"] < 2.5
+    _aa(tmp_path, recipe, effect_pct=-0.8, recorded_at=_iso(2060.0))
+
+    tip = _launch(recipe, BUILD)
+    monkeypatch.setattr(run, "_cpu_arm", lambda _launch, build: cor)
+    _store, reading, carry = _select(tmp_path, recipe, tip, cor_build=Path("/cor"))
+
+    assert reading.provenance == run.FLOOR_CARRY_PROVENANCE
+    assert reading.floor_pct == clean_row["floor_pct"]
+    assert reading.path == clean_path
+    assert carry is not None and carry["floor_pct"] == clean_row["floor_pct"]
+    assert "DS41-C92" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cor_kwargs", [
+    {"gap_frac": 0.04533, "window_end": 3000.0, "suspect": True, "guarded": True},
+    {"gap_frac": 0.01500, "window_end": 3000.0, "suspect": True, "guarded": True},
+    {"gap_frac": 0.01500, "window_end": 3000.0, "suspect": False, "guarded": False},
+])
+def test_c92_prefers_clean_carried_floor_over_suspect_or_unguarded_cor_floor(
+        tmp_path, monkeypatch, cor_kwargs):
+    """Even if COR's floor is newer or nominally tighter, a suspect or unguarded COR
+    floor loses to a clean v2-guarded carried lineage floor after an anchor advance."""
+    recipe = _recipe()
+    _parent, clean_row, clean_path = _calibrated_gap(
+        tmp_path, recipe, "/parent", gap_frac=0.01876, window_end=2000.0, suspect=False, guarded=True)
+    cor, _cor_row, _ = _calibrated_gap(tmp_path, recipe, "/cor", **cor_kwargs)
+    _aa(tmp_path, recipe, effect_pct=-0.5, recorded_at=_iso(3060.0))
+
+    tip = _launch(recipe, BUILD)
+    monkeypatch.setattr(run, "_cpu_arm", lambda _launch, build: cor)
+    _store, reading, carry = _select(tmp_path, recipe, tip, cor_build=Path("/cor"))
+
+    assert reading.provenance == run.FLOOR_CARRY_PROVENANCE
+    assert reading.floor_pct == clean_row["floor_pct"]
+    assert reading.path == clean_path
+    assert carry is not None and carry["parent_floor_path"] == str(clean_path)

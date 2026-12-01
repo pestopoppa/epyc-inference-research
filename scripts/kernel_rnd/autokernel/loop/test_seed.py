@@ -258,6 +258,121 @@ class SupersededCandidatesReachThePlannerFirst(unittest.TestCase):
             {"status": "measured_null", "mechanism_id": "akm-x"}]})
         self.assertNotIn("Formed but never measured", text)
 
+    def test_drops_superseded_ideas_already_kept_or_queued_or_reproposed(self):
+        """DS41-W-31 (DS41-C91): never recommend 'consider FIRST' for ideas already
+        kept at head, queued in pending authoring, linked via superseded_by, or
+        already re-proposed on the current champion, while keeping genuinely unmeasured ones."""
+        still_unmeasured = {
+            "attempt_id": "sup-open",
+            "status": "superseded",
+            "mechanism_id": "akm-genuinely-unmeasured",
+            "statement": "prefetch next q4_k super-block",
+            "falsifier": "tg128 does not improve",
+            "refusal_reason": "formed against c0, champion advanced",
+            "recorded_at": "2026-11-01T10:00:00Z",
+        }
+        already_kept = {
+            "attempt_id": "sup-kept",
+            "status": "superseded",
+            "mechanism_id": "akm-already-kept",
+            "statement": "already kept via accumulator",
+            "recorded_at": "2026-11-01T09:00:00Z",
+        }
+        already_queued = {
+            "attempt_id": "sup-queued",
+            "status": "superseded",
+            "mechanism_id": "akm-queued-pending",
+            "statement": "queued for re-authoring",
+            "recorded_at": "2026-11-01T09:10:00Z",
+        }
+        already_measured = {
+            "attempt_id": "sup-measured",
+            "status": "superseded",
+            "mechanism_id": "akm-reproposed-null",
+            "statement": "replace the scale unpack with a LUT",
+            "recorded_at": "2026-11-01T09:20:00Z",
+        }
+        reproposed_later = {
+            "attempt_id": "meas-1",
+            "status": "measured_null",
+            "mechanism_id": "akm-reproposed-null",
+            "statement": "replace the scale unpack with a LUT",
+            "same_epoch": True,
+            "recorded_at": "2026-11-01T11:00:00Z",
+        }
+        renamed_reproposal = {
+            "attempt_id": "sup-renamed",
+            "status": "superseded",
+            "mechanism_id": "akm-old-name",
+            "canonical_title": "Unroll Q8_0 inner dot loop",
+            "statement": "unroll q8_0 inner dot loop across four elements",
+            "recorded_at": "2026-11-01T09:30:00Z",
+        }
+        renamed_queued = {
+            "mechanism_id": "akm-new-name",
+            "canonical_title": "Unroll Q8_0 inner dot loop",
+            "target": "ggml/src/quants.c",
+            "state": "pending",
+        }
+        linked_superseded = {
+            "attempt_id": "sup-linked",
+            "status": "superseded",
+            "mechanism_id": "akm-explicit-link",
+            "superseded_by": "meas-2",
+            "recorded_at": "2026-11-01T09:40:00Z",
+        }
+        duplicate_open = {**still_unmeasured, "attempt_id": "sup-open-2",
+                          "recorded_at": "2026-11-01T09:50:00Z"}
+
+        text = actors.render_context({
+            "accumulator_keeps": ["akm-already-kept"],
+            "pending_accepted_hypotheses": [
+                {"mechanism_id": "akm-queued-pending", "target": "src/a.c", "state": "pending"},
+                renamed_queued,
+            ],
+            "prior_experiments": [
+                reproposed_later,
+                still_unmeasured,
+                duplicate_open,
+                already_kept,
+                already_queued,
+                already_measured,
+                renamed_reproposal,
+                linked_superseded,
+            ],
+        }, limit=1)
+        block = text.split("## Formed but never measured — consider these FIRST", 1)[1].split(
+            "## ", 1)[0]
+        self.assertIn("akm-genuinely-unmeasured", block)
+        self.assertEqual(block.count("akm-genuinely-unmeasured"), 1)
+        for dropped in ("akm-already-kept", "akm-queued-pending", "akm-reproposed-null",
+                        "akm-old-name", "akm-explicit-link"):
+            self.assertNotIn(dropped, block)
+
+    def test_old_epoch_null_does_not_suppress_newer_superseded_idea(self):
+        """If an older epoch had a measured_null, a newer superseded attempt formed
+        against the new champion remains eligible in 'consider FIRST'."""
+        older_null = {
+            "attempt_id": "old-null",
+            "status": "measured_null",
+            "mechanism_id": "akm-reopened-idea",
+            "stale_epoch": True,
+            "same_epoch": False,
+            "recorded_at": "2026-10-20T00:00:00Z",
+        }
+        newer_superseded = {
+            "attempt_id": "new-sup",
+            "status": "superseded",
+            "mechanism_id": "akm-reopened-idea",
+            "same_epoch": True,
+            "recorded_at": "2026-11-01T00:00:00Z",
+            "statement": "reopen with new host assumptions",
+        }
+        text = actors.render_context({"prior_experiments": [newer_superseded, older_null]})
+        block = text.split("## Formed but never measured — consider these FIRST", 1)[1].split(
+            "## ", 1)[0]
+        self.assertIn("akm-reopened-idea", block)
+
 
 class LegacyRepeatEffectsDoNotVerifyAMechanism(unittest.TestCase):
     """Attempt history requires exploration without verifying a causal claim."""

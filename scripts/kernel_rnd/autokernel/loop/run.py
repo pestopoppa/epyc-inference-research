@@ -1500,7 +1500,7 @@ def _iso_epoch(text) -> float | None:
 
 
 def _carry_forward_floor(store: Path, recipe, anchor, *, frozen_requests, instrument: str,
-                         pairs: int, anchor_commits):
+                         pairs: int, anchor_commits, exclude_digests=()):
     """DS41-C69: carry the lineage's newest matched floor across a SOURCE-only change.
 
     Operator directive 2026-09-28 ("let's be more clever about this. Wasting sooo much
@@ -1545,10 +1545,11 @@ def _carry_forward_floor(store: Path, recipe, anchor, *, frozen_requests, instru
         return None, f"no floor lineage under runtime recipe {recipe.recipe_hash[:12]}"
     name = serving.floor_path(Path(), recipe, frozen_requests=frozen_requests,
                               instrument=instrument, pairs=pairs).name
+    excluded = {anchor.execution_digest, *(exclude_digests or ())}
     candidates = []
     for identity_dir in sorted(lineage.iterdir()):
         path = identity_dir / name
-        if identity_dir.name == anchor.execution_digest or not path.is_file():
+        if identity_dir.name in excluded or not path.is_file():
             continue
         try:
             raw = path.read_bytes()
@@ -1579,10 +1580,7 @@ def _carry_forward_floor(store: Path, recipe, anchor, *, frozen_requests, instru
     # contradicting A/A as "no contradiction"). Refuse the carry -- not the whole
     # lineage -- in either of two cases; a clean, guarded floor in line with its own
     # history still carries as before.
-    guard = row.get("outlier_guard")
-    guard_applied = (isinstance(guard, dict) and guard.get("applied") is True
-                     and guard.get("schema") == serving.OUTLIER_GUARD_SCHEMA_V2
-                     and guard.get("semantics") == serving.OUTLIER_GUARD_EVIDENCE_BASED)
+    guard_applied = _has_v2_outlier_guard(row)
     if row.get("suspect"):
         # Unexplained MAD outliers were kept in the floor (never dropped on their own
         # |effect| -- that is the selection bias this guard exists to avoid) but the
@@ -1827,6 +1825,35 @@ def fail_remeasure_request(store: Path, recipe) -> Path | None:
     return pending
 
 
+def _has_v2_outlier_guard(row) -> bool:
+    guard = row.get("outlier_guard") if isinstance(row, dict) else None
+    return (isinstance(guard, dict) and guard.get("applied") is True
+            and guard.get("schema") == serving.OUTLIER_GUARD_SCHEMA_V2
+            and guard.get("semantics") == serving.OUTLIER_GUARD_EVIDENCE_BASED)
+
+
+def _prefer_carried_over_cor(carried, cor_reading) -> bool:
+    """DS41-C92 (operator 2026-11-02): after an anchor advance, prefer a valid, clean
+    carried lineage floor over a COR exact floor that is suspect, unguarded, wider,
+    or older than a clean tighter/equal lineage floor."""
+    if carried.path == cor_reading.path or carried.row.get("suspect"):
+        return False
+    if cor_reading.row.get("suspect"):
+        return True
+    carried_guarded = _has_v2_outlier_guard(carried.row)
+    cor_guarded = _has_v2_outlier_guard(cor_reading.row)
+    if carried_guarded and not cor_guarded:
+        return True
+    if not carried_guarded and cor_guarded:
+        return False
+    if carried.floor_pct < cor_reading.floor_pct:
+        return True
+    carried_at = _floor_calibrated_at(carried.row)
+    cor_at = _floor_calibrated_at(cor_reading.row)
+    return (carried_at is not None and cor_at is not None
+            and carried_at > cor_at and carried.floor_pct <= cor_reading.floor_pct)
+
+
 def _select_source_floor(store: Path, recipe, launch, *, frozen_requests, instrument: str,
                          pairs: int, cor_build: Path | None = None, anchor_commits=(),
                          carry_forward: bool = True, dynamic: bool = False):
@@ -1838,10 +1865,12 @@ def _select_source_floor(store: Path, recipe, launch, *, frozen_requests, instru
     and write" fallback runs a fresh 24-pair calibration; the caller must finalize the
     claim with `consume_remeasure_request` on success or `fail_remeasure_request` on
     failure. (1) the exact floor of this anchor execution identity; (2) for the
-    matched instrument, the protected champion-of-record's exact floor (`cor_build`);
-    (3) DS41-C69, the carried-forward lineage floor (`_carry_forward_floor`), unless
-    `carry_forward` is False (`--no-floor-carry-forward`). `carry` is the carry record
-    for (3), else None. Steps (1) and (2) are exactly the pre-C69 behaviour.
+    matched instrument, the protected champion-of-record's exact floor (`cor_build`) vs
+    (3) DS41-C69/C92, the carried-forward lineage floor (`_carry_forward_floor`), unless
+    `carry_forward` is False (`--no-floor-carry-forward`): after an anchor advance, a
+    valid, clean carried lineage floor takes precedence over a suspect, unguarded,
+    wider, or older COR exact floor (DS41-C92, operator 2026-11-02). `carry` is the
+    carry record for (3), else None.
     """
     matched = instrument == serving.MATCHED_INSTRUMENT
     claimed = _claim_remeasure_request(store, recipe) if matched else None
@@ -1863,22 +1892,25 @@ def _select_source_floor(store: Path, recipe, launch, *, frozen_requests, instru
     # placement and environment.  Reuse that verified frame instead of demanding 48
     # fresh A/A launches after every source keep.  serving.compare revalidates the
     # complete frame against both treatment arms before admitting the floor.
+    cor_reading = None
+    cor_arm = None
     if reading.floor_pct is None and matched and cor_build is not None:
-        cor_reading = None
+        candidate_cor = None
         try:
             cor_arm = _cpu_arm(launch, cor_build)
-            _cor_store, cor_reading = _load_source_floor(
+            _cor_store, candidate_cor = _load_source_floor(
                 store, recipe, cor_arm, frozen_requests=frozen_requests,
                 instrument=instrument, pairs=pairs, dynamic=dynamic)
         except (OSError, ValueError, serving.ServingFloorMismatch,
                 serving.FloorUnitMismatch, serving.RecipeError) as exc:
             print(f"serving   COR floor unavailable ({type(exc).__name__}: {exc}); "
                   "not reusing COR floor")
-            cor_reading = None
-        if cor_reading is not None and cor_reading.floor_pct is not None and cor_reading.verified:
+            candidate_cor = None
+        if candidate_cor is not None and candidate_cor.floor_pct is not None and candidate_cor.verified:
             try:
-                if _gate_floor(cor_reading)[0] is not None:
-                    reading = cor_reading
+                if _gate_floor(candidate_cor)[0] is not None:
+                    reading = candidate_cor
+                    cor_reading = candidate_cor
             except (serving.FloorUnitMismatch, serving.ServingFloorMismatch, ValueError) as exc:
                 print(f"serving   COR floor ineligible ({type(exc).__name__}: {exc}); "
                       "not reusing COR floor")
@@ -1892,27 +1924,33 @@ def _select_source_floor(store: Path, recipe, launch, *, frozen_requests, instru
         if registered is not None:
             reading = registered
     carry = None
-    if reading.floor_pct is None and matched and carry_forward:
-        # DS41-C69 (operator 2026-09-28: "let's be more clever about this. Wasting sooo
-        # much time over this is silly."): neither exact floor exists -- typically right
-        # after a COR promotion -- so try the lineage floor under the SAME runtime
-        # recipe hash, admitted on fresh anchor-guard A/A evidence with fewer than two
-        # above-floor readings (DS41-C79, operator 2026-09-30). Read-only; a refusal
-        # falls through to the ordinary 24-pair calibration.
+    anchor_advanced_past_cor = (reading is cor_reading and cor_arm is not None
+                                and cor_arm.execution_digest != launch.execution_digest)
+    if matched and carry_forward and (reading.floor_pct is None or anchor_advanced_past_cor):
+        # DS41-C69 (operator 2026-09-28) + DS41-C92 (operator 2026-11-02): carry the
+        # lineage floor under the SAME runtime recipe hash, admitted on fresh anchor-guard
+        # A/A evidence with fewer than two above-floor readings (DS41-C79/C87). After an
+        # anchor advance, a clean carried lineage floor also beats a contaminated/wider or
+        # suspect/unguarded COR exact floor (DS41-C92).
+        exclude = (cor_arm.execution_digest,) if anchor_advanced_past_cor else ()
         carried, detail = _carry_forward_floor(
             store, recipe, launch, frozen_requests=frozen_requests, instrument=instrument,
-            pairs=pairs, anchor_commits=anchor_commits)
-        if carried is not None:
+            pairs=pairs, anchor_commits=anchor_commits, exclude_digests=exclude)
+        if carried is not None and (reading.floor_pct is None
+                                    or _prefer_carried_over_cor(carried, cor_reading)):
+            replaced_cor = reading is cor_reading
             reading, carry = carried, detail
             aa_note = (f"anchor-guard A/A {detail['aa_attempt_id'][:12]} measured "
                        f"{detail['aa_effect_pct']:+.3f}% after it was calibrated, "
                        f"{detail['aa_excursions']}/{detail['aa_rows_considered']} A/A above it"
                        if detail["aa_attempt_id"] else
                        "no A/A on this anchor yet (DS41-C87: absence is not a contradiction)")
+            cor_note = (f" (preferred over COR exact floor {cor_reading.floor_pct}% "
+                        f"at {cor_reading.path} [DS41-C92])" if replaced_cor else "")
             print(f"serving   floor carried forward from {detail['parent_floor_path']} "
-                  f"({detail['floor_pct']}%): {aa_note} "
+                  f"({detail['floor_pct']}%): {aa_note}{cor_note} "
                   "[DS41-C69/C79/C87; --no-floor-carry-forward restores recalibration]")
-        else:
+        elif reading.floor_pct is None:
             print(f"serving   floor carry-forward refused: {detail}")
     return floor_store, reading, carry
 

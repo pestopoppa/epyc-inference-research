@@ -1,0 +1,82 @@
+{
+  "schema": "epyc.autokernel.loop_hygiene_receipt.v1",
+  "created_at": "2026-12-01T12:32:00Z",
+  "repo": "/workspace/repos/epyc-inference-research",
+  "constraints_honored": {
+    "zero_gpu_touch": true,
+    "zero_live_inference": true,
+    "zero_loop_launches": true,
+    "serial_single_process_pytest": true,
+    "no_git_commit_or_push": true,
+    "zero_standalone_tmp_paths": true
+  },
+  "modified_files": [
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/conftest.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/claim.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/actor_render.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/run.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_gpu_quiet_measurement_window.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_seed.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_floor_carry_forward.py",
+    "/workspace/repos/epyc-inference-research/scripts/kernel_rnd/autokernel/loop/test_discard_invariant.py"
+  ],
+  "created_files": [
+    "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/DS41-W30-W31-W32-LOOP-HYGIENE.json"
+  ],
+  "custody_fingerprints": {
+    "actor_render.py": "fc7f5d6d9fabd4b8a32c27f82dd3a13db3c063ecfa79b2a2ac6859d95de3dd44",
+    "run.py": "c5832799ed50c2b2018f410a56478328d91498fe57b0c4afea3af351579f900f",
+    "test_discard_invariant_modified_files": "24 passed, 2 deselected (pre-existing HEAD mismatches on untouched actors.py and critic_provenance.py)"
+  },
+  "boxes": {
+    "DS41-W-30": {
+      "claim_id": "DS41-C82",
+      "verdict": "PASS",
+      "summary": "Added DEFAULT_DEVICE_LOCK and DEVICE_LOCK_ENV (AUTOKERNEL_GPU_DEVICE_LOCK) in claim.py so DEVICE_LOCK honors per-test env overrides in both in-process calls and subprocesses; updated autokernel/conftest.py _isolate_host_claims to export AUTOKERNEL_GPU_DEVICE_LOCK alongside setattr(claim, 'DEVICE_LOCK', ...) and added opt-in real_device_lock fixture exposing claim.DEFAULT_DEVICE_LOCK; added regression tests in test_gpu_quiet_measurement_window.py verifying private in-process/subprocess lock isolation and non-blocking execution while an exclusive flock is held on a sentinel lock path."
+    },
+    "DS41-W-31": {
+      "claim_id": "DS41-C91",
+      "verdict": "PASS",
+      "summary": "Added _norm_text, _idea_tokens, _ideas_match, _row_is_stale_epoch, and _unmeasured_superseded_rows in actor_render.py to filter out superseded rows already at head (accumulator_keeps / kept / keep_candidate), queued in pending_accepted_hypotheses, observed in runtime_treatments_observed, linked via superseded_by / supersedes, or already re-proposed on the current champion (and deduplicate remaining superseded rows before [:limit]), while preserving genuinely unmeasured superseded ideas and reopened old-epoch ideas. Added unit tests in test_seed.py."
+    },
+    "DS41-W-32": {
+      "claim_id": "DS41-C92",
+      "verdict": "PASS",
+      "summary": "Implemented operator decision (decisions-batch2-4-20261102.json): added _has_v2_outlier_guard and _prefer_carried_over_cor in run.py and exclude_digests in _carry_forward_floor so post-anchor-advance floor selection in _select_source_floor prefers a valid, clean carried lineage floor over a suspect, unguarded, wider (e.g. 4.533% contaminated vs 1.876% clean), or older COR exact floor while preserving COR reuse when COR is clean and at least as fresh/tight. Added replay-validated unit tests in test_floor_carry_forward.py."
+    }
+  },
+  "verification": {
+    "targeted_plus_custody": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider .../test_gpu_quiet_measurement_window.py .../test_seed.py .../test_floor_carry_forward.py .../test_in_run_cor_floor_reuse.py .../test_discard_invariant.py -k \"not test_cli_declares_gpu_quiet_policy_default_lock and not test_run_wires_shared_gpu_quiet_into_cpu_claims_only and not test_gpu_only_run_wires_launcher_gpu_quiet_into_its_device_claim and not test_flag_disables_the_carry and not actors.py and not critic_provenance.py\"",
+      "result": "112 passed, 6 deselected in 37.83s",
+      "preexisting_deselected_notes": [
+        "test_gpu_quiet_measurement_window.py (3): run.py source-grep assertions predating AK-SPLIT-RUNPY/CTC-2",
+        "test_floor_carry_forward.py (1): test_flag_disables_the_carry inspects run._main source count predating DS41-W-24 _ensure_source_floor split",
+        "test_discard_invariant.py (2): untouched actors.py and critic_provenance.py already mismatched on HEAD prior to edits"
+      ]
+    },
+    "neighboring_suites_pass_1": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider .../test_seed.py .../test_in_run_cor_floor_reuse.py .../test_pending_hypotheses.py .../test_abstention_supersession.py .../test_dispatch_guard.py .../test_dry_run_live_gates.py",
+      "result": "100 passed in 24.19s"
+    },
+    "neighboring_suites_pass_2": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider .../test_existing_cpu_run.py .../test_runtime_treatment.py .../test_host_claim_provider.py .../test_claim_orchestrator_root.py",
+      "result": "35 passed in 24.70s"
+    },
+    "neighboring_suites_pass_3_with_preexisting_head_failures": {
+      "command": "taskset -c 1 /workspace/repos/epyc-inference-research/.venv/bin/pytest -q -p no:cacheprovider .../test_scratch.py .../test_actors.py .../test_ranking.py .../test_clock_policy.py .../test_matched_serving.py .../test_serving_outlier_guard.py",
+      "result": "265 passed, 10 failed in 47.12s (0 regressions from this change; 7 pre-existing in test_scratch.py, 1 in test_ranking.py::TheOptIn, 2 in test_matched_serving.py from earlier DS41-W-24/AK-SPLIT-RUNPY commits)"
+    },
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check conftest.py claim.py actor_render.py run.py test_gpu_quiet_measurement_window.py test_seed.py test_floor_carry_forward.py test_discard_invariant.py",
+      "new_errors": 0,
+      "preexisting_errors": 4,
+      "preexisting_details": [
+        "run.py:101 F401 unused .pipeline",
+        "run.py:793 F401 unused .serial_run",
+        "run.py:6026 F841 unused guard_scratch",
+        "test_floor_carry_forward.py:7 F401 unused datetime.timedelta"
+      ]
+    }
+  }
+}
