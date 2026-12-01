@@ -1,0 +1,646 @@
+{
+  "schema": "epyc.audit.refactor_branches.v1",
+  "audit_date": "2026-12-01",
+  "target_repo": "/workspace/repos/epyc-orchestrator",
+  "source_handoff": "/workspace/handoffs/active/engineering-hygiene-backlog.md",
+  "origin_main": {
+    "ref": "refs/remotes/origin/main",
+    "sha": "fd7c0ba73a0738f617670ba0a0b806e6a99acbc5",
+    "commit_date": "2026-12-01T17:07:13Z",
+    "subject": "feat(autopilot): implement W4 promotion workflow and first-cohort audit tooling"
+  },
+  "shared_merge_base": {
+    "sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+    "commits_behind_origin_main": 733
+  },
+  "summary": {
+    "total_audited": 6,
+    "immediately_closable_loop_ids": [],
+    "already_merged_ancestor": 0,
+    "already_landed_by_patch_equiv_or_superseded": 0,
+    "stale_conflicts_needs_rebase": 6,
+    "unique_unmerged_work_ready_for_merge": 0,
+    "notes": [
+      "Zero of LOOP-63..LOOP-68 are ancestors of origin/main (merge-base --is-ancestor is False for all 6 primary branches and all 5 -reviewed-01a16fc3 variants).",
+      "All 6 branches diverged from 84f6f6f15f713d21098dbad2b153d32f8cc13624 (733 commits behind origin/main) and fail clean merge-tree against origin/main (rc=1).",
+      "Every branch except superseded/overlapped hunks still carries substantial unique unmerged fixes that are absent on origin/main.",
+      "Recommended merge order after rebasing onto origin/main: LOOP-63 -> LOOP-66 -> LOOP-64 -> LOOP-65 -> LOOP-67 (after B2-03 decision replay & dashboard.html/safety_gate/autopilot_core.__init__ reconciliation) -> LOOP-68."
+    ]
+  },
+  "branches": [
+    {
+      "loop_id": "LOOP-63",
+      "branch": "refactor/hermetic-tests",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/hermetic-tests",
+        "exists": false
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/hermetic-tests",
+        "exists": true,
+        "sha": "be5b4da4c1121ab4e2adac9fc9ed4e93865fb73c",
+        "commit_date": "2026-10-24T20:54:13Z",
+        "subject": "tests: make the suite importable off the production host"
+      },
+      "reviewed_variant": null,
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 1,
+      "git_cherry_vs_origin_main": [
+        "+ be5b4da4c1121ab4e2adac9fc9ed4e93865fb73c tests: make the suite importable off the production host"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "unmerged_changes": [
+          "ORCHESTRATOR_PATHS_KERNEL_ROOT explicit env override in src/registry/kernel_paths.py",
+          "_install_hermetic_kernel_store() and _import_stack_manifest_off_serving_host() in tests/conftest.py",
+          "test_named_kernel_root_is_used_and_still_fails_closed in tests/unit/test_kernel_path_env_overrides.py"
+        ],
+        "conflict_causes": [
+          "tests/conftest.py modified on origin/main by 1c78f46a (ORCHESTRATOR_TRACE_DB_PATH isolation) and 0c9aea3e (_isolate_seeding_batch_telemetry)",
+          "tests/fixtures/ni63_capacity_child/source_clone.py refactored on origin/main by d094546e (records source_identity.json instead of raising on SOURCE_PINS mismatch)"
+        ]
+      },
+      "adversarial_review": {
+        "risk": "low",
+        "findings": [
+          "On rebase onto origin/main, drop the stale SOURCE_PINS hash bump in tests/fixtures/ni63_capacity_child/source_clone.py or keep origin/main's source_identity.json implementation (note: source_clone.py no longer fails closed on pin mismatch, though keeping SOURCE_PINS accurate for kernel_paths.py is clean).",
+          "Keep origin/main's _TRACE_DB_PATH_ENV isolation in tests/conftest.py alongside _install_hermetic_kernel_store() and _import_stack_manifest_off_serving_host().",
+          "No-op on production host where /mnt/raid0/llm/kernels/production/cpu exists; still fails closed when ORCHESTRATOR_PATHS_KERNEL_ROOT points to an incomplete store."
+        ],
+        "tests_to_run": [
+          "tests/unit/test_kernel_path_env_overrides.py",
+          "tests/unit/test_aux_service_env.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_AND_MERGE_FIRST"
+    },
+    {
+      "loop_id": "LOOP-64",
+      "branch": "refactor/config-registry",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/config-registry",
+        "exists": false
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/config-registry",
+        "exists": true,
+        "sha": "c9ef39de4ad5657e1db95e21020dd9f164276a9b",
+        "commit_date": "2026-10-24T20:55:37Z",
+        "subject": "env/config: PROJECT_ROOT self-locates instead of defaulting to the archived monorepo (A3-M2)"
+      },
+      "reviewed_variant": {
+        "branch": "refactor/config-reviewed-01a16fc3",
+        "local_exists": true,
+        "remote_exists": true,
+        "sha": "6558beb7de8b69a5b3ec4794c6da13cdb0bb17d5",
+        "commit_date": "2026-10-24T21:44:05Z",
+        "ahead_of_merge_base": 23,
+        "behind_origin_main": 733,
+        "merge_tree_rc": 1,
+        "merge_tree_conflicts": [
+          "scripts/lib/env.sh",
+          "src/__init__.py",
+          "src/registry/registry_loader.py",
+          "src/registry/stack_priors.py",
+          "src/typed_decisions/shadow.py",
+          "tests/conftest.py",
+          "tests/fixtures/ni63_capacity_child/source_clone.py",
+          "tests/unit/test_inference_lock_concurrent_import.py",
+          "tests/unit/test_registry_chat_template_kwargs.py",
+          "tests/unit/test_registry_loader.py",
+          "tests/unit/test_trajectory_extractor.py",
+          "tests/unit/test_utm_v3_conformance.py"
+        ],
+        "extra_commits_beyond_primary": [
+          "ef7b0d3b..5e392a3c (A6-01/A6-02/A6-09/A6-M1 test isolation merge)",
+          "d843eb9c registry: serialize failed chat-template registry first load",
+          "07829696 tests: isolate compat alias races from cross-module cycles",
+          "6558beb7 docs: record config registry review closeout"
+        ]
+      },
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 14,
+      "git_cherry_vs_origin_main": [
+        "+ fa865fed13c52851a6f3dcb17752080ea980844a tests: make the suite importable off the production host",
+        "+ e151280077550eab60f1796a0898a9b5b4333b11 stack_priors: cache the runtime artifact parse on (inode, mtime_ns, size) (A3-01, A1-03)",
+        "+ b32db841931552647d34529e03c46b4d28e57f82 registry: back off and warn on a failed chat_template_kwargs registry load; stop pinning the tap-sentinel fallback (A3-19)",
+        "+ c2c97fa355f72a157b7858f9c4f0ed715453e013 stack_priors: compile fails closed when scripts.server does not import (A3-02)",
+        "+ e1b9904a0fa1bda4a92797b96df90df5ed351678 config: registry-derived Settings defaults become factories; reset_config resets the registry caches (A3-07)",
+        "+ d6a7e007312de8ee37885ae8e7283e0f916a8790 runtime: get_instance_regions logs and retries a topology import failure instead of caching {} (A3-08)",
+        "+ 1507f52f93ac31083dbc0bdb49ffd986bfdcfbf5 typed_decisions: shadow worker is a plain daemon thread, not a patched ThreadPoolExecutor (A3-09)",
+        "+ fe2896711afb2b07a10c664d9754d52b7f200a98 config: ORCHESTRATOR_<SECTION>=<scalar> no longer crashes get_config() (A3-M1)",
+        "+ 0a963910a6a345ab9d98ac77d2602e7d70fc3cef config: every TimeoutsConfig field honours its ORCHESTRATOR_TIMEOUTS_* override on both loaders (A3-04)",
+        "+ 7a32ca80cbf59b0ba70bc108aa15656d7d7c553e config: registry runtime defaults resolve from the checkout, not the cwd (A3-06)",
+        "+ 092c060c259091b8aa1addc99c2f876f70434475 document_client: partial-success OCR honours page_timeout, renders per page, closes the PDF (A3-15)",
+        "+ 3bc09a033cf5457f896c987431873cc5dd5f2165 config: registry-defaults first load is serialized by one RLock, not boolean guards (A3-05)",
+        "+ 794b7a04cf55f9469d6bd171191e2ad2d08c3126 src: one alias finder resolves all 16 compat shim names (A3-16, A4-08)",
+        "+ c9ef39de4ad5657e1db95e21020dd9f164276a9b env/config: PROJECT_ROOT self-locates instead of defaulting to the archived monorepo (A3-M2)"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "scripts/lib/env.sh",
+        "src/__init__.py",
+        "src/registry/registry_loader.py",
+        "src/registry/stack_priors.py",
+        "src/typed_decisions/shadow.py",
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py",
+        "tests/unit/test_inference_lock_concurrent_import.py",
+        "tests/unit/test_registry_chat_template_kwargs.py",
+        "tests/unit/test_registry_loader.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "superseded_on_origin_main": [
+          "794b7a04 (A3-16/A4-08) in src/__init__.py and tests/unit/test_inference_lock_concurrent_import.py was superseded on 2026-12-01 by LOOP-62 (71348d6f), which landed _CompatAliasFinder + _AlwaysRedirectSpec + race-safe shims across all 16 aliases; only the optional docstring update in src/inference/model_server.py is absent.",
+          "src/config/models.py part of A3-M2 (_REPO_ROOT default) is already present on origin/main (line 273)."
+        ],
+        "unmerged_on_origin_main": [
+          "A3-01/A1-03 (e1512800): stack_priors _RUNTIME_CACHE stat-keyed cache",
+          "A3-19 (b32db841) + d843eb9c: chat_template_kwargs load failure backoff & serialized retry",
+          "A3-02 (c2c97fa3): fail-closed StackPriorsCompileError when scripts.server fails to import",
+          "A3-07 (e1b9904a): Settings default factories + reset_registry_caches() (note: origin/main 75e6d978 also modified reset_config() lru_cache clearing)",
+          "A3-08 (d6a7e007): get_instance_regions retries failed topology imports",
+          "A3-09 (1507f52f): shadow worker uses SimpleQueue + daemon thread instead of ThreadPoolExecutor",
+          "A3-M1 (fe289671): ORCHESTRATOR_<SECTION>=<scalar> guard in get_config()",
+          "A3-04 (0a963910): TimeoutsConfig fields via dataclasses.fields(TimeoutsConfig)",
+          "A3-06 (7a32ca80): registry runtime defaults resolve relative to checkout",
+          "A3-15 (092c060c): DocumentFormalizerClient honours page_timeout, renders per page, closes PDF",
+          "A3-05 (3bc09a03): RLock serialization for registry defaults",
+          "A3-M2 (c9ef39de): scripts/lib/env.sh self-locating ORCHESTRATOR_PATHS_PROJECT_ROOT"
+        ]
+      },
+      "adversarial_review": {
+        "risk": "medium",
+        "findings": [
+          "CRITICAL REBASE GUARD: Do NOT overwrite origin/main's src/__init__.py or tests/unit/test_inference_lock_concurrent_import.py with 794b7a04 (A3-16) or 07829696; LOOP-62 (71348d6f) already solved the full 4-hazard CPython import race.",
+          "Preserve origin/main's NIB2-102 origin/main registry resolution in src/registry/registry_loader.py (a026c610) when rebasing A3-19/d843eb9c and A3-06.",
+          "Preserve origin/main's reset_config() lru_cache wrapper clearing (75e6d978) when rebasing A3-07.",
+          "Preserve origin/main's SCG-PRIORS-WARM changes (75c2c8bf) in src/registry/stack_priors.py when rebasing A3-01 and A3-02."
+        ],
+        "tests_to_run": [
+          "tests/unit/test_config.py",
+          "tests/unit/test_config_validation.py",
+          "tests/unit/test_registry_loader.py",
+          "tests/unit/test_registry_chat_template_kwargs.py",
+          "tests/unit/test_stack_priors_compiler.py",
+          "tests/unit/test_cpu_region_lock.py",
+          "tests/unit/test_typed_decisions_shadow.py",
+          "tests/unit/test_document_client_partial_success.py",
+          "tests/unit/test_inference_lock_concurrent_import.py",
+          "tests/unit/test_inference_tap.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_REVIEWED_VARIANT_DROP_SUPERSEDED_A3_16"
+    },
+    {
+      "loop_id": "LOOP-65",
+      "branch": "refactor/request-path",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/request-path",
+        "exists": false
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/request-path",
+        "exists": true,
+        "sha": "bbbed6b50403c1163179a2d40dfd4b49f77cc46b",
+        "commit_date": "2026-10-24T20:54:16Z",
+        "subject": "routing: carry retrieved skill IDs from route_with_skills to RoutingResult (A1-17)"
+      },
+      "reviewed_variant": {
+        "branch": "refactor/request-reviewed-01a16fc3",
+        "local_exists": true,
+        "remote_exists": true,
+        "sha": "142bb5dfa1184e391f96e9aa956c8225c1127e7e",
+        "commit_date": "2026-10-24T21:53:30Z",
+        "ahead_of_merge_base": 21,
+        "behind_origin_main": 733,
+        "merge_tree_rc": 1,
+        "merge_tree_conflicts": [
+          "src/api/admission.py",
+          "src/api/routes/chat.py",
+          "src/api/routes/openai_compat.py",
+          "src/backends/concurrency_aware.py",
+          "src/llm_primitives/inference.py",
+          "src/llm_primitives/primitives.py",
+          "tests/conftest.py",
+          "tests/fixtures/ni63_capacity_child/source_clone.py",
+          "tests/unit/test_primitives_extended.py",
+          "tests/unit/test_trajectory_extractor.py",
+          "tests/unit/test_utm_v3_conformance.py"
+        ],
+        "extra_commits_beyond_primary": [
+          "ef7b0d3b..5e392a3c (A6-01/A6-02/A6-09/A6-M1 test isolation merge)",
+          "6ac1e53d/a1c69593/24223136/fb9362b4 fix(api): observe disconnect during initial v1 stream generation",
+          "142bb5df docs: close out accepted request-path review"
+        ]
+      },
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 9,
+      "git_cherry_vs_origin_main": [
+        "+ 709fa7b8e57964e6d0f0b266e768e1233ada8792 tests: make the suite importable off the production host",
+        "+ 7fbe95041f1b0af504318d2538cb04e75b0ae49b llm_primitives: per-request RequestScope and call-stack recursion depth on the shared instance (A1-02, A2-01, A1-M2)",
+        "+ cf80ad5bf9c7f0d520a29f8f41b9977f3d13714e api/v1: bind per-request cancellation and task id for every /v1 mode (A1-M1)",
+        "+ b91877939d6b629d1b41f13801305be1ea3b11bb api: run /chat routing, cheap-first and /v1 model/REPL calls off the event loop (A1-01)",
+        "+ d686d2ddbfbd182d8c116ec1be09e6bb9bfc9653 security: CT-12.3c sweep sees model sinks handed to asyncio.to_thread (A1-01)",
+        "+ d4799c260ee5be78476e18a6ca754057517be2cd api: pass the WS-3 no_web tool context to every request REPL (A4-M1)",
+        "+ 908c087821e0e947376edfa612fb9c80cb2222d1 llm_primitives: share one backend build per worker across per-request primitives (A2-04, A2-12)",
+        "+ 3d3318b25fca3284e03d65dadf247e11612be1de backends: release _dispatch region locks when post-acquisition setup raises (A2-13)",
+        "+ bbbed6b50403c1163179a2d40dfd4b49f77cc46b routing: carry retrieved skill IDs from route_with_skills to RoutingResult (A1-17)"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "src/api/admission.py",
+        "src/api/routes/chat.py",
+        "src/api/routes/openai_compat.py",
+        "src/backends/concurrency_aware.py",
+        "src/llm_primitives/inference.py",
+        "src/llm_primitives/primitives.py",
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py",
+        "tests/unit/test_primitives_extended.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "partially_overlapped_on_origin_main": [
+          "10c8e3a7 (2026-12-01 LRC-RI-CONCURRENCY) offloaded _route_request, _select_mode, ensure_memrl_initialized, and build_routing_context in src/api/routes/chat.py onto asyncio.to_thread",
+          "src/api/routes/openai_compat.py on origin/main already has _iter_thread_call_chunks and asyncio.to_thread in several places, plus new HS-4-P4/HS-OD-4/HG-5/PROVISIONAL changes",
+          "src/api/routes/chat_pipeline/routing_decision.py on origin/main still uses _last_skill_ids in extract_skill_ids() rather than RoutingResult.skill_ids from bbbed6b5"
+        ],
+        "unmerged_on_origin_main": [
+          "A1-02/A2-01/A1-M2 (7fbe9504): src/llm_primitives/request_scope.py and per-request RequestScope on LLMPrimitives (absent on origin/main)",
+          "A1-M1 (cf80ad5b): per-request cancel_check + task_id binding in chat_utils.py / /v1 modes",
+          "A1-01 remaining sites (b9187793/d686d2dd): src/api/routes/chat_summarization.py, src/api/admission.py, and /v1 CT-12.3c sink sweep",
+          "A4-M1 (d4799c26): propagate WS-3 no_web tool context to request REPLs",
+          "A2-04/A2-12 (908c0878): shared backend pool per worker across per-request primitives",
+          "A2-13 (3d3318b2): release _dispatch region locks when post-acquisition setup raises",
+          "A1-17 (bbbed6b5): carry skill_ids on RoutingResult",
+          "Reviewed-only initial v1 stream disconnect watcher (a1c69593): call_cancel_event + watch_disconnect task before first anext(stream, None)"
+        ]
+      },
+      "adversarial_review": {
+        "risk": "high",
+        "findings": [
+          "Production request path changed heavily on origin/main (75 commits touching these files: HS-4-P4, CM-5/TD-33, LRC-RI-CONCURRENCY, HS-TD-1/2, HS-OD-4/9, URE-1, HG-5, UFH14-B1e PROVISIONAL, AEI-TOKEN-SPAN-RATIO).",
+          "In a1c69593 (reviewed variant), watch_disconnect() runs concurrently on the initial generation before StreamingResponse returns; rebase must preserve origin/main's _drain_thread_task, AEI root token capture, and HS-OD-9 backpressure.",
+          "In A1-02 (RequestScope), verify every new attribute added to LLMPrimitives since 84f6f6f1 (e.g., PROVISIONAL/token-span/CM-5 handles) is either immutable or moved into RequestScope so shared-instance cross-request leakage cannot regress."
+        ],
+        "tests_to_run": [
+          "tests/unit/test_primitives_request_scope.py",
+          "tests/unit/test_primitives_extended.py",
+          "tests/unit/test_v1_request_context.py",
+          "tests/unit/test_v1_stream_initial_disconnect.py",
+          "tests/unit/test_api_event_loop_responsiveness.py",
+          "tests/unit/test_control_token_assemblers.py",
+          "tests/unit/test_no_web_tool_context.py",
+          "tests/unit/test_backend_pool.py",
+          "tests/unit/test_dispatch_region_lock_release.py",
+          "tests/unit/test_skill_integration.py",
+          "tests/unit/test_lrc_ri_concurrency.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_REVIEWED_VARIANT_WITH_PRODUCTION_PATH_AUDIT"
+    },
+    {
+      "loop_id": "LOOP-66",
+      "branch": "refactor/test-hazards",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/test-hazards",
+        "exists": false,
+        "alias_local_ref": "refs/heads/refactor/test-isolation-parent-01a16fc3",
+        "alias_local_sha": "5e1922c14d459496681e0a98256ac10825baeb0c"
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/test-hazards",
+        "exists": true,
+        "sha": "5e1922c14d459496681e0a98256ac10825baeb0c",
+        "commit_date": "2026-10-24T20:54:22Z",
+        "subject": "tests: frozen E8 pre-state fixture; REPL/spill tests on tmp_path, not fixed /mnt/raid0 dirs (A6-09)"
+      },
+      "reviewed_variant": {
+        "branch": "refactor/test-isolation-reviewed-01a16fc3",
+        "local_exists": true,
+        "remote_exists": true,
+        "sha": "5e392a3c91c12d96b4b61fc2f86d4375fb8f8135",
+        "commit_date": "2026-10-24T21:38:48Z",
+        "ahead_of_merge_base": 6,
+        "behind_origin_main": 733,
+        "merge_tree_rc": 1,
+        "merge_tree_conflicts": [
+          "tests/conftest.py",
+          "tests/fixtures/ni63_capacity_child/source_clone.py",
+          "tests/unit/test_trajectory_extractor.py",
+          "tests/unit/test_utm_v3_conformance.py"
+        ],
+        "extra_commits_beyond_primary": [
+          "87540dae tests: isolate trace stores and eval ledgers in pytest (A6-M1)",
+          "5e392a3c docs: close out accepted test-isolation review"
+        ]
+      },
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 4,
+      "git_cherry_vs_origin_main": [
+        "+ ef7b0d3b8bfcbb4436171a18e1ae71a1992b0a79 tests: make the suite importable off the production host",
+        "+ 5884910d19365ec3c2a2b877d64d93c3382ca15c tests: kernel-fence payloads target a hermetic tree, not the real wiki (A6-01)",
+        "+ 2ca891c0a36187aa523c72f962811afe47ecf2bd tests: fail the run on files written into the checkout; fix the CWD leaks (A6-02)",
+        "+ 5e1922c14d459496681e0a98256ac10825baeb0c tests: frozen E8 pre-state fixture; REPL/spill tests on tmp_path, not fixed /mnt/raid0 dirs (A6-09)"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py",
+        "tests/unit/test_trajectory_extractor.py",
+        "tests/unit/test_utm_v3_conformance.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "independently_landed_partial": [
+          "test_utm_v3_conformance.py repo-root write fix landed independently on origin/main in 75e6d978 (2026-11-19)",
+          "test_trajectory_extractor.py embedding cache isolation landed independently on origin/main in 49c1f749 (2026-10-24)",
+          "ORCHESTRATOR_TRACE_DB_PATH isolation in tests/conftest.py landed independently on origin/main in 1c78f46a"
+        ],
+        "unmerged_on_origin_main": [
+          "A6-01 (5884910d): tests/unit/test_ap54_eval_knowledge_fence.py still references /mnt/raid0/llm/epyc-root on origin/main instead of hermetic tmp_path",
+          "A6-02 (2ca891c0): checkout-write leak guard in tests/conftest.py and CWD leak fix in tests/unit/test_graph_compaction_budgets.py",
+          "A6-09 (5e1922c1): tests/unit/fixtures/e8/autopilot_state_pre_e8.json and tmp_path isolation in test_e8_quality_baseline_v5.py, test_output_spill.py, test_repl_file_exploration.py, test_repl_file_mutation.py",
+          "A6-M1 (87540dae on reviewed branch): tests/test_runtime_store_isolation.py and eval-ledger isolation"
+        ]
+      },
+      "adversarial_review": {
+        "risk": "low",
+        "findings": [
+          "Preserve origin/main's 1fc5eb1a fake request headers fixture and 7c7a61f0 exec_containment default-ON updates in test_ap54_eval_knowledge_fence.py when rebasing A6-01.",
+          "Take origin/main's 75e6d978 in test_utm_v3_conformance.py and 49c1f749 in test_trajectory_extractor.py cleanly.",
+          "Notice primary refactor/test-hazards lacked a test report, whereas refactor/test-isolation-reviewed-01a16fc3 added A6-M1 and review closeout; merge the reviewed variant after rebasing onto LOOP-63 + origin/main."
+        ],
+        "tests_to_run": [
+          "tests/unit/test_ap54_eval_knowledge_fence.py",
+          "tests/unit/test_graph_compaction_budgets.py",
+          "tests/unit/test_utm_v3_conformance.py",
+          "tests/unit/test_design_archive.py",
+          "tests/unit/test_e8_quality_baseline_v5.py",
+          "tests/unit/test_output_spill.py",
+          "tests/unit/test_repl_file_exploration.py",
+          "tests/unit/test_repl_file_mutation.py",
+          "tests/test_runtime_store_isolation.py",
+          "tests/test_trace_review_plane.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_REVIEWED_VARIANT_AND_RUN_ISOLATION_SUITES"
+    },
+    {
+      "loop_id": "LOOP-67",
+      "branch": "refactor/autopilot-gate",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/autopilot-gate",
+        "exists": false
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/autopilot-gate",
+        "exists": true,
+        "sha": "bd97d0d8d653cc9c541114c0d43f56ed4ccdd051",
+        "commit_date": "2026-10-24T20:54:27Z",
+        "subject": "journal_reconstruction: count rows dropped for an unmeasured objective axis (B5-12)"
+      },
+      "reviewed_variant": {
+        "branch": "refactor/autopilot-gate-reviewed-01a16fc3",
+        "local_exists": true,
+        "remote_exists": true,
+        "sha": "db17808e88c742c976f0e0af370f9ce1344cabf5",
+        "commit_date": "2026-10-24T22:01:30Z",
+        "ahead_of_merge_base": 25,
+        "behind_origin_main": 733,
+        "merge_tree_rc": 1,
+        "merge_tree_conflicts": [
+          "scripts/autopilot/safety_gate.py",
+          "src/api/routes/dashboard.html (modify/delete: deleted on origin/main)",
+          "src/autopilot_core/__init__.py",
+          "src/autopilot_core/journal_reconstruction.py",
+          "tests/conftest.py",
+          "tests/fixtures/ni63_capacity_child/source_clone.py",
+          "tests/unit/test_autopilot_sequential_wiring.py",
+          "tests/unit/test_trajectory_extractor.py",
+          "tests/unit/test_utm_v3_conformance.py"
+        ],
+        "extra_commits_beyond_primary": [
+          "ef7b0d3b..5e392a3c (A6-01/A6-02/A6-09/A6-M1 test isolation merge)",
+          "4069b8ee test: pin pre-P2 snapshot rebuild fallback (adds docs/autopilot/pre-p2-journal-snapshot-rebuild.md + tests/unit/test_snapshot_authority_equivalence.py)",
+          "a7553278 docs: close out autopilot gate review checkpoint",
+          "db17808e chore: record gate review push verification"
+        ]
+      },
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 15,
+      "git_cherry_vs_origin_main": [
+        "+ 67fc6ba5b5e9f61052cb6485cd65e2307e8a28dd tests: make the suite importable off the production host",
+        "+ 579ec0a8eda2db4ecabaa00ce6e9b0aa3ccdc76f safety_gate: seq upgrade of a cached PASS attaches the seq leg only (B2-02)",
+        "+ bbfc27f218a836006a7f2cd5b03d0ec8ac4c224b safety_gate: one-sided MAD significance; tag below_recent_level (B2-03)",
+        "+ d42e3943731324b2f5094fc0f2962f8051b71690 safety_gate: machine-readable refusal_code on every baseline refusal (B2-09)",
+        "+ a4c6582cfa119aaf7fdc44b407c6c965203ec9c3 safety_gate: one field validator for Baseline.load/apply_state, one journal replay (B2-20)",
+        "+ 9f2fa5330abb70c2d37773195ab57b82b483c28b pareto_math: memoize the exact hypervolume kernel on the ordered frontier (B5-01)",
+        "+ f391ee95e06b95c80722a5957ca9425584bafdd4 autopilot_core: one fold_frontier_entry for replay, snapshot rebuild and tail fold (B5-01)",
+        "+ 4cf1db83dedfa602afd950f0624279b2f3e69f46 dashboard: run the pareto journal read and replays off the event loop (B5-01)",
+        "+ 9e6483aad2b88a51f428c1500c1a5480a83a8d92 journal_snapshot_replay: one prefix verification per authority call, cached per journal (B5-M1)",
+        "+ af0f9d0f3215c6429c03a3cea0a405e44a894777 autopilot_core: cluster archive representatives by served-config identity (B5-M2)",
+        "+ 4f06d7dd733e840966bcf283b5575e644cd4feef tests: clear the promotion-guard provider the autopilot loop tests install",
+        "+ 9b9ba471b8e7f790138157b8ee232c5bfade32cb instrument_era_guard: an active era row without id/from is invalid, never an E7 fence (B5-16)",
+        "+ 7f8aa75bd116cb4813c5ba514636c16cfea386dd autopilot: delete never-wired attestation_trust and TelemetryCollector modules (B5-09)",
+        "+ d51e492eec94f294c9a4c4d81f4333704aa65e9b autopilot_core: package __init__ re-exports nothing (B5-13)",
+        "+ bd97d0d8d653cc9c541114c0d43f56ed4ccdd051 journal_reconstruction: count rows dropped for an unmeasured objective axis (B5-12)"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "scripts/autopilot/safety_gate.py",
+        "src/api/routes/dashboard.html (modify/delete: deleted on origin/main)",
+        "src/autopilot_core/__init__.py",
+        "src/autopilot_core/journal_reconstruction.py",
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py",
+        "tests/unit/test_autopilot_sequential_wiring.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "obsolete_or_conflicting_with_origin_main": [
+          "src/api/routes/dashboard.html was deleted on origin/main in 4c104885 (2026-11-19: /dashboard redirects to hub :8100/machine); drop the dashboard.html hunk on rebase while keeping the dashboard.py asyncio.to_thread change (4cf1db83).",
+          "src/autopilot_core/__init__.py on origin/main was modified by HG-3 (3c1b390e, protected_actions) and AP-27 (ddf571b2, lazy _LAZY_RLVR_EXPORTS/__getattr__), and test_sequential_verdict.py:29 imports EProcessState from src.autopilot_core; blindly applying B5-13 (d51e492e, empty __init__.py) would break AP-27/HG-3 tests unless callers are updated or lazy exports preserved."
+        ],
+        "unmerged_on_origin_main": [
+          "B2-02 (579ec0a8): seq upgrade of cached PASS attaches seq leg only",
+          "B2-03 (bbfc27f2): one-sided MAD significance and below_recent_level tag (origin/main safety_gate.py lines 2063-2065 still use abs(new_quality - median_q))",
+          "B2-09 (d42e3943): machine-readable refusal_code on every baseline refusal",
+          "B2-20 (a4c6582c): unified Baseline._validate_fields and journal replay",
+          "B5-01 (9f2fa533, f391ee95, 4cf1db83): hypervolume memo, fold_frontier_entry, dashboard pareto asyncio.to_thread",
+          "B5-M1 (9e6483aa): prefix verification cached per journal",
+          "B5-M2 (af0f9d0f): cluster archive representatives by served-config identity",
+          "B5-16 (9b9ba471): active era row without id/from is invalid",
+          "B5-09 (7f8aa75b): delete attestation_trust.py and scripts/autopilot/telemetry.py (both still exist on origin/main; only test_attestation_trust.py imports attestation_trust)",
+          "B5-12 (bd97d0d8): count rows dropped for unmeasured objective axis",
+          "4069b8ee (reviewed): pre-P2 snapshot rebuild fallback + test_snapshot_authority_equivalence.py"
+        ]
+      },
+      "adversarial_review": {
+        "risk": "high",
+        "decision_semantics_change": {
+          "finding_id": "B2-03",
+          "commit": "bbfc27f218a836006a7f2cd5b03d0ec8ac4c224b",
+          "old_behavior_on_origin_main": "mad_significance() uses abs(new_quality - median_q), so a trial above baseline_q but far below recent same-tier history median (z < -2.0) returns is_significant=True, bypasses mad_noise_leg(), and is admitted to learning as a fresh gain.",
+          "new_behavior_on_branch": "mad_significance() is one-sided (new_quality - median_q > MAD_ZERO_MIN_DELTA when mad==0; signed z_mad > MAD_Z_THRESHOLD when mad>0). Drops with z_mad < -MAD_Z_THRESHOLD (or delta < -MAD_ZERO_MIN_DELTA when mad==0) return is_significant=False, ride mad_noise_leg tagged below_recent_level, suppress reproduction_confirmed, and map in classify_learning_exclusion() to ('mad_noise', ..., 'mad_noise').",
+          "adversarial_risks": [
+            "Signed z_mad can now be negative or NaN; downstream formatters/consumers expecting abs z >= 0 must tolerate signed values.",
+            "Small negative deltas (-MAD_Z_THRESHOLD <= z_mad < 0) in a converged window still receive reproduction_confirmed when median_q >> baseline_q, whereas z_mad < -MAD_Z_THRESHOLD suppresses reproduction_confirmed and tags below_recent_level.",
+            "Before merging, run old-vs-new decision replay over the historical autopilot journal per LOOP-67 brief and record an explicit era/admission-semantics note for any historically admitted rows newly classified as below_recent_level.",
+            "SafetyGate on origin/main gained 11 commits since 84f6f6f1 (including HG-2/HG-3 3c1b390e, AP-63/65/67 b15bad09, AP-72 653f9dbb/a6f65249, INF-45 W2 cost_era 9ce3f4b3); rebase B2-02/B2-03/B2-09/B2-20 carefully so none of those guards are dropped.",
+            "Owner-boundary pre-P2 journal snapshot rebuild (docs/autopilot/pre-p2-journal-snapshot-rebuild.md) is required before activating B5-01/B5-M1/B5-M2."
+          ]
+        },
+        "tests_to_run": [
+          "tests/unit/test_safety_gate_mad.py",
+          "tests/unit/test_safety_gate_sequential_verdict.py",
+          "tests/unit/test_safety_gate_baseline_eligibility.py",
+          "tests/unit/test_safety_gate_baseline_integrity.py",
+          "tests/unit/test_autopilot_baseline_calibration.py",
+          "tests/unit/test_hypervolume_golden.py",
+          "tests/unit/test_snapshot_authority_equivalence.py",
+          "tests/unit/test_gate_frontier_c_and_b.py",
+          "tests/unit/test_instrument_era_guard_eval_quality.py",
+          "tests/unit/test_hg2_hg3_reviewer_policy.py",
+          "tests/unit/test_sequential_verdict.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_REVIEWED_VARIANT_RUN_B2_03_DECISION_REPLAY_RECONCILE_INIT_AND_DASHBOARD_HTML"
+    },
+    {
+      "loop_id": "LOOP-68",
+      "branch": "refactor/autopilot-loop",
+      "classification": "STALE_CONFLICTS_NEEDS_REBASE",
+      "closable_now": false,
+      "local_ref": {
+        "ref": "refs/heads/refactor/autopilot-loop",
+        "exists": false
+      },
+      "remote_ref": {
+        "ref": "refs/remotes/origin/refactor/autopilot-loop",
+        "exists": true,
+        "sha": "cf6c4fab64e4cfeba58215038ae3be7d179ee23d",
+        "commit_date": "2026-10-24T20:54:24Z",
+        "subject": "tests/autopilot: prove the loop harness contains the loop's process-global hooks (B1-15)"
+      },
+      "reviewed_variant": {
+        "branch": "refactor/autopilot-loop-reviewed-01a16fc3",
+        "local_exists": true,
+        "remote_exists": true,
+        "sha": "36e1bc55aa40f35965a941e81fdc593a22abd520",
+        "commit_date": "2026-10-25T07:12:19Z",
+        "ahead_of_merge_base": 14,
+        "behind_origin_main": 733,
+        "merge_tree_rc": 1,
+        "merge_tree_conflicts": [
+          "scripts/autopilot/autopilot.py",
+          "tests/conftest.py",
+          "tests/fixtures/ni63_capacity_child/source_clone.py",
+          "tests/unit/test_autopilot_actions.py",
+          "tests/unit/test_trajectory_extractor.py",
+          "tests/unit/test_utm_v3_conformance.py"
+        ],
+        "extra_commits_beyond_primary": [
+          "ef7b0d3b..5e392a3c (A6-01/A6-02/A6-09/A6-M1 test isolation merge)",
+          "36e1bc55 autopilot: close P1 loop halt and lease regressions (adds _latch_daemon_halt, DAEMON_HALT_PAUSE_OWNER, _selection_rationale_for_journal, _daemon_singleton_is_running)"
+        ]
+      },
+      "worktree_checked_out": false,
+      "is_ancestor_of_origin_main": false,
+      "merge_base_sha": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+      "behind_origin_main": 733,
+      "ahead_of_merge_base": 6,
+      "git_cherry_vs_origin_main": [
+        "+ 8ab055b7d9759e538a9b959c51aa0bd4de1253ed tests: make the suite importable off the production host",
+        "+ 05008a32fa1814e724b7477486453a91f98be4c1 tests/autopilot: drive the real loop instead of slicing its source text (B1-03, B5-02)",
+        "+ 1cea8e450ee0897db6cb265876823fe7ef8c11f0 tests/autopilot: port the loop-beliefs source-text checks to the loop harness (B1-03)",
+        "+ fa3983524afbbe3c53f8dfb8d25a9cc30c9559a9 tests/autopilot: multi-trial and loop-top characterization tests (B5-02)",
+        "+ 205060ee304915317e7b6fd43570e5f87b4c19a7 autopilot: one frontier-admission predicate shared by the loop and its test mirror (B5-08)",
+        "+ cf6c4fab64e4cfeba58215038ae3be7d179ee23d tests/autopilot: prove the loop harness contains the loop's process-global hooks (B1-15)"
+      ],
+      "merge_tree_rc": 1,
+      "merge_tree_conflicts": [
+        "tests/conftest.py",
+        "tests/fixtures/ni63_capacity_child/source_clone.py"
+      ],
+      "origin_main_overlap_and_status": {
+        "unmerged_on_origin_main": [
+          "B1-03/B5-02 (05008a32, 1cea8e45, fa398352): tests/unit/autopilot_loop_harness.py, test_autopilot_loop_halts.py, test_autopilot_loop_lifecycle.py",
+          "B5-08 (205060ee): _is_clean_trial_representative() in scripts/autopilot/autopilot.py",
+          "B1-15 (cf6c4fab): hook containment tests in test_autopilot_loop_lifecycle.py",
+          "P1 halt/lease fixes (36e1bc55 on reviewed variant): _latch_daemon_halt, DAEMON_HALT_PAUSE_OWNER, _selection_rationale_for_journal, _daemon_singleton_is_running"
+        ],
+        "drift_risk_on_origin_main": [
+          "scripts/autopilot/autopilot.py had 30 commits on origin/main since 84f6f6f1 (AP-63/65/67, SCG-PRIORS-WARM, AP-27, W3, progress_aware_retry_cap, autopilot_alert_push, AP-LH-DISTILL, JEV-2, AP-70, etc.), so autopilot_loop_harness.py and _latch_daemon_halt must be re-verified against new globals/hooks/flags in autopilot.py."
+        ]
+      },
+      "adversarial_review": {
+        "risk": "medium",
+        "findings": [
+          "Primary branch only conflicts in conftest.py and ni63 source_clone.py, but autopilot_loop_harness.py (844 LOC) will likely fail B1-15 hook-containment or behavioral tests after 30 commits of autopilot.py drift unless updated to isolate new globals/hooks added since 2026-10-24 (e.g. alert_push, W3, AP-70, URE-2, loop_safety_c).",
+          "In 36e1bc55 (reviewed variant), _latch_daemon_halt supersedes non-operator pause leases with DAEMON_HALT_PAUSE_OWNER while preserving operator pauses; verify interaction with 42b35184 (W3 safe role-restart applicator) and 488b31c9 (JEV-2 MetaHaltRecord) on origin/main."
+        ],
+        "tests_to_run": [
+          "tests/unit/test_autopilot_loop_halts.py",
+          "tests/unit/test_autopilot_loop_lifecycle.py",
+          "tests/unit/test_autopilot_loop_beliefs.py",
+          "tests/unit/test_autopilot_sequential_wiring.py",
+          "tests/unit/test_autopilot_actions.py",
+          "tests/unit/test_autopilot_exit_breadcrumb.py",
+          "tests/unit/test_autopilot_resume_halt_latch.py",
+          "tests/unit/test_autopilot_state_single_writer_h4.py",
+          "tests/unit/test_gate_frontier_c_and_b.py"
+        ]
+      },
+      "recommendation": "KEEP_OPEN_REBASE_REVIEWED_VARIANT_AND_REFRESH_HARNESS_FOR_NEW_AUTOPILOT_HOOKS"
+    }
+  ],
+  "related_backlog_checks": {
+    "LOOP-60": {
+      "target_repo": "/workspace/repos/epyc-inference-research",
+      "workflow_path": ".github/workflows/autokernel-guards.yml",
+      "latest_commits_on_origin_main": [
+        "1ee99567a ci+preflight: silence branch CI spam and wire fail-closed DDR5-5600 stream preflight",
+        "48997f7f0 autokernel: loop code budget becomes one total, per-file ceilings advisory",
+        "221070f88 autokernel tests: numpy-dependent suites skip with a reason on an interpreter without numpy"
+      ],
+      "status": "PARTIAL_ON_MAIN_HELD_BY_OP_AK_HOLD",
+      "notes": "autokernel-guards.yml on research origin/main already separates pytest install/import check, check_suite_floors.py, check_regrowth_guards.py, and the named decision-arithmetic suites (loop-tests job gated behind workflow_dispatch while op-ak-hold is active). Post-prune K4 ratchet and orchestrator CI baseline reconciliation remain open pending K3."
+    },
+    "LOOP-61": {
+      "target_repo": "/workspace/repos/epyc-inference-research",
+      "expected_test_path": "scripts/kernel_rnd/autokernel/loop/test_prune_closure.py",
+      "exists_on_origin_main": false,
+      "latest_campaign_commit": "6682e4afb feat(autokernel): resolve campaigns and recover journal-backed worker state",
+      "status": "OPEN_NOT_LANDED",
+      "notes": "test_prune_closure.py does not exist on epyc-inference-research origin/main, and K3 deletion stages remain held under op-ak-hold."
+    }
+  }
+}

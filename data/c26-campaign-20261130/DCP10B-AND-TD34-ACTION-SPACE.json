@@ -1,0 +1,227 @@
+{
+  "base_commit_sha": "d5206f73d3c4abe85e327d7c4f80717b2482831c",
+  "branch": "feat/dec01-dcp10b-td34",
+  "commit_sha": "644918b399aa034b1675a035de1ce042f5a41110",
+  "dcp10b": {
+    "cutoff_date": "2024-10-31",
+    "dataset": "czlll/Loc-Bench_V1",
+    "max_files_enforced": 10,
+    "metadata": {
+      "bug_only_instance_count": 2,
+      "exclusions": {
+        "excluded_ids": [
+          "alpha-muloc-bad",
+          "delta-issue24-bad"
+        ],
+        "issue_24": {
+          "count": 1,
+          "ids": [
+            "delta-issue24-bad"
+          ]
+        },
+        "mulocbench_invalid": {
+          "count": 1,
+          "ids": [
+            "alpha-muloc-bad"
+          ]
+        },
+        "per_instance_reasons": {
+          "alpha-muloc-bad": "mulocbench_invalid",
+          "delta-issue24-bad": "issue_24"
+        },
+        "total_excluded": 2
+      },
+      "init_suffix_stripped": true,
+      "max_files_enforced": 10,
+      "scored_instance_count": 4,
+      "split_name": "epyc_dcp10b_locbench_v1_frozen",
+      "split_salt": "epyc-dcp10b-locbench-v1",
+      "total_input_instances": 6
+    },
+    "script": "scripts/benchmark/dcp10b_locbench_scorer.py",
+    "side_by_side": {
+      "all": {
+        "file_acc_at_10": 0.75,
+        "file_acc_at_5": 0.5,
+        "file_hits_at_10": 3,
+        "file_hits_at_5": 2,
+        "frozen_split_counts": {
+          "held_out": 2,
+          "train": 2
+        },
+        "frozen_split_hash": "46b9c310e71b0b33fe4c3493b2971fef870d2069f943835d5d6d26e5769ece81",
+        "function_acc_at_10": 0.75,
+        "function_eligible_count": 4,
+        "function_hits_at_10": 3,
+        "instance_count": 4
+      },
+      "bug_only": {
+        "file_acc_at_10": 1.0,
+        "file_acc_at_5": 0.5,
+        "file_hits_at_10": 2,
+        "file_hits_at_5": 1,
+        "frozen_split_counts": {
+          "held_out": 2,
+          "train": 0
+        },
+        "frozen_split_hash": "c5b4e8d96943f58f3a0b0be9e8063a79cdb86c74a6006f021bb07d8331a07e78",
+        "function_acc_at_10": 1.0,
+        "function_eligible_count": 2,
+        "function_hits_at_10": 2,
+        "instance_count": 2
+      },
+      "cutoff_date": "2024-10-31"
+    },
+    "smoke_controls": {
+      "init_py_preserved": "src/alpha/__init__.py",
+      "init_strip_example": "src/alpha/service.py:AuthService",
+      "max_files_lt_10_rejected": true,
+      "ripwire_slice_rejected": true
+    }
+  },
+  "files_changed": [
+    "orchestration/runtime_flags.spec.yaml",
+    "scripts/benchmark/dcp10b_locbench_scorer.py",
+    "src/features.py",
+    "src/routing/__init__.py",
+    "src/routing/reasoning_action.py",
+    "tests/unit/test_dcp10b_and_td34.py"
+  ],
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/orch_dec01_dcp10b_td34.patch",
+  "patch_sha256": "810ae67ade2f2609de1a283e79f203f67e2a0384d29af2257bd22dac152a7bb0",
+  "td34": {
+    "certified_actions": [
+      {
+        "effort": "off",
+        "enable_thinking": false,
+        "model_id": "qwen3-vl-30b-a3b-q4_k_m",
+        "serving_kwargs": {
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "effort": "off",
+        "enable_thinking": false,
+        "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
+        "serving_kwargs": {
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "effort": "off",
+        "enable_thinking": false,
+        "model_id": "qwen3.8-27b-q8_0",
+        "serving_kwargs": {
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "effort": "off",
+        "enable_thinking": false,
+        "model_id": "qwen3.8-flash-next-ud-iq4_xs",
+        "serving_kwargs": {
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      }
+    ],
+    "certified_actions_count": 4,
+    "certified_effort_map": {
+      "qwen3-vl-30b-a3b-q4_k_m": [
+        "off"
+      ],
+      "qwen3.6-35b-a3b-mtp-q8_0": [
+        "off"
+      ],
+      "qwen3.8-27b-q8_0": [
+        "off"
+      ],
+      "qwen3.8-flash-next-ud-iq4_xs": [
+        "off"
+      ]
+    },
+    "feature_name": "reasoning_level_routing_action",
+    "flag": "ORCHESTRATOR_REASONING_LEVEL_ROUTING_ACTION",
+    "flag_default": false,
+    "module": "src/routing/reasoning_action.py",
+    "never_emits_thinking_budget_tokens_zero": true,
+    "physical_models": [
+      {
+        "default_enable_thinking": null,
+        "family": "qwen3-vl",
+        "model_id": "qwen3-vl-30b-a3b-q4_k_m",
+        "roles": [
+          "vision_escalation",
+          "worker_vision"
+        ],
+        "thinking_control_mode": "native_no_thinking_toggle"
+      },
+      {
+        "default_enable_thinking": false,
+        "family": "qwen3.6",
+        "model_id": "qwen3.6-35b-a3b-mtp-q8_0",
+        "roles": [
+          "frontdoor",
+          "qwen36_35b_a3b_mtp_q8_local",
+          "toolrunner",
+          "worker",
+          "worker_explore",
+          "worker_general",
+          "worker_math",
+          "worker_summarize"
+        ],
+        "thinking_control_mode": "toggle_off"
+      },
+      {
+        "default_enable_thinking": true,
+        "family": "qwen3.8",
+        "model_id": "qwen3.8-27b-q8_0",
+        "roles": [
+          "architect_critic",
+          "coder_escalation",
+          "ingest_long_context",
+          "qwen38_27b_q8_local"
+        ],
+        "thinking_control_mode": "toggle_on"
+      },
+      {
+        "default_enable_thinking": false,
+        "family": "qwen3.8-flash-next-ud-iq4_xs",
+        "model_id": "qwen3.8-flash-next-ud-iq4_xs",
+        "roles": [
+          "architect_general",
+          "qwen38_flash_next_ud_iq4xs_local"
+        ],
+        "thinking_control_mode": "toggle_off"
+      }
+    ],
+    "physical_models_count": 4,
+    "qwen36_off_none_uses_chat_template_kwargs_only": true,
+    "runtime_flags_spec_synced": true,
+    "zero_live_mutation_when_off": true
+  },
+  "verification": {
+    "pytest_breakdown": {
+      "tests/unit/test_dcp10b_and_td34.py": 12,
+      "tests/unit/test_features.py": 48,
+      "tests/unit/test_runtime_flag_spec.py": 22
+    },
+    "pytest_failed": 0,
+    "pytest_passed": 82,
+    "pytest_serial_single_core": true,
+    "pytest_suites": [
+      "tests/unit/test_dcp10b_and_td34.py",
+      "tests/unit/test_features.py",
+      "tests/unit/test_runtime_flag_spec.py"
+    ],
+    "ruff_errors": 0
+  },
+  "worktree": "/mnt/raid0/llm/worktrees-cow/worktrees/orch-dec01-dcp10b-td34-20261201"
+}
