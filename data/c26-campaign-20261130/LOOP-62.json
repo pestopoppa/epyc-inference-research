@@ -1,0 +1,376 @@
+{
+  "schema": "epyc.loop_62.v1",
+  "task_id": "LOOP-62",
+  "handoff": "handoffs/active/engineering-hygiene-backlog.md",
+  "handoff_line": 156,
+  "mode": "non_inference_mixed_alias_cold_import_concurrency_fix",
+  "gpu_or_cpu_inference_executed": false,
+  "created_utc": "2026-12-01T05:09:54.481771+00:00",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "orchestrator_base_head": "d0555954c6eae5f2191c44283c41a353bfb6b703",
+  "historical_references": {
+    "baseline_mentioned": "84f6f6f15f713d21098dbad2b153d32f8cc13624",
+    "original_mixed_test_commit": "5886e5aeb273fd4a8aaf1447bb3d8bc163d5c082",
+    "o3_finder_commit": "794b7a04cf55f9469d6bd171191e2ad2d08c3126",
+    "o3_scoped_test_commit": "07829696ea504540e569ee78f24354abfdd46f6a"
+  },
+  "static_import_graph": {
+    "cycles_detected": 0,
+    "alias_dependency_dag": {
+      "src.runtime.executor": [
+        "src.dispatcher => src.orchestration.dispatcher",
+        "src.model_server => src.inference.model_server",
+        "src.registry_loader => src.registry.registry_loader",
+        "src.context_manager"
+      ],
+      "src.orchestration.dispatcher": [
+        "src.registry_loader => src.registry.registry_loader",
+        "src.task_ir => src.orchestration.task_ir",
+        "src.roles"
+      ],
+      "src.inference.model_server": [
+        "src.registry_loader => src.registry.registry_loader",
+        "src.config"
+      ]
+    },
+    "conclusion": "The 16 compat-alias targets form a strict DAG with zero circular import cycles; the observed ImportError on src.dispatcher / src.registry_loader / src.model_server / src.task_ir was caused by CPython concurrent-import races rather than a static module cycle."
+  },
+  "root_causes": [
+    {
+      "id": "RC-1",
+      "name": "CPython parent-package initialization bypass race",
+      "mechanism": "importlib._bootstrap._find_and_load_unlocked checks `if parent not in sys.modules:` without waiting for `parent.__spec__._initializing` to clear. When 24 threads concurrently cold-import different src.<alias> modules, Thread A inserts `src` into sys.modules before executing src/__init__.py, allowing Threads B..N to skip waiting on _ModuleLock(`src`) and invoke _find_spec before _CompatAliasFinder is inserted into sys.meta_path. They then execute the on-disk src/<alias>.py shims directly (55% failure rate on O3 5886e5ae, 79% even with a zero-import __init__.py and docstring-only shims). Same-alias 24-thread races passed on O3 because all 24 threads serialized on the single _ModuleLock(alias)."
+    },
+    {
+      "id": "RC-2",
+      "name": "Abandoned empty placeholder + target renaming in on-disk shims",
+      "mechanism": "On main (7572ca3a), src/__init__.py only intercepted src.inference_lock, so 15/16 aliases always ran on-disk shims that mutated `_real.__name__ = __name__` and executed `sys.modules[__name__] = _real` without populating the placeholder namespace. Concurrent `from src.dispatcher import DispatchResult` / `from src.registry_loader import RegistryLoader` / `from src.model_server import InferenceRequest` callers in CPython PyImport_ImportModuleLevelObject kept the empty placeholder across _lock_unlock_module and raised ImportError (20/20 = 100% failure rate on main)."
+    },
+    {
+      "id": "RC-3",
+      "name": "Transient canonical __spec__ clobbering in O3 _CompatAliasLoader",
+      "mechanism": "Returning the canonical target module directly from Loader.create_module() caused importlib._bootstrap._init_module_attrs() to unconditionally overwrite `target.__spec__ = alias_spec` before exec_module() could restore target_spec. Concurrent readers inspecting `target.__spec__.name` observed `src.<alias>` instead of the canonical name in 30/50 (60%) trials."
+    },
+    {
+      "id": "RC-4",
+      "name": "Unlocked _find_and_load fast-path preemption across spec._initializing clear",
+      "mechanism": "importlib._bootstrap._find_and_load reads `module = sys.modules.get(name)` and `spec = module.__spec__` outside _ModuleLockManager before reading `spec._initializing`. If a thread captures a staging/placeholder module and its spec before `sys.modules[alias] = target`, and `_load_unlocked` exits its `finally: spec._initializing = False` block before that thread reads `_initializing`, CPython skips _ModuleLockManager and returns the abandoned staging/placeholder module (~1% under shims-only 24T stress)."
+    }
+  ],
+  "fix_summary": {
+    "layer_1_finder": "Generalized src/__init__.py to `_CompatAliasFinder` covering all 16 `_COMPAT_ALIASES` with zero non-builtin imports before `sys.meta_path.insert(0, ...)`. `_CompatAliasLoader.create_module()` loads the canonical target and returns a pre-populated staging ModuleType paired with `_AlwaysRedirectSpec` (a `ModuleSpec` subclass whose `_initializing` data descriptor always returns True with a no-op setter), so `target.__spec__` and `target.__name__` are never mutated and no concurrent `_find_and_load` caller can ever fast-path onto the staging module. `exec_module()` binds `setattr(src, attr, target)` before publishing `sys.modules[alias] = target`.",
+    "layer_2_shims": "Updated all 16 on-disk `src/<alias>.py` shims to be independently concurrency-safe during CPython parent-init bypass: import canonical target without mutating `__name__`/`__spec__`, copy all non-import-meta attributes into the placeholder namespace, bind `setattr(src, attr, _shim_real)`, upgrade the placeholder spec class in-place to `_AlwaysRedirectSpec` (making `_load_unlocked` finally `spec._initializing = False` a no-op), and publish `sys.modules[__name__] = _shim_real`."
+  },
+  "reproduction_before_after": {
+    "before_main_7572ca3a_mixed_16_alias_24t": {
+      "trials": 20,
+      "failed": 20,
+      "passed": 0,
+      "failure_rate_pct": 100.0,
+      "sample_errors": [
+        "ImportError: cannot import name RegistryLoader from src.registry_loader",
+        "ImportError: cannot import name DispatchResult from src.dispatcher",
+        "ImportError: cannot import name InferenceRequest from src.model_server",
+        "ImportError: cannot import name canonicalize_task_ir from src.task_ir"
+      ]
+    },
+    "before_o3_5886e5ae_cold_mixed_16_alias_24t": {
+      "trials": 40,
+      "failed": 22,
+      "passed": 18,
+      "failure_rate_pct": 55.0,
+      "warm_src_control_trials": 40,
+      "warm_src_control_failed": 0
+    },
+    "ablation_o3_init_plus_docstring_only_shims": {
+      "trials": 40,
+      "failed": 23,
+      "passed": 17,
+      "failure_rate_pct": 57.5
+    },
+    "ablation_fast_zero_import_init_plus_docstring_only_shims": {
+      "trials": 100,
+      "failed": 79,
+      "passed": 21,
+      "failure_rate_pct": 79.0
+    },
+    "ablation_o3_direct_return_concurrent_spec_read_attack_b": {
+      "trials": 50,
+      "failed": 30,
+      "passed": 20,
+      "failure_rate_pct": 60.0
+    },
+    "after_live_tree_mixed_16_alias_24t_cold_stress": {
+      "trials": 100,
+      "failed": 0,
+      "passed": 100,
+      "failure_rate_pct": 0.0
+    },
+    "after_shims_only_fallback_mixed_16_alias_24t_cold_stress": {
+      "trials": 100,
+      "failed": 0,
+      "passed": 100,
+      "failure_rate_pct": 0.0
+    },
+    "after_concurrent_spec_read_attack_b": {
+      "trials": 50,
+      "failed": 0,
+      "passed": 50,
+      "failure_rate_pct": 0.0
+    }
+  },
+  "alias_inventory_count": 16,
+  "alias_inventory": [
+    {
+      "alias": "src.concurrency",
+      "shim_path": "src/concurrency.py",
+      "canonical_target": "src.runtime.concurrency",
+      "target_path": "src/runtime/concurrency.py",
+      "canonical_symbol_checked": "is_small_worker_role"
+    },
+    {
+      "alias": "src.delegation_cache",
+      "shim_path": "src/delegation_cache.py",
+      "canonical_target": "src.orchestration.delegation_cache",
+      "target_path": "src/orchestration/delegation_cache.py",
+      "canonical_symbol_checked": "DelegationCache"
+    },
+    {
+      "alias": "src.delegation_reports",
+      "shim_path": "src/delegation_reports.py",
+      "canonical_target": "src.orchestration.delegation_reports",
+      "target_path": "src/orchestration/delegation_reports.py",
+      "canonical_symbol_checked": "store_report"
+    },
+    {
+      "alias": "src.dispatcher",
+      "shim_path": "src/dispatcher.py",
+      "canonical_target": "src.orchestration.dispatcher",
+      "target_path": "src/orchestration/dispatcher.py",
+      "canonical_symbol_checked": "DispatchResult"
+    },
+    {
+      "alias": "src.escalation",
+      "shim_path": "src/escalation.py",
+      "canonical_target": "src.orchestration.escalation",
+      "target_path": "src/orchestration/escalation.py",
+      "canonical_symbol_checked": "EscalationPolicy"
+    },
+    {
+      "alias": "src.executor",
+      "shim_path": "src/executor.py",
+      "canonical_target": "src.runtime.executor",
+      "target_path": "src/runtime/executor.py",
+      "canonical_symbol_checked": "Executor"
+    },
+    {
+      "alias": "src.inference_lock",
+      "shim_path": "src/inference_lock.py",
+      "canonical_target": "src.runtime.inference_lock",
+      "target_path": "src/runtime/inference_lock.py",
+      "canonical_symbol_checked": "inference_lock"
+    },
+    {
+      "alias": "src.inference_tap",
+      "shim_path": "src/inference_tap.py",
+      "canonical_target": "src.runtime.inference_tap",
+      "target_path": "src/runtime/inference_tap.py",
+      "canonical_symbol_checked": "is_active"
+    },
+    {
+      "alias": "src.llm_cache",
+      "shim_path": "src/llm_cache.py",
+      "canonical_target": "src.inference.llm_cache",
+      "target_path": "src/inference/llm_cache.py",
+      "canonical_symbol_checked": "ContentAddressableCache"
+    },
+    {
+      "alias": "src.model_server",
+      "shim_path": "src/model_server.py",
+      "canonical_target": "src.inference.model_server",
+      "target_path": "src/inference/model_server.py",
+      "canonical_symbol_checked": "InferenceRequest"
+    },
+    {
+      "alias": "src.prefix_cache",
+      "shim_path": "src/prefix_cache.py",
+      "canonical_target": "src.inference.prefix_cache",
+      "target_path": "src/inference/prefix_cache.py",
+      "canonical_symbol_checked": "PrefixRouter"
+    },
+    {
+      "alias": "src.registry_loader",
+      "shim_path": "src/registry_loader.py",
+      "canonical_target": "src.registry.registry_loader",
+      "target_path": "src/registry/registry_loader.py",
+      "canonical_symbol_checked": "RegistryLoader"
+    },
+    {
+      "alias": "src.script_registry",
+      "shim_path": "src/script_registry.py",
+      "canonical_target": "src.registry.script_registry",
+      "target_path": "src/registry/script_registry.py",
+      "canonical_symbol_checked": "ScriptRegistry"
+    },
+    {
+      "alias": "src.task_ir",
+      "shim_path": "src/task_ir.py",
+      "canonical_target": "src.orchestration.task_ir",
+      "target_path": "src/orchestration/task_ir.py",
+      "canonical_symbol_checked": "canonicalize_task_ir"
+    },
+    {
+      "alias": "src.tool_loader",
+      "shim_path": "src/tool_loader.py",
+      "canonical_target": "src.registry.tool_loader",
+      "target_path": "src/registry/tool_loader.py",
+      "canonical_symbol_checked": "ToolPluginLoader"
+    },
+    {
+      "alias": "src.tool_registry",
+      "shim_path": "src/tool_registry.py",
+      "canonical_target": "src.registry.tool_registry",
+      "target_path": "src/registry/tool_registry.py",
+      "canonical_symbol_checked": "ToolRegistry"
+    }
+  ],
+  "verification": {
+    "ruff_check": {
+      "command": "/usr/local/bin/ruff check <18 modified files>",
+      "exit_code": 0,
+      "findings": 0
+    },
+    "pytest_concurrent_import_suite_3x_repeat": {
+      "file": "tests/unit/test_inference_lock_concurrent_import.py",
+      "tests_per_run": 23,
+      "repeat_runs": 3,
+      "total_passed": 69,
+      "total_failed": 0
+    },
+    "pytest_existing_lock_tap_ni63_post_final_edit": {
+      "files": [
+        "tests/unit/test_inference_lock.py",
+        "tests/unit/test_hermetic_inference_lock_seam.py",
+        "tests/unit/test_inference_tap.py",
+        "tests/unit/test_ni63_current_source_clone.py"
+      ],
+      "passed": 57,
+      "failed": 0
+    },
+    "pytest_broad_26_file_alias_target_and_ni63_suite": {
+      "file_count": 26,
+      "passed": 522,
+      "failed": 0
+    }
+  },
+  "deliverables": [
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/__init__.py",
+      "bytes": 7100,
+      "sha256": "6bd749e84af759791537e227bf4445276fe7f55b1f5acc1672d26df2059e5167"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/concurrency.py",
+      "bytes": 1266,
+      "sha256": "3f94ab847e9dfff5c22241037965c406152e092ab708c695d5a8645af68b9b8e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/delegation_cache.py",
+      "bytes": 1293,
+      "sha256": "fb71021d83be11d46b9e41c838d0b2320c5d551b0bdeb611677df85710d983aa"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/delegation_reports.py",
+      "bytes": 1299,
+      "sha256": "a33faa33e17380f36bfa96b859b2bd95ad5b0ea32c4990e66fecb001068a5992"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/dispatcher.py",
+      "bytes": 1275,
+      "sha256": "dce0cac2cdec2da35b96cd73ebd72249d750a096bfb95a13be3e51def12bcbfd"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/escalation.py",
+      "bytes": 1275,
+      "sha256": "538b9c5f14d744fc11910fe41864dc472752faaedca1dfe400f45029efb79cca"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/executor.py",
+      "bytes": 1257,
+      "sha256": "c7410cb44506b601ddb0ade927c36b953676e519736200b74033f290b09e1de4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/inference_lock.py",
+      "bytes": 1661,
+      "sha256": "8940d20db01ba67fbf17bdcb5b8079323b00f475aec7864f253151fb717d69c2"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/inference_tap.py",
+      "bytes": 1495,
+      "sha256": "e24fe01744de16bdb2fd43e2cc3b84507238dc5de34ce087377f102e7350163c"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/llm_cache.py",
+      "bytes": 1264,
+      "sha256": "5585960e4eba844fdc29ac2b3b52533a21e2837a8e7c6c73216d35de5ac5cb40"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/model_server.py",
+      "bytes": 1273,
+      "sha256": "820e6814b9a251024d6a31ff132614fd540d19df715ec250b0b1a16bc9e2323e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/prefix_cache.py",
+      "bytes": 1273,
+      "sha256": "1ab2beafc776e2a6287c97640b50e114f5e0a78284f244a9ffc159b9a5957e06"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/registry_loader.py",
+      "bytes": 1280,
+      "sha256": "1238388da093ac733f273ec220e80b68d208e71d56eb7bcaa7ff31dc907f4173"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/script_registry.py",
+      "bytes": 1280,
+      "sha256": "0f56453367abbb5cd8dbe409cf1aed5287f0ef3d196e5ccc84877a4a062d81f5"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/task_ir.py",
+      "bytes": 1266,
+      "sha256": "918481b1694d34e3ad6e70ee768743437774e5d42dd1c4d4b8683db7fdf417c4"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/tool_loader.py",
+      "bytes": 1268,
+      "sha256": "041460eb88ea7a22489e11bdb1ef12433a132a692748308f298e8b3baa13217e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "src/tool_registry.py",
+      "bytes": 1274,
+      "sha256": "91e26b25614c62de5408d7e21f2d866c6fee3d7fe1a8b30b000aa46242da271e"
+    },
+    {
+      "repo": "epyc-orchestrator",
+      "path": "tests/unit/test_inference_lock_concurrent_import.py",
+      "bytes": 18572,
+      "sha256": "069f6a04ecbf490dce1b646f0c8a0000fcc49087ea41bd73f53e8018f1ac5aca"
+    }
+  ]
+}
