@@ -1,0 +1,147 @@
+{
+  "receipt_schema": "epyc.c26_campaign_receipt.v1",
+  "receipt_id": "HIL15B-HARD-TOOL-TASKS-PREP",
+  "date_utc": "2026-12-01T19:23:00Z",
+  "era": "E22-cpu-membw-ddr5-5600-20261129",
+  "handoff_source": "handoffs/active/harness-program.md:344",
+  "box_id": "HIL-15b",
+  "task_class": "non-inference-prep",
+  "live_llama_server_launched": false,
+  "gpu_or_cpu_inference_executed": false,
+  "pushed": false,
+  "status": "READY_NON_INFERENCE_CODE_COMPLETE",
+  "canonical_repo": "epyc-inference-research",
+  "worktree_path": "/mnt/raid0/llm/worktrees-cow/worktrees/res-dec01-hil15b-hard-tasks-20261201",
+  "branch": "feat/dec01-hil15b-hard-tasks",
+  "base_commit_sha": "7e3371341",
+  "commit_sha": "9830819ea97cc202843d3be988af956564238411",
+  "patch_path": "/workspace/repos/epyc-inference-research/data/c26-campaign-20261130/res_dec01_hil15b_hard_tasks.patch",
+  "patch_sha256": "a09ca4f7b9cd5d7d6841dbc68fab1f9cfaddd84ae6e558a8041ce120551c52e0",
+  "touched_files": [
+    {
+      "path": "scripts/benchmark/hil15b_hard_tool_tasks.py",
+      "sha256": "979c61a7905fbd57d177c73dc4880dfcac6eb9862ceccd42cc7db0e2f4d86672",
+      "lines": 1641
+    },
+    {
+      "path": "tests/test_hil15b_hard_tool_tasks.py",
+      "sha256": "8bc7e9f9844e46f462314a8ac91bcfbe596621487d2681adeb3aaa73284fb073",
+      "lines": 396
+    }
+  ],
+  "disjointness_untouched": [
+    "/workspace",
+    "epyc-orchestrator",
+    "scripts/analysis/**",
+    "scripts/kernel_rnd/**"
+  ],
+  "suite_contract": {
+    "schema_version": "epyc.hil15b_hard_tool_tasks.v1",
+    "seed": 20261201,
+    "task_count": 20,
+    "families": {
+      "code_graph_invariant": 5,
+      "cross_file_reconciliation": 5,
+      "lcg_hard_chain": 5,
+      "log_forensics_aggregation": 5
+    },
+    "splits": {
+      "calibration": 16,
+      "heldout": 4
+    },
+    "suite_manifest_sha256": "552ff1e3d99e0f86ca7115167bf7109aef9ead9d617bdb42b7e6f0502b6d9ade",
+    "lcg5_hard_anchor_task_key": "lcg-hard-0",
+    "min_required_reads_per_task": 3,
+    "zero_llm_judge": true,
+    "cli_modes": [
+      "--dry-run",
+      "--materialize-dir",
+      "--score-traces"
+    ],
+    "dependency_auc_parity": "epyc-orchestrator/src/trace/dependency_features.py",
+    "evaluability_gate": {
+      "pass_rate_band": [
+        0.3,
+        0.7
+      ],
+      "min_failed_runs": 6,
+      "min_passed_runs": 6,
+      "min_tasks": 5,
+      "min_tasks_per_class": 2,
+      "refusal_status": "INSUFFICIENT_OUTCOME_VARIANCE",
+      "pass_status": "EVALUABLE"
+    }
+  },
+  "dry_run_summary": {
+    "oracle_verification": {
+      "negative_rejected": 20,
+      "oracle_passed": 20,
+      "per_family_passed": {
+        "code_graph_invariant": 5,
+        "cross_file_reconciliation": 5,
+        "lcg_hard_chain": 5,
+        "log_forensics_aggregation": 5
+      },
+      "total_tasks": 20
+    },
+    "synthetic_dependency_auc": {
+      "auc_out_of_fold": {
+        "size": 0.5,
+        "size+composition": 0.5,
+        "size+composition+degree_matched_counterfeit": 0.68,
+        "size+composition+observed_dependency": 0.68
+      },
+      "cohort_source": "synthetic_40run_50pct_plumbing_check",
+      "deltas": {
+        "counterfeit_minus_composition": {
+          "bootstrap_valid_draws": 500,
+          "ci95_task_resampled": [
+            -0.1012,
+            0.4525
+          ],
+          "delta_auc": 0.18
+        },
+        "observed_dependency_minus_composition": {
+          "bootstrap_valid_draws": 500,
+          "ci95_task_resampled": [
+            -0.0825,
+            0.4838
+          ],
+          "delta_auc": 0.18
+        },
+        "observed_dependency_minus_size": {
+          "bootstrap_valid_draws": 500,
+          "ci95_task_resampled": [
+            -0.1388,
+            0.51
+          ],
+          "delta_auc": 0.18
+        }
+      },
+      "edge_definition": "observed (intervention-validated needs HIL-16 replay)",
+      "evaluability_passed": true,
+      "is_synthetic": true,
+      "n_failed": 20,
+      "n_passed": 20,
+      "n_runs": 40,
+      "n_tasks": 20,
+      "pass_band_max": 0.7,
+      "pass_band_min": 0.3,
+      "pass_rate": 0.5,
+      "refusal_reasons": [],
+      "status": "EVALUABLE",
+      "tasks_with_failures": 20,
+      "tasks_with_passes": 20
+    }
+  },
+  "verification": {
+    "ruff_cmd": "/usr/local/bin/ruff check scripts/benchmark/hil15b_hard_tool_tasks.py tests/test_hil15b_hard_tool_tasks.py",
+    "ruff_errors": 0,
+    "pytest_cmd": "/workspace/repos/epyc-inference-research/.venv/bin/pytest -q --noconftest tests/test_hil15b_hard_tool_tasks.py",
+    "pytest_passed": 6,
+    "pytest_failed": 0,
+    "pytest_skipped": 0,
+    "regrowth_guards_cmd": "python3 scripts/kernel_rnd/autokernel/check_regrowth_guards.py",
+    "regrowth_guard_violations": 0
+  }
+}
